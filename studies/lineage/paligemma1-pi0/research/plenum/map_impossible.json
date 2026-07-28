@@ -64,6 +64,10 @@
       "reason": "gemma-2b has no action expert"
     },
     {
+      "cell": "gemma-2b|mechanism/swap/projector",
+      "reason": "gemma-2b has no projector"
+    },
+    {
       "cell": "stitch0|behavior/control/task_native",
       "reason": "stitch0 has no action expert \u2014 control is not defined"
     },
@@ -415,10 +419,6 @@
     },
     {
       "cell": "gemma-2b|mechanism/swap/embedding",
-      "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
-    },
-    {
-      "cell": "gemma-2b|mechanism/swap/projector",
       "reason": "\u00a72.4 defines the mechanism contrasts on the PG1\u2194\u03c00.5 pair (\u03c00 for the swap arms)"
     },
     {
@@ -2012,5 +2012,15 @@
     "rand_dec|geometry/projector/srank",
     "rand_dec|weights/embedding/bytes",
     "rand_dec|geometry/embedding/srank"
+  ],
+  "reclassification_log": [
+    {
+      "date": "2026-07-28",
+      "cell": "gemma-2b|mechanism/swap/projector",
+      "from": "rule_selected_out",
+      "to": "impossible",
+      "why": "simplifying `impossible_reason` removed an early return that had shadowed the projector check for units outside the \u00a72.4 contrast set. gemma-2b has no projector, so the cell is structurally impossible; it was already terminal as rule-selected-out.",
+      "audit": "BOTH states are terminal and the EXPECTED (measurable) set is byte-identical before and after, so no cell was reclassified out of being measured \u2014 which is the thing \u00a71.1's rule exists to prevent. Recorded rather than silently re-frozen."
+    }
   ]
 }

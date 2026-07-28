@@ -1,0 +1,1253 @@
+# MAP — the PLENUM lineage map (UNITS × PROBES)
+
+> Rendered by `scripts/plenum_map_render.py`. Cells carry a **verdict, a scope and an
+> artifact pointer — never a number** (the no-snapshot rule). Recompute every number
+> from the artifact the cell points at.
+
+Terminal states: `●` measured · `▪` impossible (structural) · `○` VOID (a named gate
+fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not done**.
+
+**pending = 737** impossible=100 · rule_selected_out=217
+
+## The §3.4 selection rule (the one place the map completes BY RULE)
+
+> Relearnability cells exist for the SAV-18; the rule adds none. The film (§2.3)
+> supplies this program's dynamics layer for U1/U3/U3c; further per-fine-tune relearn
+> sweeps are not funded and are recorded as rule-selected-out, which is a terminal
+> state, not a gap.
+
+## Role partition (§1.1, amendment 2026-07-28-b/-c)
+
+| role | units | use |
+|---|---|---|
+| fit (26) | `ft-ai2d`, `ft-aokvqa-da`, `ft-aokvqa-mc`, `ft-coco35l`, `ft-cococap`, `ft-docvqa` … (+20) | the law is fit on these 26 PG1-hop children ONLY |
+| reference (2) | `gemma-2b`, `pg1` | ceiling / pre-install reference; never a fit row |
+| heldout (2) | `u3`, `u3c` | predicted from the fitted law, scores it out-of-population |
+| control (4) | `stitch0`, `u4`, `matched_dw`, `rand_dec` | floors and pre-points; U4 has no PG1 recipe so it is not a law target |
+
+## The map
+
+### `gemma-2b` — base_lm (reference)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/vqa/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/ocr/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/ocr/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/grounding/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/grounding/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/caption/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/caption/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | gemma-2b has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | ▪ | impossible | gemma-2b has no vision tower | — |
+| `geometry/vision/srank` | ▪ | impossible | gemma-2b has no vision tower | — |
+| `weights/projector/bytes` | ▪ | impossible | gemma-2b has no projector | — |
+| `geometry/projector/srank` | ▪ | impossible | gemma-2b has no projector | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | gemma-2b has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | gemma-2b has no action expert | — |
+| `features/L9/identity` | · | **pending** | — | — |
+| `features/L14/identity` | · | **pending** | — | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ▪ | impossible | gemma-2b has no projector | — |
+
+### `stitch0` — stitch (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | stitch0 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | stitch0 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | stitch0 has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `pg1` — install (reference)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | pg1 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | pg1 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | pg1 has no action expert | — |
+| `features/L9/identity` | · | **pending** | — | — |
+| `features/L14/identity` | · | **pending** | — | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | · | **pending** | — | — |
+| `mechanism/swap/embedding` | · | **pending** | — | — |
+| `mechanism/swap/projector` | · | **pending** | — | — |
+
+### `ft-ai2d` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-ai2d has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-ai2d has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-ai2d has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-aokvqa-da` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-aokvqa-da has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-aokvqa-da has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-aokvqa-da has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-aokvqa-mc` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-aokvqa-mc has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-aokvqa-mc has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-aokvqa-mc has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-coco35l` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-coco35l has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-coco35l has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-coco35l has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-cococap` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-cococap has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-cococap has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-cococap has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-docvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-docvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-docvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-docvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-gqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-gqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-gqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-gqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-infovqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-infovqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-infovqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-infovqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-nlvr2` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-nlvr2 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-nlvr2 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-nlvr2 has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-ocrvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-ocrvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-ocrvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-ocrvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-okvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-okvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-okvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-okvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-refcoco-seg` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-refcoco-seg has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-refcoco-seg has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-refcoco-seg has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-rsvqa-hr` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-rsvqa-hr has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-rsvqa-hr has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-rsvqa-hr has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-rsvqa-lr` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-rsvqa-lr has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-rsvqa-lr has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-rsvqa-lr has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-scicap` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-scicap has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-scicap has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-scicap has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-science-qa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-science-qa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-science-qa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-science-qa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-screen2words` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-screen2words has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-screen2words has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-screen2words has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-stvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-stvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-stvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-stvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-tallyqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-tallyqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-tallyqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-tallyqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-textcaps` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-textcaps has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-textcaps has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-textcaps has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-textvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-textvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-textvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-textvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-vizwizvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-vizwizvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-vizwizvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-vizwizvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-vqav2` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-vqav2 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-vqav2 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-vqav2 has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-widgetcap` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | ft-widgetcap has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | ft-widgetcap has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-widgetcap has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `pi0` — vla_policy (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | · | **pending** | — | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | · | **pending** | — | — |
+| `geometry/expert/srank` | · | **pending** | — | — |
+| `features/L9/identity` | · | **pending** | — | — |
+| `features/L14/identity` | · | **pending** | — | — |
+| `dynamics/film/onset` | · | **pending** | — | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | · | **pending** | — | — |
+| `mechanism/swap/embedding` | · | **pending** | — | — |
+| `mechanism/swap/projector` | · | **pending** | — | — |
+
+### `pi05` — vla_policy (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | · | **pending** | — | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | · | **pending** | — | — |
+| `geometry/expert/srank` | · | **pending** | — | — |
+| `features/L9/identity` | · | **pending** | — | — |
+| `features/L14/identity` | · | **pending** | — | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | · | **pending** | — | — |
+| `mechanism/swap/embedding` | · | **pending** | — | — |
+| `mechanism/swap/projector` | · | **pending** | — | — |
+
+### `u3` — pg1_plus_fresh_expert (heldout)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | · | **pending** | — | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | · | **pending** | — | — |
+| `geometry/expert/srank` | · | **pending** | — | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | · | **pending** | — | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `u4` — random_vlm_plus_fresh_expert (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | · | **pending** | — | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | · | **pending** | — | — |
+| `geometry/expert/srank` | · | **pending** | — | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `u3c` — pg1_plus_expert_cotrained (heldout)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | · | **pending** | — | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | · | **pending** | — | — |
+| `geometry/expert/srank` | · | **pending** | — | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | · | **pending** | — | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `matched_dw` — synthetic (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | matched_dw has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | matched_dw has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | matched_dw has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `rand_dec` — synthetic (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/generation` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/generation` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/generation` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/cloze` | · | **pending** | — | — |
+| `behavior/reading/mcq` | · | **pending** | — | — |
+| `behavior/reading/cloze` | · | **pending** | — | — |
+| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/control/task_native` | ▪ | impossible | rand_dec has no action expert — control is not defined | — |
+| `weights/lm/bytes` | · | **pending** | — | — |
+| `geometry/lm/srank` | · | **pending** | — | — |
+| `weights/vision/bytes` | · | **pending** | — | — |
+| `geometry/vision/srank` | · | **pending** | — | — |
+| `weights/projector/bytes` | · | **pending** | — | — |
+| `geometry/projector/srank` | · | **pending** | — | — |
+| `weights/embedding/bytes` | · | **pending** | — | — |
+| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/expert/bytes` | ▪ | impossible | rand_dec has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | rand_dec has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
