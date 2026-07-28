@@ -43,6 +43,19 @@ UNIT_SRC = {"U3": f"{S3}/weights/lacuna_units/U3", "U4": f"{S3}/weights/lacuna_u
             "U3c": f"{S3}/weights/lacuna_units/U3"}
 
 
+def load_policy_for(src, device):
+    """Instantiate the policy class named by the checkpoint's own config.json."""
+    import json as _json
+    import pathlib as _p
+    cfg = _json.loads((_p.Path(src) / "config.json").read_text())
+    kind = str(cfg.get("type") or cfg.get("policy_type") or "").lower()
+    if "pi05" in kind or "pi0.5" in kind:
+        from lerobot.policies.pi05.modeling_pi05 import PI05Policy as K
+    else:
+        from lerobot.policies.pi0.modeling_pi0 import PI0Policy as K
+    return K.from_pretrained(src).to(device).eval()
+
+
 def _sh(cmd, **kw):
     import subprocess
     print(f"[A3] $ {' '.join(str(c) for c in cmd)}", flush=True)
@@ -151,7 +164,9 @@ def main():
     from infra.pg import inherit_pg1 as IP
     from infra.pg import lacuna_shell as LS
 
-    policy = CL.load_policy(src, device="cuda")
+    # U3/U3c are PI0-architecture checkpoints (lacuna_units built them with PI0Config), while
+    # `CL.load_policy` hardcodes PI05Policy. Load the class the checkpoint's own config names.
+    policy = load_policy_for(src, "cuda")
     meta = CL.dataset_meta(DATASET_REPO)
     dts = CL.build_delta_timestamps(policy, meta)
     loader = CL.build_loader(DATASET_REPO, dts, suites=None, batch_size=a.batch_size,
@@ -162,18 +177,33 @@ def main():
     vqa_rows, _h = IP.load_items(tasks["vqav2"], 4000)
     rep["n_vqa_supervision_rows"] = len(vqa_rows)
 
-    # The VL head: the policy's own PaliGemma half. If this forward does not accept a VL batch,
-    # the pre-registered pivot fires (recipe-causality UNTESTED / VOID-feasibility).
-    backbone = CL.get_backbone(policy)
-    pali = getattr(backbone, "paligemma", None)
-    rep["backbone_type"] = type(backbone).__name__
+    # The VL head: the policy's own PaliGemma half.
+    #
+    # Dry-run 1 fired the pivot for the WRONG reason — `CL.get_backbone` returns a 3-tuple
+    # `(module, layers, d)` whose module is the language_model deep inside, so a `.paligemma`
+    # attribute lookup on it was always going to be None. Declaring "recipe-causality UNTESTED"
+    # because I misread a return type would have been a FALSE terminal state, which is exactly the
+    # way a map gets "completed" dishonestly. The wrapper is one level up from
+    # `ctrliface_lerobot.BACKBONE_PATH`; navigate there explicitly.
+    PALI_PATH = "model.paligemma_with_expert.paligemma"
+    assert CL.BACKBONE_PATH.startswith(PALI_PATH), \
+        f"the house backbone path {CL.BACKBONE_PATH!r} no longer sits under {PALI_PATH!r}"
+    pali = policy
+    for part in PALI_PATH.split("."):
+        pali = getattr(pali, part, None)
+        if pali is None:
+            break
+    _bb, _layers, _d = CL.get_backbone(policy)
+    rep["backbone_layers"] = len(_layers)
     rep["paligemma_type"] = type(pali).__name__ if pali is not None else None
+    rep["paligemma_forward_accepts_labels"] = (
+        None if pali is None else "labels" in __import__("inspect").signature(pali.forward).parameters)
     _w()
     if pali is None:
         rep["U3c_feasibility"] = {
             "state": "VOID", "gate": "cotrain_loader_infeasible",
-            "why": f"no `paligemma` submodule on {type(backbone).__name__}; the VL supervision "
-                   f"stream has no head to attach to",
+            "why": f"no module at {PALI_PATH!r} on this policy; the VL supervision stream has no "
+                   f"head to attach to",
             "pivot": "§9 pre-registered: recipe-causality UNTESTED, film proceeds"}
         _w()
         print("PLENUM_A3_PIVOT no paligemma submodule — U3c VOID-feasibility", flush=True)
