@@ -14,7 +14,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 
-# The 24-FT roster split in half, in roster order (no cherry-picking: the halves are alphabetical).
+# The 24-FT roster split into four, in roster (alphabetical) order — no cherry-picking.
 FT_A="ft-ai2d,ft-aokvqa-da,ft-aokvqa-mc,ft-coco35l,ft-cococap,ft-docvqa"
 FT_B="ft-gqa,ft-infovqa,ft-nlvr2,ft-ocrvqa,ft-okvqa,ft-refcoco-seg"
 FT_C="ft-rsvqa-hr,ft-rsvqa-lr,ft-scicap,ft-science-qa,ft-screen2words,ft-stvqa"
