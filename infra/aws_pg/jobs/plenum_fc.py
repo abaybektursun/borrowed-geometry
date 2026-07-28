@@ -40,6 +40,12 @@ def main():
     ap.add_argument("--units", required=True, help="comma unit ids (plenum_map ids)")
     ap.add_argument("--tasks", default=",".join(MM_TASKS))
     ap.add_argument("--conditions", default="real,gray")
+    ap.add_argument("--readout", default="forced_choice",
+                    choices=("forced_choice", "generation"),
+                    help="forced_choice is the PRIMARY family (§2.1). generation fills the "
+                         "behavior/*/generation probes, and is the readout for any faculty whose "
+                         "forced-choice cell VOIDs on the N1 power gate — grounding did.")
+    ap.add_argument("--batch-size", type=int, default=16, help="generation readout only")
     ap.add_argument("--n", type=int, default=0, help="0 = the frozen per-task counts")
     ap.add_argument("--choice-seed", type=int, default=20260728)
     ap.add_argument("--stitch-seed", type=int, default=1)
@@ -69,7 +75,7 @@ def main():
     seeds = {"stitch": a.stitch_seed, "matched_dw": a.matched_dw_seed,
              "rand_dec": a.rand_dec_seed}
     rep = {"object": "plenum_fc_v1", "units": units, "tasks": tasks_want, "conditions": conds,
-           "readout": "forced_choice", "n_cand": PC.N_CAND, "chance": PC.CHANCE,
+           "readout": a.readout, "n_cand": PC.N_CAND, "chance": PC.CHANCE,
            "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__, "seeds": seeds,
            "note": "PRIMARY readout family (§2.1): chance is 0.25 by construction, so the floor is "
                    "real and Δ_perception has range even where generation floors."}
@@ -119,6 +125,25 @@ def main():
         for name in tasks_want:
             task = tasks[name]
             for cond in conds:
+                if a.readout == "generation":
+                    # REUSED verbatim: the same greedy-decode + task-own-scorer path the LACUNA
+                    # ladder banked, so these cells are directly comparable to that read. This is
+                    # the readout for any faculty whose forced-choice cell VOIDs on the N1 power
+                    # gate — and it fills the behavior/*/generation probes regardless.
+                    t = task if cond == "real" else LS.gray_task(task)
+                    rr = IP.eval_pg1(model, proc, t, items[name], device,
+                                     batch_size=a.batch_size)
+                    cells.append({"unit": uid, "task": name, "condition": cond,
+                                  "readout": "generation", "acc": rr["score"], "n": rr["n"],
+                                  "corpus": bool(rr["corpus"]), "chance": None,
+                                  "elapsed_s": round(time.time() - t0, 1)})
+                    banks[f"{uid}|{name}|{cond}"] = (
+                        {"corpus": True, "cand": rr["cand"], "ref": rr["ref"]} if rr["corpus"]
+                        else {"corpus": False, "per_item": rr["per_item"], "preds": rr["preds"]})
+                    print(f"[FC] {uid:>18s} {name:>14s} {cond:>5s} gen={rr['score']:.4f} "
+                          f"n={rr['n']}", flush=True)
+                    _w()
+                    continue
                 per_item, lps, nts = [], [], []
                 for i, (r, (cands, gold)) in enumerate(zip(items[name], choices[name])):
                     img = task.image_fn(r).convert("RGB") if cond == "real" else gray_img
