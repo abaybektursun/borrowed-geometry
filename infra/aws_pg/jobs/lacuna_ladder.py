@@ -54,6 +54,8 @@ def main():
     assert all(r in ALL_ROWS for r in rows), f"unknown row in {rows}"
     assert all(t in MM_TASKS for t in tasks_want), f"unknown task in {tasks_want}"
 
+    from infra.aws_pg.jobs._inherit_shared import install_pg
+    install_pg()               # pycocoevalcap (CIDEr) is not in the AMI
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import torch
