@@ -95,7 +95,11 @@ def boot_S_paired(cfg_items, floor_items, ceiling_items, n_boot=N_BOOT, seed=0):
     return {"S_point": point,
             "S_lo95": float(np.percentile(valid, 2.5)),
             "S_hi95": float(np.percentile(valid, 97.5)),
-            "n_boot_valid": int(valid.size), "n_items": int(n), "seed": int(seed)}
+            "n_boot_valid": int(valid.size), "n_items": int(n), "seed": int(seed),
+            # S is clamped to [0,1]; a row ABOVE the ceiling saturates at 1.0. The raw excess is
+            # banked so "matches the ceiling" and "beats the ceiling" stay distinguishable.
+            "raw_excess_over_ceiling": float(c.mean() - k.mean()),
+            "raw_mean": float(c.mean()), "raw_floor": float(f.mean()), "raw_ceiling": float(k.mean())}
 
 
 def boot_mean_ci(items, n_boot=N_BOOT, seed=0):
@@ -233,6 +237,13 @@ def label_row(s_ci, theta, dperc=None):
            "S_hi95": s_ci["S_hi95"], "theta_null": float(theta),
            "inside_null_band": bool(inside_band),
            "underpowered": bool(inside_band and not excludes_retention)}
+    # CEILING-EXCEEDED disclosure. S clamps to [0, 1], so a row that BEATS the CEILING is reported
+    # as S = 1.0 and is indistinguishable from a row that merely matches it — the saturation guard
+    # in the upper direction. `exceeds_ceiling` + the raw excess make that visible instead of
+    # silently flattening it. (Not a rule change: S is unmodified, this is a flag beside it.)
+    if s_ci.get("raw_excess_over_ceiling") is not None:
+        out["exceeds_ceiling"] = bool(s_ci["raw_excess_over_ceiling"] > 0)
+        out["raw_excess_over_ceiling"] = s_ci["raw_excess_over_ceiling"]
     if dperc is not None:
         out["perception_alive"] = bool(dperc["alive"])
         out["delta_perception"] = dperc["diff"]
