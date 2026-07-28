@@ -312,3 +312,25 @@ is precisely the hybrid the guard exists to catch — so the check got stronger,
 U3c gate now also asserts `filtered is False`, because the §2.3 re-scope requires the COMBINED
 training population and a silently suite-filtered loader would violate it without any visible
 symptom.
+
+## 2026-07-28 — first real grid shard: two more of my own guards misfiring
+
+`plenum_gen_a` (band rows + 6 fine-tunes, generation readout, frozen density) and `plenum_mde4`
+both failed, for different reasons, neither of them a fact about the models.
+
+**`pycocoevalcap` is not in the env AMI.** The generation readout scores COCO captions with CIDEr;
+`lacuna_ladder` calls `install_pg()` at startup for precisely this reason and I omitted it. Added,
+gated on the readout so the forced-choice path does not pay for an install it never uses.
+
+**The tie proof compared in the wrong dtype.** The value-equality half of the `lm_head` guard —
+added one commit earlier to make the tie exception a proof rather than an assumption — cast the
+shell's **bf16** embedding back to the checkpoint's dtype and demanded bit-equality. `install_canon`
+casts on write because the shell is bf16, so that round-trip loses precision and the assertion
+failed on a *correct* install. Casting the fine-tune's table forward instead is exact: it is
+precisely what was written.
+
+Worth noting against a temptation: the cheap response to a guard that fires on correct input is to
+delete the guard. Both times here the right response was to fix the guard's *frame* — the allowed
+exception (`lm_head` is tied, so it ships no tensor) and the comparison dtype (compare where the
+write happened) — and keep the check. A guard that has misfired once is not thereby shown to be
+worthless; it is shown to have been stated in the wrong units.
