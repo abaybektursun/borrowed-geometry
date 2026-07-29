@@ -1283,3 +1283,38 @@ chance.
 Four independent instrument checks have now passed on the banked units alone: `u3` ‖ΔW‖ = 0.00000
 (weights), `u3` = PG1 behaviourally through the most-repaired code path, `u4` = the matched-Gaussian
 floor, and `u4` ≠ `u3` by the full band width.
+
+## 2026-07-29 — map state after full remediation: pending 737 → 141
+
+| state | count | |
+|---|---|---|
+| measured | **503** | |
+| VOID | **93** | all under named gates |
+| impossible | 100 | structural, frozen pre-measurement |
+| rule_selected_out | 217 | §3.4 |
+| **pending** | **141** | |
+
+**The 93 VOIDs are the program's most repeated empirical result**, and they are not failures to
+measure: 32 MMLU-MCQ + 32 RFP-MCQ + 29 grounding-forced-choice. Three readouts, each with the
+CEILING sitting on its own FLOOR, each caught by N1 rather than reported as a model property. A
+design with one probe per faculty would have emitted 93 confident labels describing its own
+instruments.
+
+**The 141 pending, named precisely rather than as a total:**
+
+| set | ~n | status |
+|---|---|---|
+| `gemma-2b` rows (text, weights, geometry) | 77 | **an unclosed gap of mine** — it is a different architecture from the PG1 shell, so `install_unit` cannot load it and `plenum_text`/`plenum_census` skip it. LACUNA's R1 has a text-only path; PLENUM never wired one. |
+| Arms 2/3/4 residuals (features, mechanism, film, control) | 50 | Arm 2 VOID by `G_identity`, Arm 4 VOID by `P5`, Arm 3 capacity-blocked with feasibility proven |
+| stitch0 + misc census | 14 | synthetic construction, no PG1-differenced census defined |
+
+So of the 141, roughly 50 sit behind arms that terminated or are hardware-blocked, and roughly 91
+are reachable work — dominated by one missing loader. `pending = 0` is **not met** and the closeout
+exits non-zero.
+
+**Honest note on how the last stretch went.** Three separate times I produced data and did not
+connect it to the map — the census (240 cells), the text battery (170 cells), and the policy rows.
+Each was surfaced by an external check or a downstream assertion, never by my own review. The
+measurement feels like the work; the wiring is what makes it count, and I under-weighted it every
+time. The gemma-2b gap above is the same shape, still open, and named here so it is not discovered
+a fourth time by someone else.
