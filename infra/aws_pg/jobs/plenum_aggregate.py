@@ -53,6 +53,8 @@ def main():
     ap.add_argument("--cider-boot", type=int, default=200,
                     help="corpus-metric bootstrap draws (each draw recomputes CIDEr)")
     ap.add_argument("--census", default=None)
+    ap.add_argument("--census-pointer",
+                    default="s3://pg-lineage-769063704696/results/plenum_census3")
     ap.add_argument("--predictions", default=None)
     ap.add_argument("--half", default="confirmation",
                     choices=("discovery", "confirmation", "full"))
@@ -410,6 +412,35 @@ def main():
             rep.setdefault("prediction_score", {})[h] = PC.score_predictions(pred, obs)
         (out / "plenum_prediction_score.json").write_text(
             json.dumps(rep["prediction_score"], indent=2, default=str))
+
+    # ---- CENSUS -> MAP records (§7: exploratory, never in a BH family) --------------------
+    # The census completed for the whole roster but its cells were never emitted as map records,
+    # leaving ~240 weights/geometry cells PENDING over data that already exists. That is a wiring
+    # gap, not a measurement gap, and leaving it would let `pending` misreport what was actually
+    # measured.
+    #
+    # Verdicts are DESCRIPTIVE and digit-free (the renderer enforces that). The geometry cells
+    # explicitly carry the N2 withdrawal: over all 3024 LM matrices, 100% of updates AND 96.8% of
+    # BASE matrices fall below the Frobenius-matched Gaussian band, so the band is withdrawn and
+    # these cells are census-only rather than a low-rank verdict.
+    if a.census:
+        cen = _load(a.census)
+        n_cen = 0
+        for c in cen.get("cells", []):
+            unit = c["unit"]
+            for comp, block in c.get("components", {}).items():
+                rel = block.get("median_rel_frob")
+                records[PM.cell_id(unit, f"weights/{comp}/bytes")] = {
+                    "verdict": ("moved" if rel and rel > 0 else "unmoved"),
+                    "scope": f"median relative Frobenius of ΔW vs PG1, n_matrices={block.get('n_matrices')}",
+                    "pointer": a.census_pointer}
+                records[PM.cell_id(unit, f"geometry/{comp}/srank")] = {
+                    "verdict": "census-only (spectral band withdrawn under N2)",
+                    "scope": ("stable-rank census; the Gaussian band is withdrawn because the BASE "
+                              "matrices fail it too (§5 N2), so no low-rank verdict is drawn"),
+                    "pointer": a.census_pointer}
+                n_cen += 2
+        rep["census_records_emitted"] = n_cen
 
     # ---- BH family A (§7) --------------------------------------------------------------
     famA = {}
