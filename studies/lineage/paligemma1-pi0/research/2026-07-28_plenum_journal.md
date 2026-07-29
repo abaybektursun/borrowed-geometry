@@ -1035,3 +1035,38 @@ reading is that PG1's LM *lost* MCQ letter-following during the VLM install and 
 — which, if it survives the band, is a concrete instance of the install destroying a text-format
 capability. It is one cell, on an axis whose band is otherwise degenerate, so it is recorded as an
 observation to test, not a finding.
+
+## 2026-07-29 — Arm 3: the co-train loop is FEASIBLE; the intervention is capacity-blocked
+
+`results/plenum_a3_mech`, on an L40S:
+
+```
+optimizer      : sgd            gpu : NVIDIA L40S
+paligemma      : PaliGemmaForConditionalGenerationWithPiGemma   layers : 18
+preprocessor   : DataProcessorPipeline    n_train_episodes : 1693
+action_losses  : [1.8251, 1.4904]         vl_losses : [17.0165]
+state          : FEASIBLE
+```
+
+**Every mechanical question about U3c is now answered.** The banked U3 loads; the checkpoint's own
+processor pipeline builds and supplies `observation.language.tokens`; real LIBERO batches produce a
+finite action loss that *decreases* across two steps (1.825 → 1.490); and a real VQA supervision
+batch produces a finite loss through the policy's own PaliGemma head with `labels`. The combined
+LIBERO training population is 1693 episodes — the §2.3 re-scope, since no per-episode suite tag
+exists.
+
+**What this is NOT.** It ran under **SGD**, which holds no optimizer moments and therefore fits a
+44GB card. A U3c trained this way is a **different recipe** and is not a valid U3c; §2.3 specifies
+U3 + VL co-training under the normal recipe, which is AdamW (~36GB of optimizer state over a ~3B
+policy, hence the 80GB requirement). The artifact carries `optimizer: sgd` and an explicit
+`scope_note` so the two can never be conflated downstream.
+
+**So Arm 3's status is precise: mechanically feasible, scientifically unrun, blocked on capacity.**
+AWS returned `InsufficientInstanceCapacity` on every H100/H200 family tried (p5.4xlarge, p5e/p5/p5en
+48xlarge, p4d) while the account's P-family quota is 128 vCPU — so this is AWS having no cards, not
+a limit of ours, and retrying cannot fix it.
+
+The pre-registered `cotrain_loader_infeasible` pivot **remains unavailable and must not be used**:
+feasibility was measured and passed. Recording that plainly matters, because the pivot is exactly the
+mechanism by which a capacity failure could be laundered into a scientific terminal state — and this
+program has already had three near-misses of that kind.
