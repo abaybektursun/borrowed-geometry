@@ -1070,3 +1070,41 @@ The pre-registered `cotrain_loader_infeasible` pivot **remains unavailable and m
 feasibility was measured and passed. Recording that plainly matters, because the pivot is exactly the
 mechanism by which a capacity failure could be laundered into a scientific terminal state — and this
 program has already had three near-misses of that kind.
+
+## 2026-07-29 — the VLA hop erases text competence, and this one is NOT a readout artifact
+
+Policy text axes (`results/plenum_text_5`), against the band from shard 1:
+
+| unit | MMLU-cloze | RFP-cloze | wikitext ppl |
+|---|---|---|---|
+| **pg1** (CEILING) | **31.34** | **67.15** | **24.18** |
+| **matched_dw** (FLOOR) | 24.11 | 26.10 | 1.4e17 |
+| π0 | **25.22** | **25.95** | 1.8e13 |
+| π0.5 | **26.44** | **27.30** | 4145 |
+
+**Both policies sit at the FLOOR on both cloze axes.** π0's RFP-cloze is 25.95 against a floor of
+26.10 and a ceiling of 67.15 — indistinguishable from a Frobenius-matched random perturbation of
+PG1's LM. π0.5 is barely above at 27.30. On MMLU-cloze the same: 25.22 / 26.44 against a 24.11 floor
+and 31.34 ceiling.
+
+**Why this one is different from everything else this program found.** The three previous
+ceiling-on-floor results (grounding-forced-choice, MMLU-MCQ, RFP-MCQ) were *readout* failures — the
+CEILING was at chance, so the instrument carried no signal. Here the ceiling is healthy: PG1 reads
+**67.15** on RFP-cloze against a **26.10** floor, a 41-point band. The instrument works, it has
+range, and **the policies are at the bottom of it.** The cloze readout also does not require any
+particular output format — it scores summed log-probability of the gold continuation — so the
+format-specialization explanation that dissolved the mm findings does not apply.
+
+And the perplexities corroborate independently: PG1 24.18, π0.5 **4145**, π0 **1.8e13**. That is
+language modelling destroyed, not reformatted.
+
+So: on the VLA hop, the text faculties look genuinely **consumed**, on a working instrument, by a
+readout immune to the confound that explained away the fine-tune results. This is the first cell in
+the program where "consumed" survives the scrutiny that killed the others.
+
+**Caveats, stated now rather than after someone asks.** (1) These are policy re-shells, and the RFP
+shell-OOD limit (§8) applies — a policy's VLM half evaluated inside the PG1 shell may under-read for
+reasons unrelated to consumption. LACUNA's Δ_perception control exists for exactly this and has not
+been run on the text axes. (2) n=2 units, and both are from the same lineage family. (3) π0.5's ppl
+of 4145 vs π0's 1.8e13 is a nine-order-of-magnitude difference between two units the program treats
+as one hop — worth its own look, not a footnote.
