@@ -893,3 +893,78 @@ excused by the arms that legitimately terminated VOID.
 **The map says 203 measured, 26 VOID, 100 impossible, 217 rule-selected-out, 508 pending.** The
 deliverable — `pending = 0` — is **not met**, and the closeout exits non-zero. Recording that
 plainly rather than reporting the arms that did land as though they were the program.
+
+## 2026-07-29 — CRITIC PASS (§9 step 10): findings, folded
+
+An adversarial pass by a different model ran against the frozen bundle (spec, result, this journal,
+and the code). It returned ten findings. Folding them here in writing, as §9 requires. Several are
+correct and at least two change what may be claimed.
+
+**C1 — the result doc reports fits the shipped code does not compute. CONFIRMED, my error.**
+§4.1d reports a pure-forced-choice fit (72 rows, grounding dropped) and §4.1e a pure-generation fit
+(96 rows). The aggregator has exactly ONE law path and it is the **per-faculty routed** fit —
+vqa/ocr/caption on forced choice, grounding on generation, chosen by N1 — which is what §2.1
+specifies and what §4.1's own prose describes. The routed numbers (membership ΔLOO **+0.0469**,
+p 0.0095, CI **[−0.0142, +0.1038]**; dW +0.0742, p 0.0155; similarity −0.0537) appear in this
+journal and in NO section of the result doc. I wrote §4.1d/e from two intermediate single-readout
+runs and never rewrote them against the definitive fit. **The result doc must be rewritten against
+the routed fit before any number in it is cited.**
+
+**C2 — the "format/capability dissociation" may be one high-leverage cell. NOT YET REFUTED, and the
+test is cheap.** Under generation, grounding's FLOOR is *exactly* 0.0000 (a matched-random ΔW emits
+no decodable box at all) and only `ft-refcoco-seg` emits the format — so `membership` separates one
+unit from twenty-three at a hard floor, near-tautologically. Grounding-under-generation is the only
+cell present in the gen-based fits and absent from the FC-only fit, and swapping that single faculty
+flips the sign of ALL THREE predictors. That is the signature of one influential cluster, not a
+general format-vs-capability distinction. **Decisive test, unrun: the routed fit with grounding
+excluded.** If the sign does not survive, the dissociation must be restated as *"grounding format
+compliance is trivially predictable; nothing else is"* — or retracted.
+
+**C6 — the fit population silently shrank 26 → 24. CONFIRMED, and undisclosed.** §1.1 fixes the fit
+population at the 26 PG1-hop children (24 FTs + π0 + π0.5); `plenum_map` even asserts it. Every
+reported fit used 24. Checking `law.excluded`: `pi0` and `pi05` were dropped with
+*"no measured grid row / no census / no sim"* — they have grid rows, but the census I passed
+(`plenum_census3`) covers only the FT roster, so their ‖ΔW‖ predictor was missing. **π0.5 is the
+theoretically central positive case for H_recipe** (its recipe carries vqa and caption), and it was
+silently absent from the fit that concludes "nothing predicts." The policy census now exists to fix
+this; the fits must be re-run with it and the exclusion stated wherever a fit is reported.
+
+**C4 — BH family A is under-implemented and was never surfaced. CONFIRMED.** §7 specifies m=6; the
+code builds m=3 (the three ΔLOO contrasts only) because `mde_pattern` computes no p-value at all —
+a design gap between §7's prose and what was built, not merely an omission. And the family's OUTPUT
+never appeared in any human-readable artifact. It matters: BH at q=0.05 **rejects both
+`law_membership` (p 0.0095) and `law_dw` (p 0.0155)**. So the permutation evidence survives
+multiplicity correction while the bootstrap CI includes zero — the tension in C3 is not academic.
+
+**C3 — the CI-over-permutation arbiter is asserted, not justified, at G=24. FAIR.** Cluster
+bootstrap CIs are known to have poor coverage below ~40 clusters and are not reliably conservative;
+the group-permutation test is exact under unit exchangeability at any G. The frozen rule takes the
+CI, and I applied it — correctly, as a frozen rule — but I never argued it was the better instrument
+here, and given C4 it is now the difference between "not supported" and "supported after BH". The
+honest move is a coverage calibration of `boot_delta_loo` at G=24, reported either way.
+
+**C5 — the floor-mismatch argument covers the labels, not the regression. FAIR and sharp.** I argued
+the VLA-hop-matched FLOOR biases *against* H_recipe using the discrete band-membership counts. The
+verdict comes from a continuous regression on S, and ∂S/∂FLOOR = (score−CEILING)/(CEILING−FLOOR)²
+is **not** a uniform shift — it varies per unit, so it can move a between-unit slope either way. My
+conservativeness argument does not transfer to the estimand that produced the headline, and the
+per-unit-matched-floor sensitivity check I promised "if budget allows" was never run.
+
+**C7 — `measured` mixes definitional with substantive cells. FAIR.** Band rows (CEILING S≡1,
+FLOOR S≡0) are disclosed per cell but counted into the single top-line `measured` total. The
+renderer should report substantive and definitional counts separately.
+
+**C8 — P5's second condition may be unsatisfiable by construction, and that was knowable pre-freeze.
+FAIR, and the sharper version of what I wrote.** I recorded that `lm_head` is not transplanted as a
+post-hoc diagnosis; the critic notes it is a *structural fact about which tensors a residual patch
+can touch*, which §9 step 2's weight-free surgery dry-runs should have caught before any GPU ran.
+The consequence is that Arm 4's scientific question is **unanswered**, not "answered null" — a
+distinction a reader seeing only "VOID under P5" could miss.
+
+**C9/C10 — Arm 2, N1 and N2 verdicts: sound.** The critic flags that it did not independently audit
+`plenum_sae.py` against the narrative; that audit is outstanding.
+
+**Status: the result doc is NOT DONE.** C1 and C6 require re-running the fits with the policy census
+and rewriting §4.1d/§4.1e; C2 requires the grounding-excluded routed fit before the dissociation may
+be stated at all. Recording that here before doing it, so the gap between what was claimed and what
+is supported is on the record rather than quietly repaired.
