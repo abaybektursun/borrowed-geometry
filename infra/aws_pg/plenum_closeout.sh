@@ -28,6 +28,15 @@ for k in a b c d pol; do
   if fetch "plenum_fcg_$k" "fc_$k"; then FC="$FC $W/banks/fc_$k.json"; fi
   if fetch "plenum_gen_$k" "gen_$k"; then GEN="$GEN $W/banks/gen_$k.json"; fi
 done
+# caption-only re-runs (the original shards' caption banks are VOID under bank misalignment)
+for k in a b c d; do
+  if fetch "plenum_fcg_cap_$k" "fc_cap_$k"; then FC="$FC $W/banks/fc_cap_$k.json"; fi
+done
+# policies are launched ONE UNIT PER JOB: four 13-16GB state dicts in one process is an OOM kill
+for u in stitch0 rand_dec pi0 pi05 u3 u4; do
+  if fetch "plenum_gen_pol_$u" "gen_pol_$u"; then GEN="$GEN $W/banks/gen_pol_$u.json"; fi
+  if fetch "plenum_fcg_pol_$u" "fc_pol_$u"; then FC="$FC $W/banks/fc_pol_$u.json"; fi
+done
 if [ -z "$FC$GEN" ]; then echo "[closeout] no grid banks have landed yet"; exit 0; fi
 
 # The MDE is NOT pooled with the grid. It runs at n=1500 while the grid runs at the frozen
