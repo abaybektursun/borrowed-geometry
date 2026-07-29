@@ -807,3 +807,44 @@ fine-tunes of a single base model, measured uniformly on one instrument with a r
 far its weights moved, or by task similarity.** The mission question — does what fine-tuning
 destroys follow from what it was trained on — has a negative answer on this population, on the
 primary readout, with all three pre-registered predictors pointing the wrong way.
+
+## 2026-07-28 — the two readouts disagree about whether survival is PREDICTABLE AT ALL
+
+Both full-roster law fits are in. Same 24 units, same shell, same items, same frozen predictors —
+only the readout differs.
+
+| | forced choice (capability) | generation (format-compliant output) |
+|---|---|---|
+| faculties / rows | 3 / 72 | 4 / 96 |
+| ΔLOO membership | −0.0043 (p 0.535) | **+0.0356 (p 0.0070)** |
+| ΔLOO ‖ΔW‖ | −0.859 (p 0.951) | **+0.1365 (p 0.0160)** |
+| ΔLOO similarity | −0.092 (p 0.915) | −0.0735 (p 0.990) |
+| out-of-sample LOO-R² | **−0.996** | **+0.069** |
+
+**The honest verdict on both is NOT SUPPORTED, and the reason differs.** On forced choice every
+predictor is negative — there is nothing to explain. On generation the permutation tests fire, but
+the **unit-bootstrap CI for membership is [−0.030, +0.083] and includes zero**, so the frozen §6
+conjunction (*ΔLOO > 0 **and** CI excluding 0 **and** the MDE anti-diagonal*) fails. The permutation
+p and the bootstrap CI disagree, and the frozen rule takes the CI. Quoting p = 0.007 without the CI
+would be exactly the misread I flagged on the partial fit.
+
+**What survives as a real observation is the dissociation itself.** Generation admits weak but
+genuinely positive out-of-sample prediction (R² = +0.069, and the two strongest terms are membership
+and ‖ΔW‖). Forced choice admits none at all (R² = −0.996). The same population, scored for *what the
+model emits*, is somewhat predictable from its recipe and its update size; scored for *what the
+model can still do*, it is not predictable from anything measured here.
+
+That is coherent with every earlier finding rather than a new surprise: a recipe determines output
+format (a segmentation fine-tune emits `<loc>`, a captioner emits sentences), and a larger format
+change plausibly needs a larger update — so format compliance should be predictable. Capability,
+read through a probe that does not require the format, is not.
+
+**Stated at the confidence it has earned:** across 24 fine-tunes of one base model, recipe
+membership and update magnitude carry weak, CI-inconclusive information about *what a fine-tune will
+emit*, and no information about *which faculties it retains*. Both hypotheses fail their frozen
+support conditions. The sealed ledger agrees that nothing predicts well: on generation's 96 cells,
+H_recipe 34/96 (0.354), H_fragility 45/96 (0.469), H_similarity 21/96 (0.219).
+
+This is a **format/capability predictability dissociation**, it is the program's most substantive
+finding, and it is precisely the kind of unified-sounding claim the house rules say to attack
+hardest — so it goes to the critic labelled as a hypothesis-to-kill, not as a result.
