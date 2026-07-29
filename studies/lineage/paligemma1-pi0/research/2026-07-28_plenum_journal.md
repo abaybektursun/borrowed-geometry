@@ -700,3 +700,44 @@ Two consequences, both mandatory before any closeout:
 2. forced-choice shards at frozen density need substantially more wall-clock than I allotted
    (~4 cells/hour observed at n=4000/2000), so the budgets are raised rather than the density cut —
    the §12 ladder cuts density only when the projection exceeds the CAP, and it does not.
+
+## 2026-07-28 — Arm 2 complete and entirely VOID: the dictionaries do not reproduce themselves
+
+All 16 SAEs trained (4 streams × 2 sites × 2 seeds, BatchTopK m=1, `freeze_b_dec=True`). **All 8
+stream×site gates FAIL, every one on `G_identity`.** Arm 2 terminates VOID — which §1.4 E1 makes a
+legitimate terminal state, not a gap: the row is *measured to be unusable*, never "blocked".
+
+| gate | verdict |
+|---|---|
+| `G_dead` | **passes everywhere** — dead-latent fraction 0.000–0.013 against a 0.5 ceiling |
+| `G_behavior` | **passes everywhere** — splicing the reconstruction moves the battery 0.010–0.070, inside the 0.10 tolerance |
+| `G_identity` | **fails everywhere** |
+
+Reconstruction is excellent: FVU 0.0017–0.0605, i.e. **94–99.8% of variance explained.** By any
+variance criterion these are good dictionaries.
+
+**And they do not reproduce across seeds.** Same-stream cross-seed matched cosine is
+**0.137–0.260**. Worse, in **6 of 8** cases the CROSS-STREAM match is *higher* than the same-stream
+one (up to 0.631 vs 0.137): a dictionary trained on PG1's text stream matches a dictionary trained
+on a *different stream* better than it matches its own stream under a different seed. Under those
+conditions "the same feature" has no referent, so no emergent-fraction or feature-survival number
+computed from them would mean anything, and all of them are VOID with the gate named.
+
+**This is the FLENS lesson landing exactly where it was aimed.** The house rule is *gate on
+cosine/behavior, never on variance-EV*. Had this arm gated on FVU (0.008 at pg1_text@L9!) or on
+dead latents, **every stream would have passed** and Arm 2 would have reported feature verdicts —
+emergent fractions, survival rates, an install/consumption story — from dictionaries that are
+seed-noise. The variance criterion and the identity criterion disagree completely here, and only one
+of them is about features.
+
+**The G0 amendment is what makes the failure correct rather than lucky.** The original gate was the
+bare inequality `same > cross`. Two cells (`pg1_mm@L9`, `pg1_mm@L14`) have same=0.18/0.19 against
+cross=0.000 — they would have **PASSED** the original rule on a margin of 0.19 while the seeds
+agreed with themselves at 0.19. The amended gate requires self-consistency ≥ 0.50 as well, and
+correctly reports `fails_on=seeds_disagree_with_themselves` for exactly those two, and
+`no_discrimination` for the other six. A threshold I fixed before seeing data is the reason this
+arm fails honestly instead of reporting two stream verdicts built on noise.
+
+Open question for a successor, not patched here: whether seed-instability at this dictionary
+width/sparsity is a property of these residual streams or of the frozen recipe. That is a spec-level
+question; the frozen instrument's answer is VOID and it stands.
