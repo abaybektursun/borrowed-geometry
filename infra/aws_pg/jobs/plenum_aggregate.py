@@ -52,12 +52,22 @@ def main():
                          "did nothing and cost a job.")
     ap.add_argument("--cider-boot", type=int, default=200,
                     help="corpus-metric bootstrap draws (each draw recomputes CIDEr)")
+    ap.add_argument("--sae", default=None,
+                    help="plenum_sae metrics.json. Arm 2's gate verdicts exist but were never "
+                         "emitted as MAP records, leaving its feature cells PENDING over a "
+                         "terminal VOID -- the same wiring gap as the census and the text axes.")
+    ap.add_argument("--patch", default=None,
+                    help="plenum_patch metrics.json. Same for Arm 4's P5 VOID.")
     ap.add_argument("--text", nargs="+", default=[],
                     help="plenum_text text_banks.json shards. The text axes have their own bank "
                          "shape, so without this the 170 behavior/text_* cells stay PENDING over "
                          "data that exists — the same wiring gap the census had.")
     ap.add_argument("--census", nargs="+", default=None,
                     help="one or more census metrics.json (C6: FT census alone drops pi0/pi05)")
+    ap.add_argument("--sae-pointer",
+                    default="s3://pg-lineage-769063704696/results/plenum_sae")
+    ap.add_argument("--patch-pointer",
+                    default="s3://pg-lineage-769063704696/results/plenum_patch")
     ap.add_argument("--text-pointer",
                     default="s3://pg-lineage-769063704696/results/plenum_text_1")
     ap.add_argument("--census-pointer",
@@ -537,6 +547,43 @@ def main():
                 records[PM.cell_id(u, "behavior/text_ppl/ppl")] = {
                     "verdict": "measured", "scope": "wikitext perplexity, clean-text window",
                     "pointer": a.text_pointer}
+
+    # ---- Arm 2 / Arm 4 terminal VOIDs -> MAP records --------------------------------------
+    # Both arms REACHED a verdict and both verdicts are VOID under a named gate. Those are terminal
+    # states (§1.4 E1: "measured or VOID, never blocked"), but the verdicts lived only in each job's
+    # metrics.json and never became map cells -- so the map reported them as PENDING, i.e. as though
+    # the arms had not run. They ran; they failed their gates; that is the result.
+    if a.sae:
+        sae = _load(a.sae)
+        STREAM_UNIT = {"pg1_mm": "pg1", "pg1_text": "pg1", "gemma2b": "gemma-2b",
+                       "pi05_mm": "pi05", "pi0_mm": "pi0"}
+        n_sae = 0
+        for key, g in (sae.get("gates") or {}).items():
+            stream, site = key.split("@L")
+            unit = STREAM_UNIT.get(stream)
+            if not unit:
+                continue
+            cid = PM.cell_id(unit, f"features/L{site}/identity")
+            records[cid] = ({"verdict": "measured", "scope": f"SAE identity, stream {stream}",
+                             "pointer": a.sae_pointer} if g.get("all_pass") else
+                            {"state": "VOID", "gate": g.get("void_gate"),
+                             "scope": f"SAE stream {stream}, site L{site}",
+                             "pointer": a.sae_pointer})
+            n_sae += 1
+        rep["sae_records_emitted"] = n_sae
+    if a.patch:
+        patch = _load(a.patch)
+        p5 = patch.get("P5") or {}
+        if not p5.get("passes", True):
+            for unit in ("pg1", "pi05", "pi0"):
+                for probe in ("mechanism/locus/depth_patch", "mechanism/swap/embedding",
+                              "mechanism/swap/projector"):
+                    records[PM.cell_id(unit, probe)] = {
+                        "state": "VOID", "gate": "P5",
+                        "scope": "Arm 4 positive control failed: full-depth transplant does not "
+                                 "reproduce the endpoint gap (lm_head is not in the residual stream)",
+                        "pointer": a.patch_pointer}
+            rep["patch_records_emitted"] = 9
 
     # ---- BH family A (§7) --------------------------------------------------------------
     famA = {}
