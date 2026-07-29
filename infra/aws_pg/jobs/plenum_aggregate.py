@@ -52,7 +52,8 @@ def main():
                          "did nothing and cost a job.")
     ap.add_argument("--cider-boot", type=int, default=200,
                     help="corpus-metric bootstrap draws (each draw recomputes CIDEr)")
-    ap.add_argument("--census", default=None)
+    ap.add_argument("--census", nargs="+", default=None,
+                    help="one or more census metrics.json (C6: FT census alone drops pi0/pi05)")
     ap.add_argument("--census-pointer",
                     default="s3://pg-lineage-769063704696/results/plenum_census3")
     ap.add_argument("--predictions", default=None)
@@ -370,7 +371,12 @@ def main():
 
     # ---- the law (§2.1, §6): ΔLOO over the 26 hop-children only -----------------------------
     if a.census and a.predictions:
-        cen = _load(a.census)
+        # C6: merge ALL census files. Passing only the FT census silently dropped
+        # pi0/pi05 from the fit population (§1.1 fixes it at 26) for want of a ‖ΔW‖.
+        cen_cells = []
+        for _cf in a.census:
+            cen_cells.extend(_load(_cf).get("cells", []))
+        cen = {"cells": cen_cells}
         sealed = _load(a.predictions)
         dw = {c["unit"]: c["dw_norm_lm"] for c in cen["cells"]}
         sim = sealed["similarity"]
@@ -424,7 +430,6 @@ def main():
     # BASE matrices fall below the Frobenius-matched Gaussian band, so the band is withdrawn and
     # these cells are census-only rather than a low-rank verdict.
     if a.census:
-        cen = _load(a.census)
         n_cen = 0
         for c in cen.get("cells", []):
             unit = c["unit"]
