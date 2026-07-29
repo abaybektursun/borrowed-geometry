@@ -57,9 +57,12 @@ def main():
     from infra.pg import plenum_core as PC
     from infra.pg import plenum_map as PM
 
+    rep = {}
+
     def load_banks(files):
         """(banks, hashes, gold) for ONE readout namespace."""
         banks, hashes, gold = {}, {}, {}
+        overrides = []
         for f in files:
             b = _load(f)
             for k, v in b.items():
@@ -82,8 +85,28 @@ def main():
                         else:
                             gold[task] = g
                 else:
-                    assert k not in banks, f"duplicate bank key {k} across shards"
-                    banks[k] = v
+                    if k in banks:
+                        # A key can legitimately appear twice when a task was RE-RUN to repair a
+                        # defect (the caption re-runs carry their own band rows alongside the
+                        # original shards' misaligned ones). Resolve by POSITIONAL ALIGNMENT, which
+                        # is checkable, rather than by file order, which is not: the bank whose
+                        # length matches the frozen item count is the valid one. If both or neither
+                        # align, the collision is unexplained and must fail loud.
+                        task = k.split("|")[1]
+                        n_h = len(hashes.get(task, []))
+                        old_ok = len(banks[k].get("per_item", [])) == n_h
+                        new_ok = len(v.get("per_item", [])) == n_h
+                        assert old_ok != new_ok, (
+                            f"duplicate bank key {k} and alignment does not disambiguate "
+                            f"(old_aligned={old_ok}, new_aligned={new_ok}) — refusing to guess")
+                        if new_ok:
+                            banks[k] = v
+                        overrides.append({"key": k, "kept": "new" if new_ok else "existing",
+                                          "n_items": n_h})
+                    else:
+                        banks[k] = v
+        if overrides:
+            rep.setdefault("bank_overrides", []).extend(overrides)
         return banks, hashes, gold
 
     def completeness(banks, tag):
@@ -116,11 +139,11 @@ def main():
         assert FC_H[t] == GEN_H[t], (
             f"{t}: the forced-choice and generation runs used DIFFERENT items — their cells are "
             f"not two readouts of one population and must not share a band")
-    rep = {"object": "plenum_aggregate_v1", "half": a.half,
+    rep.update({"object": "plenum_aggregate_v1", "half": a.half,
            "n_banks": {"forced_choice": len(FC_B), "generation": len(GEN_B)},
            "readout_policy": ("forced choice is PRIMARY (§2.1); a faculty whose forced-choice band "
                               "fails the N1 power gate is read on generation instead, and its "
-                              "forced-choice cells terminate as VOID/N1_power_gate")}
+                              "forced-choice cells terminate as VOID/N1_power_gate")})
     cells_out, records = [], {}
     misaligned = set()
 
