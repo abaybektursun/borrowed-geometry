@@ -112,6 +112,9 @@ def main():
     ap.add_argument("--task-ids", default="[0,1,2,3,4,5,6,7,8,9]")
     ap.add_argument("--n-action-steps", type=int, default=10)
     ap.add_argument("--work", default="/work/plenum_a3")
+    ap.add_argument("--optim", default="adamw", choices=("adamw", "sgd"),
+                    help="sgd is for the DRY-RUN ONLY: it verifies loop mechanics on a 44GB card. "
+                         "A U3c trained under sgd is a different recipe, not a valid U3c.")
     ap.add_argument("--dry-run", action="store_true",
                     help="feasibility gate: 2 co-train steps on real batches, then exit")
     a = ap.parse_args()
@@ -246,7 +249,25 @@ def main():
     rep["preprocessor"] = type(pre).__name__
     _w()
 
-    opt = torch.optim.AdamW(policy.parameters(), lr=1e-5)
+    # OPTIMIZER, and an honest scope note. The U3c intervention (§2.3) is U3 + VL co-training under
+    # the normal recipe, which means AdamW — ~36GB of optimizer state over a ~3B policy, so the full
+    # run needs an 80GB card. AWS has returned InsufficientInstanceCapacity on every H100/H200
+    # family for hours (the P-family QUOTA is 128 vCPU, so this is capacity, not a limit of ours).
+    #
+    # `--optim sgd` exists ONLY for the dry-run: SGD holds no moments, so the co-train LOOP —
+    # LIBERO batch → action loss → backward → step, interleaved with a VL supervision step through
+    # the policy's own PaliGemma head — can be verified end-to-end on a 44GB L40S. That verifies
+    # MECHANICS, not the intervention: a U3c trained under SGD is a different recipe and would not
+    # be a valid U3c. The feasibility record says which optimizer ran, so the two can never be
+    # confused downstream.
+    opt = (torch.optim.SGD(policy.parameters(), lr=1e-5) if a.optim == "sgd"
+           else torch.optim.AdamW(policy.parameters(), lr=1e-5))
+    rep["optimizer"] = a.optim
+    if a.optim != "adamw":
+        rep["scope_note"] = ("LOOP MECHANICS ONLY — SGD holds no optimizer moments. A U3c trained "
+                             "this way is a DIFFERENT RECIPE and is not a valid U3c; the full "
+                             "intervention requires AdamW on an 80GB card.")
+    _w()
     n_dry = 2 if a.dry_run else a.steps
     save_freq = max(1, a.steps // a.film_points)
     ckdir = pathlib.Path(a.work) / f"train_U3c_{a.seed}" / "checkpoints"
