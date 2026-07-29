@@ -34,6 +34,15 @@ def _load(p):
 
 
 def main():
+    import os
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    # CIDEr needs pycocoevalcap, which is not in the env AMI (and must not be installed on the
+    # control plane). Installed here so the aggregate can run as a pg CPU job over s3:// banks --
+    # which is where it belongs: the corpus path is the only part that needs anything beyond numpy.
+    if os.environ.get("PG_JOB"):
+        from infra.aws_pg.jobs._inherit_shared import install_pg
+        install_pg()
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--fc", nargs="+", default=[], help="forced-choice fc_banks.json shards")
