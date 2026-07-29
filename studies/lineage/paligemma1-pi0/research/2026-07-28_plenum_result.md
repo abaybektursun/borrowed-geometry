@@ -166,17 +166,54 @@ The census's usable output is the law's ‖ΔW‖ predictor, which spans **77.8�
 
 *Source: `results/plenum_census3`. Census cells are EXPLORATORY (§7) and never enter a BH family.*
 
-### 4.2 Arm 2 — the feature layer
+### 4.2 Arm 2 — the feature layer: COMPLETE and entirely VOID
 
-*pending*
+16 SAEs trained (4 streams × 2 sites × 2 seeds; BatchTopK m=1, `freeze_b_dec=True`). **All 8
+stream×site gates fail on `G_identity`.** Per §1.4 E1 this row terminates VOID — *measured to be
+unusable*, never "blocked".
+
+| gate | result |
+|---|---|
+| `G_dead` | passes everywhere (0.000–0.013 vs a 0.5 ceiling) |
+| `G_behavior` | passes everywhere (reconstruction moves the battery 0.010–0.070, inside the 0.10 tolerance) |
+| **`G_identity`** | **fails everywhere** |
+
+Reconstruction is excellent — FVU 0.0017–0.0605, i.e. **94–99.8% variance explained**. But
+same-stream cross-seed matched cosine is **0.137–0.260**, and in **6 of 8** cases the *cross-stream*
+match is HIGHER (up to 0.631 vs 0.137): a dictionary matches one trained on a different stream
+better than it matches itself under another seed. "The same feature" therefore has no referent here,
+and every emergent-fraction / feature-survival cell is VOID with the gate named.
+
+**Two reasons this is a result rather than a shrug.** First, it is the FLENS lesson landing where
+aimed: gating on variance-EV or dead latents — the obvious criteria — would have **passed every
+stream** and produced an install/consumption feature story built on seed noise. Second, the
+`G_identity` amendment made blind at G0 is what makes the failure correct: two cells (same 0.18/0.19,
+cross 0.000) would have PASSED the original bare `same > cross` rule; requiring self-consistency
+≥ 0.50 catches them as `seeds_disagree_with_themselves`.
+
+*Source: `results/plenum_sae`.*
+
+### 4.4b Arm 4 — mechanism: VOID under P5
+
+The positive control separates cleanly: PG1→PG1 self-patch moves **nothing** (0.7964601769911505 vs
+0.7964601769911505, identical to 16 digits — the hook machinery is sound), but the full-depth
+PG1→π0.5 patch does **not** reproduce the endpoint gap (π0.5 native 0.4602 → patched 0.4336,
+slightly worse). Arm 4 terminates VOID under gate `P5`, as pre-registered, and is not reported.
+
+Diagnosis: `lm_head` is tied to π0.5's own embedding and is **not** transplanted, so a PG1
+representation is read by π0.5's reader — the reader-visible-interface confound, arriving from the
+other direction. Whether P5's second condition was well-posed is now arguable, but rewriting a
+control after watching it fail is the prohibited move, so the VOID stands. The successor question is
+recorded: depth localisation on this lineage must transplant the reader with the representation, or
+measure at the reader-visible interface — and either choice changes what "locus" means.
+
+*Source: `results/plenum_patch`.*
 
 ### 4.3 Arm 3 — action, the film, and the U3c recipe intervention
 
 *pending*
 
-### 4.4 Arm 4 — mechanism
 
-*pending*
 
 ## 5. The §11 pre-registered prediction grid
 
