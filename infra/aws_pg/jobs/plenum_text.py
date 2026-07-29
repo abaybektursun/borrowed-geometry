@@ -88,7 +88,21 @@ def main():
     _w()
 
     for uid in PU.unit_order(units):
-        info = PU.install_unit(uid, model, proc, pg1_sd, device, seeds)
+        # gemma-2b is a DIFFERENT ARCHITECTURE from the PG1 shell, so `install_unit` cannot load it
+        # and it was skipped entirely — leaving its text row PENDING. But the text axes need only a
+        # causal LM and a tokenizer (they never touch the vision path), so the pre-install reference
+        # is measurable here directly. Its image faculties remain structurally impossible, which the
+        # map already records.
+        if uid == "gemma-2b":
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+            model = AutoModelForCausalLM.from_pretrained(
+                LS.GEMMA1_REPO, torch_dtype=torch.bfloat16, device_map=device,
+                attn_implementation="eager").eval()
+            tok = AutoTokenizer.from_pretrained(LS.GEMMA1_REPO)
+            info = {"unit": uid, "kind": "base_lm_native", "repo": LS.GEMMA1_REPO,
+                    "note": "text axes only; no vision path exists for this unit"}
+        else:
+            info = PU.install_unit(uid, model, proc, pg1_sd, device, seeds)
         rep.setdefault("unit_info", {})[uid] = info
         b = {}
         banks[uid] = b
