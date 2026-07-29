@@ -102,8 +102,10 @@ def main():
     ap.add_argument("--unit", required=True, choices=tuple(UNIT_SRC))
     ap.add_argument("--steps", type=int, default=4000)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--batch-size", type=int, default=8)
-    ap.add_argument("--vl-batch-size", type=int, default=4)
+    ap.add_argument("--batch-size", type=int, default=2,
+                    help="AdamW over a ~3B policy does not fit a 44GB L40S at 8; the "
+                         "spec prefers p5 H100 for this arm (§12)")
+    ap.add_argument("--vl-batch-size", type=int, default=2)
     ap.add_argument("--cotrain-ratio", type=int, default=COTRAIN_RATIO)
     ap.add_argument("--film-points", type=int, default=8, help="checkpoints after step 0")
     ap.add_argument("--eval-episodes", type=int, default=5)
