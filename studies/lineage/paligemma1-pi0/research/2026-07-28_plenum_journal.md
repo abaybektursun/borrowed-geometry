@@ -547,3 +547,44 @@ Distinguishing them needs the forced-choice grid (in flight), which reads capabi
 requiring the format, and ΔLOO(membership | ‖ΔW‖, similarity), which is the pre-registered
 separator. Neither has run. Recording the confound now, while the number is still uncomfortable for
 both my registered hypothesis and its leading rival, rather than after one of them is resolved.
+
+## 2026-07-28 — both readouts on the same six units: format specialization confirmed at population scale
+
+`plenum_fcg_b` completed the forced-choice grid for the same six fine-tunes as `plenum_gen_b`. Same
+units, same items, same shell — only the readout differs. Real-image condition (RefCOCO omitted: its
+forced-choice band is VOID under N1):
+
+| unit | vqav2 gen → fc | textvqa gen → fc | coco gen → fc |
+|---|---|---|---|
+| ft-gqa | 0.656 → 0.875 | 0.283 → 0.507 | 0.402 → 0.558 |
+| ft-infovqa | 0.640 → 0.827 | 0.623 → **0.613** | 0.257 → 0.614 |
+| **ft-nlvr2** | **0.073 → 0.740** | 0.028 → 0.398 | 0.248 → 0.474 |
+| ft-ocrvqa | 0.592 → 0.709 | 0.477 → **0.424** | 0.203 → 0.563 |
+| ft-okvqa | 0.669 → 0.834 | 0.561 → **0.551** | 0.316 → 0.553 |
+| **ft-refcoco-seg** | **0.000 → 0.544** | **0.000 → 0.284** | **0.000 → 0.408** |
+
+**The two units that looked destroyed under generation are the two that gain most.** `ft-nlvr2`
+goes 0.073 → 0.740 on VQA (+0.67) and `ft-refcoco-seg` 0.000 → 0.544 (+0.54), while units that
+already emit the expected format gain far less (`ft-ocrvqa` +0.12, `ft-okvqa` +0.16). The
+single-cell result from the MDE was not a peculiarity of one checkpoint: it is the roster's rule.
+
+**The internal consistency check that makes this more than "forced choice is easier."** On TextVQA,
+the three units that already produce short scene-text answers move *slightly DOWN* under forced
+choice — `ft-infovqa` 0.623 → 0.613, `ft-ocrvqa` 0.477 → 0.424, `ft-okvqa` 0.561 → 0.551. If the
+forced-choice boost were uniform inflation from a 0.25 chance floor, those would rise too. They do
+not. **The gain is specific to units whose output format is mismatched to the probe**, which is what
+format specialization predicts and what generic-easier-task does not.
+
+**Consequence for the ρ = −0.461 correlation I registered.** Its two drivers were `ft-scicap` and
+`ft-refcoco-seg`, the most format-shifting recipes — and `ft-refcoco-seg`'s apparent collapse is now
+shown to be ~0.5 of recoverable capability hiding behind a format mismatch. The common-cause reading
+I flagged (recipe distance drives both a large ‖ΔW‖ and a near-zero string-matched score) is now the
+better-supported one, and the magnitude reading is correspondingly weaker. This is the direction I
+said the forced-choice grid would test, tested.
+
+**Coverage disclosure:** 336 items across this shard were UNSCORABLE by the forced-choice
+construction (candidates not sharing a trailing token — the COCO punctuation/newline merge) and were
+skipped and counted, not silently dropped into the denominator.
+
+Nothing here is S-scaled yet: the band rows live in shard A, still running. These are raw accuracies
+and no label is computed from them.
