@@ -116,6 +116,14 @@ def main():
                 sha = None
                 if not any(k.startswith(_LS.PALI_PREFIX) for k in full):
                     full = {_LS.canon(k): v for k, v in full.items()}
+                # Same tied-embed duplicate the unit loader already handles: a banked unit was
+                # written from a LIVE PI0Policy and carries BOTH lm_head and a tied embed_tokens,
+                # giving 164 LM keys where the published policies have 163. Drop the duplicate —
+                # the head is reinstated as the embedding below, so nothing is lost.
+                for k in [x for x in full
+                          if x.endswith("language_model.embed_tokens.weight")
+                          and _LS.PALI_PREFIX in x]:
+                    del full[k]
             vlm, own_head, _c = _LS.policy_vlm_sd(
                 "pi05" if uid == "pi05" else "pi0", full_sd=full)
             # the policy's tied head IS its embedding table; put it back under the shell's name so
