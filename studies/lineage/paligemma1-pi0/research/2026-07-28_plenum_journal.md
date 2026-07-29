@@ -1187,3 +1187,36 @@ queued and the claim should not be stated for "the VLA hop" until they land, esp
 π0.5 already differ by nine orders of magnitude in perplexity. The §8 shell-OOD limit still applies
 to any policy re-shell, and no Δ_perception control has been run on these cells. RefCOCO is in the
 dead band and carries nothing either way.
+
+## 2026-07-29 — π0.5 refutes the generalization, and the split follows the RECIPE
+
+π0.5 forced choice (real): VQAv2 **0.4950**, TextVQA 0.3070, RefCOCO 0.2690, COCO **0.5140**.
+
+| | VQAv2 | S | COCO | recipe |
+|---|---|---|---|---|
+| PG1 (CEILING) | 0.7747 | 1.00 | — | — |
+| **π0.5** | **0.4950** | **0.494** | **0.5140** | control **+ VL co-training** |
+| **π0** | **0.3085** | **0.156** | **0.2388** | control only |
+| matched-ΔW (FLOOR) | 0.2220 | 0.00 | — | — |
+
+**This retracts the generalization I flagged as unlicensed one entry ago.** I wrote that π0's
+non-recovery under forced choice separated "the VLA hop" from the fine-tune hop, and explicitly
+scoped it to π0 pending these rows. π0.5 does **not** behave like π0: it sits at S ≈ 0.49 on VQAv2 —
+roughly half the PG1 band — and at 0.514 on COCO where π0 is at 0.239. There is no single "VLA hop"
+behaviour. Had I stated that claim unscoped, this measurement would have refuted it.
+
+**And the split is not arbitrary — it tracks the recipe.** π0.5's cite-verified recipe carries
+`control, vqa, caption`; π0's carries `control` alone. π0.5 retains VQA and caption; π0 does not.
+That is the H_recipe pattern, appearing in the two units **excluded from every law fit in this
+program** — the same pair C6 identified, whose ‖ΔW‖ sits 2.7× and 5.8× beyond any fine-tune.
+
+I want to be careful about what that does and does not license. It is **n=2**, unregistered, found
+after unblinding, and exactly the kind of pattern the sealed-prediction discipline exists to stop me
+from promoting. It is **not** evidence for H_recipe: the frozen test is ΔLOO over the fit population,
+and these two units have never been in it. What it does is make the C6 re-fit **decision-relevant
+rather than housekeeping** — the two units that would most extend the ‖ΔW‖ range are also the two
+whose recipe difference is most visible, so including them could move the law fit in either
+direction, and the fit is the only thing entitled to adjudicate.
+
+Recorded now, before that fit runs, so the observation is timestamped ahead of the number that
+tests it — as with the H_magnitude flag earlier, which the primary fit then killed.
