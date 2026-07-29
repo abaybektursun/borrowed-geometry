@@ -1000,3 +1000,38 @@ including if it changes nothing — it has to be reported as the fit §1.1 actua
 
 *Source: `results/plenum_census_pol2` (π0/π0.5), `results/plenum_census_pol3` (U3/U4). Both used the
 documented vocab-width truncation on the embedding component (257216 → 257152 shared rows).*
+
+## 2026-07-29 — the text battery: the MCQ axes are at chance for EVERY unit, ceiling included
+
+First two text shards complete (40/40 cells each). Real-condition results, shard 1:
+
+| unit | mmlu_mcq | mmlu_cloze | rfp_cloze | rfp_mcq | wikitext ppl |
+|---|---|---|---|---|---|
+| **pg1** (CEILING) | **24.37** | 31.34 | 67.15 | **22.65** | 24.18 |
+| **matched_dw** (FLOOR) | **23.96** | 24.11 | 26.10 | **26.10** | 1.4e17 |
+| ft-ai2d | 24.58 | 31.31 | 82.25 | 26.65 | 31.45 |
+| ft-aokvqa-da | 25.46 | 30.37 | 79.40 | 23.80 | 30.60 |
+| stitch0 | 33.75 | 29.97 | 77.65 | 27.90 | 2.2e8 |
+
+**Both MCQ axes are dead, and dead the same way grounding-forced-choice was.** On MMLU-MCQ the
+CEILING scores 24.37 against a FLOOR of 23.96 — a gap of 0.4pp on a 4-way task whose chance is 25.
+On RFP-MCQ the FLOOR (26.10) is *above* the CEILING (22.65). N1 will VOID both axes for every unit,
+and it should: with PG1 itself at chance, any label assigned there would describe the readout.
+
+This independently reproduces a finding LACUNA banked on one unit — *"PG1 reads at 63.4% by cloze
+while its MCQ letter axis sits at chance"* — now shown to hold across the roster and both MCQ
+instruments. It is the **third** faculty×readout combination in this program where the ceiling sits
+on its own floor (grounding-forced-choice, MMLU-MCQ, RFP-MCQ), and in all three the map's decision
+to carry multiple readouts per faculty is what keeps the faculty measurable at all.
+
+**The cloze axes carry real range** and will be the text faculties' usable readout: MMLU-cloze
+31.34 vs 24.11 floor, RFP-cloze 67.15 vs 26.10 floor. So `text_recall` and `reading` route to cloze
+exactly as `grounding` routed to generation — mechanically, by N1.
+
+**One anomaly worth flagging rather than smoothing:** `stitch0` scores **33.75** on MMLU-MCQ,
+comfortably above PG1's 24.37 and the only unit meaningfully off chance. STITCH-0 carries the base
+**gemma-2b** decoder, i.e. a text model that never went through multimodal training. The natural
+reading is that PG1's LM *lost* MCQ letter-following during the VLM install and gemma-2b retains it
+— which, if it survives the band, is a concrete instance of the install destroying a text-format
+capability. It is one cell, on an axis whose band is otherwise degenerate, so it is recorded as an
+observation to test, not a finding.
