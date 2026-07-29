@@ -741,3 +741,20 @@ arm fails honestly instead of reporting two stream verdicts built on noise.
 Open question for a successor, not patched here: whether seed-instability at this dictionary
 width/sparsity is a property of these residual streams or of the frozen recipe. That is a spec-level
 question; the frozen instrument's answer is VOID and it stands.
+
+## 2026-07-28 — Arm 3 is GPU-bound, not logic-bound
+
+Dry-run 6 reached the training loop with everything resolved — `PaliGemmaForConditionalGenerationWithPiGemma`
+reachable, `labels` accepted, `DataProcessorPipeline` built from the checkpoint's own
+`policy_preprocessor.json` — and died on `torch.OutOfMemoryError` at **batch 2**, on an
+**L40S (44.39 GiB)**. The launcher had fallen through from `p5.4xlarge` for lack of capacity.
+
+This is arithmetic, not a bug: AdamW over a ~3B policy holds an fp32 master copy plus two moments,
+≈36 GB of optimizer state before a single activation. **No batch size fits that on a 44 GB card.**
+Retrying on L40S would burn hours to reproduce the same failure and, worse, would eventually tempt a
+scope change (freeze most of the policy, swap the optimizer) that silently redefines what the U3c
+intervention *is* — §2.3 specifies U3 **+ VL co-training**, not U3 with a different training recipe.
+
+Relaunched on **p5 only, no fallback**, retrying for capacity. The distinction being preserved:
+Arm 3 is currently blocked on a machine, not on a method — and the pre-registered
+`cotrain_loader_infeasible` pivot remains unavailable, because feasibility was measured and passed.
