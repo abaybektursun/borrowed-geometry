@@ -177,6 +177,41 @@ similarity.**
 *Source: `results/plenum_agg_fc` (24 units) over `plenum_fcg_{a,b,c}` + `plenum_fcg_cap_{a,b,c}` +
 `plenum_fcgu_*`. Recompute from the artifact.*
 
+### 4.1e The dissociation — the two readouts disagree about whether survival is predictable AT ALL
+
+Both full-roster fits, same 24 units, same shell, same items, same frozen predictors:
+
+| | forced choice (capability) | generation (format-compliant output) |
+|---|---|---|
+| faculties / rows | 3 / 72 | 4 / 96 |
+| ΔLOO membership | −0.0043 (p 0.535) | **+0.0356 (p 0.0070)** |
+| ΔLOO ‖ΔW‖ | −0.859 (p 0.951) | **+0.1365 (p 0.0160)** |
+| ΔLOO similarity | −0.092 (p 0.915) | −0.0735 (p 0.990) |
+| out-of-sample LOO-R² | **−0.996** | **+0.069** |
+
+**Both verdicts are NOT SUPPORTED, for different reasons.** On forced choice every predictor is
+negative — there is nothing to explain. On generation the permutation tests fire, but the
+unit-bootstrap CI for membership is **[−0.030, +0.083]** and includes zero, so the frozen §6
+conjunction (ΔLOO > 0 **and** CI excluding 0 **and** the MDE anti-diagonal) fails. The permutation
+p and the bootstrap CI disagree and the frozen rule takes the CI; reporting p = 0.007 alone would be
+the misread this document already flags in §4.1d.
+
+**What survives is the dissociation.** Generation admits weak but genuinely positive out-of-sample
+prediction; forced choice admits none. The same population, scored for *what the model emits*, is
+somewhat predictable from its recipe and its update size; scored for *what the model can still do*,
+it is not predictable from anything measured here. That is consistent with every other result in
+this document — a recipe fixes output format, a larger format change plausibly needs a larger
+update — and it is why §4.1b's anti-diagonal and §4.1's grounding VOID both resolved the way they
+did.
+
+**Status: hypothesis-to-kill, not a result.** A format/capability predictability dissociation is
+exactly the kind of unifying claim the house rules say to scrutinise hardest, and this program's own
+lineage (the rank-≈10² "storage constant", the "point of no return") is of elegant unifications that
+were wrong. It is carried to the critic pass labelled as such.
+
+*Source: `results/plenum_agg_gen2` (24 units, generation) and `results/plenum_agg_fc` (24 units,
+forced choice).*
+
 ### 4.1c Census (24/24 units) — the spectral band is withdrawn under N2
 
 The weight/geometry census is **complete** over the roster. Its headline is a withdrawal, not a
