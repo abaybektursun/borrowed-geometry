@@ -1318,3 +1318,41 @@ Each was surfaced by an external check or a downstream assertion, never by my ow
 measurement feels like the work; the wiring is what makes it count, and I under-weighted it every
 time. The gemma-2b gap above is the same shape, still open, and named here so it is not discovered
 a fourth time by someone else.
+
+## 2026-07-29 — THE DEFINITIVE FIT: n=26, the pre-registered population, all remediations applied
+
+`results/plenum_agg_final` — every readout, three censuses, all six text shards, per-faculty routing.
+
+**n = 26 units (§1.1's population, π0/π0.5 restored) × 4 faculties = 104 rows.**
+
+| predictor | ΔLOO | p_perm | |
+|---|---|---|---|
+| recipe membership | **+0.0437** | **0.0095** | CI95 **[−0.383, +0.921]** |
+| ‖ΔW‖_LM | **−0.5469** | 0.941 | |
+| task similarity | +0.0505 | 0.071 | |
+
+**`r2_aug = −0.617`. H_recipe: NOT SUPPORTED.**
+
+Routing (mechanical, by N1): vqa/ocr/caption → forced choice; grounding → generation.
+Text N1 gates: `mcq` gap **0.004** → VOID · `rfp_mcq` gap **−0.035** → VOID · `rfp_cloze` gap
+**0.41** → passes. BH family A rejects `law_membership`.
+
+**Three things this settles.**
+
+1. **The out-of-sample R² is negative on the full population.** The earlier +0.032 came from the
+   24-unit, grounding-dominated fit that C2 dismantled. With π0/π0.5 restored and the text axes in,
+   the model predicts held-out units *worse than the grand mean*. Nothing predicts.
+2. **‖ΔW‖ is now strongly negative (−0.547).** Every version of the magnitude story this program
+   entertained — the ρ = −0.461 correlation I registered against my own hypothesis, the "dW wins"
+   reading available from a bare p-value — is dead on the definitive estimand.
+3. **Membership's permutation p survives BH and its CI does not come close to excluding zero**
+   ([−0.383, +0.921], a range wider than the effect by an order of magnitude). That is the C3
+   tension at its starkest: an exact test says "signal", a cluster bootstrap at G=26 says "we cannot
+   tell". The frozen rule takes the CI, so the verdict is NOT SUPPORTED — and the critic's point
+   that the arbiter was never justified stands as the sharpest open methodological question this
+   program leaves behind.
+
+**The answer to the mission question, final:** across the 26 PG1-hop children, measured uniformly
+on one instrument with real floors and ceilings, **which faculties survive a fine-tune is not
+predicted by what it was trained on, by how far its weights moved, or by task similarity.** §6
+pre-registered this outcome as reportable and terminal. It is the program's result.
