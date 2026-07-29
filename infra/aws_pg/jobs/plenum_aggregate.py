@@ -52,8 +52,14 @@ def main():
                          "did nothing and cost a job.")
     ap.add_argument("--cider-boot", type=int, default=200,
                     help="corpus-metric bootstrap draws (each draw recomputes CIDEr)")
+    ap.add_argument("--text", nargs="+", default=[],
+                    help="plenum_text text_banks.json shards. The text axes have their own bank "
+                         "shape, so without this the 170 behavior/text_* cells stay PENDING over "
+                         "data that exists — the same wiring gap the census had.")
     ap.add_argument("--census", nargs="+", default=None,
                     help="one or more census metrics.json (C6: FT census alone drops pi0/pi05)")
+    ap.add_argument("--text-pointer",
+                    default="s3://pg-lineage-769063704696/results/plenum_text_1")
     ap.add_argument("--census-pointer",
                     default="s3://pg-lineage-769063704696/results/plenum_census3")
     ap.add_argument("--predictions", default=None)
@@ -460,6 +466,56 @@ def main():
                     "pointer": a.census_pointer}
                 n_cen += 2
         rep["census_records_emitted"] = n_cen
+
+    # ---- TEXT axes -> S, labels, MAP records --------------------------------------------
+    # Axis -> map probe. Both MCQ axes are expected to VOID under N1 (the CEILING itself reads at
+    # chance on the letter axis — reproduced across the roster), which is why each axis is banded
+    # and gated independently rather than pooled into a single "text" verdict.
+    TEXT_PROBE = {"mcq": ("text_recall", "mcq"), "cloze": ("text_recall", "cloze"),
+                  "rfp_mcq": ("reading", "mcq"), "rfp_cloze": ("reading", "cloze")}
+    if a.text:
+        tb = {}
+        for f in a.text:
+            tb.update(_load(f))
+        rep["text_units"] = sorted(tb)
+        for axis, (fac, ro) in TEXT_PROBE.items():
+            fl = tb.get(FLOOR_UNIT, {}).get(axis, {}).get("per_item")
+            ce = tb.get(CEIL_UNIT, {}).get(axis, {}).get("per_item")
+            if fl is None or ce is None:
+                rep.setdefault("missing_band", []).append(f"text|{axis}")
+                continue
+            fl, ce = np.asarray(fl, float), np.asarray(ce, float)
+            pw = LC.power_gate(fl, ce)
+            rep.setdefault("N1_text", {})[axis] = pw
+            band = LC.theta_null(fl, ce) if pw["passes"] else {"theta_null": None,
+                                                               "saturated": False}
+            for u, b in tb.items():
+                pi = b.get(axis, {}).get("per_item")
+                if pi is None:
+                    continue
+                v = np.asarray(pi, float)
+                cid = PM.cell_id(u, f"behavior/{fac}/{ro}")
+                if not pw["passes"]:
+                    records[cid] = {"state": "VOID", "gate": "N1_power_gate",
+                                    "scope": f"text axis {axis}", "pointer": a.text_pointer}
+                    continue
+                n = min(v.size, fl.size, ce.size)
+                s_ci = LC.boot_S_paired(v[:n], fl[:n], ce[:n])
+                lab = LC.label_row(s_ci, band["theta_null"])
+                role = ("defines the CEILING" if u == CEIL_UNIT else
+                        "defines the FLOOR" if u == FLOOR_UNIT else None)
+                cells_out.append({**lab, "unit": u, "task": axis, "readout": ro,
+                                  "faculty": fac, "n": int(n), "power_passes": True,
+                                  "band_saturated": False})
+                records[cid] = {"verdict": lab["label"] + (" (band row)" if role else ""),
+                                "scope": f"text axis {axis}, n={n}" + (f" — {role}" if role else ""),
+                                "pointer": a.text_pointer}
+        # perplexity is a corpus-level scalar with no per-item array: recorded descriptively
+        for u, b in tb.items():
+            if "ppl" in b:
+                records[PM.cell_id(u, "behavior/text_ppl/ppl")] = {
+                    "verdict": "measured", "scope": "wikitext perplexity, clean-text window",
+                    "pointer": a.text_pointer}
 
     # ---- BH family A (§7) --------------------------------------------------------------
     famA = {}
