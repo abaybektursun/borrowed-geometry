@@ -7,7 +7,7 @@
 Terminal states: `●` measured · `▪` impossible (structural) · `○` VOID (a named gate
 fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not done**.
 
-**pending = 313** VOID=26 · impossible=100 · measured=398 · rule_selected_out=217
+**pending = 141** VOID=93 · impossible=100 · measured=503 · rule_selected_out=217
 
 ## The §3.4 selection rule (the one place the map completes BY RULE)
 
@@ -75,11 +75,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | partial | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | · | **pending** | — | — |
 | `behavior/caption/generation` | ● | partial | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | stitch0 has no action expert — control is not defined | — |
 | `weights/lm/bytes` | · | **pending** | — | — |
 | `geometry/lm/srank` | · | **pending** | — | — |
@@ -111,11 +111,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained (band row) | full half, generation, n=1975 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained (band row) | full half, forced_choice, n=1972 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained (band row) | full half, generation, corpus CIDEr, n=2000 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained (band row) | text axis rfp_cloze, n=2000 — defines the CEILING | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | pg1 has no action expert — control is not defined | — |
 | `weights/lm/bytes` | · | **pending** | — | — |
 | `geometry/lm/srank` | · | **pending** | — | — |
@@ -147,11 +147,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-ai2d has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -183,11 +183,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-aokvqa-da has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -219,11 +219,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-aokvqa-mc has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -255,11 +255,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-coco35l has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -291,11 +291,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-cococap has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -327,11 +327,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-docvqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -363,11 +363,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | partial | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-gqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -399,11 +399,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-infovqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -435,11 +435,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-nlvr2 has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -471,11 +471,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-ocrvqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -507,11 +507,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-okvqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -543,11 +543,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | partial | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-refcoco-seg has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -579,11 +579,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-rsvqa-hr has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -615,11 +615,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-rsvqa-lr has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -651,11 +651,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | partial | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | partial | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | partial | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-scicap has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -687,11 +687,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-science-qa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -723,11 +723,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | partial | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-screen2words has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -759,11 +759,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-stvqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -795,11 +795,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-tallyqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -831,11 +831,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-textcaps has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -867,11 +867,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-textvqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -903,11 +903,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-vizwizvqa has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -939,11 +939,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-vqav2 has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -975,11 +975,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | ft-widgetcap has no action expert — control is not defined | — |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -1003,28 +1003,28 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 
 | probe | state | verdict | scope | artifact |
 |---|---|---|---|---|
-| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/forced_choice` | ● | partial | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/vqa/generation` | ● | consumed | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | ● | partial | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/ocr/generation` | ● | consumed | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | ● | consumed | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | · | **pending** | — | — |
-| `weights/lm/bytes` | · | **pending** | — | — |
-| `geometry/lm/srank` | · | **pending** | — | — |
-| `weights/vision/bytes` | · | **pending** | — | — |
-| `geometry/vision/srank` | · | **pending** | — | — |
-| `weights/projector/bytes` | · | **pending** | — | — |
-| `geometry/projector/srank` | · | **pending** | — | — |
-| `weights/embedding/bytes` | · | **pending** | — | — |
-| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `weights/expert/bytes` | · | **pending** | — | — |
 | `geometry/expert/srank` | · | **pending** | — | — |
 | `features/L9/identity` | · | **pending** | — | — |
@@ -1039,28 +1039,28 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 
 | probe | state | verdict | scope | artifact |
 |---|---|---|---|---|
-| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/forced_choice` | ● | partial | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | ● | partial | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | partial | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | · | **pending** | — | — |
-| `weights/lm/bytes` | · | **pending** | — | — |
-| `geometry/lm/srank` | · | **pending** | — | — |
-| `weights/vision/bytes` | · | **pending** | — | — |
-| `geometry/vision/srank` | · | **pending** | — | — |
-| `weights/projector/bytes` | · | **pending** | — | — |
-| `geometry/projector/srank` | · | **pending** | — | — |
-| `weights/embedding/bytes` | · | **pending** | — | — |
-| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `weights/expert/bytes` | · | **pending** | — | — |
 | `geometry/expert/srank` | · | **pending** | — | — |
 | `features/L9/identity` | · | **pending** | — | — |
@@ -1075,28 +1075,28 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 
 | probe | state | verdict | scope | artifact |
 |---|---|---|---|---|
-| `behavior/vqa/forced_choice` | · | **pending** | — | — |
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/ocr/forced_choice` | · | **pending** | — | — |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/grounding/forced_choice` | · | **pending** | — | — |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/caption/forced_choice` | · | **pending** | — | — |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | · | **pending** | — | — |
-| `weights/lm/bytes` | · | **pending** | — | — |
-| `geometry/lm/srank` | · | **pending** | — | — |
-| `weights/vision/bytes` | · | **pending** | — | — |
-| `geometry/vision/srank` | · | **pending** | — | — |
-| `weights/projector/bytes` | · | **pending** | — | — |
-| `geometry/projector/srank` | · | **pending** | — | — |
-| `weights/embedding/bytes` | · | **pending** | — | — |
-| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/lm/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `weights/expert/bytes` | · | **pending** | — | — |
 | `geometry/expert/srank` | · | **pending** | — | — |
 | `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
@@ -1119,20 +1119,20 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | · | **pending** | — | — |
 | `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | · | **pending** | — | — |
-| `weights/lm/bytes` | · | **pending** | — | — |
-| `geometry/lm/srank` | · | **pending** | — | — |
-| `weights/vision/bytes` | · | **pending** | — | — |
-| `geometry/vision/srank` | · | **pending** | — | — |
-| `weights/projector/bytes` | · | **pending** | — | — |
-| `geometry/projector/srank` | · | **pending** | — | — |
-| `weights/embedding/bytes` | · | **pending** | — | — |
-| `geometry/embedding/srank` | · | **pending** | — | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `weights/expert/bytes` | · | **pending** | — | — |
 | `geometry/expert/srank` | · | **pending** | — | — |
 | `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
@@ -1191,11 +1191,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | consumed (band row) | full half, generation, n=1975 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | ● | consumed (band row) | full half, forced_choice, n=1972 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/generation` | ● | consumed (band row) | full half, generation, corpus CIDEr, n=2000 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed (band row) | text axis rfp_cloze, n=2000 — defines the FLOOR | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | matched_dw has no action expert — control is not defined | — |
 | `weights/lm/bytes` | · | **pending** | — | — |
 | `geometry/lm/srank` | · | **pending** | — | — |
@@ -1227,11 +1227,11 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/caption/forced_choice` | · | **pending** | — | — |
 | `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/control/task_native` | ▪ | impossible | rand_dec has no action expert — control is not defined | — |
 | `weights/lm/bytes` | · | **pending** | — | — |
 | `geometry/lm/srank` | · | **pending** | — | — |
