@@ -36,12 +36,6 @@ def _load(p):
 def main():
     import os
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
-    # CIDEr needs pycocoevalcap, which is not in the env AMI (and must not be installed on the
-    # control plane). Installed here so the aggregate can run as a pg CPU job over s3:// banks --
-    # which is where it belongs: the corpus path is the only part that needs anything beyond numpy.
-    if os.environ.get("PG_JOB"):
-        from infra.aws_pg.jobs._inherit_shared import install_pg
-        install_pg()
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -51,6 +45,11 @@ def main():
                          "({unit}|{task}|{cond}), so they are kept in SEPARATE namespaces here "
                          "rather than merged — mixing them would silently compare a greedy-decode "
                          "score against a 4-way ranking as though they were one quantity.")
+    ap.add_argument("--install-deps", action="store_true",
+                    help="pip install pycocoevalcap (CIDEr). Explicit rather than auto-detected: "
+                         "the corpus path is the only part needing more than numpy, and the "
+                         "control plane must never install it. An env-var guess (PG_JOB) silently "
+                         "did nothing and cost a job.")
     ap.add_argument("--cider-boot", type=int, default=200,
                     help="corpus-metric bootstrap draws (each draw recomputes CIDEr)")
     ap.add_argument("--census", default=None)
@@ -60,6 +59,10 @@ def main():
     ap.add_argument("--pointer", default="s3://pg-lineage-769063704696/results/plenum_fc")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+
+    if a.install_deps:
+        from infra.aws_pg.jobs._inherit_shared import install_pg
+        install_pg()
 
     import numpy as np
     from infra.pg import lacuna_core as LC
