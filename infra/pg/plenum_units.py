@@ -149,6 +149,16 @@ def install_unit(uid, model, proc, pg1_sd, device, seeds, workdir="/tmp/plenum_u
         else:
             full, digests = s3_policy_sd(src, f"{workdir}/{uid}")
             sha = None
+            # A banked unit was written by `policy.save_pretrained`, which nests the compartments
+            # under `model.` — so `policy_vlm_sd`'s exact-prefix match on
+            # `paligemma_with_expert.paligemma.` finds nothing. Drop the `model.` path COMPONENT
+            # (never the substring: `vision_model` must survive) exactly as `lacuna_shell.canon`
+            # does, so a banked unit and an HF policy present the same key namespace.
+            if not any(k.startswith(LS.PALI_PREFIX) for k in full):
+                full = {LS.canon(k): v for k, v in full.items()}
+                assert any(k.startswith(LS.PALI_PREFIX) for k in full), (
+                    f"{uid}: no {LS.PALI_PREFIX!r} compartment even after canonicalisation; "
+                    f"sample keys {sorted(full)[:4]}")
         name_for_counts = "pi05" if uid in ("pi05",) else "pi0"
         info = LS.build_row_policy(model, name_for_counts, embed="own", full_sd=full)
         return {"unit": uid, "kind": "policy_reshell", "source": src, "sha": sha,
