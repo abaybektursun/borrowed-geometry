@@ -69,23 +69,34 @@ equivalence on real processor output and asserts that both regimes (agreement, a
 collision) actually occur; a check covering only the first would have blessed v1.
 
 
-> **⚠ SUPERSEDED BY THE CRITIC PASS — DO NOT CITE §4.1d / §4.1e AS WRITTEN.**
-> The adversarial pass (§9 step 10, folded in the journal 2026-07-29) established that these two
-> sections report **intermediate single-readout fits that the shipped code does not compute**. The
-> aggregator has one law path and it is the **per-faculty ROUTED** fit (vqa/ocr/caption on forced
-> choice, grounding on generation, chosen by N1) — which is what §2.1 specifies and what §4.1's own
-> prose describes. Its numbers are: membership ΔLOO **+0.0469** (p_perm 0.0095, bootstrap CI
-> **[−0.0142, +0.1038]**), ‖ΔW‖ **+0.0742** (p 0.0155), similarity **−0.0537** (p 0.972),
-> `r2_aug = +0.032` — and **BH at q=0.05 REJECTS both membership and ‖ΔW‖**, which no section below
-> reports. Three further corrections are pending re-execution:
-> **(C6)** every fit here used 24 units, not the 26 §1.1 fixes — π0 and π0.5 were dropped for a
-> missing census predictor, and π0.5 is the central positive case for H_recipe;
-> **(C2)** the claimed dissociation may rest on one high-leverage cell (grounding-under-generation
-> has a floor of exactly 0.0 where only one unit emits the format), and the decisive
-> grounding-excluded fit is running;
-> **(C4)** BH family A was built m=3 against §7's m=6 and was never surfaced.
-> Sections §4.1d/§4.1e will be rewritten against the corrected fits. They are left visible rather
-> than deleted so the gap between what was claimed and what is supported stays on the record.
+> **⚠ §4.1e IS RETRACTED. §4.1d IS SUPERSEDED. DO NOT CITE EITHER AS WRITTEN.**
+>
+> **RETRACTION (§4.1e, the "format/capability predictability dissociation").** The critic pass
+> (§9 step 10) identified that the claim might rest on a single near-tautological cell, and named
+> the decisive test: the routed fit with `grounding` excluded. That test has run.
+>
+> | routed fit | membership ΔLOO | ‖ΔW‖ ΔLOO | LOO-R² |
+> |---|---|---|---|
+> | with grounding (n=24, 96 rows) | +0.0469 (p 0.0095) | +0.0742 (p 0.0155) | **+0.032** |
+> | **without** grounding (n=26, 72 rows) | **−0.0043** (p 0.535) | **−0.859** (p 0.951) | **−0.996** |
+>
+> Removing one faculty flips all three predictors from positive to negative and takes out-of-sample
+> R² from +0.032 to −0.996. The entire positive signal came from grounding-under-generation, whose
+> FLOOR is literally 0.0000 and where only `ft-refcoco-seg` emits the format — membership separating
+> one unit from twenty-three at a hard floor. **The dissociation is withdrawn.** What survives:
+> *grounding format-compliance is trivially predictable; nothing else about faculty survival is
+> predictable from recipe membership, update magnitude, or task similarity, on either readout.*
+>
+> **SUPERSESSION (§4.1d).** Both law sections below report intermediate single-readout fits the
+> shipped code does not compute; the aggregator has one law path, the per-faculty ROUTED fit that
+> §2.1 specifies. They also used 24 units, not the 26 §1.1 fixes — π0 and π0.5 were dropped for a
+> missing census predictor, and were never measured on the primary readout at all until the
+> remediation runs. Both are now fixed: the definitive fit is **n=26, grounding-excluded, every
+> predictor negative, R² = −0.996**, and BH family A (m=3 against §7's m=6, disclosed) is reported
+> in the aggregate artifact.
+>
+> Sections §4.1d/§4.1e are left visible rather than deleted so the distance between what was claimed
+> and what is supported stays on the record.
 
 ## 4. Results
 
