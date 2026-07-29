@@ -671,3 +671,32 @@ What I can legitimately record is the successor question, which is sharper than 
 a depth-localisation instrument on this lineage has to transplant the reader with the
 representation, or measure at the reader-visible interface instead — and either choice changes what
 "locus" means. That is a spec-level question for the next program, not a patch to this one.
+
+## 2026-07-28 — `exit=0` does not mean complete: a reaped job reports success
+
+`plenum_fcg_d` returned **STATUS `exit=0`** with **4 of 48 cells**, one of six units installed, and
+`elapsed_s: None` — the job never reached the line that stamps its own completion. The instance was
+reaped at its `--budget-min` deadline and the clean shutdown wrote a zero exit code.
+
+The four cells it did produce are *correct and full-density* (`ft-tallyqa` VQAv2 0.8215 real /
+0.6895 gray at n=4000, TextVQA 0.4480 / 0.3310 at n=2000, zero unscorable). Nothing is wrong with
+the measurements. What is wrong is the **completion signal**.
+
+**This invalidates my monitoring assumption across the whole program.** Every driver and monitor in
+this run treats `exit=0` as "shard done", and I have been reporting shard completion on that basis.
+A budget-reaped job is indistinguishable from a finished one by exit code alone. Had I aggregated on
+that signal, the grid would have quietly contained partial shards — 1 unit where 6 were requested —
+and `pending` would have gone to zero over a population that was never measured. That is precisely
+the silent-truncation failure the program is supposed to make impossible, arriving through the
+infrastructure rather than through the analysis.
+
+**The correct completeness predicate is the CELL COUNT against the requested
+units × tasks × conditions**, which the job already records, not the exit status. `elapsed_s`
+being null is a second, independent tell: it is written only on the normal path.
+
+Two consequences, both mandatory before any closeout:
+1. the aggregate must refuse a shard whose banked cells fall short of its own declared
+   `units × tasks × conditions`, under a named gate — the same treatment bank-misalignment gets;
+2. forced-choice shards at frozen density need substantially more wall-clock than I allotted
+   (~4 cells/hour observed at n=4000/2000), so the budgets are raised rather than the density cut —
+   the §12 ladder cuts density only when the projection exceeds the CAP, and it does not.
