@@ -758,3 +758,52 @@ intervention *is* — §2.3 specifies U3 **+ VL co-training**, not U3 with a dif
 Relaunched on **p5 only, no fallback**, retrying for capacity. The distinction being preserved:
 Arm 3 is currently blocked on a machine, not on a method — and the pre-registered
 `cotrain_loader_infeasible` pivot remains unavailable, because feasibility was measured and passed.
+
+## 2026-07-28 — THE PRIMARY LAW FIT: nothing predicts faculty survival
+
+Forced choice — the readout §2.1 froze as PRIMARY — over the **full 24 fine-tune roster**,
+3 faculties (vqa, ocr, caption), **72 rows**, leave-one-UNIT-out.
+
+| predictor | ΔLOO | p_perm |
+|---|---|---|
+| recipe membership *(my registered H_recipe)* | **−0.0043** | 0.535 |
+| ‖ΔW‖_LM | **−0.859** | 0.951 |
+| task similarity | **−0.092** | 0.915 |
+
+`r2_aug = −0.996`. **All three ΔLOO are NEGATIVE**: every predictor makes held-out prediction
+*worse*, and the fitted model's squared error is about twice the outcome variance. This is not a
+weak effect or an underpowered one — it is the absence of any relationship the pre-registered
+predictors can express.
+
+**H_recipe is not supported. H_magnitude is not supported. H_similarity is not supported.**
+§6 anticipated this explicitly: *"All four can lose (the grid can come back
+unpredicted-by-everything — that verdict is reportable and terminal)."* That is the verdict.
+
+**This kills the H_magnitude reading I registered two entries ago.** On the generation readout,
+‖ΔW‖ correlated with mean score at ρ = −0.461 and I flagged it as leaning H_magnitude against my own
+prediction. On the primary readout it is the **worst** predictor of the three (ΔLOO −0.859,
+p = 0.951). The confound I named at the time — that generation penalises format-shifting recipes,
+and the largest-‖ΔW‖ units are the most format-shifting, so a common cause could produce the
+correlation with no magnitude effect — is now the supported reading. Registering the confound before
+the deciding number is what makes this a resolution rather than a reversal.
+
+**Sealed prediction ledger over 72 cells** (labels are 3-way, so ≈0.33 is chance):
+
+| hypothesis | hits | rate |
+|---|---|---|
+| H_recipe / PROGRAM | 29/72 | 0.403 |
+| H_fragility | 47/72 | 0.653 |
+| H_similarity | 15/72 | 0.208 |
+
+H_fragility leads, and its earlier **0.958** on the 2-faculty restricted set has fallen to **0.653**
+on the full-width set — exactly as predicted when I called that number a base-rate artifact of the
+restriction. It remains the best of a bad field, and its ΔLOO is not measured here because it is a
+fixed unit-independent ordering, not a per-unit predictor; a faculty-ordering effect is the one
+reading these data leave open, and it needs its own test rather than a hit rate.
+
+**What is now the program's central result**, stated at the confidence it has earned: across 24
+fine-tunes of a single base model, measured uniformly on one instrument with a real chance floor,
+**which faculties survive a fine-tune is not predicted by what the fine-tune was trained on, by how
+far its weights moved, or by task similarity.** The mission question — does what fine-tuning
+destroys follow from what it was trained on — has a negative answer on this population, on the
+primary readout, with all three pre-registered predictors pointing the wrong way.
