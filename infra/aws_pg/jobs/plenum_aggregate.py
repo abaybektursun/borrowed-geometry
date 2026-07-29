@@ -478,22 +478,43 @@ def main():
         for f in a.text:
             tb.update(_load(f))
         rep["text_units"] = sorted(tb)
+        def _axis_items(unit, axis):
+            """Per-item correctness for a text axis.
+
+            The MCQ and RFP axes bank `per_item` directly. The MMLU **cloze** axis banks
+            (logprobs, ntoks, correct_idx) instead — so a naive `.get("per_item")` returns None and
+            the band is never computed, which silently left all 34 cloze cells PENDING. Derive it
+            the way LACUNA's aggregate does: length-normalised argmax over the candidate logprobs
+            (λ=1), scored against the banked gold index.
+            """
+            b = tb.get(unit, {}).get(axis)
+            if not b:
+                return None
+            if b.get("per_item") is not None:
+                return np.asarray(b["per_item"], dtype=float)
+            lp, nt, gold = b.get("logprobs"), b.get("ntoks"), b.get("correct_idx")
+            if lp is None or nt is None or gold is None:
+                return None
+            L = np.asarray(lp, dtype=float)
+            N = np.asarray(nt, dtype=float)
+            g = np.asarray(gold, dtype=int)
+            return (np.argmax(L / np.maximum(N, 1e-9), axis=1) == g).astype(float)
+
         for axis, (fac, ro) in TEXT_PROBE.items():
-            fl = tb.get(FLOOR_UNIT, {}).get(axis, {}).get("per_item")
-            ce = tb.get(CEIL_UNIT, {}).get(axis, {}).get("per_item")
+            fl = _axis_items(FLOOR_UNIT, axis)
+            ce = _axis_items(CEIL_UNIT, axis)
             if fl is None or ce is None:
                 rep.setdefault("missing_band", []).append(f"text|{axis}")
                 continue
-            fl, ce = np.asarray(fl, float), np.asarray(ce, float)
+            
             pw = LC.power_gate(fl, ce)
             rep.setdefault("N1_text", {})[axis] = pw
             band = LC.theta_null(fl, ce) if pw["passes"] else {"theta_null": None,
                                                                "saturated": False}
-            for u, b in tb.items():
-                pi = b.get(axis, {}).get("per_item")
-                if pi is None:
+            for u in tb:
+                v = _axis_items(u, axis)
+                if v is None:
                     continue
-                v = np.asarray(pi, float)
                 cid = PM.cell_id(u, f"behavior/{fac}/{ro}")
                 if not pw["passes"]:
                     records[cid] = {"state": "VOID", "gate": "N1_power_gate",
