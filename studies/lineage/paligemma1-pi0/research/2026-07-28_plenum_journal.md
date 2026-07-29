@@ -637,3 +637,37 @@ paired contrast depends. Fixed to record **NaN in place** with a joint finite ma
 {row, FLOOR, CEILING}; already-written banks are terminated as `VOID / bank_positionally_misaligned`
 under a named gate rather than silently truncated past. `caption` is VOID here for that reason and
 needs those two shards re-run.
+
+## 2026-07-28 — Arm 4 is VOID: P5 fails, and the two halves of the control separate cleanly
+
+| P5 condition | result |
+|---|---|
+| PG1 → PG1 self-patch moves nothing | **PASS** — 0.7964601769911505 vs 0.7964601769911505, identical to 16 digits |
+| full-depth PG1 → π0.5 patch reproduces the endpoint gap | **FAIL** — π0.5 native 0.4602, patched 0.4336 (slightly *worse*) |
+
+Arm 4 terminates **VOID** per §5, as pre-registered. The arm is not reported.
+
+**The separation is what makes this diagnostic rather than just a failure.** The self-patch control
+passing *exactly* proves the hook machinery is sound: residuals are captured, banked in fp16,
+restored to device and written back with no drift at all. So the second condition failing is not
+plumbing.
+
+**Diagnosis — the readout head is not part of the residual stream.** The patch replaces the OUTPUT
+of each decoder layer, but the logits come from `lm_head` applied to the last layer's output, and
+`lm_head` (tied to π0.5's own embedding table) is *not* transplanted. So a fully PG1 representation
+is being read by π0.5's reader. That is precisely the site confound the house already recorded
+(`reference_ablation_site_confound`: interface claims adjudicate at the READER-VISIBLE interface),
+arriving here from the other direction.
+
+**Whether P5's second condition was well-posed is now an open question against my own spec.** If the
+reader is outside the patched object, then "full-depth residual transplant reproduces the endpoint
+gap" may be unsatisfiable *by construction* rather than a real instrument check — in which case the
+control was mis-specified, not the instrument broken. I am NOT acting on that: the rule was frozen,
+it fired, and rewriting a control after seeing it fail is the exact move
+`feedback_no_post_unblind_rule_swap` prohibits. Arm 4 stays VOID and the map records it VOID under
+gate `P5`.
+
+What I can legitimately record is the successor question, which is sharper than what PLENUM asked:
+a depth-localisation instrument on this lineage has to transplant the reader with the
+representation, or measure at the reader-visible interface instead — and either choice changes what
+"locus" means. That is a spec-level question for the next program, not a patch to this one.
