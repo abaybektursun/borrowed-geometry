@@ -57,6 +57,12 @@ def main():
     ap.add_argument("--census-pointer",
                     default="s3://pg-lineage-769063704696/results/plenum_census3")
     ap.add_argument("--predictions", default=None)
+    ap.add_argument("--exclude-faculty", default="",
+                    help="comma faculties dropped from the LAW FIT only (cells stay "
+                         "measured). C2: the decisive test of the claimed dissociation "
+                         "is the routed fit with `grounding` excluded — its generation "
+                         "FLOOR is exactly 0.0 and only one unit emits the format, so "
+                         "it may carry the entire effect.")
     ap.add_argument("--half", default="confirmation",
                     choices=("discovery", "confirmation", "full"))
     ap.add_argument("--pointer", default="s3://pg-lineage-769063704696/results/plenum_fc")
@@ -394,7 +400,11 @@ def main():
             rows.append({"unit": uid, "dw_norm": dw[uid],
                          "recipe_faculties": set(ub[uid]["recipe_faculties"]),
                          "similarity": sim[uid], "S": S_by[uid]})
-        facs = [f for f in PM.LAW_FACULTIES if any(f in r["S"] for r in rows)]
+        drop = {x.strip() for x in a.exclude_faculty.split(",") if x.strip()}
+        facs = [f for f in PM.LAW_FACULTIES
+                if any(f in r["S"] for r in rows) and f not in drop]
+        if drop:
+            rep["law_excluded_faculties"] = sorted(drop)
         mem, dwv, simv, y, grp, info = PC.predictor_matrix(rows, facs)
         law = {"n_units_fit": len(rows), "faculties": facs, "excluded": excluded, **info}
         if len(rows) >= 4 and y.size > 0:
@@ -458,6 +468,13 @@ def main():
         famA["law_dw"] = rep["law"]["delta_loo_dw"]["p_perm"]
         famA["law_similarity"] = rep["law"]["delta_loo_similarity"]["p_perm"]
     rep["BH_family_A"] = LC.bh_reject(famA, q=0.05) if famA else {"m": 0, "note": "no A tests yet"}
+    rep["BH_family_A_disclosure"] = (
+        "§7 specifies Family A with m=6 (three ΔLOO contrasts + MDE anti-diagonal + "
+        "T6-forced-choice + R5b-vs-R5); this build has m=%d. The MDE test contributes NO "
+        "p-value — `mde_pattern` classifies a pattern and never computes one — so it cannot "
+        "structurally enter a p-value family as §7 describes. That is a gap between the "
+        "spec's prose and the instrument, disclosed rather than papered over. T6/R5b are "
+        "absent because Arm 4 VOIDed under P5." % rep["BH_family_A"].get("m", 0))
 
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
     (out / "cells.json").write_text(json.dumps(records, indent=2))
