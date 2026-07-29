@@ -68,6 +68,25 @@ destroyed is simply never imposed. Prompts stay native for all four tasks. A G0 
 equivalence on real processor output and asserts that both regimes (agreement, and newline
 collision) actually occur; a check covering only the first would have blessed v1.
 
+
+> **⚠ SUPERSEDED BY THE CRITIC PASS — DO NOT CITE §4.1d / §4.1e AS WRITTEN.**
+> The adversarial pass (§9 step 10, folded in the journal 2026-07-29) established that these two
+> sections report **intermediate single-readout fits that the shipped code does not compute**. The
+> aggregator has one law path and it is the **per-faculty ROUTED** fit (vqa/ocr/caption on forced
+> choice, grounding on generation, chosen by N1) — which is what §2.1 specifies and what §4.1's own
+> prose describes. Its numbers are: membership ΔLOO **+0.0469** (p_perm 0.0095, bootstrap CI
+> **[−0.0142, +0.1038]**), ‖ΔW‖ **+0.0742** (p 0.0155), similarity **−0.0537** (p 0.972),
+> `r2_aug = +0.032` — and **BH at q=0.05 REJECTS both membership and ‖ΔW‖**, which no section below
+> reports. Three further corrections are pending re-execution:
+> **(C6)** every fit here used 24 units, not the 26 §1.1 fixes — π0 and π0.5 were dropped for a
+> missing census predictor, and π0.5 is the central positive case for H_recipe;
+> **(C2)** the claimed dissociation may rest on one high-leverage cell (grounding-under-generation
+> has a floor of exactly 0.0 where only one unit emits the format), and the decisive
+> grounding-excluded fit is running;
+> **(C4)** BH family A was built m=3 against §7's m=6 and was never surfaced.
+> Sections §4.1d/§4.1e will be rewritten against the corrected fits. They are left visible rather
+> than deleted so the gap between what was claimed and what is supported stays on the record.
+
 ## 4. Results
 
 *(filled from artifacts as arms land)*
@@ -309,8 +328,25 @@ measure at the reader-visible interface — and either choice changes what "locu
 *(filled at closeout; the IFF bar — predictive ∧ novel ∧ practical — gates what is ASSERTED, and a
 diagnostic-only finding does not meet it)*
 
-## 7. Critic pass
+## 7. Critic pass — RUN, findings folded, remediation in flight
 
-**NOT YET RUN.** §9 step 10 is mandatory: an adversarial pass by a different model on the frozen
+An adversarial pass by a different model ran against the frozen bundle on 2026-07-29 and returned
+ten findings; all are folded in the journal under "CRITIC PASS (§9 step 10)". Confirmed and
+material: **C1** the result doc reports fits the code does not compute; **C2** the dissociation may
+be a single high-leverage cell and its decisive test was unrun; **C6** the fit population silently
+shrank 26 → 24; **C4** BH family A was under-built (m=3 vs §7's m=6) and never surfaced — and it
+**rejects** both membership and ‖ΔW‖. Fair but not verdict-changing today: **C3** the
+CI-over-permutation arbiter is asserted rather than justified at G=24, where cluster bootstraps have
+known coverage problems; **C5** the FLOOR-mismatch bias argument was made in label space and does
+not transfer to the continuous regression that produced the headline (∂S/∂FLOOR is not a uniform
+shift); **C7** `measured` mixes definitional band rows with substantive cells; **C8** P5's second
+condition may be unsatisfiable by construction and was knowable pre-freeze, so Arm 4's question is
+**unanswered** rather than answered-null. Sound: **C9/C10** Arm 2, N1 and N2.
+
+**Remediation status:** C2 and C6 re-fits launched; C4 disclosure shipped in the aggregator; C1 is
+this rewrite. `plenum_sae.py` was not independently audited by the critic and that audit is
+outstanding.
+
+**This document remains NOT DONE.** §9 step 10 is mandatory: an adversarial pass by a different model on the frozen
 result bundle, folded or rebutted in writing, with every downstream artifact regenerated afterwards.
 Until that has happened this document is not DONE, and it says so rather than implying completeness.
