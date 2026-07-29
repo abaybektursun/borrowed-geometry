@@ -128,6 +128,21 @@ def main():
         for comp, prefix in COMPONENTS.items():
             b, u = _sub(base, prefix), _sub(sd, prefix)
             assert b and u, f"{uid}/{comp}: empty component (base={len(b)} unit={len(u)})"
+            # VOCAB-WIDTH TRAP (lacuna_shell AMENDMENT-2, documented): PG1's embedding is 257216
+            # padded rows while a policy's tied table is 257152. The extra 64 are the `<image>`
+            # placeholder plus padding, which the policy architecture does not use. Differencing
+            # them elementwise cannot broadcast. Compare the SHARED rows only, and record the
+            # truncation rather than letting a silently-reshaped tensor into the census.
+            trunc = {}
+            for k in list(b):
+                if k in u and b[k].ndim == 2 and b[k].shape[0] != u[k].shape[0]:
+                    n = min(b[k].shape[0], u[k].shape[0])
+                    trunc[k] = {"base_rows": int(b[k].shape[0]), "unit_rows": int(u[k].shape[0]),
+                                "compared_rows": int(n)}
+                    b = {**b, k: b[k][:n]}
+                    u = {**u, k: u[k][:n]}
+            if trunc:
+                rec.setdefault("vocab_truncation", {})[comp] = trunc
             rec["components"][comp] = _delta_census(b, u, f"{uid}/{comp}", topk=a.topk)
         # the law's ‖ΔW‖ predictor: the LM component's median relative Frobenius norm
         rec["dw_norm_lm"] = rec["components"]["lm"]["median_rel_frob"]
