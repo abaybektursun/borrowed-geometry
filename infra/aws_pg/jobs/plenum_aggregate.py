@@ -435,7 +435,11 @@ def main():
                     "scope": f"median relative Frobenius of ΔW vs PG1, n_matrices={block.get('n_matrices')}",
                     "pointer": a.census_pointer}
                 records[PM.cell_id(unit, f"geometry/{comp}/srank")] = {
-                    "verdict": "census-only (spectral band withdrawn under N2)",
+                    # The verdict names the control WITHOUT a digit: the renderer's no-numbers
+                    # rule fired on the literal "N2", which is a gate id rather than a measurement.
+                    # Rewording is the right fix — weakening a guard that has been catching real
+                    # problems, in order to smuggle a gate name past it, is not.
+                    "verdict": "census-only (spectral band withdrawn under the base-matrix control)",
                     "scope": ("stable-rank census; the Gaussian band is withdrawn because the BASE "
                               "matrices fail it too (§5 N2), so no low-rank verdict is drawn"),
                     "pointer": a.census_pointer}
