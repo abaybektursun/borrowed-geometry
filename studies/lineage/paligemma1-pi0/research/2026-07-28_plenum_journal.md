@@ -1108,3 +1108,22 @@ reasons unrelated to consumption. LACUNA's Δ_perception control exists for exac
 been run on the text axes. (2) n=2 units, and both are from the same lineage family. (3) π0.5's ppl
 of 4145 vs π0's 1.8e13 is a nine-order-of-magnitude difference between two units the program treats
 as one hop — worth its own look, not a footnote.
+
+## 2026-07-29 — C6 cannot be fixed by re-running the fit: π0/π0.5 were never measured on the primary readout
+
+The 26-unit re-fit failed on `unit blocks differ in length — the grid is not uniform`. The cause is
+not the census after all, or not only: **π0 and π0.5 were only ever measured on GENERATION.** The
+forced-choice grid covers the 24 fine-tunes plus the band and nothing else. So in the routed fit the
+two policies carry a `grounding` row (routed to generation) but no `vqa`/`ocr`/`caption` rows (routed
+to forced choice), and `delta_loo_grouped`'s uniformity assert correctly refuses them.
+
+That sharpens C6 a third time. The sequence of my own understanding was: *the population shrank
+26 → 24* → *because their ‖ΔW‖ predictor was missing* → *and they sit at the extreme of that
+predictor's range* → **and they were never measured on the primary readout at all.** Each step was
+found only by trying to fix the previous one. The first three were bookkeeping; this one is a
+missing measurement, and no amount of re-analysis substitutes for it.
+
+Forced-choice runs launched for π0, π0.5, U3 and U4. Until they land, **every reported law fit in
+this program is over 24 fine-tunes, not the 26 PG1-hop children §1.1 specifies**, and that
+restriction must be stated wherever a fit is quoted — it is not a footnote, because the missing pair
+are the highest-leverage observations for the magnitude predictor.
