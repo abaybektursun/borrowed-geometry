@@ -159,6 +159,19 @@ def install_unit(uid, model, proc, pg1_sd, device, seeds, workdir="/tmp/plenum_u
                 assert any(k.startswith(LS.PALI_PREFIX) for k in full), (
                     f"{uid}: no {LS.PALI_PREFIX!r} compartment even after canonicalisation; "
                     f"sample keys {sorted(full)[:4]}")
+            # A banked unit was written from a LIVE `PI0Policy`, which carries BOTH `lm_head.weight`
+            # and a tied `language_model.embed_tokens.weight`; the published π0 safetensors drop the
+            # latter under the openpi tied-embedding convention (`lacuna_units` documents this).
+            # So a banked unit presents 164 LM keys where `policy_vlm_sd` expects 163. Drop the tied
+            # duplicate — NOT a truncation: `build_row_policy` installs the table from `lm_head`
+            # (the `own_head` path), so the embedding still arrives, once.
+            emb_dupes = [k for k in full
+                         if k.endswith("language_model.embed_tokens.weight")
+                         and LS.PALI_PREFIX in k]
+            for k in emb_dupes:
+                del full[k]
+            if emb_dupes:
+                digests = {**(digests or {}), "dropped_tied_embed": len(emb_dupes)}
         name_for_counts = "pi05" if uid in ("pi05",) else "pi0"
         info = LS.build_row_policy(model, name_for_counts, embed="own", full_sd=full)
         return {"unit": uid, "kind": "policy_reshell", "source": src, "sha": sha,
