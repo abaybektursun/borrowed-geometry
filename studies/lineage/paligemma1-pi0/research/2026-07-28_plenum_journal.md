@@ -968,3 +968,35 @@ distinction a reader seeing only "VOID under P5" could miss.
 and rewriting §4.1d/§4.1e; C2 requires the grounding-excluded routed fit before the dissociation may
 be stated at all. Recording that here before doing it, so the gap between what was claimed and what
 is supported is on the record rather than quietly repaired.
+
+## 2026-07-29 — the policy census lands, and it makes C6 sharper than the critic argued
+
+| unit | ‖ΔW‖_LM vs PG1 |
+|---|---|
+| **u3** | **0.00000** |
+| pi0 | 0.43721 |
+| pi05 | 0.94233 |
+| u4 | 1.30176 |
+| *(largest fine-tune, ft-scicap)* | *0.16182* |
+| *(smallest fine-tune, ft-rsvqa-lr)* | *0.00208* |
+
+**`u3` differencing to exactly 0.00000 is a correctness check passing, not a null.** U3 is by
+construction PG1's backbone plus a fresh action expert, so its VLM half should be bit-identical to
+PG1 — and it is. An independent confirmation that the banked-unit load path, the `model.`
+canonicalisation and the tied-embed drop all reconstruct the intended object rather than something
+adjacent.
+
+**And C6 is worse than the critic could see from the docs.** π0 and π0.5 — the two units silently
+missing from every reported fit — sit at ‖ΔW‖ **0.437** and **0.942**, i.e. **2.7× and 5.8× beyond
+the largest fine-tune**. Including them widens the predictor's range from 78× to about **450×**.
+Those are not two more points near the cloud; they are the extreme end of the only continuous
+predictor in the model, and in a 26-cluster leave-one-out fit they are exactly the observations with
+the most leverage on ΔLOO(‖ΔW‖).
+
+So "the fit population silently shrank 26 → 24" understates it: the two dropped units are the ones
+most able to move the magnitude result, in either direction. Whatever the C6 re-fit returns —
+including if it changes nothing — it has to be reported as the fit §1.1 actually specified, with the
+24-unit numbers marked as what they were: an undisclosed restriction to the low-‖ΔW‖ interior.
+
+*Source: `results/plenum_census_pol2` (π0/π0.5), `results/plenum_census_pol3` (U3/U4). Both used the
+documented vocab-width truncation on the embedding component (257216 → 257152 shared rows).*
