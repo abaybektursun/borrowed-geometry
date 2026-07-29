@@ -1432,3 +1432,33 @@ measurement — a census of a synthetic against PG1, or of a different architect
 them at freeze, and did not. That is a real finding about the map's own design and it is recorded
 here rather than quietly reclassified, since §1.1 forbids declaring a cell impossible after
 measurement begins.
+
+## 2026-07-29 — the synthetics census: three constructions land on their required values
+
+| unit | ‖ΔW‖_LM vs PG1 | required value | agreement |
+|---|---|---|---|
+| `gemma-2b` | **0.301321** | — (the install hop's magnitude) | — |
+| `stitch0` | **0.301321** | must EQUAL gemma-2b (it carries that decoder) | **exact** |
+| `matched_dw` | **0.437213** | must equal π0's ‖ΔW‖ (Frobenius-matched to the PG1→π0 hop) | **exact** — π0 measured 0.437213 |
+| `rand_dec` | **1.414250** | √2 = 1.414214 (independent same-variance Gaussian replacement) | 2.5e-5 |
+
+Three independent constructions, three values fixed in advance by what the construction *is*, three
+agreements. `stitch0` and `gemma-2b` agreeing to all six digits confirms the stitch really carries
+the base decoder; `matched_dw` reproducing π0's norm confirms AMENDMENT-1's claim that the floor is
+matched to the VLA hop rather than to some other hop; `rand_dec` hitting √2 confirms the
+scale-zero construction is a genuine same-variance replacement rather than a rescaled perturbation.
+
+**And a real datum, not just a check: the INSTALL hop moved PG1's LM by 0.301.** That is **1.9×
+larger than the largest fine-tune** on the roster (`ft-scicap`, 0.162) and about 70% of the PG1→π0
+VLA hop (0.437). The gemma-2b → PG1 install is, in weight terms, closer to a VLA hop than to a
+fine-tune — which sits consistently beside what the text battery measured behaviourally: MCQ
+destroyed to chance, cloze substantially reduced, perplexity nearly doubled.
+
+The embedding tells a different story from the decoder: gemma-2b's embedding differs from PG1's by
+only **0.055** against the decoder's 0.301. The install rewrote the decoder far more than the
+embedding table — worth noting given how much of this program's mm findings turned on what the
+embedding/head carries.
+
+That is now **seven** independent instrument checks passed: `u3` ‖ΔW‖=0, `u3`≡PG1 behaviourally,
+`u4`≡matched_dw floor, `u4`≠`u3` by the full band, `stitch0`≡`gemma-2b` in ‖ΔW‖, `matched_dw`≡π0
+in ‖ΔW‖, and `rand_dec`≡√2.
