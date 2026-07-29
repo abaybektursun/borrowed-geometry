@@ -100,6 +100,7 @@ def main():
                               "fails the N1 power gate is read on generation instead, and its "
                               "forced-choice cells terminate as VOID/N1_power_gate")}
     cells_out, records = [], {}
+    misaligned = set()
 
     # ---- discovery / confirmation split on the FULL content hashes (§2.1, REUSED) -----------
     masks = {}
@@ -119,8 +120,15 @@ def main():
             return None
         v = np.asarray(banks[k]["per_item"], dtype=float)
         m = masks[task]
-        assert v.size == m.size, f"{k}: {v.size} items vs {m.size} hashes"
-        return v[m]
+        if v.size != m.size:
+            # A bank written before unscorable items were recorded IN PLACE is shorter than the
+            # frozen item order, so its positions no longer correspond to the hashes and no paired
+            # contrast built from it is valid. That is not a crash and it is not something to
+            # silently truncate past: the cell terminates as VOID under a NAMED gate, and the other
+            # tasks in the same shard — whose banks ARE aligned — are analysed normally.
+            misaligned.add((task, k))
+            return None
+        return v[m]      # may contain NaN for unscorable items; the caller masks jointly
 
     # ---- per-cell S, labels, Δ_perception — ONCE PER READOUT ------------------------------
     # The two readouts get their OWN band. A generation cell must never be scored against a
@@ -145,6 +153,8 @@ def main():
             # forced choice, where PG1 sits at chance — that assert would kill the entire
             # aggregation instead of voiding one faculty. The power gate is computed from
             # `boot_diff_ci`, which has no such precondition, so it can always be asked.
+            okb = np.isfinite(fl) & np.isfinite(ce)
+            fl, ce = fl[okb], ce[okb]
             power[key] = LC.power_gate(fl, ce)
             if not power[key]["passes"]:
                 bands[key] = {"theta_null": None, "saturated": False,
@@ -220,6 +230,13 @@ def main():
                     continue
                 fl = items(banks, FLOOR_UNIT, task, "real")
                 ce = items(banks, CEIL_UNIT, task, "real")
+                # Joint finite mask: an item unscorable in ANY of {row, FLOOR, CEILING} is dropped
+                # from all three together, so the paired bootstrap stays paired.
+                ok = np.isfinite(real) & np.isfinite(fl) & np.isfinite(ce)
+                n_drop = int((~ok).sum())
+                real, fl, ce = real[ok], fl[ok], ce[ok]
+                if gray is not None:
+                    gray = gray[ok]
                 s_ci = LC.boot_S_paired(real, fl, ce)
                 dperc = LC.delta_perception(real, gray) if gray is not None else None
                 lab = LC.label_row(s_ci, bands[key]["theta_null"], dperc)
@@ -227,7 +244,8 @@ def main():
                     LC.boot_S_draws(real, fl, ce), bands[key]["theta_null"])
                 lab.update({"unit": unit, "task": task, "readout": readout,
                             "faculty": FACULTY_OF_TASK[task], "acc_real": float(real.mean()),
-                            "n": int(real.size), "band_saturated": bands[key]["saturated"],
+                            "n": int(real.size), "n_unscorable_dropped": n_drop,
+                            "band_saturated": bands[key]["saturated"],
                             "power_passes": power[key]["passes"]})
                 cells_out.append(lab)
                 cell_id = PM.cell_id(unit, f"behavior/{FACULTY_OF_TASK[task]}/{readout}")
@@ -242,6 +260,14 @@ def main():
                         "pointer": a.pointer}
 
     run_readout(FC_B, "forced_choice")
+    if misaligned:
+        rep["misaligned_banks"] = sorted(f"{t}|{k}" for t, k in misaligned)
+        for task, k in misaligned:
+            unit = k.split("|")[0]
+            cid = PM.cell_id(unit, f"behavior/{FACULTY_OF_TASK[task]}/forced_choice")
+            records.setdefault(cid, {"state": "VOID", "gate": "bank_positionally_misaligned",
+                                     "scope": f"{a.half} half, forced choice",
+                                     "pointer": a.pointer})
     run_readout(GEN_B, "generation")
     rep["N1_power_gate"] = power
     rep["null_bands"] = bands

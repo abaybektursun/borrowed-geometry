@@ -155,8 +155,13 @@ def main():
                     img = task.image_fn(r).convert("RGB") if cond == "real" else gray_img
                     s, nt = score_item(model, proc, device, img,
                                        PC.fc_prompt(task.prompt_fn(r)), cands)
-                    if s is None:      # framing does not hold for this item — counted, not hidden
+                    if s is None:
+                        # Framing does not hold for this item. Record NaN IN PLACE rather than
+                        # dropping the row: every downstream contrast is positionally aligned to
+                        # the frozen item order, and a shorter array silently shifts every
+                        # subsequent item against the hashes. Counted, aligned, not hidden.
                         n_unscorable += 1
+                        per_item.append(float("nan")); lps.append(None); nts.append(None)
                         continue
                     lps.append(s); nts.append(nt)
                     mean_lp = np.asarray(s) / np.asarray(nt, dtype=float)
@@ -164,7 +169,7 @@ def main():
                     if (i + 1) % 500 == 0:
                         print(f"[FC] {uid}/{name}/{cond} {i+1}/{len(items[name])} "
                               f"acc={np.mean(per_item):.4f}", flush=True)
-                acc = float(np.mean(per_item))
+                acc = float(np.nanmean(per_item))
                 cells.append({"unit": uid, "task": name, "condition": cond, "readout":
                               "forced_choice", "acc": acc, "n": len(per_item),
                               "n_unscorable": n_unscorable,

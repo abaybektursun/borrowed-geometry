@@ -588,3 +588,52 @@ skipped and counted, not silently dropped into the denominator.
 
 Nothing here is S-scaled yet: the band rows live in shard A, still running. These are raw accuracies
 and no label is computed from them.
+
+## 2026-07-28 — first run of the pre-registered adjudicator: nothing predicts, including me
+
+`fcg_a` (band rows + 6 FTs) and `fcg_b` (6 FTs) give the first S-scaled, labelled grid. **PARTIAL**:
+12 of 26 fit units, forced-choice readout, and only **2 of 6 faculties** reach the fit — `grounding`
+is VOID under N1, `caption` VOID under bank-misalignment (below), text faculties not yet run. So
+this is 24 rows, not 156.
+
+**ΔLOO over 12 units (leave-one-UNIT-out, forced choice):**
+
+| predictor | ΔLOO | p_perm | LOO-R² base → aug |
+|---|---|---|---|
+| recipe membership *(my registered H)* | +0.0285 | 0.253 | −0.149 → −0.120 |
+| ‖ΔW‖_LM | **+0.1543** | **0.038** | −0.274 → −0.120 |
+| task-similarity | +0.0593 | 0.156 | −0.179 → −0.120 |
+
+membership CI95 [−0.309, +0.453], excludes zero: **False**. **H_recipe is not supported.**
+
+**The number that matters most is the one that is easy to skip past: every LOO-R² is NEGATIVE.**
+The best model here (−0.120) predicts held-out units *worse than the grand mean does*. So
+ΔLOO(‖ΔW‖) = +0.154 at p = 0.038 does not mean update magnitude predicts survival; it means adding
+‖ΔW‖ makes a useless model less useless. **On this partial grid no predictor achieves
+out-of-sample predictive validity at all** — the honest headline is *nothing predicts*, not
+*magnitude wins*. Reporting the significant p without the negative R² would be the single most
+misleading thing available in this dataset.
+
+**The sealed prediction ledger, and why its apparent winner is an artifact:**
+
+| hypothesis | hit | miss | rate |
+|---|---|---|---|
+| H_recipe / PROGRAM *(mine)* | 12 | 12 | 0.500 |
+| **H_fragility** | **23** | **1** | **0.958** |
+| H_similarity | 8 | 16 | 0.333 |
+
+H_fragility scoring 0.958 is **not** evidence for an intrinsic faculty ordering. Its rule predicts
+`retained` for the top-2 faculties of the frozen ordering — which are exactly `vqa` and `ocr`, the
+only two faculties that survived to this fit — and on the forced-choice readout retention is the
+norm because the probe does not require the output format. H_fragility won by predicting
+"retained" on a set where almost everything is retained. That is a **base-rate artifact of the
+restricted faculty set**, and it will be re-scored when grounding, caption and the text faculties
+enter. I am flagging it now precisely because it is the result that most flatters a hypothesis I
+did not register and would be easiest to present as a surprise finding.
+
+**New defect, mine:** recording unscorable items by *dropping* them shortened the banked arrays
+(1972 vs 2000), destroying positional alignment against the frozen item order — on which every
+paired contrast depends. Fixed to record **NaN in place** with a joint finite mask across
+{row, FLOOR, CEILING}; already-written banks are terminated as `VOID / bank_positionally_misaligned`
+under a named gate rather than silently truncated past. `caption` is VOID here for that reason and
+needs those two shards re-run.
