@@ -1127,3 +1127,29 @@ Forced-choice runs launched for π0, π0.5, U3 and U4. Until they land, **every 
 this program is over 24 fine-tunes, not the 26 PG1-hop children §1.1 specifies**, and that
 restriction must be stated wherever a fit is quoted — it is not a footnote, because the missing pair
 are the highest-leverage observations for the magnitude predictor.
+
+## 2026-07-29 — U3 reads as PG1 through a completely different load path
+
+`u3` on forced choice: VQAv2 **0.7815** (n=4000), TextVQA 0.4475, RefCOCO 0.2628, COCO 0.5538.
+
+PG1's P1-verified VQAv2 forced-choice read is **0.7747**. At n=4000 the standard error is ≈0.0066,
+so the 0.0068 gap is about **one SE** — the two agree within noise.
+
+**This is the strongest end-to-end instrument check the program has.** U3's VLM half is PG1 by
+construction, and the census independently confirmed it (‖ΔW‖ = 0.00000). But the two reads reach
+the battery by completely different routes:
+
+- `pg1`: `load_pg1` → native HF checkpoint → shell
+- `u3` : S3 sync of a 16GB banked checkpoint → `model.`-component canonicalisation → tied-embed
+  duplicate dropped → `policy_vlm_sd` compartment split → `build_row_policy` re-shell with the
+  policy's own head written into the embedding table
+
+Every one of those steps was written or repaired under pressure in this session, and three of them
+were bugs I fixed after they failed loudly (the missing canonicalisation, the 164-vs-163 key count,
+the host-RAM ceiling). Identical weights arriving at an identical behavioural read through that
+entire chain is the check that the chain is transparent — a weight-level ‖ΔW‖ = 0 proves the tensors
+match, but only the behavioural agreement proves nothing was lost in the shelling, tying, or
+truncation on the way to the forward.
+
+RefCOCO 0.2628 also lands in the VOID band (PG1 0.2613, floor 0.2693) exactly as it must — the
+grounding forced-choice readout is dead for every unit, and U3 is not an exception to that.
