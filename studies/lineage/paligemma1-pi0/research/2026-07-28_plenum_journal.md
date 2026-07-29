@@ -1153,3 +1153,37 @@ truncation on the way to the forward.
 
 RefCOCO 0.2628 also lands in the VOID band (PG1 0.2613, floor 0.2693) exactly as it must — the
 grounding forced-choice readout is dead for every unit, and U3 is not an exception to that.
+
+## 2026-07-29 — π0 does NOT recover under forced choice, and that separates the two hops
+
+`results/plenum_fcpol_pi0`, real condition:
+
+| task | π0 forced choice | PG1 CEILING | matched-ΔW FLOOR | chance |
+|---|---|---|---|---|
+| VQAv2 | **0.3085** | 0.7747 | 0.2220 | 0.25 |
+| TextVQA | **0.2920** | — | — | 0.25 |
+| RefCOCO | 0.2572 | 0.2613 *(band VOID)* | 0.2693 | 0.25 |
+| COCO | **0.2388** | — | — | 0.25 |
+
+**The comparison that matters.** Forced choice is precisely the probe that rescued the fine-tunes:
+`ft-nlvr2` went 0.073 → 0.740 and `ft-refcoco-seg` 0.000 → 0.544 once the readout stopped requiring
+the output format. π0 gets **no such rescue**: 0.3085 against a 0.2220 floor and a 0.7747 ceiling,
+which on the S scale is ≈0.16 — near the bottom of a wide, healthy band.
+
+So the same instrument gives opposite answers about different units, which is a much stronger form
+of evidence than different instruments giving different answers about the same unit (the shape the
+critic correctly challenged in C2):
+
+- **fine-tune hop** — capability substantially intact, output format changed; forced choice recovers
+  it, generation does not.
+- **VLA hop** — capability absent under BOTH readouts and BOTH modalities: forced choice 0.31 (mm),
+  cloze at floor (text), wikitext ppl 1.8e13.
+
+That is a dissociation between **hops**, not between probes, and it does not depend on the
+format/capability framing surviving C2 at all.
+
+**Scope, stated before anyone asks.** This rests on **π0 alone** — π0.5's forced-choice rows are
+queued and the claim should not be stated for "the VLA hop" until they land, especially given π0 and
+π0.5 already differ by nine orders of magnitude in perplexity. The §8 shell-OOD limit still applies
+to any policy re-shell, and no Δ_perception control has been run on these cells. RefCOCO is in the
+dead band and carries nothing either way.
