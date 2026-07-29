@@ -32,6 +32,11 @@ done
 for k in a b c d; do
   if fetch "plenum_fcg_cap_$k" "fc_cap_$k"; then FC="$FC $W/banks/fc_cap_$k.json"; fi
 done
+# shard D's units are launched ONE UNIT PER JOB (a 6-unit forced-choice shard at frozen density
+# gets reaped mid-run with exit=0 -- see the journal entry on completion signals)
+for u in ft-tallyqa ft-textcaps ft-textvqa ft-vizwizvqa ft-vqav2 ft-widgetcap; do
+  if fetch "plenum_fcgu_$u" "fc_u_$u"; then FC="$FC $W/banks/fc_u_$u.json"; fi
+done
 # policies are launched ONE UNIT PER JOB: four 13-16GB state dicts in one process is an OOM kill
 for u in stitch0 rand_dec pi0 pi05 u3 u4; do
   if fetch "plenum_gen_pol_$u" "gen_pol_$u"; then GEN="$GEN $W/banks/gen_pol_$u.json"; fi
