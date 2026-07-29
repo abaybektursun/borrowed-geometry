@@ -105,6 +105,43 @@ def main():
         if uid.startswith("ft-"):
             slug = uid[len("ft-"):]
             sd, sha, repo = PU.ft_state_dict(slug)
+        elif uid in ("stitch0", "matched_dw", "rand_dec", "gemma-2b"):
+            # I previously called these "no measurement defined" and left ~54 cells pending. That
+            # was wrong. The synthetics are CONSTRUCTED in the shell, so their state dict is
+            # obtainable and differencing it against PG1 is exactly the same operation as for a
+            # fine-tune. gemma-2b shares the Gemma-1 decoder architecture with PG1's language_model,
+            # so its LM and embedding are differenceable; its vision/projector are already
+            # structurally impossible and stay that way.
+            import torch as _t
+            from infra.pg import lacuna_shell as _LS
+            from transformers import AutoModelForCausalLM, PaliGemmaForConditionalGeneration
+            if uid == "gemma-2b":
+                g = AutoModelForCausalLM.from_pretrained(
+                    _LS.GEMMA1_REPO, torch_dtype=_t.float32, device_map="cpu")
+                gsd = _LS.canon_map({k: v.detach().cpu() for k, v in g.state_dict().items()})
+                del g
+                sd = {f"language_model.{k}": v for k, v in gsd.items()}
+                repo, sha = _LS.GEMMA1_REPO, None
+            else:
+                shell = PaliGemmaForConditionalGeneration.from_pretrained(
+                    _LS.PG1_REPO, torch_dtype=_t.float32, device_map="cpu",
+                    attn_implementation="eager")
+                base_sd = _LS.canon_map({k: v.detach().cpu().clone()
+                                         for k, v in shell.state_dict().items()})
+                if uid == "stitch0":
+                    _LS.build_row_stitch0(shell, 1, base_sd)
+                elif uid == "matched_dw":
+                    full, _ = _LS.policy_full_sd("pi0")
+                    lm, _h, _c = _LS.policy_vlm_sd("pi0", full_sd=full)
+                    tgt = {k[len("language_model."):]: v for k, v in lm.items()
+                           if k.startswith("language_model.")}
+                    del full
+                    _LS.build_row_matched_dw(shell, base_sd, tgt, 20260727)
+                else:
+                    _LS.build_row_random_decoder(shell, base_sd, 1337)
+                sd = _LS.canon_map({k: v.detach().cpu() for k, v in shell.state_dict().items()})
+                del shell
+                repo, sha = f"constructed:{uid}", None
         else:
             from infra.pg import lacuna_shell as _LS
             src = PU.POLICY_UNITS.get(uid)
@@ -135,7 +172,13 @@ def main():
         rec = {"unit": uid, "repo": repo, "sha": sha, "components": {}}
         for comp, prefix in COMPONENTS.items():
             b, u = _sub(base, prefix), _sub(sd, prefix)
-            assert b and u, f"{uid}/{comp}: empty component (base={len(b)} unit={len(u)})"
+            if not u:
+                # gemma-2b has no vision tower or projector: those cells are already `impossible`
+                # in the frozen map, so a missing component here is expected, not an error.
+                rec["components"][comp] = {"absent": True,
+                                           "why": f"{uid} has no {comp} component"}
+                continue
+            assert b, f"{uid}/{comp}: empty base component"
             # VOCAB-WIDTH TRAP (lacuna_shell AMENDMENT-2, documented): PG1's embedding is 257216
             # padded rows while a policy's tied table is 257152. The extra 64 are the `<image>`
             # placeholder plus padding, which the policy architecture does not use. Differencing
