@@ -1356,3 +1356,42 @@ Text N1 gates: `mcq` gap **0.004** → VOID · `rfp_mcq` gap **−0.035** → VO
 on one instrument with real floors and ceilings, **which faculties survive a fine-tune is not
 predicted by what it was trained on, by how far its weights moved, or by task similarity.** §6
 pre-registered this outcome as reportable and terminal. It is the program's result.
+
+## 2026-07-29 — gemma-2b: the MCQ axes are NOT dead instruments. PG1 lost MCQ in the install.
+
+The pre-install reference finally measured (`results/plenum_text_g2b`):
+
+| axis | **gemma-2b** | PG1 | matched-ΔW FLOOR |
+|---|---|---|---|
+| MMLU-MCQ | **40.97** | 24.37 *(chance)* | 23.96 |
+| MMLU-cloze | **41.80** | 31.34 | 24.11 |
+| RFP-cloze | **99.55** | 67.15 | 26.10 |
+| RFP-MCQ | **42.05** | 22.65 *(chance)* | 26.10 |
+| wikitext ppl | **13.67** | 24.18 | 1.4e17 |
+
+**This corrects a framing I stated three times.** I wrote that the MCQ axes were "instrument-dead"
+and that "the ceiling sits on its own floor," grouping them with grounding-forced-choice as readout
+failures. That was wrong in an important way: **the MCQ instruments work.** gemma-2b reads 40.97 and
+42.05 on them. What is at chance is **PG1**, and every unit descended from it.
+
+The correct statement is not *"the readout carries no signal"* but *"PG1 cannot do MCQ, so a
+PG1-anchored band cannot measure MCQ in PG1's descendants."* The N1 VOIDs remain exactly right —
+with the CEILING at chance no descendant label is interpretable — but the reason is a fact about the
+base model, not about the probe. I had the hint and did not chase it: `stitch0` (which carries the
+gemma-2b decoder) scored 33.75 where PG1 scored 24.37, and I recorded that as "an observation to
+test" and moved on. The test was one job.
+
+**And the install hop is expensive.** Across gemma-2b → PG1, on the program's own instruments:
+MMLU-MCQ **40.97 → 24.37** (to chance), RFP-MCQ **42.05 → 22.65** (to chance), RFP-cloze
+**99.55 → 67.15**, MMLU-cloze **41.80 → 31.34**, and perplexity **13.67 → 24.18** — language
+modelling roughly halved. The VLM install did not merely add vision; it removed text competence,
+and removed the letter-following format entirely.
+
+**Why this one is not the format story.** RFP-cloze and MMLU-cloze require no output format — they
+score gold-continuation logprob — and both drop substantially. So the install cost is not confined
+to formatting, unlike the fine-tune hop where forced choice recovered nearly everything.
+
+**Scope.** n=1 per row (one gemma-2b, one PG1), no CI computed here, and gemma-2b vs PG1 differ in
+tokenizer vocabulary (256000 vs 257216) and in having a vision tower at all — the comparison is
+between two checkpoints, not a controlled intervention. It is a strong, cheap, and previously
+missing datum, not a causal claim about what the install *does*.
