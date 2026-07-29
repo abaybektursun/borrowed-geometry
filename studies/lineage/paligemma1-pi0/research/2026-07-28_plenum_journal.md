@@ -1220,3 +1220,41 @@ direction, and the fit is the only thing entitled to adjudicate.
 
 Recorded now, before that fit runs, so the observation is timestamped ahead of the number that
 tests it — as with the H_magnitude flag earlier, which the primary fit then killed.
+
+## 2026-07-29 — C2 VERDICT: the dissociation does not survive. The critic was right.
+
+The decisive test the critic named — the routed fit with `grounding` excluded — has run.
+
+| routed fit | membership ΔLOO | ‖ΔW‖ ΔLOO | similarity | LOO-R² |
+|---|---|---|---|---|
+| **with** grounding (n=24, 96 rows) | **+0.0469** (p 0.0095) | **+0.0742** (p 0.0155) | −0.0537 | **+0.032** |
+| **without** grounding (n=26, 72 rows) | **−0.0043** (p 0.535) | **−0.859** (p 0.951) | −0.092 | **−0.996** |
+
+*(the no-grounding fit also carries the C6 population fix — n=26, the pre-registered fit population,
+π0 and π0.5 restored.)*
+
+**Removing ONE faculty flips all three predictors from positive to negative and takes out-of-sample
+R² from +0.032 to −0.996.** The critic's diagnosis was exactly right: the entire positive signal came
+from grounding-under-generation, the cell whose FLOOR is *literally 0.0000* (a matched-random ΔW
+emits nothing that decodes as a box) and where only `ft-refcoco-seg` produces the format at all. On
+that cell, `membership` separates one unit from twenty-three at a hard floor — which is closer to a
+definition than a discovery.
+
+**RETRACTED: the "format/capability predictability dissociation."** I stated that recipe and update
+size weakly predict what a fine-tune *emits* while nothing predicts what it *retains*. The
+"predicts what it emits" half was one near-tautological cell. The correct statement is narrower and
+duller:
+
+> **Grounding format-compliance is trivially predictable — one unit in twenty-four emits `<loc>`
+> tokens and recipe membership identifies it. Nothing else about faculty survival is predictable
+> from recipe membership, update magnitude, or task similarity, on either readout.**
+
+I had labelled the dissociation a hypothesis-to-kill and sent it to the critic as such. It was
+killed, by the test the critic specified, and the retraction is the process working — but the honest
+accounting is that I had already put a positive framing of it in the result doc, and the framing was
+wrong.
+
+**The headline null is unchanged and now stronger:** it holds at n=26 (the pre-registered
+population), across 72 rows, with every predictor negative and R² far below zero. §6 pre-registered
+this: *"the grid can come back unpredicted-by-everything — that verdict is reportable and terminal."*
+That is the program's answer.
