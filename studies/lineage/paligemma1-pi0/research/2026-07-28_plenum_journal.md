@@ -848,3 +848,48 @@ H_recipe 34/96 (0.354), H_fragility 45/96 (0.469), H_similarity 21/96 (0.219).
 This is a **format/capability predictability dissociation**, it is the program's most substantive
 finding, and it is precisely the kind of unified-sounding claim the house rules say to attack
 hardest — so it goes to the critic labelled as a hypothesis-to-kill, not as a result.
+
+## 2026-07-29 — the definitive law fit, and an honest accounting of `pending`
+
+Full aggregation over **all 32 units, both readouts**, with each faculty routed to whichever readout
+passes N1 — which is what §2.1 actually specifies, and which neither single-readout fit was.
+
+Routing chosen mechanically: `vqa`, `ocr`, `caption` → **forced choice**; `grounding` → **generation**
+(its forced-choice band fails N1 at gap 0.017).
+
+**LAW — 24 fit units × 4 faculties = 96 rows, leave-one-UNIT-out:**
+
+| predictor | ΔLOO | p_perm |
+|---|---|---|
+| recipe membership | **+0.0469** | 0.0095 |
+| ‖ΔW‖_LM | **+0.0742** | 0.0155 |
+| task similarity | −0.0537 | 0.972 |
+
+`r2_aug = +0.032` (positive out-of-sample). **membership CI95 = [−0.0142, +0.1038] — includes zero.**
+
+**H_recipe remains NOT SUPPORTED**, by the frozen §6 conjunction: ΔLOO > 0 **and** a bootstrap CI
+excluding 0 **and** the MDE anti-diagonal. The permutation test fires; the unit-bootstrap CI does
+not clear zero; the frozen rule takes the CI. Three fits now agree on that verdict while disagreeing
+on everything else, which is the useful part: whether membership carries *any* signal depends
+entirely on which readout each faculty is scored through, and the effect never survives the CI.
+
+Sealed ledger over 108 cells: H_recipe/PROGRAM 40/108 (0.370), H_fragility 52/108 (0.481),
+H_similarity 27/108 (0.250). Nothing predicts well.
+
+**`pending` = 508 of 1054, and the composition is the honest part:**
+
+| family | pending | why |
+|---|---|---|
+| `behavior/{text_recall,reading,text_ppl}` | 170 | the TEXT battery was never run — `lacuna_text` is REUSED in the ledger but no PLENUM job invoked it |
+| `weights/*` + `geometry/*` | 239 | the census **ran and completed 24/24**, but its cells were never wired into the MAP records — the aggregate emits behaviour records only |
+| remaining behaviour | 35 | gemma-2b text rows, and units whose forced-choice shard is short |
+| mechanism / features / dynamics / control | 64 | Arms 3 and 4 (VOID or blocked) and the Arm-2 streams |
+
+Two of those are *my* gaps rather than the program's: the census data exists and is analysed in this
+journal (the N2 withdrawal, the ‖ΔW‖ predictor) but never became map cells, and the text battery was
+simply never launched. Both are wiring and scheduling, not measurement problems, and neither is
+excused by the arms that legitimately terminated VOID.
+
+**The map says 203 measured, 26 VOID, 100 impossible, 217 rule-selected-out, 508 pending.** The
+deliverable — `pending = 0` — is **not met**, and the closeout exits non-zero. Recording that
+plainly rather than reporting the arms that did land as though they were the program.
