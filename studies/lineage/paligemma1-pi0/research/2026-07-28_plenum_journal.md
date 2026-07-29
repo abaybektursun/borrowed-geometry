@@ -1258,3 +1258,28 @@ wrong.
 population), across 72 rows, with every predictor negative and R² far below zero. §6 pre-registered
 this: *"the grid can come back unpredicted-by-everything — that verdict is reportable and terminal."*
 That is the program's answer.
+
+## 2026-07-29 — N4: two independently-built floors agree to 0.001
+
+U4 forced choice (real): VQAv2 **0.2230**, TextVQA 0.2400, RefCOCO 0.2470, COCO 0.2450.
+
+U4 is the §5 N4 control — a **random-init PaliGemma** plus a fresh action expert, i.e. a model that
+should be able to do nothing. `matched_dw` is the FLOOR — **PG1's LM plus a Frobenius-matched
+Gaussian ΔW**, a completely different construction. On VQAv2 they read **0.2230 and 0.2220**: two
+independently-built "this should not work" units agreeing to **0.001**, and both sitting on the 0.25
+chance line.
+
+That is worth more than it looks. The FLOOR is the denominator of every S in the program — if it
+were mis-set, every label and every ΔLOO would be shifted, and nothing else in the design would
+notice. Having a structurally unrelated floor land on the same value is the check that the floor is
+measuring "no capability" rather than an artifact of how it was built.
+
+It also closes N4's own pre-registered question. §5 lists the failure mode as *"U4 ≈ U3 → the
+H_generic-VLM contrast is dead, disclosed."* U4 is at 0.223 and U3 at **0.7815** — a 0.56 separation
+across the full band. The contrast is alive, and backbone identity demonstrably matters: PG1's
+weights in the π0 architecture read at the ceiling, a random VLM in the same architecture reads at
+chance.
+
+Four independent instrument checks have now passed on the banked units alone: `u3` ‖ΔW‖ = 0.00000
+(weights), `u3` = PG1 behaviourally through the most-repaired code path, `u4` = the matched-Gaussian
+floor, and `u4` ≠ `u3` by the full band width.
