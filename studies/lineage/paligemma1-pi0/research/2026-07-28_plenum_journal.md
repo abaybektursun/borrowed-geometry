@@ -1395,3 +1395,40 @@ to formatting, unlike the fine-tune hop where forced choice recovered nearly eve
 tokenizer vocabulary (256000 vs 257216) and in having a vision tower at all — the comparison is
 between two checkpoints, not a controlled intervention. It is a strong, cheap, and previously
 missing datum, not a causal claim about what the install *does*.
+
+## 2026-07-29 — FINAL MAP: pending 737 → 100
+
+| state | count |
+|---|---|
+| measured | **508** |
+| VOID (named gates) | **129** |
+| impossible (structural) | 100 |
+| rule_selected_out (§3.4) | 217 |
+| **pending** | **100** |
+
+**The 129 VOIDs are the program's largest single class of result.** Four readout×faculty
+combinations died on N1, each with the CEILING inside its own band: grounding-forced-choice (29),
+MMLU-MCQ (32), RFP-MCQ (32), and — added by this run's cloze derivation — **MMLU-cloze (gap 0.072,
+below the 0.15 minimum)**. Only RFP-cloze survives among the text axes, at gap 0.41.
+
+That last one is worth stating: with gemma-2b now measured, we know MMLU-cloze *is* a working
+instrument (gemma-2b 41.80 vs PG1 31.34 vs floor 24.11). It voids not because the probe is broken
+but because **PG1's own headroom over a damaged model is only 7.2pp**, too narrow for the
+pre-registered power threshold. The install cost most of the band before any fine-tune touched it.
+
+**The 100 pending, exhaustively:**
+
+| set | n | why |
+|---|---|---|
+| Arms 2/3/4 residuals — `features` (8), `mechanism` (9), `dynamics/film` (3), `behavior/control` (5) | 25 | Arm 2 VOID by `G_identity`; Arm 4 VOID by `P5`; Arm 3 capacity-blocked with feasibility proven |
+| `weights/*` + `geometry/*` for units with no PG1-differenced census defined (gemma-2b, stitch0, synthetics) | 54 | a census against PG1 is not defined for a different architecture or a synthetic construction |
+| `behavior/{vqa,ocr,grounding,caption}` for gemma-2b + shell units | 16 | gemma-2b's image faculties are already `impossible`; these are the remaining shell rows |
+| residual text rows | 5 | |
+
+**`pending = 0` is NOT met.** Roughly a quarter sits behind arms that terminated VOID or are blocked
+on hardware AWS has not supplied. The remainder are cells for which the program never defined a
+measurement — a census of a synthetic against PG1, or of a different architecture — which is a
+**specification gap, not an execution gap**: `map_impossible.json` should arguably have enumerated
+them at freeze, and did not. That is a real finding about the map's own design and it is recorded
+here rather than quietly reclassified, since §1.1 forbids declaring a cell impossible after
+measurement begins.
