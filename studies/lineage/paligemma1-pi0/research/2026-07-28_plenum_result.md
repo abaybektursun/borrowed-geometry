@@ -138,9 +138,44 @@ anti-diagonal would have been written up.
 *Source: `results/plenum_mde_gen2` (generation) and `results/plenum_mde3` + `plenum_mde4`
 (forced choice), n=1500, choice-seed 20260728.*
 
-**The law: measurement in progress** over the full 24-fine-tune roster. Given the above, any law
-fit will be reported per readout, and a ΔLOO computed on generation alone will carry this
-format-specialization caveat explicitly.
+### 4.1d THE LAW — nothing predicts faculty survival
+
+Forced choice (the §2.1 PRIMARY readout) over the **full 24 fine-tune roster**, 3 faculties
+(vqa, ocr, caption), **72 rows**, leave-one-UNIT-out:
+
+| predictor | ΔLOO | p_perm |
+|---|---|---|
+| recipe membership *(the registered H_recipe / PROGRAM)* | **−0.0043** | 0.535 |
+| ‖ΔW‖_LM | **−0.859** | 0.951 |
+| task similarity | **−0.092** | 0.915 |
+
+`r2_aug = −0.996`. **All three ΔLOO are negative** — every predictor makes held-out prediction
+*worse*, and the fitted model's squared error is roughly twice the outcome variance. This is not a
+weak or underpowered effect; it is the absence of any relationship these predictors can express.
+
+**H_recipe is not supported. H_magnitude is not supported. H_similarity is not supported.** §6
+pre-registered this outcome verbatim — *"All four can lose (the grid can come back
+unpredicted-by-everything — that verdict is reportable and terminal)"* — and it is what landed.
+
+Sealed prediction ledger over the 72 cells (3-way labels, so ≈0.33 is chance): H_recipe/PROGRAM
+**29/72 (0.403)**, H_fragility **47/72 (0.653)**, H_similarity **15/72 (0.208)**. H_fragility's
+earlier 0.958 on a 2-faculty restricted set fell to 0.653 at full width, as predicted when that
+number was called a base-rate artifact. Its unit-independent faculty ordering is the one reading
+these data leave open; it needs its own test, not a hit rate.
+
+**This also resolves the ‖ΔW‖ correlation seen on the generation readout** (ρ = −0.461, registered
+as leaning H_magnitude *against* the program's own prediction). On the primary readout ‖ΔW‖ is the
+**worst** of the three. The confound registered at the time — generation penalises format-shifting
+recipes, and the largest-‖ΔW‖ units are the most format-shifting, so a common cause could produce
+that correlation with no magnitude effect — is the supported reading.
+
+**The mission question, answered on this population:** across 24 fine-tunes of a single base model,
+measured uniformly on one instrument with a real chance floor, **which faculties survive is not
+predicted by what the fine-tune was trained on, by how far its weights moved, or by task
+similarity.**
+
+*Source: `results/plenum_agg_fc` (24 units) over `plenum_fcg_{a,b,c}` + `plenum_fcg_cap_{a,b,c}` +
+`plenum_fcgu_*`. Recompute from the artifact.*
 
 ### 4.1c Census (24/24 units) — the spectral band is withdrawn under N2
 
