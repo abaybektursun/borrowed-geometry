@@ -86,6 +86,28 @@ def main():
                     banks[k] = v
         return banks, hashes, gold
 
+    def completeness(banks, tag):
+        """Which units have a FULL (task × condition) set, and which are partial.
+
+        `exit=0` does NOT mean a shard finished: a job reaped at its budget deadline shuts down
+        cleanly and stamps a zero exit code, leaving correct-but-partial banks (observed:
+        plenum_fcg_d, 1 of 6 units, exit=0). Completion must therefore be judged from the DATA.
+        A unit missing cells that its shard-mates have is partial, and a partial unit is not
+        silently folded into the grid — it is reported and excluded, because a grid quietly
+        containing 1 unit where 6 were requested is exactly the silent truncation this program is
+        built to make impossible.
+        """
+        seen = {}
+        for k in banks:
+            u, task, cond = k.split("|")
+            seen.setdefault(u, set()).add((task, cond))
+        full = max((len(v) for v in seen.values()), default=0)
+        partial = {u: sorted(v) for u, v in seen.items() if len(v) < full}
+        if partial:
+            rep.setdefault("partial_units", {})[tag] = {
+                u: {"n_cells": len(v), "expected": full} for u, v in partial.items()}
+        return set(partial)
+
     FC_B, FC_H, _g1 = load_banks(a.fc)
     GEN_B, GEN_H, _g2 = load_banks(a.gen)
     assert FC_B or GEN_B, "no banks supplied"
@@ -139,6 +161,13 @@ def main():
     def run_readout(banks, readout):
         if not banks:
             return
+        partial = completeness(banks, readout)
+        # Band rows are exempt from the partial check only if they are themselves complete; a
+        # partial FLOOR or CEILING would corrupt every cell scored against it, so it is fatal.
+        for bu in (FLOOR_UNIT, CEIL_UNIT):
+            assert bu not in partial, (
+                f"{readout}: the {bu} band row is PARTIAL — every S scored against it would be "
+                f"computed from a different item population than the rows it scores")
         tasks = sorted({k.split("|")[1] for k in banks})
         units = sorted({k.split("|")[0] for k in banks})
         for task in tasks:
@@ -201,6 +230,8 @@ def main():
                     "pointer": a.pointer}
 
         for unit in units:
+            if unit in partial:
+                continue      # reported in rep["partial_units"], never silently folded in
             for task in tasks:
                 key = f"{readout}|{task}"
                 if key not in bands:
