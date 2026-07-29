@@ -98,9 +98,32 @@ def main():
     for uid in units:
         if uid in skip:
             continue
-        assert uid.startswith("ft-"), f"{uid}: this job covers the FT roster (policies: a3 census)"
-        slug = uid[len("ft-"):]
-        sd, sha, repo = PU.ft_state_dict(slug)
+        # The roster is not only fine-tunes: the map needs weights/geometry for the policies and
+        # the banked units too, or ~80 cells stay PENDING for want of a loader rather than for want
+        # of a measurement. A policy's VLM half is differenced against PG1 exactly as an FT is —
+        # same reference, same components, so the rows stay comparable.
+        if uid.startswith("ft-"):
+            slug = uid[len("ft-"):]
+            sd, sha, repo = PU.ft_state_dict(slug)
+        else:
+            from infra.pg import lacuna_shell as _LS
+            src = PU.POLICY_UNITS.get(uid)
+            assert src, f"{uid}: no source known (expected an ft-* or a policy/banked unit)"
+            if src.startswith("hf:"):
+                full, sha = _LS.policy_full_sd(uid)
+            else:
+                full, _dig = PU.s3_policy_sd(src, f"/tmp/census_{uid}")
+                sha = None
+                if not any(k.startswith(_LS.PALI_PREFIX) for k in full):
+                    full = {_LS.canon(k): v for k, v in full.items()}
+            vlm, own_head, _c = _LS.policy_vlm_sd(
+                "pi05" if uid == "pi05" else "pi0", full_sd=full)
+            # the policy's tied head IS its embedding table; put it back under the shell's name so
+            # the embedding component is differenced rather than silently skipped
+            sd = dict(vlm)
+            sd["language_model.embed_tokens.weight"] = own_head
+            repo = src
+            del full
         rec = {"unit": uid, "repo": repo, "sha": sha, "components": {}}
         for comp, prefix in COMPONENTS.items():
             b, u = _sub(base, prefix), _sub(sd, prefix)
@@ -109,7 +132,8 @@ def main():
         # the law's ‖ΔW‖ predictor: the LM component's median relative Frobenius norm
         rec["dw_norm_lm"] = rec["components"]["lm"]["median_rel_frob"]
         cells.append(rec)
-        PU._delete_cache(repo)
+        if uid.startswith("ft-"):
+            PU._delete_cache(repo)
         print(f"[CEN] {uid:>20s} dW_lm={rec['dw_norm_lm']:.5f} "
               f"srank_delta={rec['components']['lm']['median_srank_delta']} "
               f"base_below_band={rec['components']['lm']['n_base_below_band']}"
