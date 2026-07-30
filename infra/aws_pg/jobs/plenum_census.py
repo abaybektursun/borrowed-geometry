@@ -40,6 +40,25 @@ def _read_json(p):
     return json.loads(pathlib.Path(p).read_text())
 
 
+def unit_etag(uri):
+    """S3 ETag of a unit's weights, recorded so a ROW is self-verifying.
+
+    Two cells of the same unit's row must have read the same weights. Today a battery straddled a
+    re-publish — `fc`/`gen` synced the previous run's weights and `text`/`ctl` synced the new ones — and
+    NOTHING in the artifacts flagged it, because every job recorded the same unit *URI* while reading
+    different *objects*. A URI names a location; an ETag names the bytes.
+    """
+    import subprocess
+    if not str(uri).startswith("s3://"):
+        return None
+    b = str(uri)[len("s3://"):].split("/", 1)
+    r = subprocess.run(["aws", "s3api", "head-object", "--bucket", b[0],
+                        "--key", f"{b[1].rstrip('/')}/model.safetensors",
+                        "--query", "ETag", "--output", "text"],
+                       capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
 def _sub(sd, prefix):
     return {k: v for k, v in sd.items() if k.startswith(prefix)}
 
@@ -244,7 +263,8 @@ def main():
             assert expert_sd, f"{uid}: no non-PaliGemma keys — this checkpoint has no action expert"
             expert_sd = {k: v.detach().cpu().float() for k, v in expert_sd.items()}
             del full
-        rec = {"unit": uid, "repo": repo, "sha": sha, "components": {}}
+        rec = {"unit": uid, "repo": repo, "sha": sha,
+               "weights_etag": unit_etag(PU.POLICY_UNITS.get(uid, "")), "components": {}}
         for comp, prefix in COMPONENTS.items():
             b, u = _sub(base, prefix), _sub(sd, prefix)
             if not u:

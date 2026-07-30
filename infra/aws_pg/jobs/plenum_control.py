@@ -57,6 +57,25 @@ UNIT_POLICY = {
 }
 
 
+def unit_etag(uri):
+    """S3 ETag of a unit's weights, recorded so a ROW is self-verifying.
+
+    Two cells of the same unit's row must have read the same weights. Today a battery straddled a
+    re-publish — `fc`/`gen` synced the previous run's weights and `text`/`ctl` synced the new ones — and
+    NOTHING in the artifacts flagged it, because every job recorded the same unit *URI* while reading
+    different *objects*. A URI names a location; an ETag names the bytes.
+    """
+    import subprocess
+    if not str(uri).startswith("s3://"):
+        return None
+    b = str(uri)[len("s3://"):].split("/", 1)
+    r = subprocess.run(["aws", "s3api", "head-object", "--bucket", b[0],
+                        "--key", f"{b[1].rstrip('/')}/model.safetensors",
+                        "--query", "ETag", "--output", "text"],
+                       capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
 def _run(cmd, **kw):
     print(f"[PCTL] $ {' '.join(cmd) if isinstance(cmd, list) else cmd}", flush=True)
     return subprocess.run(cmd, check=True, **kw)
@@ -203,6 +222,7 @@ def main():
         # A checkpoint is NOT a map unit: it is a point on the film's acquisition clock. Tagging it
         # as one would mint a garbage cell id like `ckpt:s3://...|behavior/control/task_native`.
         cells.append({"unit": a.as_unit or uid,
+                      "weights_etag": unit_etag(src if src.startswith("s3://") else ""),
                       "is_checkpoint": uid.startswith("ckpt:") and not a.as_unit,
                       "from_checkpoint": uid if a.as_unit else None,
                       "probe": "behavior/control/task_native", "policy": pol,
