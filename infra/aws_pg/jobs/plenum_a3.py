@@ -428,8 +428,23 @@ def main():
         def _model_fwd_bf16(*args, **kw):
             cast = lambda x: (x.to(torch.bfloat16)
                               if torch.is_tensor(x) and x.is_floating_point() else x)
-            return _model_fwd(*[cast(x) for x in args],
-                              **{k: cast(v) for k, v in kw.items()})
+            out = _model_fwd(*[cast(x) for x in args],
+                             **{k: cast(v) for k, v in kw.items()})
+            # RETURN in fp32. With the input casts in place the forward and the loss both COMPUTE
+            # fine in bf16 — the next thing to break was lerobot's own logging line,
+            # `losses.mean(dim=[0,1]).detach().cpu().numpy()`, because numpy has no bfloat16
+            # ("TypeError: Got unsupported ScalarType BFloat16"). Upcasting the returned losses
+            # costs no precision (bf16 -> fp32 is exact) and keeps autograd intact, so the
+            # optimizer still steps on the same values.
+            up = lambda x: (x.to(torch.float32)
+                            if torch.is_tensor(x) and x.dtype == torch.bfloat16 else x)
+            if torch.is_tensor(out):
+                return up(out)
+            if isinstance(out, dict):
+                return {k: up(v) for k, v in out.items()}
+            if isinstance(out, (list, tuple)):
+                return type(out)(up(v) for v in out)
+            return out
 
         policy.model.forward = _model_fwd_bf16
 
