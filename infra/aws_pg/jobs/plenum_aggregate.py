@@ -24,6 +24,21 @@ FACULTY_OF_TASK = {"vqav2": "vqa", "textvqa": "ocr", "refcoco": "grounding",
                    "coco_captions": "caption"}
 
 
+def _same_series(a, b):
+    """Exact equality for per-item score lists, treating NaN as equal to NaN.
+
+    `float("nan") == float("nan")` is False, so plain list equality reports two identical banks as
+    different — which would turn a verified replication into a spurious contradiction.
+    """
+    if a is None or b is None or len(a) != len(b):
+        return False
+    for x, y in zip(a, b):
+        if x != y and not (isinstance(x, float) and isinstance(y, float)
+                           and x != x and y != y):
+            return False
+    return True
+
+
 def _load(p):
     p = str(p)
     if p.startswith("s3://"):
@@ -141,6 +156,24 @@ def main():
                         n_h = len(hashes.get(task, []))
                         old_ok = len(banks[k].get("per_item", [])) == n_h
                         new_ok = len(v.get("per_item", [])) == n_h
+                        if old_ok and new_ok:
+                            # BOTH aligned. The original guard called this "unexplained" and failed
+                            # — but it is the most benign case there is, and it fired on precisely
+                            # the cells where two runs agree PERFECTLY. Several units were measured
+                            # twice (a shard plus a per-unit re-run launched when the shard was
+                            # believed reaped), so identical duplicates are expected and are
+                            # evidence, not corruption.
+                            #
+                            # Proving they are the same measurement is not guessing. Only an
+                            # aligned duplicate that DISAGREES is unexplained, and that still fails
+                            # loud — it would mean one cell has two different values.
+                            if _same_series(banks[k].get("per_item"), v.get("per_item")):
+                                rep.setdefault("verified_replications", []).append(
+                                    {"key": k, "n_items": n_h})
+                                continue
+                            raise AssertionError(
+                                f"duplicate bank key {k}: both banks are aligned (n={n_h}) but "
+                                f"their per-item scores DIFFER — one cell cannot have two values")
                         assert old_ok != new_ok, (
                             f"duplicate bank key {k} and alignment does not disambiguate "
                             f"(old_aligned={old_ok}, new_aligned={new_ok}) — refusing to guess")

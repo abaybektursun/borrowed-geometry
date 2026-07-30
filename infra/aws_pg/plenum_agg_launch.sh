@@ -21,18 +21,18 @@ HALF="${2:-full}"
 B=s3://pg-lineage-769063704696/results
 
 FC=""
-# plenum_fcg_d is DELIBERATELY ABSENT. It is complete (48 keys, all 6 of its units) and the six
-# plenum_fcgu_* per-unit runs cover exactly the same cells, so including both made the duplicate-bank
-# guard fire — correctly, since both are positionally aligned and it refuses to guess.
+# ALL forced-choice shards, including the ones superseded by per-unit re-runs (plenum_fcg_d and
+# plenum_fcg_pol). I briefly excluded those two to dodge the duplicate-bank guard; the better fix was
+# to teach the guard the difference between "the same measurement twice" and "two different values
+# for one cell". It now keeps the positionally aligned bank, and records a bit-identical aligned
+# duplicate as a VERIFIED REPLICATION instead of failing.
 #
-# The tie-break is principled, not arbitrary. Compared key by key, the two runs agree on EVERY finite
-# per-item score (6 of 8 keys bit-identical including length). The two that differ are
-# coco_captions: shard D has len=1972/nan=0 while the per-unit run has len=2000/nan=28, and the 1972
-# finite values are bit-identical. Shard D predates the NaN-in-place fix and DROPS unscorable items,
-# which silently breaks the positional pairing the paired item bootstrap requires against FLOOR and
-# CEILING. The per-unit runs preserve it. So the per-unit runs win on alignment, and the agreement
-# itself is a reproducibility check on the battery (recorded in the journal).
-for k in plenum_fcg_a plenum_fcg_b plenum_fcg_c plenum_fcg_pol \
+# Including them is therefore worth more than excluding them: every doubly-measured cell becomes a
+# systematic reproducibility audit (`verified_replications` in the artifact) rather than the two
+# comparisons I happened to run by hand. Where they differ — coco_captions, where the pre-fix shards
+# have len=1972/nan=0 and the re-runs have len=2000/nan=28 — alignment against the frozen item count
+# picks the re-run, which is the one whose positional pairing with FLOOR and CEILING is intact.
+for k in plenum_fcg_a plenum_fcg_b plenum_fcg_c plenum_fcg_d plenum_fcg_pol \
          plenum_fcg_cap_a plenum_fcg_cap_b plenum_fcg_cap_c \
          plenum_fcgu_ft-tallyqa plenum_fcgu_ft-textcaps plenum_fcgu_ft-textvqa \
          plenum_fcgu_ft-vizwizvqa plenum_fcgu_ft-vqav2 plenum_fcgu_ft-widgetcap \
