@@ -30,6 +30,7 @@ import argparse
 import json
 import os
 import pathlib
+import subprocess
 import sys
 import time
 
@@ -663,8 +664,18 @@ def main():
         f"no checkpoint was written — there is no {a.unit} to publish")
     if cells and a.unit == "U3c" and a.seed == 0:
         # Local copies are deleted after upload, so publish by copying S3 -> S3.
-        _sh(["aws", "s3", "sync",
-             f"{S3_FILM}/{a.unit}/seed{a.seed}/{cells[-1]['step']:08d}/pretrained_model", S3_U3C])
+        # `aws s3 sync` failed on this 8GB S3->S3 copy (exit 1 after moving only config.json), which
+        # is why the run exited 1 AFTER all 8 checkpoints were safely written — training complete,
+        # publish broken. `cp --recursive` handles the multipart copy; the assertion then proves the
+        # weights actually arrived rather than trusting the exit code, because a half-published unit
+        # is worse than an unpublished one: the battery's "does it carry safetensors" gate would open
+        # on a unit with no weights.
+        src_ck = f"{S3_FILM}/{a.unit}/seed{a.seed}/{cells[-1]['step']:08d}/pretrained_model"
+        _sh(["aws", "s3", "cp", "--recursive", src_ck, S3_U3C])
+        _chk = subprocess.run(["aws", "s3", "ls", f"{S3_U3C}/"], check=True,
+                              capture_output=True, text=True).stdout
+        assert "model.safetensors" in _chk and "policy_preprocessor.json" in _chk, (
+            f"u3c publish incomplete — {S3_U3C} holds:\n{_chk}")
         rep["u3c_published"] = {"uri": S3_U3C, "from_step": cells[-1]["step"], "seed": a.seed}
     rep["elapsed_s"] = round(time.time() - t0, 1)
     _w()
