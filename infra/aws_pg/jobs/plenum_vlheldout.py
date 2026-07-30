@@ -62,15 +62,25 @@ def main():
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
-    # lerobot IS a dependency: `load_policy_for` instantiates the policy class the checkpoint names, so
-    # this job needs the same stack the trainer does. It is not on the AMI, and without this the probe
-    # dies on `ModuleNotFoundError: No module named 'lerobot'` — after syncing an 8GB checkpoint.
-    # No LIBERO/EGL here: this job runs a text+image forward, never an env rollout.
+    # THE SAME STACK THE TRAINER USES, not a trimmed one. `load_policy_for` instantiates the policy
+    # class the checkpoint names, which imports `lerobot.policies.factory` — and that module imports
+    # EVERY policy family including `groot`, whose deps are absent from the `[pi]` extra. So `[pi]`
+    # alone dies in the factory import chain (after an 8GB checkpoint sync), and `[libero,pi]` plus the
+    # apt EGL stack is the combination `plenum_a3` and `plenum_control` have both proven.
+    #
+    # LIBERO is pulled in for its dependency closure, not used: this job runs a text+image forward and
+    # never creates an env. Matching a known-good install beats guessing which transitive package the
+    # truncated traceback wanted.
     import subprocess as _sp
     import sys as _sys
-    print("[VLHO] installing lerobot[pi]", flush=True)
+    print("[VLHO] installing the trainer's stack (apt EGL + lerobot[libero,pi])", flush=True)
+    _sp.run(["bash", "-lc",
+             "apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y "
+             "libegl1 libgles2 libglvnd0 libgl1 libosmesa6 libglfw3 libglib2.0-0 libsm6 "
+             "libxext6 libxrender1 libgomp1 git python3-dev python3.12-dev build-essential"],
+            check=True)
     _sp.run([_sys.executable, "-m", "pip", "install", "-q",
-             "lerobot[pi] @ git+https://github.com/huggingface/lerobot.git"], check=True)
+             "lerobot[libero,pi] @ git+https://github.com/huggingface/lerobot.git"], check=True)
 
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
