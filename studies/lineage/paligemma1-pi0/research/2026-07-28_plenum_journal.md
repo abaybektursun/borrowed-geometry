@@ -1655,3 +1655,49 @@ Two things worth naming:
 Caveat on the cross-stream number: this run trained only the gemma-2b stream, so
 `cross_stream_cos = 0.0` is degenerate by construction and the margin test is uninformative here.
 The VOID rests on the self-consistency failure, which is well defined within the run.
+
+### The expert census landed, and it brought its own positive control
+
+`plenum_census_exp` exit=0. 16 cells: PG1's four VLM components (self-reference) and the action
+expert on all four policy units.
+
+**PG1 self-reference — PASS.** `median_rel_frob = 0.0` exactly for lm, vision, projector and
+embedding. PG1 differenced against itself is an exact structural zero, asserted rather than assumed,
+so the load/canon path is deterministic and every other unit's ΔW is measuring the fine-tune rather
+than load noise. The whole census rests on this and it had never been checked.
+
+**The action expert (absolute census; §2.3 "no 'before' exists"):**
+
+| unit | n_mat | median srank | Gaussian band | below band | total ‖W‖ |
+|---|---|---|---|---|---|
+| π0 | 132 | 90.17 | [349.5, 358.0] | 128/132 | 612.60 |
+| π0.5 | 168 | 35.36 | [409.8, 417.3] | 165/168 | 737.78 |
+| U3 | 132 | **355.48** | [349.5, 358.0] | **1/132** | 428.37 |
+| U4 | 132 | **354.95** | [349.5, 358.0] | **1/132** | 428.38 |
+
+**U3 and U4 have freshly initialised action experts, and the census puts them inside the Gaussian
+band while putting both trained experts far below it.** That is a matched control I did not design
+into this probe but which validates it: the instrument calls random matrices random. It also means
+the trained-vs-untrained expert contrast escapes the N2 confound, because the random expert IS the
+matched comparison rather than an analytic band.
+
+The N2 caveat still governs the band claim taken alone: PG1's own LM sits at srank 82.3 against
+[509.5, 518.8] with **123/126 base matrices below band** (97.6%, reproducing the 96.8% already on
+record from a different matrix set). "Below the Gaussian band" remains a property of trained matrices
+in general, so the geometry cells stay census-only and no low-rank verdict is drawn.
+
+Two observations to scrutinise rather than claim:
+
+* π0.5's expert is ~2.5× more spectrally concentrated than π0's (35.36 vs 90.17) on 168 vs 132
+  matrices — different expert architectures (π0.5 uses adaRMS conditioning), so the matrix
+  inventories are not comparable term-for-term and this is not yet a fact about training.
+* U3 and U4's experts are near-identical (355.48 / 354.95; total ‖W‖ 428.37 / 428.38). Expected —
+  both are fresh experts from the same construction — and it confirms the N4 design: U3 and U4
+  differ in the VLM half only.
+* PG1's embedding reads srank 1.2 against a band of [1725, 1729]. Extreme, and almost certainly the
+  large shared mean component of an embedding table rather than anything about the install.
+
+Disclosure: this run's absolute bands were drawn with `n_draws=64` while the delta census uses 32
+(the unification landed after launch). Every comparison above is absolute-srank against
+absolute-band from the same call, so nothing crosses the two; no absolute srank is compared to a
+delta band anywhere.
