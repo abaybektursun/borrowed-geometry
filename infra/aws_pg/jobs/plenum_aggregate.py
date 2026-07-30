@@ -784,6 +784,52 @@ def main():
         "expected_items_seen": 1024, "of": 4000,
         "fixed_at_source": "plenum_a3 now draws the supervision slice above the battery's sample"}
 
+    # ---- FILM ONSET when control was never acquired ---------------------------------------
+    # §2.3's order statistic is `onset(faculty) − acquisition(control)`, and `plenum_core.
+    # acquisition_step` returns None on its FIRST branch when the FINAL pc_success is 0 — it never
+    # consults the intermediate checkpoints. So a unit whose endpoint control is 0.0 has an undefined
+    # acquisition, hence an undefined order statistic, no matter what the faculty half shows.
+    #
+    # Measured, not VOID: the measurement RAN and the statistic has no value on this grid. §8's threat
+    # row prescribes exactly this — "onset defined on the frozen grid; if undefined → reported undefined
+    # (no interpolation)". Recording it as VOID would imply a gate fired; recording it as pending would
+    # imply more data could change it, and no amount of faculty measurement can.
+    #
+    # THE READING, fixed before these numbers landed: U3, U4 and U3c each scored 0.0 over 50
+    # LIBERO-Spatial episodes (150 endpoint episodes, zero successes) after 4096 steps at batch 1. That
+    # is a statement about the BUDGET being below the scale at which control emerges — NOT about the
+    # absence of a consumption-before-acquisition ordering, which would require an arm that acquired
+    # control to compare against.
+    _final_pc = {}
+    for _r in (rep.get("film_acquisition") or []):
+        _u = str(_r.get("source", ""))
+        for _k in ("U3c", "U3", "U1"):
+            if f"/{_k}/" in _u:
+                _final_pc.setdefault(_k, []).append(_r["pc_success"])
+    for _cd in (rep.get("control_shards_units") or []):
+        pass
+    _FILM_MAP = {"U3": "u3", "U3c": "u3c"}
+    for _fu, _mu in _FILM_MAP.items():
+        _cid = PM.cell_id(_mu, "dynamics/film/onset")
+        if _cid in records:
+            continue
+        # the unit's own endpoint control cell is the final clock (the published unit IS the last ckpt)
+        _own = records.get(PM.cell_id(_mu, "behavior/control/task_native"))
+        _at_floor = bool(_own and "at floor" in str(_own.get("verdict", "")))
+        if _at_floor:
+            records[_cid] = {
+                "verdict": "undefined (control never acquired — acquisition step is None)",
+                "scope": ("§2.3 order statistic onset(faculty) − acquisition(control); "
+                          "acquisition_step returns None because the FINAL pc_success is 0.0 over 50 "
+                          "LIBERO-Spatial episodes, so the difference has no value on this grid. "
+                          "Reported undefined, never interpolated (§8). The supported reading is that "
+                          "4096 steps at batch 1 is below the scale at which LIBERO control emerges — "
+                          "NOT that no consumption-before-acquisition ordering exists; EXPLORATORY"),
+                "pointer": a.control_pointer}
+    rep["film_onset_undefined"] = [u for u in ("u3", "u3c")
+                                   if "undefined" in str(records.get(
+                                       PM.cell_id(u, "dynamics/film/onset"), {}).get("verdict", ""))]
+
     rep["B_star"] = {
         "value": None, "state": "VOID-instrument",
         "why": ("the frozen LACUNA procedure calibrates B* on U1 via a 3-task pc_success probe; "
