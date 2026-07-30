@@ -1,8 +1,45 @@
 # PLENUM — execution state (live handoff)
 
-**`pending = 29` of 1054. The completion predicate (`pending == 0`) is UNMET.** This file says exactly
-what is running, what will happen without intervention, and how to check. It is a pointer to artifacts,
-never a substitute for them — recompute every number from `metrics.json` / `cells.json`.
+**One cell-deciding job remains.** `plenum_film_U3_00004096_ctl3` (U3's final-checkpoint control clock).
+When it lands, every cell is decided and the closeout fires automatically. Recompute every number from
+`metrics.json` / `cells.json` — this file is a pointer, never a substitute.
+
+## Arm 3 has a verdict on its intervention
+
+`plenum_vlheldout5` (exit=0), held-out VQA CE on rows **8000–8256** — disjoint from the battery's
+0–4000 and the supervision's 4000–8000, so leakage is excluded by construction:
+
+| step | held-out CE | × prior 4.6485 |
+|---|---|---|
+| 0 | 1.7050 | 0.367 |
+| 512 | 0.9307 | 0.200 |
+| 2560 | 0.7092 | 0.153 |
+| 4096 | **0.7062** | 0.152 |
+
+`{"drop": 0.9988, "generalises": true}` — **the §2.3 co-training intervention has measured strength.**
+Sharp fall then plateau by ~2560; a leak would keep declining. Two earlier runs failed to establish this
+(newline target, then answer-in-the-prefix), either of which would have manufactured `U3c ≈ U3`.
+
+**`H_recipe-causal` is still not adjudicated** and cannot be at this budget: U3's LM is byte-identical to
+PG1, so it loses no faculties for co-training to spare.
+
+## Expected final map (from measurements in hand)
+
+| cells | state | basis |
+|---|---|---|
+| 24 | measured | clean u3c row, shard sha `6b930e59ce8ca3c2`, P2 passing |
+| 2 | `VOID / feature_schema_incompatible` | π0/π0.5 control — refused cold, in training, and from a step-0 checkpoint |
+| 1 | `VOID / feature_schema_incompatible` | π0 film onset — acquisition clock unmeasurable |
+| 2 | measured-**undefined** | u3/u3c film onset — 150 endpoint episodes, zero successes |
+
+⇒ `pending` should reach **0**. Row 14 of the result doc's prediction grid has recorded this predicate as
+unmet all session; the closeout's completeness gate is what settles it.
+
+## The 31 remaining queued jobs are EXPLORATORY
+
+`acquisition_step` returns `None` from the **final** pc_success alone (its first branch), so the film
+onset cells are already terminal. The queued U1/U3/U3c faculty batteries cannot change a cell. The
+closeout therefore gates on `DECIDERS`, not on queue depth, and records the tail in its outcome audit.
 
 ## What finishes this without a human
 
