@@ -107,6 +107,7 @@ def main():
     import torch
     from infra.aws_pg.jobs.lacuna_a2_bytes import _delta_census
     from infra.pg import lacuna_shell as LS
+    from infra.pg import lacuna_shell as _LS
     from infra.pg import plenum_units as PU
 
     units = (PU.ft_units() if a.units == "all-ft"
@@ -268,7 +269,35 @@ def main():
                     u = {**u, k: u[k][:n]}
             if trunc:
                 rec.setdefault("vocab_truncation", {})[comp] = trunc
+            # KEY-NAME RESOLUTION. `_delta_census` matches keys EXACTLY (`k in base`), but a policy
+            # checkpoint and the PG1 shell differ in INTERNAL nesting depth for the same tensors:
+            # `vision_tower.vision_model.encoder.layers.0.…` vs `vision_tower.encoder.layers.0.…`
+            # (documented on `lacuna_shell.resolve_keys`, which the shell install uses for exactly
+            # this reason). Exact matching therefore found ZERO shared vision matrices for EVERY
+            # policy unit — pi0, pi05, u3, u4, u3c all reported `n_matrices: 0`, and the aggregator
+            # turned that into a `weights/vision` verdict of "unmoved" computed from no comparison at
+            # all. Worse than unsupported: LACUNA measured these towers as NOT byte-frozen
+            # (max|Δ| 0.94 / 1.90), so "unmoved" contradicts a known result.
+            #
+            # Resolve the unit's keys onto the shell's canonical names before differencing, using the
+            # same compartment-restricted longest-suffix match the install path uses. Its numeric-
+            # address guard is what keeps this safe (a suffix short enough to drop the layer index
+            # cannot silently map layer 9 onto layer 0).
+            if not (set(b) & set(u)) and b and u:
+                _m = _LS.resolve_keys(b, list(u), f"{uid}/{comp}")
+                _u2 = {_m[k]: v for k, v in u.items() if _m.get(k)}
+                rec.setdefault("key_resolution", {})[comp] = {
+                    "unit_keys": len(u), "resolved": len(_u2),
+                    "why": "exact key match found nothing; nesting depth differs between the policy "
+                           "checkpoint and the shell"}
+                assert _u2, (f"{uid}/{comp}: {len(u)} unit keys and {len(b)} shell keys share no "
+                             f"names and none resolve — refusing to emit a verdict from no comparison")
+                u = _u2
             rec["components"][comp] = _delta_census(b, u, f"{uid}/{comp}", topk=a.topk)
+            # A component that compared NOTHING must not produce a verdict.
+            assert rec["components"][comp]["n_matrices"] > 0, (
+                f"{uid}/{comp}: zero matrices compared — a cell here would assert 'unmoved' from no "
+                f"data")
         if rec_abs:
             for comp, prefix in COMPONENTS.items():
                 blk = rec["components"][comp]
