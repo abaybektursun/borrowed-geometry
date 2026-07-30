@@ -72,7 +72,12 @@ def load_policy_for(src, device, dtype=None):
     return pol.to(device).eval()
 
 
+# The UNIT path (flat: safetensors directly inside, like U3/U4 — `s3_policy_sd` globs non-recursively).
 S3_U3C = "s3://pg-lineage-769063704696/weights/lacuna_units/U3c"
+# The FILM path, a SEPARATE prefix. Writing checkpoints under the unit path would make installing
+# `u3c` sync every checkpoint with it — tens of GB pulled to read one state dict — and the same
+# `<step>/pretrained_model` layout as the lerobot-train films keeps every film URI one shape.
+S3_FILM = "s3://pg-lineage-769063704696/weights/plenum_film"
 
 
 def _sh(cmd, **kw):
@@ -437,7 +442,7 @@ def main():
             # `plenum_units.POLICY_UNITS["u3c"]`, which is an S3 URI — u3c's 25 map cells are
             # unreachable until the final weights land there.
             _sh(["aws", "s3", "sync", str(cpath),
-                 f"{S3_U3C}/seed{a.seed}/{step:08d}"])
+                 f"{S3_FILM}/U3c/seed{a.seed}/{step:08d}/pretrained_model"])
             cells.append({"unit": "U3c", "seed": a.seed, "step": step,
                           "action_loss": act_losses[-1],
                           "vl_loss": (vl_losses[-1] if vl_losses else None),
