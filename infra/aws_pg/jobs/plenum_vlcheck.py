@@ -65,24 +65,42 @@ def main():
             decoded = []
             for r in batch:
                 g, _b = PC.gold_and_banned("vqav2", r)
-                ids = tok(" " + g, add_special_tokens=False).input_ids
+                ids = tok(g, add_special_tokens=False).input_ids
                 want += len(ids)
                 decoded.append({"answer": g, "n_answer_tokens": len(ids)})
-            # The supervised text must BE the answers — decode it back and compare, so this is a
-            # statement about content and not only about counts.
+            # THE SUFFIX API APPENDS EOS. `proc(..., suffix=answers)` supervises the answer tokens AND
+            # a terminating EOS, so a 1-token answer yields 2 supervised positions. That is correct and
+            # wanted — supervising EOS is what teaches the model to stop — so the expectation is
+            # answer tokens PLUS one EOS per row, not exact equality. (This check failed on strict
+            # equality the first time it ran against the rebuilt vl_batch, which is the check working:
+            # it caught a real change in label semantics rather than waving it through.)
+            assert n_sup == want + len(batch), (
+                f"bs={bs} off={off}: {n_sup} supervised vs {want} answer tokens + {len(batch)} EOS")
+
+            # THE LEAK ASSERTION, mirrored here: every supervised position must be in the CAUSAL
+            # SUFFIX. A supervised position with token_type_ids == 0 sits in the bidirectional prefix,
+            # where the model can attend to the answer while predicting it — the defect that drove the
+            # VL loss to 0.012 and would have manufactured `U3c ≈ U3`.
+            assert "token_type_ids" in enc, "no token_type_ids — the prefix/suffix split is lost"
+            tti = enc["token_type_ids"]
+            sup = labels != -100
+            assert bool((tti[sup] == 1).all()), (
+                f"bs={bs} off={off}: {int((tti[sup] != 1).sum())} supervised positions are in the "
+                f"bidirectional PREFIX — the answer would be visible while being predicted")
+
+            # And the supervised text must BE the answers (special tokens stripped, since EOS is now
+            # deliberately part of the supervision).
             sup_text = []
             for i in range(labels.shape[0]):
                 keep = labels[i][labels[i] != -100]
-                sup_text.append(tok.decode(keep).strip())
+                sup_text.append(tok.decode(keep, skip_special_tokens=True).strip())
             golds = [d["answer"].strip() for d in decoded]
-            assert n_sup == want, f"bs={bs} off={off}: {n_sup} supervised vs {want} answer tokens"
             assert sup_text == golds, (
                 f"bs={bs} off={off}: supervised text {sup_text} != answers {golds} — the labels are "
                 f"on the wrong positions")
-            # And the thing that actually went wrong: a newline must never be the supervision.
-            assert all(t not in ("", "\\n") for t in sup_text), (
-                f"bs={bs} off={off}: supervision decoded to empty/newline {sup_text} — this is the "
-                f"exact collapse that made the co-training stream inert")
+            assert all(t not in ("", "\n") for t in sup_text), (
+                f"bs={bs} off={off}: supervision decoded to empty/newline {sup_text} — the collapse "
+                f"that made the co-training stream inert")
             checks.append({"batch_size": bs, "offset": off, "n_supervised": n_sup,
                            "n_expected": want, "supervised_text": sup_text, "rows": decoded})
             (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
@@ -128,7 +146,8 @@ def main():
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
 
     assert checks, "no batch was checked — the check itself would be vacuous"
-    rep["verdict"] = "PASS — VL supervision is exactly the answer tokens at every batch size checked"
+    rep["verdict"] = ("PASS — VL supervision is exactly the answer tokens (+EOS) at every batch size "
+                      "checked, and every supervised position is in the causal suffix")
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
     print(f"PLENUM_VLCHECK_OK batches={len(checks)}", flush=True)
 
