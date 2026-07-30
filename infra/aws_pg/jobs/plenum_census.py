@@ -61,7 +61,7 @@ def _absolute_census(sd, tag, topk=32, seed=0):
     "low-rank" a checkable claim about these matrices rather than about trained matrices in general.
     """
     import numpy as np
-    from infra.aws_pg.jobs.lacuna_a2_bytes import _sigma1
+    from infra.aws_pg.jobs.lacuna_a2_bytes import SRANK_DRAWS, _sigma1
     from infra.pg import lacuna_core as LC
     rows = []
     for k in sorted(k for k in sd if sd[k].ndim == 2):
@@ -70,7 +70,12 @@ def _absolute_census(sd, tag, topk=32, seed=0):
         s1 = _sigma1(A)
         rows.append({"key": k, "shape": list(A.shape), "frob": fro,
                      "srank": float((A ** 2).sum() / max(s1 ** 2, 1e-300)),
-                     "srank_null": LC.srank_random_band(A.shape, n_draws=64, seed=seed)})
+                     # SRANK_DRAWS, not a local number: the band is cached per
+                     # (shape, n_draws, seed), so a different draw count here would silently compute
+                     # a SECOND band and the absolute and delta censuses would be comparing against
+                     # different nulls.
+                     "srank_null": LC.srank_random_band(A.shape, n_draws=SRANK_DRAWS,
+                                                        seed=seed)})
     assert rows, f"{tag}: no 2-D matrices — an absolute census over nothing is not a measurement"
     med = float(np.median([r["srank"] for r in rows]))
     lo = float(np.median([r["srank_null"]["p2_5"] for r in rows]))
