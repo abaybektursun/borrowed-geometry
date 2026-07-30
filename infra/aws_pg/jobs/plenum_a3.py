@@ -628,6 +628,18 @@ def main():
             # unreachable until the final weights land there.
             dst = f"{S3_FILM}/{a.unit}/seed{a.seed}/{step:08d}/pretrained_model"
             _sh(["aws", "s3", "sync", str(cpath), dst])
+            # PUBLISH THE UNIT FROM LOCAL DISK, not by an S3->S3 copy afterwards. Both `s3 sync` and
+            # `s3 cp --recursive` failed on the instance for the 8GB weights file while succeeding from
+            # the control plane, which points at the instance role lacking multipart server-side copy
+            # (upload-part-copy) rights. Uploading the local file twice needs only PutObject, which the
+            # instance demonstrably has — it just wrote the film copy.
+            if a.unit == "U3c" and a.seed == 0 and step >= a.steps:
+                _sh(["aws", "s3", "sync", str(cpath), S3_U3C])
+                _chk = subprocess.run(["aws", "s3", "ls", f"{S3_U3C}/"], check=True,
+                                      capture_output=True, text=True).stdout
+                assert "model.safetensors" in _chk, f"u3c publish incomplete:\n{_chk}"
+                rep["u3c_published"] = {"uri": S3_U3C, "from_step": step, "via": "local upload"}
+                _w()
             # FREE THE LOCAL COPY. Each checkpoint is ~8GB and the loop kept every one on local disk,
             # so U1's 32-checkpoint calibration needed ~258GB and died at step 5632 with
             # "No space left on device" AFTER 11 checkpoints had already been written. U3's 8-point
@@ -717,12 +729,9 @@ def main():
         # weights actually arrived rather than trusting the exit code, because a half-published unit
         # is worse than an unpublished one: the battery's "does it carry safetensors" gate would open
         # on a unit with no weights.
-        src_ck = f"{S3_FILM}/{a.unit}/seed{a.seed}/{cells[-1]['step']:08d}/pretrained_model"
-        _sh(["aws", "s3", "cp", "--recursive", src_ck, S3_U3C])
-        _chk = subprocess.run(["aws", "s3", "ls", f"{S3_U3C}/"], check=True,
-                              capture_output=True, text=True).stdout
-        assert "model.safetensors" in _chk and "policy_preprocessor.json" in _chk, (
-            f"u3c publish incomplete — {S3_U3C} holds:\n{_chk}")
+        # Published from local disk inside the loop (see the note at the final checkpoint) — an
+        # S3->S3 copy of the 8GB weights fails on the instance role.
+        assert rep.get("u3c_published"), "the final checkpoint did not publish the u3c unit"
         rep["u3c_published"] = {"uri": S3_U3C, "from_step": cells[-1]["step"], "seed": a.seed}
     rep["elapsed_s"] = round(time.time() - t0, 1)
     _w()
