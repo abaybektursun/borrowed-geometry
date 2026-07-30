@@ -2521,3 +2521,38 @@ That is the argument for the general guard rather than the key-resolution fix. R
 repaired the instance I noticed. The assertion that **a component comparing zero matrices cannot emit a
 verdict** is what makes the accidentally-correct case impossible too — and the accidentally-correct
 case is the dangerous one, because it never looks wrong.
+
+### The clean run's first VL loss lands in the pre-stated honest band
+
+`plenum_a3_u3run3`, step 512: **vl = 3.893**, against the answer-prior CE of **4.535**.
+
+| run | fix state | step-512 VL loss | vs prior |
+|---|---|---|---|
+| u3run | newline target | 0.2836 | 16× below |
+| u3run2 | prefix-LM leak | 0.5235 | 8.7× below |
+| **u3run3** | suffix API + `token_type_ids` + disjoint stream | **3.893** | **0.86× — just below** |
+
+The expectation table I wrote **before any of these numbers existed** read: *initial above ≈4.5 is
+expected; plateau near ≈4.5 means the stream taught the answer marginal; ≈2–4 means content; far below
+≈1 means suspect a third leak; no fall at all means the intervention is nominal.*
+
+**3.893 sits in the honest band and nowhere near the leak band.** The two broken runs were 7–14× lower
+than this at the identical step, which is the quantitative signature of a target that was trivially
+available — first a newline, then an answer the model could attend to.
+
+Three things this validates at once:
+
+1. **The answer-prior reference works as an instrument.** It was built to adjudicate a suspicious
+   number, and it now certifies a good one. Without it, 3.893 would be an uninterpretable number and
+   0.2836 would have looked like success.
+2. **The pre-registration held.** I wrote the bands down while the leaked run was still producing 0.012,
+   explicitly to stop myself rationalising afterwards, and the clean number landed inside them without
+   any adjustment to the bands.
+3. **Both defects were real, and both mattered.** A single fix would not have produced this: the
+   newline fix alone still left the answer in the bidirectional prefix, and the prefix fix alone still
+   left the model training on its own eval items.
+
+This is one checkpoint, not a verdict. The trajectory has seven more points and the pre-committed
+adjudicator (`plenum_vlheldout2`, on rows 8000–8256, disjoint from both the battery and the new
+supervision slice) has not run. But the first honest reading of this intervention is a number that
+looks like supervision rather than like copying.
