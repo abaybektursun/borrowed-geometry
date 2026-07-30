@@ -2665,3 +2665,48 @@ All four are discarded and requeued as `*_u3c3` behind the artifact-freshness ga
 narrow and worth keeping: **when a consumer syncs a mutable artifact, the launch time is not the read
 time** — install and download latency put the actual read minutes later, so a "wait for the producer"
 gate has to compare artifact timestamps, not job events.
+
+### CORRECTION: "above the ceiling ⇒ contamination" was too strong
+
+With the disjoint supervision stream and the freshness gate both in place, u3c's clean forced-choice
+row:
+
+| task | clean (u3c3) | contaminated | PG1 ceiling |
+|---|---|---|---|
+| **vqav2** | **0.8460** | 0.8618 | **0.7747** |
+| textvqa | 0.5470 | 0.5525 | — |
+| refcoco | 0.2491 | 0.2481 | — |
+| coco_captions | 0.5832 | 0.5892 | — |
+
+**Removing the overlap cost 1.8 points and VQAv2 is still 0.071 above PG1's ceiling.** So the inference
+I drew from 0.8618 — *"above the ceiling, therefore contaminated"* — was too strong.
+
+What is true: the overlap was **real** and verified by code inspection, not by the number.
+`plenum_a3` called `load_items(vqav2, 4000)` and `plenum_fc`'s frozen count for vqav2 is 4000 — the same
+call, the same items, ~1024 of them drawn during training. Fixing it was right, and it moved the
+measurement.
+
+What is not true: that the overlap explained the ceiling exceedance. **Most of it is legitimate.** U3c
+received VQA supervision — on rows 4000–8000, disjoint from everything evaluated — so it *should* beat
+un-fine-tuned PG1 at VQA. Exceeding a ceiling that represents "the base model's ability" is the expected
+outcome of task-specific fine-tuning, and the label rules already carry an `exceeds_ceiling` disclosure
+for exactly this case.
+
+So the corrected accounting of that 0.087 exceedance: **≈0.016 was contamination, ≈0.071 is transfer
+from co-training on disjoint VQA data.**
+
+The methodological point is the one I keep relearning today: **the anomaly was real and my explanation of
+it was wrong.** A number above a ceiling is a signal that something needs explaining, not evidence for
+the first mechanism that would explain it. I acted on the first mechanism (correctly — the overlap
+existed and had to go) while also *believing* it was the whole story, and only the post-fix number
+showed the split.
+
+### The adjudicator died on a missing import
+
+`plenum_vlheldout3` exit=1: `ModuleNotFoundError: No module named 'lerobot'`, raised inside
+`load_policy_for` — after syncing an 8GB checkpoint. The probe instantiates the policy class the
+checkpoint names, so it needs the same stack the trainer does, and lerobot is not on the AMI. Installs
+`lerobot[pi]` now (no LIBERO/EGL: this job runs a text+image forward, never an env rollout).
+
+Arm 3's pre-committed adjudicator failing on one line of setup is the cheapest possible failure and the
+most irritating — nothing to do with the science. Requeued at the head as `vlheldout4`.
