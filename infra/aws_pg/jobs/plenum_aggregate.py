@@ -734,6 +734,41 @@ def main():
                 "pointer": a.control_pointer}
     rep["control_void_feature_schema"] = ["pi0", "pi05"]
 
+    # ---- π0's FILM ONSET: the acquisition clock is unmeasurable, so the statistic is undefined ----
+    # §2.3's order statistic is `onset(faculty) − acquisition(control)`, and `acquisition` is the
+    # first checkpoint reaching half the final pc_success — a `lerobot-eval` quantity. That instrument
+    # refuses every π0-configured checkpoint (`Feature mismatch...`), which also blocked the B*
+    # calibration ladder itself (`plenum_a3_u1eval3`, first rung).
+    #
+    # The faculty half IS measurable — the mm battery re-shells the VLM into the PG1 shell and never
+    # touches lerobot-eval — but a difference of two clocks needs both. So the CELL is terminal, not
+    # partial, and it terminates under the same named gate as the control cells rather than a new one.
+    #
+    # NOTE the distinction from VOID-budget: the frozen procedure's VOID-budget fires when the 16k cap
+    # is reached without crossing the pc_success threshold. The cap was never reached here — the
+    # instrument refused at the first rung. Reporting this as VOID-budget would claim π0 failed to
+    # learn control, which was never measured.
+    _film_cid = PM.cell_id("pi0", "dynamics/film/onset")
+    if _film_cid not in records:
+        records[_film_cid] = {
+            "state": "VOID", "gate": "feature_schema_incompatible",
+            "scope": ("onset(faculty) − acquisition(control) requires a pc_success clock, and "
+                      "lerobot-eval refuses π0-configured checkpoints (the same refusal that blocked "
+                      "the B* ladder at its first rung). The faculty half is measurable via the "
+                      "re-shelled mm battery; the difference of two clocks is not. NOT VOID-budget: "
+                      "the frozen cap was never reached, so no claim is made about whether π0 learns "
+                      "control."),
+            "pointer": a.control_pointer}
+    rep["B_star"] = {
+        "value": None, "state": "VOID-instrument",
+        "why": ("the frozen LACUNA procedure calibrates B* on U1 via a 3-task pc_success probe; "
+                "lerobot-eval refuses π0-configured checkpoints, so no rung is evaluable. Distinct "
+                "from VOID-budget, which would assert the cap was reached without crossing "
+                "threshold — it was not reached."),
+        "consequence": ("§2.3 savings are stated at {B*/4, B*} and cannot be computed at the "
+                        "pre-registered budgets; U3 and U3c ran at a matched 4096 steps, which is "
+                        "§2.3's own disclosed matched-budget fallback.")}
+
     # ---- THE FILM: onset(faculty) − acquisition(control) (§2.3) -------------------------
     # The checkpoint battery rows were split out of map-cell emission above; here they become the
     # trajectory they are. `plenum_core.onset_statistic` is the frozen statistic — this block only
