@@ -4,8 +4,14 @@
 # `plenum_aggregate._load` accepts s3:// URIs, so nothing is staged locally — which matters because
 # the bank set is now ~30 shards and the control plane is a laptop that has already hit ENOSPC once.
 #
-# The shard list is EXPLICIT rather than globbed. A glob would silently pick up a future prefix whose
-# item sample differs, and the aggregate's poolability assertion would then fire far from the cause.
+# SHARD DISCOVERY, not a hardcoded list. My first version named the prefixes from memory and missed
+# three census shards (`plenum_census_pol{,2,3}`) and all six text shards (`plenum_text_1..6`) —
+# which would have pushed those cells back to PENDING and produced a wrong count to report. The
+# forced-choice/generation banks stay explicit because their item samples must be poolable and a new
+# prefix with a different sample would trip the poolability assertion far from its cause; the
+# census/text/sae/control families are per-unit and safely enumerable.
+#
+# Known-bad prefixes are excluded BY NAME with the reason, never silently.
 #
 #   ./infra/aws_pg/plenum_agg_launch.sh <s3-suffix> [half]
 set -eu
@@ -33,39 +39,35 @@ done
 
 # Census: EVERY shard. plenum_census_exp carries the action-expert absolute census and PG1's own
 # self-reference row, neither of which any earlier shard had.
-CEN=""
-for k in plenum_census plenum_census2 plenum_census3 plenum_census_syn plenum_census_exp; do
-  CEN="$CEN $B/$k/out/metrics.json"
-done
+# EXCLUDE: plenum_sae_g2b (exit=1, zero cells — the row-floor failure, superseded by _g2b2).
+EXCLUDE="plenum_sae_g2b"
+
+discover () {  # discover <prefix-regex> <basename> -> prints s3 uris that actually exist
+  aws s3 ls "$B/" --profile fuelos 2>/dev/null | awk '{print $2}' | tr -d '/' \
+    | grep -E "$1" | grep -vxF "$EXCLUDE" | sort | while read -r k; do
+        if aws s3 ls "$B/$k/out/$2" --profile fuelos >/dev/null 2>&1; then echo "$B/$k/out/$2"; fi
+      done
+}
+
+CEN=$(discover '^plenum_census' metrics.json | tr '\n' ' ')
 
 # SAE: the gemma-2b text stream is its own run, so a single-file flag would drop a stream.
-SAE=""
-for k in plenum_sae plenum_sae2 plenum_sae_g2b2; do
-  SAE="$SAE $B/$k/out/metrics.json"
-done
+SAE=$(discover '^plenum_sae' metrics.json | tr '\n' ' ')
 
-CTL=""
-for k in plenum_ctl_b2 plenum_ctl_u3c; do
-  if aws s3 ls "$B/$k/out/metrics.json" --profile fuelos >/dev/null 2>&1; then
-    CTL="$CTL $B/$k/out/metrics.json"
-  fi
-done
+CTL=$(discover '^plenum_ctl' metrics.json | tr '\n' ' ')
 
-TEXT=""
-for k in plenum_text_a plenum_text_b plenum_text_pol plenum_text_g2b; do
-  if aws s3 ls "$B/$k/out/text_banks.json" --profile fuelos >/dev/null 2>&1; then
-    TEXT="$TEXT $B/$k/out/text_banks.json"
-  fi
-done
+TEXT=$(discover '^plenum_text' text_banks.json | tr '\n' ' ')
 
-ARGS="--half $HALF --fc$FC --gen$GEN --census$CEN --sae$SAE"
-[ -n "$CTL" ]  && ARGS="$ARGS --control$CTL"
-[ -n "$TEXT" ] && ARGS="$ARGS --text$TEXT"
+ARGS="--half $HALF --fc$FC --gen$GEN --census $CEN --sae $SAE"
+[ -n "$CTL" ]  && ARGS="$ARGS --control $CTL"
+[ -n "$TEXT" ] && ARGS="$ARGS --text $TEXT"
 ARGS="$ARGS --patch $B/plenum_patch/out/metrics.json"
 ARGS="$ARGS --predictions $B/plenum_freeze2/out/plenum_predictions.json"
 
 echo "[agg] launching $SUF (half=$HALF)"
-echo "[agg] control shards:${CTL:- none}"
-echo "[agg] text shards:${TEXT:- none}"
+echo "[agg] census : $(echo $CEN | wc -w) shards"
+echo "[agg] text   : $(echo $TEXT | wc -w) shards"
+echo "[agg] sae    : $(echo $SAE | wc -w) shards"
+echo "[agg] control: $(echo $CTL | wc -w) shards"
 exec ./infra/aws_pg/pg run infra.aws_pg.jobs.plenum_aggregate --type r7i.4xlarge --no-weights \
   --args "$ARGS" --s3-prefix "results/$SUF" --budget-min 180 --detach --json
