@@ -577,8 +577,57 @@ that the item flips move no verdict — into a direct demonstration over all 105
 
 ## 6. Scope and what is NOT claimed
 
-*(filled at closeout; the IFF bar — predictive ∧ novel ∧ practical — gates what is ASSERTED, and a
-diagnostic-only finding does not meet it)*
+The IFF bar — predictive ∧ novel ∧ practical — gates what is **asserted**, and a diagnostic-only
+finding does not meet it. Written against the measurements as they stand; the Arm-3 rows are still
+executing and carry no verdict.
+
+**Claimed.**
+
+* **Nothing in the frozen predictor set predicts faculty survival.** n=26 hop-children, 104 rows;
+  recipe-membership ΔLOO **+0.0437** (p_perm 0.0095) but the fitted law's out-of-sample **R² = −0.617**
+  ⇒ `H_recipe` **NOT SUPPORTED**. Predictive (it forecasts worse than the mean), novel, and practical
+  in the negative direction: recipe-similarity triage of what a fine-tune will keep does not work.
+* **The forced-choice readout has no power on grounding** — the CEILING itself sits on its floor
+  (gap −0.0080 [−0.0393, +0.0240]), so every grounding forced-choice cell is `VOID / N1_power_gate`
+  *including PG1's*. A statement about the readout, not about any unit.
+* **A healthy reconstruction says nothing about feature identity.** The gemma-2b SAE stream reaches
+  FVU **0.117** with zero dead latents while its two seeds agree at **0.232** against a 0.50 floor and
+  the behavioural gate costs 0.288 of wikitext ppl. REGRAIN's rule, reproduced from this program's own
+  data rather than inherited.
+* **Published VLA policies cannot be presented to a standard benchmark environment.** π0/π0.5 declare
+  their own training mix's cameras; LIBERO supplies `image/image2`; `lerobot-eval` refuses. Measured
+  three ways (cold, in training, from a feature-adapted step-0 checkpoint) and it costs four cells.
+
+**NOT claimed, and why.**
+
+* **No Arm-3 verdict.** `H_recipe-causal` has no value yet: the u3c row is being re-measured after the
+  contamination fix, and the pre-committed adjudicator (`plenum_vlheldout`) has not reported.
+* **Nothing about whether VL co-training rescues a consumed faculty.** At the budget actually run
+  (4096 steps, batch 1 = 4096 samples) **U3's LM is byte-identical to PG1** (`rel_frob = 0.000000`) and
+  U3c's has moved **0.35%**. Neither arm lost faculties, so there is nothing for co-training to have
+  spared. An unsupported `H_recipe-causal` here would mean *"neither arm consumed anything at this
+  budget"*, not *"co-training does not spare faculties"*.
+* **Nothing about π0's control competence.** B\* is `VOID-instrument` — the ladder refused at its first
+  rung, so the 16k cap was never approached. This is explicitly **not** the frozen `VOID-budget` branch,
+  which would assert π0 failed to cross threshold.
+* **u3c's VQA cells are contaminated** and excluded from the U3c−U3 contrast: the VL stream drew from
+  the battery's own 4000-item sample, so ~1/4 of the evaluated items were trained on. Fixed at source;
+  the clean re-measurement is running.
+* **The spectral band is withdrawn under N2** — 123/126 of PG1's own *base* matrices fall below the
+  Frobenius-matched Gaussian band, so "the install is low-rank" is not supported and every geometry
+  cell is census-only. The one contrast that survives is trained-vs-untrained *action experts*, because
+  there the random expert is the matched control rather than an analytic band.
+* **The forced-choice battery is not bit-deterministic** (0.05–1.8% of items flip on near-tie argmax).
+  No verdict moves — demonstrated, not argued, by two independent aggregations agreeing on all 1054
+  cells — but no claim rests on exact reproducibility of a single item.
+* **Film onsets may be undefined**, and if so the supported reading is that the budget is below the
+  scale at which control emerges (U3's acquisition clock reads 0.0/50 episodes at step 512), not that
+  no consumption-before-acquisition ordering exists.
+
+**Practical, honestly.** The negative law is the practical result: it closes recipe-similarity triage.
+Everything else in this program is diagnostic or instrumental — the readout-power finding, the
+featurizer-validation rule, and the feature-schema obstruction are all methodological. **No positive
+practical win is claimed.**
 
 ## 7. Critic pass — RUN, findings folded, remediation in flight
 
