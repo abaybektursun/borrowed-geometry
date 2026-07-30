@@ -33,6 +33,23 @@ while :; do
     if ! aws s3 ls "s3://pg-lineage-769063704696/results/$dep/STATUS" --profile fuelos >/dev/null 2>&1; then
       echo "$(date -u +%H:%M:%S) WAIT $suf (needs $dep)" >> "$L"; sleep 180; continue
     fi
+    # AND the ARTIFACT must be newer than the producing job. Gating on STATUS alone is not enough:
+    # u3run3 reached terminal state at 08:56 with its in-job publish FAILED, the gate fired at 08:59,
+    # and the unit was not republished until 09:05 — so the battery synced the PREVIOUS run's weights
+    # and returned results bit-identical to the contaminated run. A job being "done" does not mean the
+    # artifact its consumers read has been updated.
+    case "$args" in
+      *u3c*|*U3c*)
+        js=$(aws s3api head-object --bucket pg-lineage-769063704696 \
+               --key "results/$dep/STATUS" --profile fuelos --query LastModified --output text 2>/dev/null)
+        us=$(aws s3api head-object --bucket pg-lineage-769063704696 \
+               --key weights/lacuna_units/U3c/model.safetensors --profile fuelos \
+               --query LastModified --output text 2>/dev/null)
+        if [ -z "$us" ] || [ "$us" \< "$js" ]; then
+          echo "$(date -u +%H:%M:%S) WAIT $suf (u3c unit older than $dep: unit=$us job=$js)" >> "$L"
+          sleep 180; continue
+        fi ;;
+    esac
   fi
   # Skip anything already complete, so a re-drain is idempotent.
   if aws s3 cp "s3://pg-lineage-769063704696/results/$suf/STATUS" - --profile fuelos 2>/dev/null | grep -q "exit=0"; then
