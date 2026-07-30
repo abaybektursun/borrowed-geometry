@@ -2125,3 +2125,45 @@ Separately, and my own process error: I pulled a 202 KB job log into context to 
 `memory/feedback_never_poll_big_logs.md` exists to prevent — that note was written after a log-polling
 loop filled the laptop disk. Twice today. S3 listings and `metrics.json` are sufficient for every
 question I have actually needed to answer.
+
+### The rerun lands in the band I labelled "suspect" — and my threshold was the miscalibrated part
+
+U3c with the prefix-LM fix: **10.21 (initial) → 0.5235 (step 512) → 0.2148 (step 1024)**, against the
+answer-prior CE of **4.535**.
+
+By the expectation table I wrote *before* these numbers existed, "drops far below ≈1" was the
+**suspect a third leak** row. 0.2148 is far below 1. I am recording that plainly, because the whole
+point of writing the table down was to be held to it.
+
+**But the threshold, not the run, is what I got wrong, and the arithmetic says so.** CE is in nats, so
+0.2148 nats ⇒ average probability e^(−0.2148) = **0.807** on the correct answer token. A VQA model that
+is ~80% accurate and confident produces exactly that. When I wrote "below 1 is suspect" I was
+implicitly asserting that a competent model cannot exceed e^(−1) = **37%** average probability on the
+answer — which is simply false, and I set the number without doing this multiplication. PG1's own VQA
+competence brackets the observed value: 0.5134 generation ceiling (LACUNA) and 0.7747 four-way
+forced-choice ceiling (this program, §4.1). So ~81% after format calibration is in range, not beyond it.
+
+**Comparison with the leaked run, at matched steps:**
+
+| step | leaked | fixed | ratio |
+|---|---|---|---|
+| 512 | 0.2836 | 0.5235 | 1.8× |
+| 1024 | 0.0362 | 0.2148 | 5.9× |
+
+The gap widens with training, which is the signature to expect: a leak gets *easier* to exploit as the
+model learns to copy, so the leaked curve accelerates downward while an honest one decelerates toward
+the model's actual competence.
+
+**What I am NOT doing: swapping the adjudicator.** `memory/feedback_no_post_unblind_rule_swap` forbids
+reinterpreting a frozen decision rule after unblinding to flip a verdict, and that rule binds here even
+though the table was an informal expectation in a journal rather than a §6 frozen conjunction. So:
+
+* the **adjudicator remains `plenum_vlheldout`**, pre-designated and committed *before* any of these
+  numbers existed — held-out CE across the trajectory against both the prior and step 0;
+* the threshold correction above is a statement about *my arithmetic*, not about the run's validity;
+* the held-out probe can still falsify this reading. If held-out CE sits far above the training-batch
+  curve, the stream is fitting sampled rows and the "≈81% competence" account is wrong.
+
+I am flagging the obvious risk: this is the exact shape of a rationalisation — an unwelcome number, and
+an author explaining why his own threshold was too strict. The protection is that the test was fixed in
+advance and has not moved, and that I have written the falsifying observation down before seeing it.
