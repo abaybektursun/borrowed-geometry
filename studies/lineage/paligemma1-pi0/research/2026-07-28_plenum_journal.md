@@ -2393,3 +2393,40 @@ are both dominated by initialisation scale and are poor detectors of a small fun
 measurement that would settle it is the relative delta ‖ΔW‖/‖W‖ of U3c's expert against U3's — a
 "before" that exists for U3c even though §2.3 correctly says none exists for the expert census in
 general. Not run yet; recorded so it is not lost.
+
+### u3c's behaviour lands — and the weight census explains why the contrast will be small
+
+`plenum_gen_u3c` exit=0, P2 anchor passing at rel_diff **6.2e-8**, weights identified by sha
+`17536854ffcb75c0`:
+
+| task | real | gray | Δ_perception |
+|---|---|---|---|
+| vqav2 | 0.7402 | 0.3589 | +0.381 |
+| textvqa | 0.5540 | 0.0889 | +0.465 |
+| refcoco | 0.2491 | 0.0314 | +0.218 |
+| coco_captions | 0.3781 | 0.0120 | +0.366 |
+
+The image path is plainly live — large real−gray gaps on every task, against π0's `consumed` (S=0.000,
+Δ_perception=0). But the census says exactly why that is unsurprising, and it sharpens the
+budget-scale caveat I recorded before these numbers existed:
+
+* **U3's LM is byte-identical to PG1's** — `rel_frob = 0.000000`. U3 is PG1 plus a fresh expert; its
+  VLM half was never touched.
+* **U3c's LM has moved 0.35%** — `rel_frob = 0.003502` after 4096 co-training steps.
+
+So the frozen §6 contrast `U3c − U3` is, at this budget, a comparison between *PG1* and *PG1 shifted by
+a third of a percent*. Both should retain the mm faculties, because neither has been changed enough to
+lose them. If H_recipe-causal comes back unsupported, the supported reading is **"neither arm consumed
+anything at 4096 samples"**, not "co-training does not spare faculties" — the latter requires an arm
+that actually lost faculties for co-training to have spared.
+
+That is the same limitation reached from the weight side that the acquisition clock reached from the
+behaviour side (U3 at 0.0/50 episodes), and both trace to B\* being `VOID-instrument`: with no
+calibrated budget, 4096 was chosen because it sits on the 2^k ladder and fits the wall clock. LACUNA's
+own π0 comparison had the policy consuming faculties after a full robot-training run — orders of
+magnitude more data than this.
+
+**What the u3c row still buys, even so**: it fills 25 map cells with real measurements, it gives the
+§6 conjunction a computed value rather than a blank, and the U3c−U3 difference is measurable even if
+small. What it will not buy is a verdict on whether VL co-training *rescues* a faculty that robot
+training would otherwise destroy — that needs a budget at which destruction happens.
