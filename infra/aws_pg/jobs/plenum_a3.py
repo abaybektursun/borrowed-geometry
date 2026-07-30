@@ -432,6 +432,35 @@ def main():
                               **{k: cast(v) for k, v in kw.items()})
 
         policy.model.forward = _model_fwd_bf16
+
+        # ...and that reached the FOURTH dtype boundary: state_proj, then action_in_proj, then
+        # action_out_proj on the way out (the forward now runs the whole PaliGemma+expert stack and
+        # dies at line 639). Patching one call site per 45-minute run is the wrong strategy — the
+        # class of bug is "an fp32 tensor produced inside library code meets a bf16 Linear", and the
+        # sites are wherever lerobot chose to upcast.
+        #
+        # So kill the class instead of the instances: a forward_pre_hook on EVERY Linear and every
+        # norm, casting its inputs to that module's own parameter dtype. Generic, covers the sites I
+        # have hit and the ones I have not, and it is the same precision decision already disclosed
+        # above rather than a new one — a cast that would otherwise happen inside the matmul.
+        def _cast_to_param_dtype(mod, args):
+            w = getattr(mod, "weight", None)
+            if w is None:
+                return None
+            return tuple(x.to(w.dtype)
+                         if torch.is_tensor(x) and x.is_floating_point() and x.dtype != w.dtype
+                         else x for x in args)
+
+        n_hooked = 0
+        for m in policy.modules():
+            if isinstance(m, (torch.nn.Linear, torch.nn.LayerNorm)):
+                m.register_forward_pre_hook(_cast_to_param_dtype)
+                n_hooked += 1
+        rep["bf16_input_casts"] = {
+            "n_modules_hooked": n_hooked,
+            "why": "an fp32 tensor produced inside lerobot meets a bf16 Linear; four such sites were "
+                   "hit one run at a time (state_proj, action_in_proj, action_out_proj) before "
+                   "hooking the class instead of the instances"}
         rep["default_dtype"] = "bfloat16"
         rep["precision_deviation"] = (
             "x_t is interpolated in bf16, not fp32. lerobot/openpi samples flow-matching noise with "
