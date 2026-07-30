@@ -2067,3 +2067,35 @@ Third U3c attempt. Two killed for defects that would each have manufactured the 
 That is the cost of the frozen conjunction being worth anything: `U3c ≈ U3` is the reading that kills
 H_recipe-causal, so an inert or self-answering intervention produces exactly the "finding" the
 pre-registration is looking for. A weak intervention cannot be allowed to masquerade as a null.
+
+### The answer-prior reference confirms the leak quantitatively, and sets the expectation BEFORE the rerun
+
+`plenum_vlcheck2` exit=0. Label construction verified against the real processor on CPU: supervised
+text is exactly the answer (`['down']`, `['watching']`, `['picnic table']`), `n_sup` = answer tokens +
+1 EOS, and **every supervised position has `token_type_ids == 1`** (causal suffix), across batch sizes
+1/2/4 — 9 checks.
+
+**The interpretive floor: answer-prior CE = 4.5346 nats** (all-token; first-token 4.0755) over the
+same 4,000-row pool the co-training samples, 698 distinct first tokens, top mass ` no` 763 / ` yes` 757
+/ `` 531. So a model that simply learns the answer *marginal* and nothing else sits near **4.53**.
+
+Now place the leaked run against it: its VL losses were **0.284 → 0.036 → 0.012 → 0.018** — between
+**250× and 380× BELOW the marginal**. Nothing can beat the answer prior by two-plus orders of
+magnitude on unseen VQAv2 rows; that would be near-perfect visual question answering from a policy
+whose backbone had just been given a fresh action expert. **The prefix-LM leak diagnosis, made by
+reading the code, is confirmed by the arithmetic** — and it would have been confirmed even if I had
+not spotted the mechanism, which is the point of having a reference level at all.
+
+**What an honest run should look like, written down before it exists** (so the next numbers are judged
+against a stated expectation rather than explained after the fact):
+
+| observation | reading |
+|---|---|
+| initial CE **above** ≈4.5 | expected — PG1 is uncalibrated for bare-answer format |
+| falls toward ≈4.5 and plateaus | the stream taught the answer **marginal**; the intervention is weak but real |
+| settles meaningfully **below** ≈4.5 (say 2–4) | the stream taught **content**; the intervention has strength |
+| drops **far below** ≈1 | suspect a third leak — no VQA learner reaches that on unseen rows |
+| does not fall from step 0 at all | the intervention is **nominal**; U3c ≈ U3 would be uninformative |
+
+The held-out probe (`plenum_vlheldout`) measures exactly this curve across the checkpoint trajectory,
+against both this prior and the step-0 policy. Its `verdict.generalises` field is the frozen read.
