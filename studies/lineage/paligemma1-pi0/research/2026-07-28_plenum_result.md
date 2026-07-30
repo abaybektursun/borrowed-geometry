@@ -546,6 +546,37 @@ swapping the instrument after it returned an inconvenient answer — the second 
 `no_post_unblind_rule_swap` exists to prevent. **The finding is real and about the units: published
 VLA policies cannot be presented to a standard benchmark environment without re-configuration.**
 
+### 4.3a Provenance correction: the VQAv2 ceiling is 0.7815 (full grid), not 0.7747 (MDE sample)
+
+A self-audit for numbers lacking artifact pointers caught a discipline violation. Every comparison of
+u3c's VQA cell against "PG1's ceiling" used **0.7747**, which §4.1's table correctly cites as
+`results/plenum_mde3, n=1500` — the MDE's item sample. u3c's cell is measured on the **full grid,
+n=4000**. Comparing across two different item samples is exactly the mixing the aggregation's
+poolability assertion exists to prevent, and it is the same error class as quoting a baseline from prose
+(`CLAUDE.md`).
+
+The full-grid band, from `plenum_agg_bk/out/metrics.json`:
+
+| unit | acc_real (forced choice, vqav2, n=4000) | S |
+|---|---|---|
+| `matched_dw` (FLOOR) | 0.2220 | 0.0 |
+| **`pg1` (CEILING)** | **0.7815** | 1.0 |
+| `u3` | **0.7815** | 1.0 |
+
+**Corrected accounting of u3c's ceiling exceedance:**
+
+| quantity | value |
+|---|---|
+| contaminated run | 0.8618 → +0.0803 over ceiling |
+| clean run (disjoint stream) | 0.8460 → **+0.0645** over ceiling |
+| attributable to the train/test overlap | **0.0158** |
+| attributable to legitimate transfer from VQA co-training | **0.0645** |
+
+**An unplanned instrument check falls out of it: `u3` reads exactly the same as `pg1`, 0.7815.** That
+must hold — U3's VLM is byte-identical to PG1 (`rel_frob = 0.000000`, §4.1g) — so the behavioural battery
+and the weight census independently agree on a byte-level fact, through completely different code paths.
+Neither could have been tuned to produce it.
+
 **Budget.** B\* had never been computed, though every savings number in §2.3 is stated at
 {B\*/4, B\*}. The frozen LACUNA procedure (smallest 2^k steps reaching pc_success ≥ 0.5 on a 3-task
 probe, cap 16k, **cap hit → VOID-budget**) is now implemented and running on U1. U3 and U3c run at a
@@ -565,7 +596,7 @@ expected** — which is where scepticism is cheapest to skip.
 | VL stream supervised PaliGemma's trailing **newline** (the processor appends `\n`, so masking `[:n_prompt]` ate the first answer token) | VL loss 17.04 → **0.0045** | `U3c ≈ U3` — the exact reading that kills H_recipe-causal — from an intervention applying no gradient |
 | VL answer sat in the **bidirectional prefix** (`token_type_ids` never passed to a prefix-LM) | VL loss again → **0.012** | same, from a model reading the answer it was predicting |
 | policy **vision** cells compared **zero matrices** (exact key match fails across `vision_tower.vision_model` vs `vision_tower` nesting) | `rel_frob = 0.0` → verdict `unmoved` | 10 cells asserting the policy vision towers are unchanged — contradicting LACUNA's own max\|Δ\| 0.94/1.90 |
-| VL co-training drew from the **battery's own eval items** (`load_items(vqav2, 4000)` on both sides) | u3c forced-choice vqav2 **0.8618** vs PG1's 0.7747 ceiling | an inflated VQA cell and a `U3c − U3` contrast comparing a model that trained on the test set against one that did not |
+| VL co-training drew from the **battery's own eval items** (`load_items(vqav2, 4000)` on both sides) | u3c forced-choice vqav2 **0.8618** vs PG1's full-grid ceiling of 0.7815 (see §4.3a) | an inflated VQA cell and a `U3c − U3` contrast comparing a model that trained on the test set against one that did not |
 | claimed the forced-choice battery is **bit-deterministic** | two units' duplicate banks agreed exactly | a false reproducibility claim; it flips 0.05–1.8% of items on near-tie argmax |
 
 Every one is fixed at source with an assertion that fails loudly: the answer block is located by exact
