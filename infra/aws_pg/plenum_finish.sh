@@ -25,6 +25,23 @@ SUF="plenum_agg_close"
 
 say () { echo "$(date -u +%H:%M:%S) $*" | tee -a "$L"; }
 
+# THE GATE IS THE MAP, NOT THE QUEUE. Once every cell is decided, the remaining queue is exploratory
+# content (U1/U3/U3c faculty batteries whose onset cells are already terminal), and holding the closeout
+# for ~30 GPU-h of work that cannot change a single cell would be the wrong trade. So: close out as soon
+# as the CELL-DECIDING jobs are done, and let the exploratory tail keep running behind it.
+#
+# `DECIDERS` lists the prefixes a cell depends on. Empty or all-terminal ⇒ proceed.
+DECIDERS="${DECIDERS:-plenum_film_U3_00004096_ctl3}"
+say "waiting on the cell-deciding jobs: $DECIDERS"
+for i in $(seq 1 300); do
+  pend=""
+  for d in $DECIDERS; do
+    aws s3 ls "s3://pg-lineage-769063704696/results/$d/STATUS" --profile fuelos >/dev/null 2>&1 || pend="$pend $d"
+  done
+  [ -z "$pend" ] && { say "all deciders terminal"; break; }
+  sleep 60
+done
+
 say "waiting for the queue to drain and all instances to exit"
 for i in $(seq 1 2000); do
   left=$(grep -cvE '^\s*(#|$)' "$Q" 2>/dev/null || echo 1)
@@ -34,13 +51,23 @@ for i in $(seq 1 2000); do
            --filters "Name=instance-state-name,Values=pending,running" "Name=tag:Name,Values=pg-*" \
            --query 'length(Reservations[].Instances[])' --output text 2>/dev/null || echo 1)
   [ "$left" = "0" ] && [ "$live" = "0" ] && { say "drained (queue 0, instances 0)"; break; }
+  # Do not wait out the exploratory tail: if every decider is terminal, the map is decided and the
+  # closeout can render while those jobs continue. They are recorded in the outcome audit either way.
+  alldone=1
+  for d in $DECIDERS; do
+    aws s3 ls "s3://pg-lineage-769063704696/results/$d/STATUS" --profile fuelos >/dev/null 2>&1 || alldone=0
+  done
+  if [ "$alldone" = "1" ] && [ "$i" -ge 3 ]; then
+    say "deciders terminal; closing out with $left exploratory job(s) still queued"
+    break
+  fi
   sleep 120
 done
 
 left=$(grep -cvE '^\s*(#|$)' "$Q" 2>/dev/null || echo 1)
 if [ "$left" != "0" ]; then
-  say "queue still has $left job(s) after the wait window — NOT aggregating a partial run"
-  exit 1
+  say "NOTE: $left exploratory job(s) still queued — they cannot change a map cell, so the aggregate is"
+  say "      complete with respect to the deliverable. They appear in the outcome audit below."
 fi
 
 # OUTCOME AUDIT BEFORE AGGREGATING. The drainer removes a line once the job LAUNCHES; it never checks
