@@ -1594,3 +1594,29 @@ The film's design principle, arrived at after these: a checkpoint enters the bat
 `install_unit` as `ckpt:<s3-uri>`, exactly like every roster unit. `plenum_film.py` was named in the
 map as an instrument and is now never needed — writing it would have meant a second battery that
 could drift from the first.
+
+### Operational: two jobs on one S3 prefix, and why the retry loops caused it
+
+I had three independent retry loops racing for the same 32-vCPU G quota, each burning a 3-minute
+sleep on `VcpuLimitExceeded`. One of them launched `plenum_a3_adamw2` at the same moment I launched
+it by hand, so **two instances ran the same job writing the same S3 prefix**, overwriting each
+other's `metrics.json`. Same code and same args, so the content could not diverge — but the
+diagnostic value of the artifact did: I read `policy_dtype: None` twice and could not tell whether
+the run was slow or broken. Terminated the later of the two and replaced all three loops with a
+single serialized queue worker that retries only the head of the line.
+
+The general lesson for this infra: `pg run` has no interlock against two jobs claiming one
+`--s3-prefix`. Until it does, one launcher at a time.
+
+### The control eval works, and u3's floor is real
+
+`plenum_ctl_b` exited 1, but on my extractor, not on the science: lerobot-eval **ran** (u3's banked
+config pairs with the LIBERO env) and wrote `overall.pc_success = 0.0` over 50 episodes in 761 s. My
+`_pc_success` looked for a top-level `aggregated` block; the real schema nests the aggregate under
+`overall`. It asserted rather than defaulting to zero, which is the correct failure for this
+particular number — a control cell whose success rate could not be located is not a zero.
+
+**u3 pc_success = 0.0 / 50 episodes** is the expected and meaningful floor: a freshly initialised
+action expert cannot complete a LIBERO task, and this is the floor the §2.3 savings contrast is
+measured *from*. Re-launched with the real schema, now also banking the per-episode `successes` (a
+CI on a mean of 50 Bernoulli episodes needs the episodes, not the mean).
