@@ -113,8 +113,8 @@ def sync_unit(uri, dest):
 def vl_batch(proc, tasks, rows, device):
     """One VL supervision batch: image + question → the answer tokens are the LM targets.
 
-    Labels mask the prompt (only the answer contributes to the loss), which is what makes this
-    SUPERVISION on the faculty rather than generic language modelling on the prompt."""
+    Labels supervise ONLY the answer tokens, which is what makes this supervision on the faculty
+    rather than generic language modelling on the prompt (or, as it turned out, on a newline)."""
     import torch
     from infra.pg import plenum_core as PC
     texts, images, answers = [], [], []
@@ -125,12 +125,45 @@ def vl_batch(proc, tasks, rows, device):
         answers.append(g)
     enc = proc(text=[t + " " + ans for t, ans in zip(texts, answers)], images=images,
                return_tensors="pt", padding="longest").to(device)
-    prompt_only = proc(text=texts, images=images, return_tensors="pt",
-                       padding="longest").to(device)
-    labels = enc["input_ids"].clone()
-    n_prompt = int(prompt_only["attention_mask"].sum(dim=1).max())
-    labels[:, :n_prompt] = -100
-    labels[enc["attention_mask"] == 0] = -100
+
+    # LOCATE THE ANSWER BLOCK BY EXACT TOKEN MATCH. The previous version masked
+    # `labels[:, :n_prompt]` where n_prompt came from encoding the prompt alone — and that is wrong
+    # because the PaliGemma processor APPENDS A TRAILING "\n" after the text. The prompt-only
+    # encoding is [image…][Q][\n] while the full one is [image…][Q][ A][\n]: the newline sits at the
+    # END of both, so n_prompt overcounts `enc`'s prefix by one and the mask ate the FIRST ANSWER
+    # TOKEN. For a single-token answer — most of VQAv2 — the only surviving target was the trailing
+    # newline, which the model predicts with near-certainty.
+    #
+    # That is not a small bias. It is a co-training stream that has degenerated into predicting
+    # "\n": VL loss fell 17.04 -> 0.0045 within 256 VL steps, the "intervention" applies almost no
+    # gradient, and U3c ≈ U3 would have been an artifact of this function rather than a fact about
+    # co-training. §2.3's whole causal claim runs through here.
+    tok = proc.tokenizer
+    labels = torch.full_like(enc["input_ids"], -100)
+    expect = 0
+    for i, ans in enumerate(answers):
+        ids, am = enc["input_ids"][i], enc["attention_mask"][i]
+        pos = am.nonzero(as_tuple=True)[0]            # content span, whichever side padding is on
+        lo, hi = int(pos[0]), int(pos[-1]) + 1
+        a_ids = tok(" " + ans, add_special_tokens=False).input_ids
+        k = len(a_ids)
+        assert k > 0, f"empty answer tokenisation for {ans!r}"
+        start, end = hi - 1 - k, hi - 1             # ...[answer k tokens]["\n"]
+        assert start >= lo, (
+            f"answer block ({k} tokens) does not fit the content span [{lo},{hi}) for {ans!r}")
+        # The location is VERIFIED, not assumed: if the processor ever stops putting the newline
+        # last, this fails loudly instead of silently supervising the wrong positions.
+        assert ids[start:end].tolist() == a_ids, (
+            f"answer tokens for {ans!r} are not at [{start},{end}); found "
+            f"{ids[start:end].tolist()} expected {a_ids} — the processor layout changed")
+        labels[i, start:end] = ids[start:end]
+        expect += k
+    # A GATE THAT CANNOT PASS ON VACUOUS SUPERVISION: the supervised position count must equal the
+    # total answer token count. If the mask ever collapses to the newline again, this fires.
+    n_sup = int((labels != -100).sum())
+    assert n_sup == expect and n_sup > 0, (
+        f"VL supervision is not the answer tokens: {n_sup} supervised positions vs {expect} answer "
+        f"tokens — the co-training stream would be measuring something else")
     return enc, labels
 
 
