@@ -1620,3 +1620,38 @@ particular number — a control cell whose success rate could not be located is 
 action expert cannot complete a LIBERO task, and this is the floor the §2.3 savings contrast is
 measured *from*. Re-launched with the real schema, now also banking the per-episode `successes` (a
 CI on a mean of 50 Bernoulli episodes needs the episodes, not the mean).
+
+### Arm 2, gemma-2b text stream: trained cleanly, VOID on two gates
+
+`plenum_sae_g2b2` exit=0, 4 cells (2 sites × 2 seeds). The SAEs trained without incident — dead
+latent fraction 0.0, FVU 0.117 (L9) / 0.169 (L14), mean block L0 ≈ 79. Then both pre-registered
+gates fired:
+
+| gate | L9 | L14 | threshold | verdict |
+|---|---|---|---|---|
+| `G_dead` | 0.0 | 0.0 | ≤ 0.5 | pass |
+| `G_identity` self-consistency | 0.232 | 0.240 | ≥ 0.50 | **fail** |
+| `G_behavior` rel. ppl change under patch | 0.288 | 0.360 | ≤ 0.10 | **fail** |
+
+`void_gate = G_identity`, so `gemma-2b|features/L{9,14}/identity` terminate as **VOID under a named
+gate** — a terminal state, not a gap.
+
+**The two seeds of the same stream match each other at 0.23 matched cosine.** "Same feature" is not
+identifiable on this stream at all, so any emergent-fraction or survival-fraction computed against
+that ceiling would have been measuring seed noise. And the reconstruction patch costs 29–36% of
+wikitext perplexity (13.05 → 16.81 at L9), well past the 10% behavioural tolerance.
+
+Two things worth naming:
+
+1. **FVU looked fine while identity and behaviour both failed.** 0.117 is a perfectly respectable
+   reconstruction by variance-explained. This is REGRAIN's rule — R²/FVU never ranks or validates a
+   featurizer — reproduced empirically rather than inherited.
+2. **The floor that caught it is the one I added for exactly this reason.** `G_identity`'s *margin*
+   test passed (0.232 > 0.15 over a cross-stream 0.0); it was `min_self ≥ 0.50` that failed. The bare
+   `same > cross` form of this gate — the version this program started with — would have PASSED a
+   stream whose seeds agree at 0.23. Recorded in `memory/feedback_signals_that_cannot_fail.md` terms:
+   the ceiling, not the floor, is what did the work.
+
+Caveat on the cross-stream number: this run trained only the gemma-2b stream, so
+`cross_stream_cos = 0.0` is degenerate by construction and the margin test is uninformative here.
+The VOID rests on the self-consistency failure, which is well defined within the run.
