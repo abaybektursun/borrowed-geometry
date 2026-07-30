@@ -234,6 +234,15 @@ def main():
                 f"computed from a different item population than the rows it scores")
         tasks = sorted({k.split("|")[1] for k in banks})
         units = sorted({k.split("|")[0] for k in banks})
+        # THE FILM. §2.3 runs "the full Tier-1 battery at EVERY checkpoint", and a checkpoint enters
+        # the battery as `ckpt:<s3-uri>` through the one loader — so its rows arrive here mixed in
+        # with the roster's. They are points on a trajectory, not roster units: emitting map cells
+        # for them would mint ids like `ckpt:s3://...|behavior/vqa/forced_choice`. Split them out
+        # once, here, so both the CIDEr path and the S loop below inherit the guard.
+        film_units = [u for u in units if u.startswith("ckpt:")]
+        units = [u for u in units if not u.startswith("ckpt:")]
+        if film_units:
+            rep.setdefault("film", {})["checkpoint_rows"] = film_units
         for task in tasks:
             fl = items(banks, FLOOR_UNIT, task, "real")
             ce = items(banks, CEIL_UNIT, task, "real")
