@@ -1548,3 +1548,49 @@ bookkeeping: **if any entry is nonzero, the load/canon path is not deterministic
 unit's ΔW has been measuring that instead.** The census now asserts the exact zero rather than
 assuming it, and attaches PG1's absolute spectral profile — which is what the N2 base-matrix control
 is stated relative to.
+
+### The control cells split in two, and the split was found by measurement
+
+`plenum_ctl_a` (π0, π0.5) exited 1 inside `lerobot-eval`:
+
+> `ValueError: Feature mismatch between dataset/environment and policy config.`
+
+π0_base's **published** config declares the visual features of its own training mix; the LIBERO env
+provides `observation.images.{image,image2}` + `state[8]` + `action[7]`. `lerobot-eval` refuses the
+pairing, and it is right to — presenting LIBERO observations to a policy wired for different camera
+slots would produce a number with no interpretation. The banked U3 config, by contrast, declares
+exactly the LIBERO schema (it was built for that arm), so `plenum_ctl_b` (u3, u4) is a legitimate
+eval and is running.
+
+This sharpens the §2.3 clause I leaned on. "Step-0 evals double as the on-chain zero-shot cells"
+describes step 0 **of a training run** — at which point lerobot has constructed the policy against
+the dataset's features, so the pairing is coherent. A published checkpoint evaluated cold is a
+different thing. So:
+
+| cell | route |
+|---|---|
+| `u3`, `u4` | direct zero-shot eval (banked configs are LIBERO-shaped) — running |
+| `pi0`, `pi05` | the earliest checkpoint of their training runs, feature-adapted by lerobot |
+| `u3c` | the U3c co-training run |
+
+I considered hand-building a feature-adapted step-0 checkpoint for π0 instead, and rejected it: if
+`make_policy` re-creates projection layers under a new feature schema, those layers arrive **freshly
+initialised**, and the eval would silently measure a partially random policy. A zero from that is
+indistinguishable from a zero from the real thing. Not worth the interpretation risk when the
+training runs produce a coherent step-0 checkpoint as a by-product.
+
+### Two defects in my own film aggregation, caught before it ran
+
+Worth recording because both are house failure modes:
+
+1. The block referenced a `film_S` dict **that never existed** — guarded by `if "film_S" in dir()`,
+   so it would not crash. Every film unit would have reported `incomplete` forever: a status that
+   **cannot fail**, which is the exact pattern `memory/feedback_signals_that_cannot_fail.md` is about.
+2. I had excluded checkpoint rows from the S loop, which would have computed the film's S with
+   *different code* than the grid's — destroying the only property that makes a film point
+   comparable to a grid row. They now stay in the loop and the guard moved onto the record write.
+
+The film's design principle, arrived at after these: a checkpoint enters the battery through
+`install_unit` as `ckpt:<s3-uri>`, exactly like every roster unit. `plenum_film.py` was named in the
+map as an instrument and is now never needed — writing it would have meant a second battery that
+could drift from the first.
