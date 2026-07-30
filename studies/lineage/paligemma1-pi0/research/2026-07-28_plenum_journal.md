@@ -1758,3 +1758,49 @@ Worth noting what would have happened without the guard: a silent last-writer-wi
 mixed 1972-long and 2000-long arrays for the same cell across units, and the bootstrap would have
 paired item *i* of one unit against item *i* of another that is not the same item. The guard cost one
 failed job and bought a replication.
+
+### CORRECTION: the forced-choice battery is NOT bit-deterministic
+
+Earlier in this session I wrote that "the forced-choice battery is deterministic across independent
+runs on separate hardware," on the evidence of two units (ft-tallyqa, pi0) whose duplicate banks were
+bit-identical. **That claim was too strong and it is false.** The strengthened duplicate guard — which
+now fails only when two *aligned* banks disagree — caught it on the very next aggregation:
+
+> `duplicate bank key ft-vqav2|vqav2|real: both banks are aligned (n=4000) but their per-item scores
+> DIFFER — one cell cannot have two values`
+
+Characterised across ft-vqav2's same-length keys (positional comparison is valid only where the
+lengths match):
+
+| key | n | differing | mean A | mean B |
+|---|---|---|---|---|
+| vqav2 real | 4000 | 2 (0.05%) | 0.95925 | 0.95975 |
+| vqav2 gray | 4000 | 11 (0.28%) | 0.81875 | 0.82000 |
+| textvqa real | 2000 | 10 (0.50%) | 0.65900 | 0.65600 |
+| textvqa gray | 2000 | 6 (0.30%) | 0.39250 | 0.39250 |
+| refcoco real | 1975 | 33 (1.67%) | 0.25873 | 0.25823 |
+| refcoco gray | 1975 | 36 (1.82%) | 0.26127 | 0.25620 |
+
+The differences are 0↔1 flips on binary forced-choice correctness: items sitting close enough to a
+tie that nondeterministic GPU reduction order flips the argmax. ft-tallyqa and pi0 have zero flips,
+which is exactly why generalising from two units was a mistake — I sampled the units that agreed.
+
+**A second self-correction inside the same investigation.** The first table I computed showed
+`coco_captions` with 752/769 differing items, which looked catastrophic. It is an artifact of my own
+comparison: those arrays are different lengths (1972 vs 2000, the NaN-drop defect), so comparing by
+index compares shifted positions from the first dropped item onward. The ft-tallyqa check that found
+agreement compared *finite sequences*, which is alignment-invariant. coco carries no disagreement
+evidence in either direction and must not be reported as if it did.
+
+**What it means for the results.** A 0.05% flip rate moves a cell mean by ~0.0005, one to two orders
+of magnitude inside the paired-bootstrap CIs (~0.02–0.05 wide). RefCOCO is the worst at ~1.8% and its
+cells are already VOID on the N1 power gate, so no verdict in this program rests on them. **No
+conclusion moves.** But that is a measured bound, not a reason to shrug: the resolution is now a
+documented precedence (keep the later-listed bank — the launcher orders original shards before
+per-unit repair runs, and the repair pass is canonical), the per-cell disagreement is recorded in
+`duplicate_disagreements`, and the tolerance **can fail**: >5% of items differing or >0.02 mean shift
+stops the run, because that would be two genuinely different measurements rather than float noise.
+
+The sequence worth remembering: I strengthened a guard to stop rejecting benign duplicates, and the
+strengthened guard immediately falsified a claim I had just made in the same session. The guard was
+worth more than the claim.
