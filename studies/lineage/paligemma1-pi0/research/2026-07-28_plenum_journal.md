@@ -2498,3 +2498,26 @@ resolution only repairs the instance I happened to notice.
 The remaining four policy units are measuring now. Their vision cells will replace false `unmoved`
 verdicts with real numbers, and `weights/vision` for the policies becomes a genuine census row rather
 than an artefact of exact-string matching.
+
+### The corrected vision census, and why a right-looking verdict can still be worthless
+
+| unit | before (0 matrices compared) | after (163 compared) |
+|---|---|---|
+| π0 | `unmoved` | **0.521283** |
+| π0.5 | `unmoved` | **1.064417** |
+| U3 | `unmoved` | **0.000000** |
+
+The two trained policies' vision towers moved substantially — π0.5's by **more than its own norm** —
+and U3's is exactly zero, which is right: U3 is PG1 plus a fresh action expert and its VLM half was
+never touched. The set is internally coherent and agrees with LACUNA's independent max|Δ| 0.94 / 1.90.
+
+**U3's cell is the instructive one.** It read `unmoved` before the fix and reads `unmoved` after. The
+verdict did not change — but before, it was *unmoved-from-nothing*, and now it is
+*unmoved-from-163-comparisons*. Same string, entirely different epistemic status. Two of the three
+false verdicts happened to be wrong and one happened to be right, and nothing in the artifact
+distinguished them.
+
+That is the argument for the general guard rather than the key-resolution fix. Resolving the keys
+repaired the instance I noticed. The assertion that **a component comparing zero matrices cannot emit a
+verdict** is what makes the accidentally-correct case impossible too — and the accidentally-correct
+case is the dangerous one, because it never looks wrong.
