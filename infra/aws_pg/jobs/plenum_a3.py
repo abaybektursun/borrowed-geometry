@@ -510,6 +510,24 @@ def main():
     # `--calib-eval-only` walks the ladder over banked checkpoints and trains nothing.
     n_dry = 0 if a.calib_eval_only else (2 if a.dry_run else a.steps)
     save_freq = max(1, a.steps // a.film_points)
+    # ARCHIVE ANY EXISTING FILM CHECKPOINTS BEFORE OVERWRITING THEM. A re-run writes the same step
+    # numbers to the same prefix, so a reader active during the overwrite (the held-out probe was, and
+    # its instance died mid-read) can see a MIX of two runs' weights at different steps — which would
+    # be a meaningless measurement that looks like a valid one.
+    #
+    # Moving the old set aside rather than deleting it keeps the superseded run auditable and makes the
+    # prefix atomic from a reader's point of view: it holds one run's checkpoints or the other's.
+    if not a.dry_run and not a.calib_eval_only:
+        _pfx = f"{S3_FILM}/{a.unit}/seed{a.seed}"
+        _existing = subprocess.run(["aws", "s3", "ls", f"{_pfx}/"], capture_output=True, text=True).stdout
+        if _existing.strip():
+            _arch = f"{S3_FILM}/_superseded/{a.unit}_seed{a.seed}_{int(t0)}"
+            print(f"[A3] archiving existing film checkpoints -> {_arch}", flush=True)
+            _sh(["aws", "s3", "mv", "--recursive", f"{_pfx}/", f"{_arch}/"])
+            rep["superseded_checkpoints"] = {"moved_to": _arch,
+                                            "why": "a re-run writes the same step numbers; a reader "
+                                                   "active during the overwrite would see a mix"}
+            _w()
     ckdir = pathlib.Path(a.work) / f"train_{a.unit}_{a.seed}" / "checkpoints"
     ckdir.mkdir(parents=True, exist_ok=True)
     rng = torch.Generator().manual_seed(a.seed)
