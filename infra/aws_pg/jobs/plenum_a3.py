@@ -71,6 +71,9 @@ def load_policy_for(src, device, dtype=None):
     return pol.to(device).eval()
 
 
+S3_U3C = "s3://pg-lineage-769063704696/weights/lacuna_units/U3c"
+
+
 def _sh(cmd, **kw):
     import subprocess
     print(f"[A3] $ {' '.join(str(c) for c in cmd)}", flush=True)
@@ -284,8 +287,9 @@ def main():
     rep["optimizer"] = a.optim
     if a.optim != "adamw":
         rep["scope_note"] = ("LOOP MECHANICS ONLY — SGD holds no optimizer moments. A U3c trained "
-                             "this way is a DIFFERENT RECIPE and is not a valid U3c; the full "
-                             "intervention requires AdamW on an 80GB card.")
+                             "this way is a DIFFERENT RECIPE and is not a valid U3c. The full "
+                             "intervention requires AdamW, which fits a 44GB card in bf16 "
+                             "(--dtype bf16); the 80GB figure was an fp32-master-copy assumption.")
     _w()
     n_dry = 2 if a.dry_run else a.steps
     save_freq = max(1, a.steps // a.film_points)
@@ -318,7 +322,15 @@ def main():
             vl_losses.append(float(vl_loss.detach()))
         step += 1
         if not a.dry_run and step % save_freq == 0:
-            policy.save_pretrained(ckdir / f"{step:08d}" / "pretrained_model")
+            cpath = ckdir / f"{step:08d}" / "pretrained_model"
+            policy.save_pretrained(cpath)
+            # PUSH EVERY CHECKPOINT TO S3 AS IT IS WRITTEN. The instance self-terminates, so a
+            # checkpoint that exists only on local disk is a checkpoint that does not exist. Two
+            # consumers need these: the FILM (the Tier-1 battery at every checkpoint, §2.3) and
+            # `plenum_units.POLICY_UNITS["u3c"]`, which is an S3 URI — u3c's 25 map cells are
+            # unreachable until the final weights land there.
+            _sh(["aws", "s3", "sync", str(cpath),
+                 f"{S3_U3C}/seed{a.seed}/{step:08d}"])
             cells.append({"unit": "U3c", "seed": a.seed, "step": step,
                           "action_loss": act_losses[-1],
                           "vl_loss": (vl_losses[-1] if vl_losses else None),
@@ -338,6 +350,14 @@ def main():
         print(f"PLENUM_A3_DRYRUN_OK act={act_losses} vl={vl_losses}", flush=True)
         return
 
+    # The canonical `u3c` UNIT (the one the battery installs) is the final checkpoint. Publish it
+    # at the plain `lacuna_units/U3c` path that `plenum_units.POLICY_UNITS` already points at, so
+    # the 25 u3c cells become reachable without touching the frozen unit table.
+    assert cells, "no checkpoint was written — there is no U3c to publish"
+    final = ckdir / f"{cells[-1]['step']:08d}" / "pretrained_model"
+    if a.seed == 0:
+        _sh(["aws", "s3", "sync", str(final), S3_U3C])
+        rep["u3c_published"] = {"uri": S3_U3C, "from_step": cells[-1]["step"], "seed": a.seed}
     rep["elapsed_s"] = round(time.time() - t0, 1)
     _w()
     print(f"PLENUM_A3_OK U3c checkpoints={len(cells)}", flush=True)
