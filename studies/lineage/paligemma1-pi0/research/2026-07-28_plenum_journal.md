@@ -1917,3 +1917,35 @@ A note on the shape of this error, since it is the second time today: the *first
 improving faster than it should. Both times (here, and the aligned-duplicate banks agreeing perfectly)
 the anomaly was a number that looked *better* than expected, not worse. Suspicion is cheap on a bad
 number and expensive on a good one, which is exactly backwards from where it is needed.
+
+### The π0 feature-schema mismatch is structural, and it shows up twice
+
+`plenum_a3_u1c3` (the U1 budget calibration) died with:
+
+> `ValueError: All image features are missing from the batch.`
+> batch has `observation.images.{image, image2}`; policy declares
+> `observation.images.{base_0_rgb, left_wrist_0_rgb, right_wrist_0_rgb}`
+
+This is the **same fact** that stopped `lerobot-eval` pairing π0 with the LIBERO env earlier
+(`Feature mismatch between dataset/environment and policy config`), arriving now on the training
+side. The published π0/π0.5 declare their own training mix's three cameras; LIBERO supplies two, under
+different names. The banked U3/U4 train and eval without complaint because `lacuna_units` built their
+configs LIBERO-shaped.
+
+So it is not an incidental bug in one job — it is a property of the units. Recorded because it
+explains two failures that looked unrelated, and because it is the reason π0's control cell has to come
+from a training-run checkpoint rather than from the published weights.
+
+**Resolution: remap the camera keys.** Adapting the DATA to the policy's declared inputs is what the
+reference LIBERO fine-tuning recipe does (agentview → `base_0_rgb`, wrist → `left_wrist_0_rgb`), and
+§2.3 defines U1 as "π0 trained on LIBERO", which is not expressible at all without it. The mapping is
+derived from the policy's own declared features rather than hardcoded, asserts that the loader never
+supplies MORE cameras than the policy declares (silently dropping one would change the observation),
+and is recorded in the artifact as `camera_remap`. This is a data-plumbing adaptation, not a recipe
+change: no policy weights, optimizer, mixing ratio or dataset content is altered.
+
+### U3 confirms the unified loop does what it claims
+
+`U3 step=512 act=0.8043 vl=None` — `vl=None` is the check that matters. `cotrain=False` genuinely
+disables the VL interleave, so U3 and U3c now differ in **exactly one thing**, on one harness. That is
+what makes U3c − U3 readable as the recipe contrast §2.3 asks for rather than a harness difference.
