@@ -62,6 +62,16 @@ def main():
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
+    # lerobot IS a dependency: `load_policy_for` instantiates the policy class the checkpoint names, so
+    # this job needs the same stack the trainer does. It is not on the AMI, and without this the probe
+    # dies on `ModuleNotFoundError: No module named 'lerobot'` — after syncing an 8GB checkpoint.
+    # No LIBERO/EGL here: this job runs a text+image forward, never an env rollout.
+    import subprocess as _sp
+    import sys as _sys
+    print("[VLHO] installing lerobot[pi]", flush=True)
+    _sp.run([_sys.executable, "-m", "pip", "install", "-q",
+             "lerobot[pi] @ git+https://github.com/huggingface/lerobot.git"], check=True)
+
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import torch
