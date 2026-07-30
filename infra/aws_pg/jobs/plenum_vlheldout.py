@@ -122,6 +122,7 @@ def main():
             for i in range(0, len(heldout), 1):
                 enc, labels = vl_batch(proc, tasks, [heldout[i]], "cuda")
                 o = pali(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"],
+                         token_type_ids=enc["token_type_ids"],
                          pixel_values=enc["pixel_values"].to(next(pali.parameters()).dtype),
                          labels=labels)
                 loss = o.loss if hasattr(o, "loss") else o["loss"]

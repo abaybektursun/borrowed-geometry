@@ -111,10 +111,28 @@ def sync_unit(uri, dest):
 
 
 def vl_batch(proc, tasks, rows, device):
-    """One VL supervision batch: image + question → the answer tokens are the LM targets.
+    """One VL supervision batch, built with the processor's `suffix=` API.
 
-    Labels supervise ONLY the answer tokens, which is what makes this supervision on the faculty
-    rather than generic language modelling on the prompt (or, as it turned out, on a newline)."""
+    THE PREFIX-LM LEAK. PaliGemma is a prefix-LM: the prefix (image + prompt) is attended
+    BIDIRECTIONALLY and only the suffix is causal. Which tokens are prefix and which are suffix is
+    carried by `token_type_ids` (0 = prefix, 1 = suffix).
+
+    The previous version concatenated the answer into `text` — `proc(text=[prompt + " " + answer])` —
+    and never passed `token_type_ids` to the model. That puts the answer inside the BIDIRECTIONAL
+    PREFIX, so the model can attend to the answer token while predicting it. The loss then measures
+    copying, not answering, and drives to zero: observed 9.14 → 0.284 → 0.036 → 0.012, converging on
+    the same near-zero regime as the newline bug it replaced. Two different defects, one symptom —
+    a VL loss that goes to zero because the target is trivially available.
+
+    (This is the same family as `memory/reference_paligemma_sdpa_wrong_forward`: mishandling the
+    prefix-LM mask silently produces a confidently wrong number. Other modules in this repo keep
+    PaliGemma's training-loss path OFF for exactly this reason.)
+
+    The processor's `suffix=` argument is the documented training API: it emits `token_type_ids` AND
+    `labels` with the prefix masked to -100, so the answer is in the causal suffix where predicting it
+    requires actually answering. `token_type_ids` must then be forwarded to the model — without it the
+    mask is rebuilt wrongly and the leak returns.
+    """
     import torch
     from infra.pg import plenum_core as PC
     texts, images, answers = [], [], []
@@ -123,47 +141,31 @@ def vl_batch(proc, tasks, rows, device):
         texts.append(tasks["vqav2"].prompt_fn(r))
         images.append(tasks["vqav2"].image_fn(r).convert("RGB"))
         answers.append(g)
-    enc = proc(text=[t + " " + ans for t, ans in zip(texts, answers)], images=images,
-               return_tensors="pt", padding="longest").to(device)
+    enc = proc(text=texts, images=images, suffix=answers, return_tensors="pt",
+               padding="longest").to(device)
+    assert "token_type_ids" in enc, (
+        "the processor returned no token_type_ids — without it the prefix/suffix split is lost and "
+        "the answer is attended bidirectionally while being predicted")
+    assert "labels" in enc, "suffix= should have produced labels; the processor API changed"
+    labels = enc.pop("labels")
 
-    # LOCATE THE ANSWER BLOCK BY EXACT TOKEN MATCH. The previous version masked
-    # `labels[:, :n_prompt]` where n_prompt came from encoding the prompt alone — and that is wrong
-    # because the PaliGemma processor APPENDS A TRAILING "\n" after the text. The prompt-only
-    # encoding is [image…][Q][\n] while the full one is [image…][Q][ A][\n]: the newline sits at the
-    # END of both, so n_prompt overcounts `enc`'s prefix by one and the mask ate the FIRST ANSWER
-    # TOKEN. For a single-token answer — most of VQAv2 — the only surviving target was the trailing
-    # newline, which the model predicts with near-certainty.
-    #
-    # That is not a small bias. It is a co-training stream that has degenerated into predicting
-    # "\n": VL loss fell 17.04 -> 0.0045 within 256 VL steps, the "intervention" applies almost no
-    # gradient, and U3c ≈ U3 would have been an artifact of this function rather than a fact about
-    # co-training. §2.3's whole causal claim runs through here.
+    # EVERY supervised position must live in the CAUSAL SUFFIX. This is the assertion whose absence
+    # let the leak run: a supervised position with token_type_ids == 0 is a token the model can see
+    # while predicting it.
+    tti = enc["token_type_ids"]
+    sup = labels != -100
+    assert int(sup.sum()) > 0, "no supervised positions — the VL stream would be inert"
+    assert bool((tti[sup] == 1).all()), (
+        f"{int((tti[sup] != 1).sum())} supervised positions are in the bidirectional PREFIX "
+        f"(token_type_ids == 0) — the answer would be visible while being predicted")
+
+    # And the supervision must still BE the answers (the check that caught the newline bug).
     tok = proc.tokenizer
-    labels = torch.full_like(enc["input_ids"], -100)
-    expect = 0
-    for i, ans in enumerate(answers):
-        ids, am = enc["input_ids"][i], enc["attention_mask"][i]
-        pos = am.nonzero(as_tuple=True)[0]            # content span, whichever side padding is on
-        lo, hi = int(pos[0]), int(pos[-1]) + 1
-        a_ids = tok(" " + ans, add_special_tokens=False).input_ids
-        k = len(a_ids)
-        assert k > 0, f"empty answer tokenisation for {ans!r}"
-        start, end = hi - 1 - k, hi - 1             # ...[answer k tokens]["\n"]
-        assert start >= lo, (
-            f"answer block ({k} tokens) does not fit the content span [{lo},{hi}) for {ans!r}")
-        # The location is VERIFIED, not assumed: if the processor ever stops putting the newline
-        # last, this fails loudly instead of silently supervising the wrong positions.
-        assert ids[start:end].tolist() == a_ids, (
-            f"answer tokens for {ans!r} are not at [{start},{end}); found "
-            f"{ids[start:end].tolist()} expected {a_ids} — the processor layout changed")
-        labels[i, start:end] = ids[start:end]
-        expect += k
-    # A GATE THAT CANNOT PASS ON VACUOUS SUPERVISION: the supervised position count must equal the
-    # total answer token count. If the mask ever collapses to the newline again, this fires.
-    n_sup = int((labels != -100).sum())
-    assert n_sup == expect and n_sup > 0, (
-        f"VL supervision is not the answer tokens: {n_sup} supervised positions vs {expect} answer "
-        f"tokens — the co-training stream would be measuring something else")
+    expect = sum(len(tok(a, add_special_tokens=False).input_ids) for a in answers)
+    n_sup = int(sup.sum())
+    assert abs(n_sup - expect) <= len(answers), (
+        f"{n_sup} supervised positions vs ~{expect} answer tokens (±1/row for the EOS the suffix "
+        f"path appends) — the labels are not the answers")
     return enc, labels
 
 
@@ -537,6 +539,7 @@ def main():
             idx = torch.randint(0, len(vqa_rows), (a.vl_batch_size,), generator=rng).tolist()
             enc, labels = vl_batch(proc, tasks, [vqa_rows[i] for i in idx], "cuda")
             vlo = pali(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"],
+                       token_type_ids=enc["token_type_ids"],
                        pixel_values=enc["pixel_values"].to(next(pali.parameters()).dtype),
                        labels=labels)
             vl_loss = vlo.loss if hasattr(vlo, "loss") else vlo["loss"]
