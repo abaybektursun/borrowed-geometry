@@ -401,6 +401,14 @@ def main():
         if step >= n_dry:
             break
         batch = CL.to_device(pre(batch), "cuda")
+        if a.dtype == "bf16":
+            # The loader and the policy preprocessor emit fp32 (state, actions, images); a bf16
+            # policy's Linear then hits "mat1 and mat2 must have the same dtype". Cast the FLOATING
+            # tensors only -- masks and token ids must keep their own dtypes or the attention and
+            # embedding paths break in ways that are much harder to see than this error was.
+            batch = {k: (v.to(torch.bfloat16)
+                         if torch.is_tensor(v) and v.is_floating_point() else v)
+                     for k, v in batch.items()}
         loss = loss_fn(batch)
         opt.zero_grad(set_to_none=True)
         loss.backward()
