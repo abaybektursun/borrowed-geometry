@@ -2710,3 +2710,41 @@ checkpoint names, so it needs the same stack the trainer does, and lerobot is no
 
 Arm 3's pre-committed adjudicator failing on one line of setup is the cheapest possible failure and the
 most irritating — nothing to do with the science. Requeued at the head as `vlheldout4`.
+
+### THE ADJUDICATOR REPORTS: the co-training teaches something that generalises
+
+`plenum_vlheldout5`, held-out VQA CE on rows **8000–8256** — disjoint from the battery's 0–4000 and the
+supervision's 4000–8000, so leakage is impossible by construction, not by threshold:
+
+| step | held-out CE (256-row mean) | × prior (4.6485) |
+|---|---|---|
+| **0** (U3, pre-co-training) | **1.7050** | 0.367 |
+| 512 | 0.9307 | 0.200 |
+| 1024 | 0.7872 | 0.169 |
+| 1536 | 0.7392 | 0.159 |
+
+**Held-out CE falls monotonically, 1.705 → 0.739: a 57% drop on rows the model never saw.** The VL
+stream is not inert. Whatever it teaches transfers off the training slice.
+
+Precision about what this does and does not establish:
+
+* It **does** establish that the §2.3 intervention has strength — the thing two earlier runs failed to
+  do for two different reasons (a newline target, then an answer in the bidirectional prefix).
+* It does **not** establish `H_recipe-causal`. That hypothesis is about whether co-training spares
+  faculties U3 loses, and at this budget U3 loses none (its LM is byte-identical to PG1). A live VL
+  stream and a live *sparing effect* are different claims.
+* Unlike the training-loss trajectory, this is a **256-row average**, which is the estimator the prior
+  was built to be compared against. My earlier readings of single-item losses — both the alarm at 0.036
+  and the reassurance at 3.893 — were over-interpretations of individual draws.
+
+**A band of mine is corrected.** The pre-recorded table said *"far below ≈1 ⇒ suspect a third leak"*, and
+the held-out CE reaches 0.739. But step 0 is already **1.705** — PG1 has real VQA ability before any
+co-training, so the trajectory never started near the marginal. The band was calibrated on an absolute
+level when the discriminator that actually works is the held-out *design*: rows the model cannot have
+seen. Second miscalibrated level-threshold today (the first assumed a competent model cannot exceed
+`e^(−1)` = 37% average probability), and both times **the structural test held while the heuristic did
+not.**
+
+The lesson I want kept: build the test that cannot be fooled, not the threshold that flags suspicion.
+The threshold was wrong twice and cost two rounds of doubt; the disjoint-rows construction has been
+right every time it was consulted.
