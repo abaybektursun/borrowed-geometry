@@ -281,6 +281,14 @@ def main():
 
     FC_B, FC_H, _g1 = load_banks(a.fc)
     GEN_B, GEN_H, _g2 = load_banks(a.gen)
+    # CIDEr needs pycocoevalcap, which is not in the AMI. `plenum_fc` installs it for the generation
+    # readout; the AGGREGATOR never did, because until the corpus-row alignment fix above, the coco
+    # corpus rows never reached the CIDEr path from here at all. Installed here rather than at import
+    # so a forced-choice-only aggregation does not pay for it.
+    if any(isinstance(v, dict) and v.get("corpus") for v in GEN_B.values()):
+        from infra.aws_pg.jobs._inherit_shared import install_pg
+        install_pg()
+        rep["cider_deps"] = "pycocoevalcap installed for the corpus CIDEr path"
     assert FC_B or GEN_B, "no banks supplied"
     hashes = dict(GEN_H); hashes.update(FC_H)
     for t in set(FC_H) & set(GEN_H):
