@@ -24,6 +24,13 @@ FACULTY_OF_TASK = {"vqav2": "vqa", "textvqa": "ocr", "refcoco": "grounding",
                    "coco_captions": "caption"}
 
 
+# Tolerance for two ALIGNED banks of the same cell disagreeing. Near-tie argmax flips under
+# nondeterministic GPU reduction order are expected at the 0.1–2% level (measured); anything past
+# these limits is two different measurements and stops the run.
+DUP_MAX_ITEM_FRAC = 0.05
+DUP_MAX_MEAN_SHIFT = 0.02
+
+
 def _same_series(a, b):
     """Exact equality for per-item score lists, treating NaN as equal to NaN.
 
@@ -171,9 +178,47 @@ def main():
                                 rep.setdefault("verified_replications", []).append(
                                     {"key": k, "n_items": n_h})
                                 continue
-                            raise AssertionError(
-                                f"duplicate bank key {k}: both banks are aligned (n={n_h}) but "
-                                f"their per-item scores DIFFER — one cell cannot have two values")
+                            # ALIGNED BUT DIFFERENT. This is real: the forced-choice battery is
+                            # NOT bit-deterministic across runs. A small fraction of items sit close
+                            # enough to a tie that nondeterministic GPU reduction order flips the
+                            # argmax, and the flips are 0<->1 on binary correctness. Measured on
+                            # ft-vqav2: 2/4000 on vqav2-real, 11/4000 vqav2-gray, 10/2000
+                            # textvqa-real, 36/1975 refcoco-gray. (ft-tallyqa and pi0 happened to
+                            # have no flips at all, which is why an earlier reading of this called
+                            # the battery deterministic — it is not.)
+                            #
+                            # The resolution is a documented PRECEDENCE, not a coin flip: keep the
+                            # later-listed bank, because the launcher lists the original shards
+                            # before the per-unit repair runs and the repair pass is canonical. The
+                            # disagreement is recorded per cell so it is visible in the artifact
+                            # rather than absorbed.
+                            #
+                            # And the tolerance CAN FAIL. Float nondeterminism at near-ties is
+                            # small; a large divergence would mean two genuinely different
+                            # measurements (wrong items, wrong unit, wrong prompt) and must stop the
+                            # run rather than be logged as noise.
+                            _a = banks[k].get("per_item") or []
+                            _b = v.get("per_item") or []
+                            _nd = sum(1 for x, y in zip(_a, _b)
+                                      if x != y and not (isinstance(x, float) and isinstance(y, float)
+                                                         and x != x and y != y))
+                            _fa = [x for x in _a if x == x]
+                            _fb = [x for x in _b if x == x]
+                            _ma = (sum(_fa) / len(_fa)) if _fa else float("nan")
+                            _mb = (sum(_fb) / len(_fb)) if _fb else float("nan")
+                            _frac = _nd / max(len(_a), 1)
+                            _shift = abs(_ma - _mb)
+                            assert _frac <= DUP_MAX_ITEM_FRAC and _shift <= DUP_MAX_MEAN_SHIFT, (
+                                f"duplicate bank key {k}: two aligned banks disagree far beyond "
+                                f"near-tie nondeterminism ({_nd}/{len(_a)} items = {_frac:.3%}, "
+                                f"mean shift {_shift:.4f}; limits {DUP_MAX_ITEM_FRAC:.1%} and "
+                                f"{DUP_MAX_MEAN_SHIFT}). These are not the same measurement.")
+                            rep.setdefault("duplicate_disagreements", []).append(
+                                {"key": k, "n_items": n_h, "n_differing": _nd,
+                                 "frac_differing": _frac, "mean_existing": _ma, "mean_kept": _mb,
+                                 "mean_shift": _shift, "kept": "later-listed (repair pass)"})
+                            banks[k] = v
+                            continue
                         assert old_ok != new_ok, (
                             f"duplicate bank key {k} and alignment does not disambiguate "
                             f"(old_aligned={old_ok}, new_aligned={new_ok}) — refusing to guess")
