@@ -60,14 +60,30 @@ discover () {  # discover <prefix-regex> <basename> -> prints s3 uris that actua
       done
 }
 
+# The film jobs are named `plenum_film_<UNIT>_<STEP>_{fc,ctl}` — they do NOT start with
+# plenum_ctl / plenum_fcg, so the family patterns below would have dropped EVERY ONE of them.
+# All 27 would have run, landed, and been invisible to the aggregation, and the film onset cells
+# would have reported undefined for a bookkeeping reason rather than a scientific one. The film
+# control evals are control shards and the film batteries are forced-choice banks, so each family
+# pattern has to admit them explicitly.
 CEN=$(discover '^plenum_census' metrics.json | tr '\n' ' ')
 
 # SAE: the gemma-2b text stream is its own run, so a single-file flag would drop a stream.
 SAE=$(discover '^plenum_sae' metrics.json | tr '\n' ' ')
 
-CTL=$(discover '^plenum_ctl' metrics.json | tr '\n' ' ')
+CTL=$(discover '^plenum_ctl|^plenum_film_.*_ctl' metrics.json | tr '\n' ' ')
 
 TEXT=$(discover '^plenum_text' text_banks.json | tr '\n' ' ')
+
+# Film forced-choice banks: same battery, different weights, so they pool with the grid's FC banks.
+# `install_unit` gave them ckpt: unit ids, and the aggregator routes ckpt: rows to the film clock
+# instead of minting map cells — so adding them here is safe and is what makes the onset computable.
+for k in $(aws s3 ls "$B/" --profile fuelos 2>/dev/null | awk '{print $2}' | tr -d '/' \
+           | grep -E '^plenum_film_.*_fc' | sort); do
+  if aws s3 ls "$B/$k/out/fc_banks.json" --profile fuelos >/dev/null 2>&1; then
+    FC="$FC $B/$k/out/fc_banks.json"; echo "  + film fc $k"
+  fi
+done
 
 ARGS="--half $HALF --fc$FC --gen$GEN --census $CEN --sae $SAE"
 [ -n "$CTL" ]  && ARGS="$ARGS --control $CTL"
