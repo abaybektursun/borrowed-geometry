@@ -84,6 +84,41 @@ def main():
             (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
             print(f"[VLCHK] bs={bs} off={off} n_sup={n_sup}=={want} text={sup_text}", flush=True)
 
+    # ---- THE INTERPRETIVE FLOOR FOR THE VL LOSS -------------------------------------------
+    # A falling VL loss is not by itself evidence that the co-training stream teaches anything about
+    # the faculty. VQAv2 has a heavy answer prior (yes/no dominates), so a model that learns only the
+    # MARGINAL distribution of answers drops the loss a long way while learning no content. Without a
+    # reference level there is no way to tell "learned the prior" from "learned the task", and the
+    # difference decides whether U3c's intervention has any strength behind it.
+    #
+    # So: the cross-entropy of always predicting the empirical answer-token marginal. A live VL loss
+    # near this number means the stream is teaching the prior; meaningfully below it means content.
+    # (And a loss near ZERO means a degenerate target — the newline collapse that started all this.)
+    import collections
+    import math
+    first_tok, all_toks = collections.Counter(), collections.Counter()
+    n_first = n_all = 0
+    for r in rows:
+        g, _b = PC.gold_and_banned("vqav2", r)
+        ids = tok(" " + g, add_special_tokens=False).input_ids
+        if not ids:
+            continue
+        first_tok[ids[0]] += 1; n_first += 1
+        for t in ids:
+            all_toks[t] += 1; n_all += 1
+    ce_first = -sum(c / n_first * math.log(c / n_first) for c in first_tok.values())
+    ce_all = -sum(c / n_all * math.log(c / n_all) for c in all_toks.values())
+    rep["answer_prior"] = {
+        "ce_first_token_nats": ce_first, "ce_all_tokens_nats": ce_all,
+        "n_rows": n_first, "n_distinct_first_tokens": len(first_tok),
+        "top_first_tokens": [[tok.decode([t]), c] for t, c in first_tok.most_common(6)],
+        "how_to_read": "a live VL loss NEAR ce_all_tokens means the stream is teaching the answer "
+                       "marginal and little else; meaningfully BELOW it means content; near ZERO "
+                       "means a degenerate target (the trailing-newline collapse)"}
+    print(f"[VLCHK] answer-prior CE: first-token {ce_first:.4f} nats, all-token {ce_all:.4f} nats "
+          f"over {n_first} rows, {len(first_tok)} distinct first tokens", flush=True)
+    (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+
     assert checks, "no batch was checked — the check itself would be vacuous"
     rep["verdict"] = "PASS — VL supervision is exactly the answer tokens at every batch size checked"
     (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
