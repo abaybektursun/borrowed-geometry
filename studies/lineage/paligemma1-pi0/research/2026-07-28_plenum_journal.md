@@ -2353,3 +2353,43 @@ This also converts an argument into a demonstration. I had claimed the item flip
 the arithmetic that a 0.05% flip rate shifts a cell mean by ≈0.0005 against CIs of 0.02–0.05. The banks
 carrying those flips produce the same 1054 verdicts twice, which is the empirical version of the same
 statement.
+
+### A verdict computed from zero comparisons: policy vision cells were FALSE, not merely unsupported
+
+u3c's census returned `vision rel_frob 0.000000 | n=0`. Checking the earlier census shard showed it is
+not u3c-specific — **every policy unit** reports zero vision matrices:
+
+| unit | lm | vision | projector | embedding |
+|---|---|---|---|---|
+| pg1 | 126 | **163** | 1 | 1 |
+| pi0 | 126 | **0** | 1 | 1 |
+| pi05 | 126 | **0** | 1 | 1 |
+| u3 | 126 | **0** | 1 | 1 |
+| u4 | 126 | **0** | 1 | 1 |
+| u3c | 126 | **0** | 1 | 1 |
+
+`_delta_census` matches keys **exactly** (`k in base`), but a policy checkpoint and the PG1 shell
+differ in internal nesting for the same tensors: `vision_tower.vision_model.encoder.layers.0.…` versus
+`vision_tower.encoder.layers.0.…`. This is documented on `lacuna_shell.resolve_keys`, which the
+install path uses for precisely this reason — the census simply did not use it.
+
+The consequence is worse than a missing measurement. `median_rel_frob` came back `0.0`, and the
+aggregator's rule is `"moved" if rel and rel > 0 else "unmoved"` — so **10 cells (5 units × 2 probes)
+asserted that the policy vision towers are UNCHANGED, from zero comparisons.** LACUNA measured those
+towers as *not* byte-frozen (max|Δ| **0.94** and **1.90**), so the emitted verdict contradicts a known
+result of this very lineage.
+
+Fixed two ways: resolve the unit's keys onto the shell's canonical names with the same
+compartment-restricted longest-suffix match the install uses (its numeric-address guard is what stops
+a short suffix mapping layer 9 onto layer 0), and **assert that a component comparing zero matrices
+cannot emit a verdict at all**. The second is the general fix — the first only repairs this instance.
+
+Re-running the census for all five policy units, at the head of the queue.
+
+**Second observation, flagged not claimed.** u3c's action expert reads srank **355.48**, total ‖W‖
+**428.38** — versus U3's fresh, untrained expert at **355.48** / **428.37**. Identical to the precision
+shown. That is *consistent with* the expert barely moving in 4096 steps, but srank and Frobenius norm
+are both dominated by initialisation scale and are poor detectors of a small functional update. The
+measurement that would settle it is the relative delta ‖ΔW‖/‖W‖ of U3c's expert against U3's — a
+"before" that exists for U3c even though §2.3 correctly says none exists for the expert census in
+general. Not run yet; recorded so it is not lost.
