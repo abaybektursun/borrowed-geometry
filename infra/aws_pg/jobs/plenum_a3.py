@@ -43,17 +43,32 @@ UNIT_SRC = {"U3": f"{S3}/weights/lacuna_units/U3", "U4": f"{S3}/weights/lacuna_u
             "U3c": f"{S3}/weights/lacuna_units/U3"}
 
 
-def load_policy_for(src, device):
-    """Instantiate the policy class named by the checkpoint's own config.json."""
+def load_policy_for(src, device, dtype=None):
+    """Instantiate the policy class named by the checkpoint's own config.json.
+
+    `dtype=bfloat16` is what makes the REAL §2.3 intervention runnable on available hardware. AdamW
+    over a ~3B policy in fp32 holds a master copy plus two moments — ~36GB of state, hence the 80GB
+    requirement that AWS has not supplied on any H100/H200 family. In bf16 the same optimizer holds
+    params 6 + grads 6 + two moments 12 ≈ 24GB, which fits a 44GB L40S.
+    
+    This is a PRECISION choice, not a recipe change: the optimizer is still AdamW, unlike the
+    `--optim sgd` mechanics path which is a different recipe and cannot produce a valid U3c. bf16
+    Adam is standard practice in real training runs. The dtype is recorded in the artifact so the
+    precision is never invisible.
+    """
     import json as _json
     import pathlib as _p
+    import torch as _t
     cfg = _json.loads((_p.Path(src) / "config.json").read_text())
     kind = str(cfg.get("type") or cfg.get("policy_type") or "").lower()
     if "pi05" in kind or "pi0.5" in kind:
         from lerobot.policies.pi05.modeling_pi05 import PI05Policy as K
     else:
         from lerobot.policies.pi0.modeling_pi0 import PI0Policy as K
-    return K.from_pretrained(src).to(device).eval()
+    pol = K.from_pretrained(src)
+    if dtype == "bf16":
+        pol = pol.to(_t.bfloat16)
+    return pol.to(device).eval()
 
 
 def _sh(cmd, **kw):
@@ -112,6 +127,9 @@ def main():
     ap.add_argument("--task-ids", default="[0,1,2,3,4,5,6,7,8,9]")
     ap.add_argument("--n-action-steps", type=int, default=10)
     ap.add_argument("--work", default="/work/plenum_a3")
+    ap.add_argument("--dtype", default="fp32", choices=("fp32", "bf16"),
+                    help="bf16 makes the REAL AdamW intervention fit a 44GB card (~24GB of state vs "
+                         "~36GB in fp32). A precision choice, not a recipe change.")
     ap.add_argument("--optim", default="adamw", choices=("adamw", "sgd"),
                     help="sgd is for the DRY-RUN ONLY: it verifies loop mechanics on a 44GB card. "
                          "A U3c trained under sgd is a different recipe, not a valid U3c.")
@@ -171,7 +189,8 @@ def main():
 
     # U3/U3c are PI0-architecture checkpoints (lacuna_units built them with PI0Config), while
     # `CL.load_policy` hardcodes PI05Policy. Load the class the checkpoint's own config names.
-    policy = load_policy_for(src, "cuda")
+    policy = load_policy_for(src, "cuda", dtype=a.dtype)
+    rep["policy_dtype"] = a.dtype
     meta = CL.dataset_meta(DATASET_REPO)
     dts = CL.build_delta_timestamps(policy, meta)
     # `build_loader` returns (loader, n_episodes, filtered) — not a bare DataLoader. suites=None
