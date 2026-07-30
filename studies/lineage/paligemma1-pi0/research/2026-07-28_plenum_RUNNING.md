@@ -64,42 +64,35 @@ in this run (two jobs writing one S3 prefix, overwriting each other's metrics):
 ps aux | grep "[p]lenum_drain.sh" | wc -l   # must be 1
 ```
 
-## Queue shape (why 47 jobs buy so few cells)
+## What the run cost, in jobs per cell
 
-| group | jobs | cells |
+| group | jobs | cells bought |
 |---|---|---|
-| U3c clean re-train | 1 | gates the next 6 |
-| u3c battery (census/fc/gen/text/ctl) + held-out probe | 6 | **24** + Arm-3 adjudication |
-| control clocks (**gating** — run before the faculty half) | 14 | inputs to 2 |
-| U3c / U3 faculty film | 13 | 2 |
-| U1 film | 7 | 0 (exploratory; its cell is VOID) |
+| U3c re-trains (3 attempts) | 3 | gated the row; two discarded for defects |
+| u3c battery ×3 attempts | 15 | **24** (only the third attempt is usable) |
+| held-out probe ×5 attempts | 5 | Arm-3 adjudication (only the fifth ran) |
+| control clocks | 14 | inputs to 2 |
+| faculty films (U3c/U3/U1) | 28 | 0 — exploratory once acquisition came back undefined |
 
-The control clocks are deliberately ahead of the faculty batteries: the film statistic is
-`onset(faculty) − acquisition(control)` and is **undefined if acquisition is undefined**. U3's first
-acquisition point reads 0.0/50 episodes, so this ordering establishes whether the 13 faculty batteries
-are exploratory *before* ~20 GPU-h is spent on them.
+The battery and probe were repeated because of defects found *after* they ran, not because of flaky
+infrastructure: a VQA train/test overlap, a stale-weights read, a straddled publish, and two missing
+dependencies. Each repeat was cheaper than the wrong number it replaced.
 
-## The 29 pending, and what each needs
+## Live expectations, as corrected by the measurements
 
-* **25 · the u3c row** — blocked on `plenum_a3_u3run3` (the clean re-train) and its dependency-gated
-  battery. The row is being re-measured because the first U3c was trained on the battery's own VQA
-  items (see §4.5 of the result doc).
-* **2 · `u3c` / `u3` `dynamics/film/onset`** — need a complete checkpoint grid on both clocks.
-* **2 · already terminal in code, will land as VOID at the next aggregation** —
-  `pi0`/`pi05 behavior/control` (`feature_schema_incompatible`).
-
-## Live expectations, recorded before the numbers exist
-
-* **U3c VL loss** against the answer-prior CE **4.535**: near 4.5 ⇒ taught the answer marginal;
-  ≈2–4 ⇒ content; **far below 1 ⇒ suspect another leak**; no fall ⇒ nominal intervention.
-  First clean point: **3.893** (0.86× prior) — in the honest band. The two defective runs read 0.2836
-  and 0.5235 at the same step.
-* **Film onsets may be undefined.** If so the supported reading is *"4096 samples is below the scale at
-  which LIBERO control emerges"* — U3's LM is byte-identical to PG1 and U3c's moved 0.35%, so neither
-  arm lost faculties for co-training to spare — **not** "no consumption-before-acquisition ordering
-  exists".
-* **Arm 3 gets no verdict** until `plenum_vlheldout2` reports. It evaluates rows 8000–8256, disjoint
-  from both the battery (0–4000) and the supervision slice (4000–8000).
+* **Held-out VL CE is the estimator; single-item training losses are not.** The training trajectory is one
+  item per checkpoint at batch 1 and ranges 0.036–3.893 legitimately. My earlier readings of individual
+  draws — alarm at 0.036, reassurance at 3.893 — were over-interpretations. The probe's 256-row mean is
+  what the prior was built to be compared against.
+* **Two level-based thresholds of mine were miscalibrated** and both are withdrawn: *"below `e^(−1)`=37%
+  average probability implies a leak"* (a competent VQA model exceeds it) and *"held-out CE far below 1
+  implies a leak"* (step 0 is already 1.705, because PG1 has real VQA ability). **The structural test —
+  rows the model cannot have seen — held every time the thresholds did not.** Build the test that cannot
+  be fooled, not the threshold that flags suspicion.
+* **Film onsets are undefined, and the reading is about the budget.** 150 endpoint episodes across
+  U3/U4/U3c with zero successes ⇒ `acquisition_step` returns None. Supported: *4096 steps at batch 1 is
+  below the scale at which LIBERO control emerges.* NOT supported: *no consumption-before-acquisition
+  ordering exists* — that needs an arm that acquired control.
 
 ## If a job fails
 
