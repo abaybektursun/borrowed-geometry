@@ -592,7 +592,10 @@ def main():
         return
 
     # ---- the calibration ladder, on the checkpoints this loop just wrote ---------------------
-    if a.calibrate:
+    # BOTH modes run the ladder. `--calib-eval-only` previously set up the calibration metadata in the
+    # early branch and then skipped this block, because only the early branch had been widened — so it
+    # exited 0 with `rungs: []` and B_star None, reporting nothing while looking clean.
+    if a.calibrate or a.calib_eval_only:
         bindir = pathlib.Path(sys.executable).parent
         binev = ([str(bindir / "lerobot-eval")] if (bindir / "lerobot-eval").exists()
                  else [sys.executable, "-m", "lerobot.scripts.eval"])
