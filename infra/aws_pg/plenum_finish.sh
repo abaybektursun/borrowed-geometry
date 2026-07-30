@@ -16,7 +16,12 @@ set -u
 cd "$(dirname "$0")/../.."
 Q="${1:?usage: plenum_finish.sh <queue-file>}"
 L=/tmp/plenum_finish.log
-SUF="plenum_agg_final"
+# A FRESH prefix, and cleared before use. `plenum_agg_final` already existed from a previous session
+# (STATUS exit=0, dated a day earlier, predating the argv and incremental-save fixes). The wait loop
+# below breaks as soon as the target's STATUS is non-empty — so launching into an occupied prefix would
+# have read the STALE exit=0 immediately and rendered the FINAL map and figures from yesterday's cells.
+# Clearing the prefix first makes "STATUS exists" mean "this run finished" rather than "some run did".
+SUF="plenum_agg_close"
 
 say () { echo "$(date -u +%H:%M:%S) $*" | tee -a "$L"; }
 
@@ -63,6 +68,13 @@ else
 fi
 if [ -s "$Q.failed" ]; then
   say "queue entries SET ASIDE as unlaunchable:"; sed 's/^/    /' "$Q.failed" | cut -d'|' -f1 | tee -a "$L"
+fi
+
+say "clearing any prior artifacts at $SUF so its STATUS means THIS run"
+aws s3 rm "s3://pg-lineage-769063704696/results/$SUF" --recursive --profile fuelos >/dev/null 2>&1 || true
+if aws s3 ls "s3://pg-lineage-769063704696/results/$SUF/STATUS" --profile fuelos >/dev/null 2>&1; then
+  say "REFUSING: $SUF/STATUS still present after clear — a stale STATUS would be read as this run's"
+  exit 1
 fi
 
 say "final aggregation (all shards discovered)"
