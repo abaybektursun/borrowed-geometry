@@ -58,8 +58,31 @@ if [ -n "$MFC$MGEN" ]; then
     --pointer "s3://pg-lineage-769063704696/results/plenum_mde4" || true
 fi
 
-aws s3 cp "$B/plenum_census2/out/metrics.json" "$W/census.json" --profile fuelos >/dev/null 2>&1 \
-  || aws s3 cp "$B/plenum_census/out/metrics.json" "$W/census.json" --profile fuelos >/dev/null 2>&1 || true
+# EVERY census shard, not one: the aggregator merges them (C6 -- passing only the FT census
+# silently dropped pi0/pi05). `plenum_census_exp` carries the action-expert absolute census and
+# PG1's own self-reference row, which no earlier shard had.
+CEN=""
+for c in plenum_census plenum_census2 plenum_census3 plenum_census_syn plenum_census_exp; do
+  if aws s3 cp "$B/$c/out/metrics.json" "$W/cen_$c.json" --profile fuelos >/dev/null 2>&1; then
+    CEN="$CEN $W/cen_$c.json"; echo "  + census $c"
+  fi
+done
+
+# CONTROL shards (§2.3 step-0 cells).
+CTL=""
+for c in plenum_ctl_a plenum_ctl_b plenum_ctl_b2 plenum_ctl_u3c plenum_ctl_film; do
+  if aws s3 cp "$B/$c/out/metrics.json" "$W/ctl_$c.json" --profile fuelos >/dev/null 2>&1; then
+    CTL="$CTL $W/ctl_$c.json"; echo "  + control $c"
+  fi
+done
+
+# SAE shards (Arm 2 feature cells, incl. the gemma-2b text stream).
+SAE=""
+for c in plenum_sae plenum_sae2 plenum_sae_g2b2; do
+  if aws s3 cp "$B/$c/out/metrics.json" "$W/sae_$c.json" --profile fuelos >/dev/null 2>&1; then
+    SAE="$SAE $W/sae_$c.json"; echo "  + sae $c"
+  fi
+done
 aws s3 cp "$B/plenum_freeze2/out/plenum_predictions.json" "$W/predictions.json" \
   --profile fuelos >/dev/null 2>&1 || true
 
@@ -67,7 +90,9 @@ echo "[closeout] aggregating (half=$HALF)"
 ARGS=""
 [ -n "$FC" ] && ARGS="$ARGS --fc$FC"
 [ -n "$GEN" ] && ARGS="$ARGS --gen$GEN"
-[ -f "$W/census.json" ] && ARGS="$ARGS --census $W/census.json"
+[ -n "$CEN" ] && ARGS="$ARGS --census$CEN"
+[ -n "$CTL" ] && ARGS="$ARGS --control$CTL"
+[ -n "$SAE" ] && ARGS="$ARGS --sae$SAE"
 [ -f "$W/predictions.json" ] && ARGS="$ARGS --predictions $W/predictions.json"
 python3 -m infra.aws_pg.jobs.plenum_aggregate --out "$W/agg" --half "$HALF" $ARGS
 

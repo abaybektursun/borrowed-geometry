@@ -52,8 +52,11 @@ def main():
                          "did nothing and cost a job.")
     ap.add_argument("--cider-boot", type=int, default=200,
                     help="corpus-metric bootstrap draws (each draw recomputes CIDEr)")
-    ap.add_argument("--sae", default=None,
-                    help="plenum_sae metrics.json. Arm 2's gate verdicts exist but were never "
+    ap.add_argument("--sae", nargs="+", default=None,
+                    help="one or more plenum_sae metrics.json (the gemma-2b text stream is its own "
+                         "run, so a single-file flag would silently drop a stream -- the same shape "
+                         "of defect as passing only the FT census). Arm 2's gate verdicts exist but "
+                         "were never "
                          "emitted as MAP records, leaving its feature cells PENDING over a "
                          "terminal VOID -- the same wiring gap as the census and the text axes.")
     ap.add_argument("--patch", default=None,
@@ -704,7 +707,14 @@ def main():
     # metrics.json and never became map cells -- so the map reported them as PENDING, i.e. as though
     # the arms had not run. They ran; they failed their gates; that is the result.
     if a.sae:
-        sae = _load(a.sae)
+        # MERGE every SAE shard's gates. Streams were trained in separate runs (gemma-2b is its own
+        # job), so reading one file would leave the others' feature cells PENDING over data that
+        # exists -- the wiring gap this program has now hit six times.
+        sae = {"gates": {}, "cells": []}
+        for _sf in a.sae:
+            _sd = _load(_sf)
+            sae["gates"].update(_sd.get("gates") or {})
+            sae["cells"].extend(_sd.get("cells") or [])
         STREAM_UNIT = {"pg1_mm": "pg1", "pg1_text": "pg1", "gemma2b": "gemma-2b",
                        "pi05_mm": "pi05", "pi0_mm": "pi0"}
         n_sae = 0
