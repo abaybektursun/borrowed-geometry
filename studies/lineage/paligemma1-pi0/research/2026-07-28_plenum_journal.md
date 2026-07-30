@@ -1804,3 +1804,68 @@ stops the run, because that would be two genuinely different measurements rather
 The sequence worth remembering: I strengthened a guard to stop rejecting benign duplicates, and the
 strengthened guard immediately falsified a claim I had just made in the same session. The guard was
 worth more than the claim.
+
+## 2026-07-29 — the Arm-3 feasibility gate PASSES; bf16 AdamW runs on a 44 GB card
+
+`plenum_a3_adamw6` exit=0:
+
+```
+U3c_feasibility: FEASIBLE
+  action_losses: [1.8079770803451538, 1.4142460823059082]
+  vl_losses:     [17.041339874267578]
+  n_modules_hooked: 477   policy_dtype: bf16   default_dtype: bfloat16
+```
+
+The co-train loop takes real LIBERO batches **and** real VQA supervision batches through the policy's
+own PaliGemma half, both losses finite, action loss decreasing across the two dry-run steps. **The
+§2.3 causal recipe intervention is runnable on hardware that exists.**
+
+The consequence that matters epistemically: the pre-registered pivot `cotrain_loader_infeasible` is
+now **unavailable**. It exists precisely for the case where the loader cannot be built — and
+feasibility was measured, and it passed. Terminating the U3c cells as VOID-feasibility would convert
+a hardware shortage into a scientific finding, which is the move this program spent the entire run
+refusing. The intervention has to run, so it is running.
+
+### Six attempts, and what each one actually bought
+
+| # | died at | what it established |
+|---|---|---|
+| 1 | `state_proj` | fp32 batch vs bf16 policy — the batch needs casting |
+| 2 | `action_in_proj` | `noisy_actions` is not in the batch; it is built INSIDE `model.forward` |
+| 3 | `action_in_proj` | `set_default_dtype` cannot help: lerobot samples noise with an **explicit** `dtype=float32` |
+| 4 | `action_out_proj` | boundary casting works but there are N sites, on both the in and out sides |
+| 5 | numpy/bfloat16 in lerobot's logging | **the forward and the loss COMPUTE correctly in bf16** |
+| 6 | — | fp32 return value; FEASIBLE |
+
+**The mistake was strategy, not diagnosis.** For four attempts I patched one call site per
+45-minute run. The bug class is "an fp32 tensor produced inside library code meets a bf16 Linear",
+and its instances are wherever lerobot chose to upcast — not enumerable by reading. A
+`forward_pre_hook` on every `Linear`/`LayerNorm` casting to that module's own parameter dtype settled
+all of them at once (477 modules). Attempt 5 should have been attempt 2.
+
+### What was NOT done, and why each alternative was rejected
+
+The 80 GB requirement was real for the **fp32** formulation: params 13.2 + grads 13.2 + two AdamW
+moments 26.4 ≈ 53 GB against the L40S's 44 GB. Autocast does not help — the master copy and the
+moments stay fp32. Freezing the vision tower saves ~5 GB, not enough. An 8-bit optimizer fits but
+**changes the optimizer**, which is a recipe change and cannot produce a valid U3c, for exactly the
+reason `--optim sgd` is labelled loop-mechanics-only. bf16 was the only route that leaves the
+intervention itself intact.
+
+### The disclosure that travels with every U3c number
+
+`precision_deviation` is recorded in the artifact, not only in a comment:
+
+> x_t is interpolated in bf16, not fp32. lerobot/openpi samples flow-matching noise with an explicit
+> `dtype=float32`; a bf16 policy cannot consume it, and the fp32 formulation of AdamW needs an 80 GB
+> card that has not been obtainable. Precision only — optimizer, mixing ratio and data are unchanged.
+
+This is a genuine difference from the reference implementation. It is a precision choice rather than a
+recipe change, and any U3c result must be read with it attached.
+
+### Fleet launched
+
+`plenum_a3_u3c` and `plenum_a3_u3` at 4096 steps (§2.3's matched-budget arm — U3 and U3c at identical
+step count, which the spec pre-registers as the disclosed fallback when matched control competence is
+unavailable); `plenum_a3_u1calib` queued behind the G quota for the frozen B\* procedure, which also
+produces π0's film checkpoint grid and the feature-adapted step-0 policy π0's control cell needs.
