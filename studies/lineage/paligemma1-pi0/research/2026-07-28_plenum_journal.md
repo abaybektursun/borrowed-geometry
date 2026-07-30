@@ -1949,3 +1949,35 @@ change: no policy weights, optimizer, mixing ratio or dataset content is altered
 `U3 step=512 act=0.8043 vl=None` — `vl=None` is the check that matters. `cotrain=False` genuinely
 disables the VL interleave, so U3 and U3c now differ in **exactly one thing**, on one harness. That is
 what makes U3c − U3 readable as the recipe contrast §2.3 asks for rather than a harness difference.
+
+### Trained vs fresh action expert, at a matched step (exploratory)
+
+At step 512 of the same loop, same data, same optimizer, same precision:
+
+| unit | action expert | action loss @ 512 |
+|---|---|---|
+| U1 (π0) | trained | **0.0252** |
+| U3 (PG1 + fresh expert) | randomly initialised | **0.8043** |
+
+A ~32× gap. Exploratory (not a map cell), but it is the quantity the §2.3 savings contrast is about:
+π0 begins LIBERO action prediction from a far better place than a fresh expert on the same backbone.
+It also makes it plausible that B\* lands on a LOW rung of the 2^k ladder rather than at the cap.
+
+**The grid-resolution tension that follows, named now rather than discovered later.** §2.3 films U1 at
+"step 0 then every B\*/8", but B\* is not known until the calibration finishes — so the checkpoint grid
+has to be chosen before the quantity that defines it is measured. This run saves every 512 steps
+(giving the 2^k rungs real checkpoints, which the calibration needs). If B\* comes out at 1024, the
+film would want every 128 steps and this grid is 4× too coarse.
+
+This is already pre-registered rather than a gap: §8's threat row reads *"film checkpoint density too
+coarse for onset | order statistic undefined | onset defined on the frozen grid; if undefined →
+reported undefined (no interpolation)"*. So a coarse grid produces an **undefined onset, reported
+undefined** — not an interpolated number. Recording it here so that if the onset does come back
+undefined, it is visibly the pre-registered consequence of an ordering constraint and not a silent
+failure to look.
+
+An inefficiency worth noting against the same paragraph: this implementation trains U1 to the full
+16k cap and *then* walks the eval ladder, so an early B\* saves no GPU time. Evaluating as the run
+proceeds and stopping at the first rung ≥ 0.5 would be cheaper. Not changed mid-run — the frozen
+procedure's *answer* is identical either way, and restarting an ~8.5 h job to save time on a job
+that is already running is not a saving.
