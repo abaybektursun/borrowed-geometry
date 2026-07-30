@@ -2472,3 +2472,29 @@ contamination*, and not at all when choosing the supervision stream months of co
 
 Worth noting what caught it: not a gate, but a number being **better than the ceiling**. Fourth time
 this run that a suspiciously good number was the thing worth investigating.
+
+### The vision fix is validated, and the corrected number is not small
+
+First cell out of `plenum_census_fix`:
+
+| π0 vision | before | after |
+|---|---|---|
+| matrices compared | **0** | **163** |
+| keys resolved | — | **437/437** |
+| median rel. Frobenius | 0.000000 → verdict `unmoved` | **0.521283** |
+
+**π0's vision tower has moved ~52%** in median relative Frobenius norm from PG1's. The false verdict
+said `unmoved`. This is the difference between a cell that lacks support and a cell that asserts the
+opposite of the truth — and it lines up with LACUNA's independent measurement that neither policy's
+tower is byte-frozen (max|Δ| 0.94 / 1.90).
+
+Worth being precise about how bad the original was. `_delta_census` computed `median_rel_frob` over an
+empty key intersection, which returns 0.0, and the aggregator's rule
+`"moved" if rel and rel > 0 else "unmoved"` cannot distinguish "measured zero change" from "measured
+nothing". Two different states collapsed into the more reassuring one. The general fix — a component
+comparing zero matrices cannot emit a verdict — matters more than the key resolution, because the key
+resolution only repairs the instance I happened to notice.
+
+The remaining four policy units are measuring now. Their vision cells will replace false `unmoved`
+verdicts with real numbers, and `weights/vision` for the policies becomes a genuine census row rather
+than an artefact of exact-string matching.
