@@ -60,7 +60,14 @@ def load_policy_for(src, device, dtype=None):
     import json as _json
     import pathlib as _p
     import torch as _t
-    cfg = _json.loads((_p.Path(src) / "config.json").read_text())
+    # `src` is a local dir for the banked units and an HF id for U1/U2 (the published policies have
+    # no banked copy). Reading config.json off a bare repo id would crash, and U1 is a film unit.
+    _local = _p.Path(src) / "config.json"
+    if _local.exists():
+        cfg = _json.loads(_local.read_text())
+    else:
+        from huggingface_hub import hf_hub_download
+        cfg = _json.loads(_p.Path(hf_hub_download(src, "config.json")).read_text())
     kind = str(cfg.get("type") or cfg.get("policy_type") or "").lower()
     if "pi05" in kind or "pi0.5" in kind:
         from lerobot.policies.pi05.modeling_pi05 import PI05Policy as K
@@ -76,8 +83,9 @@ def load_policy_for(src, device, dtype=None):
 S3_U3C = "s3://pg-lineage-769063704696/weights/lacuna_units/U3c"
 # The FILM path, a SEPARATE prefix. Writing checkpoints under the unit path would make installing
 # `u3c` sync every checkpoint with it — tens of GB pulled to read one state dict — and the same
-# `<step>/pretrained_model` layout as the lerobot-train films keeps every film URI one shape.
+# `<step>/pretrained_model` layout for every film unit keeps every film URI one shape.
 S3_FILM = "s3://pg-lineage-769063704696/weights/plenum_film"
+CALIB_CAP = 16384                      # the frozen cap; reaching it is VOID-budget, not a retry
 
 
 def _sh(cmd, **kw):
@@ -196,98 +204,33 @@ def main():
     # hardware. That is the whole reason to run this rather than pick a number.
     if a.calibrate:
         assert a.unit == "U1", "the frozen procedure calibrates on U1 only"
-        CAP = 16384
-        train_dir = pathlib.Path(a.work) / f"calib_{a.unit}_{a.seed}"
-        bindir = pathlib.Path(sys.executable).parent
-        tcmd = ([str(bindir / "lerobot-train")] if (bindir / "lerobot-train").exists()
-                else [sys.executable, "-m", "lerobot.scripts.train"])
-        # save_freq 512 => every power of two from 512 to the cap is a multiple, so every candidate
-        # 2^k the procedure names has a checkpoint without interpolating between saves.
-        _sh(tcmd + [f"--dataset.repo_id={DATASET_REPO}", f"--policy.path={src}",
-                    "--policy.device=cuda", f"--output_dir={train_dir}", f"--steps={CAP}",
-                    f"--batch_size={a.batch_size}", f"--seed={a.seed}",
-                    "--save_freq=512", "--eval_freq=0", "--log_freq=200",
-                    "--wandb.enable=false"], env={**os.environ})
-        ladder = [2 ** k for k in range(9, 15)]          # 512 .. 16384
-        rep["calibration"] = {"procedure": "LACUNA frozen: smallest 2^k with pc_success >= 0.5 on a "
-                                           "3-task probe, cap 16k",
-                              "ladder": ladder, "probe_task_ids": a.probe_task_ids, "rungs": []}
+        # Same unification as below: the calibration trains through THIS job's loop, not through a
+        # `lerobot-train` subprocess, so B* is measured on the same harness the film and U3c use.
+        # A B* calibrated with a different trainer would not be the budget the other units run at.
+        a.steps = CALIB_CAP
+        a.film_points = CALIB_CAP // 512      # save every 512 -> every 2^k rung is a real checkpoint
+        rep["calibration"] = {
+            "procedure": "LACUNA frozen: smallest 2^k steps reaching pc_success >= 0.5 on a 3-task "
+                         "probe, capped at 16k. Cap hit => VOID-budget (learning curves exploratory, "
+                         "no confirmatory savings verdict).",
+            "ladder": [2 ** k for k in range(9, 15)], "probe_task_ids": a.probe_task_ids,
+            "cap": CALIB_CAP, "harness": "this job's loop (not lerobot-train)", "rungs": []}
         _w()
-        binev = ([str(bindir / "lerobot-eval")] if (bindir / "lerobot-eval").exists()
-                 else [sys.executable, "-m", "lerobot.scripts.eval"])
-        b_star = None
-        for nst in ladder:
-            ck = train_dir / "checkpoints" / f"{nst:06d}" / "pretrained_model"
-            if not ck.exists():
-                cands = sorted((train_dir / "checkpoints").glob(f"*{nst}*"))
-                assert cands, (f"no checkpoint at {nst} steps under {train_dir}; "
-                               f"have {sorted(p.name for p in (train_dir/'checkpoints').iterdir())}")
-                ck = cands[0] / "pretrained_model"
-            ev = out / f"calib_eval_{nst}"
-            _sh(binev + [f"--output_dir={ev}", "--env.type=libero",
-                         f"--env.task={EVAL_SUITE}", f"--env.task_ids={a.probe_task_ids}",
-                         "--eval.batch_size=1", f"--eval.n_episodes={a.eval_episodes}",
-                         f"--policy.path={ck}", f"--policy.n_action_steps={a.n_action_steps}",
-                         "--env.max_parallel_tasks=1"], env={**os.environ})
-            import glob as _g
-            pcs = []
-            for f in sorted(_g.glob(str(ev / "**" / "*.json"), recursive=True)):
-                d = json.loads(pathlib.Path(f).read_text())
-                if isinstance(d, dict):
-                    agg = d.get("aggregated", d)
-                    if isinstance(agg, dict) and "pc_success" in agg:
-                        pcs.append(float(agg["pc_success"]))
-            assert pcs, f"calibration rung {nst}: no pc_success in {ev}"
-            pc = pcs[-1]
-            rep["calibration"]["rungs"].append({"steps": nst, "pc_success": pc})
-            print(f"[A3] calib {nst} steps pc_success={pc:.4f}", flush=True)
-            _w()
-            if pc >= 0.5:
-                b_star = nst
-                break
-        if b_star is None:
-            rep["calibration"]["B_star"] = None
-            rep["calibration"]["state"] = "VOID-budget"
-            rep["calibration"]["why"] = (
-                "the cap was reached without a rung at or above the frozen pc_success threshold; "
-                "per the frozen procedure the learning curves are exploratory and no confirmatory "
-                "savings verdict is available")
-        else:
-            rep["calibration"]["B_star"] = b_star
-            rep["calibration"]["state"] = "CALIBRATED"
-        dst = f"{S3}/weights/plenum_film/{a.unit}/seed{a.seed}"
-        _sh(["aws", "s3", "sync", str(train_dir / "checkpoints"), dst])
-        rep["checkpoints_s3"] = dst
-        rep["elapsed_s"] = round(time.time() - t0, 1)
-        _w()
-        print(f"PLENUM_A3_CALIB_OK B_star={rep['calibration']['B_star']} "
-              f"state={rep['calibration']['state']}", flush=True)
-        return
 
-    cotrain = (a.unit == "U3c")
-    if not cotrain and not a.dry_run:
-        # U1/U3/U4 need no custom loop — lerobot's own trainer, combined dataset (the re-scope).
-        train_dir = pathlib.Path(a.work) / f"train_{a.unit}_{a.seed}"
-        save_freq = max(1, a.steps // a.film_points)
-        bindir = pathlib.Path(sys.executable).parent
-        tcmd = ([str(bindir / "lerobot-train")] if (bindir / "lerobot-train").exists()
-                else [sys.executable, "-m", "lerobot.scripts.train"])
-        _sh(tcmd + [f"--dataset.repo_id={DATASET_REPO}", f"--policy.path={src}",
-                    "--policy.device=cuda", f"--output_dir={train_dir}", f"--steps={a.steps}",
-                    f"--batch_size={a.batch_size}", f"--seed={a.seed}",
-                    f"--save_freq={save_freq}", "--eval_freq=0", "--log_freq=100",
-                    "--wandb.enable=false"], env={**os.environ})
-        rep["train_dir"] = str(train_dir)
-        cks = sorted(p.name for p in (train_dir / "checkpoints").iterdir())
-        rep["checkpoints"] = cks
-        # Same self-terminating-instance problem the co-train loop had: the FILM needs the Tier-1
-        # battery at every checkpoint, which is a separate job, which can only read from S3.
-        dst = f"{S3}/weights/plenum_film/{a.unit}/seed{a.seed}"
-        _sh(["aws", "s3", "sync", str(train_dir / "checkpoints"), dst])
-        rep["checkpoints_s3"] = dst
-        _w()
-        print(f"PLENUM_A3_OK trained {a.unit} checkpoints={len(cks)} -> {dst}", flush=True)
-        return
+    # ONE TRAINING LOOP FOR EVERY FILM UNIT. This used to hand U1/U3/U4 to `lerobot-train` as a
+    # subprocess and keep the custom loop for U3c. That is a confound, not a shortcut: §2.3 reads
+    # recipe-causality as U3c − U3, so those two units must differ in EXACTLY ONE thing — whether a
+    # VL supervision batch is interleaved. Training them with two different harnesses would make
+    # every U3c−U3 difference ambiguous between "the co-training did it" and "the trainer did it",
+    # which is the same "two harnesses" failure the map's uniformity principle exists to prevent
+    # (§3.2).
+    #
+    # It is also the only path that is known to run: the bf16 AdamW dtype work that passed the
+    # feasibility gate lives here, and `lerobot-train` would need its own (differently spelled)
+    # precision flags to fit a 44GB card at all. The immediate trigger was `lerobot-train: error:
+    # unrecognized arguments: --eval_freq=0`, but the flag was never the real problem.
+    #
+    # So `cotrain` now decides only whether the VL interleave happens, and nothing else differs.
 
     # ---- the U3c co-training loop (and the feasibility dry-run) ---------------------------
     from transformers import AutoProcessor
@@ -485,7 +428,7 @@ def main():
         _w()
     n_dry = 2 if a.dry_run else a.steps
     save_freq = max(1, a.steps // a.film_points)
-    ckdir = pathlib.Path(a.work) / f"train_U3c_{a.seed}" / "checkpoints"
+    ckdir = pathlib.Path(a.work) / f"train_{a.unit}_{a.seed}" / "checkpoints"
     ckdir.mkdir(parents=True, exist_ok=True)
     rng = torch.Generator().manual_seed(a.seed)
     step = 0
@@ -507,7 +450,7 @@ def main():
         loss.backward()
         opt.step()
         act_losses.append(float(loss.detach()))
-        if step % a.cotrain_ratio == 0:
+        if cotrain and step % a.cotrain_ratio == 0:
             idx = torch.randint(0, len(vqa_rows), (a.vl_batch_size,), generator=rng).tolist()
             enc, labels = vl_batch(proc, tasks, [vqa_rows[i] for i in idx], "cuda")
             vlo = pali(input_ids=enc["input_ids"], attention_mask=enc["attention_mask"],
@@ -530,12 +473,12 @@ def main():
             # `plenum_units.POLICY_UNITS["u3c"]`, which is an S3 URI — u3c's 25 map cells are
             # unreachable until the final weights land there.
             _sh(["aws", "s3", "sync", str(cpath),
-                 f"{S3_FILM}/U3c/seed{a.seed}/{step:08d}/pretrained_model"])
-            cells.append({"unit": "U3c", "seed": a.seed, "step": step,
+                 f"{S3_FILM}/{a.unit}/seed{a.seed}/{step:08d}/pretrained_model"])
+            cells.append({"unit": a.unit, "seed": a.seed, "step": step,
                           "action_loss": act_losses[-1],
                           "vl_loss": (vl_losses[-1] if vl_losses else None),
                           "elapsed_s": round(time.time() - t0, 1)})
-            print(f"[A3] U3c step={step} act={act_losses[-1]:.4f} "
+            print(f"[A3] {a.unit} step={step} act={act_losses[-1]:.4f} "
                   f"vl={vl_losses[-1] if vl_losses else None}", flush=True)
             _w()
 
@@ -550,17 +493,58 @@ def main():
         print(f"PLENUM_A3_DRYRUN_OK act={act_losses} vl={vl_losses}", flush=True)
         return
 
+    # ---- the calibration ladder, on the checkpoints this loop just wrote ---------------------
+    if a.calibrate:
+        bindir = pathlib.Path(sys.executable).parent
+        binev = ([str(bindir / "lerobot-eval")] if (bindir / "lerobot-eval").exists()
+                 else [sys.executable, "-m", "lerobot.scripts.eval"])
+        b_star = None
+        for nst in rep["calibration"]["ladder"]:
+            ck = ckdir / f"{nst:08d}" / "pretrained_model"
+            assert ck.exists(), (
+                f"calibration rung {nst}: no checkpoint at {ck}; wrote "
+                f"{sorted(x.name for x in ckdir.iterdir())}")
+            ev = out / f"calib_eval_{nst}"
+            _sh(binev + [f"--output_dir={ev}", "--env.type=libero",
+                         f"--env.task={EVAL_SUITE}", f"--env.task_ids={a.probe_task_ids}",
+                         "--eval.batch_size=1", f"--eval.n_episodes={a.eval_episodes}",
+                         f"--policy.path={ck}", f"--policy.n_action_steps={a.n_action_steps}",
+                         "--env.max_parallel_tasks=1"], env={**os.environ})
+            import glob as _g
+            pcs = []
+            for f in sorted(_g.glob(str(ev / "**" / "*.json"), recursive=True)):
+                d = json.loads(pathlib.Path(f).read_text())
+                if isinstance(d, dict) and isinstance(d.get("overall"), dict) \
+                        and "pc_success" in d["overall"]:
+                    pcs.append(float(d["overall"]["pc_success"]))
+            assert pcs, f"calibration rung {nst}: no overall.pc_success under {ev}"
+            rep["calibration"]["rungs"].append({"steps": nst, "pc_success": pcs[-1]})
+            print(f"[A3] calib {nst} steps pc_success={pcs[-1]:.4f}", flush=True)
+            _w()
+            if pcs[-1] >= 0.5:
+                b_star = nst
+                break
+        rep["calibration"]["B_star"] = b_star
+        rep["calibration"]["state"] = "CALIBRATED" if b_star else "VOID-budget"
+        if not b_star:
+            rep["calibration"]["why"] = (
+                "the cap was reached without a rung at or above the frozen pc_success threshold; per "
+                "the frozen procedure the learning curves are exploratory and no confirmatory savings "
+                "verdict is available")
+        _w()
+        print(f"PLENUM_A3_CALIB_OK B_star={b_star} state={rep['calibration']['state']}", flush=True)
+
     # The canonical `u3c` UNIT (the one the battery installs) is the final checkpoint. Publish it
     # at the plain `lacuna_units/U3c` path that `plenum_units.POLICY_UNITS` already points at, so
     # the 25 u3c cells become reachable without touching the frozen unit table.
-    assert cells, "no checkpoint was written — there is no U3c to publish"
+    assert cells, f"no checkpoint was written — there is no {a.unit} to publish"
     final = ckdir / f"{cells[-1]['step']:08d}" / "pretrained_model"
-    if a.seed == 0:
+    if a.unit == "U3c" and a.seed == 0:
         _sh(["aws", "s3", "sync", str(final), S3_U3C])
         rep["u3c_published"] = {"uri": S3_U3C, "from_step": cells[-1]["step"], "seed": a.seed}
     rep["elapsed_s"] = round(time.time() - t0, 1)
     _w()
-    print(f"PLENUM_A3_OK U3c checkpoints={len(cells)}", flush=True)
+    print(f"PLENUM_A3_OK {a.unit} checkpoints={len(cells)}", flush=True)
 
 
 if __name__ == "__main__":
