@@ -2430,3 +2430,45 @@ magnitude more data than this.
 §6 conjunction a computed value rather than a blank, and the U3c−U3 difference is measurable even if
 small. What it will not buy is a verdict on whether VL co-training *rescues* a faculty that robot
 training would otherwise destroy — that needs a budget at which destruction happens.
+
+### CONFOUND (mine): the VL co-training stream drew from the battery's own evaluation items
+
+u3c's forced-choice battery:
+
+| task | real | gray | chance |
+|---|---|---|---|
+| vqav2 | **0.8618** | 0.7570 | 0.25 |
+| textvqa | 0.5525 | 0.3540 | 0.25 |
+| refcoco | 0.2481 | 0.2613 | 0.25 |
+| coco_captions | 0.5892 | 0.2404 | 0.25 |
+
+**0.8618 is above PG1's 0.7747 forced-choice ceiling**, from a unit whose LM has moved 0.35% from
+PG1. That is not a plausible gain from a third of a percent of weight change, and the explanation is
+a confound I built:
+
+```python
+plenum_a3:  vqa_rows, _h = IP.load_items(tasks["vqav2"], 4000)   # VL supervision
+plenum_fc:  N_DEFAULT = {"vqav2": 4000, ...}                     # battery evaluation
+```
+
+The same call, the same frozen sample. At `cotrain_ratio=4` over 4096 steps the loop draws ~1024 VL
+samples — so **u3c was trained on roughly a quarter of the exact items its VQA cell is scored on.**
+
+Consequences, stated rather than buried:
+
+* u3c's `behavior/vqa/{forced_choice,generation}` cells stay **measured** (the measurement is real and
+  reproducible) but are flagged `contaminated` with the reason in their scope string.
+* **The §6 `U3c − U3` contrast must not be read on the VQA faculty.** U3 never saw those items; the
+  comparison is not between two recipes but between a model that trained on the test set and one that
+  did not.
+* The other three faculties are clean — the co-training stream was VQAv2 only, so textvqa, refcoco and
+  coco_captions carry no overlap.
+
+Fixed at source: the supervision now draws a **disjoint slice above** the battery's sample — same
+distribution, same size, overlap removed — which is exactly the construction the held-out VL probe
+already used to make its own measurement honest. That the probe got this right while the training loop
+did not is the useful detail: I reasoned carefully about contamination when *designing a test for
+contamination*, and not at all when choosing the supervision stream months of context earlier.
+
+Worth noting what caught it: not a gate, but a number being **better than the ceiling**. Fourth time
+this run that a suspiciously good number was the thing worth investigating.
