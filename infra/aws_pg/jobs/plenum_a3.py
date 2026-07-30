@@ -365,7 +365,7 @@ def main():
     # which would build DEFAULT steps rather than the ones this checkpoint's
     # policy_preprocessor.json specifies — a silently different preprocessing pipeline.
     from lerobot.policies.factory import make_pre_post_processors
-    pre, _post = make_pre_post_processors(policy.config, pretrained_path=src)
+    pre, post = make_pre_post_processors(policy.config, pretrained_path=src)
     rep["preprocessor"] = type(pre).__name__
     _w()
 
@@ -559,6 +559,20 @@ def main():
         if not a.dry_run and step % save_freq == 0:
             cpath = ckdir / f"{step:08d}" / "pretrained_model"
             policy.save_pretrained(cpath)
+            # SAVE THE PROCESSOR TOO, or the checkpoint is unusable. `policy.save_pretrained` writes
+            # weights + config but NOT `policy_preprocessor.json` / `policy_postprocessor.json`, and
+            # `lerobot-eval` refuses such a checkpoint with ProcessorMigrationError. The banked
+            # lacuna_units carry them, which is why THOSE evaluate and these did not.
+            #
+            # Writing `pre`/`post` here is better than running lerobot's migration script after the
+            # fact (which reported success and produced no files — the assertion in plenum_control
+            # caught that): these are the processor objects the training loop ACTUALLY used, built from
+            # the source unit and never recomputed, so saving them records what happened rather than
+            # reconstructing a guess at it.
+            pre.save_pretrained(cpath)
+            post.save_pretrained(cpath)
+            assert (cpath / "policy_preprocessor.json").exists(), (
+                f"processor not written into {cpath} — the checkpoint would be unevaluable")
             # PUSH EVERY CHECKPOINT TO S3 AS IT IS WRITTEN. The instance self-terminates, so a
             # checkpoint that exists only on local disk is a checkpoint that does not exist. Two
             # consumers need these: the FILM (the Tier-1 battery at every checkpoint, §2.3) and
