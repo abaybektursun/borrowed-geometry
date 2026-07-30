@@ -78,27 +78,35 @@ def _install():
 
 
 def _pc_success(eval_dir):
-    """Pull pc_success out of whatever lerobot-eval wrote, and FAIL if it is not there.
+    """pc_success + the per-episode successes, read from lerobot-eval's real schema.
 
-    No try/except and no default: a control cell whose success rate could not be located is not a
-    zero, and silently reporting one would be the worst possible failure mode for this particular
-    number.
+    The schema is nested: `{"per_task": [...], "per_group": {suite: {...}}, "overall": {...}}`, and
+    the aggregate lives at `overall.pc_success`. My first version looked for a top-level
+    `aggregated` block with `pc_success` in it and asserted when it found neither — which is the
+    right failure (a control cell whose success rate could not be located is NOT a zero, and
+    silently reporting one would be the worst possible failure mode for this particular number).
+
+    The per-episode `successes` lists are banked too: pc_success is a mean over 50 Bernoulli
+    episodes, so a CI on it needs the episodes, not the mean.
     """
     found = sorted(glob.glob(str(pathlib.Path(eval_dir) / "**" / "*.json"), recursive=True))
-    hits = {}
+    assert found, f"lerobot-eval wrote no json under {eval_dir}"
     for f in found:
         d = json.loads(pathlib.Path(f).read_text())
-        if not isinstance(d, dict):
+        if not (isinstance(d, dict) and isinstance(d.get("overall"), dict)
+                and "pc_success" in d["overall"]):
             continue
-        agg = d.get("aggregated", d)
-        if isinstance(agg, dict) and "pc_success" in agg:
-            hits[f] = agg
-    assert hits, (f"no eval json under {eval_dir} carries an aggregated pc_success; "
-                  f"files seen: {found}")
-    # one suite, one policy -> one aggregate; if lerobot ever writes several, take the last and
-    # record every one so the choice is visible rather than hidden.
-    key = sorted(hits)[-1]
-    return float(hits[key]["pc_success"]), hits
+        eps = []
+        for t in d.get("per_task", []):
+            eps.extend(int(bool(x)) for x in (t.get("metrics", {}).get("successes") or []))
+        return float(d["overall"]["pc_success"]), {
+            "file": f, "overall": d["overall"].get("pc_success"),
+            "n_episodes": d["overall"].get("n_episodes"),
+            "eval_s": d["overall"].get("eval_s"),
+            "per_group": {k: v.get("pc_success") for k, v in (d.get("per_group") or {}).items()},
+            "per_episode_success": eps}
+    raise AssertionError(
+        f"no json under {eval_dir} has overall.pc_success; files seen: {found}")
 
 
 def main():
@@ -175,7 +183,9 @@ def main():
         # as one would mint a garbage cell id like `ckpt:s3://...|behavior/control/task_native`.
         cells.append({"unit": uid, "is_checkpoint": uid.startswith("ckpt:"),
                       "probe": "behavior/control/task_native", "policy": pol,
-                      "pc_success": pc, "n_episodes": a.episodes * 10, "aggregated": hits})
+                      "pc_success": pc,
+                      "n_episodes": hits.get("n_episodes") or a.episodes * 10,
+                      "aggregated": hits})
         print(f"[PCTL] {uid:>6s} pc_success={pc:.4f} t={time.time()-t0:.0f}s", flush=True)
         _w()
 
