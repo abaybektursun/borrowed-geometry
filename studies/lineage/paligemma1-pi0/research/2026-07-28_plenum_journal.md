@@ -1981,3 +1981,36 @@ An inefficiency worth noting against the same paragraph: this implementation tra
 proceeds and stopping at the first rung ≥ 0.5 would be cheaper. Not changed mid-run — the frozen
 procedure's *answer* is identical either way, and restarting an ~8.5 h job to save time on a job
 that is already running is not a saving.
+
+### The fixed VL loss is ALSO falling to near-zero, and that is not yet interpretable
+
+U3c with the corrected labels: **9.14 → 0.2836 (step 512) → 0.0362 (step 1024)**.
+
+Against the broken (newline-supervising) run at matched steps — 17.04 → 0.4087 → 0.0045 — the fixed
+run sits ~8× higher at step 1024. So this is **not** the newline collapse. But "not the known
+degenerate failure" is not "meaningful", and I am not going to accept a number because it beats a
+baseline I already know was broken.
+
+0.0362 nats is a perplexity of 1.037: ≈96% probability mass on the correct answer token, for rows the
+model has not seen (each VL step draws a fresh random index from the 4,000-row pool, and 256 VL steps
+have drawn ≈6% of it). That is implausibly good for VQAv2, where strong models sit around 80%
+accuracy. Two readings are consistent with it and they have opposite consequences for Arm 3:
+
+1. **Real, shallow learning.** PG1 is pretrained on multimodal data including VQA-style tasks, so the
+   initial 9.14 may be mostly *format* miscalibration (the model knows the answer but not that a bare
+   answer token is wanted). Calibrating that would drop CE fast and legitimately. The stream would
+   then be teaching format + the answer marginal, which is weak but real supervision.
+2. **Something degenerate I have not identified.** In which case U3c's intervention is again nominal,
+   and `U3c ≈ U3` would again be an artifact.
+
+**The discriminating measurement is a HELD-OUT VL loss** — the same loss on rows never sampled during
+training. If held-out tracks the training-batch curve, reading 1 holds. If the training-batch loss
+falls while held-out stays high, the stream is fitting something specific rather than the faculty.
+
+Doing it post-hoc rather than restarting: the checkpoints are already on S3, so a separate job can
+load each one and evaluate a fixed held-out split across the whole trajectory. That is strictly better
+than a restart — it costs no training time and yields the curve rather than a single point.
+
+Recorded before the answer is known, so that whichever way it lands it is a measurement and not a
+rationalisation. Note also that this is the THIRD time in this run that a suspiciously good number was
+the thing worth investigating (the duplicate banks agreeing exactly, the newline collapse, this).
