@@ -85,4 +85,4 @@ echo "[agg] control: $(echo $CTL | wc -w) shards"
 # aggregation is bounded by bank JSON in memory, not cores.
 exec ./infra/aws_pg/pg run infra.aws_pg.jobs.plenum_aggregate \
   --type r7i.4xlarge,r7i.2xlarge,r7i.8xlarge,r6i.4xlarge --no-weights \
-  --args "$ARGS" --s3-prefix "results/$SUF" --budget-min 180 --detach --json
+  --args "$ARGS" --s3-prefix "results/$SUF" --budget-min "${BUDGET:-600}" --detach --json
