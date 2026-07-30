@@ -250,6 +250,11 @@ def main():
             "cap": CALIB_CAP, "harness": "this job's loop (not lerobot-train)", "rungs": []}
         _w()
 
+    # `cotrain` is the ONLY thing that differs between U3 and U3c (see the note below). It was
+    # deleted by accident when the lerobot-train branch was removed, which cost both U3 and U1 a run
+    # with `NameError: name 'cotrain' is not defined`.
+    cotrain = (a.unit == "U3c")
+
     # ONE TRAINING LOOP FOR EVERY FILM UNIT. This used to hand U1/U3/U4 to `lerobot-train` as a
     # subprocess and keep the custom loop for U3c. That is a confound, not a shortcut: §2.3 reads
     # recipe-causality as U3c − U3, so those two units must differ in EXACTLY ONE thing — whether a
