@@ -400,8 +400,13 @@ def main():
         # constructs internally is then bf16 like its weights. This is what "the policy is a bf16
         # policy" has to mean end to end -- a half-bf16 forward is not a cheaper AdamW, it is a
         # crash. Set here rather than at load time so it covers the loop and nothing before it.
-        torch.set_default_dtype(torch.bfloat16)
-        # ...and that was NOT enough. The failure stayed at `action_in_proj(noisy_actions)`, because
+        # NOT set globally. An earlier version called this once before the loop, which broke π0.5:
+        # its preprocessor (`processor_pi05.py`) creates a tensor and calls .numpy() on it, and numpy
+        # has no bfloat16 — "TypeError: Got unsupported ScalarType BFloat16", raised inside
+        # `pre(batch)` before the model is even reached. π0's processor does not do that, which is
+        # why U1/U3/U3c never hit it. The default dtype is now scoped to the forward/backward only
+        # (see the loop), so preprocessing runs under fp32 defaults as the library expects.
+        # ...and the boundary cast alone was NOT enough. The failure stayed at `action_in_proj(noisy_actions)`, because
         # lerobot's flow-matching noise sampler passes an EXPLICIT dtype=float32 (the reference
         # openpi implementation does this deliberately, for noise stability). An explicit dtype
         # ignores the default, and `x_t = f(noise, actions, time)` is interpolated INSIDE
@@ -537,10 +542,17 @@ def main():
             batch = {k: (v.to(torch.bfloat16)
                          if torch.is_tensor(v) and v.is_floating_point() else v)
                      for k, v in batch.items()}
+        # bf16 default ONLY across the forward/backward: lerobot samples flow-matching noise with
+        # torch's default dtype inside model.forward, so it must be bf16 there — but the processor
+        # that ran above must see fp32 defaults or π0.5's .numpy() call dies.
+        if a.dtype == "bf16":
+            torch.set_default_dtype(torch.bfloat16)
         loss = loss_fn(batch)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         opt.step()
+        if a.dtype == "bf16":
+            torch.set_default_dtype(torch.float32)
         act_losses.append(float(loss.detach()))
         if cotrain and step % a.cotrain_ratio == 0:
             idx = torch.randint(0, len(vqa_rows), (a.vl_batch_size,), generator=rng).tolist()
