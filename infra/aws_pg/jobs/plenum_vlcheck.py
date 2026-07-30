@@ -29,6 +29,10 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=24, help="VQAv2 rows to check")
     ap.add_argument("--batch-sizes", default="1,2,4")
+    ap.add_argument("--prior-n", type=int, default=4000,
+                    help="rows for the answer-prior reference. MUST match the training pool "
+                         "(plenum_a3 loads 4000): a marginal estimated on the 24-row label-check "
+                         "subset would be noise, not a reference level.")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
 
@@ -96,9 +100,12 @@ def main():
     # (And a loss near ZERO means a degenerate target — the newline collapse that started all this.)
     import collections
     import math
+    # The prior must be estimated on the SAME pool the co-training samples from (plenum_a3 loads
+    # 4000 VQAv2 rows), not on the small subset used for the label check.
+    prior_rows, _ph = IP.load_items(tasks["vqav2"], a.prior_n)
     first_tok, all_toks = collections.Counter(), collections.Counter()
     n_first = n_all = 0
-    for r in rows:
+    for r in prior_rows:
         g, _b = PC.gold_and_banned("vqav2", r)
         ids = tok(" " + g, add_special_tokens=False).input_ids
         if not ids:
@@ -111,6 +118,7 @@ def main():
     rep["answer_prior"] = {
         "ce_first_token_nats": ce_first, "ce_all_tokens_nats": ce_all,
         "n_rows": n_first, "n_distinct_first_tokens": len(first_tok),
+        "pool_matches_training": a.prior_n == 4000,
         "top_first_tokens": [[tok.decode([t]), c] for t, c in first_tok.most_common(6)],
         "how_to_read": "a live VL loss NEAR ce_all_tokens means the stream is teaching the answer "
                        "marginal and little else; meaningfully BELOW it means content; near ZERO "
