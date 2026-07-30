@@ -2014,3 +2014,56 @@ than a restart — it costs no training time and yields the curve rather than a 
 Recorded before the answer is known, so that whichever way it lands it is a measurement and not a
 rationalisation. Note also that this is the THIRD time in this run that a suspiciously good number was
 the thing worth investigating (the duplicate banks agreeing exactly, the newline collapse, this).
+
+### The SECOND VL defect: the answer was in the bidirectional prefix (label leak)
+
+The held-out probe was built to adjudicate whether U3c's near-zero VL loss meant real learning. Before
+it ran, the mechanism turned up by inspection, and it is a leak.
+
+PaliGemma is a **prefix-LM**: the prefix (image + prompt) is attended **bidirectionally**, only the
+suffix is causal, and which is which is carried by **`token_type_ids`** (0 = prefix, 1 = suffix).
+`vl_batch` did this:
+
+```python
+enc = proc(text=[prompt + " " + answer], images=...)        # answer lands in the PREFIX
+pali(input_ids=..., attention_mask=..., pixel_values=..., labels=labels)   # token_type_ids NOT passed
+```
+
+With the answer inside the bidirectional prefix and no `token_type_ids`, **the model attends to the
+answer token while predicting it.** The loss measured copying, not answering. Trajectory: 9.14 →
+0.2836 → 0.0362 → 0.0119 → 0.0177, converging on the same near-zero regime as the newline bug it
+replaced.
+
+**Two distinct defects, one symptom.** First the target was a trailing newline; then the target was
+visible. Both produced "VL loss → 0", and in both cases the number that gave them away was one that
+looked *good*. I had explicitly written, one entry above, that the fixed run being "~8× above the
+broken run" was not evidence of anything — and that was the right instinct, because it wasn't.
+
+**Why the repo already knew this was dangerous.** `text_eval.py` and `recovery_eval.py` both carry
+comments saying PaliGemma's training-loss path is deliberately kept OFF because it needs
+`token_type_ids`/`labels`. `memory/reference_paligemma_sdpa_wrong_forward` records the same family:
+mishandling the prefix-LM mask silently yields a confidently wrong number (ppl 36.8 vs 22.4). The
+knowledge was in the repo; the new code did not consult it.
+
+**The fix, and the assertion that was missing.** `vl_batch` is rebuilt on the processor's documented
+`suffix=` API, which emits `token_type_ids` **and** prefix-masked `labels`; `token_type_ids` is
+forwarded to the model in both the training loop and the held-out probe. And the check whose absence
+allowed this:
+
+```python
+assert bool((tti[labels != -100] == 1).all()), "supervised positions in the bidirectional PREFIX"
+```
+
+**Every supervised position must live in the causal suffix.** Without it, a prefix-LM will grade itself
+on an answer it can see, and report success.
+
+**Actions taken.** Killed the run. **Deleted its checkpoints from S3** — leaving them would let the film
+battery or the held-out probe read weights trained against a leaked target, which is worse than having
+no checkpoints. Relaunch is serialized behind the dry-run gate, and the queue script *refuses* to start
+the real run unless the gate exits 0 — a direct fix for my own earlier error of launching jobs on
+patches that had not landed.
+
+Third U3c attempt. Two killed for defects that would each have manufactured the arm's headline result.
+That is the cost of the frozen conjunction being worth anything: `U3c ≈ U3` is the reading that kills
+H_recipe-causal, so an inert or self-answering intervention produces exactly the "finding" the
+pre-registration is looking for. A weak intervention cannot be allowed to masquerade as a null.
