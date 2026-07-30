@@ -80,9 +80,11 @@ echo "[agg] census : $(echo $CEN | wc -w) shards"
 echo "[agg] text   : $(echo $TEXT | wc -w) shards"
 echo "[agg] sae    : $(echo $SAE | wc -w) shards"
 echo "[agg] control: $(echo $CTL | wc -w) shards"
-# Size fallbacks: the R-family quota is shared and terminated instances hold it for minutes, so a
-# fixed size makes a relaunch fail for a reason unrelated to the job. Any of these fits -- the
-# aggregation is bounded by bank JSON in memory, not cores.
+# 2xlarge FIRST, deliberately. The Standard (A,C,D,H,I,M,R,T,Z) on-demand quota is **16 vCPU**, not
+# 32 — the 32 figure is the G family. So one r7i.4xlarge saturates the entire standard family and
+# locks out every other CPU job: it blocked the backup aggregation and the VL-supervision check at
+# the same time. An 8-vCPU 2xlarge leaves room for a second CPU job, and the aggregation is bounded
+# by bank JSON in memory (64 GB is ample) rather than by cores.
 exec ./infra/aws_pg/pg run infra.aws_pg.jobs.plenum_aggregate \
-  --type r7i.4xlarge,r7i.2xlarge,r7i.8xlarge,r6i.4xlarge --no-weights \
+  --type r7i.2xlarge,r6i.2xlarge,r7i.4xlarge,m7i.2xlarge --no-weights \
   --args "$ARGS" --s3-prefix "results/$SUF" --budget-min "${BUDGET:-600}" --detach --json
