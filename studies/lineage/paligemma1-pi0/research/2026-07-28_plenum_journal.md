@@ -2262,3 +2262,37 @@ in the same command block.
 Both times the check existed, ran, and reported correctly; both times it was bypassed by shell
 structure rather than by ignoring it. Chaining is the fix, and it is now in the repaired commit's own
 message so the next reader sees why.
+
+### B\* is VOID-instrument, and π0's film onset goes with it
+
+`plenum_a3_u1eval3` refused at its **first rung** with the now-familiar
+`ValueError: Feature mismatch between dataset/environment and policy config`. U1's checkpoints are
+π0-configured, so `lerobot-eval` will not pair them with the LIBERO env — the same fact that VOIDed
+π0/π0.5's control cells, now reaching the budget calibration.
+
+**B\* cannot be calibrated**, and the distinction from the pre-registered fallback matters:
+
+* `VOID-budget` (the frozen procedure's branch) asserts the 16k cap was reached **without** crossing
+  pc_success ≥ 0.5 — i.e. a claim that π0 did not learn control at that budget.
+* What happened is `VOID-instrument`: **no rung was evaluable at all.** The cap was never reached.
+
+Reporting this as VOID-budget would convert a tooling limit into a result about π0's learning, which
+is the same error class as terminating the u3c cells as VOID-feasibility would have been. Recorded as
+`B_star: {state: VOID-instrument}` with the consequence stated: §2.3's savings are defined at
+{B\*/4, B\*} and cannot be computed at the pre-registered budgets; U3 and U3c ran at a matched 4096
+steps, which is §2.3's own disclosed matched-budget fallback.
+
+**π0's film onset VOIDs under the same gate.** The order statistic is
+`onset(faculty) − acquisition(control)`, and `acquisition` is a pc_success clock. The *faculty* half is
+perfectly measurable — the mm battery re-shells the VLM into the PG1 shell and never touches
+lerobot-eval — but a difference of two clocks needs both. **u3 and u3c are unaffected**: their configs
+are LIBERO-shaped, so their control clocks run (U3's are executing now).
+
+U1's faculty trajectory is still worth having as exploratory content — watching the mm faculties decay
+across robot training is the film's whole idea — so its 8-point battery is appended at the *end* of the
+queue. It cannot fill the cell, and the cell's VOID does not depend on whether it runs.
+
+**Running tally of what π0's input schema has cost:** its control cell, π0.5's control cell, its film
+onset, and B\* — four terminal states from one property of the published checkpoints. That is a real
+finding about deployed VLA policies (they cannot be presented to a standard benchmark environment
+without re-configuration), and it is worth more stated plainly than four separate "blocked" notes.
