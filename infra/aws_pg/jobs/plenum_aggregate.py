@@ -759,6 +759,31 @@ def main():
                       "the frozen cap was never reached, so no claim is made about whether π0 learns "
                       "control."),
             "pointer": a.control_pointer}
+    # ---- u3c's VQA cells are CONTAMINATED by the co-training stream -----------------------
+    # The VL supervision drew from `load_items(vqav2, 4000)` and the battery's frozen vqav2 count is
+    # 4000 — the same call, the same items. At cotrain_ratio=4 over 4096 steps that is ~1024 draws
+    # from the evaluated set, so u3c saw roughly a QUARTER of its own VQA eval items during training.
+    # Visible in the number: forced-choice vqav2 reads 0.8618 against PG1's 0.7747 ceiling, while
+    # u3c's LM has moved only 0.35% from PG1.
+    #
+    # The cells stay MEASURED — the measurement is real and reproducible — but they carry the
+    # contamination in their scope, and the §6 U3c−U3 contrast must not be read on this faculty: U3
+    # never saw those items. Fixed at source for future runs (the stream now draws a disjoint slice);
+    # this disclosure is for the run that already happened.
+    for _ro in ("forced_choice", "generation"):
+        _cid = PM.cell_id("u3c", f"behavior/vqa/{_ro}")
+        if _cid in records and isinstance(records[_cid], dict):
+            records[_cid]["scope"] = (records[_cid].get("scope", "")
+                                      + " — CONTAMINATED: the VL co-training stream drew from the "
+                                        "battery's own vqav2 sample, so ~1/4 of these items were "
+                                        "seen in training. U3c−U3 must not be read on this faculty.")
+            records[_cid]["contaminated"] = True
+    rep["u3c_vqa_contamination"] = {
+        "faculty": "vqa", "readouts": ["forced_choice", "generation"],
+        "overlap": "VL stream and battery both drew load_items(vqav2, 4000)",
+        "expected_items_seen": 1024, "of": 4000,
+        "fixed_at_source": "plenum_a3 now draws the supervision slice above the battery's sample"}
+
     rep["B_star"] = {
         "value": None, "state": "VOID-instrument",
         "why": ("the frozen LACUNA procedure calibrates B* on U1 via a 3-task pc_success probe; "
