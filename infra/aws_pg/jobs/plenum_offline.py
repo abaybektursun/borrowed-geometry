@@ -27,6 +27,50 @@ def check(name):
 
 
 # ===========================================================================
+# 0. Static: every called local helper must exist.
+# ===========================================================================
+@check("static/no_undefined_calls")
+def _no_undefined_calls():
+    """`py_compile` passes on a NameError. This catches the ones that reach GPU jobs.
+
+    Added after the aggregator's control block shipped a call to `_read_json`, a helper that does
+    not exist in that module (it is `_load`). It compiled, and it would have crashed the whole
+    aggregation the first time a --control file was passed — AFTER the census and forced-choice work
+    was already done. Cheap static check, real class of bug, and exactly what the offline gate is
+    for (`memory/feedback_offline_gate_before_gpu.md`).
+    """
+    import ast
+    import builtins
+    import pathlib as _p
+    root = _p.Path(__file__).resolve().parents[3]
+    files = sorted((root / "infra/aws_pg/jobs").glob("plenum_*.py")) + [
+        root / "infra/pg/plenum_units.py", root / "infra/pg/plenum_core.py",
+        root / "infra/pg/plenum_map.py", root / "scripts/plenum_map_render.py"]
+    offenders = {}
+    for f in files:
+        tree = ast.parse(f.read_text())
+        bound = set()
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                bound.add(n.name)
+            elif isinstance(n, ast.Import):
+                bound |= {(al.asname or al.name.split(".")[0]) for al in n.names}
+            elif isinstance(n, ast.ImportFrom):
+                bound |= {(al.asname or al.name) for al in n.names}
+            elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                bound.add(n.id)
+            elif isinstance(n, ast.arg):
+                bound.add(n.arg)
+        miss = sorted(c.func.id for c in ast.walk(tree)
+                      if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)
+                      and c.func.id not in bound and not hasattr(builtins, c.func.id))
+        if miss:
+            offenders[f.name] = miss
+    assert not offenders, f"undefined calls: {offenders}"
+    return {"files_scanned": len(files)}
+
+
+# ===========================================================================
 # 1. The MAP — the terminal-state predicate and the frozen impossible enumeration.
 # ===========================================================================
 @check("map/cell_algebra")
