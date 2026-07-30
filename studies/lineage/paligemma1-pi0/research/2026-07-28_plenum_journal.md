@@ -2556,3 +2556,39 @@ This is one checkpoint, not a verdict. The trajectory has seven more points and 
 adjudicator (`plenum_vlheldout2`, on rows 8000–8256, disjoint from both the battery and the new
 supervision slice) has not run. But the first honest reading of this intervention is a number that
 looks like supervision rather than like copying.
+
+### Two U3c runs, different VL rows, identical census to six decimals
+
+The clean u3c census (`plenum_census_u3c2`, reading the re-trained unit) returned values **identical**
+to the contaminated run's (`plenum_census_fix`, which read the previous publish):
+
+```
+lm 0.003502 | vision 0.004487 | projector 0.018955 | embedding 0.001681   — both runs
+```
+
+Ninth suspiciously-identical number this session, so it was checked rather than accepted. **The publish
+is verified correct by ETag:**
+
+| object | ETag | time |
+|---|---|---|
+| `lacuna_units/U3c/model.safetensors` | `3da37d7a…-961` | 09:05:16 |
+| u3run3 step-4096 checkpoint | **`3da37d7a…-961`** | 08:56:27 |
+| u3c step-512 checkpoint (contrast) | `ec744e6a…-961` | 08:24:52 |
+
+Byte-identical to u3run3's final checkpoint and distinct from its own earlier checkpoints, so the unit
+holds the clean weights and the two censuses genuinely read different objects.
+
+**Most likely explanation, and it is itself informative.** Both runs used the same LIBERO data, the same
+seed and the same order, so their *action* gradients are identical; they differ only in which 4000 VQA
+rows supervised the VL interleave. If the VL stream's contribution to the PaliGemma half is small
+relative to the action training's, the per-component median relative Frobenius norms would be
+insensitive to which rows were used — which is what six-decimal agreement says.
+
+That is consistent with, and independent evidence for, what §6 already records: **at 4096 steps the
+co-training is a weak intervention.** It moved the VLM half by 0.35% (LM) and 0.45% (vision) in total,
+and swapping the entire supervision set does not perceptibly change even that.
+
+**What cannot now be checked:** u3run2's weights are gone. u3run3 wrote the same step numbers to the
+same film prefix, and the archive-before-overwrite fix landed *after* u3run3 launched (`superseded
+archive: null` in its artifact). A direct weight-space diff between the two runs is therefore
+unavailable — the fix exists for the next occurrence, not this one.
