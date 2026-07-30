@@ -539,7 +539,7 @@ def main():
     if a.control:
         n_ctl = 0
         for cf in a.control:
-            cd = _read_json(cf)
+            cd = _load(cf)
             for c in cd.get("cells", []):
                 pc = float(c["pc_success"])
                 if c.get("is_checkpoint"):
