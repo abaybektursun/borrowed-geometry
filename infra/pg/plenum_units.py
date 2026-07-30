@@ -141,6 +141,31 @@ def install_unit(uid, model, proc, pg1_sd, device, seeds, workdir="/tmp/plenum_u
         info["lm_head"] = "tied to embed_tokens (verified by storage identity + value equality)"
         _delete_cache(repo)
         return {"unit": uid, "kind": "native_finetune", "repo": repo, "sha": sha, **info}
+    # THE FILM (§2.3: "the full Tier-1 battery at EVERY checkpoint"). A checkpoint is not a map
+    # unit, so it has no POLICY_UNITS entry — but it is exactly a policy, and the film's whole
+    # validity rests on the checkpoint battery being the SAME battery the grid rows were measured
+    # with. Rather than write a second battery inside a film job (which would let the film and the
+    # grid drift apart silently), a checkpoint enters through THIS loader like everything else:
+    #
+    #   plenum_fc --units ckpt:s3://.../plenum_film/U3/seed0/00000512,ckpt:...
+    #
+    # so `plenum_fc`, `plenum_text`, `plenum_census` and `plenum_control` all film for free.
+    if uid.startswith("ckpt:"):
+        uri = uid[len("ckpt:"):]
+        assert uri.startswith("s3://"), f"{uid}: film checkpoints are read from S3"
+        import hashlib
+        wd = f"{workdir}/ckpt_{hashlib.sha256(uri.encode()).hexdigest()[:12]}"
+        full, digests = s3_policy_sd(uri, wd)
+        if not any(k.startswith(LS.PALI_PREFIX) for k in full):
+            full = {LS.canon(k): v for k, v in full.items()}
+            assert any(k.startswith(LS.PALI_PREFIX) for k in full), (
+                f"{uid}: no {LS.PALI_PREFIX!r} compartment even after canonicalisation")
+        for k in [x for x in full
+                  if x.endswith("language_model.embed_tokens.weight") and LS.PALI_PREFIX in x]:
+            del full[k]
+        info = LS.build_row_policy(model, "pi0", embed="own", full_sd=full)
+        return {"unit": uid, "kind": "film_checkpoint", "source": uri,
+                "shard_sha256": digests, **info}
     if uid in POLICY_UNITS:
         src = POLICY_UNITS[uid]
         if src.startswith("hf:"):
@@ -202,5 +227,8 @@ def unit_order(uids):
             return (0, rank[u], u)
         if u.startswith("ft-"):
             return (1, 0, u)
+        if u.startswith("ckpt:"):
+            # film checkpoints last, in STEP order (the string is zero-padded, so lexical == numeric)
+            return (3, 0, u)
         return (2, 0, u)
     return sorted(uids, key=key)

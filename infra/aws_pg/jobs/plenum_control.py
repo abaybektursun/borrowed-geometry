@@ -113,7 +113,8 @@ def main():
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     units = [u.strip() for u in a.units.split(",") if u.strip()]
     for u in units:
-        assert u in UNIT_POLICY, f"{u}: no policy path known (has_expert units only)"
+        assert u in UNIT_POLICY or u.startswith("ckpt:"), (
+            f"{u}: no policy path known (has_expert units, or ckpt:<s3-uri> for the film clock)")
 
     t0 = time.time()
     rep = {"object": "plenum_control_v1", "units": units, "suite": a.suite,
@@ -143,9 +144,13 @@ def main():
     base = [str(binp)] if binp.exists() else [sys.executable, "-m", "lerobot.scripts.eval"]
 
     for uid in units:
-        src = UNIT_POLICY[uid]
+        # `ckpt:` gives the film its ACQUISITION clock: pc_success at each checkpoint, which is
+        # what `acquisition_step` needs to be defined on the same grid as the onset.
+        src = uid[len("ckpt:"):] if uid.startswith("ckpt:") else UNIT_POLICY[uid]
         if src.startswith("s3://"):
-            local = pathlib.Path(f"/opt/dlami/nvme/plenum_ctl/{uid}")
+            import hashlib as _h
+            local = pathlib.Path("/opt/dlami/nvme/plenum_ctl/"
+                                 + _h.sha256(uid.encode()).hexdigest()[:12])
             local.mkdir(parents=True, exist_ok=True)
             _run(["aws", "s3", "sync", src, str(local)])
             pol = str(local)
