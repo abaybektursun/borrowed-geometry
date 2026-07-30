@@ -169,6 +169,20 @@ def main():
             local.mkdir(parents=True, exist_ok=True)
             _run(["aws", "s3", "sync", src, str(local)])
             pol = str(local)
+            # PROCESSOR MIGRATION. `policy.save_pretrained()` writes weights + config but NOT the
+            # processor/normalization files, and lerobot-eval refuses such a checkpoint:
+            #   ProcessorMigrationError: Model '...' requires migration to processor format.
+            # The banked U3/U4 units carry `policy_preprocessor.json` (lacuna_units wrote them that
+            # way), which is why they evaluate as-is while every checkpoint this program trains does
+            # not. lerobot ships the converter and names it in the error; run it rather than
+            # hand-copying normalization stats from the source unit, which would silently substitute
+            # one policy's statistics for another's if training ever recomputed them.
+            if not (local / "policy_preprocessor.json").exists():
+                print(f"[PCTL] migrating {pol} to processor format", flush=True)
+                _run([sys.executable, "-m", "lerobot.processor.migrate_policy_normalization",
+                      "--pretrained-path", pol])
+                assert (local / "policy_preprocessor.json").exists(), (
+                    f"migration reported success but wrote no policy_preprocessor.json under {pol}")
         else:
             pol = src
         # a `ckpt:s3://.../00000512` uid cannot be a directory name
