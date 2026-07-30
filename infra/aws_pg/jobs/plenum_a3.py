@@ -305,7 +305,24 @@ def main():
     loss_fn = CL.loss_fn_factory(policy)
     proc = AutoProcessor.from_pretrained(LS.PG1_REPO)
     tasks = LS.mm_tasks()
-    vqa_rows, _h = IP.load_items(tasks["vqav2"], 4000)
+    # THE VL STREAM MUST NOT DRAW FROM THE BATTERY'S EVALUATION ITEMS. `plenum_fc`'s frozen count for
+    # vqav2 is 4000 and it calls the SAME `load_items(tasks["vqav2"], 4000)`, so supervising from the
+    # first 4000 trains the model on the exact items its VQA cell is scored against. At
+    # cotrain_ratio=4 over 4096 steps that is ~1024 draws from the 4000 evaluated items — roughly a
+    # quarter of the eval set seen during training.
+    #
+    # Take a DISJOINT slice above the battery's sample, the same construction the held-out VL probe
+    # uses. The supervision is the same distribution and the same size; only the overlap is removed.
+    BATTERY_VQA_N = 4000
+    _all, _h = IP.load_items(tasks["vqav2"], BATTERY_VQA_N + 4000)
+    assert len(_all) > BATTERY_VQA_N, (
+        f"only {len(_all)} vqav2 rows available; cannot cut a supervision slice disjoint from the "
+        f"battery's first {BATTERY_VQA_N}")
+    vqa_rows = _all[BATTERY_VQA_N:]
+    rep["vl_stream_disjoint_from_battery"] = {
+        "battery_n": BATTERY_VQA_N, "supervision_rows": len(vqa_rows),
+        "why": "supervising from the battery's own evaluation sample is train/test contamination of "
+               "the unit's VQA cell"}
     rep["n_vqa_supervision_rows"] = len(vqa_rows)
 
     # The VL head: the policy's own PaliGemma half.
