@@ -1701,3 +1701,20 @@ Disclosure: this run's absolute bands were drawn with `n_draws=64` while the del
 (the unification landed after launch). Every comparison above is absolute-srank against
 absolute-band from the same call, so nothing crosses the two; no absolute srank is compared to a
 delta band anywhere.
+
+**Second duplicate-launch incident, and the actual bug.** The serialized queue worker I wrote to fix
+the first one caused a worse version of it: three `plenum_ctl_b2` instances, 24 vCPU, all writing one
+S3 prefix. The bug is a shell idiom:
+
+```sh
+grep -vF "$line" "$Q" > "$Q.tmp" && mv "$Q.tmp" "$Q"     # WRONG
+```
+
+`grep` exits **1 when it selects no lines**. Removing the last remaining queue entry produces an
+empty file, so `grep` returns 1, the `&& mv` never runs, the line stays in the queue, and the worker
+launches it again on the next pass — forever. The first entry was removed correctly (non-empty
+result → exit 0), which is exactly why it looked like it worked.
+
+Fixed with `|| true; mv`. The general shape: **an exit-code-gated cleanup step whose success case is
+"produced nothing" will silently not clean up.** Same family as a status flag that cannot report
+failure, applied to shell plumbing rather than statistics.
