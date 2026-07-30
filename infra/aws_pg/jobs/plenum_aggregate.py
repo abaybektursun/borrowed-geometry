@@ -689,7 +689,12 @@ def main():
                     "scope": (f"zero-shot pc_success, {cd['suite']}, "
                               f"n_episodes={c['n_episodes']}; each unit's OWN normalization stats "
                               f"and no unit is LIBERO-trained — NOT a statement about trained "
-                              f"control ability; EXPLORATORY"),
+                              f"control ability; EXPLORATORY"
+                              + (f"; read from a feature-adapted near-step-0 checkpoint "
+                                 f"({c['from_checkpoint'].rsplit('/', 3)[-3]} steps) because this "
+                                 f"unit's PUBLISHED config declares cameras the LIBERO env does not "
+                                 f"supply, so it cannot be evaluated cold"
+                                 if c.get("from_checkpoint") else "")),
                     "pointer": a.control_pointer}
                 n_ctl += 1
         rep["control_records_emitted"] = n_ctl

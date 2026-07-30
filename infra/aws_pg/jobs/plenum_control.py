@@ -117,6 +117,12 @@ def main():
     ap.add_argument("--task-ids", default=TASK_IDS)
     ap.add_argument("--episodes", type=int, default=EPISODES)
     ap.add_argument("--n-action-steps", type=int, default=N_ACTION_STEPS)
+    ap.add_argument("--as-unit", default=None,
+                    help="map-unit id this eval fills, when the policy is a ckpt:. Needed for the "
+                         "§2.3 step-0 cells: pi0/pi05 CANNOT be evaluated from their published "
+                         "weights (lerobot-eval refuses the feature-schema pairing), so their cell is "
+                         "read from a feature-adapted near-step-0 checkpoint. Without this the row is "
+                         "tagged is_checkpoint and routed to the film clock, filling no map cell.")
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     units = [u.strip() for u in a.units.split(",") if u.strip()]
@@ -131,6 +137,7 @@ def main():
                       "zero-shot cells)",
            "scope_caveat": "each unit's OWN normalization stats; no unit is LIBERO-trained. A "
                            "near-zero reading for a fresh-expert unit is the floor, not a failure.",
+           "as_unit": a.as_unit,
            "label": "EXPLORATORY (§7) — never in a BH family"}
     cells = []
     rep["cells"] = cells                      # bound BEFORE the loop (fleet lesson)
@@ -181,7 +188,9 @@ def main():
         pc, hits = _pc_success(eval_out)
         # A checkpoint is NOT a map unit: it is a point on the film's acquisition clock. Tagging it
         # as one would mint a garbage cell id like `ckpt:s3://...|behavior/control/task_native`.
-        cells.append({"unit": uid, "is_checkpoint": uid.startswith("ckpt:"),
+        cells.append({"unit": a.as_unit or uid,
+                      "is_checkpoint": uid.startswith("ckpt:") and not a.as_unit,
+                      "from_checkpoint": uid if a.as_unit else None,
                       "probe": "behavior/control/task_native", "policy": pol,
                       "pc_success": pc,
                       "n_episodes": hits.get("n_episodes") or a.episodes * 10,
