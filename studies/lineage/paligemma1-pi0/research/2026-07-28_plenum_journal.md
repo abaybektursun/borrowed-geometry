@@ -2214,3 +2214,51 @@ writes — the processor is the source unit's, unchanged by training — so it i
 substitution of one policy's normalization statistics for another's. That distinction is the reason I
 did not simply copy some convenient processor in: a control number computed under the wrong
 normalization is exactly the plausible-but-wrong value this program keeps catching.
+
+### π0/π0.5 control: VOID under a named instrument gate, measured three ways
+
+`behavior/control/task_native` names **`lerobot-eval`** as its instrument in the map's probe table.
+That instrument refuses π0 and π0.5, and it refused them in three independent settings:
+
+| attempt | result |
+|---|---|
+| cold eval of the published policy (`plenum_ctl_a`) | `Feature mismatch between dataset/environment and policy config` |
+| training on LIBERO (`plenum_a3_u1c3`) | `All image features are missing from the batch` |
+| eval of a feature-adapted **step-0 checkpoint** (`plenum_ctl_pi0_s0`) | same feature mismatch |
+
+The third corrects a belief I held for several hours. §2.3's clause "step-0 evals double as the
+on-chain zero-shot cells" looked like the route around the cold-eval refusal, and it is not: **the
+camera remap adapts the DATA at training time — renaming LIBERO's keys to the policy's — which makes
+training run, but never changes the CHECKPOINT's declared `input_features`.** The saved policy still
+asks for `base_0_rgb / left_wrist_0_rgb / right_wrist_0_rgb`. U3/U4 evaluate only because
+`lacuna_units` built their configs LIBERO-shaped from the start.
+
+**Terminal state: `VOID / feature_schema_incompatible`**, with all three observations in the cell's
+scope string.
+
+Two routes to a number existed and both were rejected:
+
+1. **Edit the checkpoint's declared features** so the eval runs. This is editing a config to make a
+   measurement happen, and the resulting number would depend on lerobot mapping cameras by position
+   in a way I would not have verified.
+2. **Swap the instrument** — evaluate these units some other way. This is precisely what
+   `memory/feedback_no_post_unblind_rule_swap` forbids: the instrument was frozen in the map's probe
+   table before measurement, and changing it after it returns an inconvenient answer is how a program
+   talks itself into results.
+
+A VOID under a named gate is not a smaller result than a number here — it is the correct one. The
+finding is real and about the units: **the published VLA policies cannot be presented to the LIBERO
+environment at all**, which is a fact about their input schemas, and it is the fourth instance of this
+run's recurring lesson that a unit built for a pipeline is not interchangeable with a unit that
+pipeline produced.
+
+### Process: a guard only guards what it is chained to
+
+The commit implementing the above shipped an `IndentationError`. `plenum_lint.sh` **did** catch it —
+but I had written `git commit` on a separate shell line rather than in the same `&&` chain, so it ran
+regardless. Identical in shape to launching `agg_ag` on a patch whose assertion had already failed
+in the same command block.
+
+Both times the check existed, ran, and reported correctly; both times it was bypassed by shell
+structure rather than by ignoring it. Chaining is the fix, and it is now in the repaired commit's own
+message so the next reader sees why.
