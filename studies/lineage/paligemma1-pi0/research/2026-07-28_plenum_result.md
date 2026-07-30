@@ -427,7 +427,62 @@ measure at the reader-visible interface — and either choice changes what "locu
 
 ### 4.3 Arm 3 — action, the film, and the U3c recipe intervention
 
-*pending*
+**Status: EXECUTING.** The feasibility gate has passed and all three training runs are in flight. No
+Arm-3 verdict is stated here yet; what follows is the instrument record, because two of these findings
+are load-bearing for how any eventual U3c number must be read.
+
+**The intervention is runnable, and the pre-registered pivot is therefore unavailable.** §2.3's
+`cotrain_loader_infeasible` pivot exists for the case where the co-train loader cannot be built.
+`plenum_a3_adamw6` measured feasibility and it PASSED (action loss 1.808 → 1.414 across the dry-run
+steps, VL loss finite, both on real LIBERO and real VQA batches through the policy's own PaliGemma
+half). So terminating the u3c cells as VOID-feasibility is not available: it would convert a hardware
+constraint into a scientific finding.
+
+**Precision deviation, attached to every U3c number.** fp32 AdamW over a ~3.3B policy needs ≈53 GB
+(13.2 params + 13.2 grads + 26.4 moments) against the L40S's 44 GB, and no 80 GB card has been
+obtainable. In bf16 the same optimizer holds ≈24 GB and fits. lerobot/openpi samples flow-matching
+noise with an **explicit** `dtype=float32`, so `x_t` is interpolated in bf16 here rather than fp32.
+This is a precision choice, not a recipe change — optimizer, mixing ratio, data and step count are
+unchanged — and it is recorded in the artifact as `precision_deviation`. Autocast does not avoid it
+(master copy and moments stay fp32) and an 8-bit optimizer would, but that changes the optimizer and
+so cannot produce a valid U3c, for the same reason `--optim sgd` is labelled loop-mechanics-only.
+
+**A defect that would have faked the arm's headline result.** The VL supervision stream was
+supervising a **trailing newline**, not the answer. PaliGemma's processor appends `\n`, so masking
+`labels[:, :n_prompt]` — with `n_prompt` from encoding the prompt alone — consumed the first answer
+token; most VQAv2 answers are a single token, leaving only the newline supervised. Observed VL loss
+17.04 → **0.0045** in ~256 VL steps. The intervention was applying essentially no VL gradient, so
+`U3c ≈ U3` — precisely the reading that kills `H_recipe-causal` — would have been an artifact of four
+lines of label construction. Corrected by locating the answer block via exact token match, with a gate
+that cannot pass on vacuous supervision (supervised position count must equal answer token count), and
+a CPU check (`plenum_vlcheck`) that decodes the supervised positions back to text and compares them to
+the answers. Post-fix initial VL loss is 9.14 on 4,000 supervision rows.
+
+Note what could not have caught this: the pre-registered feasibility gate asserts the VL loss is
+**finite**, and 0.0045 is finite. It passed, correctly, on a degenerate target. Nothing in the frozen
+design checked *which positions* carry the supervision.
+
+**One harness, one difference.** U1/U3/U4 were originally to be trained by `lerobot-train` as a
+subprocess while U3c used a custom loop. That is a confound: §2.3 reads recipe-causality as U3c − U3,
+so those units must differ in exactly one thing. Every film unit now trains through the same loop and
+`cotrain` gates only the VL interleave — confirmed empirically by U3 reporting `vl=None` at every
+checkpoint while U3c reports a VL loss.
+
+**π0's feature schema is structurally incompatible with LIBERO**, and this explains two failures that
+looked unrelated: `lerobot-eval` refusing to pair π0 with the LIBERO env (`Feature mismatch between
+dataset/environment and policy config`) and π0 training rejecting LIBERO batches (`All image features
+are missing from the batch`). The published π0/π0.5 declare `observation.images.{base_0_rgb,
+left_wrist_0_rgb, right_wrist_0_rgb}`; LIBERO supplies `{image, image2}`. The banked U3/U4 are
+unaffected because `lacuna_units` built their configs LIBERO-shaped. Resolved by a camera-key remap
+derived from the policy's own declared features (the reference LIBERO recipe's mapping), recorded as
+`camera_remap`, and asserting the loader never supplies more cameras than the policy declares. This is
+also why π0's control cell must come from a training-run checkpoint rather than the published weights.
+
+**Budget.** B\* had never been computed, though every savings number in §2.3 is stated at
+{B\*/4, B\*}. The frozen LACUNA procedure (smallest 2^k steps reaching pc_success ≥ 0.5 on a 3-task
+probe, cap 16k, **cap hit → VOID-budget**) is now implemented and running on U1. U3 and U3c run at a
+matched 4,096 steps, which is §2.3's own pre-registered matched-budget fallback and is labelled as
+such.
 
 
 
