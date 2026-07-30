@@ -460,10 +460,38 @@ def main():
         for c in cen.get("cells", []):
             unit = c["unit"]
             for comp, block in c.get("components", {}).items():
+                # A component the unit does not HAVE is structurally impossible and already terminal
+                # in the frozen map. Emitting a record for it would overwrite that with a verdict
+                # about a measurement nobody made.
+                if block.get("absent"):
+                    continue
+                # THE ABSOLUTE-CENSUS BRANCH. The action expert has no pre-install state (§2.3
+                # "no 'before' exists"), so there is no ΔW and `median_rel_frob` is absent. The old
+                # single-expression verdict would have read that absence as `rel = None` and printed
+                # `unmoved` — asserting a comparison against a reference that does not exist. The
+                # cell is real and the measurement is real; only the contrast is different, and the
+                # verdict has to say so.
+                if block.get("absolute"):
+                    records[PM.cell_id(unit, f"weights/{comp}/bytes")] = {
+                        "verdict": "present (absolute census; no pre-install reference exists)",
+                        "scope": (f"median and total Frobenius of the component's own matrices, "
+                                  f"n_matrices={block.get('n_matrices')}; EXPLORATORY"),
+                        "pointer": a.census_pointer}
+                    records[PM.cell_id(unit, f"geometry/{comp}/srank")] = {
+                        "verdict": "census-only (absolute stable rank; no pre-install reference)",
+                        "scope": ("stable rank of the component's own matrices against a "
+                                  "Frobenius-matched Gaussian band; no delta contrast exists so no "
+                                  "low-rank-of-the-update claim is available here; EXPLORATORY"),
+                        "pointer": a.census_pointer}
+                    continue
                 rel = block.get("median_rel_frob")
+                self_ref = block.get("self_reference_check")
                 records[PM.cell_id(unit, f"weights/{comp}/bytes")] = {
-                    "verdict": ("moved" if rel and rel > 0 else "unmoved"),
-                    "scope": f"median relative Frobenius of ΔW vs PG1, n_matrices={block.get('n_matrices')}",
+                    "verdict": ("unmoved (self-reference; exact structural zero)" if self_ref
+                                else "moved" if rel and rel > 0 else "unmoved"),
+                    "scope": (f"median relative Frobenius of ΔW vs PG1, n_matrices={block.get('n_matrices')}"
+                              + ("; this unit IS the reference, so the zero is by construction and "
+                                 "doubles as the load-determinism check" if self_ref else "")),
                     "pointer": a.census_pointer}
                 records[PM.cell_id(unit, f"geometry/{comp}/srank")] = {
                     # The verdict names the control WITHOUT a digit: the renderer's no-numbers

@@ -44,6 +44,48 @@ def _sub(sd, prefix):
     return {k: v for k, v in sd.items() if k.startswith(prefix)}
 
 
+def _absolute_census(sd, tag, topk=32, seed=0):
+    """srank / ‖W‖ of the matrices THEMSELVES, for a component with no pre-install reference.
+
+    Spec §2.3 defines the action-expert census as "srank/‖W‖/coupling stats per checkpoint (**no
+    'before' exists** — census, exploratory)". `_delta_census` cannot express that: with no base to
+    difference, every ΔW is zero, `live` is empty, and every median collapses to None — an empty
+    cell dressed up as a measurement. The expert is a real compartment with real weights, so the
+    honest census is the absolute one.
+
+    Also used for PG1's own row, where the delta IS exactly zero by construction and the absolute
+    profile is the reference every other unit's delta is measured against.
+
+    Carries the same N2 base-matrix control as the delta census: `n_below_band` counts matrices
+    whose own stable rank falls under the Frobenius-matched Gaussian band, which is what makes
+    "low-rank" a checkable claim about these matrices rather than about trained matrices in general.
+    """
+    import numpy as np
+    from infra.aws_pg.jobs.lacuna_a2_bytes import _sigma1
+    from infra.pg import lacuna_core as LC
+    rows = []
+    for k in sorted(k for k in sd if sd[k].ndim == 2):
+        A = sd[k].detach().double().numpy()
+        fro = float(np.linalg.norm(A))
+        s1 = _sigma1(A)
+        rows.append({"key": k, "shape": list(A.shape), "frob": fro,
+                     "srank": float((A ** 2).sum() / max(s1 ** 2, 1e-300)),
+                     "srank_null": LC.srank_random_band(A.shape, n_draws=64, seed=seed)})
+    assert rows, f"{tag}: no 2-D matrices — an absolute census over nothing is not a measurement"
+    med = float(np.median([r["srank"] for r in rows]))
+    lo = float(np.median([r["srank_null"]["p2_5"] for r in rows]))
+    hi = float(np.median([r["srank_null"]["p97_5"] for r in rows]))
+    return {"tag": tag, "absolute": True, "n_matrices": len(rows), "n_nonzero": len(rows),
+            "median_srank": med, "median_null_p2_5": lo, "median_null_p97_5": hi,
+            "median_frob": float(np.median([r["frob"] for r in rows])),
+            "total_frob": float(np.sqrt(sum(r["frob"] ** 2 for r in rows))),
+            "n_below_band": int(sum(1 for r in rows if r["srank"] < r["srank_null"]["p2_5"])),
+            "fullrank_like": bool(lo <= med <= hi),
+            "below_band": bool(med < lo),
+            "reference": "NONE — no pre-install state exists for this component (§2.3)",
+            "per_matrix": rows}
+
+
 def main():
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     ap = argparse.ArgumentParser()
@@ -102,9 +144,23 @@ def main():
         # the banked units too, or ~80 cells stay PENDING for want of a loader rather than for want
         # of a measurement. A policy's VLM half is differenced against PG1 exactly as an FT is —
         # same reference, same components, so the rows stay comparable.
+        expert_sd = None
+        if uid == "pg1":
+            # PG1 IS the reference, so its delta is exactly zero by construction — which makes this
+            # row two things at once, and neither is a placeholder. (a) An INSTRUMENT CHECK: any
+            # nonzero entry here would mean the load/canon path is not deterministic, and every
+            # other unit's ΔW would be measuring that instead. (b) The absolute spectral profile of
+            # PG1's own matrices — the reference the whole census is stated relative to, which the
+            # N2 control needs in order to be interpretable at all.
+            sd, repo, sha = base, LS.PG1_REPO, None
+            rec_abs = True
+        else:
+            rec_abs = False
         if uid.startswith("ft-"):
             slug = uid[len("ft-"):]
             sd, sha, repo = PU.ft_state_dict(slug)
+        elif uid == "pg1":
+            pass                      # sd already bound to the reference above
         elif uid in ("stitch0", "matched_dw", "rand_dec", "gemma-2b"):
             # I previously called these "no measurement defined" and left ~54 cells pending. That
             # was wrong. The synthetics are CONSTRUCTED in the shell, so their state dict is
@@ -168,6 +224,19 @@ def main():
             sd = dict(vlm)
             sd["language_model.embed_tokens.weight"] = own_head
             repo = src
+            # THE ACTION EXPERT. `policy_vlm_sd` deliberately keeps the expert OUT of the VLM shell
+            # (it asserts on leakage), which is right for the battery — and it is why the expert
+            # never reached the census at all, leaving weights/expert + geometry/expert PENDING for
+            # all four policy units over weights that were already in memory.
+            #
+            # The expert is everything the policy owns that is NOT the PaliGemma half: the
+            # gemma_expert decoder plus the action/state projections and the time MLP. Defined by
+            # exclusion rather than by an enumerated prefix list, so a checkpoint that names its
+            # projections differently is still covered; the matched key inventory is recorded in the
+            # artifact so the composition is auditable rather than assumed.
+            expert_sd = {k: v for k, v in full.items() if not k.startswith(_LS.PALI_PREFIX)}
+            assert expert_sd, f"{uid}: no non-PaliGemma keys — this checkpoint has no action expert"
+            expert_sd = {k: v.detach().cpu().float() for k, v in expert_sd.items()}
             del full
         rec = {"unit": uid, "repo": repo, "sha": sha, "components": {}}
         for comp, prefix in COMPONENTS.items():
@@ -195,6 +264,21 @@ def main():
             if trunc:
                 rec.setdefault("vocab_truncation", {})[comp] = trunc
             rec["components"][comp] = _delta_census(b, u, f"{uid}/{comp}", topk=a.topk)
+        if rec_abs:
+            for comp, prefix in COMPONENTS.items():
+                blk = rec["components"][comp]
+                assert blk.get("median_rel_frob") == 0.0, (
+                    f"pg1/{comp}: PG1 differenced against itself gave "
+                    f"{blk.get('median_rel_frob')!r}, not an exact zero — the load path is not "
+                    f"deterministic and every other unit's ΔW is contaminated by that")
+                blk["self_reference_check"] = "PASS (delta is an exact structural zero)"
+                blk["absolute_profile"] = _absolute_census(
+                    _sub(base, prefix), f"pg1/{comp}/absolute", topk=a.topk)
+        if expert_sd is not None:
+            rec["components"]["expert"] = _absolute_census(expert_sd, f"{uid}/expert",
+                                                           topk=a.topk)
+            rec["expert_keys"] = sorted(expert_sd)
+            del expert_sd
         # the law's ‖ΔW‖ predictor: the LM component's median relative Frobenius norm
         rec["dw_norm_lm"] = rec["components"]["lm"]["median_rel_frob"]
         cells.append(rec)
