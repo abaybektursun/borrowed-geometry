@@ -23,8 +23,10 @@ say () { echo "$(date -u +%H:%M:%S) $*" | tee -a "$L"; }
 say "waiting for the queue to drain and all instances to exit"
 for i in $(seq 1 2000); do
   left=$(grep -cvE '^\s*(#|$)' "$Q" 2>/dev/null || echo 1)
+  # Scoped to pg jobs by tag. Counting EVERY instance in the account would let one unrelated box
+  # block the closeout forever, which would silently defeat the whole point of this script.
   live=$(aws ec2 describe-instances --profile fuelos --region us-east-1 \
-           --filters "Name=instance-state-name,Values=pending,running" \
+           --filters "Name=instance-state-name,Values=pending,running" "Name=tag:Name,Values=pg-*" \
            --query 'length(Reservations[].Instances[])' --output text 2>/dev/null || echo 1)
   [ "$left" = "0" ] && [ "$live" = "0" ] && { say "drained (queue 0, instances 0)"; break; }
   sleep 120

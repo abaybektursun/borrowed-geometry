@@ -55,6 +55,17 @@ while :; do
     grep -vF "$line" "$Q" > "$Q.tmp" || true; mv "$Q.tmp" "$Q"
     sleep 90
   else
+    # A job that can NEVER launch (malformed args, retired instance family) would otherwise be retried
+    # at the head of the line forever — the queue would never drain and the autonomous closeout would
+    # never fire. Count attempts per line and set it aside after enough of them, so a single bad entry
+    # cannot hold the whole program hostage. Set-aside entries are recorded, never silently dropped.
+    n=$(grep -cF "$line" "$Q.attempts" 2>/dev/null || echo 0)
+    echo "$line" >> "$Q.attempts"
+    if [ "$n" -ge 20 ]; then
+      echo "$(date -u +%H:%M:%S) SET ASIDE after $n attempts: $suf" >> "$L"
+      echo "$line" >> "$Q.failed"
+      grep -vF "$line" "$Q" > "$Q.tmp" || true; mv "$Q.tmp" "$Q"
+    fi
     sleep 150
   fi
 done
