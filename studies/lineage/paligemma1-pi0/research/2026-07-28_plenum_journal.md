@@ -1869,3 +1869,51 @@ recipe change, and any U3c result must be read with it attached.
 step count, which the spec pre-registers as the disclosed fallback when matched control competence is
 unavailable); `plenum_a3_u1calib` queued behind the G quota for the frozen B\* procedure, which also
 produces π0's film checkpoint grid and the feature-adapted step-0 policy π0's control cell needs.
+
+### CRITICAL: the VL co-training stream was supervising a newline
+
+Caught 1024 steps into the U3c run, from a number that looked *good*: VL loss **17.04 → 0.0045** in
+~256 VL steps. A 3800× drop on a VQA answer-prediction task is not success, it is a broken target.
+
+`vl_batch` built its label mask as
+
+```python
+n_prompt = int(prompt_only["attention_mask"].sum(dim=1).max())
+labels[:, :n_prompt] = -100
+```
+
+and the PaliGemma processor **appends a trailing `\n` after the text**. So the prompt-only encoding is
+`[image…][Q][\n]` while the full one is `[image…][Q][ A][\n]` — the newline is last in *both*, so
+`n_prompt` overcounts `enc`'s prefix by exactly one and the mask ate the **first answer token**. Most
+VQAv2 answers are a single token, so for most rows the only surviving supervised position was the
+trailing newline, which the model predicts with near-certainty.
+
+**The §2.3 causal intervention was applying essentially no VL gradient.** U3c would have been U3 plus
+a rounding error, and `U3c ≈ U3` — the exact reading that kills H_recipe-causal — would have been an
+artifact of this function. The whole interventional claim of Arm 3 runs through these four lines.
+
+This is `memory/reference_paligemma_text_trailing_newline.md`, hit for the third time in this lineage.
+The remedy it prescribes is the one now used: locate the answer block by **exact token match** rather
+than by arithmetic on lengths, and fail loudly if the processor layout ever changes.
+
+**Why nothing caught it earlier, which is the part worth keeping.** `py_compile` cannot see it. The
+pre-registered feasibility dry-run cannot see it: that gate asserts the VL loss is **finite**, and
+0.0045 is finite — the gate passed, correctly, on a degenerate target. The N1/N2-style gates all sit
+downstream of the measurement. Nothing in the program checked *which positions carry the supervision*.
+
+So the fix is two things, not one:
+
+1. `vl_batch` now locates the answer by exact token-block match and carries a gate that **cannot pass
+   on vacuous supervision** — the supervised position count must equal the total answer token count.
+2. `plenum_vlcheck` (NEW, CPU-only, no policy, no forward) runs `vl_batch` against the real processor
+   and real VQAv2 rows across batch sizes 1/2/4, **decodes the supervised positions back to text**,
+   asserts they equal the answers, and asserts explicitly that the supervision is never
+   empty-or-newline. Content, not counts.
+
+Stopped the invalid U3c run. U3 and U1-calibration are `cotrain=False`, never touch this path, and
+keep running — the confound is specific to the co-training arm.
+
+A note on the shape of this error, since it is the second time today: the *first* sign was a metric
+improving faster than it should. Both times (here, and the aligned-duplicate banks agreeing perfectly)
+the anomaly was a number that looked *better* than expected, not worse. Suspicion is cheap on a bad
+number and expensive on a good one, which is exactly backwards from where it is needed.
