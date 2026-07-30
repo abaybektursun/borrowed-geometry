@@ -464,6 +464,13 @@ def main():
             "AdamW needs an 80GB card that has not been obtainable. Precision only -- optimizer, "
             "mixing ratio and data are unchanged. Travels with every U3c result.")
         _w()
+    # Build the remap from the policy's OWN declared image features against what the loader supplies.
+    # Derived, not hardcoded: a checkpoint that declares different camera names is covered, and the
+    # mapping that was actually used is recorded in the artifact.
+    cam_map = None            # derived from the FIRST batch (the loader's keys are only known then)
+    cam_want = sorted(k for k, v in getattr(policy.config, "input_features", {}).items()
+                      if "VISUAL" in str(getattr(v, "type", "")))
+
     n_dry = 2 if a.dry_run else a.steps
     save_freq = max(1, a.steps // a.film_points)
     ckdir = pathlib.Path(a.work) / f"train_{a.unit}_{a.seed}" / "checkpoints"
@@ -475,6 +482,38 @@ def main():
         if step >= n_dry:
             break
         batch = CL.to_device(pre(batch), "cuda")
+        if cam_map is None:
+            have = sorted(k for k in batch if k.startswith("observation.images."))
+            if cam_want and have and not set(cam_want) & set(have):
+                assert len(have) <= len(cam_want), (
+                    f"the loader supplies more cameras ({have}) than the policy declares "
+                    f"({cam_want}); dropping one would silently change the observation")
+                cam_map = dict(zip(have, cam_want))
+                rep["camera_remap"] = {
+                    "map": cam_map, "policy_declares": cam_want, "loader_supplies": have,
+                    "why": "the published policies declare their own training mix's cameras while "
+                           "LIBERO supplies image/image2; the DATA is adapted to the policy's "
+                           "declared inputs, which is not a recipe change"}
+                print(f"[A3] camera remap {cam_map}", flush=True)
+            else:
+                cam_map = {}
+                rep["camera_remap"] = {"map": {}, "why": "policy and loader agree on camera keys"}
+            _w()
+        if cam_map:
+            # CAMERA-KEY REMAP, for U1/U2 only. The published π0/π0.5 declare their own training
+            # mix's cameras — `observation.images.{base_0_rgb, left_wrist_0_rgb, right_wrist_0_rgb}` —
+            # while the LIBERO dataset supplies `{image, image2}`. Without a remap lerobot raises
+            # "All image features are missing from the batch", which is the SAME structural mismatch
+            # that stops `lerobot-eval` pairing π0 with the LIBERO env.
+            #
+            # This is an adaptation of the DATA to the policy's declared inputs, not a change to the
+            # policy or the recipe, and it is what the reference LIBERO fine-tuning recipe does
+            # (agentview -> base_0_rgb, wrist -> left_wrist_0_rgb). §2.3's population defines U1 as π0
+            # trained on LIBERO, which is not expressible at all without it. The banked U3/U4 need no
+            # remap because their configs were built LIBERO-shaped, which is why they train as-is.
+            for src_k, dst_k in cam_map.items():
+                if src_k in batch:
+                    batch[dst_k] = batch[src_k]
         if a.dtype == "bf16":
             # The loader and the policy preprocessor emit fp32 (state, actions, images); a bf16
             # policy's Linear then hits "mat1 and mat2 must have the same dtype". Cast the FLOATING
