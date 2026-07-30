@@ -406,7 +406,38 @@ def main():
         # policy" has to mean end to end -- a half-bf16 forward is not a cheaper AdamW, it is a
         # crash. Set here rather than at load time so it covers the loop and nothing before it.
         torch.set_default_dtype(torch.bfloat16)
-        rep["default_dtype"] = "bfloat16 (lerobot samples noise/time with the default dtype)"
+        # ...and that was NOT enough. The failure stayed at `action_in_proj(noisy_actions)`, because
+        # lerobot's flow-matching noise sampler passes an EXPLICIT dtype=float32 (the reference
+        # openpi implementation does this deliberately, for noise stability). An explicit dtype
+        # ignores the default, and `x_t = f(noise, actions, time)` is interpolated INSIDE
+        # `model.forward`, upstream of every projection — so there is no batch-side or default-side
+        # fix. The cast has to happen at the model.forward boundary.
+        #
+        # The signature is known from the traceback:
+        #   model.forward(images, img_masks, lang_tokens, lang_masks, state, actions, noise, time)
+        # Wrapping it and casting the floating args covers noise and time without depending on the
+        # sampler's method name, and is robust to argument order.
+        #
+        # DISCLOSED PRECISION DEVIATION, and it travels with every U3c result: the reference
+        # implementation interpolates x_t in fp32 and this interpolates in bf16. That is a precision
+        # change, not a recipe change (the optimizer is still AdamW, the mixing ratio and data are
+        # untouched), but it is a real difference from the reference and the fp32 alternative needs
+        # an 80GB card that has not been obtainable. Recorded in the artifact, not just here.
+        _model_fwd = policy.model.forward
+
+        def _model_fwd_bf16(*args, **kw):
+            cast = lambda x: (x.to(torch.bfloat16)
+                              if torch.is_tensor(x) and x.is_floating_point() else x)
+            return _model_fwd(*[cast(x) for x in args],
+                              **{k: cast(v) for k, v in kw.items()})
+
+        policy.model.forward = _model_fwd_bf16
+        rep["default_dtype"] = "bfloat16"
+        rep["precision_deviation"] = (
+            "x_t is interpolated in bf16, not fp32. lerobot/openpi samples flow-matching noise with "
+            "an explicit dtype=float32; a bf16 policy cannot consume it, and the fp32 formulation of "
+            "AdamW needs an 80GB card that has not been obtainable. Precision only -- optimizer, "
+            "mixing ratio and data are unchanged. Travels with every U3c result.")
         _w()
     n_dry = 2 if a.dry_run else a.steps
     save_freq = max(1, a.steps // a.film_points)
