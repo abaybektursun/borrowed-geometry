@@ -316,6 +316,23 @@ def main():
         if str(unit).startswith("ckpt:"):
             return
         records[PM.cell_id(unit, probe)] = rec
+
+    def _save(stage):
+        """Write the artifacts NOW, after every expensive stage.
+
+        This job wrote metrics.json and cells.json only at the very end. The corpus-CIDEr stage runs
+        200 bootstrap resamples over every unit with caption rows and takes hours, so a budget reap
+        mid-CIDEr destroyed the entire run's output — including the forced-choice results that had
+        already been computed. That is `memory/feedback_fleet_incremental_save.md` applied to the one
+        job where it costs the most.
+
+        `stage` is recorded so a partial artifact says WHICH stages completed, rather than looking
+        like a finished aggregation with cells missing.
+        """
+        rep.setdefault("stages_completed", []).append(stage)
+        (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+        (out / "cells.json").write_text(json.dumps(records, indent=2))
+        print(f"[AGG] saved after stage: {stage} (cells={len(records)})", flush=True)
     misaligned = set()
 
     # ---- discovery / confirmation split on the FULL content hashes (§2.1, REUSED) -----------
@@ -494,6 +511,7 @@ def main():
                     "pointer": a.pointer})
 
     run_readout(FC_B, "forced_choice")
+    _save("forced_choice")
     if misaligned:
         rep["misaligned_banks"] = sorted(f"{t}|{k}" for t, k in misaligned)
         for task, k in misaligned:
@@ -503,6 +521,7 @@ def main():
                                      "scope": f"{a.half} half, forced choice",
                                      "pointer": a.pointer})
     run_readout(GEN_B, "generation")
+    _save("generation")
     rep["N1_power_gate"] = power
     rep["null_bands"] = bands
     # Which readout carries each faculty's LAW outcome: forced choice unless its band died.
@@ -647,6 +666,7 @@ def main():
                     "pointer": a.census_pointer}
                 n_cen += 2
         rep["census_records_emitted"] = n_cen
+        _save("census")
 
     # ---- CONTROL cells (§2.3 step-0) ---------------------------------------------------
     # The verdict is digit-free by the renderer's rule, so the ordering it encodes is stated in
@@ -673,6 +693,7 @@ def main():
                     "pointer": a.control_pointer}
                 n_ctl += 1
         rep["control_records_emitted"] = n_ctl
+        _save("control")
 
     # ---- THE FILM: onset(faculty) − acquisition(control) (§2.3) -------------------------
     # The checkpoint battery rows were split out of map-cell emission above; here they become the
