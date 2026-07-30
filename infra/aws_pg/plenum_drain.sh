@@ -29,6 +29,15 @@ while :; do
     echo "$(date -u +%H:%M:%S) SKIP $suf (already exit=0)" >> "$L"
     grep -vF "$line" "$Q" > "$Q.tmp" || true; mv "$Q.tmp" "$Q"; continue
   fi
+  # DEPENDENCY GATE: anything that installs the u3c UNIT must wait for it to publish. Without this
+  # the drainer would launch the u3c battery against an empty path and fail 15GB into a download.
+  case "$args" in
+    *u3c*|*U3c*)
+      if ! aws s3 ls "s3://pg-lineage-769063704696/weights/lacuna_units/U3c/" --profile fuelos 2>/dev/null | grep -q safetensors; then
+        echo "$(date -u +%H:%M:%S) HOLD $suf (u3c not published yet)" >> "$L"
+        sleep 180; continue
+      fi ;;
+  esac
   echo "$(date -u +%H:%M:%S) trying $suf" >> "$L"
   if ./infra/aws_pg/pg run "$mod" --type "$typ" --no-weights --args "$args" \
        --s3-prefix "results/$suf" --budget-min "$bud" --detach --json >> "$L" 2>&1; then
