@@ -186,6 +186,17 @@ def main():
                               "fails the N1 power gate is read on generation instead, and its "
                               "forced-choice cells terminate as VOID/N1_power_gate")})
     cells_out, records = [], {}
+
+    def _put(unit, probe, rec):
+        """Write a MAP record, unless `unit` is a film checkpoint.
+
+        A checkpoint is a point on a trajectory, not a roster unit. Without this guard the film's
+        rows would mint ids like `ckpt:s3://...|behavior/vqa/forced_choice` and the map would report
+        cells for units it does not contain.
+        """
+        if str(unit).startswith("ckpt:"):
+            return
+        records[PM.cell_id(unit, probe)] = rec
     misaligned = set()
 
     # ---- discovery / confirmation split on the FULL content hashes (§2.1, REUSED) -----------
@@ -240,9 +251,11 @@ def main():
         # for them would mint ids like `ckpt:s3://...|behavior/vqa/forced_choice`. Split them out
         # once, here, so both the CIDEr path and the S loop below inherit the guard.
         film_units = [u for u in units if u.startswith("ckpt:")]
-        units = [u for u in units if not u.startswith("ckpt:")]
         if film_units:
             rep.setdefault("film", {})["checkpoint_rows"] = film_units
+        # Checkpoint rows STAY in `units`: they must flow through the same S computation the grid
+        # rows use, because that identity is the film's whole validity claim. What they must not do
+        # is mint map cells — so the guard lives on the record write, not on this loop.
         for task in tasks:
             fl = items(banks, FLOOR_UNIT, task, "real")
             ce = items(banks, CEIL_UNIT, task, "real")
@@ -295,12 +308,12 @@ def main():
                 cells_out.append(lab)
                 band_role = ("defines the CEILING" if u == CEIL_UNIT else
                              "defines the FLOOR" if u == FLOOR_UNIT else None)
-                records[PM.cell_id(u, f"behavior/{FACULTY_OF_TASK[task]}/{readout}")] = {
+                _put(u, f"behavior/{FACULTY_OF_TASK[task]}/{readout}", {
                     "verdict": lab["label"] + (" (band row)" if band_role else ""),
                     "scope": (f"{a.half} half, {readout}, corpus CIDEr, n={len(keys)}"
                               + (f" — {band_role}; S is definitional, not a finding"
                                  if band_role else "")),
-                    "pointer": a.pointer}
+                    "pointer": a.pointer})
 
         for unit in units:
             if unit in partial:
@@ -326,11 +339,11 @@ def main():
                                       "void_gate": ("null_band_saturated"
                                                     if bands[key].get("saturated")
                                                     else "N1_power_gate")})
-                    records[PM.cell_id(unit, f"behavior/{FACULTY_OF_TASK[task]}/{readout}")] = {
+                    _put(unit, f"behavior/{FACULTY_OF_TASK[task]}/{readout}", {
                         "state": "VOID", "scope": f"{a.half} half, {readout}",
                         "gate": ("null_band_saturated" if bands[key].get("saturated")
                                  else "N1_power_gate"),
-                        "pointer": a.pointer}
+                        "pointer": a.pointer})
                     continue
                 fl = items(banks, FLOOR_UNIT, task, "real")
                 ce = items(banks, CEIL_UNIT, task, "real")
@@ -352,16 +365,14 @@ def main():
                             "band_saturated": bands[key]["saturated"],
                             "power_passes": power[key]["passes"]})
                 cells_out.append(lab)
-                cell_id = PM.cell_id(unit, f"behavior/{FACULTY_OF_TASK[task]}/{readout}")
-                if True:
-                    band_role = ("defines the CEILING" if unit == CEIL_UNIT else
-                                 "defines the FLOOR" if unit == FLOOR_UNIT else None)
-                    records[cell_id] = {
-                        "verdict": lab["label"] + (" (band row)" if band_role else ""),
-                        "scope": (f"{a.half} half, {readout}, n={lab['n']}"
-                                  + (f" — {band_role}; S is definitional, not a finding"
-                                     if band_role else "")),
-                        "pointer": a.pointer}
+                band_role = ("defines the CEILING" if unit == CEIL_UNIT else
+                             "defines the FLOOR" if unit == FLOOR_UNIT else None)
+                _put(unit, f"behavior/{FACULTY_OF_TASK[task]}/{readout}", {
+                    "verdict": lab["label"] + (" (band row)" if band_role else ""),
+                    "scope": (f"{a.half} half, {readout}, n={lab['n']}"
+                              + (f" — {band_role}; S is definitional, not a finding"
+                                 if band_role else "")),
+                    "pointer": a.pointer})
 
     run_readout(FC_B, "forced_choice")
     if misaligned:
@@ -543,6 +554,78 @@ def main():
                     "pointer": a.control_pointer}
                 n_ctl += 1
         rep["control_records_emitted"] = n_ctl
+
+    # ---- THE FILM: onset(faculty) − acquisition(control) (§2.3) -------------------------
+    # The checkpoint battery rows were split out of map-cell emission above; here they become the
+    # trajectory they are. `plenum_core.onset_statistic` is the frozen statistic — this block only
+    # assembles its inputs on a COMMON step grid, which is the whole point of the order statistic
+    # (onset and acquisition must be read on one clock or their difference means nothing).
+    film_rows = rep.get("film", {}).get("checkpoint_rows") or []
+    if film_rows:
+        def _unit_step(uri):
+            """(film unit, step) from a checkpoint URI. Fails loudly rather than guessing a step."""
+            parts = [x for x in uri.replace("ckpt:", "").rstrip("/").split("/") if x]
+            steps = [x for x in parts if x.isdigit()]
+            assert steps, f"{uri}: no numeric step component — cannot place it on the film clock"
+            known = [x for x in parts if x in ("U1", "U2", "U3", "U3c", "U4")]
+            assert known, f"{uri}: no film unit component"
+            return known[-1], int(steps[-1])
+
+        FILM_MAP = {"U1": "pi0", "U3": "u3", "U3c": "u3c"}     # §2.3 films U1/U3/U3c
+        acq_by_src = {r["source"]: r["pc_success"]
+                      for r in rep.get("film_acquisition", [])}
+        series = {}
+        for uri in film_rows:
+            fu, st = _unit_step(uri)
+            series.setdefault(fu, {})[st] = uri
+        rep["film"]["series"] = {k: sorted(v) for k, v in series.items()}
+        for fu, by_step in sorted(series.items()):
+            if fu not in FILM_MAP:
+                continue
+            steps = sorted(by_step)
+            # S per faculty at each step, from the SAME bands the grid rows used.
+            # S comes from `cells_out` — the SAME rows the grid's S was computed from, keyed by the
+            # checkpoint's unit id. (An earlier draft of this block referenced a `film_S` dict that
+            # never existed, which would have made every film unit report "incomplete" forever: a
+            # status that cannot fail. Reading the real rows is the fix.)
+            by_uf = {}
+            for row in cells_out:
+                if str(row.get("unit", "")).startswith("ckpt:") and row.get("S") is not None:
+                    by_uf.setdefault((row["unit"], row["faculty"]), []).append(float(row["S"]))
+            s_by_fac = {}
+            for fac in ("vqa", "ocr", "grounding", "caption"):
+                ser = []
+                for st in steps:
+                    vals = by_uf.get((f"ckpt:{by_step[st]}", fac)) or by_uf.get((by_step[st], fac))
+                    ser.append(float(sum(vals) / len(vals)) if vals else None)
+                s_by_fac[fac] = ser
+            pcs = [acq_by_src.get(f"ckpt:{by_step[st]}", acq_by_src.get(by_step[st]))
+                   for st in steps]
+            if any(x is None for x in pcs):
+                rep["film"].setdefault("incomplete", {})[fu] = (
+                    "the acquisition clock is missing at least one checkpoint; the order statistic "
+                    "is undefined on a partial grid and is NOT interpolated (§8 threat row)")
+                continue
+            drop = {f: v for f, v in s_by_fac.items() if not any(x is None for x in v)}
+            if not drop:
+                rep["film"].setdefault("incomplete", {})[fu] = (
+                    "no faculty has a complete S series across the checkpoint grid")
+                continue
+            stat = PC.onset_statistic(steps, drop, pcs)
+            rep["film"].setdefault("onset_statistic", {})[fu] = stat
+            neg = [f for f, d in stat["per_faculty"].items()
+                   if d.get("delta") is not None and d["delta"] < 0]
+            und = [f for f, d in stat["per_faculty"].items() if d.get("delta") is None]
+            records[PM.cell_id(FILM_MAP[fu], "dynamics/film/onset")] = {
+                "verdict": ("consumption precedes acquisition in at least one faculty" if neg
+                            else "no faculty onset precedes control acquisition" if not und
+                            else "order statistic undefined for at least one faculty"),
+                "scope": (f"onset(faculty) − acquisition(control) on the frozen checkpoint grid, "
+                          f"faculties with a complete series: {sorted(drop)}; undefined deltas are "
+                          f"reported undefined and never interpolated"),
+                "pointer": a.pointer}
+        rep["film"]["note"] = ("§2.3 films U1/U3/U3c; a film unit with no complete series is "
+                              "reported incomplete rather than given an onset")
 
     # ---- TEXT axes -> S, labels, MAP records --------------------------------------------
     # Axis -> map probe. Both MCQ axes are expected to VOID under N1 (the CEILING itself reads at
