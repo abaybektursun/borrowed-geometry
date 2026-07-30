@@ -1462,3 +1462,89 @@ embedding/head carries.
 That is now **seven** independent instrument checks passed: `u3` ‖ΔW‖=0, `u3`≡PG1 behaviourally,
 `u4`≡matched_dw floor, `u4`≠`u3` by the full band, `stitch0`≡`gemma-2b` in ‖ΔW‖, `matched_dw`≡π0
 in ‖ΔW‖, and `rand_dec`≡√2.
+
+## 2026-07-29 — the 49 pending, decomposed: 22 were wiring, not physics
+
+Rendered the map over `plenum_agg_z` (which landed exit=0): **pending 49** — measured 542, VOID 146,
+impossible 100, rule_selected_out 217. Then enumerated the 49 by unit rather than by count, which is
+the step I should have taken before characterising them.
+
+**I had said "~13 genuinely blocked". That was wrong, and wrong in the same direction as every
+earlier miss this run: the comfortable reading.** The actual decomposition:
+
+| group | cells | status |
+|---|---|---|
+| `u3c` (the whole row) | 25 | needs the Arm-3 co-training intervention |
+| `weights/expert` + `geometry/expert` (pi0/pi05/u3/u4) | 8 | **wiring gap — measurable, launched** |
+| `pg1` weights + geometry | 8 | **wiring gap — measurable, launched** |
+| `behavior/control/task_native` (pi0/pi05/u3/u4) | 4 | **never blocked — launched** |
+| `gemma-2b` features L9/L14 | 2 | SAE run failed a gate; fixed, requeued |
+| `dynamics/film/onset` (pi0, u3) | 2 | needs the Arm-3 checkpoint grid |
+
+### Correction 1 — the action expert was never censused, and could not have been
+
+`weights/expert` and `geometry/expert` were pending for all four policy units. The cause is a
+correct decision one layer down: `policy_vlm_sd` **asserts** that no `gemma_expert` / `action_expert`
+key leaks into the VLM shell, which is right for the battery (the expert must never enter the
+PaliGemma forward) and is exactly why the compartment never reached the census. The weights were in
+memory each time and were dropped on the floor.
+
+Worse, the census could not have expressed the measurement even if the keys had arrived. §2.3 defines
+this cell as "action-expert srank/‖W‖/coupling stats per checkpoint (**no 'before' exists** —
+census, exploratory)". `_delta_census` differences against a base; with no base every ΔW is zero,
+`live` is empty, and every median returns `None` — an empty cell that would have *rendered as
+measured*. Added `_absolute_census` for the contrast the spec actually names.
+
+The aggregator had the matching defect: its verdict was a single expression,
+`"moved" if rel and rel > 0 else "unmoved"`, so an absent `median_rel_frob` would have read as
+`rel = None` → **`unmoved`** — asserting a comparison against a reference that does not exist. Both
+now branch on `absolute`.
+
+### Correction 2 — `behavior/control` was never blocked; I misread my own frozen spec
+
+I had put all five control cells behind Arm-3 training on the grounds that §2.3 states the savings
+contrast at budgets {B*/4, B*}. But the §2.3 instrument clause says, verbatim:
+
+> EGL-before-CUDA; **step-0 evals double as the on-chain zero-shot cells.**
+
+The step-0 control eval is a pre-registered cell. Four of the five needed no training run at all,
+and the instrument was already built and already parameterized: `n5a_pi0_libero_eval` takes an
+arbitrary `--policy`, and the n5a probe had already demonstrated LIBERO/MuJoCo/EGL rendering on the
+pg AMI (non-degenerate frames, std≈50). `plenum_control` is the roster loop over it at the frozen
+population (LIBERO-Spatial, 10 tasks × 5 episodes). Launched for pi0/pi05 and u3/u4.
+
+What that number is: zero-shot pc_success under **each unit's own** normalization stats, on a suite
+no unit was trained on. A near-zero reading for a fresh-expert unit is the floor the savings contrast
+is measured *from*, not a failed eval — and it is never a statement about trained control ability.
+The scope string travels with the cell so it cannot be quoted as one.
+
+### Correction 3 — "AdamW needs 80 GB" was an assumption about fp32, not a fact
+
+Arm 3 has been blocked all run on `InsufficientInstanceCapacity` across five H100/H200 families. The
+80 GB requirement came from AdamW holding an fp32 master copy plus two fp32 moments (~36 GB of
+state). **In bf16 the same optimizer holds params 6 + grads 6 + two moments 12 ≈ 24 GB, which fits a
+44 GB L40S** — hardware that is available. That is a *precision* choice, not a recipe change: the
+optimizer is still AdamW, unlike the `--optim sgd` path (labelled loop-mechanics-only precisely
+because it cannot produce a valid U3c). bf16 Adam is ordinary practice. `--dtype` is recorded in the
+artifact so the precision is never invisible.
+
+I spent hours retrying instance families while the constraint was in my own formulation.
+
+### Correction 4 — the gemma-2b SAE stream failed its row floor on borrowed stimulus
+
+`plenum_sae_g2b` exited 1: `gemma-2b@L9: only 6101 rows` against the frozen 10k minimum. The harvest
+was feeding the text stream `vqa.prompt_fn(r)` — the *mm* streams' short question strings — and ran
+out of items. Reusing the mm stimulus was wrong on its own terms: §2.2 names this stream "`gemma-2b`
+text". Now harvests wikitext windows (2048 rows each). Requeued behind the G-family quota.
+
+Note the gate worked: it caught a real defect and refused to train an SAE on a tenth of the required
+activations. That is the row floor doing its job.
+
+### PG1's own census row is an instrument check, not a placeholder
+
+`pg1|weights/*` and `pg1|geometry/*` were pending because PG1 is the reference and differencing it
+against itself is trivially zero. Filling them is worth doing anyway, for a reason that is not
+bookkeeping: **if any entry is nonzero, the load/canon path is not deterministic and every other
+unit's ΔW has been measuring that instead.** The census now asserts the exact zero rather than
+assuming it, and attaches PG1's absolute spectral profile — which is what the N2 base-matrix control
+is stated relative to.
