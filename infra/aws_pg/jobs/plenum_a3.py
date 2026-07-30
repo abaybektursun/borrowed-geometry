@@ -192,6 +192,11 @@ def main():
     ap.add_argument("--optim", default="adamw", choices=("adamw", "sgd"),
                     help="sgd is for the DRY-RUN ONLY: it verifies loop mechanics on a 44GB card. "
                          "A U3c trained under sgd is a different recipe, not a valid U3c.")
+    ap.add_argument("--calib-eval-only", action="store_true",
+                    help="walk the frozen ladder over checkpoints ALREADY on S3, without training. "
+                         "Lets an interrupted calibration be finished from what it banked: the "
+                         "procedure stops at the first rung reaching the threshold, so if B* is among "
+                         "the banked rungs no further training is needed.")
     ap.add_argument("--calibrate", action="store_true",
                     help="the LACUNA frozen budget procedure (§2.3 defers to it): on U1 only, "
                          "B* = smallest 2^k steps reaching pc_success >= 0.5 on a 3-task probe, "
@@ -237,7 +242,7 @@ def main():
     # savings cells have no budget to be measured at -- and the VOID-budget branch is the honest
     # terminal state if the cap is hit, reachable BY MEASUREMENT rather than by an excuse about
     # hardware. That is the whole reason to run this rather than pick a number.
-    if a.calibrate:
+    if a.calibrate or a.calib_eval_only:
         assert a.unit == "U1", "the frozen procedure calibrates on U1 only"
         # Same unification as below: the calibration trains through THIS job's loop, not through a
         # `lerobot-train` subprocess, so B* is measured on the same harness the film and U3c use.
@@ -479,7 +484,8 @@ def main():
     cam_want = sorted(k for k, v in getattr(policy.config, "input_features", {}).items()
                       if "VISUAL" in str(getattr(v, "type", "")))
 
-    n_dry = 2 if a.dry_run else a.steps
+    # `--calib-eval-only` walks the ladder over banked checkpoints and trains nothing.
+    n_dry = 0 if a.calib_eval_only else (2 if a.dry_run else a.steps)
     save_freq = max(1, a.steps // a.film_points)
     ckdir = pathlib.Path(a.work) / f"train_{a.unit}_{a.seed}" / "checkpoints"
     ckdir.mkdir(parents=True, exist_ok=True)
@@ -558,8 +564,14 @@ def main():
             # consumers need these: the FILM (the Tier-1 battery at every checkpoint, §2.3) and
             # `plenum_units.POLICY_UNITS["u3c"]`, which is an S3 URI — u3c's 25 map cells are
             # unreachable until the final weights land there.
-            _sh(["aws", "s3", "sync", str(cpath),
-                 f"{S3_FILM}/{a.unit}/seed{a.seed}/{step:08d}/pretrained_model"])
+            dst = f"{S3_FILM}/{a.unit}/seed{a.seed}/{step:08d}/pretrained_model"
+            _sh(["aws", "s3", "sync", str(cpath), dst])
+            # FREE THE LOCAL COPY. Each checkpoint is ~8GB and the loop kept every one on local disk,
+            # so U1's 32-checkpoint calibration needed ~258GB and died at step 5632 with
+            # "No space left on device" AFTER 11 checkpoints had already been written. U3's 8-point
+            # film fit under the limit, which is why this only surfaced on the long run.
+            # S3 is the store; local is scratch. The eval ladder below re-syncs the rung it needs.
+            _sh(["rm", "-rf", str(cpath.parent)])
             cells.append({"unit": a.unit, "seed": a.seed, "step": step,
                           "action_loss": act_losses[-1],
                           "vl_loss": (vl_losses[-1] if vl_losses else None),
@@ -586,10 +598,17 @@ def main():
                  else [sys.executable, "-m", "lerobot.scripts.eval"])
         b_star = None
         for nst in rep["calibration"]["ladder"]:
-            ck = ckdir / f"{nst:08d}" / "pretrained_model"
-            assert ck.exists(), (
-                f"calibration rung {nst}: no checkpoint at {ck}; wrote "
-                f"{sorted(x.name for x in ckdir.iterdir())}")
+            # Re-sync from S3: local copies are deleted after upload (the disk-exhaustion fix).
+            ck = pathlib.Path(a.work) / "calib_rungs" / f"{nst:08d}"
+            ck.mkdir(parents=True, exist_ok=True)
+            _sh(["aws", "s3", "sync",
+                 f"{S3_FILM}/{a.unit}/seed{a.seed}/{nst:08d}/pretrained_model", str(ck)])
+            if not list(ck.glob("*.safetensors")):
+                rep["calibration"].setdefault("missing_rungs", []).append(nst)
+                print(f"[A3] calib rung {nst}: no checkpoint on S3 — stopping the ladder here",
+                      flush=True)
+                _w()
+                break
             ev = out / f"calib_eval_{nst}"
             _sh(binev + [f"--output_dir={ev}", "--env.type=libero",
                          f"--env.task={EVAL_SUITE}", f"--env.task_ids={a.probe_task_ids}",
@@ -623,10 +642,12 @@ def main():
     # The canonical `u3c` UNIT (the one the battery installs) is the final checkpoint. Publish it
     # at the plain `lacuna_units/U3c` path that `plenum_units.POLICY_UNITS` already points at, so
     # the 25 u3c cells become reachable without touching the frozen unit table.
-    assert cells, f"no checkpoint was written — there is no {a.unit} to publish"
-    final = ckdir / f"{cells[-1]['step']:08d}" / "pretrained_model"
-    if a.unit == "U3c" and a.seed == 0:
-        _sh(["aws", "s3", "sync", str(final), S3_U3C])
+    assert cells or a.calib_eval_only, (
+        f"no checkpoint was written — there is no {a.unit} to publish")
+    if cells and a.unit == "U3c" and a.seed == 0:
+        # Local copies are deleted after upload, so publish by copying S3 -> S3.
+        _sh(["aws", "s3", "sync",
+             f"{S3_FILM}/{a.unit}/seed{a.seed}/{cells[-1]['step']:08d}/pretrained_model", S3_U3C])
         rep["u3c_published"] = {"uri": S3_U3C, "from_step": cells[-1]["step"], "seed": a.seed}
     rep["elapsed_s"] = round(time.time() - t0, 1)
     _w()
