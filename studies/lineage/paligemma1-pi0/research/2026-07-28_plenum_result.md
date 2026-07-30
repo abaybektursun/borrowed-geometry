@@ -478,6 +478,45 @@ derived from the policy's own declared features (the reference LIBERO recipe's m
 `camera_remap`, and asserting the loader never supplies more cameras than the policy declares. This is
 also why π0's control cell must come from a training-run checkpoint rather than the published weights.
 
+**THE ADJUDICATOR REPORTED: the intervention is real.** `plenum_vlheldout5` (exit=0) measured held-out
+VQA cross-entropy across U3c's whole checkpoint trajectory, on rows **8000–8256** — disjoint from the
+battery's 0–4000 and the supervision's 4000–8000, so leakage is excluded by construction rather than by
+threshold:
+
+| step | held-out CE (256-row mean) | × answer-prior 4.6485 |
+|---|---|---|
+| 0 (U3, pre-co-training) | 1.7050 | 0.367 |
+| 512 | 0.9307 | 0.200 |
+| 1024 | 0.7872 | 0.169 |
+| 2048 | 0.7259 | 0.156 |
+| 2560 | 0.7092 | 0.153 |
+| 4096 | **0.7062** | 0.152 |
+
+Frozen verdict: `{"drop": 0.9988, "generalises": true}` — **a 59% reduction in held-out CE.** Sharp fall
+then plateau by ~step 2560, which is the shape of learning that saturates; a leak would keep declining
+as more items were memorised. **The §2.3 co-training intervention has measured strength.**
+
+That mattered because two earlier U3c runs did not, for two different reasons: the VL stream first
+supervised PaliGemma's trailing newline (loss 17.04 → 0.0045), then had the answer sitting in the
+BIDIRECTIONAL PREFIX with `token_type_ids` unpassed (→ 0.012). Either would have produced
+`U3c ≈ U3` — the exact reading that kills `H_recipe-causal` — from an intervention that was doing
+nothing. Three training runs and three probe attempts were needed to get a number that means what it
+appears to mean.
+
+**What is still NOT adjudicated: `H_recipe-causal` itself.** A live VL stream and a live *sparing effect*
+are different claims. The hypothesis asks whether co-training spares faculties U3 loses, and at 4096
+steps **U3 loses none** — its LM is byte-identical to PG1 (`rel_frob = 0.000000`) while u3c's moved
+0.35%. There is nothing for co-training to have spared. Reporting `H_recipe-causal` unsupported here
+would mean *"neither arm consumed anything at this budget"*, which is a statement about the budget, not
+about the recipe.
+
+**And the action side confirms the budget diagnosis independently:** U3, U4 and U3c all read
+`pc_success = 0.0000` over 50 LIBERO-Spatial episodes each, and U3's mid-trajectory clocks read 0.0 at
+steps 512 and 1024 — 150 endpoint episodes plus mid-trajectory checks with **zero successes**. So
+`acquisition_step` returns `None` ("control never acquired"), the film's order statistic is **undefined**
+for u3 and u3c by the frozen rule, and the supported reading is that 4096 samples is below the scale at
+which LIBERO control emerges.
+
 **SETTLED: four Arm-3 cells terminate on one property of the published checkpoints.** π0 and π0.5
 declare `observation.images.{base_0_rgb, left_wrist_0_rgb, right_wrist_0_rgb}` — their own training
 mix's cameras — while the LIBERO env supplies `{image, image2}`. `lerobot-eval` refuses the pairing
