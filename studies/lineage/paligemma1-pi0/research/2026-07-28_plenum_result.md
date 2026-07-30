@@ -478,6 +478,35 @@ derived from the policy's own declared features (the reference LIBERO recipe's m
 `camera_remap`, and asserting the loader never supplies more cameras than the policy declares. This is
 also why π0's control cell must come from a training-run checkpoint rather than the published weights.
 
+**SETTLED: four Arm-3 cells terminate on one property of the published checkpoints.** π0 and π0.5
+declare `observation.images.{base_0_rgb, left_wrist_0_rgb, right_wrist_0_rgb}` — their own training
+mix's cameras — while the LIBERO env supplies `{image, image2}`. `lerobot-eval` refuses the pairing
+rather than guessing a correspondence, and this was observed three independent ways: cold
+(`plenum_ctl_a`), during training (`plenum_a3_u1c3`, "All image features are missing from the batch"),
+and from a **feature-adapted step-0 checkpoint** (`plenum_ctl_pi0_s0`, same mismatch). The third
+matters because it closes the route §2.3's step-0 clause appeared to open: the camera remap adapts the
+DATA at training time, which makes training run, but never changes the CHECKPOINT's declared
+`input_features`. The banked U3/U4 are unaffected — `lacuna_units` built their configs LIBERO-shaped.
+
+| cell | terminal state |
+|---|---|
+| `pi0 \| behavior/control/task_native` | `VOID / feature_schema_incompatible` |
+| `pi05 \| behavior/control/task_native` | `VOID / feature_schema_incompatible` |
+| `pi0 \| dynamics/film/onset` | `VOID / feature_schema_incompatible` (the order statistic needs a pc_success clock; its faculty half is measurable, the difference is not) |
+| **B\*** | `VOID-instrument` |
+
+**B\* is `VOID-instrument`, NOT `VOID-budget`, and the distinction is load-bearing.** The frozen
+LACUNA procedure's `VOID-budget` branch asserts the 16k cap was reached *without* crossing
+pc_success ≥ 0.5 — a claim that π0 did not learn control at that budget. What happened is that the
+ladder refused at its **first rung**: no rung was evaluable, and the cap was never reached. Reporting
+this as VOID-budget would convert a tooling limit into a result about π0.
+
+Two routes to a forced number were available and both rejected: editing a checkpoint's declared
+features so the eval runs (making the number depend on an unverified positional camera mapping), and
+swapping the instrument after it returned an inconvenient answer — the second is what
+`no_post_unblind_rule_swap` exists to prevent. **The finding is real and about the units: published
+VLA policies cannot be presented to a standard benchmark environment without re-configuration.**
+
 **Budget.** B\* had never been computed, though every savings number in §2.3 is stated at
 {B\*/4, B\*}. The frozen LACUNA procedure (smallest 2^k steps reaching pc_success ≥ 0.5 on a 3-task
 probe, cap 16k, **cap hit → VOID-budget**) is now implemented and running on U1. U3 and U3c run at a
