@@ -2099,3 +2099,29 @@ against a stated expectation rather than explained after the fact):
 
 The held-out probe (`plenum_vlheldout`) measures exactly this curve across the checkpoint trajectory,
 against both this prior and the step-0 policy. Its `verdict.generalises` field is the frozen read.
+
+### Infrastructure caveat: `out/` artifacts can be a stale snapshot even on `exit=0`
+
+`plenum_a3_U1_step0` reported `exit=0` with `cells: 0` and no `elapsed_s` — yet S3 holds all eight of
+its checkpoints (`00000001`…`00000008`), and the code path that would leave `cells` empty is guarded by
+`assert cells or a.calib_eval_only`, which would have failed the job.
+
+The explanation is that `out/metrics.json` on S3 is an **intermediate snapshot**: the final `_w()`
+writes raced the instance shutdown, so the last-synced copy predates them. The job log shows the same
+truncation (its last flushed lines are the *first* checkpoint's upload).
+
+Consequences, both worth holding onto:
+
+* **The S3 weights listing is ground truth for checkpoints, not the job's own `cells`.** A short job
+  that writes and uploads quickly is exactly the case where the artifact lags the work.
+* `exit=0` means the runner recorded a clean exit. It does **not** guarantee the artifact is complete —
+  which is a second, distinct way this program has been misled by `exit=0` (the first was a
+  budget-reaped shard reporting success with 4 of 48 cells).
+
+No measurement is lost here: the eight checkpoints are what this run existed to produce, and the
+step-0 control eval reads them from S3.
+
+Separately, and my own process error: I pulled a 202 KB job log into context to diagnose this, which
+`memory/feedback_never_poll_big_logs.md` exists to prevent — that note was written after a log-polling
+loop filled the laptop disk. Twice today. S3 listings and `metrics.json` are sufficient for every
+question I have actually needed to answer.
