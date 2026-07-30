@@ -38,6 +38,33 @@ if [ "$left" != "0" ]; then
   exit 1
 fi
 
+# OUTCOME AUDIT BEFORE AGGREGATING. The drainer removes a line once the job LAUNCHES; it never checks
+# whether the job SUCCEEDED. Without this, a battery that exits 1 leaves its cells unmeasured, the
+# queue still drains, the closeout still fires, and the final `pending` count reports a number with no
+# indication that jobs failed. Enumerate every prefix this run launched and say which ones did not
+# exit 0 — a closeout that cannot distinguish "not measured" from "measured and failed" is the same
+# error class as a census cell that cannot distinguish "no change" from "no comparison".
+say "auditing launched-job outcomes"
+: > /tmp/plenum_failed_jobs.txt
+for suf in $(grep -oE '^[a-z0-9_.-]+' "$Q.attempts" 2>/dev/null | sort -u) \
+           $(grep -oE 'LAUNCHED [a-z0-9_.-]+' "${Q%.txt}.log" 2>/dev/null | awk '{print $2}' | sort -u); do
+  st=$(aws s3 cp "s3://pg-lineage-769063704696/results/$suf/STATUS" - --profile fuelos 2>/dev/null || echo "NO-STATUS")
+  case "$st" in
+    exit=0) ;;
+    *) echo "$suf $st" >> /tmp/plenum_failed_jobs.txt ;;
+  esac
+done
+nf=$(wc -l < /tmp/plenum_failed_jobs.txt | tr -d ' ')
+if [ "$nf" != "0" ]; then
+  say "$nf launched job(s) did NOT exit 0 — their cells will be missing from the aggregate:"
+  sed 's/^/    /' /tmp/plenum_failed_jobs.txt | tee -a "$L"
+else
+  say "every launched job exited 0"
+fi
+if [ -s "$Q.failed" ]; then
+  say "queue entries SET ASIDE as unlaunchable:"; sed 's/^/    /' "$Q.failed" | cut -d'|' -f1 | tee -a "$L"
+fi
+
 say "final aggregation (all shards discovered)"
 BUDGET=600 ./infra/aws_pg/plenum_agg_launch.sh "$SUF" full >> "$L" 2>&1 || { say "launch failed"; exit 1; }
 
