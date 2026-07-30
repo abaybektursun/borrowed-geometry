@@ -1718,3 +1718,43 @@ result → exit 0), which is exactly why it looked like it worked.
 Fixed with `|| true; mv`. The general shape: **an exit-code-gated cleanup step whose success case is
 "produced nothing" will silently not clean up.** Same family as a status flag that cannot report
 failure, applied to shell plumbing rather than statistics.
+
+### An accidental replication: the forced-choice battery is deterministic across runs
+
+`plenum_agg_ab` exited 1 on the duplicate-bank guard:
+
+> `duplicate bank key ft-tallyqa|vqav2|real and alignment does not disambiguate
+> (old_aligned=True, new_aligned=True) — refusing to guess`
+
+The guard was right to refuse. `plenum_fcg_d` turns out to be **complete** (48 keys = 6 units × 4
+tasks × 2 conditions), and the six `plenum_fcgu_*` per-unit runs — launched under the belief that
+shard D had been reaped — cover exactly the same cells. Two complete, independently executed
+measurements of the same 48 cells, on different instances, hours apart.
+
+**They agree.** Key by key for ft-tallyqa:
+
+| key | len D | len T | mean D | mean T | bit-identical |
+|---|---|---|---|---|---|
+| vqav2 real | 4000 | 4000 | 0.82150 | 0.82150 | yes |
+| vqav2 gray | 4000 | 4000 | 0.68950 | 0.68950 | yes |
+| textvqa real | 2000 | 2000 | 0.44800 | 0.44800 | yes |
+| textvqa gray | 2000 | 2000 | 0.33100 | 0.33100 | yes |
+| refcoco real | 1975 | 1975 | 0.24911 | 0.24911 | yes |
+| refcoco gray | 1975 | 1975 | 0.24861 | 0.24861 | yes |
+| coco real | 1972 | 2000 | 0.58874 | 0.58874 | finite values identical |
+| coco gray | 1972 | 2000 | 0.23580 | 0.23580 | finite values identical |
+
+**Six of eight keys are bit-identical; the other two agree on every finite value.** The forced-choice
+battery is deterministic across independent runs on separate hardware — an instrument check nobody
+designed, obtained free from a bookkeeping collision.
+
+The coco difference is exactly the defect I fixed mid-run: shard D has `len=1972, nan=0` (it DROPPED
+the 28 unscorable items) while the per-unit run has `len=2000, nan=28` (NaN in place). Dropping
+breaks the positional pairing the paired item bootstrap requires against FLOOR and CEILING, so the
+per-unit runs supersede shard D **on alignment**, which is a reason rather than a preference. Shard D
+is now excluded by name with that reason in the launcher.
+
+Worth noting what would have happened without the guard: a silent last-writer-wins merge would have
+mixed 1972-long and 2000-long arrays for the same cell across units, and the bootstrap would have
+paired item *i* of one unit against item *i* of another that is not the same item. The guard cost one
+failed job and bought a replication.

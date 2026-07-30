@@ -21,7 +21,18 @@ HALF="${2:-full}"
 B=s3://pg-lineage-769063704696/results
 
 FC=""
-for k in plenum_fcg_a plenum_fcg_b plenum_fcg_c plenum_fcg_d plenum_fcg_pol \
+# plenum_fcg_d is DELIBERATELY ABSENT. It is complete (48 keys, all 6 of its units) and the six
+# plenum_fcgu_* per-unit runs cover exactly the same cells, so including both made the duplicate-bank
+# guard fire — correctly, since both are positionally aligned and it refuses to guess.
+#
+# The tie-break is principled, not arbitrary. Compared key by key, the two runs agree on EVERY finite
+# per-item score (6 of 8 keys bit-identical including length). The two that differ are
+# coco_captions: shard D has len=1972/nan=0 while the per-unit run has len=2000/nan=28, and the 1972
+# finite values are bit-identical. Shard D predates the NaN-in-place fix and DROPS unscorable items,
+# which silently breaks the positional pairing the paired item bootstrap requires against FLOOR and
+# CEILING. The per-unit runs preserve it. So the per-unit runs win on alignment, and the agreement
+# itself is a reproducibility check on the battery (recorded in the journal).
+for k in plenum_fcg_a plenum_fcg_b plenum_fcg_c plenum_fcg_pol \
          plenum_fcg_cap_a plenum_fcg_cap_b plenum_fcg_cap_c \
          plenum_fcgu_ft-tallyqa plenum_fcgu_ft-textcaps plenum_fcgu_ft-textvqa \
          plenum_fcgu_ft-vizwizvqa plenum_fcgu_ft-vqav2 plenum_fcgu_ft-widgetcap \
