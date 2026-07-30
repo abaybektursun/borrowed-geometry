@@ -2631,3 +2631,37 @@ is now known to be an artifact.
 Battery requeued as `*_u3c3` against the ETag-verified unit. Tally: five of ten defects this session
 presented as numbers that looked better or more interesting than they were, and this one presented as a
 *finding about the intervention* that I had already begun building on.
+
+### The retraction is confirmed, and the stale window was worse than uniformly stale
+
+`plenum_text_u3c2` returned values that **differ** from the earlier u3c text row:
+
+| axis | u3c2 | u3c (old) | Δ |
+|---|---|---|---|
+| rfp_cloze | **70.50** | 67.45 | +3.05 |
+| mmlu_cloze | 30.54 | 31.58 | −1.04 |
+| wikitext ppl | 26.1792 | 25.9377 | +0.24 |
+| mmlu_mcq | 24.68 | 24.63 | ≈0 |
+
+So the two U3c runs **do** differ measurably. That is positive confirmation of the retraction above: the
+identical forced-choice and census numbers were stale-weight artifacts, not evidence that the VL stream
+barely moves the model. Swapping the supervision set changes RFP-cloze by 3 points.
+
+**And the window was worse than uniformly stale.** Launch times against the 09:05:14 publish:
+
+| job | launched | weights it synced |
+|---|---|---|
+| `fc_u3c2` | 08:59:07 | old (u3run2) |
+| `gen_u3c2` | 09:00:53 | old |
+| `text_u3c2` | 09:03:27 | **new** (its sync ran after dependency install) |
+| `ctl_u3c2` | 09:05:14 | **new** |
+
+The battery **straddled** the publish, so the u3c row would have mixed cells from two different models —
+worse than a uniformly stale row and far harder to detect, because no two cells would obviously
+contradict each other. Nothing in the artifacts would have flagged it: each job records the unit URI it
+read, and all four read the same URI.
+
+All four are discarded and requeued as `*_u3c3` behind the artifact-freshness gate. The general lesson is
+narrow and worth keeping: **when a consumer syncs a mutable artifact, the launch time is not the read
+time** — install and download latency put the actual read minutes later, so a "wait for the producer"
+gate has to compare artifact timestamps, not job events.
