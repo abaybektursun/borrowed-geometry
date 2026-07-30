@@ -156,7 +156,9 @@ def main():
             pol = str(local)
         else:
             pol = src
-        eval_out = out / f"eval_{uid}"
+        # a `ckpt:s3://.../00000512` uid cannot be a directory name
+        safe = uid.replace("ckpt:", "ck_").replace("s3://", "").replace("/", "_").replace(":", "_")
+        eval_out = out / f"eval_{safe}"
         _run(base + [
             f"--output_dir={eval_out}",
             "--env.type=libero",
@@ -169,7 +171,10 @@ def main():
             "--env.max_parallel_tasks=1",
         ], env={**os.environ})
         pc, hits = _pc_success(eval_out)
-        cells.append({"unit": uid, "probe": "behavior/control/task_native", "policy": pol,
+        # A checkpoint is NOT a map unit: it is a point on the film's acquisition clock. Tagging it
+        # as one would mint a garbage cell id like `ckpt:s3://...|behavior/control/task_native`.
+        cells.append({"unit": uid, "is_checkpoint": uid.startswith("ckpt:"),
+                      "probe": "behavior/control/task_native", "policy": pol,
                       "pc_success": pc, "n_episodes": a.episodes * 10, "aggregated": hits})
         print(f"[PCTL] {uid:>6s} pc_success={pc:.4f} t={time.time()-t0:.0f}s", flush=True)
         _w()

@@ -519,6 +519,11 @@ def main():
             cd = _read_json(cf)
             for c in cd.get("cells", []):
                 pc = float(c["pc_success"])
+                if c.get("is_checkpoint"):
+                    # film acquisition clock, not a map cell
+                    rep.setdefault("film_acquisition", []).append(
+                        {"source": c["unit"], "pc_success": pc})
+                    continue
                 records[PM.cell_id(c["unit"], "behavior/control/task_native")] = {
                     "verdict": ("at floor (no episode completed)" if pc <= 0
                                 else "nonzero zero-shot control"),
