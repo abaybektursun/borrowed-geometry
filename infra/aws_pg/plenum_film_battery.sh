@@ -38,10 +38,16 @@ for U in $UNITS; do
   # Wait for that unit's training job to reach a terminal state, so its checkpoint grid is complete.
   # Filming a partial grid would make the onset statistic undefined on a grid that is about to change,
   # and §2.3 forbids interpolating an undefined onset rather than re-reading it later.
+  # The job prefix per film unit. These are LAUNCH-SPECIFIC and must be updated when a unit is
+  # relaunched: an earlier version of this script waited on prefixes that had since failed, so their
+  # exit=1 STATUS files satisfied the wait instantly and the film would have skipped every unit for
+  # "no checkpoints". Waiting on a STATUS file means waiting for a TERMINAL state, not a good one —
+  # so the checkpoint listing below is what actually decides, and an empty listing is recorded as
+  # incomplete rather than filmed.
   case "$U" in
-    U3c) J=plenum_a3_u3c ;;
-    U3)  J=plenum_a3_u3b ;;
-    U1)  J=plenum_a3_u1calib2 ;;
+    U3c) J=plenum_a3_u3run ;;      # the co-training run (fixed VL labels)
+    U3)  J=plenum_a3_u3c2 ;;       # unit U3 -- the suffix is unfortunate, the UNIT is U3
+    U1)  J=plenum_a3_u1c3 ;;
     *)   echo "unknown film unit $U" >&2; exit 1 ;;
   esac
   echo "[film] $U: waiting for $J to finish"
