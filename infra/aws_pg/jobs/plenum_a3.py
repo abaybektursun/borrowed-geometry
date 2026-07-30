@@ -39,7 +39,8 @@ EVAL_SUITE = "libero_spatial"          # eval population lives in the ENV (the r
 COTRAIN_RATIO = 4                      # FROZEN: one VL step per 4 action steps (§8 threat row)
 # U1 is the PUBLISHED policy (no banked copy); U3/U4 are the LACUNA F0 units; U3c STARTS from U3
 # and diverges through co-training, so it shares U3's source and writes its own checkpoints.
-UNIT_SRC = {"U3": f"{S3}/weights/lacuna_units/U3", "U4": f"{S3}/weights/lacuna_units/U4",
+UNIT_SRC = {"U1": "hf:lerobot/pi0_base", "U2": "hf:lerobot/pi05_base",
+            "U3": f"{S3}/weights/lacuna_units/U3", "U4": f"{S3}/weights/lacuna_units/U4",
             "U3c": f"{S3}/weights/lacuna_units/U3"}
 
 
@@ -81,6 +82,13 @@ def _sh(cmd, **kw):
 
 
 def sync_unit(uri, dest):
+    """Local path for a unit. `hf:` ids pass straight through — lerobot resolves them itself.
+
+    §2.3 films U1 (π0), which is the PUBLISHED policy with no banked S3 copy, so the S3-only
+    version of this function made `--unit U1` an illegal choice and the π0 film cell unreachable.
+    """
+    if uri.startswith("hf:"):
+        return uri[len("hf:"):]
     import subprocess
     d = pathlib.Path(dest)
     d.mkdir(parents=True, exist_ok=True)
@@ -180,9 +188,15 @@ def main():
                     f"--save_freq={save_freq}", "--eval_freq=0", "--log_freq=100",
                     "--wandb.enable=false"], env={**os.environ})
         rep["train_dir"] = str(train_dir)
-        rep["checkpoints"] = sorted(p.name for p in (train_dir / "checkpoints").iterdir())
+        cks = sorted(p.name for p in (train_dir / "checkpoints").iterdir())
+        rep["checkpoints"] = cks
+        # Same self-terminating-instance problem the co-train loop had: the FILM needs the Tier-1
+        # battery at every checkpoint, which is a separate job, which can only read from S3.
+        dst = f"{S3}/weights/plenum_film/{a.unit}/seed{a.seed}"
+        _sh(["aws", "s3", "sync", str(train_dir / "checkpoints"), dst])
+        rep["checkpoints_s3"] = dst
         _w()
-        print(f"PLENUM_A3_OK trained {a.unit}", flush=True)
+        print(f"PLENUM_A3_OK trained {a.unit} checkpoints={len(cks)} -> {dst}", flush=True)
         return
 
     # ---- the U3c co-training loop (and the feasibility dry-run) ---------------------------
