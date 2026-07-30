@@ -698,6 +698,7 @@ def main():
                     "pointer": a.control_pointer}
                 n_ctl += 1
         rep["control_records_emitted"] = n_ctl
+        _save("control")
 
     # ---- CONTROL cells the FROZEN INSTRUMENT cannot measure -------------------------------
     # `behavior/control/task_native` names `lerobot-eval` as its instrument (the map's probe table).
@@ -732,7 +733,6 @@ def main():
                           "because lacuna_units built their configs LIBERO-shaped."),
                 "pointer": a.control_pointer}
     rep["control_void_feature_schema"] = ["pi0", "pi05"]
-        _save("control")
 
     # ---- THE FILM: onset(faculty) − acquisition(control) (§2.3) -------------------------
     # The checkpoint battery rows were split out of map-cell emission above; here they become the
