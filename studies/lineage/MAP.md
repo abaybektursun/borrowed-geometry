@@ -7,7 +7,7 @@
 Terminal states: `●` measured · `▪` impossible (structural) · `○` VOID (a named gate
 fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not done**.
 
-**pending = 29** VOID=148 · impossible=100 · measured=560 · rule_selected_out=217
+**pending = 8** VOID=154 · impossible=100 · measured=575 · rule_selected_out=217
 
 ## The §3.4 selection rule (the one place the map completes BY RULE)
 
@@ -1016,7 +1016,7 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
-| `behavior/control/task_native` | · | **pending** | — | — |
+| `behavior/control/task_native` | ○ | VOID — gate `feature_schema_incompatible` | the frozen instrument (lerobot-eval) refuses this unit: its published config declares its own training mix's cameras while the LIBERO env supplies image/image2. Observed cold, in training, and from a feature-adapted step-0 checkpoint. Adapting the DATA at training time does not change the checkpoint's declared input_features. U3/U4 are unaffected because lacuna_units built their configs LIBERO-shaped. | s3://pg-lineage-769063704696/results/plenum_ctl |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -1029,7 +1029,7 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `features/L9/identity` | ○ | VOID — gate `G_identity` | SAE stream pi0_mm, site L9 | s3://pg-lineage-769063704696/results/plenum_sae |
 | `features/L14/identity` | ○ | VOID — gate `G_identity` | SAE stream pi0_mm, site L14 | s3://pg-lineage-769063704696/results/plenum_sae |
-| `dynamics/film/onset` | · | **pending** | — | — |
+| `dynamics/film/onset` | ○ | VOID — gate `feature_schema_incompatible` | onset(faculty) − acquisition(control) requires a pc_success clock, and lerobot-eval refuses π0-configured checkpoints (the same refusal that blocked the B* ladder at its first rung). The faculty half is measurable via the re-shelled mm battery; the difference of two clocks is not. NOT VOID-budget: the frozen cap was never reached, so no claim is made about whether π0 learns control. | s3://pg-lineage-769063704696/results/plenum_ctl |
 | `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
 | `mechanism/locus/depth_patch` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
 | `mechanism/swap/embedding` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
@@ -1052,7 +1052,7 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
-| `behavior/control/task_native` | · | **pending** | — | — |
+| `behavior/control/task_native` | ○ | VOID — gate `feature_schema_incompatible` | the frozen instrument (lerobot-eval) refuses this unit: its published config declares its own training mix's cameras while the LIBERO env supplies image/image2. Observed cold, in training, and from a feature-adapted step-0 checkpoint. Adapting the DATA at training time does not change the checkpoint's declared input_features. U3/U4 are unaffected because lacuna_units built their configs LIBERO-shaped. | s3://pg-lineage-769063704696/results/plenum_ctl |
 | `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
@@ -1101,7 +1101,7 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
 | `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
-| `dynamics/film/onset` | · | **pending** | — | — |
+| `dynamics/film/onset` | ● | undefined (control never acquired — acquisition step is None) | §2.3 order statistic onset(faculty) − acquisition(control); acquisition_step returns None because the FINAL pc_success is 0.0 over 50 LIBERO-Spatial episodes, so the difference has no value on this grid. Reported undefined, never interpolated (§8). The supported reading is that 4096 steps at batch 1 is below the scale at which LIBERO control emerges — NOT that no consumption-before-acquisition ordering exists; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
 | `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
 | `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
 | `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
@@ -1155,25 +1155,25 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `behavior/grounding/generation` | · | **pending** | — | — |
 | `behavior/caption/forced_choice` | · | **pending** | — | — |
 | `behavior/caption/generation` | · | **pending** | — | — |
-| `behavior/text_recall/mcq` | · | **pending** | — | — |
-| `behavior/text_recall/cloze` | · | **pending** | — | — |
-| `behavior/reading/mcq` | · | **pending** | — | — |
-| `behavior/reading/cloze` | · | **pending** | — | — |
-| `behavior/text_ppl/ppl` | · | **pending** | — | — |
-| `behavior/control/task_native` | · | **pending** | — | — |
-| `weights/lm/bytes` | · | **pending** | — | — |
-| `geometry/lm/srank` | · | **pending** | — | — |
-| `weights/vision/bytes` | · | **pending** | — | — |
-| `geometry/vision/srank` | · | **pending** | — | — |
-| `weights/projector/bytes` | · | **pending** | — | — |
-| `geometry/projector/srank` | · | **pending** | — | — |
-| `weights/embedding/bytes` | · | **pending** | — | — |
-| `geometry/embedding/srank` | · | **pending** | — | — |
-| `weights/expert/bytes` | · | **pending** | — | — |
-| `geometry/expert/srank` | · | **pending** | — | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ● | at floor (no episode completed) | zero-shot pc_success, libero_spatial, n_episodes=50; each unit's OWN normalization stats and no unit is LIBERO-trained — NOT a statement about trained control ability; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=163 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ● | present (absolute census; no pre-install reference exists) | median and total Frobenius of the component's own matrices, n_matrices=132; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
 | `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
 | `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
-| `dynamics/film/onset` | · | **pending** | — | — |
+| `dynamics/film/onset` | ● | undefined (control never acquired — acquisition step is None) | §2.3 order statistic onset(faculty) − acquisition(control); acquisition_step returns None because the FINAL pc_success is 0.0 over 50 LIBERO-Spatial episodes, so the difference has no value on this grid. Reported undefined, never interpolated (§8). The supported reading is that 4096 steps at batch 1 is below the scale at which LIBERO control emerges — NOT that no consumption-before-acquisition ordering exists; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
 | `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
 | `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
 | `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
