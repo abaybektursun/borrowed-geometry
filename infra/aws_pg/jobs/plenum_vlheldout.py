@@ -47,9 +47,16 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--unit", default="U3c")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--train-pool", type=int, default=4000,
-                    help="MUST equal plenum_a3's supervision pool — rows below this index are the "
-                         "ones training could sample, so held-out starts above it")
+    ap.add_argument("--battery-n", type=int, default=4000,
+                    help="the battery's frozen vqav2 count — plenum_a3 now draws its supervision "
+                         "ABOVE this, so the held-out slice must start above BOTH")
+    ap.add_argument("--train-pool", type=int, default=8000,
+                    help="first row index NOT reachable by the training stream. plenum_a3 supervises "
+                         "`_all[battery_n : battery_n+4000]` = rows 4000..8000 after the contamination "
+                         "fix, so held-out must start at 8000. An earlier default of 4000 was correct "
+                         "for the CONTAMINATED run (which trained on 0..4000) and would have been "
+                         "wrong for the clean one — the probe would have scored the model on rows it "
+                         "trained on, contaminating the adjudicator itself.")
     ap.add_argument("--n-heldout", type=int, default=256)
     ap.add_argument("--work", default="/work/plenum_vlho")
     a = ap.parse_args()
@@ -66,7 +73,10 @@ def main():
 
     assert torch.cuda.is_available(), "needs a GPU forward"
     rep = {"object": "plenum_vlheldout_v1", "unit": a.unit, "seed": a.seed,
-           "train_pool": a.train_pool, "n_heldout": a.n_heldout,
+           "battery_n": a.battery_n, "train_pool": a.train_pool, "n_heldout": a.n_heldout,
+           "disjointness": (f"battery evaluates [0,{a.battery_n}); training supervises "
+                            f"[{a.battery_n},{a.train_pool}); this probe evaluates "
+                            f"[{a.train_pool},{a.train_pool + a.n_heldout}) — all three disjoint"),
            "what": "VL loss on rows the training loop never sampled, across the checkpoint trajectory"}
     cells = []
     rep["cells"] = cells                       # bound BEFORE the loop (fleet lesson)
@@ -85,10 +95,10 @@ def main():
     heldout = allrows[a.train_pool:]
     rep["n_heldout_actual"] = len(heldout)
 
-    # Reference level 1: the answer-token marginal, estimated on the TRAINING pool (what the stream
-    # could have learned the prior of).
+    # Reference level 1: the answer-token marginal, estimated on the rows the stream could actually
+    # have learned the prior of — the supervision slice, not everything below the held-out cut.
     ctr, n_tok = collections.Counter(), 0
-    for r in allrows[:a.train_pool]:
+    for r in allrows[a.battery_n:a.train_pool]:
         g, _b = PC.gold_and_banned("vqav2", r)
         for t in tok(" " + g, add_special_tokens=False).input_ids:
             ctr[t] += 1; n_tok += 1
