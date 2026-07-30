@@ -45,7 +45,7 @@ for U in $UNITS; do
   # so the checkpoint listing below is what actually decides, and an empty listing is recorded as
   # incomplete rather than filmed.
   case "$U" in
-    U3c) J=plenum_a3_u3run ;;      # the co-training run (fixed VL labels)
+    U3c) J=plenum_a3_u3run2 ;;     # the co-training run (prefix-LM leak fixed)
     U3)  J=plenum_a3_u3c2 ;;       # unit U3 -- the suffix is unfortunate, the UNIT is U3
     U1)  J=plenum_a3_u1c3 ;;
     *)   echo "unknown film unit $U" >&2; exit 1 ;;
