@@ -558,22 +558,34 @@ that the item flips move no verdict — into a direct demonstration over all 105
 
 ## 5. The §11 pre-registered prediction grid
 
+Filled from `plenum_agg_bk/out/metrics.json` (the aggregation that agrees cell-for-cell with
+`plenum_agg_ah` — §4.6). Rows whose measurement is still executing say so; **a blank is not a pass.**
+
 | # | quantity | H-space | observed | verdict |
 |---|---|---|---|---|
-| 1 | MDE 2×2 cross-survival pattern | anti-diagonal / uniform / same-order / unpatterned | | |
-| 2 | law ΔLOO(membership \| ‖ΔW‖, similarity) | >0 (H_recipe) / ≤0 | | |
-| 3 | per-cell prediction score (sealed registry vs measured) | reported whole-grid | | |
-| 4 | T6 on forced-choice | >0 graded / collapses | | |
-| 5 | R5b vs R5 forced-choice | ≈ (H_embed-carries-generation) / R5b collapses | | |
-| 6 | emergent_frac(install) vs seed floor | ≈0 (no-new) / >0 / VOID | | |
-| 7 | feature survival π0 vs π0.5 mm streams | present-unread / erased / VOID | | |
-| 8 | savings(π0), savings(π0.5) | installed / generic-VLM / no-transfer | | |
-| 9 | film order statistic onset−acquisition | consume-first / co-timed / install-first / undefined | | |
-| 10 | U3c − U3 faculty sparing at matched competence | >0 (recipe-causal) / ≈0 / VOID-feasibility | | |
-| 11 | π0.5 retention locus | interface / mid-stack / distributed | | |
-| 12 | embed-swap both directions | sufficient / partial / inert | | |
-| 13 | gates + VOIDs fired | enumerated | | |
-| 14 | `pending` count at closeout | **must be 0** | | |
+| 1 | MDE 2×2 cross-survival pattern | anti-diagonal / uniform / same-order / unpatterned | **anti_diagonal** (d1 0.4245, d2 -1.00) | **pattern HIT** — supports H_recipe at MDE scale, and is contradicted by the full-grid law below |
+| 2 | law ΔLOO(membership \| ‖ΔW‖, similarity) | >0 (H_recipe) / ≤0 | **+0.0437**, p_perm 0.0095, n=26 units / 104 rows; r2_base **-0.6603** → r2_aug **-0.6166** | **ΔLOO > 0 but `H_recipe_supported = False`** — membership adds signal over the others while the fitted law still predicts *worse than the mean* |
+| 3 | per-cell prediction score (sealed registry vs measured) | reported whole-grid | families scored: H_fragility, H_recipe, H_similarity, PROGRAM | reported, not a hypothesis test |
+| 4 | T6 on forced-choice | >0 graded / collapses | forced-choice is the primary family; grounding routed to generation | see #13 |
+| 5 | R5b vs R5 forced-choice | ≈ (H_embed-carries-generation) / R5b collapses | — | **executing** |
+| 6 | emergent_frac(install) vs seed floor | ≈0 (no-new) / >0 / VOID | **VOID** — `G_identity` self-consistency 0.232 < 0.50 floor | **VOID, named gate** |
+| 7 | feature survival π0 vs π0.5 mm streams | present-unread / erased / VOID | **VOID** — same gate; Arm 2 is complete and entirely VOID | **VOID, named gate** |
+| 8 | savings(π0), savings(π0.5) | installed / generic-VLM / no-transfer | **not computable** — B\* is `VOID-instrument` (ladder refused at its first rung) | **VOID-instrument**, and explicitly *not* VOID-budget |
+| 9 | film order statistic onset−acquisition | consume-first / co-timed / install-first / undefined | π0: **VOID / feature_schema_incompatible**; u3/u3c **executing** (U3's acquisition reads 0.0/50 at step 512) | π0 terminal; others pending |
+| 10 | U3c − U3 faculty sparing at matched competence | >0 (recipe-causal) / ≈0 / VOID-feasibility | **executing** — VOID-feasibility is *unavailable* (feasibility measured and passed); VQA faculty excluded (contaminated) | pending |
+| 11 | π0.5 retention locus | interface / mid-stack / distributed | **VOID / P5** — the positive control failed (full-depth transplant does not reproduce the endpoint gap) | **VOID, named gate** |
+| 12 | embed-swap both directions | sufficient / partial / inert | **VOID / P5** — same gate | **VOID, named gate** |
+| 13 | gates + VOIDs fired | enumerated | N1 grounding forced-choice (CEILING on its own floor, gap −0.0080); N1 text MCQ (gap 0.0041 < 0.15, under-powered); N2 spectral band withdrawn (123/126 base matrices below); Arm-2 `G_identity` + `G_behavior`; Arm-4 P5; `feature_schema_incompatible` ×4 | **148 VOID cells, every one under a named gate** |
+| 14 | `pending` count at closeout | **must be 0** | **29** at last clean aggregation; re-measurements and films executing | **NOT 0 — the deliverable is not met** |
+
+**Row 1 against row 2 is the honest headline.** The MDE's 2×2 probe hit its anti-diagonal prediction —
+the pattern that supports H_recipe — and the full-grid law then found the fitted model predicting worse
+than the mean (r2_aug -0.617). A 2×2 pattern at n=4 cells and a 26-unit regression
+disagree, and the regression is the pre-registered test of the law. Recorded as a caught
+narrative-ahead-of-data: the small probe read as confirmation and the powered fit did not.
+
+**Row 14 is the deliverable and it is unmet.** `pending = 0` was the mechanical predicate for
+completion; it stands at 29 with re-measurements in flight.
 
 ## 6. Scope and what is NOT claimed
 
