@@ -242,6 +242,12 @@ def main():
         # A B* calibrated with a different trainer would not be the budget the other units run at.
         a.steps = CALIB_CAP
         a.film_points = CALIB_CAP // 512      # save every 512 -> every 2^k rung is a real checkpoint
+        # `rep` was built with the DEFAULT --steps before this branch ran, so the artifact would claim
+        # the calibration ran 4000 steps while the loop actually runs to the 16k cap. The run was
+        # correct and the cap is recorded under `calibration.cap`, but a field that disagrees with what
+        # happened is a field that will be quoted wrongly later.
+        rep["steps"] = a.steps
+        rep["film_points"] = a.film_points
         rep["calibration"] = {
             "procedure": "LACUNA frozen: smallest 2^k steps reaching pc_success >= 0.5 on a 3-task "
                          "probe, capped at 16k. Cap hit => VOID-budget (learning curves exploratory, "
