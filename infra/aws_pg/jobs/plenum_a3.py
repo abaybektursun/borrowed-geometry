@@ -395,6 +395,19 @@ def main():
                              "intervention requires AdamW, which fits a 44GB card in bf16 "
                              "(--dtype bf16); the 80GB figure was an fp32-master-copy assumption.")
     _w()
+    if a.dtype == "bf16":
+        # THE INTERNAL fp32 LEAK. Casting the batch got the forward past `state_proj` and straight
+        # into `action_in_proj`, because `noisy_actions` is not in the batch at all -- lerobot's pi0
+        # forward samples `noise` (and `time`) itself, with torch's DEFAULT dtype, and interpolates
+        # them with the actions. No amount of batch casting can reach a tensor the model creates.
+        #
+        # Setting the default dtype is the lever that actually matches: every tensor the policy
+        # constructs internally is then bf16 like its weights. This is what "the policy is a bf16
+        # policy" has to mean end to end -- a half-bf16 forward is not a cheaper AdamW, it is a
+        # crash. Set here rather than at load time so it covers the loop and nothing before it.
+        torch.set_default_dtype(torch.bfloat16)
+        rep["default_dtype"] = "bfloat16 (lerobot samples noise/time with the default dtype)"
+        _w()
     n_dry = 2 if a.dry_run else a.steps
     save_freq = max(1, a.steps // a.film_points)
     ckdir = pathlib.Path(a.work) / f"train_U3c_{a.seed}" / "checkpoints"
