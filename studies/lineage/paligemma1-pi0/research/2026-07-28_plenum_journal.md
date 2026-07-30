@@ -2167,3 +2167,21 @@ though the table was an informal expectation in a journal rather than a §6 froz
 I am flagging the obvious risk: this is the exact shape of a rationalisation — an unwelcome number, and
 an author explaining why his own threshold was too strict. The protection is that the test was fixed in
 advance and has not moved, and that I have written the falsifying observation down before seeing it.
+
+**Addendum — the fixed VL curve is NON-MONOTONIC, which the leaked one was not.** Step 1536 came in at
+**0.659**, up from 0.2148 at step 1024:
+
+| step | leaked | fixed |
+|---|---|---|
+| 512 | 0.2836 | 0.5235 |
+| 1024 | 0.0362 | 0.2148 |
+| 1536 | 0.0119 | **0.659 ↑** |
+
+The leaked trajectory fell monotonically toward a floor — copying is uniformly easy, so it gets easier
+and never harder. The fixed trajectory bounces, which is what a per-batch CE *should* do at batch size 1
+where consecutive random VQA items differ enormously in difficulty (a yes/no question and an
+open-ended one are not the same problem). **A leak suppresses that variance; genuine prediction
+preserves it.** Supporting evidence for the honest reading, and it is evidence of a kind I did not
+anticipate when writing the expectation table — the table looked only at levels, not at variance.
+
+Still not the adjudicator. `plenum_vlheldout` remains the test.
