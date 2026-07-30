@@ -144,6 +144,12 @@ def main():
     ap.add_argument("--optim", default="adamw", choices=("adamw", "sgd"),
                     help="sgd is for the DRY-RUN ONLY: it verifies loop mechanics on a 44GB card. "
                          "A U3c trained under sgd is a different recipe, not a valid U3c.")
+    ap.add_argument("--calibrate", action="store_true",
+                    help="the LACUNA frozen budget procedure (§2.3 defers to it): on U1 only, "
+                         "B* = smallest 2^k steps reaching pc_success >= 0.5 on a 3-task probe, "
+                         "capped at 16k. Cap hit => VOID-budget (a pre-registered terminal state).")
+    ap.add_argument("--probe-task-ids", default="[0,1,2]",
+                    help="the 3-task probe the frozen calibration is defined on")
     ap.add_argument("--dry-run", action="store_true",
                     help="feasibility gate: 2 co-train steps on real batches, then exit")
     a = ap.parse_args()
@@ -173,6 +179,85 @@ def main():
     src = sync_unit(UNIT_SRC[a.unit], f"{a.work}/{a.unit}")
     rep["unit_path"] = src
     _w()
+
+    # ---- THE BUDGET CALIBRATION (LACUNA frozen procedure, which §2.3 defers to) ----------
+    # "on U1 only, B* = smallest 2^k steps reaching pc_success >= 0.5 on a 3-task probe, capped at
+    # 16k steps. Cap hit -> VOID-budget: learning curves reported exploratory, no confirmatory
+    # verdict."
+    #
+    # B* was never computed. Every Arm-3 savings number is stated at {B*/4, B*}, so without it the
+    # savings cells have no budget to be measured at -- and the VOID-budget branch is the honest
+    # terminal state if the cap is hit, reachable BY MEASUREMENT rather than by an excuse about
+    # hardware. That is the whole reason to run this rather than pick a number.
+    if a.calibrate:
+        assert a.unit == "U1", "the frozen procedure calibrates on U1 only"
+        CAP = 16384
+        train_dir = pathlib.Path(a.work) / f"calib_{a.unit}_{a.seed}"
+        bindir = pathlib.Path(sys.executable).parent
+        tcmd = ([str(bindir / "lerobot-train")] if (bindir / "lerobot-train").exists()
+                else [sys.executable, "-m", "lerobot.scripts.train"])
+        # save_freq 512 => every power of two from 512 to the cap is a multiple, so every candidate
+        # 2^k the procedure names has a checkpoint without interpolating between saves.
+        _sh(tcmd + [f"--dataset.repo_id={DATASET_REPO}", f"--policy.path={src}",
+                    "--policy.device=cuda", f"--output_dir={train_dir}", f"--steps={CAP}",
+                    f"--batch_size={a.batch_size}", f"--seed={a.seed}",
+                    "--save_freq=512", "--eval_freq=0", "--log_freq=200",
+                    "--wandb.enable=false"], env={**os.environ})
+        ladder = [2 ** k for k in range(9, 15)]          # 512 .. 16384
+        rep["calibration"] = {"procedure": "LACUNA frozen: smallest 2^k with pc_success >= 0.5 on a "
+                                           "3-task probe, cap 16k",
+                              "ladder": ladder, "probe_task_ids": a.probe_task_ids, "rungs": []}
+        _w()
+        binev = ([str(bindir / "lerobot-eval")] if (bindir / "lerobot-eval").exists()
+                 else [sys.executable, "-m", "lerobot.scripts.eval"])
+        b_star = None
+        for nst in ladder:
+            ck = train_dir / "checkpoints" / f"{nst:06d}" / "pretrained_model"
+            if not ck.exists():
+                cands = sorted((train_dir / "checkpoints").glob(f"*{nst}*"))
+                assert cands, (f"no checkpoint at {nst} steps under {train_dir}; "
+                               f"have {sorted(p.name for p in (train_dir/'checkpoints').iterdir())}")
+                ck = cands[0] / "pretrained_model"
+            ev = out / f"calib_eval_{nst}"
+            _sh(binev + [f"--output_dir={ev}", "--env.type=libero",
+                         f"--env.task={EVAL_SUITE}", f"--env.task_ids={a.probe_task_ids}",
+                         "--eval.batch_size=1", f"--eval.n_episodes={a.eval_episodes}",
+                         f"--policy.path={ck}", f"--policy.n_action_steps={a.n_action_steps}",
+                         "--env.max_parallel_tasks=1"], env={**os.environ})
+            import glob as _g
+            pcs = []
+            for f in sorted(_g.glob(str(ev / "**" / "*.json"), recursive=True)):
+                d = json.loads(pathlib.Path(f).read_text())
+                if isinstance(d, dict):
+                    agg = d.get("aggregated", d)
+                    if isinstance(agg, dict) and "pc_success" in agg:
+                        pcs.append(float(agg["pc_success"]))
+            assert pcs, f"calibration rung {nst}: no pc_success in {ev}"
+            pc = pcs[-1]
+            rep["calibration"]["rungs"].append({"steps": nst, "pc_success": pc})
+            print(f"[A3] calib {nst} steps pc_success={pc:.4f}", flush=True)
+            _w()
+            if pc >= 0.5:
+                b_star = nst
+                break
+        if b_star is None:
+            rep["calibration"]["B_star"] = None
+            rep["calibration"]["state"] = "VOID-budget"
+            rep["calibration"]["why"] = (
+                "the cap was reached without a rung at or above the frozen pc_success threshold; "
+                "per the frozen procedure the learning curves are exploratory and no confirmatory "
+                "savings verdict is available")
+        else:
+            rep["calibration"]["B_star"] = b_star
+            rep["calibration"]["state"] = "CALIBRATED"
+        dst = f"{S3}/weights/plenum_film/{a.unit}/seed{a.seed}"
+        _sh(["aws", "s3", "sync", str(train_dir / "checkpoints"), dst])
+        rep["checkpoints_s3"] = dst
+        rep["elapsed_s"] = round(time.time() - t0, 1)
+        _w()
+        print(f"PLENUM_A3_CALIB_OK B_star={rep['calibration']['B_star']} "
+              f"state={rep['calibration']['state']}", flush=True)
+        return
 
     cotrain = (a.unit == "U3c")
     if not cotrain and not a.dry_run:
