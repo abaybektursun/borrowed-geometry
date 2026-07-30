@@ -242,6 +242,54 @@ were wrong. It is carried to the critic pass labelled as such.
 *Source: `results/plenum_agg_gen2` (24 units, generation) and `results/plenum_agg_fc` (24 units,
 forced choice).*
 
+### 4.1f Run-to-run reproducibility of the battery — measured, and a retraction
+
+Several units were measured **twice**: a multi-unit shard plus a per-unit re-run launched when the
+shard was believed to have been reaped at its budget deadline. Merging both is what surfaced this.
+
+I first reported, in-session, that the forced-choice battery is *deterministic* across independent
+runs, on the evidence of two units (ft-tallyqa, pi0) whose duplicate banks were bit-identical on
+every finite score. **That claim is retracted.** Strengthening the duplicate-bank guard — so it
+records identical duplicates instead of refusing them — immediately falsified it on a third unit:
+
+| ft-vqav2, same-length keys | n | items differing | mean A | mean B |
+|---|---|---|---|---|
+| forced choice · VQAv2 real | 4000 | 2 (0.05%) | 0.95925 | 0.95975 |
+| forced choice · VQAv2 gray | 4000 | 11 (0.28%) | 0.81875 | 0.82000 |
+| forced choice · TextVQA real | 2000 | 10 (0.50%) | 0.65900 | 0.65600 |
+| forced choice · TextVQA gray | 2000 | 6 (0.30%) | 0.39250 | 0.39250 |
+| forced choice · RefCOCO real | 1975 | 33 (1.67%) | 0.25873 | 0.25823 |
+| forced choice · RefCOCO gray | 1975 | 36 (1.82%) | 0.26127 | 0.25620 |
+
+The differences are 0↔1 flips on binary forced-choice correctness — items close enough to a tie that
+nondeterministic GPU reduction order flips the argmax. ft-tallyqa and pi0 have **zero** flips, which
+is exactly why generalising from two units was wrong: those were the units that agreed.
+
+**No verdict in this report moves.** A 0.05% flip rate shifts a cell mean by ≈0.0005, one to two
+orders of magnitude inside the paired-bootstrap CIs (≈0.02–0.05 wide). RefCOCO is the worst affected
+at ≈1.8%, and every RefCOCO forced-choice cell is already `VOID / N1_power_gate` per §4.1, so nothing
+rests on it. The bound is reported because it is the honest characterisation of the instrument, not
+because it changes a conclusion.
+
+Two methodological notes belong with this, both of which are corrections to my own analysis:
+
+* **A first reading of the same comparison showed COCO with 752/769 differing items**, which looked
+  catastrophic. It was an artifact of comparing two arrays of *different length* (1972 vs 2000)
+  positionally: from the first dropped item onward, every index is shifted. The comparison that
+  found agreement used finite subsequences, which is alignment-invariant. COCO carries no
+  disagreement evidence in either direction.
+* The 1972-vs-2000 length gap is itself the unscorable-item defect repaired mid-run: the earlier
+  shards **dropped** unscorable items while the re-runs keep them as NaN in place. Dropping breaks
+  the positional pairing the paired item bootstrap requires against FLOOR and CEILING, so where the
+  two disagree in length the re-run is kept — on alignment, which is checkable, rather than on
+  recency, which is not.
+
+Resolution in the aggregator: an identical aligned duplicate is recorded as a
+**`verified_replication`**; an aligned duplicate that *disagrees* is kept from the repair pass with
+its per-cell magnitude recorded in **`duplicate_disagreements`**, under a tolerance that **can
+fail** — more than 5% of items differing, or a mean shift above 0.02, stops the run, because that
+would be two genuinely different measurements rather than float noise.
+
 ### 4.1c Census (24/24 units) — the spectral band is withdrawn under N2
 
 The weight/geometry census is **complete** over the roster. Its headline is a withdrawal, not a
