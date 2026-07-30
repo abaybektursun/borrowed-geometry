@@ -314,6 +314,74 @@ The census's usable output is the law's ‖ΔW‖ predictor, which spans **77.8�
 
 *Source: `results/plenum_census3`. Census cells are EXPLORATORY (§7) and never enter a BH family.*
 
+### 4.1g The action-expert census, and a matched control nobody designed
+
+§2.3 defines the action-expert census as absolute — "srank/‖W‖ per checkpoint (**no 'before'
+exists** — census, exploratory)" — because the expert has no pre-install state to difference
+against. It had never been run: `policy_vlm_sd` deliberately asserts that no expert key enters the
+VLM shell (correct for the battery, and exactly why the compartment never reached the census), and
+`_delta_census` cannot express an absolute contrast anyway — with no base, every median returns
+`None`.
+
+| unit | n matrices | median srank | Frobenius-matched Gaussian band | below band | total ‖W‖ |
+|---|---|---|---|---|---|
+| π0 | 132 | 90.17 | [349.5, 358.0] | 128/132 | 612.60 |
+| π0.5 | 168 | 35.36 | [409.8, 417.3] | 165/168 | 737.78 |
+| U3 | 132 | **355.48** | [349.5, 358.0] | **1/132** | 428.37 |
+| U4 | 132 | **354.95** | [349.5, 358.0] | **1/132** | 428.38 |
+
+*Source: `results/plenum_census_exp`. EXPLORATORY (§7), never in a BH family.*
+
+**U3 and U4 carry freshly initialised action experts, and the census places them inside the Gaussian
+band while placing both trained experts far below it.** That is a matched control for this probe that
+was not designed into it: the instrument calls random matrices random. It is also what lets the
+trained-vs-untrained expert contrast escape the N2 problem — the random expert *is* the comparison,
+rather than an analytic band.
+
+The band claim taken on its own still does not survive N2, and is not made: PG1's own LM reads srank
+82.3 against [509.5, 518.8] with **123/126 base matrices below band** (97.6%, reproducing the 96.8%
+already on record from a different matrix set). "Below the Gaussian band" remains a property of
+trained matrices in general, so every geometry cell is census-only.
+
+Two observations recorded for scrutiny rather than claimed: π0.5's expert is ≈2.5× more spectrally
+concentrated than π0's (35.36 vs 90.17), but on a different matrix inventory (168 vs 132; π0.5 uses
+adaRMS conditioning), so this is not yet a fact about training. And U3/U4's experts are
+near-identical (355.48 / 354.95, ‖W‖ 428.37 / 428.38) — expected, since both are fresh experts from
+the same construction, and it confirms the N4 design that U3 and U4 differ in the VLM half only.
+
+**PG1's self-reference row passed.** Differencing PG1 against itself gives `median_rel_frob = 0.0`
+exactly on all four VLM components, asserted rather than assumed. This had never been checked, and
+the entire census depends on it: any nonzero entry would mean the load/canon path is nondeterministic
+and every other unit's ΔW had been measuring that instead of the fine-tune.
+
+### 4.1h Control at step 0 — the fresh-expert floor, and a readout that cannot be paired cold
+
+§2.3's instrument clause states that "step-0 evals double as the on-chain zero-shot cells", so four
+of the five `behavior/control/task_native` cells need no training run. At the frozen primary
+population (LIBERO-Spatial, 10 tasks × 5 episodes):
+
+| unit | pc_success | episodes |
+|---|---|---|
+| U3 | 0.0 | 50 |
+| U4 | 0.0 | 50 |
+
+*Source: `results/plenum_ctl_b2`. EXPLORATORY. Zero-shot, under each unit's own normalization stats;
+no unit is LIBERO-trained. This is NOT a statement about trained control ability.*
+
+Both readings are the floor, and they are the floor the §2.3 savings contrast is measured *from*: a
+randomly initialised action expert cannot complete a LIBERO task.
+
+π0 and π0.5 **cannot** be evaluated this way, and the reason is structural rather than budgetary.
+`lerobot-eval` refuses the pairing outright — `Feature mismatch between dataset/environment and
+policy config` — because the published configs declare the visual features of their own training
+mixes, while the LIBERO env supplies `observation.images.{image,image2}` + `state[8]` +
+`action[7]`, which is exactly what U3's banked config declares. Their control cells therefore come
+from the earliest checkpoint of their training runs, where lerobot has constructed the policy against
+the dataset's features — which is what §2.3's step-0 clause actually describes. Hand-building a
+feature-adapted step-0 checkpoint was considered and rejected: if `make_policy` re-creates projection
+layers under a new feature schema they arrive freshly initialised, and a zero from a partially random
+policy is indistinguishable from a real one.
+
 ### 4.2 Arm 2 — the feature layer: COMPLETE and entirely VOID
 
 16 SAEs trained (4 streams × 2 sites × 2 seeds; BatchTopK m=1, `freeze_b_dec=True`). **All 8
