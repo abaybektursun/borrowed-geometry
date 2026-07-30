@@ -2324,3 +2324,32 @@ be supported.
 This is also a consequence of the B\* failure compounding: with B\* uncalibrated (VOID-instrument), the
 matched-budget fallback had no measured anchor, so 4096 was chosen because it sits on the 2^k ladder and
 fits the wall clock — not because anything showed control emerges there.
+
+### The analysis pipeline is deterministic (two independent aggregations, 1054/1054 identical)
+
+`plenum_agg_bk` completed (`exit=0`, stages `forced_choice, generation, census, control`), giving a
+second full aggregation of the same banks — different instance, hours later, slightly different code
+(the incremental-save additions). Compared cell-for-cell against `plenum_agg_ah`:
+
+```
+agg_ah: impossible 100 | VOID 148 | measured 560 | rule_selected_out 217 | pending 29
+agg_bk: impossible 100 | VOID 148 | measured 560 | rule_selected_out 217 | pending 29
+cells only in agg_ah: 0 | only in agg_bk: 0 | shared cells with DIFFERENT verdicts: 0
+```
+
+**Exactly identical, all 1054 cells.**
+
+What this does NOT show: battery determinism. Both runs read the *same banked per-item scores*, so the
+0.05–1.8% argmax flips measured earlier were already fixed in the banks. That non-determinism was
+measured separately and is recorded in `duplicate_disagreements`.
+
+What it DOES show: **the analysis adds no variance of its own.** Duplicate resolution (which bank wins
+a collision), band construction, the label rules, readout routing per faculty, the BH families and the
+law fit all resolve identically across two runs. Those are precisely the components most able to differ
+silently — a collision resolved by file order rather than by alignment, or a faculty routed to whichever
+readout was written last, would show up here as a changed verdict. None did.
+
+This also converts an argument into a demonstration. I had claimed the item flips move no verdict, on
+the arithmetic that a 0.05% flip rate shifts a cell mean by ≈0.0005 against CIs of 0.02–0.05. The banks
+carrying those flips produce the same 1054 verdicts twice, which is the empirical version of the same
+statement.
