@@ -161,8 +161,18 @@ def main():
                         # align, the collision is unexplained and must fail loud.
                         task = k.split("|")[1]
                         n_h = len(hashes.get(task, []))
-                        old_ok = len(banks[k].get("per_item", [])) == n_h
-                        new_ok = len(v.get("per_item", [])) == n_h
+                        # CORPUS ROWS have no `per_item` at all — COCO under the generation readout
+                        # is scored by corpus CIDEr and banks {cand, ref} dicts instead. Measuring
+                        # their alignment by `per_item` length made BOTH banks look misaligned
+                        # (0 != 2000) and the guard refused a collision it should have resolved. The
+                        # analogue of "positionally aligned" for a corpus row is "has the frozen
+                        # number of candidates".
+                        def _n_scored(bank):
+                            if bank.get("corpus"):
+                                return len(bank.get("cand") or {})
+                            return len(bank.get("per_item") or [])
+                        old_ok = _n_scored(banks[k]) == n_h
+                        new_ok = _n_scored(v) == n_h
                         if old_ok and new_ok:
                             # BOTH aligned. The original guard called this "unexplained" and failed
                             # — but it is the most benign case there is, and it fired on precisely
@@ -174,6 +184,21 @@ def main():
                             # Proving they are the same measurement is not guessing. Only an
                             # aligned duplicate that DISAGREES is unexplained, and that still fails
                             # loud — it would mean one cell has two different values.
+                            if banks[k].get("corpus") or v.get("corpus"):
+                                # Identity for a corpus row is its candidate/reference text, not a
+                                # score vector.
+                                if ((banks[k].get("cand") or {}) == (v.get("cand") or {})
+                                        and (banks[k].get("ref") or {}) == (v.get("ref") or {})):
+                                    rep.setdefault("verified_replications", []).append(
+                                        {"key": k, "n_items": n_h, "corpus": True})
+                                    continue
+                                rep.setdefault("duplicate_disagreements", []).append(
+                                    {"key": k, "n_items": n_h, "corpus": True,
+                                     "kept": "later-listed (repair pass)",
+                                     "note": "corpus candidates differ; generation is sampled text "
+                                             "so exact equality is not expected"})
+                                banks[k] = v
+                                continue
                             if _same_series(banks[k].get("per_item"), v.get("per_item")):
                                 rep.setdefault("verified_replications", []).append(
                                     {"key": k, "n_items": n_h})
