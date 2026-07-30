@@ -113,8 +113,8 @@ def main():
     unit_seeds = {"stitch": 1, "matched_dw": 20260727, "rand_dec": 1337}
     _w()
 
-    STREAM_UNIT = {"pg1_mm": "pg1", "pg1_text": "pg1", "gemma2b": "gemma2b", "pi05_mm": "pi05",
-                   "pi0_mm": "pi0"}
+    STREAM_UNIT = {"pg1_mm": "pg1", "pg1_text": "pg1", "gemma2b": "gemma-2b",
+                   "pi05_mm": "pi05", "pi0_mm": "pi0"}
 
     def capture(stream, site, n_rows):
         """Residual rows entering layer[site] for `stream`, as a (N, d) CPU fp32 matrix."""
@@ -169,11 +169,82 @@ def main():
     dicts = {}
     for stream in streams:
         uid = STREAM_UNIT[stream]
-        if uid == "gemma2b":
-            rep.setdefault("skipped", []).append(
-                {"stream": stream,
-                 "why": "gemma-2b is a different architecture from the PG1 shell; its feature "
-                        "stream needs its own capture path and is measured in a separate shard"})
+        if uid == "gemma-2b":
+            # gemma-2b is a different architecture from the PG1 shell, so `install_unit` cannot load
+            # it and an earlier version of this job SKIPPED it — leaving the §2.2 pre-install feature
+            # stream unmeasured. It loads natively as a causal LM, and its residual stream is
+            # captured from its own decoder layers. The behavioural gate becomes text-native
+            # (perplexity under reconstruction patching) because the mm battery does not apply to a
+            # unit with no vision path; the FLENS rule is "gate on behaviour", not "gate on the mm
+            # battery specifically".
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+            gm = AutoModelForCausalLM.from_pretrained(
+                LS.GEMMA1_REPO, torch_dtype=torch.bfloat16, device_map=device,
+                attn_implementation="eager").eval()
+            gtok = AutoTokenizer.from_pretrained(LS.GEMMA1_REPO)
+            glayers = gm.model.layers
+            from infra.pg import text_eval as TE
+            for site in sites:
+                acc, handles = [], []
+
+                def _h(m, inp, o):
+                    t = (o[0] if isinstance(o, tuple) else o).detach()
+                    acc.append(t.reshape(-1, t.shape[-1]).to("cpu", torch.float32))
+                handles.append(glayers[site].register_forward_hook(_h))
+                with torch.inference_mode():
+                    for r in items:
+                        if sum(x.shape[0] for x in acc) >= a.n_act:
+                            break
+                        enc = gtok(vqa.prompt_fn(r), return_tensors="pt").to(device)
+                        gm(**enc)
+                for h in handles:
+                    h.remove()
+                X = torch.cat(acc, dim=0)[: a.n_act]
+                assert X.shape[0] > 10_000, f"gemma-2b@L{site}: only {X.shape[0]} rows"
+                ppl_native = TE.clean_text_perplexity(gm, gtok, device, max_tokens=20_000)["ppl"]
+                ae_first = None
+                for sd_seed in seeds:
+                    ae, _cfg = GB.train_block_sae(X, m=1, seed=sd_seed, device=device,
+                                                  steps=a.steps, freeze_b_dec=True)
+                    if ae_first is None:
+                        ae_first = ae
+                    q = GB.block_quality(ae, X, device)
+                    dicts[(stream, site, sd_seed)] = ae.decoder.weight.detach().cpu()
+                    cells.append({"stream": stream, "site": site, "seed": sd_seed,
+                                  "dead_latent_frac": q["dead_latent_frac"], "fvu": q["fvu"],
+                                  "mean_block_l0": q["mean_block_l0"]})
+                    _w()
+                aeg = ae_first.to(device).eval()
+
+                def _patch(m, inp, o):
+                    t = o[0] if isinstance(o, tuple) else o
+                    sh = t.shape
+                    rec = aeg.decode(aeg.encode(t.reshape(-1, sh[-1]).float(),
+                                                use_threshold=True)).reshape(sh).to(t.dtype)
+                    return (rec,) + tuple(o[1:]) if isinstance(o, tuple) else rec
+                ph = glayers[site].register_forward_hook(_patch)
+                ppl_patched = TE.clean_text_perplexity(gm, gtok, device, max_tokens=20_000)["ppl"]
+                ph.remove()
+                aeg.to("cpu")
+                same = float(_matched_cos(dicts[(stream, site, seeds[0])],
+                                          dicts[(stream, site, seeds[1])]).mean())
+                other = [k for k in dicts if k[1] == site and k[0] != stream]
+                cross = (float(_matched_cos(dicts[(stream, site, seeds[0])],
+                                            dicts[other[0]]).mean()) if other else 0.0)
+                # text-native behavioural gate: relative perplexity change under patching
+                rel = abs(ppl_patched - ppl_native) / max(ppl_native, 1e-9)
+                g = PC.sae_gates(dead_frac=min(c["dead_latent_frac"] for c in cells
+                                               if c["stream"] == stream and c["site"] == site),
+                                 same_seed_cos=same, cross_stream_cos=cross,
+                                 behav_native=0.0, behav_patched=rel)
+                g["behaviour_metric"] = ("relative wikitext-ppl change under reconstruction "
+                                         "patching (text-native: this unit has no vision path)")
+                g["ppl_native"], g["ppl_patched"] = ppl_native, ppl_patched
+                gates_out[f"{stream}@L{site}"] = g
+                print(f"[SAE] GATES {stream}@L{site}: {g['note']}", flush=True)
+                _w()
+            del gm
+            torch.cuda.empty_cache()
             continue
         PU.install_unit(uid, model, proc, pg1_sd, device, unit_seeds)
         for site in sites:
