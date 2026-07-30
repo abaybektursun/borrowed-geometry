@@ -2296,3 +2296,31 @@ queue. It cannot fill the cell, and the cell's VOID does not depend on whether i
 onset, and B\* — four terminal states from one property of the published checkpoints. That is a real
 finding about deployed VLA policies (they cannot be presented to a standard benchmark environment
 without re-configuration), and it is worth more stated plainly than four separate "blocked" notes.
+
+### Stated before the data: the matched-budget fallback may be far below control-acquisition scale
+
+U3's first film acquisition point: **pc_success = 0.0000 over 50 episodes** at step 512 (all 50
+per-episode outcomes banked, none successful).
+
+Expected at 512 steps, but it prompts an arithmetic check I should have run when choosing the budget.
+U3 and U3c trained **4096 steps at batch size 1 = 4096 samples**. Published LIBERO fine-tunes of π0-class
+policies run on the order of tens of thousands of steps at batch ≥32 — two to three orders of magnitude
+more data. §2.3's cap of 16k steps exists precisely because control acquisition is expected somewhere in
+that range, not below it.
+
+So there is a live possibility, recorded now rather than explained later: **all eight of U3's
+checkpoints read 0.0**, `acquisition_step` returns `None` ("control never acquired — final pc_success is
+0"), and the order statistic `onset(faculty) − acquisition(control)` is **undefined** for u3 and u3c as
+well as for π0 — but for a *different reason* than π0's. π0's is an instrument refusal; this would be a
+budget genuinely below the scale at which the measured quantity exists.
+
+The frozen rule already covers it (§8 threat row: "onset defined on the frozen grid; if undefined →
+reported undefined (no interpolation)"), and `plenum_core.acquisition_step` returns exactly that with
+its reason attached. What I want on the record is that if the film onsets come back undefined, the
+honest reading is **"4096 samples is too little training for LIBERO control to emerge"**, not "the film
+found no consumption-before-acquisition ordering". Those are different claims and only the first would
+be supported.
+
+This is also a consequence of the B\* failure compounding: with B\* uncalibrated (VOID-instrument), the
+matched-budget fallback had no measured anchor, so 4096 was chosen because it sits on the 2^k ladder and
+fits the wall clock — not because anything showed control emerges there.
