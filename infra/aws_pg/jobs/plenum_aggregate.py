@@ -35,6 +35,7 @@ def _load(p):
 
 def main():
     import os
+    import sys
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
 
     ap = argparse.ArgumentParser()
@@ -183,7 +184,11 @@ def main():
         assert FC_H[t] == GEN_H[t], (
             f"{t}: the forced-choice and generation runs used DIFFERENT items — their cells are "
             f"not two readouts of one population and must not share a band")
-    rep.update({"object": "plenum_aggregate_v1", "half": a.half,
+    # The aggregation IS the analysis, and an aggregation whose inputs are not recorded cannot be
+    # reproduced or audited. `agg_z` did not record its own argv, so establishing which bank shards
+    # it had been given meant listing S3 and inferring. Never again.
+    rep.update({"argv": list(sys.argv[1:]),
+                "object": "plenum_aggregate_v1", "half": a.half,
            "n_banks": {"forced_choice": len(FC_B), "generation": len(GEN_B)},
            "readout_policy": ("forced choice is PRIMARY (§2.1); a faculty whose forced-choice band "
                               "fails the N1 power gate is read on generation instead, and its "
