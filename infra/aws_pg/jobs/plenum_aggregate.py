@@ -867,6 +867,14 @@ def main():
         for fu, by_step in sorted(series.items()):
             if fu not in FILM_MAP:
                 continue
+            # ALREADY DECIDED. The block above terminates a film cell as measured-undefined when the
+            # unit's final pc_success is 0 (acquisition_step returns None from that alone). Recomputing
+            # the statistic here then crashes on `onset_step`'s grid assert, because the film battery
+            # filmed 512..4096 and never step 0 — a real gap in the grid, but one that cannot change a
+            # cell whose acquisition clock is undefined. Skip what is already terminal.
+            if PM.cell_id(FILM_MAP[fu], "dynamics/film/onset") in records:
+                rep.setdefault("film", {}).setdefault("already_terminal", []).append(fu)
+                continue
             steps = sorted(by_step)
             # S per faculty at each step, from the SAME bands the grid rows used.
             # S comes from `cells_out` — the SAME rows the grid's S was computed from, keyed by the
