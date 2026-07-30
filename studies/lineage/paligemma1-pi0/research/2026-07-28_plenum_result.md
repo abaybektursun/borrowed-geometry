@@ -515,6 +515,47 @@ such.
 
 
 
+### 4.5 Instrument and construction defects found by measurement, and what each would have cost
+
+Five defects surfaced during execution. Each is recorded because each would have produced a confident
+wrong number, and because **four of the five announced themselves as a metric that looked BETTER than
+expected** — which is where scepticism is cheapest to skip.
+
+| defect | how it presented | what it would have produced |
+|---|---|---|
+| VL stream supervised PaliGemma's trailing **newline** (the processor appends `\n`, so masking `[:n_prompt]` ate the first answer token) | VL loss 17.04 → **0.0045** | `U3c ≈ U3` — the exact reading that kills H_recipe-causal — from an intervention applying no gradient |
+| VL answer sat in the **bidirectional prefix** (`token_type_ids` never passed to a prefix-LM) | VL loss again → **0.012** | same, from a model reading the answer it was predicting |
+| policy **vision** cells compared **zero matrices** (exact key match fails across `vision_tower.vision_model` vs `vision_tower` nesting) | `rel_frob = 0.0` → verdict `unmoved` | 10 cells asserting the policy vision towers are unchanged — contradicting LACUNA's own max\|Δ\| 0.94/1.90 |
+| VL co-training drew from the **battery's own eval items** (`load_items(vqav2, 4000)` on both sides) | u3c forced-choice vqav2 **0.8618** vs PG1's 0.7747 ceiling | an inflated VQA cell and a `U3c − U3` contrast comparing a model that trained on the test set against one that did not |
+| claimed the forced-choice battery is **bit-deterministic** | two units' duplicate banks agreed exactly | a false reproducibility claim; it flips 0.05–1.8% of items on near-tie argmax |
+
+Every one is fixed at source with an assertion that fails loudly: the answer block is located by exact
+token match and every supervised position must carry `token_type_ids == 1`; a component comparing zero
+matrices cannot emit a verdict; the supervision stream draws a slice disjoint from the battery's sample;
+and duplicate banks are resolved by alignment with the per-cell disagreement recorded under a tolerance
+that can fail.
+
+**The determinism claim is retracted in §4.1f with its measured flip rates.** The vision cells and the
+contaminated u3c row are being re-measured rather than annotated — a corrected number beats a caveat.
+
+### 4.6 The analysis pipeline is deterministic (two independent aggregations, 1054/1054)
+
+`plenum_agg_ah` and `plenum_agg_bk` ran the same banks on different instances, hours apart, under
+slightly different code. Compared cell by cell:
+
+```
+both: impossible 100 | VOID 148 | measured 560 | rule_selected_out 217 | pending 29
+cells only in one: 0 | shared cells with DIFFERENT verdicts: 0
+```
+
+This is **not** a second test of battery determinism — both read the same banked per-item scores, and
+the argmax flips were already fixed there. What it establishes is that duplicate resolution, band
+construction, the label rules, per-faculty readout routing, the BH families and the law fit contribute
+**no variance of their own**. Those are precisely the components able to differ silently: a collision
+resolved by file order rather than by alignment, or a faculty routed to whichever readout was written
+last, would appear here as a changed verdict. None did. It also converts §4.1f's arithmetic argument —
+that the item flips move no verdict — into a direct demonstration over all 1054 cells.
+
 ## 5. The §11 pre-registered prediction grid
 
 | # | quantity | H-space | observed | verdict |
