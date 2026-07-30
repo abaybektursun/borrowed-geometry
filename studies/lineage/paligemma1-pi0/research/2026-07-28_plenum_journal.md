@@ -2185,3 +2185,32 @@ preserves it.** Supporting evidence for the honest reading, and it is evidence o
 anticipate when writing the expectation table — the table looked only at levels, not at variance.
 
 Still not the adjudicator. `plenum_vlheldout` remains the test.
+
+### A trained checkpoint is not an evaluable unit: the processor has to be written too
+
+Three consumers failed on the same missing thing, and it took all three to see it as one cause:
+
+* `plenum_film_U3_*_ctl` — `ProcessorMigrationError: Model requires migration to processor format`
+* `plenum_ctl_U1_step0` — the migration ran, **reported success, and wrote no files** (caught by
+  `assert (local / "policy_preprocessor.json").exists()`)
+* the U1 ladder eval would have hit it next
+
+`policy.save_pretrained()` writes `config.json` + `model.safetensors` and **not**
+`policy_preprocessor.json` / `policy_postprocessor.json`. Verified directly: the banked `lacuna_units/U3`
+carries both (1218 and 565 bytes) while every checkpoint this program trained carried neither. That is
+the whole reason the banked units evaluate and freshly trained ones do not — the fourth instance of
+*"a unit built for this pipeline is not interchangeable with a unit this pipeline produced"* (after
+LIBERO camera schemas, feature-schema pairing, and normalization format).
+
+**Fixed at the source, not by migration.** The training loop already holds the processor objects —
+`pre, post = make_pre_post_processors(policy.config, pretrained_path=src)` — and never recomputes them,
+so `pre.save_pretrained(cpath)` records *the processor that was actually used*. Running lerobot's
+migration script after the fact tried to reconstruct one and silently produced nothing; the assertion
+is what turned that into a failure instead of a wrong evaluation.
+
+**Existing checkpoints backfilled** rather than retrained: 8 U3 + 6 U3c from `lacuna_units/U3`, and U1's
+from `lerobot/pi0_base`'s own published processor. This is the same content the fixed trainer now
+writes — the processor is the source unit's, unchanged by training — so it is a completion, not a
+substitution of one policy's normalization statistics for another's. That distinction is the reason I
+did not simply copy some convenient processor in: a control number computed under the wrong
+normalization is exactly the plausible-but-wrong value this program keeps catching.
