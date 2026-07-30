@@ -37,14 +37,16 @@ for k in plenum_fcg_a plenum_fcg_b plenum_fcg_c plenum_fcg_d plenum_fcg_pol \
          plenum_fcgu_ft-tallyqa plenum_fcgu_ft-textcaps plenum_fcgu_ft-textvqa \
          plenum_fcgu_ft-vizwizvqa plenum_fcgu_ft-vqav2 plenum_fcgu_ft-widgetcap \
          plenum_fcpol_pi0 plenum_fcpol_pi05 plenum_fcpol_u3 plenum_fcpol_u4 \
-         plenum_fcsyn_rand_dec plenum_fcsyn_stitch0; do
+         plenum_fcsyn_rand_dec plenum_fcsyn_stitch0 \
+         plenum_fc_u3c3; do
   FC="$FC $B/$k/out/fc_banks.json"
 done
 
 GEN=""
 for k in plenum_gen_a plenum_gen_b plenum_gen_c plenum_gen_d plenum_gen_pol \
          plenum_gen_pol_pi0 plenum_gen_pol_pi05 plenum_gen_pol_rand_dec \
-         plenum_gen_pol_stitch0 plenum_gen_pol_u3 plenum_gen_pol_u4; do
+         plenum_gen_pol_stitch0 plenum_gen_pol_u3 plenum_gen_pol_u4 \
+         plenum_gen_u3c3; do
   GEN="$GEN $B/$k/out/fc_banks.json"
 done
 

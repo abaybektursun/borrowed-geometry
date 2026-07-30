@@ -78,8 +78,13 @@ def f2_law(out, agg, sealed):
     # (the aggregator's mechanical routing), or the grid would silently show whichever readout
     # happened to be written last — including a VOIDed one.
     routing = agg.get("law_readout_per_faculty", {})
+    # Film checkpoints enter the battery as `ckpt:<uri>` unit ids so they are measured by the SAME
+    # code as the grid. They are points on a trajectory, not roster units — the aggregator already
+    # keeps them out of the MAP, and the law figure must keep them out too or it grows a row per
+    # checkpoint (46 rows instead of 32) and silently changes what the figure is OF.
     cells = [c for c in agg.get("cells", [])
              if c.get("label") is not None
+             and not str(c.get("unit", "")).startswith("ckpt:")
              and (not routing or routing.get(c["faculty"]) == c.get("readout"))]
     if not cells:
         return {"skipped": "no behavioural cells with a label"}
