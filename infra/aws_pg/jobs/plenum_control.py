@@ -1,0 +1,178 @@
+"""PLENUM Arm 3 — the CONTROL cells at step 0 (spec §2.3).
+
+`behavior/control/task_native` is defined for every unit with an action expert (pi0, pi05, u3, u4,
+u3c). I had been treating all five as blocked behind Arm-3 training, because §2.3's *savings*
+contrast is stated at budgets {B*/4, B*}. That was a misreading of my own frozen spec: the §2.3
+instrument clause says, verbatim,
+
+    "EGL-before-CUDA; step-0 evals double as the on-chain zero-shot cells."
+
+So the step-0 (pre-training) control eval IS a pre-registered cell, and four of the five are
+measurable with no training run at all. The instrument is `lerobot-eval` exactly as the map's probe
+table names it, and `n5a_pi0_libero_eval` already proved the LIBERO/MuJoCo/EGL stack renders on the
+pg AMI (probe 3, non-degenerate frames at std≈50) and already takes an arbitrary `--policy` path.
+This job is the roster loop over it, at the frozen §2.3 primary population: LIBERO-Spatial, 10 tasks
+× 5 episodes.
+
+WHAT THIS NUMBER IS, AND WHAT IT IS NOT. It is zero-shot control competence on LIBERO-Spatial under
+each unit's OWN normalization statistics. None of these units is LIBERO-trained: π0/π0.5 ship norm
+stats for their own training mixes, and U3/U4 carry freshly initialised action experts. So a reading
+at or near zero is expected for the fresh-expert units and is a real floor measurement (it is the
+floor the §2.3 savings contrast is measured FROM), not a failed eval. What it is NOT is a statement
+about these policies' trained control ability, and it must never be quoted as one — the scope string
+travels with every cell.
+
+The discriminating content is the ORDERING: U3/U4 have randomly initialised experts and therefore
+cannot exceed chance-of-accident, while π0/π0.5 are trained generalist policies whose zero-shot
+transfer to an unseen suite is an open quantity. If the trained policies read *identically* to the
+random-expert units, that is informative about the eval's reach and is reported as such.
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.plenum_control --type g6e.2xlarge --no-weights \
+      --args "--units pi0" --s3-prefix results/plenum_ctl_pi0 --budget-min 400
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+# §2.3 frozen primary eval population.
+SUITE = "libero_spatial"
+TASK_IDS = "[0,1,2,3,4,5,6,7,8,9]"
+EPISODES = 5
+N_ACTION_STEPS = 10          # matches the OpenPI / lerobot LIBERO reproduction
+
+# unit -> policy path (HF id, or an S3 prefix synced to a local dir)
+UNIT_POLICY = {
+    "pi0": "lerobot/pi0_base",
+    "pi05": "lerobot/pi05_base",
+    "u3": "s3://pg-lineage-769063704696/weights/lacuna_units/U3",
+    "u4": "s3://pg-lineage-769063704696/weights/lacuna_units/U4",
+    "u3c": "s3://pg-lineage-769063704696/weights/lacuna_units/U3c",
+}
+
+
+def _run(cmd, **kw):
+    print(f"[PCTL] $ {' '.join(cmd) if isinstance(cmd, list) else cmd}", flush=True)
+    return subprocess.run(cmd, check=True, **kw)
+
+
+def _install():
+    _run(["bash", "-lc",
+          "apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y "
+          "libegl1 libgles2 libglvnd0 libgl1 libosmesa6 libglfw3 libglib2.0-0 libsm6 "
+          "libxext6 libxrender1 libgomp1 git python3-dev python3.12-dev build-essential"])
+    _run([sys.executable, "-m", "pip", "install", "-q",
+          "lerobot[libero,pi] @ git+https://github.com/huggingface/lerobot.git"])
+    # EGL BEFORE CUDA (§2.3, and the Modal-B200 ogbench lesson: the reverse order segfaults).
+    os.environ["MUJOCO_GL"] = "egl"
+    os.environ["PYOPENGL_PLATFORM"] = "egl"
+    os.environ["NVIDIA_DRIVER_CAPABILITIES"] = "compute,graphics,utility,video"
+    # LIBERO writes an interactive config on FIRST import; there is no stdin under lerobot-eval.
+    subprocess.run('echo "N" | %s -c "import libero.libero"' % sys.executable, shell=True)
+
+
+def _pc_success(eval_dir):
+    """Pull pc_success out of whatever lerobot-eval wrote, and FAIL if it is not there.
+
+    No try/except and no default: a control cell whose success rate could not be located is not a
+    zero, and silently reporting one would be the worst possible failure mode for this particular
+    number.
+    """
+    found = sorted(glob.glob(str(pathlib.Path(eval_dir) / "**" / "*.json"), recursive=True))
+    hits = {}
+    for f in found:
+        d = json.loads(pathlib.Path(f).read_text())
+        if not isinstance(d, dict):
+            continue
+        agg = d.get("aggregated", d)
+        if isinstance(agg, dict) and "pc_success" in agg:
+            hits[f] = agg
+    assert hits, (f"no eval json under {eval_dir} carries an aggregated pc_success; "
+                  f"files seen: {found}")
+    # one suite, one policy -> one aggregate; if lerobot ever writes several, take the last and
+    # record every one so the choice is visible rather than hidden.
+    key = sorted(hits)[-1]
+    return float(hits[key]["pc_success"]), hits
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--units", required=True)
+    ap.add_argument("--suite", default=SUITE)
+    ap.add_argument("--task-ids", default=TASK_IDS)
+    ap.add_argument("--episodes", type=int, default=EPISODES)
+    ap.add_argument("--n-action-steps", type=int, default=N_ACTION_STEPS)
+    a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    units = [u.strip() for u in a.units.split(",") if u.strip()]
+    for u in units:
+        assert u in UNIT_POLICY, f"{u}: no policy path known (has_expert units only)"
+
+    t0 = time.time()
+    rep = {"object": "plenum_control_v1", "units": units, "suite": a.suite,
+           "task_ids": a.task_ids, "episodes": a.episodes,
+           "readout": "zero-shot pc_success at step 0 (§2.3: step-0 evals double as the on-chain "
+                      "zero-shot cells)",
+           "scope_caveat": "each unit's OWN normalization stats; no unit is LIBERO-trained. A "
+                           "near-zero reading for a fresh-expert unit is the floor, not a failure.",
+           "label": "EXPLORATORY (§7) — never in a BH family"}
+    cells = []
+    rep["cells"] = cells                      # bound BEFORE the loop (fleet lesson)
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=2, default=str))
+    _w()
+
+    _install()
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
+    import lerobot
+    import transformers
+    rep["transformers"] = transformers.__version__
+    rep["lerobot"] = getattr(lerobot, "__version__", "?")
+    _w()
+
+    binp = pathlib.Path(sys.executable).parent / "lerobot-eval"
+    base = [str(binp)] if binp.exists() else [sys.executable, "-m", "lerobot.scripts.eval"]
+
+    for uid in units:
+        src = UNIT_POLICY[uid]
+        if src.startswith("s3://"):
+            local = pathlib.Path(f"/opt/dlami/nvme/plenum_ctl/{uid}")
+            local.mkdir(parents=True, exist_ok=True)
+            _run(["aws", "s3", "sync", src, str(local)])
+            pol = str(local)
+        else:
+            pol = src
+        eval_out = out / f"eval_{uid}"
+        _run(base + [
+            f"--output_dir={eval_out}",
+            "--env.type=libero",
+            f"--env.task={a.suite}",
+            f"--env.task_ids={a.task_ids}",
+            "--eval.batch_size=1",
+            f"--eval.n_episodes={a.episodes}",
+            f"--policy.path={pol}",
+            f"--policy.n_action_steps={a.n_action_steps}",
+            "--env.max_parallel_tasks=1",
+        ], env={**os.environ})
+        pc, hits = _pc_success(eval_out)
+        cells.append({"unit": uid, "probe": "behavior/control/task_native", "policy": pol,
+                      "pc_success": pc, "n_episodes": a.episodes * 10, "aggregated": hits})
+        print(f"[PCTL] {uid:>6s} pc_success={pc:.4f} t={time.time()-t0:.0f}s", flush=True)
+        _w()
+
+    rep["elapsed_s"] = round(time.time() - t0, 1)
+    _w()
+    print("PLENUM_CONTROL_OK " + json.dumps({c["unit"]: c["pc_success"] for c in cells}), flush=True)
+
+
+if __name__ == "__main__":
+    main()

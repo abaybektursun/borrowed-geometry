@@ -191,12 +191,26 @@ def main():
                     t = (o[0] if isinstance(o, tuple) else o).detach()
                     acc.append(t.reshape(-1, t.shape[-1]).to("cpu", torch.float32))
                 handles.append(glayers[site].register_forward_hook(_h))
+                # STIMULUS. The first version fed this stream `vqa.prompt_fn(r)` — the same short
+                # VQA question strings the mm streams use — and ran out of items at 6101 rows,
+                # under the frozen 10k minimum. Reusing the mm stimulus was wrong on its own
+                # terms anyway: §2.2 names this stream "`gemma-2b` text", and a text stream's
+                # residuals should be harvested from text. Wikitext windows give 2048 rows each,
+                # so the row floor is met with an order of magnitude of headroom, and the
+                # activations are the ones the stream is defined over.
+                from datasets import load_dataset
+                _ds = load_dataset(TE.WIKITEXT_REPO, TE.WIKITEXT_CONFIG, split="train")
+                _txt = "\n\n".join(t for t in _ds["text"] if t.strip())
+                _ids = gtok(_txt, return_tensors="pt", add_special_tokens=False).input_ids[0]
+                _win = 2048
                 with torch.inference_mode():
-                    for r in items:
+                    for _st in range(0, _ids.size(0) - 1, _win):
                         if sum(x.shape[0] for x in acc) >= a.n_act:
                             break
-                        enc = gtok(vqa.prompt_fn(r), return_tensors="pt").to(device)
-                        gm(**enc)
+                        _chunk = _ids[_st:_st + _win]
+                        if _chunk.size(0) < 2:
+                            break
+                        gm(input_ids=_chunk.unsqueeze(0).to(device))
                 for h in handles:
                     h.remove()
                 X = torch.cat(acc, dim=0)[: a.n_act]

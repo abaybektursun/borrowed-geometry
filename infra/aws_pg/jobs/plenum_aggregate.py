@@ -62,6 +62,10 @@ def main():
                     help="plenum_text text_banks.json shards. The text axes have their own bank "
                          "shape, so without this the 170 behavior/text_* cells stay PENDING over "
                          "data that exists — the same wiring gap the census had.")
+    ap.add_argument("--control", nargs="+", default=None,
+                    help="plenum_control metrics.json — the §2.3 step-0 zero-shot control cells")
+    ap.add_argument("--control-pointer",
+                    default="s3://pg-lineage-769063704696/results/plenum_ctl")
     ap.add_argument("--census", nargs="+", default=None,
                     help="one or more census metrics.json (C6: FT census alone drops pi0/pi05)")
     ap.add_argument("--sae-pointer",
@@ -504,6 +508,27 @@ def main():
                     "pointer": a.census_pointer}
                 n_cen += 2
         rep["census_records_emitted"] = n_cen
+
+    # ---- CONTROL cells (§2.3 step-0) ---------------------------------------------------
+    # The verdict is digit-free by the renderer's rule, so the ordering it encodes is stated in
+    # words: `at floor` means the unit did not complete a single episode, which is what a freshly
+    # initialised action expert must do and is the floor the savings contrast is measured from.
+    if a.control:
+        n_ctl = 0
+        for cf in a.control:
+            cd = _read_json(cf)
+            for c in cd.get("cells", []):
+                pc = float(c["pc_success"])
+                records[PM.cell_id(c["unit"], "behavior/control/task_native")] = {
+                    "verdict": ("at floor (no episode completed)" if pc <= 0
+                                else "nonzero zero-shot control"),
+                    "scope": (f"zero-shot pc_success, {cd['suite']}, "
+                              f"n_episodes={c['n_episodes']}; each unit's OWN normalization stats "
+                              f"and no unit is LIBERO-trained — NOT a statement about trained "
+                              f"control ability; EXPLORATORY"),
+                    "pointer": a.control_pointer}
+                n_ctl += 1
+        rep["control_records_emitted"] = n_ctl
 
     # ---- TEXT axes -> S, labels, MAP records --------------------------------------------
     # Axis -> map probe. Both MCQ axes are expected to VOID under N1 (the CEILING itself reads at
