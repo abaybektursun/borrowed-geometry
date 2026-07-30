@@ -2592,3 +2592,42 @@ and swapping the entire supervision set does not perceptibly change even that.
 same film prefix, and the archive-before-overwrite fix landed *after* u3run3 launched (`superseded
 archive: null` in its artifact). A direct weight-space diff between the two runs is therefore
 unavailable — the fix exists for the next occurrence, not this one.
+
+### RETRACTION: the "VL stream barely moves the PaliGemma half" reading was a rationalisation
+
+The entry above explained the identical u3c census as *"the VL stream's contribution to the PaliGemma
+half is small, so swapping the supervision set does not perceptibly change it"* — and called that
+"independent evidence" that the co-training is a weak intervention. **That is withdrawn. The real cause
+is that the battery measured the old weights.**
+
+Timeline, from S3 object timestamps and the drainer log:
+
+| time | event |
+|---|---|
+| 08:56 | `u3run3` writes its final checkpoint and reaches terminal STATUS — its **in-job publish had failed** |
+| 08:59 | the dependency gate sees that STATUS and launches `fc_u3c2`, which syncs `lacuna_units/U3c` |
+| 09:05 | I publish the clean weights manually from the control plane |
+
+So the battery read u3run2's contaminated weights. Every cell being bit-identical was not a fact about
+the intervention; it was the same model measured twice. The ETag check confirmed the *publish* was
+correct, which is exactly why the identity looked mysterious rather than trivial — I verified the wrong
+link in the chain and treated the remaining puzzle as a result.
+
+**Two errors, and the second is worse than the first.**
+
+1. The gate depended on the producing job's STATUS rather than on the artifact its consumers read.
+   A job being "done" does not mean the artifact was updated — least of all when the publish step is
+   the thing that failed. Fixed: the gate now also requires the unit's `model.safetensors` to be newer
+   than the job's STATUS.
+2. **I explained an anomaly instead of checking it, and wrote the explanation down as a finding.** The
+   explanation was even plausible and consistent with §6. What killed it was comparing the launch
+   timestamp to the publish timestamp — two numbers I had not looked at because the story already
+   hung together.
+
+`§6`'s claim that the co-training is weak at this budget still stands, but on its *original* evidence
+(u3c's LM moved 0.35%, U3's is byte-identical to PG1) — **not** on the identical-census argument, which
+is now known to be an artifact.
+
+Battery requeued as `*_u3c3` against the ETag-verified unit. Tally: five of ten defects this session
+presented as numbers that looked better or more interesting than they were, and this one presented as a
+*finding about the intervention* that I had already begun building on.
