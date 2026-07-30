@@ -698,6 +698,40 @@ def main():
                     "pointer": a.control_pointer}
                 n_ctl += 1
         rep["control_records_emitted"] = n_ctl
+
+    # ---- CONTROL cells the FROZEN INSTRUMENT cannot measure -------------------------------
+    # `behavior/control/task_native` names `lerobot-eval` as its instrument (the map's probe table).
+    # That instrument REFUSES π0 and π0.5: their published configs declare
+    # `observation.images.{base_0_rgb,left_wrist_0_rgb,right_wrist_0_rgb}` — their own training mix's
+    # cameras — while the LIBERO env supplies `{image,image2}`, and it raises
+    # "Feature mismatch between dataset/environment and policy config" rather than guessing a
+    # correspondence. Measured three separate ways: cold (plenum_ctl_a), in training
+    # (plenum_a3_u1c3, "All image features are missing from the batch"), and from a
+    # feature-adapted step-0 checkpoint (plenum_ctl_pi0_s0, same mismatch).
+    #
+    # The step-0 route was the last idea and it does NOT work, for a reason worth stating: the camera
+    # remap adapts the DATA at training time (renaming LIBERO's keys to the policy's), which makes
+    # training run — but it never changes the CHECKPOINT's declared input_features, so the saved
+    # policy still asks for cameras LIBERO does not have. The banked U3/U4 evaluate because
+    # `lacuna_units` built their configs LIBERO-shaped from the start.
+    #
+    # This is a terminal state under a named gate, not a pending cell: the frozen instrument cannot
+    # present these units' observations. Forcing a number would mean either editing a checkpoint's
+    # declared features to make an eval run, or swapping the instrument after unblinding — and the
+    # second is exactly what `memory/feedback_no_post_unblind_rule_swap` forbids.
+    for _u in ("pi0", "pi05"):
+        _cid = PM.cell_id(_u, "behavior/control/task_native")
+        if _cid not in records:
+            records[_cid] = {
+                "state": "VOID", "gate": "feature_schema_incompatible",
+                "scope": ("the frozen instrument (lerobot-eval) refuses this unit: its published "
+                          "config declares its own training mix's cameras while the LIBERO env "
+                          "supplies image/image2. Observed cold, in training, and from a "
+                          "feature-adapted step-0 checkpoint. Adapting the DATA at training time does "
+                          "not change the checkpoint's declared input_features. U3/U4 are unaffected "
+                          "because lacuna_units built their configs LIBERO-shaped."),
+                "pointer": a.control_pointer}
+    rep["control_void_feature_schema"] = ["pi0", "pi05"]
         _save("control")
 
     # ---- THE FILM: onset(faculty) − acquisition(control) (§2.3) -------------------------
