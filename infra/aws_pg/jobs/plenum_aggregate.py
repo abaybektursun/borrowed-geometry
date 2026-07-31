@@ -125,6 +125,11 @@ def main():
     from infra.pg import plenum_map as PM
 
     rep = {}
+    # unit -> the shard files that supplied its rows. Provenance the bank files do not carry: a
+    # bank is {cell_key: scores} with no record of WHICH weights produced it, so any claim about a
+    # unit's weights (contamination, re-measurement, supersession) has to be resolved from the
+    # shard's sibling metrics.json. Written by load_banks, read by the u3c contamination block.
+    sources = {}
 
     def load_banks(files):
         """(banks, hashes, gold) for ONE readout namespace."""
@@ -152,6 +157,7 @@ def main():
                         else:
                             gold[task] = g
                 else:
+                    sources.setdefault(k.split("|")[0], set()).add(str(f))
                     if k in banks:
                         # A key can legitimately appear twice when a task was RE-RUN to repair a
                         # defect (the caption re-runs carry their own band rows alongside the
@@ -768,21 +774,51 @@ def main():
     #
     # The cells stay MEASURED — the measurement is real and reproducible — but they carry the
     # contamination in their scope, and the §6 U3c−U3 contrast must not be read on this faculty: U3
-    # never saw those items. Fixed at source for future runs (the stream now draws a disjoint slice);
-    # this disclosure is for the run that already happened.
-    for _ro in ("forced_choice", "generation"):
-        _cid = PM.cell_id("u3c", f"behavior/vqa/{_ro}")
-        if _cid in records and isinstance(records[_cid], dict):
-            records[_cid]["scope"] = (records[_cid].get("scope", "")
-                                      + " — CONTAMINATED: the VL co-training stream drew from the "
-                                        "battery's own vqav2 sample, so ~1/4 of these items were "
-                                        "seen in training. U3c−U3 must not be read on this faculty.")
-            records[_cid]["contaminated"] = True
+    # never saw those items.
+    #
+    # CONTAMINATION IS A PROPERTY OF THE WEIGHTS, NOT OF THE CELL ID. It was fixed at source: the
+    # re-trained U3c draws its supervision from rows [4000,8000) while the battery evaluates
+    # [0,4000), disjoint by construction. Stamping every `u3c` VQA cell unconditionally therefore
+    # marked the CLEAN re-measurement contaminated, and its scope text — "U3c−U3 must not be read on
+    # this faculty" — would have suppressed the §6 contrast on the one faculty Arm 3 intervenes on.
+    # That is the same error class as a census cell that cannot distinguish "no change" from "no
+    # comparison": a disclosure written for a superseded run, asserted over the run that replaced it.
+    #
+    # So resolve it from the shard's own provenance. A bank file is {cell_key: scores} and carries no
+    # weight identity, so read the sibling metrics.json each contributing shard wrote and compare the
+    # published U3c shard hash. Unknown provenance FAILS rather than defaulting either way: guessing
+    # "clean" would hide a real leak, and guessing "contaminated" would discard a real result.
+    U3C_CLEAN_SHA = "6b930e59ce8ca3c2"      # the disjoint-slice re-train (plenum_a3, post-fix)
+    _u3c_shas = {}
+    for _f in sorted(sources.get("u3c", ())):
+        _m = _load(str(_f).rsplit("/", 1)[0] + "/metrics.json")
+        _sha = (_m.get("unit_info", {}).get("u3c", {})
+                  .get("shard_sha256", {}).get("model.safetensors"))
+        assert _sha, (f"{_f}: no u3c shard sha in its sibling metrics.json — which U3c weights "
+                      f"produced these rows is undetermined, and the contamination verdict on the "
+                      f"faculty Arm 3 intervenes on depends on exactly that")
+        _u3c_shas[str(_f)] = _sha
+    _dirty = sorted({s for s in _u3c_shas.values() if s != U3C_CLEAN_SHA})
+    assert not (_dirty and len(set(_u3c_shas.values())) > 1), (
+        f"u3c rows pooled from BOTH the clean re-train and superseded weights {_dirty} — one cell "
+        f"would carry two different models' scores; re-run with only the clean banks")
     rep["u3c_vqa_contamination"] = {
         "faculty": "vqa", "readouts": ["forced_choice", "generation"],
         "overlap": "VL stream and battery both drew load_items(vqav2, 4000)",
         "expected_items_seen": 1024, "of": 4000,
+        "clean_sha": U3C_CLEAN_SHA, "shard_shas": _u3c_shas,
+        "applies": bool(_dirty),
         "fixed_at_source": "plenum_a3 now draws the supervision slice above the battery's sample"}
+    if _dirty:
+        for _ro in ("forced_choice", "generation"):
+            _cid = PM.cell_id("u3c", f"behavior/vqa/{_ro}")
+            if _cid in records and isinstance(records[_cid], dict):
+                records[_cid]["scope"] = (records[_cid].get("scope", "")
+                                          + " — CONTAMINATED: the VL co-training stream drew from "
+                                            "the battery's own vqav2 sample, so ~1/4 of these items "
+                                            "were seen in training. U3c−U3 must not be read on this "
+                                            "faculty.")
+                records[_cid]["contaminated"] = True
 
     # ---- FILM ONSET when control was never acquired ---------------------------------------
     # §2.3's order statistic is `onset(faculty) − acquisition(control)`, and `plenum_core.
