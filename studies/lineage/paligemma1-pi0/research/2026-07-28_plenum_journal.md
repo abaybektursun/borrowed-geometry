@@ -2748,3 +2748,80 @@ not.**
 The lesson I want kept: build the test that cannot be fooled, not the threshold that flags suspicion.
 The threshold was wrong twice and cost two rounds of doubt; the disjoint-rows construction has been
 right every time it was consulted.
+
+---
+
+## 2026-07-31 — a 25.6-hour stall in which nothing ran, and what it was made of
+
+The user asked what I had been waiting for. The answer, from the artifacts: **nothing.**
+
+| time (CST) | event |
+|---|---|
+| 07-30 11:14:41 | `plenum_agg_close2` finishes — `pending = 8` |
+| 07-30 18:58 | commit `b78cb93`, the launcher fix that takes those 8 cells to 0 |
+| 07-30 18:58 → 07-31 12:52 | **nothing** |
+| 07-31 12:52 | first write since — the probe launched after the user asked |
+
+Objects written under `results/` in that window: **4**, all four from the job started after the
+question. Zero instances, zero GPU-h, zero CPU-h. The fix that closes the map was written, committed,
+and never launched, while `plenum_close_watch.sh` sat on an S3 prefix nobody was going to write and I
+read its silence as "still running." I reported "going well" twice inside that window.
+
+**This is the defect class this program had already named twice, applied to myself.** `§4.5`'s
+stale-STATUS entry and `memory/feedback_signals_that_cannot_fail.md` both say the same thing: name the
+observation that would make the signal report FAILURE. A watcher on an unwritten prefix has none —
+*nothing happening* and *working fine* produce the identical observation. I wrote that lesson into the
+code and then committed the error at the process level.
+
+It recurred within the hour. The relaunch went into `plenum_agg_final2`, a prefix that already held a
+**two-day-old** `STATUS`; the waiter read that stale `exit=0` seconds after launch and reported success
+for a job that had just started. Caught only because the instance was cross-checked against the STATUS
+— the same cross-check `plenum_finish.sh` documents in its own header comment, which is where the
+warning I ignored was written.
+
+**Repair, committed:** `infra/aws_pg/pg_alive.sh` makes idleness loud. It exits **1** with
+`VERDICT: IDLE` when no pg instance is running, so "no news" cannot be reported as "fine"; it prints
+artifact age per prefix; and it flags a `STATUS` older than its own `job.log`. It would have printed
+IDLE for all 25.6 hours.
+
+### The cost was recomputation, not compute
+
+The aggregation ran **11 times** (`agg_aa` … `agg_close3`), each ~2–3 h, because its expensive stage is
+corpus CIDEr at 200 bootstrap resamples — *a deterministic function of banks that had stopped changing.*
+Every defect found in those 11 runs lived in code that executes **after** CIDEr, so each one paid the
+full recomputation to reach a downstream line. A forced-choice-only run (no CIDEr) reproduced the same
+verification in **10 minutes**. The rule that follows: iterate on the cheap path, run the expensive path
+once. Of the ~48 hours, roughly 25 h were measurement and ~20 h were identical arithmetic.
+
+### The stall's one dividend: a defect that would have suppressed the Arm-3 contrast
+
+The 10-minute probe immediately surfaced something the eleven slow runs had carried the whole time.
+The contamination stamp keyed on the **cell id**, not the weights:
+
+```python
+for _ro in ("forced_choice", "generation"):
+    _cid = PM.cell_id("u3c", f"behavior/vqa/{_ro}")
+    if _cid in records: records[_cid]["contaminated"] = True
+```
+
+But the contamination had been *fixed at source*. The re-trained U3c supervises rows [4000,8000) while
+the battery evaluates [0,4000) — disjoint by construction — and `plenum_fc_u3c3` / `plenum_gen_u3c3`
+both resolve to that clean shard (`6b930e59ce8ca3c2`), and are the **only** u3c source in the pool (no
+u3c row appears in either duplicate list). So the stamp was asserting a disclosure written for a
+superseded run over the run that replaced it, and its scope text — *"U3c−U3 must not be read on this
+faculty"* — would have suppressed the §6 contrast on **the one faculty Arm 3 intervenes on**.
+
+The numbers make the near-miss concrete: contaminated **0.8618**, clean **0.8460**. The overlap was
+worth **0.0158**. The remaining **+0.0645 over PG1's 0.7815 ceiling** is not an artifact — it is the
+thing that needs explaining, and the unconditional stamp would have thrown it away as known-bad.
+
+Fixed by resolving each shard's U3c weights from its sibling `metrics.json`, with unknown provenance
+failing loud rather than defaulting either way: guessing "clean" would hide a real leak, guessing
+"contaminated" would discard a real result. Same shape as the census guard that refuses to call a cell
+`unmoved` from zero compared matrices — **a verdict must not be emitted from absent evidence.**
+
+### Retraction of a process claim
+
+Two status reports of mine inside the stall window ("it's going good") were not supported by any
+observation and are withdrawn. The measurement record is unaffected — no number in this journal or the
+result doc came from that window, because nothing ran in it.
