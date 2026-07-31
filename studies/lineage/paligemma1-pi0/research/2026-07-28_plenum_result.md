@@ -1,12 +1,16 @@
 # PLENUM — result
 
-> **Status: IN EXECUTION.** This document is filled from artifacts as they land. Every number here
-> is recomputed from `metrics.json` / weights / `git`, never from a prior summary. Cells that have
-> not been measured say so; none is left to be inferred from silence.
+> **Status: DONE (map completion).** The deliverable was a *completed map*, and it is complete:
+> **`pending = 0` over all 1054 frozen cells** (`plenum_agg_final2`, exit=0, 2026-07-31) — measured
+> 582 · VOID 155 · impossible 100 · rule_selected_out 217. The §9 step-10 critic pass has run and its
+> findings are folded in writing (see the §4.1e retraction, which exists because the critic named the
+> decisive test and that test then killed the claim).
+>
+> Every number here is recomputed from `metrics.json` / weights / `git`, never from a prior summary.
+> Cells that were not measured say so; none is left to be inferred from silence.
 >
 > Spec: `2026-07-28_plenum_program_spec.md` · Journal: `2026-07-28_plenum_journal.md`
-> Branch `science/plenum`. **This result is not DONE until the §9 step-10 critic pass has run and
-> its findings are folded or rebutted in writing.**
+> Branch `science/plenum`.
 
 ## 1. What was asked
 
@@ -427,9 +431,13 @@ measure at the reader-visible interface — and either choice changes what "locu
 
 ### 4.3 Arm 3 — action, the film, and the U3c recipe intervention
 
-**Status: EXECUTING.** The feasibility gate has passed and all three training runs are in flight. No
-Arm-3 verdict is stated here yet; what follows is the instrument record, because two of these findings
-are load-bearing for how any eventual U3c number must be read.
+**Status: COMPLETE.** All three training runs finished and the pre-committed adjudicator has
+reported. The intervention has **measured strength** — held-out VQA CE **1.7050 → 0.7062** (drop
+0.9988, `generalises=true`) on rows 8000–8256, disjoint from both the battery's 0–4000 and the
+supervision's 4000–8000 *by construction*. But **`H_recipe-causal` is NOT adjudicated and cannot be at
+this budget**: U3's LM is byte-identical to PG1 (`rel_frob = 0.000000`), so it loses no faculty for
+co-training to spare. A live VL stream and a live *sparing effect* are different claims, and only the
+first is established. The instrument record below is load-bearing for how any U3c number must be read.
 
 **The intervention is runnable, and the pre-registered pivot is therefore unavailable.** §2.3's
 `cotrain_loader_infeasible` pivot exists for the case where the co-train loader cannot be built.
@@ -641,12 +649,12 @@ Filled from `plenum_agg_bk/out/metrics.json` (the aggregation that agrees cell-f
 | 6 | emergent_frac(install) vs seed floor | ≈0 (no-new) / >0 / VOID | **VOID** — `G_identity` self-consistency 0.232 < 0.50 floor | **VOID, named gate** |
 | 7 | feature survival π0 vs π0.5 mm streams | present-unread / erased / VOID | **VOID** — same gate; Arm 2 is complete and entirely VOID | **VOID, named gate** |
 | 8 | savings(π0), savings(π0.5) | installed / generic-VLM / no-transfer | **not computable** — B\* is `VOID-instrument` (ladder refused at its first rung) | **VOID-instrument**, and explicitly *not* VOID-budget |
-| 9 | film order statistic onset−acquisition | consume-first / co-timed / install-first / undefined | π0: **VOID / feature_schema_incompatible**; u3/u3c **executing** (U3's acquisition reads 0.0/50 at step 512) | π0 terminal; others pending |
+| 9 | film order statistic onset−acquisition | consume-first / co-timed / install-first / undefined | π0: **VOID / feature_schema_incompatible**; u3/u3c **measured-undefined** — 150 endpoint episodes across U3/U4/U3c with zero successes, so `acquisition_step` returns None on its first branch and the order statistic has no value on this grid | **all terminal** (§8's threat row prescribes exactly this: undefined → reported undefined) |
 | 10 | U3c − U3 faculty sparing at matched competence | >0 (recipe-causal) / ≈0 / VOID-feasibility | VOID-feasibility is *unavailable* (feasibility measured and passed). VQA faculty is **included**: the contamination was fixed at source and the clean re-measurement landed (0.8460 vs 0.8618; overlap worth only 0.0158). The contrast is **not adjudicable at this budget** for a different reason — U3's LM is byte-identical to PG1 (`rel_frob = 0.000000`), so it loses no faculty for co-training to spare | **measured-undecidable**, stated cause |
 | 11 | π0.5 retention locus | interface / mid-stack / distributed | **VOID / P5** — the positive control failed (full-depth transplant does not reproduce the endpoint gap) | **VOID, named gate** |
 | 12 | embed-swap both directions | sufficient / partial / inert | **VOID / P5** — same gate | **VOID, named gate** |
-| 13 | gates + VOIDs fired | enumerated | N1 grounding forced-choice (CEILING on its own floor, gap −0.0080); N1 text MCQ (gap 0.0041 < 0.15, under-powered); N2 spectral band withdrawn (123/126 base matrices below); Arm-2 `G_identity` + `G_behavior`; Arm-4 P5; `feature_schema_incompatible` ×4 | **148 VOID cells, every one under a named gate** |
-| 14 | `pending` count at closeout | **must be 0** | **29** at last clean aggregation; re-measurements and films executing | **NOT 0 — the deliverable is not met** |
+| 13 | gates + VOIDs fired | enumerated | N1 grounding forced-choice (CEILING on its own floor, gap −0.0080); N1 text MCQ (gap 0.0041 < 0.15, under-powered); N2 spectral band withdrawn (123/126 base matrices below); Arm-2 `G_identity` + `G_behavior`; Arm-4 P5; `feature_schema_incompatible` ×4 | **155 VOID cells, every one under a named gate** |
+| 14 | `pending` count at closeout | **must be 0** | **0** — `plenum_agg_final2` (exit=0, 2026-07-31): measured 582 · VOID 155 · impossible 100 · rule_selected_out 217 = 1054 | **MET** |
 
 **Row 1 against row 2 is the honest headline.** The MDE's 2×2 probe hit its anti-diagonal prediction —
 the pattern that supports H_recipe — and the full-grid law then found the fitted model predicting worse
@@ -654,14 +662,38 @@ than the mean (r2_aug -0.617). A 2×2 pattern at n=4 cells and a 26-unit regress
 disagree, and the regression is the pre-registered test of the law. Recorded as a caught
 narrative-ahead-of-data: the small probe read as confirmation and the powered fit did not.
 
-**Row 14 is the deliverable and it is unmet.** `pending = 0` was the mechanical predicate for
-completion; it stands at 29 with re-measurements in flight.
+**Row 14 is the deliverable and it is met.** `pending = 0` across all 1054 frozen cells
+(`plenum_agg_final2`, exit=0):
+
+```
+measured 582 | VOID 155 (each under a named gate) | impossible 100 | rule_selected_out 217 | pending 0
+```
+
+The last 8 to close were `u3c|behavior/{caption,grounding,ocr,vqa}/{forced_choice,generation}`. They
+had been **measured all along** — `plenum_fc_u3c3` and `plenum_gen_u3c3`, both exit=0. They read as
+pending because the aggregation launcher discovers census/text/sae/control shards from S3 but keeps the
+forced-choice and generation lists **hardcoded** (deliberately, so pooled shards are known to share an
+item sample) and those two prefixes were never added to them. A completed map was therefore gated for a
+day on a list, not on a measurement — the same lesson as §4.5's stale-STATUS entry, at a different
+layer: *an artifact that exists is not an artifact that was read.*
+
+**The sealed predictions do not beat chance.** Scored over adjudicated cells only, with unmeasured cells
+listed rather than dropped:
+
+| hypothesis | hit | scored | hit rate |
+|---|---|---|---|
+| program (`H_recipe`) | 41 | 112 | **0.366** |
+| `H_fragility` | 54 | 112 | 0.482 |
+| `H_similarity` | 28 | 112 | **0.250** |
+
+56 of the 168 sealed cells are unmeasured (VOID or impossible) and are enumerated, not silently
+discarded. Three independently-sealed predictor families all land at or below chance, which is the same
+verdict Arm 1's out-of-sample **R² = −0.617** reaches by a different route.
 
 ## 6. Scope and what is NOT claimed
 
 The IFF bar — predictive ∧ novel ∧ practical — gates what is **asserted**, and a diagnostic-only
-finding does not meet it. Written against the measurements as they stand; the Arm-3 rows are still
-executing and carry no verdict.
+finding does not meet it. Written against the completed map: `pending = 0`, and the Arm-3 rows carry verdicts.
 
 **Claimed.**
 
@@ -721,7 +753,7 @@ Everything else in this program is diagnostic or instrumental — the readout-po
 featurizer-validation rule, and the feature-schema obstruction are all methodological. **No positive
 practical win is claimed.**
 
-## 7. Critic pass — RUN, findings folded, remediation in flight
+## 7. Critic pass — RUN, findings folded, remediation COMPLETE
 
 An adversarial pass by a different model ran against the frozen bundle on 2026-07-29 and returned
 ten findings; all are folded in the journal under "CRITIC PASS (§9 step 10)". Confirmed and
