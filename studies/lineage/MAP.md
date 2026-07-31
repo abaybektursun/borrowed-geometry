@@ -1,0 +1,1253 @@
+# MAP — the PLENUM lineage map (UNITS × PROBES)
+
+> Rendered by `scripts/plenum_map_render.py`. Cells carry a **verdict, a scope and an
+> artifact pointer — never a number** (the no-snapshot rule). Recompute every number
+> from the artifact the cell points at.
+
+Terminal states: `●` measured · `▪` impossible (structural) · `○` VOID (a named gate
+fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not done**.
+
+**pending = 0** VOID=155 · impossible=100 · measured=582 · rule_selected_out=217
+
+## The §3.4 selection rule (the one place the map completes BY RULE)
+
+> Relearnability cells exist for the SAV-18; the rule adds none. The film (§2.3)
+> supplies this program's dynamics layer for U1/U3/U3c; further per-fine-tune relearn
+> sweeps are not funded and are recorded as rule-selected-out, which is a terminal
+> state, not a gap.
+
+## Role partition (§1.1, amendment 2026-07-28-b/-c)
+
+| role | units | use |
+|---|---|---|
+| fit (26) | `ft-ai2d`, `ft-aokvqa-da`, `ft-aokvqa-mc`, `ft-coco35l`, `ft-cococap`, `ft-docvqa` … (+20) | the law is fit on these 26 PG1-hop children ONLY |
+| reference (2) | `gemma-2b`, `pg1` | ceiling / pre-install reference; never a fit row |
+| heldout (2) | `u3`, `u3c` | predicted from the fitted law, scores it out-of-population |
+| control (4) | `stitch0`, `u4`, `matched_dw`, `rand_dec` | floors and pre-points; U4 has no PG1 recipe so it is not a law target |
+
+## The map
+
+### `gemma-2b` — base_lm (reference)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/vqa/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/ocr/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/ocr/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/grounding/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/grounding/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/caption/forced_choice` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/caption/generation` | ▪ | impossible | gemma-2b has no vision tower — the image faculties do not exist for it | — |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | gemma-2b has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ▪ | impossible | gemma-2b has no vision tower | — |
+| `geometry/vision/srank` | ▪ | impossible | gemma-2b has no vision tower | — |
+| `weights/projector/bytes` | ▪ | impossible | gemma-2b has no projector | — |
+| `geometry/projector/srank` | ▪ | impossible | gemma-2b has no projector | — |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | gemma-2b has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | gemma-2b has no action expert | — |
+| `features/L9/identity` | ○ | VOID — gate `G_identity` | SAE stream gemma2b, site L9 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `features/L14/identity` | ○ | VOID — gate `G_identity` | SAE stream gemma2b, site L14 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ▪ | impossible | gemma-2b has no projector | — |
+
+### `stitch0` — stitch (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | consumed | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | consumed | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | partial | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | consumed | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | partial | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | consumed | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | partial | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | stitch0 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=163 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | stitch0 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | stitch0 has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `pg1` — install (reference)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained (band row) | full half, forced_choice, n=4000 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained (band row) | full half, generation, n=4000 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained (band row) | full half, forced_choice, n=2000 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained (band row) | full half, generation, n=2000 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained (band row) | full half, generation, n=1975 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained (band row) | full half, forced_choice, n=1972 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained (band row) | full half, generation, corpus CIDEr, n=2000 — defines the CEILING; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained (band row) | text axis rfp_cloze, n=2000 — defines the CEILING | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | pg1 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | unmoved (self-reference; exact structural zero) | median relative Frobenius of ΔW vs PG1, n_matrices=126; this unit IS the reference, so the zero is by construction and doubles as the load-determinism check | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved (self-reference; exact structural zero) | median relative Frobenius of ΔW vs PG1, n_matrices=163; this unit IS the reference, so the zero is by construction and doubles as the load-determinism check | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | unmoved (self-reference; exact structural zero) | median relative Frobenius of ΔW vs PG1, n_matrices=1; this unit IS the reference, so the zero is by construction and doubles as the load-determinism check | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | unmoved (self-reference; exact structural zero) | median relative Frobenius of ΔW vs PG1, n_matrices=1; this unit IS the reference, so the zero is by construction and doubles as the load-determinism check | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | pg1 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | pg1 has no action expert | — |
+| `features/L9/identity` | ○ | VOID — gate `G_identity` | SAE stream pg1_text, site L9 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `features/L14/identity` | ○ | VOID — gate `G_identity` | SAE stream pg1_text, site L14 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+| `mechanism/swap/embedding` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+| `mechanism/swap/projector` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+
+### `ft-ai2d` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-ai2d has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-ai2d has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-ai2d has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-aokvqa-da` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-aokvqa-da has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-aokvqa-da has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-aokvqa-da has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-aokvqa-mc` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-aokvqa-mc has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-aokvqa-mc has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-aokvqa-mc has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-coco35l` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-coco35l has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-coco35l has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-coco35l has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-cococap` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-cococap has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-cococap has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-cococap has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-docvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-docvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-docvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-docvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-gqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | partial | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-gqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-gqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-gqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-infovqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-infovqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-infovqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-infovqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-nlvr2` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | partial | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | partial | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-nlvr2 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-nlvr2 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-nlvr2 has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-ocrvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-ocrvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-ocrvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-ocrvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-okvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-okvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-okvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-okvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-refcoco-seg` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | consumed | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | partial | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | consumed | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | partial | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-refcoco-seg has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-refcoco-seg has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-refcoco-seg has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-rsvqa-hr` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | partial | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-rsvqa-hr has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-rsvqa-hr has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-rsvqa-hr has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-rsvqa-lr` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-rsvqa-lr has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-rsvqa-lr has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-rsvqa-lr has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-scicap` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | partial | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | partial | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | partial | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | partial | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | partial | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-scicap has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-scicap has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-scicap has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-science-qa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-science-qa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-science-qa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-science-qa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-screen2words` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | partial | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-screen2words has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-screen2words has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-screen2words has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-stvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-stvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-stvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-stvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-tallyqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-tallyqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-tallyqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-tallyqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-textcaps` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-textcaps has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-textcaps has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-textcaps has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-textvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-textvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-textvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-textvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-vizwizvqa` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-vizwizvqa has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-vizwizvqa has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-vizwizvqa has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-vqav2` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-vqav2 has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-vqav2 has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-vqav2 has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `ft-widgetcap` — pg1_finetune (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | ft-widgetcap has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | ft-widgetcap has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | ft-widgetcap has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `pi0` — vla_policy (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | partial | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | consumed | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | partial | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | consumed | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | consumed | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ○ | VOID — gate `feature_schema_incompatible` | the frozen instrument (lerobot-eval) refuses this unit: its published config declares its own training mix's cameras while the LIBERO env supplies image/image2. Observed cold, in training, and from a feature-adapted step-0 checkpoint. Adapting the DATA at training time does not change the checkpoint's declared input_features. U3/U4 are unaffected because lacuna_units built their configs LIBERO-shaped. | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ● | present (absolute census; no pre-install reference exists) | median and total Frobenius of the component's own matrices, n_matrices=132; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `features/L9/identity` | ○ | VOID — gate `G_identity` | SAE stream pi0_mm, site L9 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `features/L14/identity` | ○ | VOID — gate `G_identity` | SAE stream pi0_mm, site L14 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `dynamics/film/onset` | ○ | VOID — gate `feature_schema_incompatible` | onset(faculty) − acquisition(control) requires a pc_success clock, and lerobot-eval refuses π0-configured checkpoints (the same refusal that blocked the B* ladder at its first rung). The faculty half is measurable via the re-shelled mm battery; the difference of two clocks is not. NOT VOID-budget: the frozen cap was never reached, so no claim is made about whether π0 learns control. | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+| `mechanism/swap/embedding` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+| `mechanism/swap/projector` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+
+### `pi05` — vla_policy (fit)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | partial | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | partial | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | partial | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ○ | VOID — gate `feature_schema_incompatible` | the frozen instrument (lerobot-eval) refuses this unit: its published config declares its own training mix's cameras while the LIBERO env supplies image/image2. Observed cold, in training, and from a feature-adapted step-0 checkpoint. Adapting the DATA at training time does not change the checkpoint's declared input_features. U3/U4 are unaffected because lacuna_units built their configs LIBERO-shaped. | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ● | present (absolute census; no pre-install reference exists) | median and total Frobenius of the component's own matrices, n_matrices=168; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `features/L9/identity` | ○ | VOID — gate `G_identity` | SAE stream pi05_mm, site L9 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `features/L14/identity` | ○ | VOID — gate `G_identity` | SAE stream pi05_mm, site L14 | s3://pg-lineage-769063704696/results/plenum_sae |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+| `mechanism/swap/embedding` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+| `mechanism/swap/projector` | ○ | VOID — gate `P5` | Arm 4 positive control failed: full-depth transplant does not reproduce the endpoint gap (lm_head is not in the residual stream) | s3://pg-lineage-769063704696/results/plenum_patch |
+
+### `u3` — pg1_plus_fresh_expert (heldout)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ● | at floor (no episode completed) | zero-shot pc_success, libero_spatial, n_episodes=50; each unit's OWN normalization stats and no unit is LIBERO-trained — NOT a statement about trained control ability; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `weights/lm/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ● | present (absolute census; no pre-install reference exists) | median and total Frobenius of the component's own matrices, n_matrices=132; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ● | undefined (control never acquired — acquisition step is None) | §2.3 order statistic onset(faculty) − acquisition(control); acquisition_step returns None because the FINAL pc_success is 0.0 over 50 LIBERO-Spatial episodes, so the difference has no value on this grid. Reported undefined, never interpolated (§8). The supported reading is that 4096 steps at batch 1 is below the scale at which LIBERO control emerges — NOT that no consumption-before-acquisition ordering exists; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `u4` — random_vlm_plus_fresh_expert (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | consumed | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | partial | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | consumed | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | consumed | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | consumed | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ● | at floor (no episode completed) | zero-shot pc_success, libero_spatial, n_episodes=50; each unit's OWN normalization stats and no unit is LIBERO-trained — NOT a statement about trained control ability; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=0 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ● | present (absolute census; no pre-install reference exists) | median and total Frobenius of the component's own matrices, n_matrices=132; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `u3c` — pg1_plus_expert_cotrained (heldout)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | retained | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ● | at floor (no episode completed) | zero-shot pc_success, libero_spatial, n_episodes=50; each unit's OWN normalization stats and no unit is LIBERO-trained — NOT a statement about trained control ability; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=163 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ● | present (absolute census; no pre-install reference exists) | median and total Frobenius of the component's own matrices, n_matrices=132; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/expert/srank` | ● | census-only (absolute stable rank; no pre-install reference) | stable rank of the component's own matrices against a Frobenius-matched Gaussian band; no delta contrast exists so no low-rank-of-the-update claim is available here; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ● | undefined (control never acquired — acquisition step is None) | §2.3 order statistic onset(faculty) − acquisition(control); acquisition_step returns None because the FINAL pc_success is 0.0 over 50 LIBERO-Spatial episodes, so the difference has no value on this grid. Reported undefined, never interpolated (§8). The supported reading is that 4096 steps at batch 1 is below the scale at which LIBERO control emerges — NOT that no consumption-before-acquisition ordering exists; EXPLORATORY | s3://pg-lineage-769063704696/results/plenum_ctl |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `matched_dw` — synthetic (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | consumed (band row) | full half, forced_choice, n=4000 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | consumed (band row) | full half, generation, n=4000 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | consumed (band row) | full half, forced_choice, n=2000 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | consumed (band row) | full half, generation, n=2000 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed (band row) | full half, generation, n=1975 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | consumed (band row) | full half, forced_choice, n=1972 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | consumed (band row) | full half, generation, corpus CIDEr, n=2000 — defines the FLOOR; S is definitional, not a finding | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed (band row) | text axis rfp_cloze, n=2000 — defines the FLOOR | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | matched_dw has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=163 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | matched_dw has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | matched_dw has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
+### `rand_dec` — synthetic (control)
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `behavior/vqa/forced_choice` | ● | consumed | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | consumed | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | consumed | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | consumed | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | consumed | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | consumed | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | consumed | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/reading/cloze` | ● | consumed | text axis rfp_cloze, n=2000 | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/text_ppl/ppl` | ● | measured | wikitext perplexity, clean-text window | s3://pg-lineage-769063704696/results/plenum_text_1 |
+| `behavior/control/task_native` | ▪ | impossible | rand_dec has no action expert — control is not defined | — |
+| `weights/lm/bytes` | ● | moved | median relative Frobenius of ΔW vs PG1, n_matrices=126 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/lm/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/vision/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=163 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/vision/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/projector/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/projector/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/embedding/bytes` | ● | unmoved | median relative Frobenius of ΔW vs PG1, n_matrices=1 | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `geometry/embedding/srank` | ● | census-only (spectral band withdrawn under the base-matrix control) | stable-rank census; the Gaussian band is withdrawn because the BASE matrices fail it too (§5 N2), so no low-rank verdict is drawn | s3://pg-lineage-769063704696/results/plenum_census3 |
+| `weights/expert/bytes` | ▪ | impossible | rand_dec has no action expert | — |
+| `geometry/expert/srank` | ▪ | impossible | rand_dec has no action expert | — |
+| `features/L9/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `features/L14/identity` | ◇ | rule_selected_out | §2.2 names four feature streams (gemma-2b text, PG1, π0.5, π0); the SAE instrument is not fanned out over the roster | — |
+| `dynamics/film/onset` | ◇ | rule_selected_out | §2.3 films U1/U3/U3c only — the checkpoint battery needs a training run | — |
+| `dynamics/relearn/curve` | ◇ | rule_selected_out | §3.4: relearnability cells exist for the SAV-18; the rule adds none — the film supplies this program's dynamics layer | — |
+| `mechanism/locus/depth_patch` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+| `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
+
