@@ -228,8 +228,120 @@ draw();
 <div class="fig quizbox" id="q2"><h2 style="font-size:15px">Guess first: how many smart deletions does an ability survive?</h2><div class="toyui" style="max-width:560px"><button data-q="q2" data-i="0">About the same number for every ability — a storage constant</button><button data-q="q2" data-i="1">Almost always just a handful</button><button data-q="q2" data-i="2">It varies per ability by a factor of ~1,000</button></div><p class="how qreveal" style="display:none;margin-top:10px" data-correct="2"><b>Measured: a ~1,000× range</b> — from 1.3 deletions (diagram Q&amp;A) to 1,028 (general visual Q&amp;A), median 91, a smooth continuum. The "storage constant" intuition is the one the spectrum below kills.</p></div>
 <div class="act">Interlude — the math behind "Loud", "Stiff" and "energy", carefully</div>
 <figure class="fig"><h2>Chapter 1 — "Loud" is variance, and variance is an ellipse</h2>
-<p class="how">Feed the model many inputs and watch one layer: its activations form a <b>cloud of points</b> in that layer's space. Pick any direction, project the cloud onto it, and take the mean squared spread — one number, the cloud's <b>energy</b> along that direction ("energy" in the signal-processing sense: a sum of squares). Now rotate the direction and re-measure: the energy traces out an <b>ellipse</b>. Its long axis is the Loudest direction. That ellipse IS the matrix Σ = average of x·xᵀ; its axes are the eigenvectors, the axis lengths the eigenvalues. "Loud directions" = the top of this spectrum — nothing more exotic than un-centered PCA.</p>
-<p class="how">This is also all "share of energy" ever means later: squared lengths split cleanly across perpendicular directions (Pythagoras), so "35% of the Write's energy sits in Stiff directions" = the squared length of its Stiff-aligned component over its total squared length.</p></figure>
+<p class="how">Watch it happen instead of reading it: press <b>Play</b> (or step through the stages). Drag on the canvas at any time to steer the direction yourself.</p>
+<div class="toyrow">
+<canvas id="c1" width="420" height="340"></canvas>
+<div class="toyui">
+<button id="c1_all">▶ Play all four stages</button>
+<button data-st="1">1 · Inputs stream in as a cloud</button>
+<button data-st="2">2 · Project the cloud onto a direction</button>
+<button data-st="3">3 · Sweep the direction, keep score</button>
+<button data-st="4">4 · The ellipse — and its axes</button>
+<div><div class="mlabel">energy along the current direction</div><div class="meter"><i id="c1_m" style="width:50%"></i></div></div>
+<div class="mlabel" id="c1_cap" style="min-height:58px"></div>
+</div></div>
+<p class="how" style="margin-top:8px">That is the whole definition. The ellipse drawn in stage 4 is computed from the exact sample covariance of these very dots — it is not decorative. Its axes are the <b>eigenvectors</b> of Σ = average of x·xᵀ; the squared axis lengths are the <b>energies</b> (eigenvalues). "Loud directions" = the long axes. And "energy share" is just Pythagoras: squared lengths split cleanly across perpendicular axes. In the real layer, the same construction runs in 2,048 dimensions — the faint bars in stage 4 sketch what that eigenvalue ladder looks like.</p></figure>
+<script>
+(() => {
+const cv = document.getElementById('c1'); if (!cv) return;
+const ctx = cv.getContext('2d'), CX = 185, CY = 170;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+let seed = 42; const rnd = () => { seed = (seed*16807) % 2147483647; return seed/2147483647 - 0.5; };
+const AL = -0.35, pts = [];
+for (let i = 0; i < 70; i++) { const a = rnd()*2.35, b = rnd()*0.8;
+  pts.push([a*95*Math.cos(AL) - b*30*Math.sin(AL), a*95*Math.sin(AL) + b*30*Math.cos(AL)]); }
+const n = pts.length;
+let sxx = 0, sxy = 0, syy = 0;
+pts.forEach(p => { sxx += p[0]*p[0]/n; sxy += p[0]*p[1]/n; syy += p[1]*p[1]/n; });
+const tr = sxx + syy, det = sxx*syy - sxy*sxy, disc = Math.sqrt(tr*tr/4 - det);
+const l1 = tr/2 + disc, l2 = tr/2 - disc;
+const eang = Math.atan2(l1 - sxx, sxy);
+const E = t => { const c = Math.cos(t), s = Math.sin(t); return sxx*c*c + 2*sxy*c*s + syy*s*s; };
+const CAP = ['',
+ 'Inputs stream through the layer — each lands as one point. This cloud is what the layer actually sees.',
+ 'Every point drops onto the chosen line. The beads are the cloud as seen from that direction; their spread is the ENERGY along it. Drag to change direction — watch the spread breathe.',
+ 'Sweep the direction and keep score: the spread at every angle, drawn as a radius, traces a shape\u2026',
+ '\u2026the ellipse that hugs the cloud (computed from these exact dots). Long axis = the Loud direction. Axes = eigenvectors; squared lengths = energies. Real layers: 2,048 of these.'];
+let stage = 1, shown = 0, theta = 0.35, sweep = null, trail = [];
+function draw() {
+  ctx.clearRect(0,0,420,340);
+  ctx.save(); ctx.translate(CX, CY);
+  ctx.fillStyle = css('--muted'); ctx.globalAlpha = .6;
+  for (let i = 0; i < shown; i++) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 2.6, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (stage >= 3 && trail.length) { ctx.strokeStyle = css('--loud'); ctx.globalAlpha = .45; ctx.beginPath();
+    trail.forEach((q,i) => { const [t,r] = q; const x = r*Math.cos(t), y = r*Math.sin(t);
+      i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+    ctx.stroke();
+    ctx.beginPath();
+    trail.forEach((q,i) => { const [t,r] = q; i ? ctx.lineTo(-r*Math.cos(t), -r*Math.sin(t)) : ctx.moveTo(-r*Math.cos(t), -r*Math.sin(t)); });
+    ctx.stroke(); ctx.globalAlpha = 1; }
+  if (stage >= 4) {
+    ctx.strokeStyle = css('--loud'); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, Math.sqrt(l1), Math.sqrt(l2), eang, 0, 7); ctx.stroke();
+    const ax = (len, ang, color, lbl) => { ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-len*Math.cos(ang), -len*Math.sin(ang)); ctx.lineTo(len*Math.cos(ang), len*Math.sin(ang)); ctx.stroke();
+      ctx.fillStyle = color; ctx.font = '11.5px system-ui'; ctx.fillText(lbl, len*Math.cos(ang)+6, len*Math.sin(ang)+4); };
+    ax(Math.sqrt(l1), eang, css('--loud'), 'Loud');
+    ax(Math.sqrt(l2), eang + Math.PI/2, css('--muted'), 'quiet');
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 22; i++) { const h = 46*Math.exp(-i/5);
+      ctx.fillStyle = css('--loud'); ctx.globalAlpha = i < 2 ? .9 : .3;
+      ctx.fillRect(120 + i*4.4, 150 - h, 3.2, h); }
+    ctx.globalAlpha = 1; ctx.fillStyle = css('--muted'); ctx.font = '10px system-ui';
+    ctx.fillText('the 2,048-dim ladder (sketch)', 108, 164);
+  }
+  if (stage >= 2 && stage < 4) {
+    ctx.strokeStyle = css('--ink'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-190*Math.cos(theta), -190*Math.sin(theta));
+    ctx.lineTo(190*Math.cos(theta), 190*Math.sin(theta)); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.strokeStyle = css('--grid');
+    for (let i = 0; i < shown; i++) { const p = pts[i], k = p[0]*Math.cos(theta) + p[1]*Math.sin(theta);
+      const fx = k*Math.cos(theta), fy = k*Math.sin(theta);
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(fx, fy); ctx.stroke();
+      ctx.fillStyle = css('--loud'); ctx.beginPath(); ctx.arc(fx, fy, 2.6, 0, 7); ctx.fill(); }
+    const sd = Math.sqrt(E(theta));
+    ctx.strokeStyle = css('--stiff'); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-sd*Math.cos(theta), -sd*Math.sin(theta)); ctx.lineTo(sd*Math.cos(theta), sd*Math.sin(theta)); ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+  ctx.restore();
+  document.getElementById('c1_m').style.width = Math.min(100, 100*E(theta)/l1).toFixed(0) + '%';
+  document.getElementById('c1_cap').textContent = CAP[stage];
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timer = null;
+function stop() { if (timer) clearInterval(timer); timer = null; }
+function setStage(s, animate) {
+  stop(); stage = s; trail = (s >= 3) ? trail : [];
+  if (s === 1) { shown = (animate && !reduce) ? 0 : n;
+    if (animate && !reduce) timer = setInterval(() => { shown = Math.min(n, shown + 2); draw();
+      if (shown >= n) stop(); }, 40); }
+  else shown = n;
+  if (s === 3 && animate && !reduce) { trail = []; let t0 = 0;
+    timer = setInterval(() => { t0 += 0.05; theta = t0; trail.push([theta, Math.sqrt(E(theta))]); draw();
+      if (t0 >= Math.PI) { stop(); } }, 30); }
+  if (s === 3 && (reduce || !animate)) { trail = [];
+    for (let t0 = 0; t0 <= Math.PI; t0 += 0.05) trail.push([t0, Math.sqrt(E(t0))]); }
+  draw();
+}
+document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => setStage(+b.dataset.st, true));
+document.getElementById('c1_all').onclick = () => {
+  if (reduce) { setStage(4, false); return; }
+  setStage(1, true);
+  setTimeout(() => setStage(2, true), 1900);
+  setTimeout(() => setStage(3, true), 4200);
+  setTimeout(() => setStage(4, true), 7000);
+};
+let drag = false;
+cv.addEventListener('pointerdown', e => { drag = true; if (stage < 2) stage = 2;
+  const r = cv.getBoundingClientRect(); theta = Math.atan2(e.clientY-r.top-CY, e.clientX-r.left-CX); draw(); });
+addEventListener('pointermove', e => { if (!drag) return;
+  const r = cv.getBoundingClientRect(); theta = Math.atan2(e.clientY-r.top-CY, e.clientX-r.left-CX); draw(); });
+addEventListener('pointerup', () => drag = false);
+setStage(reduce ? 4 : 2, false);
+})();
+</script>
 
 <figure class="fig"><h2>Chapter 2 — "Stiff" is a different experiment with the same shape of answer</h2>
 <p class="how">Forget the cloud. Now <b>push</b>: nudge the layer's state along a direction by a tiny ε and measure how much the model's <em>output</em> changes — through the entire rest of the network. That response is again a quadratic form (the curvature operator F, the Gauss–Newton / Fisher shape of the loss bowl), so rotating the push direction traces a <b>second ellipse</b>. Same geometry, different question: <b>Loud asks what the data does here. Stiff asks what a push would break downstream.</b> A drum: Loud is where the head vibrates when the band plays; Stiff is where the head resists your finger. Nothing forces the two ellipses to share axes.</p>
