@@ -759,3 +759,106 @@ HTML = _re2.sub(r'<figure class="fig"><h2>Chapter 1 — "Loud" is variance, and 
 assert 'id="c1"' in HTML, 'ch1 scene insertion failed'
 open('geometry.html','w').write(HTML)
 print('ch1 scene in — bytes:', len(HTML))
+
+# ---------- visualization pass 3 ----------
+# 1) CARRY split-experiment visual + 24/24 tally
+tally = ''.join('<circle cx="%d" cy="%d" r="6" style="fill:var(--stiff)"/>' % (14 + (i%12)*24, 14 + (i//12)*24) for i in range(24))
+CARRYVIZ = '''<div class="toyrow" style="margin:10px 0 4px">
+<svg viewBox="0 0 300 150" style="max-width:300px;width:100%" role="img">
+<line x1="30" y1="120" x2="200" y2="40" style="stroke:var(--ink);stroke-width:3"/>
+<text x="90" y="60" style="font-size:11px;fill:var(--ink)">the Write</text>
+<line x1="30" y1="120" x2="180" y2="105" style="stroke:var(--axis);stroke-width:6;opacity:.8"/>
+<text x="112" y="132" style="font-size:10.5px;fill:var(--muted)">non-Stiff slice — most of the size</text>
+<line x1="30" y1="120" x2="52" y2="42" style="stroke:var(--stiff);stroke-width:6"/>
+<text x="10" y="30" style="font-size:10.5px;fill:var(--stiff)">Stiff slice — small</text>
+<text x="216" y="80" style="font-size:11px;fill:var(--ink2)">install each</text>
+<text x="216" y="94" style="font-size:11px;fill:var(--ink2)">slice alone →</text>
+</svg>
+<div class="toyui">
+<div class="mlabel">Which slice brings the ability back? Stiff wins, fine-tune by fine-tune:</div>
+<svg viewBox="0 0 300 52" style="max-width:300px" role="img" data-tip="24 of 24 fine-tunes: the Stiff slice recovers more of the trained ability than a size-matched random slice; the non-Stiff slice fails its matched band 24/24. Source: carry.">{TALLY}</svg>
+<div class="mlabel">24 / 24 fine-tunes — and the Stiff slice&#39;s share of the Write&#39;s size:</div>
+<div class="htrack" style="max-width:300px" data-tip="stiff_energy_fraction median 0.352 vs 679/2048 = 0.332 expected by chance — the winning slice is not even unusually big."><div class="chline" style="left:33.2%"></div><div class="hfill" style="width:35.2%;background:var(--stiff)"></div><span class="hval" style="left:calc(35.2% + 8px)">35.2% (chance: 33.2%)</span></div>
+</div></div>'''.replace('{TALLY}', tally)
+_anchor = 'Function rides the Stiff directions; bulk doesn' + chr(39) + 't.</p>'
+HTML = HTML.replace(_anchor, _anchor + CARRYVIZ)
+
+# 2) committee widget in the Quorum definition box
+COMMITTEE = '''<div class="toyrow" style="margin-top:12px">
+<div class="toyui" style="max-width:420px">
+<div class="mlabel">The metaphor, live: drag members out of the room<span class="schem">schematic</span></div>
+<input type="range" id="cm_s" min="0" max="14" value="0" style="width:100%">
+<div id="cm_dots" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+<div class="mlabel" id="cm_read"></div>
+</div></div>
+<script>
+(() => {
+const box = document.getElementById('cm_dots'); if (!box) return;
+for (let i = 0; i < 14; i++) { const d = document.createElement('span');
+  d.style.cssText = 'width:16px;height:16px;border-radius:50%;background:var(--loud);display:inline-block;transition:opacity .2s';
+  box.appendChild(d); }
+const Q = 9;
+function upd() {
+  const k = +document.getElementById('cm_s').value;
+  [...box.children].forEach((d,i) => d.style.opacity = i < k ? .15 : 1);
+  const alive = k < Q;
+  document.getElementById('cm_read').innerHTML = alive
+    ? 'members removed: ' + k + ' — the committee still functions'
+    : '<b style="color:var(--stiff)">members removed: ' + k + ' — quorum broken at ' + Q + '; the committee cannot act.</b> For an ability, that break-count is its Quorum.';
+}
+document.getElementById('cm_s').addEventListener('input', upd); upd();
+})();
+</script>'''
+HTML = HTML.replace('a high one means it is woven through the fabric.</p>',
+                    'a high one means it is woven through the fabric.</p>' + COMMITTEE)
+
+# 3) reachability widget (FULCRUM Leg A confound)
+REACH = '''<figure class="fig"><h2>Why test-time removal was structurally limited: a rank-r edit cannot reach most of the space</h2>
+<p class="how">The other way to pull the lever — edit the trained model directly, no retraining — ran into arithmetic, not biology. An edit of rank r can only touch an r-dimensional slice of the 2,048-dimensional space; everything perpendicular to it is untouchable, guaranteed: at least 1 − r/2048 of any capability&#39;s content is out of reach. Drag r and watch how little even a generous edit can address.</p>
+<div class="toyui" style="max-width:560px">
+<input type="range" id="rc_s" min="0" max="6" value="2" style="width:100%">
+<div><div class="mlabel" id="rc_read"></div>
+<div class="htrack" style="height:26px"><div class="hfill" id="rc_fill" style="height:20px;background:var(--loud)"></div><div class="hband" id="rc_lock" style="right:0"></div></div>
+<div class="mlabel">blue = reachable by the edit · gray = guaranteed untouchable</div></div>
+</div>
+<p class="prov">The bound is algebra (1 − r/d), not measurement. It is why FULCRUM&#39;s test-time leg came back INSUFFICIENT rather than refuted: at the layer-strip it could afford, ~81% of every capability&#39;s content was simply unreachable (measured cap 0.811), so "the lever did not move" and "the lever cannot be gripped this way" cannot be told apart. Source: <code>2026-07-18_fulcrum_result.md</code> Leg A.</p></figure>
+<script>
+(() => {
+const s = document.getElementById('rc_s'); if (!s) return;
+const RANKS = [1, 8, 64, 256, 679, 1024, 2048];
+function upd() {
+  const r = RANKS[s.value], f = r/2048;
+  document.getElementById('rc_fill').style.width = (f*100).toFixed(1) + '%';
+  document.getElementById('rc_lock').style.left = (f*100).toFixed(1) + '%';
+  document.getElementById('rc_read').textContent = 'edit rank r = ' + r + '  →  reachable: ' + (f*100).toFixed(1) + '% · untouchable: ' + ((1-f)*100).toFixed(1) + '%';
+}
+s.addEventListener('input', upd); upd();
+})();
+</script>'''
+HTML = HTML.replace('reach most of a 2048-dim space).</p></figure>',
+                    'reach most of a 2048-dim space).</p></figure>' + REACH)
+
+# 4) CLEAVE spokes graphic
+import math as _m
+def wheel(cx, shared, color2):
+    out = ''
+    for i in range(20):
+        a = i*_m.pi/10
+        c = 'var(--neut)' if i < shared else color2
+        wdt = 3 if i < shared else 1.6
+        out += '<line x1="%d" y1="70" x2="%.1f" y2="%.1f" style="stroke:%s;stroke-width:%s"/>' % (cx, cx+52*_m.cos(a), 70+52*_m.sin(a), c, wdt)
+    return out
+SPOKES = ('<div style="margin:10px 0 4px"><svg viewBox="0 0 320 150" style="max-width:320px;width:100%" role="img" '
+  'data-tip="Two independent measurements of the same top-20 Stiff directions. Green spokes: directions both runs agree on (18.6% of 20 is about 4). Every other spoke appears in only one run.">'
+  + wheel(80, 4, 'var(--loud)') + wheel(240, 4, 'var(--stiff)')
+  + '<text x="44" y="140" style="font-size:10.5px;fill:var(--muted)">measurement run A</text>'
+  + '<text x="204" y="140" style="font-size:10.5px;fill:var(--muted)">measurement run B</text>'
+  + '<text x="118" y="14" style="font-size:11px;fill:var(--neut)">shared: ~4 of 20</text>'
+  + '</svg><span class="schem">schematic of the 18.6%</span></div>')
+HTML = HTML.replace('had to be re-scoped — and was.</p>',
+                    'had to be re-scoped — and was.</p>' + SPOKES)
+
+for probe in ['id="cm_dots"', 'id="rc_s"', 'measurement run A', '24 / 24 fine-tunes']:
+    assert probe in HTML, 'missing: ' + probe
+open('geometry.html','w').write(HTML)
+print('viz pass 3 in — bytes:', len(HTML))
