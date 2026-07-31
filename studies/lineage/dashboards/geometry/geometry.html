@@ -61,18 +61,41 @@ td,th{border:1px solid var(--grid);padding:3px 8px;text-align:left;font-variant-
 .node.kill .verd{background:var(--stiff);color:#fff;border-color:var(--stiff)}
 #tip{position:fixed;display:none;max-width:330px;background:var(--ink);color:var(--page);font-size:12px;line-height:1.4;padding:7px 10px;border-radius:6px;pointer-events:none;z-index:50}
 svg text{font-family:inherit}
+.predict{background:var(--surface);border:1px dashed var(--axis);border-radius:8px;padding:10px 14px}
+.predict summary{font-size:13px;color:var(--ink);font-weight:600}
+.predict p{font-size:13px;color:var(--ink2);margin:8px 0 0;max-width:78ch}
+.schem{display:inline-block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--axis);border-radius:99px;padding:1px 8px;color:var(--ink2);margin-left:8px;vertical-align:2px}
+.toyrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.toyui{display:flex;flex-direction:column;gap:10px;min-width:240px;flex:1}
+.toyui button{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}
+.toyui button:hover{border-color:var(--ink)}
+.meter{height:14px;border-radius:3px;background:var(--grid);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--neut);transition:width .3s}
+.mlabel{font-size:11.5px;color:var(--ink2);margin-bottom:3px}
+#toy{border:1px solid var(--grid);border-radius:8px;background:var(--surface);touch-action:none;max-width:100%}
+.qanim{display:flex;gap:4px;align-items:flex-end;margin:8px 0}
+.qanim i{width:14px;height:40px;border-radius:2px;background:var(--loud);animation:qdel 9s linear infinite}
+@keyframes qdel{0%{opacity:1}100%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.qanim i,.qmeter i{animation:none !important}}
 </style>
 <div class="wrap">
 <header>
 <p class="eyebrow">The geometry program · eight pre-registered studies · 24 PaliGemma fine-tunes · July 2026</p>
 <h1>The Geometry of Fine-Tuning: where training writes, and where abilities actually live</h1>
-<p class="sub">One question drives this page: when a model learns something, <b>where</b> — in the space of its weights — does the new ability live? The answer took eight studies, two caught errors, one genuine prediction, and one killed hypothesis. Five steps of intuition first; every claim after that carries its number, its confidence interval, and its source.</p>
+<p class="sub"><b>Start with the puzzle.</b> You fine-tune a model and it learns to answer questions about documents. That new skill now exists physically — as a pattern spread across roughly 2,048 directions of change per layer of the network's weights. So: could you point at it? If you had a scalpel that removes one direction at a time, how many cuts before the skill dies — one? a hundred? all of them? And could you have <em>predicted</em> that number before cutting? Eight studies, two caught errors, one real prediction and one killed hypothesis later, this page has the answers. Five steps of intuition first; every claim after them carries its number, its confidence interval, and its source.</p>
 </header>
 
 <div class="act">The intuition, in five steps</div>
-<div class="ladder"><div class="step"><div class="num">Step 1 · A model is a point</div><svg viewBox="0 0 140 140"><line x1="12" y1="128" x2="128" y2="128" style="stroke:var(--axis)"/><line x1="12" y1="128" x2="12" y2="12" style="stroke:var(--axis)"/><circle cx="62" cy="76" r="6" style="fill:var(--ink)"/><text x="72" y="72" style="font-size:10px;fill:var(--ink2)">the model</text></svg><p>Every weight setting is one point in a huge space. Directions in that space are ways the model could change.</p></div><div class="step"><div class="num">Step 2 · Fine-tuning is a move</div><svg viewBox="0 0 140 140"><line x1="12" y1="128" x2="128" y2="128" style="stroke:var(--axis)"/><line x1="12" y1="128" x2="12" y2="12" style="stroke:var(--axis)"/><circle cx="42" cy="96" r="5" style="fill:var(--muted)"/><circle cx="92" cy="46" r="6" style="fill:var(--ink)"/><line x1="47" y1="91" x2="86" y2="52" style="stroke:var(--ink);stroke-width:2.5" marker-end="url(#ah)"/><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" style="fill:var(--ink)"/></marker></defs><text x="30" y="120" style="font-size:10px;fill:var(--ink2)">the Write = what training changed</text></svg><p>Training moves the point. The move itself — every weight&#39;s change, taken together — we call the Write.</p></div><div class="step"><div class="num">Step 3 · Two kinds of special directions</div><svg viewBox="0 0 140 140"><g transform="rotate(-18 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--loud);opacity:.75"/></g><g transform="rotate(-52 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--stiff);opacity:.75"/></g><circle cx="70" cy="70" r="5" style="fill:var(--ink)"/><text x="6" y="18" style="font-size:10px;fill:var(--loud)">Loud: where the Write is big</text><text x="6" y="32" style="font-size:10px;fill:var(--stiff)">Stiff: where the model is sensitive</text></svg><p>Loud directions: where activity is biggest. Stiff directions: where a tiny nudge changes the model&#39;s behavior most.</p></div><div class="step"><div class="num">Step 4 · The surprise</div><svg viewBox="0 0 140 140"><g transform="rotate(0 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--loud);opacity:.75"/></g><g class="rot"><g transform="rotate(0 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--stiff);opacity:.75"/></g></g><circle cx="70" cy="70" r="5" style="fill:var(--ink)"/><text x="6" y="18" style="font-size:10px;fill:var(--ink2)">they end up perpendicular</text></svg><p>You&#39;d guess training writes loudest where the model is most sensitive. Measured: the two sets are nearly perpendicular. This one fact drives everything below.</p></div><div class="step"><div class="num">Step 5 · The Quorum</div><svg viewBox="0 0 140 140"><rect x="14" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:0.25"/><line x1="14" y1="30" x2="25" y2="82" style="stroke:var(--stiff);stroke-width:2"/><rect x="31" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:0.25"/><line x1="31" y1="30" x2="42" y2="82" style="stroke:var(--stiff);stroke-width:2"/><rect x="48" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:0.25"/><line x1="48" y1="30" x2="59" y2="82" style="stroke:var(--stiff);stroke-width:2"/><rect x="65" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="82" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="99" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="116" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="14" y="100" width="112" height="10" rx="5" style="fill:var(--grid)"/><rect x="14" y="100" width="62" height="10" rx="5" style="fill:var(--neut)"/><text x="14" y="126" style="font-size:10px;fill:var(--ink2)">close channels until the ability dies:</text><text x="14" y="138" style="font-size:10px;fill:var(--ink2)">that count is the Quorum</text></svg><p>To remove an ability, close its directions one at a time and watch the ability meter. The number needed is that ability&#39;s Quorum — the page&#39;s central measurement.</p></div></div>
+<div class="ladder"><div class="step"><div class="num">Step 1 · A model is a point</div><svg viewBox="0 0 140 140"><line x1="12" y1="128" x2="128" y2="128" style="stroke:var(--axis)"/><line x1="12" y1="128" x2="12" y2="12" style="stroke:var(--axis)"/><circle cx="62" cy="76" r="6" style="fill:var(--ink)"/><text x="72" y="72" style="font-size:10px;fill:var(--ink2)">the model</text></svg><p>Every weight setting is one point in a huge space. Directions in that space are ways the model could change.</p></div><div class="step"><div class="num">Step 2 · Fine-tuning is a move</div><svg viewBox="0 0 140 140"><line x1="12" y1="128" x2="128" y2="128" style="stroke:var(--axis)"/><line x1="12" y1="128" x2="12" y2="12" style="stroke:var(--axis)"/><circle cx="42" cy="96" r="5" style="fill:var(--muted)"/><circle cx="92" cy="46" r="6" style="fill:var(--ink)"/><line x1="47" y1="91" x2="86" y2="52" style="stroke:var(--ink);stroke-width:2.5" marker-end="url(#ah)"/><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" style="fill:var(--ink)"/></marker></defs><text x="30" y="120" style="font-size:10px;fill:var(--ink2)">the Write = what training changed</text></svg><p>Training moves the point. The move itself — every weight&#39;s change, taken together — we call the Write.</p></div><div class="step"><div class="num">Step 3 · Two kinds of special directions</div><svg viewBox="0 0 140 140"><g transform="rotate(-18 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--loud);opacity:.75"/></g><g transform="rotate(-52 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--stiff);opacity:.75"/></g><circle cx="70" cy="70" r="5" style="fill:var(--ink)"/><text x="6" y="18" style="font-size:10px;fill:var(--loud)">Loud: where the Write is big</text><text x="6" y="32" style="font-size:10px;fill:var(--stiff)">Stiff: where the model is sensitive</text></svg><p>Loud directions: where activity is biggest. Stiff directions: where a tiny nudge changes the model&#39;s behavior most.</p></div><div class="step"><div class="num">Step 4 · The surprise (stated carefully)</div><svg viewBox="0 0 140 140"><g transform="rotate(0 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--loud);opacity:.75"/></g><g class="rot"><g transform="rotate(0 70 70)"><path d="M70,70 L128,58 L128,82 Z" style="fill:var(--stiff);opacity:.75"/></g></g><circle cx="70" cy="70" r="5" style="fill:var(--ink)"/><text x="6" y="18" style="font-size:10px;fill:var(--ink2)">they end up perpendicular</text></svg><p>In 2,048 dimensions almost everything is nearly perpendicular by chance alone — so that&#39;s not the finding. The finding is what deviates from chance: the Write leans INTO Stiff, the learning signal leans INTO Loud, and the Stiffest directions tend to be among the quietest. See the warning box below.</p></div><div class="step"><div class="num">Step 5 · The Quorum</div><svg viewBox="0 0 140 140"><rect x="14" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:0.25"/><line x1="14" y1="30" x2="25" y2="82" style="stroke:var(--stiff);stroke-width:2"/><rect x="31" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:0.25"/><line x1="31" y1="30" x2="42" y2="82" style="stroke:var(--stiff);stroke-width:2"/><rect x="48" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:0.25"/><line x1="48" y1="30" x2="59" y2="82" style="stroke:var(--stiff);stroke-width:2"/><rect x="65" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="82" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="99" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="116" y="30" width="11" height="52" rx="2" style="fill:var(--loud);opacity:1"/><rect x="14" y="100" width="112" height="10" rx="5" style="fill:var(--grid)"/><rect x="14" y="100" width="62" height="10" rx="5" style="fill:var(--neut)"/><text x="14" y="126" style="font-size:10px;fill:var(--ink2)">close channels until the ability dies:</text><text x="14" y="138" style="font-size:10px;fill:var(--ink2)">that count is the Quorum</text></svg><p>To remove an ability, close its directions one at a time and watch the ability meter. The number needed is that ability&#39;s Quorum — the page&#39;s central measurement.</p></div></div>
+<div class="fig" style="border-left:4px solid var(--stiff)">
+<h2 style="font-size:15px">A warning your 3D intuition needs before anything else</h2>
+<p class="how" style="margin-bottom:6px">In three dimensions, two random arrows are usually at a noticeable angle. In 2,048 dimensions the opposite is true: <b>almost any two unrelated direction-sets are already nearly perpendicular, by chance alone</b>. So "Loud and Stiff are perpendicular" is not, by itself, a finding — chance predicts it.</p>
+<p class="how" style="margin-bottom:0">That is why every measurement on this page is stated <b>against a random baseline</b> (the gray bands in the figures): the findings are the <em>deviations</em> from chance. Three of them: the Write leans <b>into</b> Stiff (0.80 on a scale where random = 0.50) · the learning signal leans <b>into</b> Loud (26× chance) · and the Stiffest directions tend to be among the <em>quietest</em> — the two orderings run against each other. Whenever a figure below surprises you, check the gray band first: that is what "nothing going on" would look like.</p>
+</div>
 
-<div class="act">Act I — Two geometries, perpendicular</div>
+<details class="predict"><summary>Pause — make a guess first: where does training write?</summary>
+<p>The model has directions where a tiny nudge barely matters (floppy) and directions where a tiny nudge changes behavior a lot (Stiff). If you were designing the learning process, where should the updates go? Most people guess the <em>safe, floppy</em> directions — plenty of room, no damage. Gradient descent should also seem to favor wherever the learning signal is biggest. Hold your guess; the first two figures below give the measured answer, and the combination is stranger than either guess.</p></details>
+<div class="act">Act I — Two geometries, measured against chance</div>
 <figure class="fig"><h2>Training writes into the Stiff directions</h2>
   <p class="how">For each fine-tune's Write, ask: how Stiff are the directions it lives in, on a 0–1 scale where random directions score ≈ 0.5 (gray band)? The Writes score 0.75–0.80 — deep in Stiff territory. Whatever fine-tuning is doing, it does it where the model is most sensitive.</p>
   <div class="hgroup"><div class="hrow"><div class="hlabel">the Write (output pathway)</div><div class="htrack" data-tip="Stiffness quantile of the write&amp;#39;s directions, output projection: 0.802 — far above the random band. p=0.001, multiple-comparison safe. Source: specter R11."><div class="hband" style="left:11.8%;width:16.4%" data-tip="Where random directions land: 0.459–0.541. Anything inside this band is indistinguishable from chance."></div><div class="hfill" style="width:80.4%;background:var(--stiff)"></div><span class="hval" style="left:calc(80.4% + 8px)">0.80</span></div></div><div class="hrow"><div class="hlabel">the Write (down pathway)</div><div class="htrack" data-tip="Stiffness quantile 0.750, p=0.001. Source: specter R11."><div class="hband" style="left:11.8%;width:16.4%" data-tip="Where random directions land: 0.459–0.541. Anything inside this band is indistinguishable from chance."></div><div class="hfill" style="width:70.0%;background:var(--stiff)"></div><span class="hval" style="left:calc(70.0% + 8px)">0.75</span></div></div><div class="hrow"><div class="hlabel">the never-touched directions</div><div class="htrack" data-tip="The subspace no fine-tune ever writes: quantile 0.601 — slightly stiff-leaning, nowhere near the writes. Source: specter R11."><div class="hband" style="left:11.8%;width:16.4%" data-tip="Where random directions land: 0.459–0.541. Anything inside this band is indistinguishable from chance."></div><div class="hfill" style="width:40.2%;background:var(--stiff)"></div><span class="hval" style="left:calc(40.2% + 8px)">0.60</span></div></div></div>
@@ -90,7 +113,85 @@ svg text{font-family:inherit}
   <div class="cards"><div class="card" data-tip="Stiff slice beats its matched-size random slice for 12/12 discovery + 12/12 sealed fine-tunes. Source: carry."><b>Stiff slice: carries the ability</b> — beats matched random 24/24; the non-Stiff slice fails its matched band 24/24.</div>
   <div class="card" data-tip="stiff_energy_fraction median 0.352 across 24 fine-tunes vs 679/2048 = 0.332 chance floor. Source: carry."><b>…while holding a chance-level share of the size</b> — 35.2% of the Write's energy vs 33.2% expected by chance. Energy tells you nothing; direction tells you everything.</div></div>
   <p class="prov">Source: <code>2026-07-12_carry_result.md</code> — stiff beats 679-dim random band 12/12 (discovery) and 12/12 (sealed); energy share 0.339–0.381, median 0.352 vs 0.332 chance.</p></figure>
+<figure class="fig"><h2>Feel it: the whole Act in one toy<span class="schem">schematic — 2 of 2,048 dims, mechanics not data</span></h2>
+<p class="how">This cartoon has exactly one Loud direction (blue) and one Stiff direction (orange), drawn perpendicular. The black arrow is the Write — <b>drag it</b>, or use the buttons. The ellipse shows sensitivity: movement along Stiff changes behavior a lot. Now do the two surgeries and watch the meters: <b>delete the Loud component — the big one — and the ability barely notices. Delete the small Stiff component and the ability dies.</b> Size lies; direction decides. That is CARRY's 24/24 and the reason "how big is the update" predicts nothing anywhere on this page.</p>
+<div class="toyrow">
+<canvas id="toy" width="340" height="340"></canvas>
+<div class="toyui">
+<div><div class="mlabel">Size of the Write (what a norm-based method sees)</div><div class="meter"><i id="m_size" style="width:100%"></i></div></div>
+<div><div class="mlabel">Ability retained (what actually matters)</div><div class="meter"><i id="m_abl" style="width:100%"></i></div></div>
+<div class="mlabel" id="toyread"></div>
+<button id="b_loud">Delete the Loud component (the big one)</button>
+<button id="b_stiff">Delete the Stiff component (the small one)</button>
+<button id="b_reset">Reset</button>
+</div></div>
+<p class="prov">Schematic. The real, high-dimensional versions of these two clicks are Act I's measurements: the Stiff slice carries function 24/24 while holding a chance-level share of size (<code>carry</code>); removal experiments are Act II (<code>quorum</code>).</p></figure>
+<script>
+(() => {
+const cv = document.getElementById('toy'); if (!cv) return;
+const ctx = cv.getContext('2d');
+const C = 170, ANG = -0.35;
+const ul = [Math.cos(ANG), Math.sin(ANG)], us = [-Math.sin(ANG), Math.cos(ANG)];
+const w0 = {l: 120, s: 62};
+let w = {...w0};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+function draw() {
+  ctx.clearRect(0,0,340,340);
+  ctx.save(); ctx.translate(C,C);
+  ctx.strokeStyle = css('--stiff'); ctx.globalAlpha = .35; ctx.beginPath();
+  ctx.ellipse(0,0,46,122,ANG+Math.PI/2,0,7); ctx.stroke(); ctx.globalAlpha = 1;
+  const axis = (u,color,lbl) => { ctx.strokeStyle=color; ctx.setLineDash([5,4]); ctx.beginPath();
+    ctx.moveTo(-u[0]*150,-u[1]*150); ctx.lineTo(u[0]*150,u[1]*150); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=color; ctx.font='11px system-ui'; ctx.fillText(lbl, u[0]*152-14, u[1]*152+4); };
+  axis(ul, css('--loud'), 'Loud'); axis(us, css('--stiff'), 'Stiff');
+  const wx = w.l*ul[0]+w.s*us[0], wy = w.l*ul[1]+w.s*us[1];
+  const proj = (k,u,color) => { ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.globalAlpha=.8;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(k*u[0],k*u[1]); ctx.stroke(); ctx.globalAlpha=1; };
+  proj(w.l, ul, css('--loud')); proj(w.s, us, css('--stiff'));
+  ctx.strokeStyle = css('--ink'); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(wx,wy); ctx.stroke();
+  const a = Math.atan2(wy,wx);
+  ctx.beginPath(); ctx.moveTo(wx,wy);
+  ctx.lineTo(wx-10*Math.cos(a-.4), wy-10*Math.sin(a-.4));
+  ctx.lineTo(wx-10*Math.cos(a+.4), wy-10*Math.sin(a+.4));
+  ctx.closePath(); ctx.fillStyle = css('--ink'); ctx.fill();
+  ctx.lineWidth = 1; ctx.restore();
+  const size = Math.hypot(w.l,w.s)/Math.hypot(w0.l,w0.s);
+  const abl = Math.pow(Math.abs(w.s)/w0.s, 2);
+  document.getElementById('m_size').style.width = (size*100).toFixed(0)+'%';
+  const mi = document.getElementById('m_abl'); mi.style.width = (Math.min(abl,1)*100).toFixed(0)+'%';
+  mi.style.background = abl > .5 ? css('--neut') : css('--stiff');
+  const tot = Math.abs(w.l)+Math.abs(w.s) || 1;
+  document.getElementById('toyread').textContent =
+    'Write size: ' + (size*100).toFixed(0) + '% · ability: ' + (Math.min(abl,1)*100).toFixed(0) +
+    '% · Loud share of size: ' + (100*Math.abs(w.l)/tot).toFixed(0) + '%';
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let anim = null;
+function go(target) {
+  if (anim) clearInterval(anim);
+  if (reduce) { w = {...target}; draw(); return; }
+  const from = {...w}; let t = 0;
+  anim = setInterval(() => { t += 0.08; const e = t>=1?1:1-Math.pow(1-t,3);
+    w = {l: from.l+(target.l-from.l)*e, s: from.s+(target.s-from.s)*e}; draw();
+    if (t >= 1) { clearInterval(anim); anim = null; } }, 16);
+}
+document.getElementById('b_loud').onclick  = () => go({l: 0, s: w.s});
+document.getElementById('b_stiff').onclick = () => go({l: w.l, s: 0});
+document.getElementById('b_reset').onclick = () => go({...w0});
+let dragging = false;
+const set = e => { const r = cv.getBoundingClientRect();
+  const x = e.clientX-r.left-C, y = e.clientY-r.top-C;
+  w = {l: x*ul[0]+y*ul[1], s: x*us[0]+y*us[1]}; draw(); };
+cv.addEventListener('pointerdown', e => { dragging = true; set(e); });
+addEventListener('pointermove', e => dragging && set(e));
+addEventListener('pointerup', () => dragging = false);
+draw();
+})();
+</script>
 
+<details class="predict"><summary>Pause — guess again: how many cuts does an ability survive?</summary>
+<p>An ability was installed by a fine-tune whose Write spans up to 2,048 directions per layer. You now delete directions one at a time, most-important-first. How many deletions until the ability breaks — and is that number roughly the SAME for every ability (a "storage size" of neural networks), or wildly different per ability? Nearly every intuition in the literature assumes some characteristic size. Hold that thought through the definition below, then look at the spectrum.</p></details>
 <div class="act">Act II — The Quorum: how many directions an ability needs</div>
 
 <div class="fig" style="border-left:4px solid var(--loud)">
@@ -100,6 +201,30 @@ svg text{font-family:inherit}
 <p class="how" style="margin-bottom:0">Fine print: "collapses" means retention drops below 94.6% of the installed level — a threshold frozen before any data existed, so it could not be tuned to flatter a result. Every ability is measured twice: deleting the <span style="color:var(--loud)"><b>Loudest directions first</b></span> (the smart order) and deleting <span style="color:var(--muted)"><b>random directions</b></span> (the control). A low Quorum means the ability hangs on a few threads; a high one means it is woven through the fabric.</p>
 </div>
 
+<div class="fig"><h2 style="font-size:15px">Watch one measurement<span class="schem">schematic loop — real crossing points are the figure below</span></h2>
+<p class="how" style="margin-bottom:6px">Fourteen directions, deleted left to right, loudest first. The ability meter ignores cut after cut — the remaining directions carry it — then collapses. The count at the collapse is the Quorum.</p>
+<div class="qanim" id="qbars"></div>
+<div><div class="mlabel">ability</div><div class="meter" style="max-width:262px"><i id="qmeter" style="width:100%"></i></div></div>
+<script>
+(() => {
+const bars = document.getElementById('qbars'), meter = document.getElementById('qmeter');
+for (let i = 0; i < 14; i++) { const b = document.createElement('i'); b.style.animation='none'; bars.appendChild(b); }
+const N = 9;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  [...bars.children].forEach((b,i) => b.style.opacity = i < N ? .15 : 1);
+  meter.style.width = '8%'; meter.style.background = getComputedStyle(document.documentElement).getPropertyValue('--stiff');
+  return;
+}
+let k = 0;
+setInterval(() => {
+  k = (k + 1) % 16;
+  [...bars.children].forEach((b,i) => b.style.opacity = (k > i) ? .15 : 1);
+  const alive = k < N;
+  meter.style.width = (alive ? 100 - k*4 : (k >= 15 ? 100 : 8)) + '%';
+  meter.style.background = getComputedStyle(document.documentElement).getPropertyValue(alive || k >= 15 ? '--neut' : '--stiff');
+}, 600);
+})();
+</script></div>
 <figure class="fig"><h2>The Quorum spectrum: 1 to 1,028 — there is no storage constant</h2>
   <p class="how"><b>What was measured.</b> Each row is one ability that a fine-tune installed into PaliGemma (its name on the left — e.g. "docvqa" = answering questions about documents). We delete directions from that fine-tune's weight change, one at a time, re-testing the ability after each deletion, until the ability breaks. The count at the break point is that ability's <b>Quorum</b> — how many directions it actually needed. Each ability is measured twice: <span style="color:var(--loud)">●</span> deleting the <b>Loudest directions first</b> (the smart order), and <span style="color:var(--muted)">●</span> deleting <b>random directions</b> (the dumb order, the control). The gray connector is the gap between them.</p>
   <p class="how"><b>How to read a row.</b> Top row: "ai2d" (diagram Q&amp;A) breaks after removing just ~1 smart direction — its whole ability hangs on almost a single thread. Bottom row: "vqav2" (general visual Q&amp;A) survives until 1,028 of its 2,048 directions are gone — over half the space. Note the axis is logarithmic: each step rightward is 10× more directions.</p>
