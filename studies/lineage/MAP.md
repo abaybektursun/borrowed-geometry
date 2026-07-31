@@ -7,7 +7,7 @@
 Terminal states: `●` measured · `▪` impossible (structural) · `○` VOID (a named gate
 fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not done**.
 
-**pending = 8** VOID=154 · impossible=100 · measured=575 · rule_selected_out=217
+**pending = 0** VOID=155 · impossible=100 · measured=582 · rule_selected_out=217
 
 ## The §3.4 selection rule (the one place the map completes BY RULE)
 
@@ -1147,14 +1147,14 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 
 | probe | state | verdict | scope | artifact |
 |---|---|---|---|---|
-| `behavior/vqa/forced_choice` | · | **pending** | — | — |
-| `behavior/vqa/generation` | · | **pending** | — | — |
-| `behavior/ocr/forced_choice` | · | **pending** | — | — |
-| `behavior/ocr/generation` | · | **pending** | — | — |
-| `behavior/grounding/forced_choice` | · | **pending** | — | — |
-| `behavior/grounding/generation` | · | **pending** | — | — |
-| `behavior/caption/forced_choice` | · | **pending** | — | — |
-| `behavior/caption/generation` | · | **pending** | — | — |
+| `behavior/vqa/forced_choice` | ● | retained | full half, forced_choice, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/vqa/generation` | ● | retained | full half, generation, n=4000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/forced_choice` | ● | retained | full half, forced_choice, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/ocr/generation` | ● | retained | full half, generation, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/forced_choice` | ○ | VOID — gate `N1_power_gate` | full half, forced_choice | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/grounding/generation` | ● | retained | full half, generation, n=1975 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/forced_choice` | ● | retained | full half, forced_choice, n=1972 | s3://pg-lineage-769063704696/results/plenum_fc |
+| `behavior/caption/generation` | ● | retained | full half, generation, corpus CIDEr, n=2000 | s3://pg-lineage-769063704696/results/plenum_fc |
 | `behavior/text_recall/mcq` | ○ | VOID — gate `N1_power_gate` | text axis mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/text_recall/cloze` | ○ | VOID — gate `N1_power_gate` | text axis cloze | s3://pg-lineage-769063704696/results/plenum_text_1 |
 | `behavior/reading/mcq` | ○ | VOID — gate `N1_power_gate` | text axis rfp_mcq | s3://pg-lineage-769063704696/results/plenum_text_1 |
