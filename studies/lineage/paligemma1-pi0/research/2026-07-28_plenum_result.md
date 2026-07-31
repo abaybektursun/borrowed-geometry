@@ -642,7 +642,7 @@ Filled from `plenum_agg_bk/out/metrics.json` (the aggregation that agrees cell-f
 | 7 | feature survival π0 vs π0.5 mm streams | present-unread / erased / VOID | **VOID** — same gate; Arm 2 is complete and entirely VOID | **VOID, named gate** |
 | 8 | savings(π0), savings(π0.5) | installed / generic-VLM / no-transfer | **not computable** — B\* is `VOID-instrument` (ladder refused at its first rung) | **VOID-instrument**, and explicitly *not* VOID-budget |
 | 9 | film order statistic onset−acquisition | consume-first / co-timed / install-first / undefined | π0: **VOID / feature_schema_incompatible**; u3/u3c **executing** (U3's acquisition reads 0.0/50 at step 512) | π0 terminal; others pending |
-| 10 | U3c − U3 faculty sparing at matched competence | >0 (recipe-causal) / ≈0 / VOID-feasibility | **executing** — VOID-feasibility is *unavailable* (feasibility measured and passed); VQA faculty excluded (contaminated) | pending |
+| 10 | U3c − U3 faculty sparing at matched competence | >0 (recipe-causal) / ≈0 / VOID-feasibility | VOID-feasibility is *unavailable* (feasibility measured and passed). VQA faculty is **included**: the contamination was fixed at source and the clean re-measurement landed (0.8460 vs 0.8618; overlap worth only 0.0158). The contrast is **not adjudicable at this budget** for a different reason — U3's LM is byte-identical to PG1 (`rel_frob = 0.000000`), so it loses no faculty for co-training to spare | **measured-undecidable**, stated cause |
 | 11 | π0.5 retention locus | interface / mid-stack / distributed | **VOID / P5** — the positive control failed (full-depth transplant does not reproduce the endpoint gap) | **VOID, named gate** |
 | 12 | embed-swap both directions | sufficient / partial / inert | **VOID / P5** — same gate | **VOID, named gate** |
 | 13 | gates + VOIDs fired | enumerated | N1 grounding forced-choice (CEILING on its own floor, gap −0.0080); N1 text MCQ (gap 0.0041 < 0.15, under-powered); N2 spectral band withdrawn (123/126 base matrices below); Arm-2 `G_identity` + `G_behavior`; Arm-4 P5; `feature_schema_incompatible` ×4 | **148 VOID cells, every one under a named gate** |
@@ -692,9 +692,19 @@ executing and carry no verdict.
 * **Nothing about π0's control competence.** B\* is `VOID-instrument` — the ladder refused at its first
   rung, so the 16k cap was never approached. This is explicitly **not** the frozen `VOID-budget` branch,
   which would assert π0 failed to cross threshold.
-* **u3c's VQA cells are contaminated** and excluded from the U3c−U3 contrast: the VL stream drew from
-  the battery's own 4000-item sample, so ~1/4 of the evaluated items were trained on. Fixed at source;
-  the clean re-measurement is running.
+* **u3c's VQA contamination is repaired, not carried.** The original VL stream drew from the battery's
+  own 4000-item sample (~1/4 of evaluated items trained on). It was fixed at source — the re-trained
+  U3c supervises rows [4000,8000) while the battery evaluates [0,4000), disjoint by construction — and
+  the clean re-measurement (shard `6b930e59ce8ca3c2`) **has landed**: forced-choice vqav2 **0.8460**,
+  against **0.8618** contaminated. So the overlap accounts for only **0.0158** of the exceedance and
+  the cells are usable in the U3c−U3 contrast. The remaining **+0.0645 over PG1's 0.7815 ceiling** is
+  not an artifact and is the thing that needs explaining (§4.3).
+  *This nearly went the other way:* the aggregation stamped `contaminated` on the cell **id**
+  unconditionally, so it marked the clean re-measurement contaminated too, and its scope text
+  ("U3c−U3 must not be read on this faculty") would have suppressed the §6 contrast on the one faculty
+  Arm 3 intervenes on. The stamp now resolves each shard's U3c weights from its sibling `metrics.json`
+  and fails loud on unknown provenance — a disclosure written for a superseded run must not be asserted
+  over the run that replaced it.
 * **The spectral band is withdrawn under N2** — 123/126 of PG1's own *base* matrices fall below the
   Frobenius-matched Gaussian band, so "the install is low-rank" is not supported and every geometry
   cell is census-only. The one contrast that survives is trained-vs-untrained *action experts*, because
