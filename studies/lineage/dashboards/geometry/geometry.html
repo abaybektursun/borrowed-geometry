@@ -192,6 +192,77 @@ draw();
 
 <details class="predict"><summary>Pause — guess again: how many cuts does an ability survive?</summary>
 <p>An ability was installed by a fine-tune whose Write spans up to 2,048 directions per layer. You now delete directions one at a time, most-important-first. How many deletions until the ability breaks — and is that number roughly the SAME for every ability (a "storage size" of neural networks), or wildly different per ability? Nearly every intuition in the literature assumes some characteristic size. Hold that thought through the definition below, then look at the spectrum.</p></details>
+<div class="act">Interlude — the math behind "Loud", "Stiff" and "energy", carefully</div>
+<figure class="fig"><h2>Chapter 1 — "Loud" is variance, and variance is an ellipse</h2>
+<p class="how">Feed the model many inputs and watch one layer: its activations form a <b>cloud of points</b> in that layer's space. Pick any direction, project the cloud onto it, and take the mean squared spread — one number, the cloud's <b>energy</b> along that direction ("energy" in the signal-processing sense: a sum of squares). Now rotate the direction and re-measure: the energy traces out an <b>ellipse</b>. Its long axis is the Loudest direction. That ellipse IS the matrix Σ = average of x·xᵀ; its axes are the eigenvectors, the axis lengths the eigenvalues. "Loud directions" = the top of this spectrum — nothing more exotic than un-centered PCA.</p>
+<p class="how">This is also all "share of energy" ever means later: squared lengths split cleanly across perpendicular directions (Pythagoras), so "35% of the Write's energy sits in Stiff directions" = the squared length of its Stiff-aligned component over its total squared length.</p></figure>
+
+<figure class="fig"><h2>Chapter 2 — "Stiff" is a different experiment with the same shape of answer</h2>
+<p class="how">Forget the cloud. Now <b>push</b>: nudge the layer's state along a direction by a tiny ε and measure how much the model's <em>output</em> changes — through the entire rest of the network. That response is again a quadratic form (the curvature operator F, the Gauss–Newton / Fisher shape of the loss bowl), so rotating the push direction traces a <b>second ellipse</b>. Same geometry, different question: <b>Loud asks what the data does here. Stiff asks what a push would break downstream.</b> A drum: Loud is where the head vibrates when the band plays; Stiff is where the head resists your finger. Nothing forces the two ellipses to share axes.</p>
+<div class="toyrow">
+<canvas id="mth" width="320" height="320"></canvas>
+<div class="toyui">
+<div class="mlabel">Rotate the direction; each mode traces its ellipse.<span class="schem">schematic</span></div>
+<input type="range" id="mth_t" min="0" max="180" value="20" style="width:100%">
+<button id="mm_loud">Mode: measure Loudness (project the cloud)</button>
+<button id="mm_stiff">Mode: measure Stiffness (push, watch the output)</button>
+<button id="mm_both">Show both ellipses</button>
+<div><div class="mlabel" id="mth_read"></div><div class="meter"><i id="mth_m" style="width:40%"></i></div></div>
+</div></div>
+<p class="prov">Schematic (2 dimensions). The real operators: Σ from residual-stream activations; F measured by pushing tiny perturbations through the full model (<code>specter</code>, gated spectral completion, fp32-certified). Both live in ~2,048 dimensions per layer.</p></figure>
+
+<figure class="fig"><h2>Chapter 3 — the kicker: depth is what separates them</h2>
+<p class="how">For a <b>single linear layer</b>, the math forces the two ellipses together: sensitivity to a nudge is proportional to input variance — in a shallow world, <b>Stiff and Loud are the same ellipse</b>. What separates them is everything downstream: F is Σ <em>as reweighted by the rest of the network</em> — Stiffness is Loudness after all later layers have had their say.</p>
+<p class="how">So the measured anti-alignment (Act I: the Stiffest directions are among the quietest) is not a curiosity about two unrelated bases. It says the network's downstream routing <b>turns its local volume down</b>: the signals that are biggest inside a layer are largely muted by what follows, and the directions the output truly depends on are locally quiet. This paragraph is the <em>definitional reading</em> of the two operators — the empirical content is Act I's band-beating numbers, not this prose.</p>
+<details><summary>the formal glossary — page word → precise object</summary><table>
+<tr><th>page word</th><th>precise object</th><th>measured by</th></tr>
+<tr><td>Loud directions</td><td>top eigenvectors of Σ = E[x xᵀ] (activation second-moment; un-centered PCA / "energy basis")</td><td>residual-stream statistics (house instruments)</td></tr>
+<tr><td>Stiff directions</td><td>top eigenvectors of the Gauss–Newton/Fisher curvature operator F̄ (the "susceptibility" operator Q)</td><td><code>specter</code>: perturbations pushed through the full model; spectral completion gated, fp32-certified</td></tr>
+<tr><td>energy / energy share</td><td>‖P<sub>S</sub>·ΔW‖²⁄‖ΔW‖² — Pythagorean fraction of squared length in subspace S</td><td><code>carry</code>, <code>quorum</code> footprints</td></tr>
+<tr><td>the Write</td><td>ΔW = W_finetuned − W_base, per weight matrix</td><td>weight diff, banked per fine-tune</td></tr>
+<tr><td>Quorum</td><td>n★ — smallest removal rank at which retention &lt; 0.946 (threshold frozen pre-data)</td><td><code>quorum</code> removal ladders</td></tr>
+</table></details></figure>
+<script>
+(() => {
+const cv = document.getElementById('mth'); if (!cv) return;
+const ctx = cv.getContext('2d'), C = 160;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+const AL = -0.35, AS = AL + Math.PI/2;
+const E  = t => 110*Math.pow(Math.cos(t-AL),2) + 32*Math.pow(Math.sin(t-AL),2);
+const S  = t => 110*Math.pow(Math.cos(t-AS),2) + 32*Math.pow(Math.sin(t-AS),2);
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647 - 0.5;
+const cloud = [];
+for (let i = 0; i < 60; i++) { const a = rnd()*2.6, b = rnd()*0.9;
+  cloud.push([a*110*Math.cos(AL) - b*32*Math.sin(AL), a*110*Math.sin(AL) + b*32*Math.cos(AL)]); }
+let mode = 'loud';
+function polar(f, color) { ctx.strokeStyle = color; ctx.globalAlpha = .6; ctx.beginPath();
+  for (let d = 0; d <= 360; d += 4) { const t = d*Math.PI/180, r = f(t);
+    const x = C + r*Math.cos(t), y = C + r*Math.sin(t);
+    d ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+  ctx.stroke(); ctx.globalAlpha = 1; }
+function draw() {
+  ctx.clearRect(0,0,320,320);
+  const t = document.getElementById('mth_t').value * Math.PI/180;
+  if (mode !== 'stiff') { ctx.fillStyle = css('--muted'); ctx.globalAlpha = .55;
+    cloud.forEach(p => { ctx.beginPath(); ctx.arc(C+p[0], C+p[1], 2.4, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1; }
+  if (mode === 'loud' || mode === 'both') polar(E, css('--loud'));
+  if (mode === 'stiff' || mode === 'both') polar(S, css('--stiff'));
+  ctx.strokeStyle = css('--ink'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(C - 150*Math.cos(t), C - 150*Math.sin(t));
+  ctx.lineTo(C + 150*Math.cos(t), C + 150*Math.sin(t)); ctx.stroke(); ctx.lineWidth = 1;
+  const v = (mode === 'stiff' ? S(t) : E(t)) / 110;
+  document.getElementById('mth_m').style.width = (v*100).toFixed(0) + '%';
+  document.getElementById('mth_m').style.background = mode === 'stiff' ? css('--stiff') : css('--loud');
+  document.getElementById('mth_read').textContent =
+    (mode === 'stiff' ? 'Stiffness (output wobble per unit push): ' : 'Loudness (mean squared projection): ') + (v*100).toFixed(0) + '% of max' + (mode === 'both' ? ' — note the two long axes disagree' : '');
+}
+document.getElementById('mth_t').addEventListener('input', draw);
+document.getElementById('mm_loud').onclick  = () => { mode = 'loud'; draw(); };
+document.getElementById('mm_stiff').onclick = () => { mode = 'stiff'; draw(); };
+document.getElementById('mm_both').onclick  = () => { mode = 'both'; draw(); };
+draw();
+})();
+</script>
 <div class="act">Act II — The Quorum: how many directions an ability needs</div>
 
 <div class="fig" style="border-left:4px solid var(--loud)">
