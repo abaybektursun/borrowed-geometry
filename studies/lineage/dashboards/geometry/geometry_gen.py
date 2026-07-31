@@ -514,3 +514,126 @@ draw();
 HTML = HTML.replace('<div class="act">Act II — The Quorum', MATHBG + '\n<div class="act">Act II — The Quorum')
 open('geometry.html','w').write(HTML)
 print('mathbg in — bytes:', len(HTML))
+
+# ---------- interactivity pass 2: live demos + guess buttons ----------
+ANGLE = '''<div class="toyrow" style="margin-top:12px">
+<canvas id="hd" width="320" height="130"></canvas>
+<div class="toyui">
+<div class="mlabel">Live demo — 300 freshly random direction-pairs, real sampling:<br>angle between two random directions in dimension d</div>
+<input type="range" id="hd_d" min="0" max="6" value="0" style="width:100%">
+<div class="mlabel" id="hd_read"></div>
+<button id="hd_re">Resample</button>
+</div></div>'''
+
+ANGLE_JS = '''<script>
+(() => {
+const cv = document.getElementById('hd'); if (!cv) return;
+const ctx = cv.getContext('2d');
+const DIMS = [2, 4, 8, 32, 128, 512, 2048];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
+  return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v); };
+function run() {
+  const d = DIMS[document.getElementById('hd_d').value];
+  const bins = new Array(18).fill(0);
+  for (let k = 0; k < 300; k++) {
+    let dot = 0, na = 0, nb = 0;
+    for (let i = 0; i < d; i++) { const a = gauss(), b = gauss(); dot += a*b; na += a*a; nb += b*b; }
+    const ang = Math.acos(Math.min(1, Math.abs(dot)/Math.sqrt(na*nb))) * 180/Math.PI;
+    bins[Math.min(17, Math.floor(ang/5))]++;
+  }
+  ctx.clearRect(0,0,320,130);
+  ctx.strokeStyle = css('--axis'); ctx.beginPath(); ctx.moveTo(10,110); ctx.lineTo(310,110); ctx.stroke();
+  ctx.fillStyle = css('--loud');
+  bins.forEach((b,i) => ctx.fillRect(10 + i*16.7, 110 - b*0.9, 14, b*0.9));
+  ctx.fillStyle = css('--muted'); ctx.font = '10px system-ui';
+  [0,45,90].forEach(a => ctx.fillText(a + '°', 6 + a/90*300 - (a?8:0), 124));
+  document.getElementById('hd_read').textContent = 'd = ' + d + (d < 5 ? ' — angles all over the place' :
+    d < 100 ? ' — already crowding toward 90°' : ' — essentially everything is perpendicular');
+}
+document.getElementById('hd_d').addEventListener('input', run);
+document.getElementById('hd_re').onclick = run;
+run();
+})();
+</script>'''
+
+def quiz(qid, question, opts, correct, reveal):
+    btns = ''.join(f'<button data-q="{qid}" data-i="{i}">{o}</button>' for i, o in enumerate(opts))
+    return ('<div class="fig quizbox" id="' + qid + '"><h2 style="font-size:15px">Guess first: ' + question + '</h2>'
+            '<div class="toyui" style="max-width:560px">' + btns + '</div>'
+            '<p class="how qreveal" style="display:none;margin-top:10px" data-correct="' + str(correct) + '">' + reveal + '</p></div>')
+
+QUIZ1 = quiz('q1', 'where do fine-tuning&#39;s weight changes end up?',
+  ['In safe, floppy directions — plenty of room, nothing breaks',
+   'In the Loud directions — go where the signal is',
+   'In the Stiff directions — where a nudge matters most'], 2,
+  '<b>Measured: the Stiff directions</b> (0.80 on a scale where random = 0.50 — first figure below). Most people pick one of the first two — and the second isn&#39;t crazy, because the learning <em>signal</em> really does concentrate in Loud (26×, second figure). Updates chase the signal in Loud yet accumulate in Stiff. That tension is Act I.')
+
+QUIZ2 = quiz('q2', 'how many smart deletions does an ability survive?',
+  ['About the same number for every ability — a storage constant',
+   'Almost always just a handful',
+   'It varies per ability by a factor of ~1,000'], 2,
+  '<b>Measured: a ~1,000× range</b> — from 1.3 deletions (diagram Q&amp;A) to 1,028 (general visual Q&amp;A), median 91, a smooth continuum. The "storage constant" intuition is the one the spectrum below kills.')
+
+QUIZ_JS = '''<script>
+document.addEventListener('click', e => {
+  const b = e.target.closest('.quizbox button'); if (!b) return;
+  const box = b.closest('.quizbox');
+  const rev = box.querySelector('.qreveal');
+  const correct = +rev.dataset.correct;
+  box.querySelectorAll('button').forEach((x,i) => {
+    x.style.borderColor = i === correct ? 'var(--neut)' : (x === b ? 'var(--stiff)' : 'var(--axis)');
+    x.style.borderWidth = (i === correct || x === b) ? '2px' : '1px';
+    if (i === correct) x.innerHTML += ' &nbsp;✓ measured';
+    else if (x === b) x.innerHTML += ' &nbsp;← your guess';
+    x.disabled = true; x.style.opacity = 1;
+  });
+  rev.style.display = 'block';
+}, {once: false});
+</script>'''
+
+MORPH = '''<div class="toyrow" style="margin-top:6px">
+<canvas id="mo" width="300" height="200"></canvas>
+<div class="toyui">
+<div class="mlabel">Turn the downstream layers on:<span class="schem">schematic</span></div>
+<input type="range" id="mo_s" min="0" max="100" value="0" style="width:100%">
+<div class="mlabel" id="mo_read"></div>
+</div></div>
+<script>
+(() => {
+const cv = document.getElementById('mo'); if (!cv) return;
+const ctx = cv.getContext('2d');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+const AL = -0.35;
+function draw() {
+  const s = document.getElementById('mo_s').value / 100;
+  ctx.clearRect(0,0,300,200);
+  ctx.save(); ctx.translate(150,100);
+  ctx.strokeStyle = css('--loud'); ctx.globalAlpha = .8;
+  ctx.beginPath(); ctx.ellipse(0,0,85,26,AL,0,7); ctx.stroke();
+  ctx.strokeStyle = css('--stiff'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0,0,85-30*s,26+30*s,AL + s*Math.PI/2,0,7); ctx.stroke();
+  ctx.restore(); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+  document.getElementById('mo_read').textContent = s < .05
+    ? 'One linear layer, no depth: Stiff (orange) = Loud (blue), provably.'
+    : s < .95 ? 'Adding depth: downstream layers reweight what a push can reach…'
+    : 'The measured deep network: Stiff has rotated ~90° away from Loud.';
+}
+document.getElementById('mo_s').addEventListener('input', draw);
+draw();
+})();
+</script>'''
+
+FEET = """cloud.forEach(p => { ctx.beginPath(); ctx.arc(C+p[0], C+p[1], 2.4, 0, 7); ctx.fill();
+      const k = p[0]*Math.cos(t) + p[1]*Math.sin(t);
+      ctx.fillRect(C + k*Math.cos(t) - 1.5, C + k*Math.sin(t) - 1.5, 3, 3); }); ctx.globalAlpha = 1; }"""
+
+HTML = HTML.replace('would look like.</p>' + chr(10) + '</div>', 'would look like.</p>' + ANGLE + ANGLE_JS + '</div>')
+HTML = HTML.replace(PRED1, QUIZ1).replace(PRED2, QUIZ2)
+HTML = HTML.replace('not this prose.</p>', 'not this prose.</p>' + MORPH)
+HTML = HTML.replace("cloud.forEach(p => { ctx.beginPath(); ctx.arc(C+p[0], C+p[1], 2.4, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1; }", FEET)
+HTML = HTML + QUIZ_JS
+open('geometry.html','w').write(HTML)
+import re as _re
+assert 'id="hd"' in HTML and 'quizbox' in HTML and 'id="mo"' in HTML, 'insertion failed'
+print('interactive pass 2 in — bytes:', len(HTML))
