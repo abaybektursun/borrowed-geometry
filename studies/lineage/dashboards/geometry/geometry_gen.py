@@ -261,6 +261,14 @@ HTML = f'''<title>The Geometry of Fine-Tuning — where training writes vs. wher
 {figD()}
 
 <div class="act">Act II — The Quorum: how many directions an ability needs</div>
+
+<div class="fig" style="border-left:4px solid var(--loud)">
+<h2 style="font-size:15px">First, the word "Quorum" — because we coined it</h2>
+<p class="how" style="margin-bottom:6px">In ordinary language, a <b>quorum</b> is the minimum number of committee members who must be present for the committee to act — one fewer, and nothing can pass. We borrowed the word for a measurement:</p>
+<p class="how" style="margin-bottom:6px">An ability lives spread across up to <b>2,048 directions</b> per layer of the model's weights. Delete those directions <b>one at a time, re-testing the ability after every deletion</b>. For a while nothing happens — the remaining directions carry it. Then, at some count, the ability collapses. <b>That count — how many directions must leave the room before the ability can no longer function — is the ability's Quorum.</b></p>
+<p class="how" style="margin-bottom:0">Fine print: "collapses" means retention drops below 94.6% of the installed level — a threshold frozen before any data existed, so it could not be tuned to flatter a result. Every ability is measured twice: deleting the <span style="color:var(--loud)"><b>Loudest directions first</b></span> (the smart order) and deleting <span style="color:var(--muted)"><b>random directions</b></span> (the control). A low Quorum means the ability hangs on a few threads; a high one means it is woven through the fabric.</p>
+</div>
+
 {figE()}
 {figF()}
 {figG()}
