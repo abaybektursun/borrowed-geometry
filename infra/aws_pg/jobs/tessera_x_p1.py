@@ -118,6 +118,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--steps", type=int, default=0,
+                    help="A14 setting for the REGISTERED P1 run (0 = A9 default)")
+    ap.add_argument("--lr", type=float, default=0.0,
+                    help="A14 setting for the REGISTERED P1 run (0 = A9 default)")
     ap.add_argument("--noise", type=float, default=0.0,
                     help="per-token noise as a fraction of stream RMS (the PRE-REGISTERED "
                          "attribution test; see the frozen rule above make_pair)")
@@ -149,6 +153,9 @@ def main():
            "device": device, "d_model": D_MODEL, "n_shared": N_SHARED, "n_new": N_NEW,
            "n_tokens": N_TOKENS, "active_per_token": ACTIVE_PER_TOKEN,
            "planted_emergent_fraction": planted,
+           "train_setting": {"steps": a.steps or XC.CC_TRAIN_STEPS,
+                             "lr": a.lr or XC.CC_LR, "noise": a.noise,
+                             "amendment": "A14 when steps/lr differ from A9's port defaults"},
            "pass_rule": "recovered ∈ [planted/2, planted×2] AND fvu_after < 0.5 (amendment A8, "
                         "two-sided: an over-reporting port fails exactly as an under-reporting "
                         "one does)",
@@ -235,9 +242,11 @@ def main():
         return
 
     for name, n_new in (("planted", N_NEW), ("negative_control", 0)):
-        ab, aa = make_pair(n_new, a.seed, device)
+        ab, aa = make_pair(n_new, a.seed, device, noise=a.noise)
         assert ab.shape == aa.shape == (N_TOKENS, D_MODEL), f"{name}: bad pair shape"
-        ae, cfg = XC.train_crosscoder(ab, aa, 0, a.seed, device)
+        ae, cfg = XC.train_crosscoder(ab, aa, 0, a.seed, device,
+                                      steps_override=(a.steps or None),
+                                      lr_override=(a.lr or None))
         fr = XC.pair_fractions(ae, ab, aa, device)
         fv = XC.fvu(ae, ab, aa, device)
         rep["arms"][name] = {"n_new": n_new, "cfg": cfg, **fr, **fv}
