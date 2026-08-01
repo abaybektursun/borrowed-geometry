@@ -862,3 +862,26 @@ for probe in ['id="cm_dots"', 'id="rc_s"', 'measurement run A', '24 / 24 fine-tu
     assert probe in HTML, 'missing: ' + probe
 open('geometry.html','w').write(HTML)
 print('viz pass 3 in — bytes:', len(HTML))
+
+# ---------- hero opening ----------
+HERO = '''<header>
+<p class="eyebrow">The geometry program · eight pre-registered studies · 24 PaliGemma fine-tunes · July 2026</p>
+<h1 style="font-size:31px">A learned ability can hang by a single thread — or by a thousand. We cut them out, one direction at a time, and found out which.</h1>
+<div class="tiles" style="margin-top:16px">
+<div class="tile"><div class="n" style="font-size:30px">1 → 1,028</div><div class="l">directions an ability needs before it breaks — a 1,000× range inside one model, with no "storage constant" in sight</div></div>
+<div class="tile"><div class="n" style="font-size:30px">ρ = 0.65</div><div class="l">the one signal that predicts removability in advance — pre-registered, survives multiple-comparison correction; size and loudness predict nothing</div></div>
+<div class="tile"><div class="n" style="font-size:30px">18.6%</div><div class="l">how often the field&#39;s "top-20 most important directions" agree with themselves when measured twice</div></div>
+<div class="tile"><div class="n" style="font-size:30px">24 / 24</div><div class="l">fine-tunes where the small, quiet slice of the update carries the ability — and the big loud slice doesn&#39;t</div></div>
+</div>
+<p class="sub" style="margin-top:16px;max-width:80ch"><b>Here we show:</b>&ensp;
+<b>(1)</b> Fine-tuning writes into the directions where the model is most <em>sensitive</em> — while its learning signal concentrates somewhere else entirely (26× vs 1.2× over chance).&ensp;
+<b>(2)</b> Every installed ability has a <em>Quorum</em> — the number of directions it needs to survive — and Quorums span three orders of magnitude in the same network.&ensp;
+<b>(3)</b> The Quorum is predictable <em>before you cut</em>: an ability&#39;s footprint in the sensitive subspace forecasts it; how big the update is forecasts nothing.&ensp;
+<b>(4)</b> And the trap we did not fall into: that predictor is <em>not a control knob</em> — penalizing its subspace collapses the Quorum, but so does penalizing a random one. The control most studies never run is the one that mattered.</p>
+<p class="sub" style="margin-top:12px;max-width:80ch">Every sentence above is a sealed, pre-registered measurement — sources and confidence intervals are on the figures below. The rest of this page earns those sentences: five steps of intuition, then the evidence, then the kill.</p>
+</header>'''
+import re as _re3
+HTML = _re3.sub(r'<header>.*?</header>', lambda m: HERO, HTML, count=1, flags=_re3.S)
+assert '1,028' in HTML and 'Here we show' in HTML
+open('geometry.html','w').write(HTML)
+print('hero in — bytes:', len(HTML))
