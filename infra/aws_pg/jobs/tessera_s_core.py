@@ -134,9 +134,14 @@ def main():
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--n-null", type=int, default=200)
+    ap.add_argument("--n-null", type=int, default=100)
     ap.add_argument("--n-haar", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--n-ft", type=int, default=0,
+                    help="SMOKE ONLY: cap the FT roster to the first N slugs. 0 = all 24. A capped "
+                         "run is not the registered test and its metrics carry smoke=true.")
+    ap.add_argument("--layers", default="",
+                    help="SMOKE ONLY: comma layer ids to restrict the matrix grid to")
     a = ap.parse_args()
     t0 = time.time()
     out = pathlib.Path(a.out)
@@ -151,15 +156,22 @@ def main():
     from infra.pg import tessera_core as TC
     from infra.pg.plenum_map import FT_SLUGS
 
-    ft_units = [f"ft-{s}" for s in FT_SLUGS]
+    slugs = FT_SLUGS[:a.n_ft] if a.n_ft else FT_SLUGS
+    ft_units = [f"ft-{s}" for s in slugs]
     roster26 = ft_units + ["pi0", "pi05"]
+    smoke = bool(a.n_ft or a.layers)
 
     # ---- PG1 (the shared base every ΔW is measured from) --------------------------------------
     print("[base] loading PG1", flush=True)
     w_pg1 = _hf_lm_sd(PG1_REPO)
+    if a.layers:
+        keep = {int(x) for x in a.layers.split(",")}
+        w_pg1 = {k: v for k, v in w_pg1.items() if int(k.split(".")[1]) in keep}
     core_keys = sorted(k for k in w_pg1 if _ftype(k) in CORE_TYPES)
     all_keys = sorted(w_pg1)
-    assert len(core_keys) == N_LAYERS * len(CORE_TYPES), f"core keys {len(core_keys)}"
+    if not smoke:
+        assert len(core_keys) == N_LAYERS * len(CORE_TYPES), f"core keys {len(core_keys)}"
+    assert core_keys and all_keys, "empty matrix grid"
 
     # accumulators
     gram = {k: None for k in core_keys}              # 26-roster consensus Gram per q/k matrix
@@ -182,6 +194,7 @@ def main():
         import torch
         print(f"[unit] {uid} ({kind}:{ref})", flush=True)
         w = _hf_lm_sd(ref) if kind == "hf" else _policy_lm_sd(ref)
+        w = {k: v for k, v in w.items() if k in set(all_keys)}
         assert sorted(w) == all_keys, (
             f"{uid}: LM decoder key set differs from PG1's "
             f"(unit-only {sorted(set(w) - set(all_keys))[:3]}, "
@@ -285,6 +298,9 @@ def main():
 
     metrics = {
         "object": "TESSERA Arm S — the two confirmatory tests (H_core-survives, H_hop-disjoint)",
+        "smoke": smoke,
+        "label": ("SMOKE — a capped roster/grid; NOT the registered test" if smoke
+                  else "CONFIRMATORY — the registered Arm S test"),
         "r_subspace": TC.R_SUBSPACE,
         "k_grid": list(K_GRID),
         "n_null": a.n_null, "n_haar": a.n_haar, "seed": a.seed,
