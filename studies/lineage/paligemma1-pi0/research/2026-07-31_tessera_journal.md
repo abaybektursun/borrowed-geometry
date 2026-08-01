@@ -667,3 +667,37 @@ there. If ≥ 7/36 come back AT_NULL I will report the prediction as missed, and
 separate row and, under A12, now requires clearing the unrelated-FT reference as well as Haar — the
 smoke said every cross-hop overlap fails that second null. The two Arm S rows may well land in
 opposite directions, and nothing about a surviving core implies anything about shared write channels.
+
+---
+
+## 2026-08-01 — budget sweep COMPLETE: SEPARABLE-WITH-BUDGET. The mechanism is dictionary collapse.
+
+| steps | lr | emergent | fvu_after | n_live |
+|---|---|---|---|---|
+| 4000 | 1e-4 (A9 default) | 0.0002 | 0.0623 | **32768 (100%)** |
+| 20000 | 1e-4 | 0.0002 | 0.0530 | **32768 (100%)** |
+| 4000 | 1e-3 | 0.0398 | 0.0758 | 1531 |
+| 20000 | 1e-3 | **0.0679** | 0.0758 | **943** |
+
+Bar = planted/2 = 0.0556. The last setting clears it. **Verdict: SEPARABLE-WITH-BUDGET.**
+
+**`n_live` is the diagnostic I had not been reading, and it explains everything.** At lr 1e-4 EVERY
+one of 32768 latents counts as live. That is not a healthy sparse dictionary — it is one that
+reconstructs by smearing signal across every latent, which is precisely why every decoder norm lands
+at r ≈ 0.5 and the relative-norm classifier has nothing to separate. At lr 1e-3 / 20k steps the
+dictionary converges to 943 live latents against 576 true atoms — the right order of magnitude — and
+recovers 0.0679 of a planted 0.1111.
+
+So the earlier readings were all symptoms of one cause: FVU looked fine (0.05–0.08) throughout
+because a smeared dictionary still reconstructs; only `n_live` and the r-histogram exposed it. **FVU
+health is not dictionary health**, which is a sharper version of the PLENUM lesson already on the
+books ("FVU health ≠ identity").
+
+**Amendment A14 written** — Arm X trains at 20000/1e-3, superseding A9's port-inherited defaults.
+Required and visible, because A9 froze those values and this changes them after seeing a preflight.
+
+**The W4 question now has a cheap second diagnostic.** Beyond `rel_norm_hist`, W4's banked stats
+should carry `n_live`. If W4 at `CC_LR = 1e-4` also reports ~100% of its dictionary live, its
+dictionary was in the same degenerate regime and "no new features" is what that regime reports
+regardless of truth. If its `n_live` is a small fraction, it converged properly on real data and only
+this synthetic plant is fragile at that lr. Two numbers, one read, and it settles. Still unasserted.
