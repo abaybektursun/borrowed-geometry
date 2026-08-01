@@ -556,3 +556,38 @@ auditing, not importing a cut. Nothing from W4 becomes a TESSERA number either w
 
 Left as the explicit next action rather than done, because it needs Modal auth this session did not
 have set up. Recorded so it cannot quietly become "we wondered about it once".
+
+---
+
+## 2026-08-01 — CORRECTION: the port is faithful; the defect is in the SHARED training path
+
+I recorded above that the P1 defect is "localized to `tessera_crosscoder.{train_crosscoder,
+code_stats, fvu}` — the NEW port, i.e. mine." **That attribution was wrong, and I did not check it
+before asserting it.** Diffing the port's trainer config against the source key by key:
+
+| key | source | port |
+|---|---|---|
+| trainer, steps, activation_dim, dict_size, k, layer, num_layers, lr, warmup_steps, seed, device | — | **identical** |
+| activation_mean / activation_std | `stack.mean(0)` / `stack.std(0).clamp_min(1e-6)` | **identical** |
+| `lm_name` | `"gemma-2-2b__paligemma2-3b-pt"` | `"tessera-pair"` |
+| `wandb_name` | `f"deltacc_L…"` | `f"tessera_L…"` |
+
+The only two differences are display labels. **The port is faithful**, so the source config run on
+this plant would produce the same r ≈ 0.5 collapse. The behaviour belongs to the shared
+`BatchTopKCrossCoderTrainer` path, not to anything TESSERA added.
+
+**What changes.** Arm X stays BLOCKED — unchanged. But the W4 question gets materially sharper: W4
+used this same trainer, this same config, and this same classifier. If the trainer parks all latents
+at r ≈ 0.5, "no new features" is what it reports either way.
+
+**What does NOT change, and is the reason this is still a question.** My plant may be
+unrepresentative of real paired activations in some way noise did not fix — W4 ran on real
+before/after streams from two models, not on a synthetic mixture. The trainer could separate decoder
+layers perfectly well on real data and fail only on this construction. That possibility is live and
+it is exactly why the decisive test is reading W4's own banked `rel_norm_hist`, not reasoning from
+my plant.
+
+**Standing conclusion, stated at the strength the evidence supports:** on a synthetic planted pair
+with a live FVU, the shared crosscoder training path does not produce side-specific decoder norms
+at any width, and therefore cannot recover a planted emergent fraction. Whether that extends to real
+paired activations is untested. TESSERA still asserts nothing about W4.
