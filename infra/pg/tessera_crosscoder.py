@@ -45,6 +45,11 @@ def train_crosscoder(acts_before, acts_after, layer_idx, seed, device,
     structure and any "emergent" fraction the crosscoder reports is the manufactured null.
     """
     import torch
+    # `dictionary_learning/training.py` imports wandb at MODULE TOP, so trainSAE cannot be
+    # imported without it even at use_wandb=False. The env AMI does not carry it; the shim is
+    # idempotent and is the documented fix (REUSED from diff_harvest).
+    from infra.pg.diff_harvest import ensure_wandb
+    ensure_wandb()
     from dictionary_learning.trainers.crosscoder import BatchTopKCrossCoderTrainer
     from dictionary_learning.training import trainSAE
 
