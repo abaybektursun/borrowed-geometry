@@ -249,15 +249,24 @@ def build_vqa_item(model, proc, device, row, task, install, holder):
     # with "string indices must be integers" the moment a non-VQAv2 task reached here. Every
     # TaskSpec exposes `refs_fn`, and `task` was already in scope — it simply was not used for the
     # target. The VQAv2 branch is kept byte-identical so existing SPECTER/CARRY numbers reproduce.
+    from collections import Counter
     _a = row.get("answers") if hasattr(row, "get") else None
     if isinstance(_a, list) and _a and isinstance(_a[0], dict):
-        ans = majority_answer(row)
+        ans = majority_answer(row)                 # VQAv2 — byte-identical to the original path
+    elif isinstance(_a, list) and _a:
+        # TextVQA: a list of plain answer strings. `refs_fn` is None for non-corpus tasks, so it
+        # cannot be the general answer — the row schema has to be read directly.
+        _v = [str(x) for x in _a if str(x).strip()]
+        assert _v, f"{task.name}: empty answers list"
+        ans = Counter(_v).most_common(1)[0][0]
     else:
-        from collections import Counter
+        assert task.refs_fn is not None, (
+            f"{task.name}: row has no 'answers' and the task exposes no refs_fn — there is no "
+            f"teacher-forcing target for this item")
         _r = task.refs_fn(row)
         _r = [x for x in (_r if isinstance(_r, (list, tuple)) else [_r])
               if isinstance(x, str) and x.strip()]
-        assert _r, f"{task.name}: row has no usable reference target for teacher forcing"
+        assert _r, f"{task.name}: refs_fn returned no usable target"
         ans = Counter(_r).most_common(1)[0][0]
     inp = proc(text=[prompt], images=[img], suffix=[ans], return_tensors="pt",
                padding=False).to(device)
