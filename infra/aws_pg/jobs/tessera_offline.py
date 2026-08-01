@@ -255,6 +255,58 @@ def gate_fractions():
     return rows
 
 
+# ===========================================================================
+# X — the REUSED estimator, in isolation from the NEW port (P1 attribution)
+# ===========================================================================
+
+def gate_estimator(rng, dict_size=4096, d=256, n_emergent=456):
+    """Feed `classify_features` a decoder with a KNOWN after-only block. No training, no port.
+
+    PRE-REGISTERED 2026-08-01, before the run. P1 returned PORT: the pg crosscoder path cannot
+    recover a planted 11% emergent fraction at any width, with or without noise. The path has two
+    halves and they carry very different consequences:
+
+      NEW port    `tessera_crosscoder.{train_crosscoder, code_stats, fvu}`  -> TESSERA-local defect
+      REUSED      `delta_crosscoder.{decoder_norms, CrosscoderFeatureStats, classify_features}`
+                  -> also bears on the PG2 W4 "no new features" verdict, which rides this classifier
+
+    This test exercises ONLY the reused half, by CONSTRUCTING the decoder rather than training one.
+
+    FROZEN RULE:
+      ESTIMATOR-OK      recovered emergent fraction is within 1e-6 of the planted one
+                        => the classifier is sound; P1's failure is in the NEW port.
+      ESTIMATOR-BROKEN  otherwise => the defect is in the REUSED estimator and reaches past TESSERA.
+    """
+    import numpy as np
+    from infra.pg import delta_crosscoder as DC
+    rows = []
+    # decoder weight is (2, dict_size, d): layer 0 = BEFORE, layer 1 = AFTER (the stacking contract)
+    w = rng.standard_normal((2, dict_size, d))
+    # the planted after-only block: zero the BEFORE decoder for the last n_emergent latents, so
+    # their relative norm is exactly 1.0 and they MUST classify as emergent
+    w[0, dict_size - n_emergent:, :] = 0.0
+    nb, na = DC.decoder_norms(w)
+    fire = np.full(dict_size, 0.5)                # every latent live, so none is filtered as dead
+    stats = DC.CrosscoderFeatureStats(norm_before=nb, norm_after=na,
+                                      fire_before=fire, fire_after=fire)
+    cl = DC.classify_features(stats)
+    planted = n_emergent / dict_size
+    rec = cl["emergent_fraction"]
+    rows.append(check("X/estimator-planted-emergent", abs(rec - planted) < 1e-6,
+                      f"recovered {rec:.6f} vs planted {planted:.6f} "
+                      f"(counts {cl['counts']}) -> "
+                      f"{'ESTIMATOR-OK, P1 failure is in the NEW port' if abs(rec - planted) < 1e-6 else 'ESTIMATOR-BROKEN, reaches past TESSERA'}"))
+    # the mirror: zero the AFTER decoder instead, which must classify as LOST at the same fraction
+    w2 = rng.standard_normal((2, dict_size, d))
+    w2[1, dict_size - n_emergent:, :] = 0.0
+    nb2, na2 = DC.decoder_norms(w2)
+    cl2 = DC.classify_features(DC.CrosscoderFeatureStats(norm_before=nb2, norm_after=na2,
+                                                         fire_before=fire, fire_after=fire))
+    rows.append(check("X/estimator-planted-lost", abs(cl2["lost_fraction"] - planted) < 1e-6,
+                      f"recovered lost {cl2['lost_fraction']:.6f} vs planted {planted:.6f}"))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -272,6 +324,7 @@ def main():
     results += gate_fit(rng)
     results += gate_nstar()
     results += gate_fractions()
+    results += gate_estimator(rng)
 
     controls = {
         "object": "TESSERA offline gate — weight-free dry-run of the pure logic (§9 step 2)",

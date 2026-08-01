@@ -476,3 +476,31 @@ TESSERA.
 
 **Not asserting the larger reading.** "The reused estimator may be implicated" is a hypothesis with
 a cheap decisive test, not a result. It gets the test before it gets stated as anything more.
+
+---
+
+## 2026-08-01 — the reused estimator is CLEAN; the P1 defect is localized to the new port
+
+Pre-registered estimator-isolation test (no training, no port — the decoder weight is CONSTRUCTED
+with a known after-only block, so only the REUSED half is exercised):
+
+    planted emergent fraction  456/4096 = 0.111328
+    recovered                            0.111328   (exact)
+    counts                               {shared: 3640, emergent: 456, lost: 0, dead: 0}
+    mirror (planted LOST block) recovered 0.111328   (exact)
+
+**ESTIMATOR-OK** under the frozen rule. `delta_crosscoder.{decoder_norms, CrosscoderFeatureStats,
+classify_features}` does exactly what it claims on a known answer, in both directions.
+
+**This closes the question that reached past TESSERA.** The PG2 W4 "no new features" verdict rides
+this classifier; the classifier is sound, so nothing in P1's failure bears on it. The earlier
+flag — "the reused estimator may be implicated" — is discharged, and it was right to test it rather
+than leave it standing as an insinuation.
+
+**The defect is localized to `tessera_crosscoder.{train_crosscoder, code_stats, fvu}` — the NEW pg
+port, i.e. mine.** Arm X stays BLOCKED until it is found and P1 passes. Offline gate now 20/20.
+
+Total cost of the P1 investigation: ~45 min of GPU plus a local test, against the 150 GPU-h Arm X
+would have spent on an uncertified instrument. Three hypotheses were entered and two were killed by
+measurement rather than by argument: over-completeness (width sweep), noiseless exact factorization
+(noise test), leaving the port. The estimator was then cleared on its own.
