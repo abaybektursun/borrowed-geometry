@@ -833,3 +833,35 @@ Consequences, flagged now rather than at unblinding:
 disclosed scope caveat on what K1's footprint is computed over, and it goes into the result doc in
 these words. If K1 lands null, "the curvature subspace was bulk-only for 1 of 3 faculties" is part
 of why, and a reader must be able to see that without digging.
+
+---
+
+## 2026-08-01 — Arm X identity calibration: the SHUFFLE null is the binding reference, not the band
+
+Identity pair (PG1, PG1), L9 seed 0, at the A14 setting:
+
+| pairing | emergent | n_live | fvu_after |
+|---|---|---|---|
+| true (row-aligned, both passes hash `7cbf1c39da63809a`) | **0.0000** | 8920 | 0.013 |
+| shuffled (pairing destroyed, N4 null) | **0.1871** | — | — |
+
+**The sensitivity leg holds on real activations.** The instrument manufactures 18.7% emergent from
+a broken pairing and exactly 0% from a true one, so the identity pair's zero is a real absence, not
+a blind classifier. P1 established this synthetically; it now holds on PG1's own activations, and
+the A14 setting produces a healthy 27%-live dictionary at FVU 0.013.
+
+**The consequence that matters, and it tightens Arm X rather than loosening it.** The shuffle null
+(0.1871) is HIGHER than P1's planted ground truth (0.1111). So an emergent fraction anywhere in the
+0.1–0.2 range on a real lineage pair sits at or below what UNCORRELATED streams manufacture. The
+binding reference for the π0 / π0.5 fractions is therefore the shuffle null, not only the
+identity band, and the bar for any "features erased" reading is correspondingly higher than §6 X's
+identity-band rule alone implies.
+
+This is not a post-freeze rule change: §6 X labels fractions against the identity band, and the
+shuffle null was already specified as N4 in the port and computed per seed. What changed is my
+understanding of WHICH null binds, and the honest move is to report both against every pair and let
+the stricter one govern the language — which the frozen scope-cap wording for π0 ("features
+unmeasurable through this forward", never "erased") already anticipates.
+
+It also retroactively justifies the harvest hash assert: at a 0.187 shuffle null, a subtly
+mispaired stream would present as a major feature-emergence finding rather than as an error.
