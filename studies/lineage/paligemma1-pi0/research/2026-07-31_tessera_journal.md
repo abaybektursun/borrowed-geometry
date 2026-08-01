@@ -257,3 +257,40 @@ decimals — and still the wrong null for the question. A verified null is not a
 
 Recorded as the smoke reading, at smoke scale, not as Arm S's verdict. The full run decides.
 `H_hop-disjoint`'s registered kill condition now requires clearing BOTH nulls.
+
+---
+
+## 2026-08-01 — P4 diagnosed: the FD leg is uninformative in bf16, and why
+
+Four preflight rounds on `tessera_k1_banks` L0/vqa. The operator itself is healthy throughout:
+`k_stiff = 902`, materialization fidelity **9.71e-16** against a 1e-8 assertion (eight orders of
+margin), `base_ppl = 22.42582860877315` digit-exact on every load. `spikes = 0` at preflight item
+counts, expected at n_op = 16.
+
+**The FD certify never ran, at any step size.** `fd_rel` pinned at exactly 1.0000 for
+h_rel ∈ {1e-3, 5e-2, 0.25}, with `q_fd = 0` exactly. Reading `specter_core.make_residual_injector`
+(:109-117) gives the mechanism: the hook does `hs + d.to(hs.dtype)` where `hs` is **bf16**. The
+probe is a unit vector spread over d = 2048, so each component carries ~1/√2048 ≈ 0.022 of the
+norm; at `eps = 0.05·rms` and h_rel = 0.25 the per-component perturbation is ~2.7e-4 relative to
+the hidden state, against bf16's mantissa resolution of 2⁻⁸ ≈ 3.9e-3. The addition rounds back to
+`hs` bit-for-bit. The logits are identical, KL is exactly 0, and rel = |q − 0|/|q| = 1.
+
+So the perturbation has a meaningful NORM and no representable per-component effect. This is the
+bf16 differencing floor SPECTER measures and documents, showing up as exact zero rather than as
+noise — and it is why `specter_gate0`'s frozen `fd_cfg` marks the vqa leg `gated = False`.
+
+**Recorded as UNINFORMATIVE, not as a measured floor.** A floor is a number; this is the absence of
+one. `fd_uninformative` now flags it explicitly, and the two earlier readings ("rel = 1.0 is the
+bf16 floor") are corrected: they were the absence of a measurement, not a small one.
+
+**What certifies the bank instead**, and it is genuinely measured: the dense vᵀQv against the
+closed-form spectral completion, at 9.71e-16. That is a property of THIS operator.
+
+**Two bugs fixed alongside.** The per-layer report copied a FIXED key tuple, so every new FD
+diagnostic read back `None` in `metrics.json` — indistinguishable from "not measured" and actually
+"not copied". And `fd_probes` never reached the artifact at all.
+
+**OPEN, named, not worked around.** §5 P4's own remedy is "bf16-floor artifacts → recompute fp32".
+The live FD certify requires an fp32 forward (PG1 fp32 ≈ 12 GB, feasible on an L40S). Until that
+runs, K1's banks are certified on materialization fidelity and Lanczos convergence only, and the
+result doc must say so in those words rather than claiming a certified operator.
