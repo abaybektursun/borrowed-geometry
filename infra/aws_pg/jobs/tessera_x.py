@@ -193,7 +193,12 @@ def main():
 
     model, proc, layers, sha, base_ppl = SS.load_model("/tmp/tessera_x")
     rep["pinned_sha"], rep["base_ppl"] = sha, base_ppl      # P5 anchor, banked on every load
-    pg1_sd = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    # `restore_pg1` -> `install_canon` expects the SHELL's canonical key namespace, not
+    # `model.state_dict()`'s `model.`-prefixed one. Passing the raw state dict makes every one of
+    # the 603 VLM keys miss its shell counterpart and the install asserts. `pg1_baseline_sd` is the
+    # constructor every PLENUM job uses for exactly this argument (REUSED).
+    from infra.pg import lacuna_shell as _LS
+    pg1_sd = _LS.pg1_baseline_sd(model)
     _w()
 
     # ---- the harvest batch: PG1's own VQA items, discovery half only -------------------------
