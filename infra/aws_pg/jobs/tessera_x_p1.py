@@ -93,6 +93,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--dict-sizes", default="",
+                    help="DISCRIMINATOR: comma dict widths to sweep on the planted pair. The "
+                         "port-vs-plant question is whether 576 true atoms in a 32768-wide "
+                         "dictionary leaves allocation uncontested; a sweep answers it directly. "
+                         "Empty = the single port-default run (the registered P1).")
     a = ap.parse_args()
     t0 = time.time()
     out = pathlib.Path(a.out)
@@ -115,6 +120,40 @@ def main():
     def _w():
         (out / "controls.json").write_text(json.dumps(rep, indent=1, default=str))
     _w()
+
+    # ---- the port-vs-plant discriminator (labelled, not the registered P1) --------------------
+    if a.dict_sizes:
+        rep["discriminator"] = {
+            "why": "P1's registered run put 576 true atoms in a 32768-wide dictionary at k=100 — "
+                   "57x over-complete, FVU 0.0000, every latent live. With allocation that "
+                   "uncontested a latent has no pressure to become after-ONLY, and the r >= 0.90 "
+                   "emergent cut cannot fire. Narrowing the dictionary contests allocation. If "
+                   "emergent recovers as the width falls, the registered failure was the PLANT; "
+                   "if it stays 0 at every width, it is the PORT.",
+            "arms": {}}
+        for ds in [int(x) for x in a.dict_sizes.split(",")]:
+            ab, aa = make_pair(N_NEW, a.seed, device)
+            ae, cfg = XC.train_crosscoder(ab, aa, 0, a.seed, device, dict_size_override=ds)
+            fr = XC.pair_fractions(ae, ab, aa, device)
+            fv = XC.fvu(ae, ab, aa, device)
+            rep["discriminator"]["arms"][str(ds)] = {"dict_size": ds, **fr, **fv}
+            print(f"[P1-disc] dict={ds:<6d} emergent={fr['emergent_fraction']:.4f} "
+                  f"n_live={fr['n_live']:<6d} fvu_after={fv['fvu_after']:.4f} "
+                  f"(planted {planted:.4f})", flush=True)
+            del ae, ab, aa
+            if device == "cuda":
+                torch.cuda.empty_cache()
+            _w()
+        ems = [v["emergent_fraction"] for v in rep["discriminator"]["arms"].values()]
+        rep["discriminator"]["verdict"] = (
+            "PLANT — emergent recovers as the dictionary narrows, so the registered P1 failure is "
+            "a property of an over-complete synthetic plant, not of the port"
+            if max(ems) >= planted / 2.0 else
+            "PORT — emergent stays at zero at every width, so the port does not reproduce the "
+            "estimator and Arm X stays blocked")
+        print("[P1-disc] " + rep["discriminator"]["verdict"], flush=True)
+        _w()
+        return
 
     for name, n_new in (("planted", N_NEW), ("negative_control", 0)):
         ab, aa = make_pair(n_new, a.seed, device)
