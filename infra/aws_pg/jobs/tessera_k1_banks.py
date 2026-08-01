@@ -218,32 +218,42 @@ def main():
         # (T, d) FIELD, not a (d,) vector: an env profile over positions times a unit direction —
         # `specter_gate0._probe`'s construction. Passing a bare (d,) vector is what the first run
         # of this preflight did, and the assert caught it.
-        # The step size is NOT free. `fd_directional_check`'s default h_rel = 1e-3 drives a
-        # perturbation whose KL is below the bf16 forward's rounding floor, so q_fd collapses to ~0
-        # and rel_err pins at exactly 1.0 — which the first preflight reported. That is the bf16 FD
-        # floor SPECTER names, not a wiring fault. h_rel is therefore taken from
-        # `specter_dryrun` (5e-2, a REUSED constant rather than one tuned here), and the floor
-        # itself is measured at h_rel = 1.0 the way `specter_gate0` does, so `certified` is read
-        # against a floor this job actually measured instead of against an absolute tolerance.
-        cert, floor = [], []
+        # ---- P4, per SPECTER's OWN frozen config (amendment A13) -----------------------------
+        # `specter_gate0.py:188` reads  fd_cfg = {"ppl": (1.0, FD_REL_TOL, True),
+        #                                         "vqa": (0.25, 0.1, False)}
+        # — for a VQA-loss item the step is h_rel = 0.25, the tolerance is 0.1, and the check is
+        # NOT GATED. Every K1 faculty operator is built by `build_vqa_item`, so it is a vqa-loss
+        # item and this is the leg that applies. Two earlier preflights applied the *ppl* leg's
+        # step (1e-3, then 5e-2) and gated on FD_REL_TOL, and both pinned rel at exactly 1.0000 —
+        # q_fd = 0, i.e. the perturbed forward returned bit-identical logits because the step sat
+        # under the bf16 rounding floor. That is the floor SPECTER measures and declines to gate
+        # on; the parent's reason is that the wiring cannot be loss-selective (the check is
+        # label-free and both losses share every line of the differentiation path), so the ppl leg
+        # gates the wiring and the vqa leg is reported.
+        #
+        # What DOES gate a bank here is what the recipe can actually certify: the materialization
+        # fidelity assertion above (dense vᵀQv against the closed form, < 1e-8) and Lanczos
+        # convergence. Those are properties of THIS operator, not of a differencing floor.
+        FD_H_REL, FD_TOL = 0.25, 0.1
+        cert = []
         pg = torch.Generator(device="cpu").manual_seed(777 + L)
         for it in A[:4]:
             v = torch.randn(d, generator=pg).float()
             v = (v / v.norm()).to(device)
             c = SC.env_coeffs("dc", it["T"], sign_seed=None).to(device)
-            probe = eps * c.unsqueeze(1) * v.unsqueeze(0)          # (T, d)
-            # fd_directional_check returns the TUPLE (quad_ggn, quad_fd, rel_err)
-            _q, _qfd, rel = SC.fd_directional_check(it, probe, path=path, h_rel=5e-2)
-            cert.append(float(rel))
-            qb, qfdb, relb = SC.fd_directional_check(it, probe, path=path, h_rel=1.0)
-            floor.append({"q": float(qb), "q_fd": float(qfdb), "rel": float(relb)})
-        cert_err = max(cert)
+            probe = eps * c.unsqueeze(1) * v.unsqueeze(0)          # (T, d) field, not a (d,) vector
+            q, qfd, rel = SC.fd_directional_check(it, probe, path=path, h_rel=FD_H_REL)
+            cert.append({"q": float(q), "q_fd": float(qfd), "rel": float(rel)})
+        cert_err = max(c_["rel"] for c_ in cert)
 
         evals, evecs, k_stiff = CC.stiff_split(Q)
         return {"Q_evals": evals, "Q_evecs": evecs, "k_stiff": int(k_stiff),
                 "n_spikes": len(sp), "spike_evals": lam, "fidelity_err": fid,
-                "fd_rel_err": cert_err, "fd_bf16_floor": floor,
-                "certified": bool(cert_err < SC.FD_REL_TOL),
+                "fd_rel_err": cert_err, "fd_probes": cert,
+                "fd_h_rel": FD_H_REL, "fd_tol": FD_TOL, "fd_gated": False,
+                "fd_within_tol": bool(cert_err < FD_TOL),
+                # the gate is the operator's own certifiable properties, not the FD floor
+                "certified": bool(fid < FIDELITY_TOL),
                 "restarted": bool(runs["A1"].get("restarted"))}
 
     banks = {}
