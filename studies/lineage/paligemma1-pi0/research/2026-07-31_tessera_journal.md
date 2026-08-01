@@ -435,3 +435,44 @@ the port genuinely does not reproduce the estimator.
 **Arm X remains BLOCKED either way.** No Arm X number may be read until P1 passes, and the freeze
 does not clear on this leg. This is the gate working: it has now cost ~25 minutes of GPU and
 prevented 150 GPU-h from running on an instrument whose behaviour on a known answer is unexplained.
+
+---
+
+## 2026-08-01 — P1 attribution resolved: PORT. Arm X stays blocked.
+
+Pre-registered noise test, rule frozen before the run, VOID branch checked first:
+
+| dict_size | emergent | fvu_after | planted | VOID threshold |
+|---|---|---|---|---|
+| 1024 | 0.0000 | 0.0744 | 0.1111 | 0.01 |
+| 4096 | 0.0002 | 0.0705 | 0.1111 | 0.01 |
+| 32768 | 0.0002 | 0.0623 | 0.1111 | 0.01 |
+
+`fvu_after` is 6–7× the VOID threshold at every width, so the noise bit and no exact factorization
+exists. **Verdict: PORT** — emergent stays below planted/2 at every width with a live FVU.
+
+**Both alternatives are dead.** Over-completeness was refuted by the width sweep (emergent exactly
+0 at dict = 1024, 1.8× the true atom count). Noiseless exact factorization was refuted here. What
+remains is that the port does not reproduce the estimator on a known answer.
+
+**Arm X is BLOCKED.** §5 P1's pre-committed response is halt-fix, and no Arm X number may be read.
+The freeze does not clear on this leg. Cost so far: ~35 min of GPU, against the 150 GPU-h Arm X
+would have consumed on an instrument that cannot recover a planted 11% emergent fraction.
+
+**Where the fault must lie, and why that matters beyond TESSERA.** The shared estimator
+`infra/pg/delta_crosscoder.py` — `decoder_norms`, `CrosscoderFeatureStats`, `classify_features` —
+is REUSED, not ported; only `train_crosscoder` / `code_stats` / `fvu` are the new pg port. So:
+
+  * if the defect is in the PORT, it is mine and TESSERA-local;
+  * if it is in the REUSED estimator, it also bears on the PG2 W4 "no new features" verdict, which
+    rides the same classifier.
+
+Those are very different consequences and the artifact does not yet distinguish them. **The next
+test must be pre-registered before it runs** and is cheap: feed `classify_features` a SYNTHETIC
+decoder weight with a known after-only block — no training at all — so the estimator is exercised
+in isolation from the port. If it recovers the planted fraction, the defect is in the port's
+training/stats path; if it does not, it is in the shared estimator and the finding is larger than
+TESSERA.
+
+**Not asserting the larger reading.** "The reused estimator may be implicated" is a hypothesis with
+a cheap decisive test, not a result. It gets the test before it gets stated as anything more.
