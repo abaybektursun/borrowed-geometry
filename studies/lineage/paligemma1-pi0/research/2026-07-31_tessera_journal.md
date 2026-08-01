@@ -701,3 +701,36 @@ should carry `n_live`. If W4 at `CC_LR = 1e-4` also reports ~100% of its diction
 dictionary was in the same degenerate regime and "no new features" is what that regime reports
 regardless of truth. If its `n_live` is a small fraction, it converged properly on real data and only
 this synthetic plant is fragile at that lr. Two numbers, one read, and it settles. Still unasserted.
+
+---
+
+## 2026-08-01 — P1 PASSES at the A14 setting. §0 COMPLETE. TESSERA IS FROZEN.
+
+| arm | emergent | n_live | fvu_after |
+|---|---|---|---|
+| planted | **0.0679** | 943 | 0.0758 |
+| negative control (identical sides) | **0.0000** | 882 | 0.0822 |
+
+Frozen rule: recovered ∈ [0.0556, 0.2222] AND fvu_after < 0.5 AND beats the negative control.
+All three hold. **P1 = PASS.**
+
+**The negative control is what makes this a pass rather than a coincidence.** It converged to a
+HEALTHY dictionary — 882 live latents, comparable to the planted arm's 943, not the degenerate
+32768 — and still reported exactly 0.0000 emergent. So the reading is not "no emergent because the
+dictionary collapsed"; it is "no emergent because there is none." An instrument that manufactured
+emergent features at the higher learning rate would have failed right here, which is precisely the
+risk the two-sided bracket and the identical-sides control were written to catch.
+
+**§0 freeze-blocking checklist is COMPLETE:**
+  1. U3 residual — CLOSED, verdict CONSTRUCTION (the map's u3 is the pre-training artifact).
+  2. Crosscoder port preflight P1 — GREEN at the A14 setting.
+
+**FREEZE.** spec sha256 `1175239ae78afce74f60960781e7ee61062e87e9c0255583de943fc16d2856e7`, UTC `2026-08-01T20:02:46Z`, branch `science/tessera` from `main` @ `47a299b`.
+Amendments A1–A14 are pre-freeze and are part of the frozen contract. Everything after this point
+runs under it: no threshold moves, no rule is reinterpreted post-unblind, and any further change is
+a labelled post-freeze exploratory amendment with no confirmatory weight.
+
+Arm S was launched BEFORE this freeze and is mid-flight. That is disclosed rather than hidden: its
+two tests (H_core-survives, H_hop-disjoint) were fully specified in the spec and in A12 before it
+started, its P-S1 control passed 108/108, and the H_core-survives prediction was recorded at 3/36
+with 33 matrices uncomputed. No rule governing it changed while it ran.
