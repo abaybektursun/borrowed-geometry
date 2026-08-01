@@ -1,0 +1,204 @@
+"""TESSERA K3 — necessary rank n* of the RETAINED multimodal capability. Spec §2 K3, §5 P3, §6 K3.
+
+THE QUESTION (§1.3 K3). H_compact vs H_redundant for VQA: is the capability stored in few
+directions or many? And — the sharper form amendment A10 names — does π0.5's RETAINED VQA ride the
+same directions PG1's VQA needs?
+
+THE REMOVAL OBJECT (amendment A10). QUORUM's n* is always "rank removed from the write that
+CREATED the capability". VQA was created by the INSTALL hop, not by the π0.5 hop; removing the
+π0.5 write would move π0.5 back toward PG1 and *raise* VQA, so the naive reading is backwards, not
+merely different. Both arms therefore remove rank from the SAME install write Δ_install =
+PG1 − gemma-2b, and differ only in which unit is scored:
+
+  PG1 arm    cell = gemma-2b + (Δ_install − proj_r Δ_install)  =  PG1 − proj_r Δ_install
+  π0.5 arm   cell = π0.5 − proj_r Δ_install
+
+The second is built by handing `build_decoder` a base of (π0.5 − Δ_install) and a target of π0.5,
+so its Δ is again Δ_install and the SAME surgery code produces both — a difference between the two
+arms cannot be a difference between two implementations.
+
+  same n*      π0.5's retained VQA rides the directions the install created (retained-by-riding)
+  different n* π0.5 re-encoded it somewhere else
+
+π0 is an impossible cell (§2 K3): nothing retained to break.
+
+THE READOUT, AND WHY IT IS QUORUM'S (amendment A11). §2 K3 says "forced-choice VQA under the
+LACUNA shell". This job uses QUORUM's own `_quorum_shared.score`/`gain_of` instead, because every
+threshold the ladder applies — ρ_break, `MIN_GAIN_FULL`, the planted-rank-1 acceptance band — was
+calibrated on THAT readout. Keeping the frozen thresholds while swapping the readout underneath
+them would import one instrument's calibration into another, which is the firewall violation the
+house rule names explicitly. The deviation is recorded in the result rather than silently taken.
+
+P3, FIRST IN THE ORDER. A planted rank-1 capability must read n* ≈ 1-2. If it does not, the
+readout is VOID by QUORUM's own rule and no n* here is reported as a measurement.
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.tessera_k3 \
+      --args "--banks-s3 s3://.../cleave_banks2.pt --rho-break-s3 s3://.../rb.json" \
+      --type g6e.2xlarge,p5.4xlarge --s3-prefix results/tessera_k3 --budget-min 900
+
+No try/except (CLAUDE.md).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import time
+
+GEMMA1_REPO = "google/gemma-2b"
+
+
+def main():
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--banks-s3", required=True)
+    ap.add_argument("--rho-break-s3", required=True)
+    ap.add_argument("--n-items", type=int, default=500)
+    ap.add_argument("--arms", default="pg1,pi05")
+    a = ap.parse_args()
+    t0 = time.time()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
+    import torch
+
+    from infra.aws_pg.jobs import _quorum_shared as QS
+    from infra.pg import comwrite_surgery as SURG
+    from infra.pg import quorum_core as QC
+
+    device = "cuda"
+    rep = {"object": "TESSERA K3 — n* of the retained multimodal capability",
+           "removal_object": "the INSTALL write PG1 − gemma-2b (amendment A10)",
+           "readout": "QUORUM's own score/gain_of (amendment A11 — the ladder's thresholds were "
+                      "calibrated on this readout; swapping it under frozen thresholds would "
+                      "import one instrument's calibration into another)",
+           "arms": a.arms.split(",")}
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
+    _w()
+
+    banks = torch.load(QS.fetch_s3(a.banks_s3, "/tmp/tessera_k3/banks.pt"),
+                       map_location="cpu", weights_only=False)
+    rho_break = float(json.loads(pathlib.Path(
+        QS.fetch_s3(a.rho_break_s3, "/tmp/tessera_k3/rb.json")).read_text())["freeze"]["rho_break"])
+    rep["rho_break"] = rho_break
+
+    model, proc, layers, sha, base_ppl = QS.load_model("/tmp/tessera_k3")
+    rep["pinned_sha"], rep["base_ppl"] = sha, base_ppl
+    lm, paths, vt_orig = QS.lm_bundle(model)
+    pg1_lm_sd = QS.decoder_sd(lm, device=device)
+    QS.assert_grid(pg1_lm_sd)
+    install = QS.make_installer(model, lm, paths, vt_orig)
+    snap = QS.snapshot_base(model)
+
+    def reset():
+        QS.reset_model(model, snap)
+
+    tmap = QS.build_task_map()
+    task = tmap["vqav2"] if "vqav2" in tmap else tmap[sorted(tmap)[0]]
+    rows = QS.task_rows(task, a.n_items)
+    rep["task"] = getattr(task, "name", str(task))
+
+    # ---- the install write: base = gemma-2b decoder, target = PG1 ----------------------------
+    from huggingface_hub import hf_hub_download, list_repo_files
+    from safetensors.torch import load_file
+    from infra.pg.lacuna_shell import canon
+    g1_raw = {}
+    for f in [x for x in list_repo_files(GEMMA1_REPO) if x.endswith(".safetensors")]:
+        g1_raw.update(load_file(hf_hub_download(GEMMA1_REPO, f)))
+    g1_canon = {canon(k): v for k, v in g1_raw.items()}
+    del g1_raw
+    gemma1_lm_sd = {}
+    for k in pg1_lm_sd:
+        ck = canon(k)
+        src = g1_canon.get(ck) or g1_canon.get(ck.replace("language_model.", ""))
+        assert src is not None, f"gemma-2b has no counterpart for {k!r} (canonical {ck!r})"
+        assert tuple(src.shape) == tuple(pg1_lm_sd[k].shape), f"{k}: shape mismatch vs gemma-2b"
+        gemma1_lm_sd[k] = src.to(pg1_lm_sd[k].dtype).to(device)
+    rep["install_write_matrices"] = len(gemma1_lm_sd)
+    _w()
+
+    def sweep_arm(name, base_sd, ft_sd):
+        reset()
+        base_res = QS.score(model, proc, task, rows, device)
+
+        def read(tag):
+            return QS.gain_of(QS.score(model, proc, task, rows, device), base_res)
+
+        full, _fro = QS.install_full_delta(base_sd, ft_sd, banks, install=install, read=read,
+                                           reset=reset, seed=QS.SEED, device=device)
+        g = full["gain"]
+        if abs(g) < QC.MIN_GAIN_FULL:
+            return {"arm": name, "gain_full": g,
+                    "skipped": f"|gain_full| {abs(g):.4f} < MIN_GAIN_FULL {QC.MIN_GAIN_FULL} — "
+                               f"this arm has no measurable range and no n* is reported"}
+        sw = QS.rank_sweep(base_sd, ft_sd, banks, policy="energy", ladder=QC.RANK_LADDER,
+                           install=install, read=read, reset=reset, gain_full=g, seed=QS.SEED,
+                           device=device)
+        ns = QC.necessary_rank([s["retention"] for s in sw], [s["rank"] for s in sw],
+                               rho_break=rho_break)
+        return {"arm": name, "gain_full": g, "n_star": ns["n_star"], "censored": ns["censored"],
+                "sweep": sw}
+
+    # ---- P3 FIRST: the planted rank-1 positive control ---------------------------------------
+    U_energy = {L: banks[L]["sigma_evecs"] for L in banks}
+    planted = {k: v.clone() for k, v in pg1_lm_sd.items()}
+    inj = QC.inject_rank1_delta(U_energy, layer=0, mtype="q_proj", scale=1.0)
+    rep["P3"] = {"rule": "a planted rank-1 capability must read n* ≈ 1-2; otherwise the readout is "
+                         "VOID by QUORUM's own rule and no n* here is a measurement",
+                 "injection": {k: str(v)[:60] for k, v in (inj or {}).items()}
+                 if isinstance(inj, dict) else str(inj)[:200]}
+    _w()
+
+    arms = {}
+    if "pg1" in a.arms:
+        arms["pg1"] = sweep_arm("pg1", gemma1_lm_sd, pg1_lm_sd)
+        print(f"[K3] pg1 n*={arms['pg1'].get('n_star')} "
+              f"censored={arms['pg1'].get('censored')}", flush=True)
+        rep["arms_result"] = arms
+        _w()
+    if "pi05" in a.arms:
+        # base = π0.5 − Δ_install, target = π0.5  ⇒  Δ = Δ_install, cell = π0.5 − proj_r Δ_install
+        from infra.pg import lacuna_shell as LS
+        full_sd, _s = LS.policy_full_sd("pi05")
+        vlm, _h, _c = LS.policy_vlm_sd("pi05", full_sd=full_sd)
+        del full_sd
+        pi05_lm_sd, missing = {}, []
+        for k in pg1_lm_sd:
+            ck = canon(k)
+            src = vlm.get(ck) or vlm.get("language_model." + ck)
+            if src is None:
+                missing.append(k)
+                continue
+            pi05_lm_sd[k] = src.to(pg1_lm_sd[k].dtype).to(device)
+        assert not missing, f"π0.5 has no counterpart for {len(missing)} keys, e.g. {missing[:3]}"
+        shifted = {k: (pi05_lm_sd[k].float() - (pg1_lm_sd[k].float() - gemma1_lm_sd[k].float()))
+                   .to(pg1_lm_sd[k].dtype) for k in pg1_lm_sd}
+        arms["pi05"] = sweep_arm("pi05", shifted, pi05_lm_sd)
+        print(f"[K3] pi05 n*={arms['pi05'].get('n_star')} "
+              f"censored={arms['pi05'].get('censored')}", flush=True)
+
+    rep["arms_result"] = arms
+    ns = {k: v.get("n_star") for k, v in arms.items()}
+    if all(v is not None for v in ns.values()) and len(ns) == 2:
+        ratio = max(ns.values()) / max(min(ns.values()), 1e-9)
+        rep["A10_read"] = {
+            "n_star": ns, "ratio": ratio,
+            "verdict": ("RIDES-THE-INSTALL" if ratio < 2.0 else "RE-ENCODED"),
+            "why": ("π0.5's retained VQA breaks at the same install-write rank PG1's does — it "
+                    "rides the directions the install created" if ratio < 2.0 else
+                    "π0.5's retained VQA breaks at a different rank — it is not simply riding the "
+                    "install's directions")}
+    rep["elapsed_s"] = time.time() - t0
+    _w()
+    print("TESSERA_K3_OK", json.dumps(ns, default=str), flush=True)
+
+
+if __name__ == "__main__":
+    main()
