@@ -768,3 +768,36 @@ insurance.
 **Arm S n26 so far: 45/45 `BEYOND_NULL_below`**, layers 0, 1, 10–15. The prediction recorded at
 3/36 is tracking, and the named falsifier (a core confined to early attention) has now been tested
 against six mid-stack layers without firing. 21 matrices remain, including layers 2–9.
+
+---
+
+## 2026-08-01 — the three faculty curvature bases DISCRIMINATE (K1's design premise, checked)
+
+First layers from all three K1 bank sweeps, after the target-schema fix:
+
+| faculty | L0 k_stiff | L1 k_stiff | spikes | fidelity |
+|---|---|---|---|---|
+| vqa | 902 | 896 | 0 | ~1e-15 |
+| ocr | **308** | **608** | **1** | ~2e-15 |
+| caption | 882 | 864 | 0 | ~1e-15 |
+
+**This is the check K1 rests on and I had not yet made.** `footprint(u, f)` is only capable of
+explaining a per-(unit, faculty) outcome if the faculty bases actually differ; if the three came
+back near-identical the footprint would be a per-UNIT constant and K1 could not test its hypothesis
+even in principle — it would be structurally unable to fail in an informative direction. OCR's
+stiff dimension at L0 is a third of vqa's and it finds a stable spike where the other two find
+none, so the bases are genuinely faculty-specific. This is the same discrimination gate
+`quorum_arm0` applies to its energy-vs-susceptibility bases before spending GPU on a contrast.
+
+It also retroactively justifies building these banks at all rather than reusing QUORUM's single
+global dc/ppl operator, which was the stated reason for the job (§2 K1 instrument) but had until
+now been an argument rather than a measurement.
+
+**Materialization fidelity ~1e-15 against a 1e-8 assertion on all three** — the leg that genuinely
+certifies these operators. `fd ≈ 1.0` remains the known-uninformative bf16 finite difference,
+reported and not gated per A13.
+
+**Caveat carried forward:** `spikes = 0` at most layers for vqa and caption means Q is essentially
+bulk-only there — the operator has no stable spike structure at n_op = 16. That is a real property
+of the measurement to disclose in the result, not a defect, but it bounds how much of the curvature
+subspace is spike-driven versus band-completion-driven, and the footprint inherits that.
