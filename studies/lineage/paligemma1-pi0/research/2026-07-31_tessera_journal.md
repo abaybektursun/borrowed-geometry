@@ -349,3 +349,45 @@ imports it at module top even at `use_wandb=False`, and the env AMI does not car
 documented infra gotcha; `diff_harvest.ensure_wandb` is the documented idempotent fix and is now
 called before the trainSAE import. Relaunched. Seventh preflight defect, caught in 9 minutes of GPU
 rather than inside Arm X's 150 GPU-h.
+
+---
+
+## 2026-08-01 — P1 FAILS. Arm X is blocked, and the attribution is genuinely open.
+
+`tessera_x_p1b`, planted arm:
+
+    planted emergent fraction = 64/(512+64) = 0.111111
+    recovered                 = 0.0000
+    fvu_after                 = 0.0000
+    n_live                    = 32768  (the ENTIRE dictionary)
+
+Frozen rule (A8): recovered ∈ [0.0556, 0.2222] AND fvu_after < 0.5. The bracket fails. **P1 =
+FAIL ⇒ Arm X is BLOCKED** by §5 P1's own pre-committed response ("port drift → halt-fix"). No Arm X
+number may be read, and the freeze does not clear on this leg.
+
+**What is NOT yet established is whether the port or the PLANT is at fault.** Both are live and I
+am not guessing between them:
+
+- *Port hypothesis.* The relative-decoder-norm classifier should give an after-only atom a
+  before-decoder norm of ~0 and hence r ≈ 1 ⇒ emergent. Getting exactly 0.0000 emergent on an 11%
+  plant would be the port failing to reproduce the estimator.
+- *Plant hypothesis.* My synthetic pair is `after = before + extra` — the shared component is
+  BIT-IDENTICAL across sides. Two real models never relate that way. A crosscoder can then explain
+  both streams with one shared code and place every latent at r ≈ 0.5, which is exactly what
+  `n_live = 32768` and `fvu_after = 0.0000` suggest: 576 atoms in a 32768-wide dictionary with
+  k = 100 is a trivially over-complete problem, reconstructed perfectly, with no pressure to
+  allocate after-only latents. If so the plant is not a valid analogue of the real contrast and the
+  gate is failing on its own construction.
+
+Also seen and not yet chased: `Error during final validation: object of type 'NoneType' has no
+len()` from the trainer — non-fatal, but it means the library's own end-of-training validation did
+not complete, and that has to be ruled out before either hypothesis is accepted.
+
+**The gate did its job.** It refused to certify a port on which 150 GPU-h of Arm X was about to be
+spent. The next step is to determine WHICH of the two hypotheses holds — the cheapest discriminator
+is to shrink the dictionary toward the true atom count (so allocation is contested) and to build
+the before stream from a DIFFERENT draw of the shared coefficients rather than the identical one —
+not to relax the bracket.
+
+**Do not read this as "the port is broken."** It is "the port is not yet certified", which is a
+different and weaker claim, and it is the one the artifact supports.
