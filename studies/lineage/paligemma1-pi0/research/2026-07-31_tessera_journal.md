@@ -504,3 +504,42 @@ Total cost of the P1 investigation: ~45 min of GPU plus a local test, against th
 would have spent on an uncertified instrument. Three hypotheses were entered and two were killed by
 measurement rather than by argument: over-completeness (width sweep), noiseless exact factorization
 (noise test), leaving the port. The estimator was then cleared on its own.
+
+---
+
+## 2026-08-01 — the port defect, localized from data already banked
+
+`pair_fractions` returns `rel_norm_hist`, so the P1 noise artifact already carried the diagnostic —
+no new compute needed.
+
+| dict_size | mass in r ∈ [0.48, 0.52) | tail beyond 0.56 |
+|---|---|---|
+| 1024 | 73.0% | ~3% |
+| 4096 | 93.5% | ~1% |
+| 32768 | 99.3% | ~0.2% |
+
+r = ‖W_dec[after]‖ / (‖W_dec[before]‖ + ‖W_dec[after]‖), so **r ≡ 0.5 means the two decoder layers
+carry near-identical per-latent norms**. Shared atoms SHOULD sit at 0.5 — that is correct behaviour
+for a feature both streams use. The 456 planted after-only atoms should sit at 1.0, and none does.
+The classifier, which the isolation test proved exact, simply has no signal to classify.
+
+Note the width trend: the spread WIDENS as the dictionary narrows (73% central at 1024 vs 99.3% at
+32768, with a real tail to 0.6 at 1024). So the decoder layers do separate a little when allocation
+is contested — the mechanism is not a hard tie, it is insufficient separation.
+
+**The defect is in the port's TRAINING path**, not in `code_stats` or `fvu` (reconstruction is
+healthy at FVU ≈ 0.06) and not in the estimator. Candidate mechanisms, untested and listed in the
+order they should be checked: (a) `BatchTopKCrossCoder` initialises `W_dec[0] == W_dec[1]` and 4000
+steps at lr 1e-4 does not separate them for single-stream atoms; (b) the `activation_mean` /
+`activation_std` normalisation I pass per layer removes the after-only mean before the AE sees it;
+(c) a trainer-config key the port sets differently from the source. The cheapest next test is to
+read `W_dec[0] − W_dec[1]` at init and after training.
+
+**A question this raises about the PARENT, to be tested and not asserted.** PG2's W4 reported
+"no new features" using this same classifier. If a crosscoder trained this way puts ~all latents at
+r ≈ 0.5, then an emergent fraction of ~0 is what it would report REGARDLESS of whether new features
+exist — the same signature seen here. W4 did run its own N4 shuffle null and a ≥3-width control,
+which is real protection; and its `rel_norm_hist` was banked precisely to answer "is emergent=0
+robust, or is there an after-dominant bump below the 0.9 cut?". **So the check is cheap and
+decisive: read W4's banked `rel_norm_hist` and see whether its mass also sits at 0.5.** Until that
+is read, this is a question, not a finding, and TESSERA asserts nothing about W4.
