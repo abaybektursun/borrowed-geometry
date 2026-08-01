@@ -318,3 +318,34 @@ and passes in the other is doing its job in both.
 `H_core-survives` is not yet answered — that needs the n26 column, which lands with the run. The
 local watch was killed mid-run and the instance kept going (self-terminating via its own reaper);
 re-attached with `pg watch`, which resolves the instance from the s3-prefix tag.
+
+---
+
+## 2026-08-01 — a rate misread, corrected; and the incremental-save defect
+
+**Corrected projection.** I briefly read Arm S as running at ~1 matrix/hour and concluded it would
+overrun its reaper by 2×. That was wrong, from comparing two monitor ticks separated by an unknown
+interval. The real rate: the last completed matrix is `layers.17.self_attn.q_proj`, and because the
+core keys sort LEXICALLY (layers.0, .1, .10–.17, then .2–.9) that is position **20 of 36**, not
+near the end. 20 matrices in ~5.1h of compute after ~1.5h of downloads = **15.3 min/matrix**.
+Projected total ≈ 21.6h against a 23.3h budget. Tight, inside, and not worth discarding 6.6h of
+completed work over. Left running.
+
+**A real defect found while checking, fixed for every future run.** `tessera_s_core` wrote
+`metrics.json` ONLY at the end, so a reaper kill or late crash on a 20-hour sweep would have lost
+everything. The report dict is now bound before the loops, `core[label]` rebound after EVERY
+matrix, `_w()` flushed after each matrix and each overlap pair, and a `stage` field records how far
+a partial artifact got. This is the incremental-save lesson the program already paid for once. The
+in-flight run predates the fix and carries the risk; a re-run inherits it.
+
+**P1 (freeze-blocker 2) written and launched.** Planted-feature synthetic pair, ground truth
+64/(512+64) = 0.1111 exactly. Pass rule frozen two-sided per A8 — recovered ∈ [planted/2,
+planted×2] AND fvu_after < 0.5 — plus a negative control (identical sides) whose recovered fraction
+is the instrument's manufactured floor and must fall below the planted pair's. Asserts on non-PASS,
+so Arm X cannot proceed on a broken port.
+
+First launch died in 548s on `ModuleNotFoundError: wandb` — `dictionary_learning/training.py`
+imports it at module top even at `use_wandb=False`, and the env AMI does not carry it. This is a
+documented infra gotcha; `diff_harvest.ensure_wandb` is the documented idempotent fix and is now
+called before the trainSAE import. Relaunched. Seventh preflight defect, caught in 9 minutes of GPU
+rather than inside Arm X's 150 GPU-h.
