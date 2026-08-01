@@ -78,3 +78,57 @@ rules do not cover it, and it is being tested directly next (`tessera_u3ck`) rat
 **What is now open.** The direct three-way check: `lacuna_units/U3` vs film step 512 vs PG1. If the
 banked unit equals PG1 exactly while film-512 does not, the reading above is confirmed and
 PLENUM's §4.3 sentence needs a correction of a different kind than either party expected.
+
+---
+
+## 2026-08-01 — the U3 result, in full, and what the rule got wrong
+
+**§0.1 verdict: BUDGET-STANDS (rule B).** Both film units move their VLM half monotonically:
+
+| step vs 512 | U3 vlm moved | U3 vlm med rel-Frob | U3c vlm moved | U3c vlm med rel-Frob |
+|---|---|---|---|---|
+| 1024 | 547/604 | 2.567e-03 | 549/604 | 1.503e-03 |
+| 2048 | 548/604 | 3.437e-03 | 553/604 | 2.844e-03 |
+| 4096 | 547/604 | 4.273e-03 | 556/604 | 3.392e-03 |
+
+Experts move too (172/174 throughout). The spec's CONFIG hypothesis is dead: gradient reaches the
+VLM. Unregistered and worth a look later — U3's VLM moved *more* than U3c's by step 4096
+(4.27e-3 vs 3.39e-3), which is the opposite of what an extra VL loss would naively predict.
+
+**§0.1b: the frozen rule returned THIRD-ARTIFACT, and the rule was wrong.** `banked_vs_pg1` came
+back `identical = false` — but with `max|Δ| = 0.0` and median rel-Frobenius `0.0` across 603 shared
+keys, and exactly ONE key counted as moved. That key went through the shape-mismatch branch, which
+v1 counted as movement. It is the documented 257216-vs-257152 embedding padding
+(`lacuna_shell` AMENDMENT-2) — an architectural difference between every PaliGemma checkpoint and
+every policy checkpoint, carrying no information about training.
+
+So the rule turned a known key-shape convention into a verdict. Fixed **before the freeze**, since
+this is a freeze-blocking checklist item and not a frozen TESSERA test: shape differences are now
+recorded separately from value movement, and the v1 verdict stays on the record rather than being
+overwritten. Re-running as `tessera_u3ck2`.
+
+**Predictions recorded before that re-run:** on the amended rule, CONSTRUCTION fires — banked ≡ PG1
+on all 602 comparable tensors while film@512 differs at 2.69e-3.
+
+## 2026-08-01 — K3's estimand gap (A10) and its readout (A11)
+
+Two decisions the spec left to the executor, resolved as pre-freeze amendments rather than at
+runtime:
+
+- **A10.** §2 K3 never says what the removal rank is removed FROM. QUORUM's n* is always "rank
+  removed from the write that CREATED the capability" — and VQA was created by the install hop, not
+  by the π0.5 hop. Removing the π0.5 write would move π0.5 back toward PG1 and *raise* VQA, so the
+  naive reading is backwards rather than merely different. Both arms now remove rank from the same
+  install write and differ only in which unit is scored, which also makes the read sharper: same
+  n* ⇒ π0.5's retained VQA rides the directions the install created; different n* ⇒ it re-encoded.
+- **A11.** K3 keeps QUORUM's own readout rather than the forced-choice one §2 names, because
+  ρ_break, `MIN_GAIN_FULL` and the planted-rank-1 band were all calibrated on it. Frozen thresholds
+  over a swapped readout is importing one instrument's calibration into another.
+
+**Built and committed.** `tessera_core`, `tessera_offline` (18/18), `tessera_s_core`, `tessera_u3`,
+`tessera_u3ck`, `tessera_k1_banks`, `tessera_k1_fit`, `tessera_crosscoder`, `tessera_x`,
+`tessera_k24`, `tessera_k3`, `tessera_aggregate`. The aggregator dry-runs to 8/9 PENDING with only
+the offline gate present, which is the honest state.
+
+**Open.** Preflights in flight: `tessera_k1_pre` (vqa/L0, gating ~50 GPU-h), `tessera_s_smoke`
+(3 FTs × 1 layer), `tessera_u3ck2`. Full-scale S / K1 / X / K3 launch when their preflights are green.
