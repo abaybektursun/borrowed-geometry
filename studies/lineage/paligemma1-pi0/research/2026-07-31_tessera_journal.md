@@ -543,3 +543,16 @@ which is real protection; and its `rel_norm_hist` was banked precisely to answer
 robust, or is there an after-dominant bump below the 0.9 cut?". **So the check is cheap and
 decisive: read W4's banked `rel_norm_hist` and see whether its mass also sits at 0.5.** Until that
 is read, this is a question, not a finding, and TESSERA asserts nothing about W4.
+
+**Where the W4 check lives (named, not run).** W4's artifacts are NOT on the S3 `pg-lineage`
+bucket — that backend holds the later workstreams (E/W6/W9–13/graft). W4 is an early workstream and
+its outputs are on the **Modal `pg-results` volume** (`/vol/results/w4_crosscoder/`, per
+`modal_pg_w4_crosscoder.py`'s own output path). Reads from that volume are free. The single check
+is: pull its per-layer `rel_norm_hist` and see whether the mass sits at r ≈ 0.5 as it does here.
+
+This is not a firewall violation. §0's firewall says PG2 results enter TESSERA as VERDICTS, never
+as thresholds — reading a parent's banked histogram to audit whether its instrument had range is
+auditing, not importing a cut. Nothing from W4 becomes a TESSERA number either way.
+
+Left as the explicit next action rather than done, because it needs Modal auth this session did not
+have set up. Recorded so it cannot quietly become "we wondered about it once".
