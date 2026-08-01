@@ -245,12 +245,18 @@ def main():
             q, qfd, rel = SC.fd_directional_check(it, probe, path=path, h_rel=FD_H_REL)
             cert.append({"q": float(q), "q_fd": float(qfd), "rel": float(rel)})
         cert_err = max(c_["rel"] for c_ in cert)
+        # rel pinned at exactly 1.0 with q_fd == 0 is not a floor MEASUREMENT — it means the
+        # differenced forward returned bit-identical logits, so the check never exercised the
+        # perturbation at all. Recorded as UNINFORMATIVE rather than as a floor, because a floor
+        # is a number and this is the absence of one. Open instrument question, not a pass.
+        fd_uninformative = all(c_["q_fd"] == 0.0 for c_ in cert)
 
         evals, evecs, k_stiff = CC.stiff_split(Q)
         return {"Q_evals": evals, "Q_evecs": evecs, "k_stiff": int(k_stiff),
                 "n_spikes": len(sp), "spike_evals": lam, "fidelity_err": fid,
                 "fd_rel_err": cert_err, "fd_probes": cert,
                 "fd_h_rel": FD_H_REL, "fd_tol": FD_TOL, "fd_gated": False,
+                "fd_uninformative": fd_uninformative,
                 "fd_within_tol": bool(cert_err < FD_TOL),
                 # the gate is the operator's own certifiable properties, not the FD floor
                 "certified": bool(fid < FIDELITY_TOL),
@@ -269,9 +275,8 @@ def main():
                     "sigma_evecs": sev.float(), "sigma_evals": sea.double(),
                     "sigma_mean": mean_x.float(), "k_stiff": mq["k_stiff"], "d": d,
                     "metric_key": f"L{L}/dc/{a.faculty}"}
-        rep["per_layer"][L] = {k: mq[k] for k in
-                               ("k_stiff", "n_spikes", "fidelity_err", "fd_rel_err",
-                                "certified", "restarted")}
+        rep["per_layer"][L] = {k: v for k, v in mq.items()
+                               if k not in ("Q_evals", "Q_evecs")}
         rep["per_layer"][L]["sigma_n"] = int(st["n"])
         print(f"[k1banks {a.faculty}] L{L}: k_stiff={mq['k_stiff']} spikes={mq['n_spikes']} "
               f"fid={mq['fidelity_err']:.2e} fd={mq['fd_rel_err']:.3e} "
