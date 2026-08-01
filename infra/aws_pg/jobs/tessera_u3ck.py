@@ -96,14 +96,19 @@ def compare(a_sd, b_sd, tag):
     shared = sorted(set(a_sd) & set(b_sd))
     assert shared, (f"{tag}: no shared keys "
                     f"(a-sample {sorted(a_sd)[:3]}, b-sample {sorted(b_sd)[:3]})")
-    n_moved, rels, maxabs = 0, [], 0.0
+    n_moved, rels, maxabs, shape_diff = 0, [], 0.0, []
     for k in shared:
         x = a_sd[k].detach().to(torch.float32)
         y = b_sd[k].detach().to(torch.float32)
         if x.shape != y.shape:
-            # a shape difference is itself a finding (the 257216-vs-257152 embedding trap)
-            rels.append(float("nan"))
-            n_moved += 1
+            # A shape difference is NOT weight movement, and conflating the two is how the first
+            # run of this job produced THIRD-ARTIFACT off a single key. PaliGemma's embedding table
+            # is padded to 257216 rows while a policy's tied head is 257152 (`lacuna_shell`
+            # AMENDMENT-2) — an architectural vocabulary-padding difference that exists between
+            # EVERY PaliGemma checkpoint and EVERY policy checkpoint, carrying no information about
+            # whether training moved anything. It is recorded separately and excluded from the
+            # value comparison, never silently dropped.
+            shape_diff.append({"key": k, "a_shape": list(x.shape), "b_shape": list(y.shape)})
             continue
         d = y - x
         m = float(d.abs().max())
@@ -116,13 +121,25 @@ def compare(a_sd, b_sd, tag):
     fin = [r for r in rels if r == r]
     return {"tag": tag, "n_shared": len(shared), "n_only_a": len(set(a_sd) - set(b_sd)),
             "n_only_b": len(set(b_sd) - set(a_sd)),
+            "n_compared": len(shared) - len(shape_diff),
+            "n_shape_diff": len(shape_diff), "shape_diff": shape_diff,
             "n_moved": n_moved, "max_abs_delta": maxabs,
             "median_rel_frob": float(np.median(fin)) if fin else None,
+            # "identical" = every COMPARABLE tensor is bit-equal. Shape-differing keys are reported
+            # in `shape_diff` and adjudicated separately by the reader.
             "identical": bool(n_moved == 0)}
 
 
 def adjudicate(c):
-    """The four outcomes of the module docstring, in the order that lets a dead comparison VOID."""
+    """The four outcomes of the module docstring, in the order that lets a dead comparison VOID.
+
+    AMENDED 2026-08-01, BEFORE the TESSERA freeze and after the first run of this pre-freeze
+    checklist job. v1 counted a SHAPE difference as movement, so the single padded-embedding key
+    (257216 vs 257152) made `banked_vs_pg1.identical` false even though every one of the 602
+    comparable tensors was bit-equal (max|Δ| = 0.0, median rel-Frobenius = 0.0) — and the rule
+    returned THIRD-ARTIFACT off that one key. The amendment separates shape differences from value
+    movement; both readings are reported in the result doc, and the v1 verdict is not deleted.
+    """
     if c["f512_vs_pg1"]["identical"]:
         return {"verdict": "DEGENERATE", "why":
                 "the first trained checkpoint is bit-identical to PG1, which contradicts "
