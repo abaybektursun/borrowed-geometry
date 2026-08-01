@@ -53,7 +53,25 @@ ACTIVE_PER_TOKEN = 16       # sparse mixture density
 SEED = 1337
 
 
-def make_pair(n_new, seed, device):
+# ---- PRE-REGISTERED 2026-08-01, BEFORE the noise run (the P1 attribution test) --------------
+# The width sweep refuted over-completeness (emergent exactly 0 at dict 1024, 1.8x the true atom
+# count). What it could NOT separate is that the plant is NOISELESS and exactly linear:
+# fvu_after = 0.0000 at every width means an EXACT factorization was found each time, and in a
+# noiseless system nothing selects the cleanly-after-only factorization because the objective is
+# already at its floor. Adding per-token noise removes the exact solution.
+#
+# FROZEN RULE, registered here before the run:
+#   DEGENERATE-PLANT  emergent >= planted/2 at ANY width, with fvu_after > 0.01
+#                     => the noiseless plant was the problem; the port reproduces the estimator.
+#   PORT              emergent < planted/2 at EVERY width, with fvu_after > 0.01 everywhere
+#                     => the port genuinely does not reproduce the estimator; Arm X stays blocked.
+#   VOID-NOISE        fvu_after <= 0.01 anywhere => the noise did not take, the factorization is
+#                     still ~exact, and this run cannot adjudicate. Re-run at higher noise.
+# The VOID branch is checked FIRST so a noise level that failed to bite can never read as a finding.
+NOISE_VOID_FVU = 0.01
+
+
+def make_pair(n_new, seed, device, noise=0.0):
     """(acts_before, acts_after) — a row-aligned sparse-dictionary pair with `n_new` after-only
     atoms. Returns fp32 CPU tensors, the same dtype/placement the real harvest produces."""
     import torch
@@ -84,6 +102,13 @@ def make_pair(n_new, seed, device):
             after[s:s + n] = blk + extra
         else:
             after[s:s + n] = blk
+    if noise > 0:
+        # independent per-token noise on BOTH sides, scaled to the streams' own RMS, so no exact
+        # linear factorization exists and the objective has a real floor above zero
+        rms = float(before.pow(2).mean().sqrt())
+        gn = torch.Generator().manual_seed(seed + 991)
+        before = before + noise * rms * torch.randn(before.shape, generator=gn)
+        after = after + noise * rms * torch.randn(after.shape, generator=gn)
     return before, after
 
 
@@ -93,6 +118,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--noise", type=float, default=0.0,
+                    help="per-token noise as a fraction of stream RMS (the PRE-REGISTERED "
+                         "attribution test; see the frozen rule above make_pair)")
     ap.add_argument("--dict-sizes", default="",
                     help="DISCRIMINATOR: comma dict widths to sweep on the planted pair. The "
                          "port-vs-plant question is whether 576 true atoms in a 32768-wide "
@@ -132,7 +160,7 @@ def main():
                    "if it stays 0 at every width, it is the PORT.",
             "arms": {}}
         for ds in [int(x) for x in a.dict_sizes.split(",")]:
-            ab, aa = make_pair(N_NEW, a.seed, device)
+            ab, aa = make_pair(N_NEW, a.seed, device, noise=a.noise)
             ae, cfg = XC.train_crosscoder(ab, aa, 0, a.seed, device, dict_size_override=ds)
             fr = XC.pair_fractions(ae, ab, aa, device)
             fv = XC.fvu(ae, ab, aa, device)
@@ -144,13 +172,23 @@ def main():
             if device == "cuda":
                 torch.cuda.empty_cache()
             _w()
-        ems = [v["emergent_fraction"] for v in rep["discriminator"]["arms"].values()]
-        rep["discriminator"]["verdict"] = (
-            "PLANT — emergent recovers as the dictionary narrows, so the registered P1 failure is "
-            "a property of an over-complete synthetic plant, not of the port"
-            if max(ems) >= planted / 2.0 else
-            "PORT — emergent stays at zero at every width, so the port does not reproduce the "
-            "estimator and Arm X stays blocked")
+        arms_ = rep["discriminator"]["arms"].values()
+        ems = [v["emergent_fraction"] for v in arms_]
+        fvus = [v["fvu_after"] for v in arms_]
+        rep["discriminator"]["noise"] = a.noise
+        if a.noise > 0 and min(fvus) <= NOISE_VOID_FVU:
+            # VOID checked FIRST: a noise level that did not bite must never read as a finding
+            rep["discriminator"]["verdict"] = (
+                f"VOID-NOISE — fvu_after fell to {min(fvus):.4g} <= {NOISE_VOID_FVU}, so the "
+                f"factorization is still ~exact and this run cannot adjudicate. Re-run higher.")
+        elif max(ems) >= planted / 2.0:
+            rep["discriminator"]["verdict"] = (
+                "DEGENERATE-PLANT — emergent recovers, so the noiseless/over-complete plant was "
+                "the problem and the port reproduces the estimator")
+        else:
+            rep["discriminator"]["verdict"] = (
+                "PORT — emergent stays below planted/2 at every width with a live FVU, so the "
+                "port does not reproduce the estimator and Arm X stays blocked")
         print("[P1-disc] " + rep["discriminator"]["verdict"], flush=True)
         _w()
         return
