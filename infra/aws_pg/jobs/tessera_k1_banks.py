@@ -214,12 +214,20 @@ def main():
         assert fid < FIDELITY_TOL, f"L{L}: dense Q disagrees with closed form ({fid:.2e})"
 
         # ---- P4: fp32 certify against a finite difference on probe directions -----------------
+        # The residual injector asserts `delta.shape[-2:] == hidden.shape[-2:]`, so a probe is a
+        # (T, d) FIELD, not a (d,) vector: an env profile over positions times a unit direction —
+        # `specter_gate0._probe`'s construction. Passing a bare (d,) vector is what the first run
+        # of this preflight did, and the assert caught it.
         cert = []
         pg = torch.Generator(device="cpu").manual_seed(777 + L)
-        for _ in range(4):
-            v = torch.randn(d, generator=pg, dtype=torch.float64)
-            v = (v / v.norm()).to(device, torch.float32) * eps
-            cert.append(float(SC.fd_directional_check(A[0], v, path=path)["rel_err"]))
+        for it in A[:4]:
+            v = torch.randn(d, generator=pg).float()
+            v = (v / v.norm()).to(device)
+            c = SC.env_coeffs("dc", it["T"], sign_seed=None).to(device)
+            probe = eps * c.unsqueeze(1) * v.unsqueeze(0)          # (T, d)
+            # fd_directional_check returns the TUPLE (quad_ggn, quad_fd, rel_err)
+            _q, _qfd, rel = SC.fd_directional_check(it, probe, path=path)
+            cert.append(float(rel))
         cert_err = max(cert)
 
         evals, evecs, k_stiff = CC.stiff_split(Q)
