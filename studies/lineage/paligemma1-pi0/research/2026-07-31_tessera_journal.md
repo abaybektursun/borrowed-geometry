@@ -630,3 +630,40 @@ only this plant is fragile. One read, and it settles.
 deviation from A9's frozen `CC_LR` is recorded as an amendment — the amendment is REQUIRED because
 A9 froze 1e-4 from the port source, and changing it after seeing a preflight is exactly the kind of
 move that has to be visible.
+
+---
+
+## 2026-08-01 — P-S1 COMPLETE (108/108); first n26 matrices; PREDICTION RECORDED BEFORE THE REST
+
+**P-S1 passed on every cell.** All 36 q/k matrices × 3 k-values = 108/108 read `BEYOND_NULL_below`
+on the 24-unit roster. The pipeline reproduces `invariant_core`'s core without exception, so the
+26-unit column is licensed to be read. The same control returned VOID-INSTRUMENT on the 3-unit
+smoke, so it fires in both directions.
+
+**First 3 of 36 n26 matrices** (roster = 24 FTs + π0 + π0.5):
+
+| matrix | k=8 | k=32 | k=128 |
+|---|---|---|---|
+| `layers.0.self_attn.k_proj` | z −185.1 | z −291.0 | z −552.8 |
+| `layers.0.self_attn.q_proj` | z −488.5 | z −809.3 | z −1430.2 |
+| `layers.1.self_attn.k_proj` | z −136.8 | z −188.9 | z −329.5 |
+
+All `BEYOND_NULL_below`.
+
+**PREDICTION, recorded now with 33 of 36 matrices still uncomputed**, so that it is a prediction
+rather than a description: **H_core-survives will be SUPPORTED** — the 26-unit consensus will read
+`BEYOND_NULL_below` on a large majority of the 36 q/k matrices (I predict ≥ 30/36 at k=8), and the
+frozen §6 rule ("survives iff the 26-unit consensus beats the matched-rotation null band") will
+return SURVIVES. The universally-untouched q/k core over the 24 PG1 fine-tunes will NOT be broken by
+the VLA writes.
+
+**What would falsify it, and I am watching for it:** the three matrices so far are all early layers
+(0 and 1). The core could be a property of early attention and collapse in the mid/late stack, which
+is exactly where the lineage's other mid-stack findings live. Lexical key order puts layers 0, 1,
+10–17 before 2–9, so the deep layers arrive next and the early-layer-only failure mode would show up
+there. If ≥ 7/36 come back AT_NULL I will report the prediction as missed, and by layer.
+
+**Caveat that stands regardless of the count:** this is the CORE test only. `H_hop-disjoint` is a
+separate row and, under A12, now requires clearing the unrelated-FT reference as well as Haar — the
+smoke said every cross-hop overlap fails that second null. The two Arm S rows may well land in
+opposite directions, and nothing about a surviving core implies anything about shared write channels.
