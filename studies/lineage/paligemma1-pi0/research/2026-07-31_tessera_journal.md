@@ -591,3 +591,42 @@ my plant.
 with a live FVU, the shared crosscoder training path does not produce side-specific decoder norms
 at any width, and therefore cannot recover a planted emergent fraction. Whether that extends to real
 paired activations is untested. TESSERA still asserts nothing about W4.
+
+---
+
+## 2026-08-01 — the r≈0.5 collapse is a LEARNING-RATE artifact, not structural
+
+Pre-registered budget sweep (planted 0.1111, bar = planted/2 = 0.0556, VOID if fvu ≤ 0.01):
+
+| steps | lr | emergent | fvu_after |
+|---|---|---|---|
+| 4000 | 1e-4 (port default) | 0.0002 | 0.0623 |
+| 20000 | 1e-4 | 0.0002 | 0.0530 |
+| 4000 | **1e-3** | **0.0398** | 0.0758 |
+| 20000 | 1e-3 | *(running)* | |
+
+**Steps do nothing; learning rate does everything.** 5× the steps at lr 1e-4 leaves emergent
+bit-identical at 0.0002 while FVU improves 0.0623 → 0.0530 — the extra training worked, and did
+none of that work on separating the two decoder layers. 10× the learning rate moves emergent 200×,
+from 0.0002 to 0.0398, at comparable FVU.
+
+So the collapse is **not** structural to the trainer. At `CC_LR = 1e-4` the decoder layers simply do
+not separate within any step budget tried; at 1e-3 they begin to. The final arm decides whether the
+frozen bar is cleared.
+
+**This bears directly on the W4 question, and now with a mechanism rather than a suspicion.** W4 ran
+this trainer at this same `CC_LR = 1e-4`. If that learning rate cannot separate decoder layers even
+on a pair with a PLANTED 11% emergent fraction, then "no new features" is what the instrument
+reports at that setting regardless of the truth. That is no longer "the same signature appeared";
+it is "the parameter W4 used is the one that suppresses the signal, demonstrated on a known answer."
+
+**Still not asserted about W4.** Real paired activations are not this plant, and W4's own N4 shuffle
+null and ≥3-width control are real protections that this synthetic pair does not replicate. The
+decisive read remains W4's banked `rel_norm_hist` (Modal `pg-results` volume): if its mass also sits
+at r ≈ 0.5, the verdict was instrument-limited; if it spreads, W4 separated fine on real data and
+only this plant is fragile. One read, and it settles.
+
+**For TESSERA:** if the last arm clears the bar, Arm X proceeds at the winning setting and the
+deviation from A9's frozen `CC_LR` is recorded as an amendment — the amendment is REQUIRED because
+A9 froze 1e-4 from the port source, and changing it after seeing a preflight is exactly the kind of
+move that has to be visible.
