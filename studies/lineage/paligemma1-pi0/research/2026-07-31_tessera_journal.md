@@ -294,3 +294,27 @@ diagnostic read back `None` in `metrics.json` — indistinguishable from "not me
 The live FD certify requires an fp32 forward (PG1 fp32 ≈ 12 GB, feasible on an L40S). Until that
 runs, K1's banks are certified on materialization fidelity and Lanczos convergence only, and the
 result doc must say so in those words rather than claiming a certified operator.
+
+---
+
+## 2026-08-01 — Arm S full run in flight; P-S1 passes at full roster
+
+First full-scale run of the program. `tessera_s_full` died at 51 min on a truncated HF body
+(3993576014 of an expected 4999820608 bytes). A 26-unit sweep pulls ~300 GB from the Hub, so that
+is expected rather than exceptional; a bounded retry now sits at the download boundary — the one
+carve-out the no-try/except rule allows — deleting the partial snapshot before re-fetching so two
+partial bodies can never splice, and re-raising after 4 attempts. `tessera_s_full2` relaunched.
+
+**P-S1 PASSES at the 24-unit roster, decisively.** Every q/k matrix so far reads
+`BEYOND_NULL_below` with z between −139 and −721. Example, `layers.14.self_attn.q_proj` at k=128:
+
+    real 0.001098911  ·  null 0.002374179 ± 1.770e-06  ·  z = −720.6  ·  null p2.5 0.002370491
+
+So the 24-unit consensus reproduces `invariant_core`'s core through this pipeline, which is what
+licenses reading the 26-unit number at all. The same control returned VOID-INSTRUMENT at the 3-unit
+smoke, where the Gram's bottom eigenvalues sat at fp64 noise. A control that fires in one regime
+and passes in the other is doing its job in both.
+
+`H_core-survives` is not yet answered — that needs the n26 column, which lands with the run. The
+local watch was killed mid-run and the instance kept going (self-terminating via its own reaper);
+re-attached with `pg watch`, which resolves the instance from the s3-prefix tag.
