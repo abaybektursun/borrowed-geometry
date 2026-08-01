@@ -219,3 +219,41 @@ nulls the cell is labelled **ENERGY-ALIGNED**, a census statement rather than a 
 
 **Open.** A12 smoke (`tessera_s_smoke2`) in flight; full Arm S launches on green. K1 preflight
 `tessera_k1_pre3` in flight at operator scale after the bf16-FD-floor fix.
+
+---
+
+## 2026-08-01 — A12 kills the shared-channel reading. It was the energy confound.
+
+`tessera_s_smoke2` (4 FTs, layer 0, 6 reference pairs per matrix). Same overlaps as before, second
+null now applied:
+
+| pair | n | median overlap | SHARED | ENERGY-ALIGNED | disjoint |
+|---|---|---|---|---|---|
+| install~pi0 | 7 | 0.15932 | **0** | 7 | 0 |
+| install~pi05 | 7 | 0.13246 | **0** | 7 | 0 |
+| pi0~pi05 | 7 | 0.17383 | **0** | 7 | 0 |
+| install~ft24 | 6 | 0.19857 | **0** | 6 | 0 |
+| pi0~ft24 | 6 | 0.16563 | **0** | 6 | 0 |
+| pi05~ft24 | 6 | 0.12565 | **0** | 6 | 0 |
+
+The unrelated-FT reference distribution BRACKETS the cross-hop overlaps rather than sitting under
+them:
+
+| matrix | FT–FT median | FT–FT p97.5 | cross-hop range |
+|---|---|---|---|
+| `layers.0.mlp.gate_proj.weight` | 0.20597 | 0.34451 | 0.126 – 0.199 |
+| `layers.0.mlp.up_proj.weight` | 0.20524 | 0.32334 | 0.126 – 0.199 |
+| `layers.0.mlp.down_proj.weight` | 0.07558 | 0.12939 | 0.126 – 0.199 |
+
+**Two unrelated fine-tunes overlap each other as much as the install hop overlaps the VLA hops.**
+So the 4–5× excess over Haar is not a property of the lineage at all — it is the property CLEAVE
+and QUORUM already established, that writes are energy-located, showing up in a statistic whose
+null could not see it.
+
+Had the Haar-only version shipped, Arm S would have reported a novel lineage-wide shared write
+channel on 126 matrices × 6 pairs, with a clean CI and a null it beat by 5×, and it would have been
+wrong. The Haar null is *correct arithmetic* — its drawn mean matches the analytic r/n to four
+decimals — and still the wrong null for the question. A verified null is not a sufficient null.
+
+Recorded as the smoke reading, at smoke scale, not as Arm S's verdict. The full run decides.
+`H_hop-disjoint`'s registered kill condition now requires clearing BOTH nulls.
