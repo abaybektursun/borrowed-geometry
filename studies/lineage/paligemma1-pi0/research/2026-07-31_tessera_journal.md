@@ -801,3 +801,35 @@ reported and not gated per A13.
 bulk-only there — the operator has no stable spike structure at n_op = 16. That is a real property
 of the measurement to disclose in the result, not a defect, but it bounds how much of the curvature
 subspace is spike-driven versus band-completion-driven, and the footprint inherits that.
+
+---
+
+## 2026-08-01 — vqa bank COMPLETE, and a scope caveat on K1 that must be in the result
+
+`tessera_k1_banks_vqa`: 18/18 layers, `faculty_certified = True`, max fidelity error **1.35e-15**
+against a 1e-8 assertion, `base_ppl = 22.42582860877315` digit-exact (P5), sha256 `07cc0736f2ee6597`.
+k_stiff spans 810–982 (median 898).
+
+**`n_spikes = 0` at every one of the 18 layers.** Stated plainly because it bounds K1:
+
+The Q operator is built from stable spikes PLUS band completion. With no spikes at any layer,
+vqa's curvature subspace is **entirely band-completion-driven** — it carries no directly-measured
+spike structure. Materialization fidelity certifies that the dense Q matches its own closed form;
+it does NOT certify that the operator found real curvature spikes. Those are different claims and
+only the first is established for vqa.
+
+Consequences, flagged now rather than at unblinding:
+
+1. **The footprint inherits it.** `footprint(u, f)` projects onto the top-679 directions of a Q
+   that is bulk-only for vqa. Whether that is "the faculty's curvature subspace" in the sense
+   QUORUM validated is a live question — QUORUM's banks came from a dc/ppl operator that DID find
+   spikes, so K1 may not be testing the same object it inherited the ρ=0.654 result from.
+2. **Probably an n_op artifact, and testable.** At `--n-op 16` (A1=8, A2=8) `stable_spikes`
+   requires agreement across two 8-item halves plus a held-out Rayleigh check. OCR found a spike at
+   the SAME item count (L0, L1), so the recipe can fire — it did not for vqa. A higher n_op would
+   settle whether vqa genuinely has no spike structure or the estimate is starved.
+
+**Nothing is being relaxed post-freeze.** The bank stands as measured and K1 runs on it. This is a
+disclosed scope caveat on what K1's footprint is computed over, and it goes into the result doc in
+these words. If K1 lands null, "the curvature subspace was bulk-only for 1 of 3 faculties" is part
+of why, and a reader must be able to see that without digging.
