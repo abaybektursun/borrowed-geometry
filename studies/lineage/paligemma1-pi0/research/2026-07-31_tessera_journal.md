@@ -132,3 +132,40 @@ the offline gate present, which is the honest state.
 
 **Open.** Preflights in flight: `tessera_k1_pre` (vqa/L0, gating ~50 GPU-h), `tessera_s_smoke`
 (3 FTs × 1 layer), `tessera_u3ck2`. Full-scale S / K1 / X / K3 launch when their preflights are green.
+
+---
+
+## 2026-08-01 — §0 item 1 CLOSED: the map's `u3` is the pre-training construction
+
+`tessera_u3ck2`, amended rule, prediction recorded above and **hit**:
+
+| comparison (VLM half) | comparable tensors | moved | max abs Δ | median rel-Frob | identical |
+|---|---|---|---|---|---|
+| banked `lacuna_units/U3` vs PG1 | 602 | **0** | **0.0** | **0.0** | **yes** |
+| film@512 vs PG1 | 602 | 602 | 9.5416e-01 | 2.691971e-03 | no |
+| film@4096 vs PG1 | 602 | 602 | 9.5416e-01 | 5.277466e-03 | no |
+| banked vs film@512 | 604 | 604 | 9.5416e-01 | 2.688692e-03 | no |
+| banked vs film@4096 | 604 | 604 | 9.5416e-01 | 5.272614e-03 | no |
+
+The one shape-differing key is exactly the one predicted: `language_model.embed_tokens.weight`,
+[257216, 2048] in PG1 against [257152, 2048] in the policy — `lacuna_shell` AMENDMENT-2's padding.
+
+**Verdict: CONSTRUCTION.** The banked unit is PG1's backbone bit-exactly. The map's `u3` weight
+cells therefore describe the **pre-training construction**, not the 4096-step endpoint.
+
+**What this corrects in the parent.** PLENUM §4.3 reads: *"at 4096 steps U3 loses none — its LM is
+byte-identical to PG1 (`rel_frob = 0.000000`) while u3c's moved 0.35%. There is nothing for
+co-training to have spared. Reporting `H_recipe-causal` unsupported here would mean 'neither arm
+consumed anything at this budget', which is a statement about the budget, not about the recipe."*
+
+That `rel_frob = 0.000000` is true **by construction**, not by training: it was measured on the
+initialisation. The trained U3 moves its VLM at every checkpoint (median rel-Frobenius 4.27e-3 by
+step 4096, 547/604 tensors). So the sentence is not a statement about the budget either — it is a
+statement about which artifact was censused. `H_recipe-causal` remains unadjudicated, but for a
+different reason than the parent gives, and the u3 weight/geometry cells on the map need re-scoping
+to "the pre-training construction" or re-measurement against the film endpoint.
+
+Both readings stay on the record: the v1 rule returned THIRD-ARTIFACT off the single padded-embedding
+key, and that verdict is not deleted.
+
+**§0 checklist item 1 is CLOSED.** Freeze now blocks only on P1 (crosscoder port preflight).
