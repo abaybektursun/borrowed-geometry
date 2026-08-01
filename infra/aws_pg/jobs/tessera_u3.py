@@ -95,26 +95,38 @@ def fetch(unit, step, seed, workdir):
     d.mkdir(parents=True, exist_ok=True)
     subprocess.run(["aws", "s3", "sync",
                     f"{S3_FILM}/{unit}/seed{seed}/{step:08d}/pretrained_model", str(d),
-                    "--exclude", "*", "--include", "*.safetensors"], check=True)
+                    "--exclude", "*", "--include", "*.safetensors",
+                    # the sync progress meter is what makes a pg job.log 16 MB of noise and
+                    # buries the traceback that matters
+                    "--only-show-errors"], check=True)
     shards = sorted(d.glob("*.safetensors"))
     assert shards, f"{unit}@{step}: no safetensors synced"
     return d, shards
 
 
 def open_shards(shards):
-    """{key: (handle, shard_name)} across a checkpoint's shards, opened lazily.
+    """{canonical_key: (handle, stored_key)} across a checkpoint's shards, opened lazily.
 
     safetensors' `safe_open` reads one tensor at a time, so a 2 x 8 GB comparison never holds two
     whole checkpoints in RAM.
+
+    Keys are canonicalised through `lacuna_shell.canon` (REUSED) before use. A film checkpoint is
+    written by `policy.save_pretrained`, which nests every compartment under `model.`, so the raw
+    keys carry NO `paligemma_with_expert.paligemma.` prefix and a prefix split on them finds an
+    empty VLM compartment. That is not a cosmetic difference: an empty compartment reads as "did
+    not move", which is the exact CONFIG verdict this job exists to test, arrived at from a string
+    mismatch. The assertion in `compare` is what caught it; canonicalising is what fixes it.
     """
     from safetensors import safe_open
+    from infra.pg.lacuna_shell import canon
     index, handles = {}, []
     for p in shards:
         f = safe_open(str(p), framework="pt", device="cpu")
         handles.append(f)
         for k in f.keys():
-            assert k not in index, f"duplicate key {k!r} across shards of {p.parent}"
-            index[k] = f
+            c = canon(k)
+            assert c not in index, f"canonicalisation collision on {c!r} (from {k!r}) in {p.name}"
+            index[c] = (f, k)
     return index, handles
 
 
@@ -135,11 +147,14 @@ def compare(ref_index, cur_index, tag):
     for half in ("vlm", "expert"):
         keys = sorted(k for k in ref_index
                       if (k.startswith(PALI_PREFIX)) == (half == "vlm"))
-        assert keys, f"{tag}: compartment {half!r} is empty — the key split is wrong"
+        assert keys, (f"{tag}: compartment {half!r} is empty — the key split is wrong. "
+                      f"Sample canonical keys: {sorted(ref_index)[:4]}")
         n_moved, mats, maxabs = 0, [], 0.0
         for k in keys:
-            a = ref_index[k].get_tensor(k).to(torch.float32)
-            b = cur_index[k].get_tensor(k).to(torch.float32)
+            rf, rk = ref_index[k]
+            cf, ck = cur_index[k]
+            a = rf.get_tensor(rk).to(torch.float32)
+            b = cf.get_tensor(ck).to(torch.float32)
             assert a.shape == b.shape, f"{tag}: {k} shape {tuple(a.shape)} vs {tuple(b.shape)}"
             d = (b - a)
             m = float(d.abs().max())
@@ -212,7 +227,14 @@ def main():
         ref_step = steps[0]
         ref_dir, ref_shards = fetch(unit, ref_step, a.seed, a.workdir)
         ref_index, _rh = open_shards(ref_shards)
-        rec = {"unit": unit, "ref_step": ref_step, "all_steps": steps, "steps": []}
+        n_vlm = sum(1 for k in ref_index if k.startswith(PALI_PREFIX))
+        # fail BEFORE syncing seven more checkpoints if the namespace is not what the split assumes
+        assert 0 < n_vlm < len(ref_index), (
+            f"{unit}@{ref_step}: canonical key split gives {n_vlm} VLM of {len(ref_index)} keys — "
+            f"one compartment is empty. Sample: {sorted(ref_index)[:4]}")
+        rec = {"unit": unit, "ref_step": ref_step, "all_steps": steps,
+               "n_keys": len(ref_index), "n_keys_vlm": n_vlm,
+               "n_keys_expert": len(ref_index) - n_vlm, "steps": []}
         for s in steps[1:]:
             cur_dir, cur_shards = fetch(unit, s, a.seed, a.workdir)
             cur_index, _ch = open_shards(cur_shards)
