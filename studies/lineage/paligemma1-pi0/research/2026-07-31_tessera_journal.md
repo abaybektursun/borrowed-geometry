@@ -169,3 +169,53 @@ Both readings stay on the record: the v1 rule returned THIRD-ARTIFACT off the si
 key, and that verdict is not deleted.
 
 **§0 checklist item 1 is CLOSED.** Freeze now blocks only on P1 (crosscoder port preflight).
+
+---
+
+## 2026-08-01 — Arm S smoke: the Haar null verifies, and a confound appears (A12)
+
+**Smoke roster: 3 FTs × layer 0 only. NOT the registered test.** Its value is in three things it
+showed.
+
+**1. The Haar null is arithmetically correct.** Drawn means match the analytic r/n exactly:
+
+| ambient n | drawn mean | analytic r/n | p97.5 |
+|---|---|---|---|
+| 2048 | 0.031237 | 0.031250 | 0.032481 |
+| 16384 | 0.003911 | 0.003906 | 0.004098 |
+
+**2. P-S1 fired correctly.** At a 3-unit roster the consensus Gram's bottom eigenvalues sit at fp64
+noise (`real = 0.0, null_mean = 0.0, null_std = 0.0, z = nan`), 1 of 2 q/k matrices reads
+beyond-null, and the control returns **VOID-INSTRUMENT** — refusing to interpret the 26-unit number
+because the 24-unit control did not reproduce the known core. That is the control doing its job on
+a roster that is not the instrument. Noted for the full run: a `nan` z currently reads as
+`AT_NULL`, which is fail-safe but silent.
+
+**3. Every cross-hop overlap read 4–5× above the Haar band** — and that is where the confound is.
+
+| pair | n | median overlap | Haar p97.5 (n=2048) |
+|---|---|---|---|
+| install~pi0 | 7 | 0.15932 | 0.032481 |
+| install~pi05 | 7 | 0.13246 | 0.032481 |
+| pi0~pi05 | 7 | 0.17383 | 0.032481 |
+| install~ft24 | 6 | 0.17115 | 0.032481 |
+| pi0~ft24 | 6 | 0.15596 | 0.032481 |
+| pi05~ft24 | 6 | 0.11737 | 0.032481 |
+
+Every matrix of every pair labelled SHARED-CHANNEL. The three hop–hop pairs involve no FT roster at
+all, so this is not a small-n artifact of the 3-FT reference.
+
+**This is exactly when to scrutinise harder, not celebrate.** The obvious alternative: *all* large
+writes on these models may concentrate in the same activation-dominant directions, in which case
+any two writes overlap far above Haar for a reason with nothing to do with the lineage. Haar is
+uniform on the sphere and cannot see that; it is the wrong null for this alternative. CLEAVE and
+QUORUM already found writes to be energy-located, which makes the alternative the *likely* one.
+
+**Amendment A12, registered and implemented BEFORE the full run.** Unrelated FT writes share the
+energy structure but not the task, so their pairwise overlap distribution is the achievable null.
+SHARED-CHANNEL now requires clearing the unrelated-FT reference as well as Haar; between the two
+nulls the cell is labelled **ENERGY-ALIGNED**, a census statement rather than a lineage claim.
+8 FTs give 28 reference pairs per matrix.
+
+**Open.** A12 smoke (`tessera_s_smoke2`) in flight; full Arm S launches on green. K1 preflight
+`tessera_k1_pre3` in flight at operator scale after the bf16-FD-floor fix.
