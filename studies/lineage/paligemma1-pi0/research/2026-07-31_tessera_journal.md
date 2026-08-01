@@ -391,3 +391,47 @@ not to relax the bracket.
 
 **Do not read this as "the port is broken."** It is "the port is not yet certified", which is a
 different and weaker claim, and it is the one the artifact supports.
+
+---
+
+## 2026-08-01 — the P1 discriminator refutes MY hypothesis, and exposes a third
+
+Dictionary-width sweep on the same plant (verdict rule frozen before the run):
+
+| dict_size | emergent | n_live | fvu_after | planted |
+|---|---|---|---|---|
+| 1024 | 0.0000 | 1024 | 0.0000 | 0.1111 |
+| 2048 | 0.0000 | 2048 | 0.0000 | 0.1111 |
+| 4096 | 0.0000 | 4096 | 0.0000 | 0.1111 |
+| 32768 (port default) | 3.05e-05 | 32768 | 1.49e-05 | 0.1111 |
+
+**The over-completeness hypothesis is dead.** At dict = 1024 the dictionary is only 1.8× the 576
+true atoms — allocation is thoroughly contested — and emergent is still exactly zero. My "57×
+over-complete" reading of the registered P1 failure was wrong.
+
+**The frozen rule's verdict is therefore PORT**: emergent stays at zero at every width, so the port
+does not reproduce the estimator and Arm X stays blocked. That verdict stands as computed.
+
+**But a THIRD hypothesis exists that this discriminator was not designed to separate, and I did not
+register it in advance.** My plant is **noiseless and exactly linear**: `after = before + extra`
+with no noise anywhere. `fvu_after = 0.0000` at EVERY width says the crosscoder found an EXACT
+factorization each time. In a noiseless over-determined linear system there are many exact
+factorizations and nothing selects the one whose latents are cleanly after-only — the objective is
+already at its floor. Real activations are neither noiseless nor exactly linear, so the plant may
+be degenerate in a way that has nothing to do with dictionary width and nothing to do with the
+port. `lost_fraction = 0.0` alongside `emergent = 0.0` is consistent with this: the classifier
+finds no side-specific latents in EITHER direction, which is what an arbitrary exact factorization
+would produce.
+
+Recorded as an unregistered post-hoc hypothesis, NOT as a reinterpretation of the frozen rule. The
+rule said PORT; I am reporting PORT, and separately flagging that the discriminator's design cannot
+distinguish PORT from DEGENERATE-PLANT.
+
+**The next test, and it must be pre-registered before it runs:** add per-token noise to both
+streams so the factorization is no longer exact, and re-run the width sweep. If emergent recovers
+with noise, the plant was degenerate and the port is fine. If it stays at zero with a non-zero FVU,
+the port genuinely does not reproduce the estimator.
+
+**Arm X remains BLOCKED either way.** No Arm X number may be read until P1 passes, and the freeze
+does not clear on this leg. This is the gate working: it has now cost ~25 minutes of GPU and
+prevented 150 GPU-h from running on an instrument whose behaviour on a known answer is unexplained.
