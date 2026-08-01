@@ -244,7 +244,21 @@ def build_vqa_item(model, proc, device, row, task, install, holder):
     import torch
     img = task.image_fn(row).convert("RGB")
     prompt = task.prompt_fn(row)
-    ans = majority_answer(row)
+    # `majority_answer` reads the VQAv2 answer schema (list of {"answer": str}). TextVQA gives a
+    # list of plain strings and COCO-captions gives references, so a task-generic caller crashed
+    # with "string indices must be integers" the moment a non-VQAv2 task reached here. Every
+    # TaskSpec exposes `refs_fn`, and `task` was already in scope — it simply was not used for the
+    # target. The VQAv2 branch is kept byte-identical so existing SPECTER/CARRY numbers reproduce.
+    _a = row.get("answers") if hasattr(row, "get") else None
+    if isinstance(_a, list) and _a and isinstance(_a[0], dict):
+        ans = majority_answer(row)
+    else:
+        from collections import Counter
+        _r = task.refs_fn(row)
+        _r = [x for x in (_r if isinstance(_r, (list, tuple)) else [_r])
+              if isinstance(x, str) and x.strip()]
+        assert _r, f"{task.name}: row has no usable reference target for teacher forcing"
+        ans = Counter(_r).most_common(1)[0][0]
     inp = proc(text=[prompt], images=[img], suffix=[ans], return_tensors="pt",
                padding=False).to(device)
     inp["pixel_values"] = inp["pixel_values"].to(next(model.parameters()).dtype)
