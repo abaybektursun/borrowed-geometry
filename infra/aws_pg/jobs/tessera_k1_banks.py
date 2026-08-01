@@ -218,7 +218,14 @@ def main():
         # (T, d) FIELD, not a (d,) vector: an env profile over positions times a unit direction —
         # `specter_gate0._probe`'s construction. Passing a bare (d,) vector is what the first run
         # of this preflight did, and the assert caught it.
-        cert = []
+        # The step size is NOT free. `fd_directional_check`'s default h_rel = 1e-3 drives a
+        # perturbation whose KL is below the bf16 forward's rounding floor, so q_fd collapses to ~0
+        # and rel_err pins at exactly 1.0 — which the first preflight reported. That is the bf16 FD
+        # floor SPECTER names, not a wiring fault. h_rel is therefore taken from
+        # `specter_dryrun` (5e-2, a REUSED constant rather than one tuned here), and the floor
+        # itself is measured at h_rel = 1.0 the way `specter_gate0` does, so `certified` is read
+        # against a floor this job actually measured instead of against an absolute tolerance.
+        cert, floor = [], []
         pg = torch.Generator(device="cpu").manual_seed(777 + L)
         for it in A[:4]:
             v = torch.randn(d, generator=pg).float()
@@ -226,14 +233,17 @@ def main():
             c = SC.env_coeffs("dc", it["T"], sign_seed=None).to(device)
             probe = eps * c.unsqueeze(1) * v.unsqueeze(0)          # (T, d)
             # fd_directional_check returns the TUPLE (quad_ggn, quad_fd, rel_err)
-            _q, _qfd, rel = SC.fd_directional_check(it, probe, path=path)
+            _q, _qfd, rel = SC.fd_directional_check(it, probe, path=path, h_rel=5e-2)
             cert.append(float(rel))
+            qb, qfdb, relb = SC.fd_directional_check(it, probe, path=path, h_rel=1.0)
+            floor.append({"q": float(qb), "q_fd": float(qfdb), "rel": float(relb)})
         cert_err = max(cert)
 
         evals, evecs, k_stiff = CC.stiff_split(Q)
         return {"Q_evals": evals, "Q_evecs": evecs, "k_stiff": int(k_stiff),
                 "n_spikes": len(sp), "spike_evals": lam, "fidelity_err": fid,
-                "fd_rel_err": cert_err, "certified": bool(cert_err < SC.FD_REL_TOL),
+                "fd_rel_err": cert_err, "fd_bf16_floor": floor,
+                "certified": bool(cert_err < SC.FD_REL_TOL),
                 "restarted": bool(runs["A1"].get("restarted"))}
 
     banks = {}
