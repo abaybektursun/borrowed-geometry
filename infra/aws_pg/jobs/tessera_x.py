@@ -152,6 +152,12 @@ def main():
     ap.add_argument("--agg-fc", required=True)
     ap.add_argument("--pairs", default=",".join(PAIR_ORDER))
     ap.add_argument("--n-items", type=int, default=512)
+    # A14 — Arm X trains at the setting P1 PASSED at. The A9 port defaults (4000 / 1e-4) produce a
+    # degenerate all-latents-live dictionary whose decoder norms all sit at r ~ 0.5, on which P1
+    # could not recover a PLANTED 0.1111 emergent fraction. Running Arm X there would produce
+    # emergent ~ 0 on every lineage pair for instrument reasons.
+    ap.add_argument("--steps", type=int, default=20000, help="A14 (supersedes A9 CC_TRAIN_STEPS)")
+    ap.add_argument("--lr", type=float, default=1e-3, help="A14 (supersedes A9 CC_LR)")
     ap.add_argument("--sites", default=",".join(str(s) for s in SITES))
     a = ap.parse_args()
     t0 = time.time()
@@ -261,7 +267,8 @@ def main():
                 continue
             seeds_out, shuf_out = [], []
             for seed in XC.CC_SEEDS:
-                ae, cfg = XC.train_crosscoder(ab, aa, L, seed, device)
+                ae, cfg = XC.train_crosscoder(ab, aa, L, seed, device,
+                                              steps_override=a.steps, lr_override=a.lr)
                 fr = XC.pair_fractions(ae, ab, aa, device)
                 fv = XC.fvu(ae, ab, aa, device)
                 seeds_out.append({"seed": seed, "cfg": cfg, **fr, **fv})
@@ -269,7 +276,9 @@ def main():
                       f"survival={fr['survival_fraction']:.4f} n_live={fr['n_live']} "
                       f"fvu_after={fv['fvu_after']:.3f}", flush=True)
                 del ae
-                ae_s, _ = XC.train_crosscoder(ab, aa, L, seed, device, shuffle_pairing=True)
+                ae_s, _ = XC.train_crosscoder(ab, aa, L, seed, device,
+                                              shuffle_pairing=True,
+                                              steps_override=a.steps, lr_override=a.lr)
                 fr_s = XC.pair_fractions(ae_s, ab, aa, device)
                 shuf_out.append({"seed": seed, "emergent_fraction": fr_s["emergent_fraction"]})
                 print(f"[X]   L{L} s{seed} SHUFFLE emergent={fr_s['emergent_fraction']:.4f}",
