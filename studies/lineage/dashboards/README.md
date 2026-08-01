@@ -12,7 +12,7 @@ truth**; any claude.ai artifact copies are disposable mirrors.
 
 ```bash
 cd lineage  && python3 parse_map.py && python3 regen.py     # -> lineage_map.html
-cd geometry && python3 geometry_gen.py                       # -> geometry.html
+cd geometry && python3 gen.py                                # -> geometry.html (gen_blocks.py = widget machinery, extracted once by make_blocks.py)
 ```
 
 Pure Python 3 stdlib; no venv, no GPU, no network needed (data is committed under `*/data/`).
