@@ -1,0 +1,213 @@
+"""TESSERA aggregate — fill the §11 prediction grid from the arm artifacts. Spec §9 step 7, §11.
+
+The grid is filled MECHANICALLY from whatever arm artifacts exist, and a row with no artifact is
+written `PENDING` rather than omitted. That is the whole point: a grid that silently drops the rows
+that did not run reads as a completed program, and this project has a standing rule against
+exactly that (`pending` is a terminal-looking state only when it is shown).
+
+BH q=0.05 over the three §7 families, m disclosed per family:
+  F-K {K1 ΔLOO, K2 two sealed-prediction scores, K3 two footprint→n* predictions}  m=5
+  F-X {install emergent, π0 survival, π0.5 survival}                                m=3
+  F-S {core-survives, hop-disjoint}                                                 m=2
+Everything else is census and is never in a family.
+
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.tessera_aggregate --type r7i.2xlarge --no-weights \
+      --args "--s s3://.../tessera_s_core/out/metrics.json --k1 ... --k24 ... --k3 ... --x ..." \
+      --s3-prefix results/tessera_agg --budget-min 60
+  # or locally, since it only reads JSON
+
+No try/except (CLAUDE.md).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import subprocess
+import time
+
+FAMILIES = {"F-K": 5, "F-X": 3, "F-S": 2}
+BH_Q = 0.05
+
+
+def _read(p):
+    if p is None:
+        return None
+    if str(p).startswith("s3://"):
+        return json.loads(subprocess.run(["aws", "s3", "cp", str(p), "-"], check=True,
+                                         capture_output=True, text=True).stdout)
+    return json.loads(pathlib.Path(p).read_text())
+
+
+def bh(pvals, m, q=BH_Q):
+    """Benjamini-Hochberg at family size m (m DISCLOSED, not len(pvals) — a family whose members
+    did not all run keeps its declared size, or the correction silently gets easier)."""
+    idx = sorted(range(len(pvals)), key=lambda i: pvals[i])
+    rej = [False] * len(pvals)
+    kmax = -1
+    for rank, i in enumerate(idx, start=1):
+        if pvals[i] <= q * rank / m:
+            kmax = rank
+    for rank, i in enumerate(idx, start=1):
+        if rank <= kmax:
+            rej[i] = True
+    return rej
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    for f in ("s", "k1", "k24", "k3", "x", "u3", "u3ck", "offline"):
+        ap.add_argument(f"--{f}", default=None)
+    a = ap.parse_args()
+    t0 = time.time()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    art = {k: _read(getattr(a, k)) for k in ("s", "k1", "k24", "k3", "x", "u3", "u3ck", "offline")}
+    grid, pv = [], {"F-K": [], "F-X": [], "F-S": []}
+
+    def row(n, quantity, hspace, observed, verdict, family=None, p=None):
+        grid.append({"#": n, "quantity": quantity, "H_space": hspace,
+                     "observed": observed, "verdict": verdict, "family": family, "p": p})
+        if family and p is not None:
+            pv[family].append((len(grid) - 1, p))
+
+    # 1 — K1
+    if art["k1"] and "law" in art["k1"]:
+        law = art["k1"]["law"]
+        d, ci = law["delta_loo_footprint"], law["delta_loo_footprint_ci"]
+        row(1, "K1 ΔLOO(footprint) + CI + sign", "destroys / protects / nothing-still",
+            f"ΔLOO {d['delta']:+.4f}, CI [{ci['lo95']:+.4f}, {ci['hi95']:+.4f}], "
+            f"p_perm {d['p_perm']:.4f}, N3(permuted) {law['N3_permuted_labels']['delta']:+.4f}",
+            law["verdict"]["verdict"], "F-K", d["p_perm"])
+    else:
+        row(1, "K1 ΔLOO(footprint) + CI + sign", "destroys / protects / nothing-still",
+            "PENDING", "PENDING")
+
+    # 2 — K2 sealed
+    if art["k24"] and "K2_score" in art["k24"]:
+        sc = art["k24"]["K2_score"]
+        row(2, "K2 sealed scores (π0, π0.5)", "hit / miss",
+            f"{sc['n_hit']}/{sc['n_scored']} faculty rankings hit (chance 0.5 each)",
+            ("HIT" if sc["n_scored"] and sc["n_hit"] > sc["n_scored"] / 2 else "MISS"))
+    else:
+        row(2, "K2 sealed scores (π0, π0.5)", "hit / miss", "PENDING", "PENDING")
+
+    # 3-5 — Arm X
+    xr = (art["x"] or {}).get("pairs", {})
+    band = (art["x"] or {}).get("identity_band")
+    for n, pair, label, hspace in (
+            (3, "install", "install emergent-feature fraction", "≈0 (PG2 verdict replicates) / >null"),
+            (4, "pi0", "π0 feature survival", "present-unread / erased / VOID"),
+            (5, "pi05", "π0.5 feature survival", "rides PG1 features / new-features surprise / VOID")):
+        rec = xr.get(pair)
+        if rec and band:
+            sites = {L: s for L, s in rec.get("sites", {}).items() if "seeds" in s}
+            if sites:
+                em = {L: s.get("mean_emergent") for L, s in sites.items()}
+                sv = {L: s.get("mean_survival") for L, s in sites.items()}
+                vd = {L: (s.get("emergent_verdict") or {}).get("verdict") for L, s in sites.items()}
+                row(n, label, hspace,
+                    f"emergent {em} · survival {sv} · identity band "
+                    f"[{band['p2.5']:.4f}, {band['p97.5']:.4f}]", str(vd), "F-X", None)
+                continue
+            row(n, label, hspace, "VOID — every site below MIN_PAIRED_TOKENS", "VOID")
+            continue
+        row(n, label, hspace, "PENDING", "PENDING")
+
+    # 6-7 — Arm S
+    if art["s"]:
+        p_s1 = art["s"]["P_S1_control"]
+        if p_s1["verdict"] != "PASS":
+            row(6, "26-unit core consensus", "survives / VLA breaks it",
+                f"P-S1 control {p_s1['verdict']} — n24 beyond-null on "
+                f"{p_s1['n24_beyond_null_at_k8']}/{p_s1['n_matrices']} q/k matrices",
+                "VOID-INSTRUMENT")
+        else:
+            row(6, "26-unit core consensus", "survives / VLA breaks it",
+                f"n24 beyond-null {p_s1['n24_beyond_null_at_k8']}/{p_s1['n_matrices']} → "
+                f"n26 beyond-null {p_s1['n26_beyond_null_at_k8']}/{p_s1['n_matrices']} (k=8)",
+                ("SURVIVES" if p_s1["n26_beyond_null_at_k8"] > p_s1["n_matrices"] // 2
+                 else "VLA-BREAKS-IT"), "F-S", None)
+        ov = art["s"].get("overlaps", [])
+        if ov:
+            summ = {"~".join(o["pair"]): {"median": o["median_ci"]["point"],
+                                          "shared": o["n_shared_channel"],
+                                          "anti": o["n_anti_aligned"],
+                                          "disjoint": o["n_haar_disjoint"]} for o in ov}
+            any_shared = any(o["n_shared_channel"] > o["n_matrices"] / 2 for o in ov)
+            row(7, "cross-hop subspace overlap", "Haar-disjoint / shared channel",
+                json.dumps(summ), ("SHARED-CHANNEL" if any_shared else "HAAR-DISJOINT"),
+                "F-S", None)
+        else:
+            row(7, "cross-hop subspace overlap", "Haar-disjoint / shared channel",
+                "PENDING", "PENDING")
+    else:
+        row(6, "26-unit core consensus", "survives / VLA breaks it", "PENDING", "PENDING")
+        row(7, "cross-hop subspace overlap", "Haar-disjoint / shared channel", "PENDING", "PENDING")
+
+    # 8 — K3
+    if art["k3"] and art["k3"].get("arms_result"):
+        ar = art["k3"]["arms_result"]
+        row(8, "n*(PG1-VQA), n*(π0.5-VQA) + footprint predictions",
+            "compact / redundant; hit / miss",
+            json.dumps({k: {"n_star": v.get("n_star"), "censored": v.get("censored"),
+                            "skipped": v.get("skipped")} for k, v in ar.items()}),
+            (art["k3"].get("A10_read") or {}).get("verdict", "SEE-ARTIFACT"), "F-K", None)
+    else:
+        row(8, "n*(PG1-VQA), n*(π0.5-VQA) + footprint predictions",
+            "compact / redundant; hit / miss", "PENDING", "PENDING")
+
+    # 9 — gates and VOIDs
+    gates = []
+    if art["offline"]:
+        gates.append(f"offline gate {art['offline']['n_checks']} checks "
+                     f"all_passed={art['offline']['all_passed']}")
+    if art["u3"]:
+        gates.append(f"§0.1 U3 adjudication: {art['u3']['verdict']['verdict']}")
+    if art["u3ck"]:
+        gates.append(f"§0.1b artifact identity: {art['u3ck']['verdict']['verdict']}")
+    if art["s"]:
+        gates.append(f"P-S1: {art['s']['P_S1_control']['verdict']}")
+    if art["k1"]:
+        gates.append(f"P4 void faculties: {art['k1'].get('void_faculties')}")
+    if art["x"]:
+        voids = [f"{p}@L{L}" for p, r in xr.items()
+                 for L, s in r.get("sites", {}).items() if "VOID" in s]
+        gates.append(f"Arm X VOID sites: {voids or 'none'}")
+    row(9, "gates + VOIDs fired", "enumerated", " · ".join(gates) or "PENDING",
+        "ENUMERATED" if gates else "PENDING")
+
+    # ---- BH over the three families, m disclosed ----------------------------------------------
+    bh_out = {}
+    for fam, m in FAMILIES.items():
+        entries = [(i, p) for i, p in pv[fam] if p is not None]
+        if not entries:
+            bh_out[fam] = {"m_declared": m, "n_with_p": 0,
+                           "note": "no member of this family reported a p-value; BH not applied"}
+            continue
+        rej = bh([p for _, p in entries], m)
+        for (i, p), r in zip(entries, rej):
+            grid[i]["bh_reject"] = bool(r)
+        bh_out[fam] = {"m_declared": m, "n_with_p": len(entries),
+                       "p": {grid[i]["quantity"]: p for i, p in entries},
+                       "reject": {grid[i]["quantity"]: bool(r)
+                                  for (i, _), r in zip(entries, rej)}}
+
+    n_pending = sum(1 for g in grid if g["verdict"] == "PENDING")
+    rep = {"object": "TESSERA — §11 prediction grid, filled from the arm artifacts",
+           "q": BH_Q, "families": FAMILIES, "bh": bh_out, "grid": grid,
+           "n_rows": len(grid), "n_pending": n_pending,
+           "complete": bool(n_pending == 0),
+           "note": "a row with no artifact is PENDING, never omitted — a grid that drops its "
+                   "unrun rows reads as a completed program",
+           "elapsed_s": time.time() - t0}
+    (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
+    for g in grid:
+        print(f"[{g['#']}] {g['quantity']:<48s} {g['verdict']}", flush=True)
+    print(f"\nTESSERA_AGG pending={n_pending}/{len(grid)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
