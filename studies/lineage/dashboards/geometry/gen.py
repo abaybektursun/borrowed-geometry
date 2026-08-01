@@ -15,7 +15,8 @@ def fig(title, how, body, prov, accent=None):
             % (style, title, hows, body, prov))
 
 def part(n, title, intro):
-    return ('<div class="act">Part %d of 5 — %s</div>\n<p class="sub" style="font-size:13px">%s</p>\n'
+    dots = '<span class="pdots">' + ''.join('<i class="on"></i>' if i < n else '<i></i>' for i in range(5)) + '</span>'
+    return ('<div class="act">' + dots + 'Part %d of 5 — %s</div>\n<p class="sub" style="font-size:13px">%s</p>\n'
             % (n, title, intro))
 
 HERO = B.HERO.replace(
@@ -25,9 +26,73 @@ HERO = HERO.replace(
     'The rest of this page earns those sentences, in five parts: <b>the objects → where training writes → the Quorum → the causal test → the audit</b>.',
     'The rest of this page earns those sentences, in five parts: <b>the objects → the paradox → the Quorum → the causal test → the audit</b>.')
 
+
+# ---------- visual polish layer ----------
+def _p(blk, *pairs):
+    for a, b in pairs:
+        assert a in blk, 'polish anchor missing: ' + a[:60]
+        blk = blk.replace(a, b)
+    return blk
+
+HELPER = """<script>
+window.__crisp = cv => {
+  const d = Math.min(window.devicePixelRatio || 1, 3), w = cv.width, h = cv.height;
+  cv.style.width = w + 'px'; cv.style.maxWidth = '100%'; cv.style.height = 'auto';
+  cv.width = w * d; cv.height = h * d;
+  const x = cv.getContext('2d'); x.scale(d, d); return x;
+};
+</script>"""
+
+EXTRA_CSS = (".fig{transition:box-shadow .25s}"
+  ".fig:hover{box-shadow:0 6px 24px rgba(0,0,0,.14)}"
+  "canvas{border-radius:8px}"
+  ".pdots{display:inline-flex;gap:4px;margin-right:10px;vertical-align:1px}"
+  ".pdots i{width:7px;height:7px;border-radius:50%;background:var(--grid);display:inline-block}"
+  ".pdots i.on{background:var(--loud)}")
+
+SCENE_LOUD = _p(SCENE_LOUD,
+  ("cv.getContext('2d')", "__crisp(cv)"),
+  ("if (stage >= 3 && trail.length) { ctx.strokeStyle = css('--loud'); ctx.globalAlpha = .45;",
+   "if (stage >= 3 && trail.length) { ctx.strokeStyle = css('--loud'); ctx.globalAlpha = .45; ctx.shadowColor = css('--loud'); ctx.shadowBlur = 10;"),
+  ("ctx.stroke(); ctx.globalAlpha = 1; }",
+   "ctx.stroke(); ctx.globalAlpha = 1; ctx.shadowBlur = 0; }"),
+  ("if (stage >= 4) {\n    ctx.strokeStyle = css('--loud'); ctx.lineWidth = 2.5;",
+   "if (stage >= 4) {\n    ctx.shadowColor = css('--loud'); ctx.shadowBlur = 9;\n    ctx.strokeStyle = css('--loud'); ctx.lineWidth = 2.5;"),
+  ("for (let i = 0; i < 22; i++) { const h = 46*Math.exp(-i/5);",
+   "ctx.shadowBlur = 0;\n    for (let i = 0; i < 22; i++) { const h = 46*Math.exp(-i/5);"),
+  ("setStage(reduce ? 4 : 2, false);",
+   "if (!reduce && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); document.getElementById('c1_all').click(); } }, {threshold: .5}); io.observe(cv); }\nsetStage(reduce ? 4 : 2, false);"))
+
+MTH2 = _p(B.SCRIPT_MTH,
+  ("cv.getContext('2d')", "__crisp(cv)"),
+  ("function polar(f, color) { ctx.strokeStyle = color; ctx.globalAlpha = .6;",
+   "function polar(f, color) { ctx.strokeStyle = color; ctx.globalAlpha = .6; ctx.shadowColor = color; ctx.shadowBlur = 8;"),
+  ("ctx.stroke(); ctx.globalAlpha = 1; }",
+   "ctx.stroke(); ctx.globalAlpha = 1; ctx.shadowBlur = 0; }"))
+
+ANGLE2 = _p(B.ANGLE, ("cv.getContext('2d')", "__crisp(cv)"))
+MORPH2 = _p(B.MORPH,
+  ("cv.getContext('2d')", "__crisp(cv)"),
+  ("ctx.strokeStyle = css('--stiff'); ctx.lineWidth = 2;",
+   "ctx.shadowColor = css('--stiff'); ctx.shadowBlur = 8; ctx.strokeStyle = css('--stiff'); ctx.lineWidth = 2;"))
+TOY2 = _p(B.SCRIPT_TOY,
+  ("cv.getContext('2d')", "__crisp(cv)"),
+  ("ctx.strokeStyle = css('--ink'); ctx.lineWidth = 3;",
+   "ctx.shadowColor = css('--ink'); ctx.shadowBlur = 6; ctx.strokeStyle = css('--ink'); ctx.lineWidth = 3;"))
+
+CROWN2 = B.FIG_CROWN.replace('style="fill:var(--stiff);fill-opacity:.85"',
+                             'style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2"')
+SPEC2 = (B.FIG_SPECTRUM
+  .replace('r="5.5" style="fill:var(--loud)"', 'r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2"')
+  .replace('r="4.5" style="fill:var(--axis)"', 'r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2"'))
+FULC2 = B.FIG_FULCRUM.replace('r="5.5" style="fill:var(--stiff)" data-tip',
+                              'r="5.5" style="fill:var(--stiff);stroke:var(--surface);stroke-width:2" data-tip'
+  ).replace('r="5.5" style="fill:var(--axis)" data-tip',
+            'r="5.5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip')
+
 PAGE = []
 PAGE.append('<title>The Geometry of Fine-Tuning — where training writes vs. where abilities live</title>\n')
-PAGE.append(B.CSS + '\n<div class="wrap">\n')
+PAGE.append(B.CSS.replace('</style>', EXTRA_CSS + '</style>') + '\n' + HELPER + '\n<div class="wrap">\n')
 PAGE.append(HERO)
 
 # ---------------- PART 1 ----------------
@@ -77,7 +142,7 @@ PAGE.append(fig('Calibration — in 2,048 dimensions, chance itself is nearly pe
    'therefore stated <b>against a random baseline</b> (the gray bands in every chart). The findings are the deviations: '
    'where the Write leans, where the learning signal leans, and what those deviations cost. Whenever a figure surprises you, '
    'check its gray band first — that is what "nothing going on" looks like.'],
-  B.ANGLE,
+  ANGLE2,
   'The demo is mathematics demonstrating itself (live sampling, no model data). The measured deviations from chance follow in Part 2.',
   accent='stiff'))
 
@@ -137,7 +202,7 @@ PAGE.append(fig('The resolution: depth is what separates Loud from Stiff',
    '<b>mute the locally-loudest signals and amplify quiet ones</b>. Training&#39;s search follows the local signal (Loud); what ends up '
    'mattering to the output — and what the Write settles into — is what survives the downstream reweighting (Stiff). This paragraph is '
    'the definitional reading of the two operators; the empirical content is Measurements 1–4 above.'],
-  B.MORPH,
+  MORPH2,
   'The shallow-world identity is a two-line derivation for a linear layer with squared loss; the deep-network separation is the '
   'measured content of Part 2 (specter R11, cleave R4, ration R3).'))
 
@@ -171,7 +236,7 @@ PAGE.append(fig('The Quorum spectrum: 1 to 1,028 — there is no storage constan
    'left of its gray partner, ~5.5× fewer deletions at the median), and <b>there is no single answer</b> — the spread is a smooth '
    'continuum across three orders of magnitude. The "storage size of a neural ability" the field implicitly assumes does not exist. '
    'Which forces the next question: can you predict an ability&#39;s Quorum before cutting?'],
-  B.FIG_SPECTRUM,
+  SPEC2,
   'Source: <code>2026-07-18_quorum_result.md</code> R2, sealed n=13 — paired advantage median 173.8 [113.2, 308.2] vs null band 50.4; '
   'unimodality p=0.22. Hover any dot for that ability&#39;s numbers. Recomputed from <code>results/quorum_verdict</code>.'))
 
@@ -183,7 +248,7 @@ PAGE.append(fig('The crown result: the Stiff share predicts the Quorum — size 
   '<i>You might be thinking: a correlation from thirteen points? So were we. That is why the predictor list and the pass/fail '
   'gate were frozen before any data existed, why the two rival predictors fail the identical test, and why Part 4 immediately '
   'tries to break the survivor instead of celebrating it.</i>'],
-  B.FIG_CROWN,
+  CROWN2,
   'Source: <code>2026-07-18_quorum_result.md</code> R4 — Spearman ρ = 0.654, p = 0.015, FDR-pass, n = 13. This page&#39;s dataset '
   'was re-joined from the raw census (<code>quorum_arm0_merged</code>) and reproduces the sealed ρ = 0.6538 digit-for-digit.'))
 
@@ -210,7 +275,7 @@ PAGE.append(fig('The kill: the lever is real — and it is not the Stiff directi
    'Two genuine asymmetries survive for the Stiff penalty — it actually lowers the footprint it targets (0.341 → 0.265; the random '
    'penalty leaves it untouched) and it costs 4× less competence (−6% vs −25%). And one flag for the future: <em>rewarding</em> '
    'stiffness makes an ability harder to remove (Quorum 1,601) — a possible protection knob, flagged, not claimed.'],
-  B.FIG_FULCRUM,
+  FULC2,
   'Source: <code>2026-07-18_fulcrum_result.md</code> Leg B — H_steerable real but GENERIC; curvature-specificity refuted by the '
   'matched random-subspace control at every λ.'))
 
@@ -255,7 +320,7 @@ PAGE.append('<p class="sub" style="font-size:12.5px;color:var(--muted)">Standard
   'badged as schematics. Companion page: the lineage dashboard (what survives fine-tuning across the model chain).</p>\n')
 
 PAGE.append('</div>\n<div id="tip" role="tooltip"></div>\n')
-PAGE.append(B.SCRIPT_TIP + '\n' + B.SCRIPT_MTH + '\n' + B.SCRIPT_TOY + '\n' + B.SCRIPT_RC + '\n' + B.SCRIPT_QUIZ + '\n')
+PAGE.append(B.SCRIPT_TIP + '\n' + MTH2 + '\n' + TOY2 + '\n' + B.SCRIPT_RC + '\n' + B.SCRIPT_QUIZ + '\n')
 
 html = ''.join(PAGE)
 assert html.count('<div class="act">') == 5
