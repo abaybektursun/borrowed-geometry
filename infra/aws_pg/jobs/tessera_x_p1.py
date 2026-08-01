@@ -30,8 +30,11 @@ must come back BELOW the planted pair's. This is the synthetic analogue of Arm X
 and without it a port that reports 0.5 emergent on everything would pass the bracket by accident
 whenever the plant happened to sit near 0.5.
 
-  ./infra/aws_pg/pg run infra.aws_pg.jobs.tessera_x_p1 \
+  ./infra/aws_pg/pg run infra.aws_pg.jobs.tessera_x_p1 --no-weights \
       --type g6e.2xlarge,p5.4xlarge --s3-prefix results/tessera_x_p1 --budget-min 120
+
+`--no-weights` matters here: the plant is synthetic, no model is loaded, and the weight sync costs
+~6 minutes of GPU for nothing. The first two launches omitted it.
 
 No try/except (CLAUDE.md).
 """
