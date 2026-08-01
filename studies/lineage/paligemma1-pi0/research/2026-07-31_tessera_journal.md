@@ -734,3 +734,37 @@ Arm S was launched BEFORE this freeze and is mid-flight. That is disclosed rathe
 two tests (H_core-survives, H_hop-disjoint) were fully specified in the spec and in A12 before it
 started, its P-S1 control passed 108/108, and the H_core-survives prediction was recorded at 3/36
 with 33 matrices uncomputed. No rule governing it changed while it ran.
+
+---
+
+## 2026-08-01 — execution begins; three post-freeze defects, all in wiring rather than science
+
+Five arms dispatched: Arm S (CPU), Arm X, and the three K1 faculty bank sweeps. Three defects
+surfaced in the first hour of real execution, none of them in an estimand and all of them capable
+of producing a plausible artifact:
+
+1. **Arm X still wired to the superseded A9 training setting.** The freeze recorded A14
+   (20000/1e-3); the CODE still called `train_crosscoder` with the port defaults (4000/1e-4) — the
+   exact setting P1 had just proven cannot recover a planted 0.1111 emergent fraction. Left alone
+   it returns emergent ≈ 0 on every lineage pair, which IS the boundary theory's predicted answer,
+   delivered with a passing identity band and a clean shuffle null. **A freeze records an
+   amendment; it does not propagate it.** Caught by reading the code against the contract.
+2. **`pg1_sd` built from `model.state_dict()`** rather than `lacuna_shell.pg1_baseline_sd` — the
+   `model.`-prefixed namespace means all 603 VLM keys miss their shell counterpart. Caught by
+   `install_canon`'s own assert, 15 min in.
+3. **`_specter_shared.build_vqa_item` derives its target with the VQAv2-specific
+   `majority_answer`** (a list of `{"answer": str}`). TextVQA gives plain strings and COCO-captions
+   gives references, so K1's `ocr` and `caption` sweeps both died inside the Σ harvest with
+   "string indices must be integers". `task` was already in scope and every TaskSpec exposes
+   `refs_fn` — it simply was not used. Fixed in the shared module with the VQAv2 branch kept
+   byte-identical so existing SPECTER/CARRY numbers reproduce.
+
+**And one that was mine and procedural.** I left an orphaned `nohup` retry loop running after
+switching to a Monitor, and both fired: two Arm X instances briefly wrote to the SAME s3 prefix.
+Killed within minutes, but two writers on one prefix produce an artifact that looks complete and is
+interleaved. **One retry mechanism per job, always** — the redundancy was the hazard, not the
+insurance.
+
+**Arm S n26 so far: 45/45 `BEYOND_NULL_below`**, layers 0, 1, 10–15. The prediction recorded at
+3/36 is tracking, and the named falsifier (a core confined to early attention) has now been tested
+against six mid-stack layers without firing. 21 matrices remain, including layers 2–9.
