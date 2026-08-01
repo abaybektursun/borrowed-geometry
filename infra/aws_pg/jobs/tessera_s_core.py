@@ -174,6 +174,16 @@ def main():
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
 
+    # Bind the report BEFORE any loop and flush after every matrix. A 20+ hour sweep that writes
+    # metrics.json only at the end loses everything to a reaper kill or a late crash — the
+    # incremental-save lesson this project has already paid for once.
+    rep = {"object": "TESSERA Arm S — the two confirmatory tests "
+                     "(H_core-survives, H_hop-disjoint)", "stage": "startup"}
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
+    _w()
+
     from infra.aws_pg.jobs.invariant_core import (_bottom_topk_eigs, _consensus_gram, _null_band,
                                                   _verdict)
     from infra.pg import tessera_core as TC
@@ -273,6 +283,9 @@ def main():
                          "bottom_k": bot, "top_k": top, "null_bottom": nb, "null_top": nt,
                          "verdict": v})
             print(f"[core {label}] {k} {v}", flush=True)
+            core[label] = rows                     # rebind every matrix, then flush
+            rep["core"], rep["stage"] = core, f"core/{label}/{len(rows)}"
+            _w()
         core[label] = rows
 
     # P-S1: the 24-unit control must reproduce invariant_core's core verdict on q/k.
@@ -346,6 +359,8 @@ def main():
                          "n_anti_aligned": n_anti,
                          "n_haar_disjoint": len(per_key) - n_shared - n_energy - n_anti,
                          "per_key": per_key})
+        rep["overlaps"], rep["stage"] = overlaps, f"overlap/{x}~{y}"
+        _w()
         print(f"[overlap] {x}~{y}: median {med['point']:.4g} "
               f"[{med['lo95']:.4g},{med['hi95']:.4g}] shared={n_shared} anti={n_anti} "
               f"energy={n_energy} disjoint={len(per_key) - n_shared - n_energy - n_anti}",
@@ -384,7 +399,8 @@ def main():
                    "only the hop-vs-FT pairs do not. Disclosed rather than silently dropped."},
         "elapsed_s": time.time() - t0,
     }
-    (out / "metrics.json").write_text(json.dumps(metrics, indent=1))
+    rep.update(metrics)
+    _w()
     print(json.dumps({"P_S1": metrics["P_S1_control"]["verdict"],
                       "n24_beyond": n24_beyond, "n26_beyond": n26_beyond}, indent=1), flush=True)
 
