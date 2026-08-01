@@ -53,6 +53,10 @@ ALL_TYPES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "do
 K_GRID = (8, 32, 128)
 # the hops whose subspaces are compared pairwise (H_hop-disjoint)
 HOPS = ("install", "pi0", "pi05")
+# A12: unrelated FT writes share the ENERGY structure but not the task, so their
+# pairwise overlap distribution is the achievable null for "writes overlap because
+# writes overlap". 8 FTs give 28 reference pairs per matrix at ~2 GB of subspaces.
+N_FT_REF = 8
 
 
 _LM_KEY = re.compile(r"^(?:language_model\.)?layers\.(\d+)\.(?:self_attn|mlp)\.([a-z_]+)\.weight$")
@@ -178,6 +182,7 @@ def main():
     gram24 = {k: None for k in core_keys}            # 24-FT consensus (the P-S1 positive control)
     spectra = {k: {} for k in core_keys}             # {key: {unit: p_i}} — the null's only input
     hop_V = {h: {} for h in HOPS}                    # {hop: {key: V_r}} for the overlap test
+    ft_V = {}                                        # {ft_uid: {key: V_r}} — A12 reference
     ft_gram_all = {k: None for k in all_keys}        # 24-FT consensus over ALL types (for hop-vs-FT)
     unit_log = []
 
@@ -224,6 +229,8 @@ def main():
                     del Gf
                 if uid in HOPS:
                     hop_V[uid][k] = TC.top_right_subspace(A)
+                if is_ft and len(ft_V) < N_FT_REF:
+                    ft_V.setdefault(uid, {})[k] = TC.top_right_subspace(A)
             del A
         unit_log.append({"unit": ("install(PG1−gemma-2b)" if is_install else uid),
                          "role": ("hop-only" if is_install
@@ -267,6 +274,20 @@ def main():
                 V[:, np.argsort(w_e)[::-1][:TC.R_SUBSPACE]])
             ft_gram_all[k] = None                   # 108 × 2048² fp64 is 3.6 GB; free as we go
 
+    # ---- A12: the unrelated-FT reference distribution, per matrix -----------------------------
+    ftref = {}
+    ft_ids = sorted(ft_V)
+    for k in all_keys:
+        vals = [TC.subspace_overlap(ft_V[u][k], ft_V[w][k])
+                for i, u in enumerate(ft_ids) for w in ft_ids[i + 1:]
+                if k in ft_V[u] and k in ft_V[w]]
+        if len(vals) >= 3:
+            ftref[k] = {"n_pairs": len(vals), "median": float(np.median(vals)),
+                        "p97.5": float(np.percentile(vals, 97.5)),
+                        "p2.5": float(np.percentile(vals, 2.5))}
+    print(f"[A12] unrelated-FT reference on {len(ftref)} matrices "
+          f"from {len(ft_ids)} FTs", flush=True)
+
     haar_cache = {}
     pairs = [("install", "pi0"), ("install", "pi05"), ("pi0", "pi05"),
              ("install", "ft24"), ("pi0", "ft24"), ("pi05", "ft24")]
@@ -285,16 +306,31 @@ def main():
             per_key.append({"key": k, "type": _ftype(k), "overlap": o,
                             "verdict": TC.overlap_verdict(o, haar_cache[n])})
         assert per_key, f"pair {x}~{y}: no shared matrices — the subspace rosters do not overlap"
+        # A12 second null: per matrix, the distribution of overlaps between UNRELATED FT writes
+        for r in per_key:
+            ref = ftref.get(r["key"])
+            if ref:
+                r["ft_ref_p97_5"] = ref["p97.5"]
+                r["beats_ft_ref"] = bool(r["overlap"] > ref["p97.5"])
+                if r["verdict"]["verdict"] == "SHARED-CHANNEL" and not r["beats_ft_ref"]:
+                    r["verdict"] = {"verdict": "ENERGY-ALIGNED", "z": r["verdict"]["z"],
+                                    "why": "above the Haar band but inside the unrelated-FT "
+                                           "reference — the overlap is what ANY two large writes "
+                                           "on these models produce, not a lineage-specific "
+                                           "shared channel (A12)"}
         med = TC.boot_ci([r["overlap"] for r in per_key])
         n_shared = sum(1 for r in per_key if r["verdict"]["verdict"] == "SHARED-CHANNEL")
+        n_energy = sum(1 for r in per_key if r["verdict"]["verdict"] == "ENERGY-ALIGNED")
         n_anti = sum(1 for r in per_key if r["verdict"]["verdict"] == "ANTI-ALIGNED")
         overlaps.append({"pair": [x, y], "n_matrices": len(per_key), "median_ci": med,
-                         "n_shared_channel": n_shared, "n_anti_aligned": n_anti,
-                         "n_haar_disjoint": len(per_key) - n_shared - n_anti,
+                         "n_shared_channel": n_shared, "n_energy_aligned": n_energy,
+                         "n_anti_aligned": n_anti,
+                         "n_haar_disjoint": len(per_key) - n_shared - n_energy - n_anti,
                          "per_key": per_key})
         print(f"[overlap] {x}~{y}: median {med['point']:.4g} "
               f"[{med['lo95']:.4g},{med['hi95']:.4g}] shared={n_shared} anti={n_anti} "
-              f"disjoint={len(per_key) - n_shared - n_anti}", flush=True)
+              f"energy={n_energy} disjoint={len(per_key) - n_shared - n_energy - n_anti}",
+              flush=True)
 
     metrics = {
         "object": "TESSERA Arm S — the two confirmatory tests (H_core-survives, H_hop-disjoint)",
@@ -315,6 +351,10 @@ def main():
                     "instrument that found the core and the 26-unit number is uninterpretable",
             "verdict": ("PASS" if control_ok else "VOID-INSTRUMENT")},
         "haar_bands": {str(n): b for n, b in haar_cache.items()},
+        "ft_reference_null": {"n_fts": len(ft_ids), "fts": ft_ids, "per_key": ftref,
+                              "why": "A12 — unrelated FT writes share the energy structure but not "
+                                     "the task, so this is the achievable null for 'writes overlap "
+                                     "because writes overlap'"},
         "overlaps": overlaps,
         "coverage": {
             "hop_vs_hop_types": list(ALL_TYPES),
