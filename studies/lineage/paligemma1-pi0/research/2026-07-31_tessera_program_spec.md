@@ -22,15 +22,21 @@
   before transformers; CPU jobs default 2xlarge (Standard quota 16 vCPU); GPU g6e.2xlarge default,
   p5 H100 for training-class jobs.
 - **Freeze-BLOCKING checklist (before any TESSERA measurement):**
-  1. **Close the PLENUM U3 residual** from banked data: read the film census per checkpoint — if the
-     action expert moves while U3's LM sits at `rel_frob = 0.000000` at every step, the executed
-     recipe sent **no gradient to the LM** (a config property, not budget); amend the PLENUM result's
-     §4.1 "statement about the budget" sentence accordingly. One census read + one sentence; no new
-     compute. TESSERA's Arm-K interpretations of VLA writes assume this adjudication is on record.
+  1. **Close the PLENUM U3 residual** from banked data — see **amendment A1 (§15)**: this is one CPU
+     job (`infra/aws_pg/jobs/tessera_u3.py`, 0 GPU-h), not a zero-compute census read. Each banked
+     film checkpoint is differenced against its own unit's earliest checkpoint, split into the VLM
+     and expert compartments, under five rules frozen in that module's docstring — two of them VOID
+     branches, checked BEFORE the finding branch. Whatever it returns, the PLENUM result's §4.3
+     "statement about the budget" sentence is amended to match. TESSERA's Arm-K interpretations of
+     VLA writes assume this adjudication is on record.
   2. Crosscoder port preflight P1 (§5) green on synthetic data.
 - **Parents (verdicts only — recompute from artifacts):** PLENUM (`2026-07-28_plenum_result.md` on
   main: the 72 banked survival labels in `plenum_agg_fc`; the three dead predictors and their frozen
-  fit pipeline; the format/capability dissociation carried as hypothesis-to-kill) · QUORUM
+  fit pipeline. **Amendment A3:** the format/capability dissociation is *not* carried forward — §4.1e
+  is RETRACTED in the parent ("DO NOT CITE EITHER AS WRITTEN") and the dissociation is withdrawn.
+  What TESSERA inherits is the surviving statement: grounding format-compliance is trivially
+  predictable, and nothing else about faculty survival is predictable from recipe membership, ‖ΔW‖,
+  or task similarity, on either readout) · QUORUM
   (`quorum_core`, n\* instrument + the curvature-footprint correlation; positive control = planted
   rank-1) · SPECTER (`specter_core`, GGN operator; bf16 FD floor → **fp32 certify**) · CARRY (banked
   24 PG1 ΔW; stiff projection) · RATION/CLEAVE (Q⊥energy; low-rank Q non-reproducible — R1 bounds
@@ -125,6 +131,16 @@ retry (halved LR) → VOID. *Instrument:* `delta_crosscoder.py` core (REUSED) + 
 control:** the (PG1, PG1) pair — emergent ≈ 0, survival ≈ 1 — calibrates both fractions' null bands.
 
 **K1 (the MDE).** *Population:* the 24 banked FT ΔW (CARRY) × 3 faculties (vqa, ocr, caption).
+**Amendment A2 — the roster is pinned to `plenum_agg_fc`, verified from the artifact:** its `law`
+block reads `n_units_fit = 24`, `faculties = [vqa, ocr, caption]`, `n_rows = 72`, with `excluded`
+naming `pi0` and `pi05` explicitly ("no measured grid row / no census / no sim"). This is the same
+fit the parent's retraction table reports as grounding-excluded — all four of its numbers reproduce
+from this artifact (membership ΔLOO −0.004340 p 0.5347 · ‖ΔW‖ −0.859324 p 0.9505 · similarity
+−0.091806 · r2_aug −0.995717) — and the parent labels it "n=26" where the artifact says 24, a
+doc-side unit-count slip that changes no number, since K1 re-runs the fit rather than quoting it.
+Binding here rather than to `plenum_agg_final2` (whose `law` is `n_units_fit = 26`, 4 faculties,
+104 rows) is **load-bearing for K2**: the 26-unit population is 24 FTs **+ π0 + π0.5**, so fitting
+there would put K2's two sealed "out-of-family" predictions inside the fit population.
 *Contrast:* footprint(u,f) added as a fourth predictor to the **frozen PLENUM fit pipeline, reused
 verbatim** (same LOO-by-unit, same permutation + CI rules, same 72-row outcome table from
 `plenum_agg_fc`). *Variable:* ΔLOO(footprint | the three dead predictors), unit-bootstrap CI,
@@ -270,6 +286,25 @@ the §0 checklist and Arm S are the free-shot class.
 | footprint(u,f) computation | **NEW** (composes specter_core + banks) | verified absent |
 | n\* mm-readout port | **NEW** (thin: quorum_core + lacuna_shell) | verified absent |
 | consensus-roster extension (26 units) | **NEW** (thin: roster arg) | verified absent |
+
+## 15. Pre-freeze amendments (2026-07-31, before any TESSERA measurement)
+
+The spec was authored NOT-YET-FROZEN. These are edits to the contract made before the freeze, each
+with the evidence that forced it. Amendments A6–A9 exist because the autonomous-execution rule says
+an unspecified threshold is a **spec defect to fix before freeze**, not a fork the executor may
+resolve at runtime — each of these would otherwise have made the run stop and choose.
+
+| id | what changed | why |
+|---|---|---|
+| **A1** | §0 checklist item 1 is one CPU job (`tessera_u3.py`, 0 GPU-h), not a zero-compute census read | the banked expert census is ABSOLUTE (`plenum_census.py:332`) and its `n_nonzero` is literally `len(rows)` (`:102`) — the matrix COUNT, not a movement count. And no film-checkpoint census exists. So "the expert moves while the LM sits at zero" had never been measured. |
+| **A2** | K1's roster pinned to `plenum_agg_fc` = 24 units × {vqa, ocr, caption} = 72 rows | verified from the artifact's `law` block, which also lists `pi0`/`pi05` in `excluded`. Binding to `plenum_agg_final2` (n=26 = 24 FTs **+ π0 + π0.5**) would put K2's two sealed out-of-family predictions inside the fit population. |
+| **A3** | PLENUM's format/capability dissociation is NOT carried forward | §4.1e is retracted in the parent; TESSERA inherits the surviving statement instead. |
+| **A4** | Arm S's srank column is **expected census-only on arrival**, pre-committed | PLENUM's N1 base-matrix control already withdrew the srank band on every unit it measured ("the BASE matrices fail it too"). S's verdict-bearing content is the principal-angle and consensus tests; a band withdrawn by its own control must not be read as a TESSERA finding. |
+| **A5** | retries come out of Arm X's density-cut ladder first | §12's arms sum to 303 GPU-h against the 320 cap, and §5/§8 provision an X halved-LR retry and a P4 fp32 recompute that the 17 GPU-h of headroom does not cover. |
+| **A6** | **the subspace rank is r = 64 everywhere** (K1/K2 curvature subspaces, S principal angles) | `specter_core.LANCZOS_TOPK = 64` is already frozen in this program; inheriting it beats minting a new tuned constant. The footprint is additionally reported over r ∈ {8, 16, 32, 64} as a labelled census, and the **K1 test reads r = 64 only** — the ladder can never be searched for a significant r. |
+| **A7** | **N4's "within tolerance" is a CI rule, not a magic number**: the patched forward must land inside the item-bootstrap 95% CI of that side's unpatched battery score; outside ⇒ that pair VOID | the house CI-over-p rule, and it keeps the gate failable in both directions. |
+| **A8** | **P1 passes iff** the recovered emergent fraction brackets the planted fraction within 2× in both directions **and** FVU < 0.5 | a degenerate crosscoder reads FVU ≈ 1, so the FVU leg is what makes "emergent ≈ 0" meaningful rather than vacuous; the 2× bracket is two-sided, so a port that over-reports emergent fails just as a port that under-reports does. |
+| **A9** | **Arm X harvest scale frozen**: dict_size = 16 × 2048 = 32768 (`DICT_EXPANSION` port default), `BATCHTOPK_K` = 100, `CC_TRAIN_STEPS` = 4000, `CC_BATCH` = 2048, seeds (0, 1), sites L9/L14, ≥200k paired tokens per pair | every value inherited from the port source `modal_pg_w4_crosscoder.py:112–124`; the token floor is what makes a 4000-step × 2048-token schedule non-degenerate. Below the floor ⇒ that pair VOID rather than trained on thin data. |
 
 ## 14. Self-audit vs the 13 principles
 
