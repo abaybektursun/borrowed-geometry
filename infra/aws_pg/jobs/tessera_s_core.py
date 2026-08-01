@@ -102,15 +102,34 @@ def _delete_cache(repo_id):
         shutil.rmtree(d)          # no try/except — a cleanup failure must fail loud
 
 
-def _hf_lm_sd(repo):
-    """Canonical LM decoder matrices of an HF PaliGemma/Gemma repo, read from safetensors."""
+def _hf_lm_sd(repo, max_tries=4):
+    """Canonical LM decoder matrices of an HF PaliGemma/Gemma repo, read from safetensors.
+
+    The retry is at a SYSTEM BOUNDARY (network I/O), which is the one carve-out the no-try/except
+    rule allows — it guards nothing about the science. A 26-unit sweep pulls ~300 GB from the Hub,
+    and the first full run died 51 minutes in on a truncated body ("received 3993576014 bytes,
+    expected 4999820608"). The retry deletes the partial snapshot before re-fetching, so a resumed
+    download can never splice two partial bodies, and it re-raises after `max_tries` rather than
+    proceeding on incomplete weights.
+    """
+    import time as _t
     from huggingface_hub import hf_hub_download, list_repo_files
     from safetensors.torch import load_file
     from infra.pg.lacuna_shell import canon
-    sd = {}
-    for f in [x for x in list_repo_files(repo) if x.endswith(".safetensors")]:
-        sd.update(load_file(hf_hub_download(repo, f)))
-    return _lm_decoder_matrices({canon(k): v for k, v in sd.items()})
+    last = None
+    for attempt in range(max_tries):
+        try:
+            sd = {}
+            for f in [x for x in list_repo_files(repo) if x.endswith(".safetensors")]:
+                sd.update(load_file(hf_hub_download(repo, f)))
+            return _lm_decoder_matrices({canon(k): v for k, v in sd.items()})
+        except Exception as e:                       # noqa: BLE001 — network boundary only
+            last = e
+            print(f"[retry] {repo} attempt {attempt + 1}/{max_tries} failed: "
+                  f"{type(e).__name__}: {str(e)[:160]}", flush=True)
+            _delete_cache(repo)                      # never splice two partial bodies
+            _t.sleep(10 * (attempt + 1))
+    raise RuntimeError(f"{repo}: {max_tries} download attempts failed") from last
 
 
 def _policy_lm_sd(name):
