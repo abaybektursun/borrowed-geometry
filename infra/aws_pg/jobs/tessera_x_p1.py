@@ -121,6 +121,15 @@ def main():
     ap.add_argument("--noise", type=float, default=0.0,
                     help="per-token noise as a fraction of stream RMS (the PRE-REGISTERED "
                          "attribution test; see the frozen rule above make_pair)")
+    ap.add_argument("--budget-sweep", default="",
+                    help="PRE-REGISTERED: comma steps:lr pairs, e.g. 4000:1e-4,20000:1e-4,"
+                         "4000:1e-3. Tests whether the r~0.5 collapse is a TRAINING-BUDGET "
+                         "artifact. FROZEN RULE: emergent >= planted/2 at ANY setting with "
+                         "fvu_after > 0.01 => SEPARABLE-WITH-BUDGET (the collapse is budget, Arm X "
+                         "may proceed at that setting and the deviation from the A9-frozen "
+                         "defaults is recorded as an amendment); otherwise NOT-BUDGET (structural "
+                         "to this trainer on this data, Arm X stays blocked and the W4 question "
+                         "stands). VOID-NOISE checked first as before.")
     ap.add_argument("--dict-sizes", default="",
                     help="DISCRIMINATOR: comma dict widths to sweep on the planted pair. The "
                          "port-vs-plant question is whether 576 true atoms in a 32768-wide "
@@ -148,6 +157,38 @@ def main():
     def _w():
         (out / "controls.json").write_text(json.dumps(rep, indent=1, default=str))
     _w()
+
+    if a.budget_sweep:
+        rep["budget_sweep"] = {"noise": a.noise, "arms": {}}
+        for spec in a.budget_sweep.split(","):
+            st, lrv = spec.split(":")
+            ab, aa = make_pair(N_NEW, a.seed, device, noise=a.noise)
+            ae, cfg = XC.train_crosscoder(ab, aa, 0, a.seed, device,
+                                          steps_override=int(st), lr_override=float(lrv))
+            fr = XC.pair_fractions(ae, ab, aa, device)
+            fv = XC.fvu(ae, ab, aa, device)
+            rep["budget_sweep"]["arms"][spec] = {"steps": int(st), "lr": float(lrv), **fr, **fv}
+            print(f"[P1-budget] steps={st:<6s} lr={lrv:<7s} emergent={fr['emergent_fraction']:.4f} "
+                  f"fvu_after={fv['fvu_after']:.4f} (planted {planted:.4f})", flush=True)
+            del ae, ab, aa
+            if device == "cuda":
+                torch.cuda.empty_cache()
+            _w()
+        av = rep["budget_sweep"]["arms"].values()
+        ems, fvs = [v["emergent_fraction"] for v in av], [v["fvu_after"] for v in av]
+        if a.noise > 0 and min(fvs) <= NOISE_VOID_FVU:
+            rep["budget_sweep"]["verdict"] = f"VOID-NOISE — fvu fell to {min(fvs):.4g}"
+        elif max(ems) >= planted / 2.0:
+            rep["budget_sweep"]["verdict"] = (
+                "SEPARABLE-WITH-BUDGET — the r~0.5 collapse is a training-budget artifact; Arm X "
+                "may proceed at the winning setting, recorded as an amendment to A9")
+        else:
+            rep["budget_sweep"]["verdict"] = (
+                "NOT-BUDGET — the collapse is structural to this trainer on this data at every "
+                "budget tried; Arm X stays blocked and the W4 question stands")
+        print("[P1-budget] " + rep["budget_sweep"]["verdict"], flush=True)
+        _w()
+        return
 
     # ---- the port-vs-plant discriminator (labelled, not the registered P1) --------------------
     if a.dict_sizes:

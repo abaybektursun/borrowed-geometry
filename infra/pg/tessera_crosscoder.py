@@ -37,7 +37,8 @@ MIN_PAIRED_TOKENS = 200_000
 
 
 def train_crosscoder(acts_before, acts_after, layer_idx, seed, device,
-                     shuffle_pairing=False, dict_size_override=None):
+                     shuffle_pairing=False, dict_size_override=None,
+                     steps_override=None, lr_override=None):
     """Train a BatchTopKCrossCoder on the paired (N, 2, d) stack. Port of `_train_crosscoder`.
 
     `acts_before`/`acts_after` are row-aligned: token i is the SAME token in both models.
@@ -66,25 +67,28 @@ def train_crosscoder(acts_before, acts_after, layer_idx, seed, device,
     act_mean = stack.mean(0)
     act_std = stack.std(0).clamp_min(1e-6)
 
+    steps = int(steps_override) if steps_override else CC_TRAIN_STEPS
+    lr = float(lr_override) if lr_override else CC_LR
+
     def data_iter():
         idx_g = torch.Generator().manual_seed(seed + 1)
-        for _ in range(CC_TRAIN_STEPS):
+        for _ in range(steps):
             yield stack[torch.randint(0, N, (CC_BATCH,), generator=idx_g)]
 
     ae = trainSAE(
         data=data_iter(),
         trainer_config={
-            "trainer": BatchTopKCrossCoderTrainer, "steps": CC_TRAIN_STEPS,
+            "trainer": BatchTopKCrossCoderTrainer, "steps": steps,
             "activation_dim": d, "dict_size": dict_size, "k": BATCHTOPK_K,
             "layer": layer_idx, "lm_name": "tessera-pair", "num_layers": 2,
-            "lr": CC_LR, "warmup_steps": WARMUP_STEPS, "seed": seed, "device": device,
+            "lr": lr, "warmup_steps": WARMUP_STEPS, "seed": seed, "device": device,
             "wandb_name": f"tessera_L{layer_idx}_s{seed}{'_shuf' if shuffle_pairing else ''}",
             "activation_mean": act_mean.to(device), "activation_std": act_std.to(device),
         },
-        steps=CC_TRAIN_STEPS, use_wandb=False, dtype=torch.float32,
+        steps=steps, use_wandb=False, dtype=torch.float32,
     ).to("cpu")
     return ae, {"dict_size": dict_size, "activation_dim": d, "k": BATCHTOPK_K,
-                "steps": CC_TRAIN_STEPS, "lr": CC_LR, "expansion": dict_size / d,
+                "steps": steps, "lr": lr, "expansion": dict_size / d,
                 "n_paired_tokens": int(N), "shuffle_pairing": bool(shuffle_pairing)}
 
 
