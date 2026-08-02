@@ -71,6 +71,12 @@ def main():
     uris = [u.strip() for u in a.inputs.split(",") if u.strip()]
     arts = [(u, _read(u)) for u in uris]
     assert len(arts) >= 2, "merge of a single artifact is a copy, not a merge"
+    # Shuffle-only artifacts ATTACH to measured cells, so they must be processed after every
+    # artifact that could supply one. Ordering the inputs by hand would make the merge's result
+    # depend on the caller's argument order, which is not a property a merge should have.
+    arts.sort(key=lambda kv: any(s.get("shuffle_null_only")
+                                 for p in kv[1]["pairs"].values()
+                                 for s in p.get("sites", {}).values()))
 
     # ---- 1. provenance equality ------------------------------------------------------------------
     ref_u, ref = arts[0]
@@ -97,6 +103,16 @@ def main():
             assert tgt["units"] == pr["units"], f"pair {pn}: unit disagreement across inputs"
             for L, s in pr.get("sites", {}).items():
                 have = tgt["sites"].get(L)
+                # A `--shuffle-only` re-run carries no real leg; it exists to supply the LOST-side
+                # null that v1 discarded. It ATTACHES to the measured cell under its own key and
+                # never replaces the banked `shuffle_null`, so the recovered numbers can always be
+                # told apart from the original ones.
+                if s.get("shuffle_null_only"):
+                    assert have is not None and "seeds" in have, \
+                        f"{pn}@L{L}: shuffle-only record with no measured cell to attach to"
+                    have["shuffle_null_full"] = s["shuffle_null"]
+                    have["shuffle_null_full_source"] = u
+                    continue
                 if have is None:
                     tgt["sites"][L] = dict(s, _source=u)
                     continue
@@ -127,6 +143,33 @@ def main():
                 "p97.5": float(np.percentile(idv, 97.5)), "n": len(idv),
                 "note": "pooled over every identity seed in every merged input"}
 
+    # ---- 4. the LOST side, against its recovered null ---------------------------------------------
+    # The spec's frozen gate is on `emergent_fraction` (the shuffle null was banked for it). LOST had
+    # no null banked at all, so this comparison is a REPAIR of that gap and is reported DESCRIPTIVELY:
+    # the numbers and their ratio, with no threshold invented after the fact. Cells with no recovered
+    # null say so rather than being scored against nothing.
+    lost_tab = []
+    for pn, pr in pairs.items():
+        for L, s in pr["sites"].items():
+            if "seeds" not in s:
+                continue
+            m = sum(q["lost_fraction"] for q in s["seeds"]) / len(s["seeds"])
+            full = s.get("shuffle_null_full")
+            row = {"pair": pn, "site": L, "measured_lost": m,
+                   "n_seeds": len(s["seeds"]),
+                   "shuffle_lost": ([q["lost_fraction"] for q in full] if full else None),
+                   "shuffle_emergent_banked": [q["emergent_fraction"]
+                                               for q in s.get("shuffle_null", [])]}
+            if full:
+                sl = [q["lost_fraction"] for q in full]
+                row["shuffle_lost_max"] = max(sl)
+                row["ratio_measured_over_shuffle_max"] = (m / max(sl)) if max(sl) > 0 else None
+                row["above_shuffle_max"] = bool(m > max(sl))
+            else:
+                row["note"] = ("no LOST null recovered for this cell — v1 discarded the shuffle "
+                               "leg's lost_fraction; only cells re-run with --shuffle-only have one")
+            lost_tab.append(row)
+
     n_cells = sum(1 for p in pairs.values() for s in p["sites"].values() if "seeds" in s)
     seed_counts = sorted({len(s["seeds"]) for p in pairs.values()
                           for s in p["sites"].values() if "seeds" in s})
@@ -148,6 +191,14 @@ def main():
                        "its own setting. Corrected here with independent evidence; the banked "
                        "value is kept beside it, not overwritten."},
            "identity_band": band,
+           "lost_vs_shuffle": {
+               "label": "DESCRIPTIVE — repairs a banked-null gap, not a frozen gate",
+               "rows": lost_tab,
+               "n_with_recovered_null": sum(1 for r in lost_tab if r.get("shuffle_lost")),
+               "why": "Arm X's frozen shuffle gate was banked for `emergent_fraction` only. "
+                      "`lost_fraction` — the one non-zero quantity the arm measures — was left "
+                      "with no matched null because `tessera_x.py` v1 computed the shuffle leg's "
+                      "full fractions and stored a single field of them."},
            "density_cut": {"seeds_per_cell_observed": seed_counts,
                            "full_density": {"seeds": 2, "sites": 2},
                            "cut_applied": bool(min(seed_counts) < 2) if seed_counts else None,

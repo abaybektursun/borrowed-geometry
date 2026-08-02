@@ -160,6 +160,12 @@ def main():
     ap.add_argument("--steps", type=int, default=20000, help="A14 (supersedes A9 CC_TRAIN_STEPS)")
     ap.add_argument("--lr", type=float, default=1e-3, help="A14 (supersedes A9 CC_LR)")
     ap.add_argument("--sites", default=",".join(str(s) for s in SITES))
+    # Train ONLY the shuffle-pairing leg. Exists to recover the LOST-fraction null for cells whose
+    # real leg is already banked (v1 discarded shuffle `lost_fraction`), without paying to retrain
+    # a real crosscoder whose numbers are already on S3. The real leg's `seeds` list comes out
+    # EMPTY under this flag, which the merge must treat as "null-only", never as a measured cell.
+    ap.add_argument("--shuffle-only", action="store_true",
+                    help="skip the real leg; measure the shuffle null only")
     # §8/§12 density-cut ladder: X is the pre-registered cut-density arm, seeds 2->1 and sites 2->1
     # as the FLOORS. A cut is recorded in metrics so a reader sees the realised density, never
     # inferring full density from a table that does not say.
@@ -293,28 +299,41 @@ def main():
                 continue
             seeds_out, shuf_out = [], []
             for seed in seeds:
-                ae, cfg = XC.train_crosscoder(ab, aa, L, seed, device,
-                                              steps_override=a.steps, lr_override=a.lr)
-                fr = XC.pair_fractions(ae, ab, aa, device)
-                fv = XC.fvu(ae, ab, aa, device)
-                seeds_out.append({"seed": seed, "cfg": cfg, **fr, **fv})
-                print(f"[X]   L{L} s{seed} emergent={fr['emergent_fraction']:.4f} "
-                      f"survival={fr['survival_fraction']:.4f} n_live={fr['n_live']} "
-                      f"fvu_after={fv['fvu_after']:.3f}", flush=True)
-                del ae
+                if not a.shuffle_only:
+                    ae, cfg = XC.train_crosscoder(ab, aa, L, seed, device,
+                                                  steps_override=a.steps, lr_override=a.lr)
+                    fr = XC.pair_fractions(ae, ab, aa, device)
+                    fv = XC.fvu(ae, ab, aa, device)
+                    seeds_out.append({"seed": seed, "cfg": cfg, **fr, **fv})
+                    print(f"[X]   L{L} s{seed} emergent={fr['emergent_fraction']:.4f} "
+                          f"survival={fr['survival_fraction']:.4f} n_live={fr['n_live']} "
+                          f"fvu_after={fv['fvu_after']:.3f}", flush=True)
+                    del ae
                 ae_s, _ = XC.train_crosscoder(ab, aa, L, seed, device,
                                               shuffle_pairing=True,
                                               steps_override=a.steps, lr_override=a.lr)
                 fr_s = XC.pair_fractions(ae_s, ab, aa, device)
-                shuf_out.append({"seed": seed, "emergent_fraction": fr_s["emergent_fraction"]})
-                print(f"[X]   L{L} s{seed} SHUFFLE emergent={fr_s['emergent_fraction']:.4f}",
-                      flush=True)
+                # v1 stored ONLY `emergent_fraction` here and discarded the rest of `fr_s`. That
+                # left `lost_fraction` -- the single non-zero quantity Arm X measures, and the one
+                # the π0 erasure question turns on -- with NO matched null, while its sibling
+                # `emergent_fraction` had one. Store the whole record: the shuffle leg costs the
+                # same training either way, so throwing the numbers away bought nothing.
+                shuf_out.append({"seed": seed, **fr_s})
+                print(f"[X]   L{L} s{seed} SHUFFLE emergent={fr_s['emergent_fraction']:.4f} "
+                      f"lost={fr_s['lost_fraction']:.4f} n_live={fr_s['n_live']}", flush=True)
                 del ae_s
                 torch.cuda.empty_cache()
-            prec["sites"][L] = {"n_paired_tokens": n_tok, "seeds": seeds_out,
-                                "shuffle_null": shuf_out,
-                                "emergent_seed_agree": abs(seeds_out[0]["emergent_fraction"]
-                                                           - seeds_out[-1]["emergent_fraction"])}
+            if a.shuffle_only:
+                # No `seeds` key: downstream code keys "this cell was measured" off `seeds`, and an
+                # empty list under that key would read as a measured cell with no seeds rather than
+                # as a null-only run.
+                prec["sites"][L] = {"n_paired_tokens": n_tok, "shuffle_null": shuf_out,
+                                    "shuffle_null_only": True}
+            else:
+                prec["sites"][L] = {"n_paired_tokens": n_tok, "seeds": seeds_out,
+                                    "shuffle_null": shuf_out,
+                                    "emergent_seed_agree": abs(seeds_out[0]["emergent_fraction"]
+                                                               - seeds_out[-1]["emergent_fraction"])}
             rep["pairs"][pname] = prec
             _w()
         rep["pairs"][pname] = prec
