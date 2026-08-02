@@ -865,3 +865,43 @@ unmeasurable through this forward", never "erased") already anticipates.
 
 It also retroactively justifies the harvest hash assert: at a 0.187 shuffle null, a subtly
 mispaired stream would present as a major feature-emergence finding rather than as an error.
+
+---
+
+## 2026-08-01 — K1 POWER WARNING, recorded before the fit returns a number
+
+First footprint out of the MDE, `ft-ai2d` at the registered rank 679:
+
+| faculty | footprint | chance floor r/d |
+|---|---|---|
+| vqa | 0.3608 | 0.3315 |
+| ocr | 0.3647 | 0.3315 |
+| caption | 0.3623 | 0.3315 |
+
+**The three faculty footprints differ by 0.004 while sitting ~0.03 above the floor.** Between-faculty
+variation is roughly 13% of the above-floor signal.
+
+**Why this bears on whether K1 can answer its question at all.** `footprint(u, f)` is added to a fit
+whose outcome varies per (unit, faculty). If the footprint is nearly constant ACROSS faculties within
+a unit, it is effectively a per-UNIT predictor, and it can only explain between-unit variance — not
+the per-faculty pattern PLENUM's other three predictors also failed to explain. A null ΔLOO would
+then be substantially uninformative about the curvature hypothesis: it would report that a
+near-constant column adds nothing, which is closer to arithmetic than to evidence.
+
+**This is NOT the discrimination check passing and then failing.** The BANKS discriminate — ocr's
+k_stiff runs 308 where vqa's runs 810. What this shows is that discrimination in the stiff dimension
+does not survive into the top-679 projection: the three faculties' rank-679 subspaces evidently
+overlap heavily, so the energy-weighted write fraction comes out nearly the same. Those are
+different properties and I conflated them when I recorded the earlier "the bases discriminate" entry.
+That entry stands as written about k_stiff; it did not license the inference I drew from it.
+
+**Recorded now, with 23 of 24 units still uncomputed and no fit run.** After the fit this reads as an
+excuse; before it, it is a power caveat with a number attached. If K1 lands null, the result doc must
+say the predictor had little faculty-specific range on this population — and must quote the 0.004
+spread against the 0.03 excess.
+
+**What could still rescue the arm:** the spread may widen across units. ft-ai2d is one FT and its
+write may simply be diffuse. If some units show large between-faculty footprint differences, the
+column carries real per-(unit,faculty) signal after all. That is checkable in the same artifact —
+`footprints` holds all 24 × 3 — and it is the first thing to look at when the job lands, BEFORE
+reading ΔLOO.
