@@ -958,3 +958,34 @@ It establishes a surviving invariant core. It does NOT establish that the lineag
 channel — that reading survives only against a null blind to the energy-location of writes, which
 CLEAVE and QUORUM had already documented. The two rows are independent and they landed opposite,
 which is why they were registered as separate hypotheses rather than one narrative.
+
+---
+
+## 2026-08-01 — K1 footprint range, restated (and a framing correction)
+
+With 7 units instead of 3, the footprint's faculty-specific range is larger than the first three
+units showed:
+
+| statistic | value |
+|---|---|
+| between-**unit** sd of mean footprint | 0.01530 |
+| within-unit between-**faculty** spread, mean | 0.00647 |
+| within-unit between-faculty spread, max | 0.01600 (`ft-cococap`) |
+
+Between-faculty variation is **~42% of between-unit variation**, not the ~2–13% the first three
+units implied. The registered rescue condition appeared: `ft-cococap` 0.0160, `ft-docvqa` 0.0101,
+`ft-gqa` 0.0090, against `ft-aokvqa-mc`'s 0.0007. The footprint is heteroscedastic across units —
+some writes are diffuse across faculties, others markedly are not — and it does carry
+per-(unit, faculty) signal.
+
+The earlier entry drew its reading from the three tightest units in the roster. "Near-constant
+across faculties, effectively a per-UNIT predictor" was too strong. The power caveat stands in
+weakened form — a mean spread of 0.0065 is small in absolute terms and K1's sensitivity is
+correspondingly limited — but the arm is not structurally unable to answer.
+
+**Framing correction, and it is the more important half.** I called the confound-hunt "the
+pessimistic reading" and its update "the favorable direction." Both are wrong frames. Pessimism
+belongs on the INSTRUMENT — confounds, bugs, mistakes, inaccuracies — and nowhere else. A result has
+no favorable direction; it is truth, and every real measurement is progress. Flagging what weakens a
+result quickly while flagging what strengthens it slowly is itself a bias, and I was doing exactly
+that. Same standard both ways.
