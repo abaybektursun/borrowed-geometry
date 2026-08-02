@@ -143,12 +143,30 @@ def main():
         if ov:
             summ = {"~".join(o["pair"]): {"median": o["median_ci"]["point"],
                                           "shared": o["n_shared_channel"],
+                                          "energy_aligned": o.get("n_energy_aligned", 0),
                                           "anti": o["n_anti_aligned"],
-                                          "disjoint": o["n_haar_disjoint"]} for o in ov}
-            any_shared = any(o["n_shared_channel"] > o["n_matrices"] / 2 for o in ov)
-            row(7, "cross-hop subspace overlap", "Haar-disjoint / shared channel",
-                json.dumps(summ), ("SHARED-CHANNEL" if any_shared else "HAAR-DISJOINT"),
-                "F-S", None)
+                                          "haar_disjoint": o["n_haar_disjoint"]} for o in ov}
+            n_sh = sum(o["n_shared_channel"] for o in ov)
+            n_en = sum(o.get("n_energy_aligned", 0) for o in ov)
+            n_dj = sum(o["n_haar_disjoint"] for o in ov)
+            n_an = sum(o["n_anti_aligned"] for o in ov)
+            tot = n_sh + n_en + n_dj + n_an
+            # A12 added the ENERGY-ALIGNED category and this row predated it. Labelling an
+            # all-above-Haar result "HAAR-DISJOINT" because no cell cleared the SECOND null would
+            # invert the finding: the overlaps are far above chance, they are simply no larger than
+            # two UNRELATED fine-tunes reach.
+            if n_sh > tot / 2:
+                v7 = "SHARED-CHANNEL"
+            elif n_en > tot / 2:
+                v7 = "ENERGY-ALIGNED (above Haar everywhere, inside the unrelated-FT reference)"
+            elif n_dj > tot / 2:
+                v7 = "HAAR-DISJOINT"
+            else:
+                v7 = "MIXED"
+            row(7, "cross-hop subspace overlap",
+                "Haar-disjoint / energy-aligned / shared channel",
+                json.dumps(summ) + f" · totals shared={n_sh} energy={n_en} disjoint={n_dj} "
+                                   f"anti={n_an} of {tot}", v7, "F-S", None)
         else:
             row(7, "cross-hop subspace overlap", "Haar-disjoint / shared channel",
                 "PENDING", "PENDING")
@@ -159,11 +177,28 @@ def main():
     # 8 — K3
     if art["k3"] and art["k3"].get("arms_result"):
         ar = art["k3"]["arms_result"]
+        p3 = art["k3"].get("P3", {})
+        measured = {k: v.get("n_star") for k, v in ar.items() if v.get("n_star") is not None}
+        norange = {k: round(v.get("gain_full", 0.0), 4) for k, v in ar.items()
+                   if v.get("n_star") is None}
+        if p3.get("verdict") != "PASS":
+            v8 = f"VOID — P3 {p3.get('verdict')}"
+        elif not measured:
+            v8 = "VOID — no arm cleared MIN_GAIN_FULL"
+        else:
+            # n* well above the search rank = redundant storage; near 1 = compact (QUORUM's frame)
+            lab = ["%s n*=%.0f (%s)" % (k, n, "REDUNDANT" if n > 20 else "COMPACT")
+                   for k, n in measured.items()]
+            if norange:
+                lab.append("no range: " + ", ".join(f"{k} gain={g}" for k, g in norange.items()))
+            v8 = " · ".join(lab)
         row(8, "n*(PG1-VQA), n*(π0.5-VQA) + footprint predictions",
             "compact / redundant; hit / miss",
-            json.dumps({k: {"n_star": v.get("n_star"), "censored": v.get("censored"),
-                            "skipped": v.get("skipped")} for k, v in ar.items()}),
-            (art["k3"].get("A10_read") or {}).get("verdict", "SEE-ARTIFACT"), "F-K", None)
+            json.dumps({k: {"n_star": v.get("n_star"), "gain_full": v.get("gain_full"),
+                            "censored": v.get("censored"), "skipped": bool(v.get("skipped"))}
+                        for k, v in ar.items()})
+            + f" · P3 {p3.get('verdict')} n*={p3.get('n_star')} @scale {p3.get('scale_used')}",
+            v8, "F-K", None)
     else:
         row(8, "n*(PG1-VQA), n*(π0.5-VQA) + footprint predictions",
             "compact / redundant; hit / miss", "PENDING", "PENDING")
