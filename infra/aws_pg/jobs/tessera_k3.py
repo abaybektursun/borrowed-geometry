@@ -129,8 +129,15 @@ def main():
             # no gemma-2b row for the image placeholders. Excluding it is not a workaround, it is
             # the only defined choice, and the rank-removal surgery operates on the 18×7 decoder
             # grid regardless (`comwrite_surgery.is_target`). Recorded, never silently dropped.
+            # The state dict handed to the installer must be COMPLETE — `load_state_dict` is
+            # strict and a dropped key raises "Missing key(s)". So the key is KEPT, set to PG1's
+            # OWN value, which makes Δ_install exactly zero on it. That is the semantically right
+            # choice as well as the mechanically necessary one: the embedding contributes nothing
+            # to the install write being removed, because that write is undefined there.
             excluded.append({"key": k, "pg1": list(pg1_lm_sd[k].shape),
-                             "gemma2b": list(src.shape)})
+                             "gemma2b": list(src.shape),
+                             "handling": "set to PG1's own value ⇒ Δ_install = 0 on this key"})
+            gemma1_lm_sd[k] = pg1_lm_sd[k].clone()
             continue
         gemma1_lm_sd[k] = src.to(pg1_lm_sd[k].dtype).to(device)
     # the surgery grid must survive the exclusion intact, or the install write is not the object
