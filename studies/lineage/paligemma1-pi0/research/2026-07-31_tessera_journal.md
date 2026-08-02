@@ -1109,3 +1109,43 @@ resolving power in the positive direction, because its baseline is degenerate. A
 curvature hypothesis needs a fit whose base R² is not −0.99 — that is a statement about the OUTCOME
 being unpredictable by ANY of these four families, which is PLENUM's finding, arriving again from a
 new direction.
+
+---
+
+## 2026-08-02 — K3: n*(PG1-VQA) = 580, and π0.5's arm honestly has no range
+
+`tessera_k3g`, exit 0. ρ_break = 0.9460 (QUORUM's, from `quorum_disc`).
+
+| arm | gain_full | n* | status |
+|---|---|---|---|
+| **P3 planted rank-1** | −0.1387 (scale 256) | **1.0** | **PASS — readout certified** |
+| **pg1 (the install write)** | **0.544** | **579.91** | measured, uncensored |
+| π0.5 | 0.0687 | — | NO RANGE: below `MIN_GAIN_FULL` 0.08 |
+
+**Result: n*(PG1-VQA) = 580.** Removing the top-580 energy directions of the install write is what it
+takes to break PG1's VQA. The readout is certified at n* = 1.0 on a planted rank-1, so it CAN
+resolve compact storage and simply does not find it here: **PG1's VQA is stored redundantly, not
+compactly** — the redundant end of QUORUM's own 1 → 1028 n* continuum.
+
+**π0.5 reports no n*.** Its gain over the pre-install reference is 0.0687, just under the 0.08
+threshold, so there is too little to remove and the guard refuses to produce a number. **A10's
+same-n* / different-n* comparison therefore cannot be made** — "does π0.5's retained VQA ride the
+directions the install created?" stays OPEN, not answered. The gap is narrow (0.0687 vs 0.0800) and
+I am NOT lowering `MIN_GAIN_FULL` to capture it: that threshold is QUORUM's, calibrated on QUORUM's
+readout, and moving it after seeing the number is the post-hoc adjustment the freeze exists to
+prevent.
+
+**What it took to get here — six attempts, five distinct defects, all mine:**
+1. `x or y` on TENSORS (`__bool__` on a multi-element tensor);
+2. Δ_install undefined on the EXTENDED embedding (257216 vs 256000 rows);
+3. P3 only LOGGED its injection and never swept it — a gate that could not fail, in the job whose
+   purpose is preventing exactly that;
+4. **P3 fired and VOIDed** at scale 1.0 (gain −0.0067): the control worked and the PLANT was
+   invisible. Fixed with a scale ladder; the acceptance threshold never moved;
+5. the REFERENCE state: `reset()` leaves PG1 in the shell, so installing base + (ft − base)
+   reconstructed PG1 and `gain_full ≈ 0` BY CONSTRUCTION. That reported as "the install write has no
+   measurable range", which reads like a finding about the lineage and was a statement about my
+   own reference.
+
+Defect 5 is the one to remember: `MIN_GAIN_FULL` caught it and refused to emit an n*. A range guard
+earns its cost exactly when a broken setup would otherwise produce a plausible number.
