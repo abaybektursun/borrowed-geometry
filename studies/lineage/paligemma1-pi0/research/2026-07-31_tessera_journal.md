@@ -1558,3 +1558,53 @@ independent instrument.
 *Kept out of the aggregator on purpose.* `tessera_aggregate.py` fills the frozen §11 grid
 mechanically; folding post-hoc magnitudes into it would blur what was pre-registered with what was
 derived after. The result doc cites `tessera_derived` alongside each row instead.
+
+---
+
+## 2026-08-02 — PREDICTION, recorded before `tessera_x_lostnull` returns
+
+Plotting F4 with the two nulls separated surfaced something the tables had not made obvious: **π0's
+shuffle-EMERGENT null is 4–7× lower than every other pair's.**
+
+| pair | shuffle-emergent @ L9 | @ L14 | measured LOST @ L9 | @ L14 | n_live @ L9 | fvu_after @ L9 |
+|---|---|---|---|---|---|---|
+| identity | 0.1838 | 0.2666 | 0.0000 | 0.0000 | 8920 | 0.013 |
+| install | 0.1339 | 0.2342 | 0.0000 | 0.0000 | 4793 | 0.022 |
+| ft-max | 0.2018 | 0.2653 | 0.0000 | 0.0000 | 9147 | 0.017 |
+| ft-min | 0.1975 | — | 0.0000 | — | 7615 | 0.023 |
+| π0.5 | 0.2152 | 0.2679 | 0.0000 | 0.0000 | 9914 | 0.029 |
+| **π0** | **0.0296** | **0.1094** | **0.0199** | **0.0763** | 11286 | 0.006 |
+
+π0 is the outlier on the *null*, not only on the measurement. Whatever makes its shuffled pairing
+produce so few one-sided latents is a property of the π0 activation stream itself — note it also has
+the **most** live latents (11286) and the **lowest** reconstruction error (fvu 0.006) of any pair.
+
+### The prediction
+
+**I expect π0's LOST to land INSIDE its own shuffle-LOST null, and the π0 erasure signal not to
+survive.** Stated concretely, before the job returns:
+
+- If shuffle-LOST tracks shuffle-EMERGENT for a pair — which is what a destroyed pairing should do,
+  since it makes both sides one-sided symmetrically — then π0's LOST null is ≈0.03 at L9 and ≈0.11
+  at L14.
+- Measured LOST is 0.0199–0.0217 at L9 and 0.0745–0.0763 at L14.
+- **Both sit below those numbers.** Ratio ≈0.7 at both sites.
+
+If that is what comes back, the honest Arm X read becomes: *no unit in this lineage measurably loses
+features, π0 included* — and the "π0 is the only unit that loses features" line from yesterday's
+entry is retracted, not softened. The six exact zeros stand regardless; what changes is whether π0's
+2–8% is a seventh zero-in-disguise.
+
+**The observation that would kill this prediction:** shuffle-LOST comes back near identity's level
+(≈0.18–0.27) or otherwise well above the measured values, in which case π0's LOST clears its own
+null and the specificity result stands as written.
+
+Identity is in the same job as the control: its real LOST is 0.0000 at 4/4 seeds, so whatever
+shuffle-LOST it shows is pure instrument, and it calibrates how much LOST a destroyed pairing
+manufactures on two copies of one model.
+
+*Why record this at all.* The prediction cuts against the finding I have been reporting for two
+days. Writing it down now is the only thing that distinguishes "the null came back and I read it
+honestly" from "the null came back and I found a reason it was the right size." If I am wrong here,
+that is the better outcome for the result and the worse outcome for my judgement, and both go in the
+result doc.

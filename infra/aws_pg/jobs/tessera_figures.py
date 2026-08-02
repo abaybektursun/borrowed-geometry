@@ -135,27 +135,81 @@ def f3_k1(ax, k1):
 
 
 def f4_x(ax, x):
+    """Every measured cell, with BOTH shuffle nulls drawn on the quantity each one bounds.
+
+    The emergent bar is read against the shuffle-EMERGENT null and the LOST bar against the
+    shuffle-LOST null. Drawing one null across both bars would be the plotted form of the schema
+    defect this arm actually shipped — `lost_fraction` bounded by a null belonging to a different
+    quantity. Cells whose LOST null was never banked show a hollow marker, not a missing one.
+    """
     if not (x and x.get("pairs")):
         return _pending(ax, "F4 — crosscoder fractions", "Arm X not complete")
     import numpy as np
-    labels, em, lo, sh = [], [], [], []
+    labels, em, lo, sh_e, sh_l = [], [], [], [], []
     for pname, prec in x["pairs"].items():
-        for L, s in prec.get("sites", {}).items():
+        for L, s in sorted(prec.get("sites", {}).items(), key=lambda kv: int(kv[0])):
             if "seeds" not in s:
                 continue
             labels.append(f"{pname}\nL{L}")
             em.append(np.mean([q["emergent_fraction"] for q in s["seeds"]]))
             lo.append(np.mean([q["lost_fraction"] for q in s["seeds"]]))
-            sh.append(np.mean([q["emergent_fraction"] for q in s.get("shuffle_null", [])] or [np.nan]))
+            sh_e.append(np.mean([q["emergent_fraction"]
+                                 for q in s.get("shuffle_null", [])] or [np.nan]))
+            full = s.get("shuffle_null_full")
+            sh_l.append(np.mean([q["lost_fraction"] for q in full]) if full else np.nan)
     xs = np.arange(len(labels))
-    ax.bar(xs - 0.22, em, width=0.2, label="emergent (after-only)")
-    ax.bar(xs, lo, width=0.2, label="LOST (before-only) — the erasure signal")
-    ax.plot(xs + 0.22, sh, lw=0, marker="_", ms=14, color="k", label="per-pair shuffle null")
+    ax.bar(xs - 0.20, em, width=0.18, label="emergent (after-only)")
+    ax.bar(xs + 0.02, lo, width=0.18, label="LOST (before-only) — the erasure signal")
+    ax.plot(xs - 0.20, sh_e, lw=0, marker="_", ms=11, color="k",
+            label="shuffle null — emergent")
+    got = ~np.isnan(sh_l)
+    if got.any():
+        ax.plot(xs[got] + 0.02, np.asarray(sh_l)[got], lw=0, marker="_", ms=11, color="crimson",
+                label="shuffle null — LOST (recovered)")
+    if (~got).any():
+        ax.plot(xs[~got] + 0.02, np.zeros((~got).sum()), lw=0, marker="x", ms=5, color="crimson",
+                alpha=0.55, label="LOST null not banked for this cell")
     ax.set_xticks(xs); ax.set_xticklabels(labels, fontsize=6)
     ax.set_ylabel("fraction of LIVE latents")
-    ax.set_title("F4 — crosscoder fractions per pair × site, with each pair's OWN shuffle null",
+    ax.set_title("F4 — crosscoder fractions per pair × site; each quantity against ITS OWN "
+                 "shuffle null", fontsize=10)
+    ax.legend(fontsize=6.5)
+    ax.text(0.5, -0.26, "How to read: a bar matters only if it clears the marker of the SAME "
+                        "colour. Six of seven units lose exactly zero, which no null can make "
+                        "smaller; π0's LOST is the only bar with anything to bound.",
+            transform=ax.transAxes, ha="center", fontsize=6.5)
+
+
+def f6_core_magnitude(ax, d):
+    """D1 — the complete 36-matrix sweep behind Arm S's 36/36 count.
+
+    Per the house complete-sweep rule: every matrix, both component curves (what the VLA units
+    added, what matched-random units add), and the ratio that is the actual finding.
+    """
+    if not (d and d.get("D1_core_magnitude")):
+        return _pending(ax, "F6 — how much core did the VLA writes consume?", "derived not run")
+    import numpy as np
+    per = d["D1_core_magnitude"]["per_matrix"]
+    xs = np.arange(len(per))
+    vla = [p["vla_increase"] for p in per]
+    rnd = [p["random_increase"] for p in per]
+    ax.plot(xs, rnd, lw=1.1, marker="o", ms=3, color="0.35",
+            label="two MATCHED-RANDOM units of equal energy")
+    ax.plot(xs, vla, lw=1.1, marker="o", ms=3, color="crimson",
+            label="the actual π0 + π0.5 writes")
+    ax.set_yscale("log")
+    ax.set_xlabel("q/k matrix (18 layers × {q_proj, k_proj})")
+    ax.set_ylabel("increase in bottom-8 eigenvalue mean of G")
+    m = d["D1_core_magnitude"]["vla_over_random_increase"]
+    ax.set_title("F6 — the VLA hops write into the consensus core at %.0f%% the rate of noise\n"
+                 "ratio median %.3f (range %.3f–%.3f), below 1.0 on %d/%d matrices"
+                 % (100 * m["median"], m["median"], m["min"], m["max"], m["n"], len(per)),
                  fontsize=10)
-    ax.legend(fontsize=7)
+    ax.legend(fontsize=7, loc="best")
+    ax.text(0.5, -0.22, "How to read: adding ANY two units raises these eigenvalues. The grey curve "
+                        "is how much two random writes of the same Frobenius norm would raise them; "
+                        "red below grey means π0 and π0.5 avoided those directions.",
+            transform=ax.transAxes, ha="center", fontsize=6.5)
 
 
 def f5_k3(ax, k3):
@@ -176,7 +230,7 @@ def f5_k3(ax, k3):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    for k in ("s", "k1", "x", "k3"):
+    for k in ("s", "k1", "x", "k3", "derived"):
         ap.add_argument(f"--{k}", default=None)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -185,9 +239,11 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    art = {k: _read(getattr(a, k)) for k in ("s", "k1", "x", "k3")}
+    art = {k: _read(getattr(a, k)) for k in ("s", "k1", "x", "k3", "derived")}
     panels = [("F2_core", f2_core, art["s"]), ("F7_overlap", f7_overlap, art["s"]),
-              ("F3_k1", f3_k1, art["k1"]), ("F4_x", f4_x, art["x"]), ("F5_k3", f5_k3, art["k3"])]
+              ("F3_k1", f3_k1, art["k1"]), ("F4_x", f4_x, art["x"]),
+              ("F5_k3", f5_k3, art["k3"]),
+              ("F6_core_magnitude", f6_core_magnitude, art["derived"])]
     for name, fn, data in panels:
         fig, ax = plt.subplots(figsize=(9, 5.0))
         fn(ax, data)
