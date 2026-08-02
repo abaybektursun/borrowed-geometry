@@ -1484,3 +1484,77 @@ features*. Both readings are written down here while both are still live.
 `tessera_x.py` now stores the whole `fr_s`. `--shuffle-only` cells carry no `seeds` key, so the merge
 cannot mistake a null-only run for a measured one; the merge attaches them under
 `shuffle_null_full` and never overwrites banked values.
+
+---
+
+## 2026-08-02 — the magnitudes behind the counts (`tessera_derived.py`)
+
+Three TESSERA rows report a COUNT: 36/36 (core survives), 3/3 (K2 seal), 694/702 (energy-aligned).
+Counts are the cheap part of each of those tests. Recomputed the magnitudes from the banked
+artifacts — descriptive only, no verdict changes, no threshold introduced.
+
+### D1 — the core: how much did the VLA units actually write into it?
+
+Adding two units to a per-unit-Frobenius-normalised consensus (`tessera_core.py:199`,
+`G += AᵀA/‖A‖²_F`) **always** raises the bottom eigenvalues; the question is by how much versus what
+two matched-RANDOM units of the same energy would add. Both quantities are already in the artifact.
+
+| quantity (bottom-8, k=8, 36 q/k matrices) | value |
+|---|---|
+| real / null-mean, 24-unit roster | median **0.2406** |
+| real / null-mean, 26-unit roster | median **0.2887** |
+| bottom-8 increase from adding π0 + π0.5 | median 1.301e-04 |
+| bottom-8 increase from adding 2 matched-random units | median 2.870e-04 |
+| **VLA increase ÷ random increase** | **median 0.388** (range 0.008–0.788, **36/36 below 1.0**) |
+
+**π0 and π0.5 put ~39% as much energy into the consensus-core directions as random writes of the
+same Frobenius norm would, and never more than 79% on any matrix.** That is a quantitative
+avoidance statement. "36/36 survives" only says the real value cleared a null whose relative std is
+**0.00332** — three tenths of a percent — where the median z is **−268.6**. At that band width,
+|z| ≥ 3 is cleared by any systematic structure at all, so the count was never the informative
+number. The ratio is.
+
+*This strengthens Result 3 and simultaneously deflates its headline count.* Both go in.
+
+### D2 — K2's 3/3 is one test, not three
+
+| faculty | footprint π0 | footprint π0.5 | Δ | S(π0) | S(π0.5) | Δ |
+|---|---|---|---|---|---|---|
+| vqa | 0.3572 | 0.3457 | **+0.0115** | 0.1546 | 0.4888 | **−0.3342** |
+| ocr | 0.3569 | 0.3492 | **+0.0077** | 0.2818 | 0.3533 | **−0.0716** |
+| caption | 0.3596 | 0.3481 | **+0.0115** | 0.0000 | 0.8597 | **−0.8597** |
+
+Both sign columns are uniform. The footprint says π0 > π0.5 on every faculty because π0's footprint
+is uniformly ~0.010 higher; the labels say π0 is more damaged on every faculty because π0 is
+uniformly more damaged. **Effective independent tests = 1, chance 0.5, ~1 bit.** The within-unit
+between-faculty spread is 0.0035 against a between-unit gap of 0.0115 — ratio **0.30**, matching the
+pre-recorded K1 power caveat (faculty-specific range ≈42% of between-unit range) from the other side.
+
+And the sign that generated the seal came from K1's ΔLOO = **+0.0410, CI [−0.7224, +0.1521],
+p_perm 0.2014, verdict H_nothing-still.** The point estimate is positive; its CI is mostly negative.
+Had it landed negative — well inside its own interval — the seal would have predicted π0.5 and read
+0/3.
+
+**K2 is a single coin flip that landed heads, off a direction K1 could not establish.** It is
+consistent with the footprint direction. It is not evidence for it. The seal mechanism worked
+exactly as designed — prediction emitted and hashed before any label was read — and what it
+faithfully delivered is one bit.
+
+### D3 — K4 census, and a control that validates the arithmetic
+
+Excess over the analytic chance floor r/d at r=679:
+
+| unit | energy | susceptibility | random (control) |
+|---|---|---|---|
+| π0 | **+0.0618** | +0.0281 | **−0.0000** |
+| π0.5 | **+0.0325** | +0.0166 | **+0.0001** |
+
+The `random` component lands **on** its analytic floor to four decimals in both units. That is the
+check that makes the other two columns readable at all: if the control had drifted, the energy
+excess would be uninterpretable. Energy > susceptibility > random for both units, with π0's excess
+about twice π0.5's — pointing the same way as Arm S row 7's ENERGY-ALIGNED verdict, from an
+independent instrument.
+
+*Kept out of the aggregator on purpose.* `tessera_aggregate.py` fills the frozen §11 grid
+mechanically; folding post-hoc magnitudes into it would blur what was pre-registered with what was
+derived after. The result doc cites `tessera_derived` alongside each row instead.
