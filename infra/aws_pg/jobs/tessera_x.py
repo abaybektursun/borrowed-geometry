@@ -56,6 +56,7 @@ import time
 SITES = (9, 14)                 # spec §2 X
 GEMMA1_REPO = "google/gemma-2b"
 PAIR_ORDER = ("identity", "install", "pi05", "pi0", "ft-max", "ft-min")
+XC_SEEDS_DEFAULT = (0, 1)
 
 
 def _read_json(p):
@@ -159,6 +160,11 @@ def main():
     ap.add_argument("--steps", type=int, default=20000, help="A14 (supersedes A9 CC_TRAIN_STEPS)")
     ap.add_argument("--lr", type=float, default=1e-3, help="A14 (supersedes A9 CC_LR)")
     ap.add_argument("--sites", default=",".join(str(s) for s in SITES))
+    # §8/§12 density-cut ladder: X is the pre-registered cut-density arm, seeds 2->1 and sites 2->1
+    # as the FLOORS. A cut is recorded in metrics so a reader sees the realised density, never
+    # inferring full density from a table that does not say.
+    ap.add_argument("--seeds", default=",".join(str(s) for s in XC_SEEDS_DEFAULT),
+                    help="crosscoder seeds; the §8 floor is a single seed")
     a = ap.parse_args()
     t0 = time.time()
     out = pathlib.Path(a.out)
@@ -176,6 +182,7 @@ def main():
 
     device = "cuda"
     sites = [int(s) for s in a.sites.split(",")]
+    seeds = [int(s) for s in a.seeds.split(",")]
     agg = _read_json(a.agg_fc)
     ftp = ft_pair_units(agg)
 
@@ -183,9 +190,14 @@ def main():
            "sites": sites, "ft_pair_rule": {"ft-max": ftp["ft-max"], "ft-min": ftp["ft-min"]},
            "hyperparams": {"dict_expansion": XC.DICT_EXPANSION, "k": XC.BATCHTOPK_K,
                            "steps": XC.CC_TRAIN_STEPS, "batch": XC.CC_BATCH,
-                           "seeds": list(XC.CC_SEEDS),
+                           "seeds": None,
                            "min_paired_tokens": XC.MIN_PAIRED_TOKENS},
            "pairs": {}}
+    rep["hyperparams"]["seeds"] = seeds
+    rep["density_cut"] = {"seeds": len(seeds), "sites": len(sites),
+                          "full_density": {"seeds": 2, "sites": 2},
+                          "cut_applied": bool(len(seeds) < 2 or len(sites) < 2),
+                          "rule": "§8/§12 pre-registered cut ladder: X is the density-cut arm, seeds 2→1 and sites 2→1 are the FLOORS. Recorded so a reader never infers full density from a table that does not say."}
 
     def _w():
         (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
@@ -271,7 +283,7 @@ def main():
                       flush=True)
                 continue
             seeds_out, shuf_out = [], []
-            for seed in XC.CC_SEEDS:
+            for seed in seeds:
                 ae, cfg = XC.train_crosscoder(ab, aa, L, seed, device,
                                               steps_override=a.steps, lr_override=a.lr)
                 fr = XC.pair_fractions(ae, ab, aa, device)
