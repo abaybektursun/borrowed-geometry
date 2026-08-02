@@ -167,14 +167,39 @@ def main():
                 "sweep": sw}
 
     # ---- P3 FIRST: the planted rank-1 positive control ---------------------------------------
-    U_energy = {L: banks[L]["sigma_evecs"] for L in banks}
-    planted = {k: v.clone() for k, v in pg1_lm_sd.items()}
-    inj = QC.inject_rank1_delta(U_energy, layer=0, mtype="q_proj", scale=1.0)
-    rep["P3"] = {"rule": "a planted rank-1 capability must read n* ≈ 1-2; otherwise the readout is "
-                         "VOID by QUORUM's own rule and no n* here is a measurement",
-                 "injection": {k: str(v)[:60] for k, v in (inj or {}).items()}
-                 if isinstance(inj, dict) else str(inj)[:200]}
+    # `inject_rank1_delta` takes the top-energy eigenvector MATRIX for ONE layer (d, k) — not a
+    # dict over layers — and RETURNS a ΔW that lies entirely in the top-1 energy direction, so
+    # `off_bases("energy", r>=1)` annihilates it and n* = 1 analytically. Recording the injection
+    # without sweeping it would not have been a control at all; the sweep is the control.
+    L0, MT = 0, "q_proj"
+    dW1 = QC.inject_rank1_delta(banks[L0]["sigma_evecs"], layer=L0, mtype=MT, scale=1.0)
+    planted_sd = {k: v.clone() for k, v in pg1_lm_sd.items()}
+    tgt = [k for k in planted_sd if f"layers.{L0}." in k and f".{MT}." in k]
+    assert len(tgt) == 1, f"P3: expected one (L{L0}, {MT}) matrix, found {tgt}"
+    tk = tgt[0]
+    assert tuple(dW1.shape) == tuple(planted_sd[tk].shape), (
+        f"P3: planted ΔW {tuple(dW1.shape)} vs target {tuple(planted_sd[tk].shape)}")
+    planted_sd[tk] = (planted_sd[tk].float()
+                      + torch.as_tensor(dW1, dtype=torch.float32,
+                                        device=planted_sd[tk].device)).to(planted_sd[tk].dtype)
+    with_p3 = sweep_arm("P3_planted_rank1", pg1_lm_sd, planted_sd)
+    ns_p3 = with_p3.get("n_star")
+    p3_ok = (ns_p3 is not None) and (not with_p3.get("censored", False)) and ns_p3 <= 2.0
+    rep["P3"] = {
+        "rule": "a planted rank-1 capability must read n* ≈ 1-2; otherwise the readout cannot "
+                "resolve compact storage and every n* here VOIDs (QUORUM's own rule, spec §5)",
+        "target": {"layer": L0, "mtype": MT, "key": tk},
+        "n_star": ns_p3, "censored": with_p3.get("censored"),
+        "gain_full": with_p3.get("gain_full"), "skipped": with_p3.get("skipped"),
+        "passed": bool(p3_ok),
+        "verdict": ("PASS" if p3_ok else "VOID-READOUT")}
+    rep["P3_sweep"] = with_p3.get("sweep")
+    print(f"[K3] P3 planted rank-1: n*={ns_p3} -> {rep['P3']['verdict']}", flush=True)
     _w()
+    assert p3_ok, (
+        f"P3 FAILED: planted rank-1 read n* = {ns_p3} (censored={with_p3.get('censored')}, "
+        f"gain_full={with_p3.get('gain_full')}) — the readout cannot resolve compact storage, so "
+        f"no n* in this job is a measurement and K3 VOIDs by QUORUM's frozen rule")
 
     arms = {}
     if "pg1" in a.arms:
