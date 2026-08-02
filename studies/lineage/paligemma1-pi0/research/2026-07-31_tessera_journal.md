@@ -1334,3 +1334,34 @@ form of the redundancy claim, independent of where exactly the smoothed curve cr
 **This is what the complete-sweep rule buys.** A summary table reporting "n* = 579.91" would have
 carried three significant figures of false precision, and nothing in the scalar would have revealed
 a curve that goes ABOVE 1.0 or dips below threshold at rank 2. The figure made both visible.
+
+---
+
+## 2026-08-02 — the FT reference lands: π0 is the ONLY unit in the lineage that loses features
+
+`tessera_x_d`, ft-max = `ft-aokvqa-da` (max mean survival per `plenum_agg_fc`, selected
+mechanically from banked labels before any harvest):
+
+| unit | what it is | emergent @ L9 | **LOST @ L9** |
+|---|---|---|---|
+| identity (PG1→PG1) | the control | 0.0000 | **0.0000** |
+| install (gemma-2b dec → PG1) | creation hop | 0.0013 | **0.0000** |
+| **ft-max** (`ft-aokvqa-da`) | a task fine-tune | 0.0000 | **0.0000** |
+| π0.5 | VLA hop, RETAINS VQA | 0.0000 | **0.0000** |
+| **π0** | VLA hop, behaviour at the FLOOR | 0.0000 | **0.0199 / 0.0234** |
+
+**π0 is the only unit measured in this lineage that loses features at all.** Not the creation hop,
+not a task fine-tune, not the sibling VLA policy that retains VQA. Every other pair returns LOST
+exactly 0.0000 against pair-specific shuffle nulls of 0.13–0.27.
+
+That is what makes π0's 2–8% interpretable rather than incidental: it is not a generic property of
+adapting this model, and it attaches to precisely the one unit whose multimodal behaviour collapsed.
+
+**The magnitude caveat still governs the claim.** 2% loss (L9) against a collapse to chance is a
+large mismatch, and π0 still retains 98% of its features there. Erasure does NOT explain the floor.
+What the FT reference adds is that the small loss is real and specific, not noise and not typical.
+
+**Three signatures, now each with a within-family control:**
+- CREATION adds a little (0.0013 / 0.0087) and subtracts nothing.
+- ADAPTATION that preserves behaviour (ft-max, π0.5) adds nothing and subtracts nothing.
+- ADAPTATION that destroys behaviour (π0) subtracts 2–8% and adds nothing.
