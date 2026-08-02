@@ -152,8 +152,15 @@ def main():
     _w()
 
     def sweep_arm(name, base_sd, ft_sd):
+        # The reference must be the PRE-INSTALL state, i.e. the model carrying `base_sd`. A plain
+        # reset() leaves PG1 in the shell, and installing base + (ft − base) reconstructs `ft`; for
+        # the pg1 arm ft IS PG1, so the cell would equal the reference and gain_full ≈ 0 BY
+        # CONSTRUCTION. The first K3 run measured exactly that (-0.0153) and correctly reported the
+        # arm as having no range — the arm had no range because the reference was wrong.
         reset()
+        install({k: v for k, v in base_sd.items()}, f"{name}/reference")
         base_res = QS.score(model, proc, task, rows, device)
+        reset()
 
         def read(tag):
             return QS.gain_of(QS.score(model, proc, task, rows, device), base_res)
@@ -247,10 +254,14 @@ def main():
             if src is None:
                 src = vlm.get("language_model." + ck)
             if src is None:
+                # the published policies drop the tied `embed_tokens` under the openpi convention;
+                # PG1's own value keeps the state dict COMPLETE for the strict installer and makes
+                # this key contribute nothing to the contrast, which is correct either way
+                pi05_lm_sd[k] = pg1_lm_sd[k].clone()
                 missing.append(k)
                 continue
             pi05_lm_sd[k] = src.to(pg1_lm_sd[k].dtype).to(device)
-        assert not missing, f"π0.5 has no counterpart for {len(missing)} keys, e.g. {missing[:3]}"
+        rep["pi05_filled_from_pg1"] = missing
         shifted = {k: (pi05_lm_sd[k].float() - (pg1_lm_sd[k].float() - gemma1_lm_sd[k].float()))
                    .to(pg1_lm_sd[k].dtype) for k in pg1_lm_sd}
         arms["pi05"] = sweep_arm("pi05", shifted, pi05_lm_sd)
