@@ -1431,3 +1431,56 @@ This was not designed — it fell out of re-running `identity` under the density
 strongest determinism evidence Arm X has, and it was free.
 
 *Recorded before the final cell (ft-min L14) lands and before the aggregate runs.*
+
+---
+
+## 2026-08-02 — the LOST fraction had no null. Recovering it (`tessera_x_lostnull`)
+
+Found while auditing the Arm X cell schema, before the aggregate: `lost_verdict` is `null` in every
+banked cell, and `shuffle_null` records exactly one field.
+
+`tessera_x.py:308-309` (v1):
+
+```python
+fr_s = XC.pair_fractions(ae_s, ab, aa, device)          # computes emergent, lost, survival, dead
+shuf_out.append({"seed": seed, "emergent_fraction": fr_s["emergent_fraction"]})   # keeps one
+```
+
+The shuffle-paired crosscoder was trained — 20000 steps, the expensive part — its full fractions
+computed, and `lost_fraction` thrown away at the moment of storage.
+
+**This is the null for the only non-zero number Arm X produces.** Every headline in this arm rests
+on π0's LOST of 0.0217 (L9) / 0.0745 (L14) standing apart from six units at exactly 0.0000. The
+zeros need no null — a non-negative null cannot be exceeded by zero. π0's number does, and it is
+the one that did not have one. `emergent_fraction`, which came back 0.0000 nearly everywhere and
+therefore needed a null least, is the one that got it.
+
+*Why this survived the offline gate.* The gate's 20 checks test the pure logic — classification,
+fraction arithmetic, the shuffle transform. Storing a subset of a correct dict is not a logic error;
+the code computes the right thing and writes down part of it. No weight-free check of a transform
+can catch a field that is simply never persisted. **The gate proves the instrument; it does not
+prove the artifact schema.** Adding a "every quantity a claim rests on has a null in the same cell"
+check to the offline gate would have caught it, and nothing else here would have.
+
+**Response, launched this turn** (`i-0476aa13706e129f3`, `results/tessera_x_lostnull`,
+`--pairs identity,pi0 --sites 9,14 --seeds 0 --shuffle-only`, 4 shuffle trainings ≈ 3.5 GPU-h):
+
+- **π0 @ L9, L14** — the cells the claim rests on.
+- **identity @ L9, L14** — the reference: does shuffled pairing manufacture LOST *at all* on two
+  copies of the same model? Identity's real LOST is 0.0000 at 4/4 seeds, so any shuffle-LOST it
+  shows is pure instrument.
+
+The other four pairs are not re-run: their measured LOST is exactly 0.0000, and no null can make
+zero smaller.
+
+**Reporting rule, fixed now, before the numbers exist.** The frozen §11 gate is on
+`emergent_fraction`; that stands unchanged. The LOST comparison is a **repair of a banked-null gap**
+and is reported DESCRIPTIVELY — measured, null, and their ratio — with **no threshold invented after
+the fact**. If π0's LOST lands inside the shuffle-LOST null, that is the finding and it will be
+stated in the same plain register as the alternative: the 2–8% would then be what shuffled pairing
+manufactures, and Arm X's honest read would become *no unit in this lineage measurably loses
+features*. Both readings are written down here while both are still live.
+
+`tessera_x.py` now stores the whole `fr_s`. `--shuffle-only` cells carry no `seeds` key, so the merge
+cannot mistake a null-only run for a measured one; the merge attaches them under
+`shuffle_null_full` and never overwrites banked values.
