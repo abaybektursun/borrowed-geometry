@@ -1059,3 +1059,53 @@ SCALE. The acceptance threshold is untouched; if no scale is visible the verdict
 **Prior defect on the record:** the first version of P3 only LOGGED the injection and never swept it
 — a gate that could not fail, inside the job whose purpose is to prevent exactly that. K3's entire
 n* claim rests on this control, so it is the worst place in the program to have put one.
+
+---
+
+## 2026-08-02 — K1, THE MDE: H_nothing-still, and N3 fired
+
+**Footprint range first, as pre-committed** (read BEFORE ΔLOO, 24 units, rank 679, floor 0.33154):
+
+| statistic | value |
+|---|---|
+| between-UNIT sd of mean footprint | 0.01143 |
+| within-unit between-FACULTY spread, mean | 0.00962 (max 0.02201, min 0.00070) |
+| **faculty variation / unit variation** | **84.1%** |
+
+All three faculties certified, `void_faculties: []`. **My early power concern was wrong by roughly
+an order of magnitude** — 2–13% at 3 units, 42% at 7, **84% at 24**. I had read the three tightest
+units in the roster. The predictor had ample faculty-specific range; K1 is not a power failure.
+
+**The fit** (n=24, faculties [vqa, ocr, caption], 72 rows, the frozen PLENUM pipeline reused):
+
+| predictor | ΔLOO | p_perm | r2_base → r2_aug |
+|---|---|---|---|
+| membership | −0.004340 | 0.5347 | −0.9914 → −0.9957 |
+| ‖ΔW‖ | −0.859324 | 0.9505 | −0.1364 → −0.9957 |
+| similarity | −0.091806 | 0.9145 | −0.9039 → −0.9957 |
+| **curvature footprint** | **+0.040969** | 0.2014 | −0.9957 → −0.9547 |
+| **N3 — permuted labels** | **+0.033741** | **0.0740** | — |
+
+CI **[−0.7224, +0.1521]**, `excludes_zero = False` ⇒ frozen verdict **H_nothing-still**.
+
+### N3 FIRED, and it governs the reading
+
+Permuted labels produce **82% of the real ΔLOO** with a SMALLER p-value (0.074 vs 0.201). The
+registered rule is "permuted labels score like real → pipeline leak, halt", and it fires.
+
+The mechanism is visible in `r2_base = −0.9957`: the fit predicts far worse than the outcome mean,
+and adding almost any column to a baseline that degenerate raises LOO-R² irrespective of the labels.
+That is arithmetic on a misspecified fit, not curvature signal.
+
+**So the +0.041 point estimate carries no information and must never be reported as a weak positive
+trend.** What K1 licenses: the curvature footprint does not rescue faculty-survival prediction where
+recipe membership, ‖ΔW‖ and similarity failed — its CI spans zero. What K1 does NOT license: any
+directional reading of the point estimate.
+
+**And note what this does to the "upgrade" framing.** The spec anticipated that a dead K1 would
+upgrade PLENUM's null to "not even the QUORUM-validated predictor". That upgrade holds on the CI,
+but it should be stated with N3 attached: on this population the ΔLOO statistic itself has no
+resolving power in the positive direction, because its baseline is degenerate. A future test of the
+curvature hypothesis needs a fit whose base R² is not −0.99 — that is a statement about the OUTCOME
+being unpredictable by ANY of these four families, which is PLENUM's finding, arriving again from a
+new direction.
