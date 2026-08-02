@@ -77,7 +77,15 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--banks", required=True, help="comma list faculty=uri")
     ap.add_argument("--k1", required=True, help="tessera_k1_fit metrics.json")
-    ap.add_argument("--agg-fc", required=True)
+    ap.add_argument("--agg-fc", required=True,
+                    help="the artifact K1 FIT on (plenum_agg_fc)")
+    ap.add_argument("--labels", default=None,
+                    help="artifact holding the π0/π0.5 SURVIVAL LABELS. Amendment A2 pinned K1 to "
+                         "`plenum_agg_fc` precisely BECAUSE it excludes π0/π0.5 — which is what "
+                         "makes K2 out-of-family — and that same exclusion means agg_fc has no "
+                         "labels to score K2 against. They live in `plenum_agg_final2` (the "
+                         "26-unit fit). Scoring there cannot contaminate K1, which never saw those "
+                         "rows. Defaults to --agg-fc, which VOIDs if the units are absent.")
     a = ap.parse_args()
     t0 = time.time()
     out = pathlib.Path(a.out)
@@ -159,7 +167,8 @@ def main():
           flush=True)
 
     # ---- score the seal against the banked labels ---------------------------------------------
-    agg = _read_json(a.agg_fc)
+    agg = _read_json(a.labels or a.agg_fc)
+    rep["labels_source"] = a.labels or a.agg_fc
     law_readout = agg["law_readout_per_faculty"]
     S = {}
     for c in agg["cells"]:
