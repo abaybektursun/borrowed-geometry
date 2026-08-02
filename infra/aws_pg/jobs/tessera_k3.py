@@ -114,7 +114,7 @@ def main():
         g1_raw.update(load_file(hf_hub_download(GEMMA1_REPO, f)))
     g1_canon = {canon(k): v for k, v in g1_raw.items()}
     del g1_raw
-    gemma1_lm_sd = {}
+    gemma1_lm_sd, excluded = {}, []
     for k in pg1_lm_sd:
         ck = canon(k)
         # `x or y` on TENSORS invokes __bool__ on a multi-element tensor and raises. The lookup
@@ -123,9 +123,25 @@ def main():
         if src is None:
             src = g1_canon.get(ck.replace("language_model.", ""))
         assert src is not None, f"gemma-2b has no counterpart for {k!r} (canonical {ck!r})"
-        assert tuple(src.shape) == tuple(pg1_lm_sd[k].shape), f"{k}: shape mismatch vs gemma-2b"
+        if tuple(src.shape) != tuple(pg1_lm_sd[k].shape):
+            # PG1's embedding is [257216, 2048]; gemma-2b's is [256000, 2048] — PG1 EXTENDED the
+            # vocabulary for image tokens. Δ_install is therefore undefined on that table: there is
+            # no gemma-2b row for the image placeholders. Excluding it is not a workaround, it is
+            # the only defined choice, and the rank-removal surgery operates on the 18×7 decoder
+            # grid regardless (`comwrite_surgery.is_target`). Recorded, never silently dropped.
+            excluded.append({"key": k, "pg1": list(pg1_lm_sd[k].shape),
+                             "gemma2b": list(src.shape)})
+            continue
         gemma1_lm_sd[k] = src.to(pg1_lm_sd[k].dtype).to(device)
+    # the surgery grid must survive the exclusion intact, or the install write is not the object
+    grid_keys = [k for k, w in pg1_lm_sd.items() if SURG.is_target(k, w)]
+    missing_grid = [k for k in grid_keys if k not in gemma1_lm_sd]
+    assert not missing_grid, (
+        f"the install write is missing {len(missing_grid)} of {len(grid_keys)} SURGERY-GRID "
+        f"matrices, e.g. {missing_grid[:3]} — excluding the embedding must not touch the grid")
     rep["install_write_matrices"] = len(gemma1_lm_sd)
+    rep["install_write_excluded"] = excluded
+    rep["surgery_grid_matrices"] = len(grid_keys)
     _w()
 
     def sweep_arm(name, base_sd, ft_sd):
