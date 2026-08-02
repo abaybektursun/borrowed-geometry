@@ -106,11 +106,20 @@ def main():
             sites = {L: s for L, s in rec.get("sites", {}).items() if "seeds" in s}
             if sites:
                 em = {L: s.get("mean_emergent") for L, s in sites.items()}
-                sv = {L: s.get("mean_survival") for L, s in sites.items()}
+                # `survival_fraction` is DEFINED as 1 - emergent_fraction in
+                # `tessera_crosscoder.pair_fractions`, so it carries no information the emergent
+                # fraction does not already carry. The quantity that answers the ERASURE question
+                # -- are PG1's features gone from the child's stream? -- is `lost_fraction`, the
+                # BEFORE-only latents. Reporting survival here would present an arithmetic
+                # identity as a measurement of feature persistence, which it is not.
+                lost = {L: (sum(x["lost_fraction"] for x in s["seeds"]) / len(s["seeds"]))
+                        for L, s in sites.items()}
+                shuf = {L: [x["emergent_fraction"] for x in s.get("shuffle_null", [])]
+                        for L, s in sites.items()}
                 vd = {L: (s.get("emergent_verdict") or {}).get("verdict") for L, s in sites.items()}
                 row(n, label, hspace,
-                    f"emergent {em} · survival {sv} · identity band "
-                    f"[{band['p2.5']:.4f}, {band['p97.5']:.4f}]", str(vd), "F-X", None)
+                    f"emergent {em} · LOST (the erasure signal) {lost} · shuffle-null {shuf} · "
+                    f"identity band [{band['p2.5']:.4f}, {band['p97.5']:.4f}]", str(vd), "F-X", None)
                 continue
             row(n, label, hspace, "VOID — every site below MIN_PAIRED_TOKENS", "VOID")
             continue
