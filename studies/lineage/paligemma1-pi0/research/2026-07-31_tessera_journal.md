@@ -1013,3 +1013,49 @@ F7 shows the row-7 result directly: every colored point clears the dashed Haar l
 every one sits below the gray per-matrix unrelated-FT reference. The gray reference also varies
 enormously matrix to matrix (0.15–0.57), which is itself worth seeing — a single pooled FT-reference
 number would have been the wrong control shape.
+
+---
+
+## 2026-08-02 — Arm X, PG1 → π0 at L9: no new features, ~2% of PG1's features LOST
+
+| | π0 s0 | π0 s1 | identity control | π0's own shuffle null |
+|---|---|---|---|---|
+| emergent (after-only) | 0.0000 | 0.0000 | 0.0000 (4/4 cells) | 0.0283 / 0.0309 |
+| **LOST (before-only)** | **0.0199** | **0.0234** | **0.0000** | — |
+| counts | 11061 shared · 0 emergent · **225 lost** | 11047 · 0 · **265** | 8920 · 0 · 0 | — |
+| n_live / fvu | 11286 / 0.0061 | 11312 / 0.0060 | 8920 / 0.0130 | — |
+
+**π0 adds no features the crosscoder can attribute to it alone, and ~2% of PG1's features are no
+longer driven on the π0 side. 97.9% remain shared.**
+
+Three things make the 2% load-bearing rather than suggestive:
+1. the identity control returns LOST = 0.0000 EXACTLY on both seeds and both sites, so a 2% lost
+   fraction is not what this instrument manufactures on a model against itself;
+2. it reproduces across independently-initialised dictionaries (225 vs 265 latents);
+3. emergent is exactly zero against π0's OWN shuffle null of ~0.03, so the asymmetry is real —
+   features go missing, none appear.
+
+At feature grain and at this site, **π0's behavioural floor is not explained by erasure of PG1's
+multimodal features**: roughly 98% remain drivable in π0's residual stream. That is the
+present-but-unread shape. Scope, held deliberately: L9 ONLY (L14 is still training and behaves very
+differently — sparser dictionary, 8× larger shuffle null), one pair, and §7's SAP pools sites only
+on sign agreement. The π0 verdict is stated when L14 lands, not before.
+
+Also banked for free: X-d's identity control reproduced X-c's numbers BIT-IDENTICALLY nine hours
+later on a different instance (n_live 8920, fvu 0.0130, emergent 0.0000).
+
+## 2026-08-02 — K3's P3 control fired, and the plant was the problem
+
+P3 VOIDed at scale = 1.0: `gain_full = -0.0067` against `MIN_GAIN_FULL = 0.08`. **The control worked
+— the PLANT did not.** A rank-1 that moves the readout by 0.7% is invisible to it, so the sweep never
+ran and n* came back None.
+
+That is not "the readout cannot resolve compact storage"; it is "nothing was asked of the readout".
+Same failure shape as P1's noise leg, and the same remedy: give the control dynamic range. P3 now
+walks scales 1 → 256 until |gain_full| clears MIN_GAIN_FULL, then requires n* ≤ 2 uncensored AT THAT
+SCALE. The acceptance threshold is untouched; if no scale is visible the verdict is
+**VOID-READOUT-NO-RANGE** and every attempt is recorded.
+
+**Prior defect on the record:** the first version of P3 only LOGGED the injection and never swept it
+— a gate that could not fail, inside the job whose purpose is to prevent exactly that. K3's entire
+n* claim rests on this control, so it is the worst place in the program to have put one.
