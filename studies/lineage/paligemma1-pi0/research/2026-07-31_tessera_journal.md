@@ -938,9 +938,9 @@ reads beyond null.
 | pi0~ft24 | 108 | 0.08401 | [0.07737, 0.10089] | **0** | 108 | 0 |
 | pi05~ft24 | 108 | 0.06216 | [0.05793, 0.07231] | **0** | 107 | 1 |
 
-Every median exceeds the Haar p97.5 of 0.0325. **Against Haar alone, all 654 cells read
+Every median exceeds the Haar p97.5 of 0.0325. **Against Haar alone, all 702 cells read
 SHARED-CHANNEL — a lineage-wide shared write channel across install, π0, π0.5 and the FT family.**
-Against A12's unrelated-FT reference, **648 of 654 read ENERGY-ALIGNED**: the overlap is what any two
+Against A12's unrelated-FT reference, **694 of 702 read ENERGY-ALIGNED**: the overlap is what any two
 large writes on these models produce. Only 6 cells (install~ft24) clear both nulls.
 
 **A12 flipped 99% of this row.** It was added after the layer-0 smoke showed cross-hop overlaps 4–5×
@@ -989,3 +989,27 @@ belongs on the INSTRUMENT — confounds, bugs, mistakes, inaccuracies — and no
 no favorable direction; it is truth, and every real measurement is progress. Flagging what weakens a
 result quickly while flagging what strengthens it slowly is itself a bias, and I was doing exactly
 that. Same standard both ways.
+
+---
+
+## 2026-08-02 — arithmetic correction to the Arm S row-7 totals, caught by the figure
+
+I reported the cross-hop tally as "648 of 654 ENERGY-ALIGNED". **The correct totals are 694
+ENERGY-ALIGNED, 6 SHARED-CHANNEL, 2 ANTI-ALIGNED, over 702 cells** (126×3 hop–hop + 108×3 hop–FT).
+I mis-summed the per-pair counts and repeated the wrong figure. The verdict is unchanged — 98.9% of
+cells sit inside the unrelated-FT reference either way — but the numbers in the result doc must be
+the artifact's, and these are now.
+
+Caught by rendering F7, which computes its own totals from `per_key`. That is an argument for
+generating figures from the artifact rather than transcribing summary numbers into them: the figure
+disagreed with my prose and the figure was right.
+
+**Figures rendered** (`tessera_figures.py`, PNG + PDF, provenance footer on each): F2 the 26-unit
+consensus against its matched-rotation band; F7 the COMPLETE cross-hop sweep — every pair × every
+matrix against BOTH nulls, per the house complete-sweep rule; F3/F4/F5 render explicit PENDING
+placeholders until K1, Arm X and K3 land, rather than being omitted.
+
+F7 shows the row-7 result directly: every colored point clears the dashed Haar line, and almost
+every one sits below the gray per-matrix unrelated-FT reference. The gray reference also varies
+enormously matrix to matrix (0.15–0.57), which is itself worth seeing — a single pooled FT-reference
+number would have been the wrong control shape.
