@@ -1200,3 +1200,40 @@ But it means **the seal hash is not a cross-run reproducibility guarantee**, and
 when I called the seal "checkable rather than asserted". What the mechanism actually guarantees is
 the WITHIN-RUN write ordering: `sealed_predictions.json` is written before any label is read. That
 ordering is the real protection; the hash pins one run's content, not equality across runs.
+
+---
+
+## 2026-08-02 — ARM X, π0 COMPLETE (grid row 4): no new features; 92–98% of PG1's retained
+
+`tessera_x_c`, exit 0. Identity band [0.0, 0.0] over 4 cells.
+
+| site | emergent (s0, s1) | **LOST (s0, s1)** | π0's OWN shuffle null |
+|---|---|---|---|
+| L9 | 0.0000, 0.0000 | **0.0199, 0.0234** | 0.0283, 0.0309 |
+| L14 | 0.0000, 0.0000 | **0.0763, 0.0728** | 0.1043, 0.1145 |
+| identity (both sites) | 0.0000 ×4 | **0.0000 ×4** | 0.1804–0.2721 |
+
+**π0 adds no features the crosscoder can attribute to it alone — zero emergent in all four cells —
+and PG1's features are 92–98% retained.** LOST is non-zero and reproducible at both sites against an
+identity control that returns EXACTLY zero on all four of its cells, so the loss is real rather than
+manufactured. Sign agreement holds across sites (emergent 0 at both, LOST positive at both), which
+is §7's condition for pooling.
+
+**This is the present-but-unread reading, now with both sites behind it.** The overwhelming majority
+of PG1's multimodal features remain drivable in π0's residual stream while π0's multimodal behaviour
+sits at the floor. Whatever destroys the behaviour is not erasure of the feature store.
+
+**Two constraints that belong in the claim, not after it:**
+
+1. **The loss is site-dependent and larger deeper** — 2.0% at L9 vs 7.5% at L14, a 3.7× increase.
+   "98% retained" understates it at L14; the honest quote is the RANGE, 92–98%.
+2. **At L14 the LOST fraction (0.075) sits BELOW π0's own shuffle null (0.109)**, so at that site the
+   loss is not separated from what mispairing manufactures. L9 is the cleaner cell — LOST 0.021
+   against a shuffle of 0.030 — and there the identity control's exact zero is what carries it.
+
+So the strongest defensible form: **at L9, π0 loses ~2% of PG1's features and gains none, against an
+identity control that manufactures exactly zero of either.** L14 agrees in sign and direction but its
+LOST does not clear its own shuffle null.
+
+Also on record: the emergent=0 finding is the more robust half — exactly zero in 4/4 cells against
+pair-specific shuffle nulls of 0.03–0.11 — while the LOST magnitude is the site-sensitive half.
