@@ -307,6 +307,61 @@ def gate_estimator(rng, dict_size=4096, d=256, n_emergent=456):
     return rows
 
 
+# ===========================================================================
+# SCHEMA — every quantity a claim rests on must carry a matched null IN THE SAME CELL.
+#
+# Added 2026-08-02, after `tessera_x.py` v1 trained the shuffle-paired crosscoder, computed its
+# full fractions, and persisted exactly one field of them. `lost_fraction` -- the only non-zero
+# quantity Arm X measures and the one the π0 erasure claim rests on -- was therefore left with no
+# null, while `emergent_fraction`, which came back ~0 nearly everywhere, had one.
+#
+# None of the other 20 checks could have caught this. They test TRANSFORMS: given inputs, does the
+# logic return the right number? Storing a subset of a correct dict is not a transform error. This
+# gate tests the ARTIFACT SCHEMA instead: for each quantity a claim will be read off, is its null
+# actually written down next to it? The negative partner replays the v1 record verbatim.
+# ===========================================================================
+
+# quantity -> the key its matched null must appear under, within one site cell
+CLAIM_NULLS = {"emergent_fraction": "shuffle_null", "lost_fraction": "shuffle_null"}
+
+
+def cell_nulls_present(cell, claim_nulls=CLAIM_NULLS):
+    """{quantity: bool} — is this quantity's null persisted alongside it in this cell?
+
+    A null exists for a quantity only if the null record carries THAT FIELD. A null record that
+    exists but holds a different quantity is worse than none: it reads as coverage.
+    """
+    out = {}
+    for q, nk in claim_nulls.items():
+        measured = [s for s in cell.get("seeds", []) if q in s]
+        nulls = [s for s in cell.get(nk, []) if q in s]
+        out[q] = bool(measured) and bool(nulls)
+    return out
+
+
+def gate_schema():
+    rows = []
+    good = {"seeds": [{"seed": 0, "emergent_fraction": 0.0, "lost_fraction": 0.02}],
+            "shuffle_null": [{"seed": 0, "emergent_fraction": 0.13, "lost_fraction": 0.11}]}
+    v1_bug = {"seeds": [{"seed": 0, "emergent_fraction": 0.0, "lost_fraction": 0.02}],
+              "shuffle_null": [{"seed": 0, "emergent_fraction": 0.13}]}       # the shipped record
+    g, b = cell_nulls_present(good), cell_nulls_present(v1_bug)
+    rows.append(check("SCHEMA/full-cell-has-both-nulls", all(g.values()),
+                      f"complete cell reports {g}"))
+    # The negative partner: the gate must FLAG the record that actually shipped, and must flag it
+    # on lost_fraction specifically while still seeing emergent_fraction's null as present.
+    rows.append(check("SCHEMA/v1-record-is-flagged",
+                      b["emergent_fraction"] and not b["lost_fraction"],
+                      f"the as-shipped Arm X cell reports {b} — lost_fraction correctly flagged"))
+    # A null record that exists but carries the wrong quantity must not read as coverage.
+    wrong = {"seeds": [{"seed": 0, "lost_fraction": 0.02}],
+             "shuffle_null": [{"seed": 0, "survival_fraction": 0.98}]}
+    rows.append(check("SCHEMA/wrong-field-null-not-counted",
+                      not cell_nulls_present(wrong)["lost_fraction"],
+                      "a null record holding a different quantity does not count as a null"))
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -325,6 +380,7 @@ def main():
     results += gate_nstar()
     results += gate_fractions()
     results += gate_estimator(rng)
+    results += gate_schema()
 
     controls = {
         "object": "TESSERA offline gate — weight-free dry-run of the pure logic (§9 step 2)",
