@@ -1302,3 +1302,35 @@ dominant account**, now with a measured minority erasure term that π0.5 lacks e
 **Creation is purely additive.** The install hop LOSES nothing at either site (0.0000, 0.0000) while
 adding a little (0.0013, 0.0087). Nothing of gemma-2b's feature set stops being driven when PG1 is
 built; the VLA hop is the only place in this lineage where features stop being driven at all.
+
+---
+
+## 2026-08-02 — the F5 figure bounds K3's precision: n* = 580 is a smoothed crossing of a ±8% curve
+
+Plotting every swept point (house complete-sweep rule) exposed what the scalar hid. Raw pg1
+retention against ρ_break = 0.9460:
+
+| rank | 1 | 2 | 3 | 5 | 10 | 20 | 50 | 150 | 350 | 679 | 1024 | 1536 | 2048 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| retention | 0.996 | **0.941** | 1.006 | 0.947 | 0.973 | 0.968 | 0.990 | **1.070** | **1.082** | 0.924 | 0.711 | 0.145 | 0.000 |
+
+1. **The RAW curve dips below ρ_break once, at rank 2** (0.9412 vs 0.9460 — margin 0.005).
+   Unsmoothed, n* would read 2, i.e. "compact", the opposite verdict.
+2. **Retention EXCEEDS 1.0 at ranks 150 and 350** (1.070, 1.082): removing 350 directions IMPROVED
+   the VQA gain by 8%. The curve's noise band is therefore ~±8%, which dwarfs the rank-2 dip by 16×.
+   The isotonic smoothing (QUORUM's frozen default, `smooth=True`) is doing exactly its job —
+   refusing to let one 0.5% wobble set n*.
+3. **The decisive collapse is spread over 350 → 1536**, not a sharp crossing.
+
+**Result 7 stands as REDUNDANT** — the capability survives removal of ~350 directions essentially
+intact, which is the opposite end of QUORUM's continuum from compact. **But "580" must not be quoted
+to three significant figures.** The defensible statement: n* is in the high hundreds, obtained as a
+smoothed crossing of a curve whose noise band is ±8%.
+
+Note also `removed_energy_fraction`: at rank 350 fully 20% of the write's energy is removed with NO
+loss of VQA gain (retention 1.08). At rank 679, 37% removed and retention 0.92. That is a strong
+form of the redundancy claim, independent of where exactly the smoothed curve crosses.
+
+**This is what the complete-sweep rule buys.** A summary table reporting "n* = 579.91" would have
+carried three significant figures of false precision, and nothing in the scalar would have revealed
+a curve that goes ABOVE 1.0 or dips below threshold at rank 2. The figure made both visible.
