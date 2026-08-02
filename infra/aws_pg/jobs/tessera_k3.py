@@ -117,7 +117,11 @@ def main():
     gemma1_lm_sd = {}
     for k in pg1_lm_sd:
         ck = canon(k)
-        src = g1_canon.get(ck) or g1_canon.get(ck.replace("language_model.", ""))
+        # `x or y` on TENSORS invokes __bool__ on a multi-element tensor and raises. The lookup
+        # must fall through on ABSENCE, not on truthiness.
+        src = g1_canon.get(ck)
+        if src is None:
+            src = g1_canon.get(ck.replace("language_model.", ""))
         assert src is not None, f"gemma-2b has no counterpart for {k!r} (canonical {ck!r})"
         assert tuple(src.shape) == tuple(pg1_lm_sd[k].shape), f"{k}: shape mismatch vs gemma-2b"
         gemma1_lm_sd[k] = src.to(pg1_lm_sd[k].dtype).to(device)
@@ -172,7 +176,9 @@ def main():
         pi05_lm_sd, missing = {}, []
         for k in pg1_lm_sd:
             ck = canon(k)
-            src = vlm.get(ck) or vlm.get("language_model." + ck)
+            src = vlm.get(ck)
+            if src is None:
+                src = vlm.get("language_model." + ck)
             if src is None:
                 missing.append(k)
                 continue
