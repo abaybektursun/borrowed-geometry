@@ -1273,3 +1273,32 @@ evidence, and it is opposite to what I expected.
 
 Creating the multimodal model adds a few features the crosscoder can attribute to it alone.
 Converting it into a robot policy adds none — while retaining 92–98% of what was there.
+
+---
+
+## 2026-08-02 — π0 vs π0.5 at L9: feature loss TRACKS behavioural loss, but far too small to explain it
+
+`tessera_x_d`, §8 single-seed density (recorded in `density_cut`, `cut_applied: true`):
+
+| pair | behaviour | emergent | **LOST** | its own shuffle null |
+|---|---|---|---|---|
+| identity | — | 0.0000 | **0.0000** | 0.1871 / 0.2610 |
+| install | — | 0.0013 / 0.0087 | **0.0000** | 0.1339 / 0.2342 |
+| **π0** | at the FLOOR | 0.0000 | **0.0199 / 0.0234** (L9) · 0.0763 / 0.0728 (L14) | 0.028–0.115 |
+| **π0.5** | RETAINS VQA | 0.0000 | **0.0000** (L9) | 0.2152 |
+
+**A clean dissociation, and it contradicts the reading I floated one turn earlier.** I had said that
+if π0.5 lost features comparably to π0, the behavioural difference would sit entirely downstream of
+the store. It does not: π0 — behaviour at the floor — loses ~2% of PG1's features at L9, while π0.5
+— which retains VQA — loses EXACTLY zero, indistinguishable from a model compared with itself.
+There IS a feature-level correlate of the behavioural difference between the two VLA hops.
+
+**The magnitude is what keeps this honest.** 2% feature loss against a collapse to chance is a large
+mismatch: π0 still retains 98% of its features at L9. So the correct reading is NOT "erasure explains
+the floor". It is that a real but MINOR erasure component distinguishes π0 from π0.5, and it is far
+too small to account for the behavioural gap on its own. **Present-but-unread survives as the
+dominant account**, now with a measured minority erasure term that π0.5 lacks entirely.
+
+**Creation is purely additive.** The install hop LOSES nothing at either site (0.0000, 0.0000) while
+adding a little (0.0013, 0.0087). Nothing of gemma-2b's feature set stops being driven when PG1 is
+built; the VLA hop is the only place in this lineage where features stop being driven at all.
