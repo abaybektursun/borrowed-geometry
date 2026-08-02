@@ -1251,3 +1251,35 @@ fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not d
 | `mechanism/swap/embedding` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
 | `mechanism/swap/projector` | ◇ | rule_selected_out | §2.4 defines the mechanism contrasts on the PG1↔π0.5 pair (π0 for the swap arms) | — |
 
+## TESSERA probe families (appended 2026-08-02, `tessera-freeze-20260801`)
+
+Cells carry a **verdict, a scope and an artifact pointer — never a number**, per the no-snapshot
+rule. Recompute every number from the artifact the cell points at.
+
+### `geometry/consensus/core26` — the invariant q/k core under the extended roster
+
+| unit set | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| 24 FTs (control roster) | ● | measured — core beyond the matched-rotation null | P-S1 control; q/k only, 18 layers × {q_proj, k_proj}, k ∈ {8,32,128} | s3://pg-lineage-769063704696/results/tessera_s_full2 |
+| 24 FTs + `pi0` + `pi05` | ● | **core SURVIVES the VLA writes** — beyond the null on every matrix and every k | the registered Arm S test; roster 26 | s3://pg-lineage-769063704696/results/tessera_s_full2 |
+
+### `geometry/crosshop/overlap` — cross-hop subspace overlap, r=64
+
+| pair | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| install~pi0 · install~pi05 · pi0~pi05 | ● | **ENERGY-ALIGNED** — above the Haar band, INSIDE the unrelated-FT reference (A12); not a lineage-specific channel | 126 LM decoder matrices per pair | s3://pg-lineage-769063704696/results/tessera_s_full2 |
+| install~ft24 · pi0~ft24 · pi05~ft24 | ● | **ENERGY-ALIGNED** (6 of 324 cells clear both nulls) | 108 matrices per pair; `down_proj` excluded from the FT reference (16384-dim input) | s3://pg-lineage-769063704696/results/tessera_s_full2 |
+
+### `weights/u3/artifact-identity` — which artifact the map's `u3` is
+
+| unit | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `u3` | ● | **the banked unit is the PRE-TRAINING CONSTRUCTION** — bit-exact to PG1 on all 602 comparable VLM tensors; its `rel_frob = 0` is true by construction, and the trained film checkpoints do move | re-scopes every `u3` weight/geometry cell above | s3://pg-lineage-769063704696/results/tessera_u3ck2 · tessera_u3b |
+
+### `features/crosscoder/*` · `mechanism/curvature/footprint` · `mechanism/nstar/mm`
+
+| probe | state | verdict | scope | artifact |
+|---|---|---|---|---|
+| `features/crosscoder/{L9,L14}` | · | **pending — the run is not done** | Arm X: identity control PASSED (0.0000 on all four cells); lineage pairs in flight | results/tessera_x_c |
+| `mechanism/curvature/footprint` | · | **pending — the run is not done** | K1: three faculty banks certified 18/18; footprints in flight | results/tessera_k1_fit |
+| `mechanism/nstar/mm` | · | **pending — the run is not done** | K3 | results/tessera_k3 |
