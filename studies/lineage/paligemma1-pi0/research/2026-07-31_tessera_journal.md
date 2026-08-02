@@ -905,3 +905,56 @@ write may simply be diffuse. If some units show large between-faculty footprint 
 column carries real per-(unit,faculty) signal after all. That is checkable in the same artifact —
 `footprints` holds all 24 × 3 — and it is the first thing to look at when the job lands, BEFORE
 reading ΔLOO.
+
+---
+
+## 2026-08-01 — ARM S COMPLETE. Both rows land, in opposite directions.
+
+`tessera_s_full2`, exit 0, `smoke=false`, label "CONFIRMATORY — the registered Arm S test".
+
+### Row 6 — H_core-survives: **SUPPORTED**
+
+`P_S1_control`: **PASS**. 36/36 q/k matrices `BEYOND_NULL_below` on the 24-unit control roster,
+**36/36 on the 26-unit roster**, at every k in {8, 32, 128} — 108/108 n26 cells, zero AT_NULL, zero
+ABOVE_NULL, all 18 layers.
+
+**The q/k input subspace that all 24 PG1 fine-tunes jointly leave untouched remains jointly
+untouched when π0 and π0.5 join the consensus.** The VLA hops rewrite the model into a robot policy
+and destroy its multimodal behaviour, and they still do not write into the directions the task
+fine-tunes also avoid.
+
+Prediction recorded at 3/36 (≥30/36 at k=8): **met at 36/36**. Its named falsifier — a core confined
+to early attention, with layers 2–9 arriving last under lexical key order — is dead: every layer
+reads beyond null.
+
+### Row 7 — H_hop-disjoint: the second null carried the verdict
+
+| pair | n | median overlap | CI | SHARED | ENERGY-ALIGNED | anti |
+|---|---|---|---|---|---|---|
+| install~pi0 | 126 | 0.06436 | [0.05630, 0.07380] | **0** | 126 | 0 |
+| install~pi05 | 126 | 0.05544 | [0.05157, 0.06117] | **0** | 126 | 0 |
+| pi0~pi05 | 126 | 0.04743 | [0.04419, 0.05451] | **0** | 125 | 1 |
+| install~ft24 | 108 | 0.14750 | [0.13013, 0.17153] | 6 | 102 | 0 |
+| pi0~ft24 | 108 | 0.08401 | [0.07737, 0.10089] | **0** | 108 | 0 |
+| pi05~ft24 | 108 | 0.06216 | [0.05793, 0.07231] | **0** | 107 | 1 |
+
+Every median exceeds the Haar p97.5 of 0.0325. **Against Haar alone, all 654 cells read
+SHARED-CHANNEL — a lineage-wide shared write channel across install, π0, π0.5 and the FT family.**
+Against A12's unrelated-FT reference, **648 of 654 read ENERGY-ALIGNED**: the overlap is what any two
+large writes on these models produce. Only 6 cells (install~ft24) clear both nulls.
+
+**A12 flipped 99% of this row.** It was added after the layer-0 smoke showed cross-hop overlaps 4–5×
+above Haar while two UNRELATED fine-tunes overlapped each other just as much — and it was registered
+and implemented before any full-scale overlap number existed. Without it Arm S would have reported a
+novel, unifying, and false structural finding, with a tight CI and a null it beat by 2–4×.
+
+The Haar null is arithmetically correct — its drawn mean matches the analytic r/n to four decimals,
+checked in the offline gate. It was still the wrong null for this question. **A verified null is not
+a sufficient null.**
+
+### What Arm S does and does not establish
+
+It establishes a surviving invariant core. It does NOT establish that the lineage's writes share a
+channel — that reading survives only against a null blind to the energy-location of writes, which
+CLEAVE and QUORUM had already documented. The two rows are independent and they landed opposite,
+which is why they were registered as separate hypotheses rather than one narrative.
