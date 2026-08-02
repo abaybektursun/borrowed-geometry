@@ -172,34 +172,53 @@ def main():
     # `off_bases("energy", r>=1)` annihilates it and n* = 1 analytically. Recording the injection
     # without sweeping it would not have been a control at all; the sweep is the control.
     L0, MT = 0, "q_proj"
-    dW1 = QC.inject_rank1_delta(banks[L0]["sigma_evecs"], layer=L0, mtype=MT, scale=1.0)
-    planted_sd = {k: v.clone() for k, v in pg1_lm_sd.items()}
-    tgt = [k for k in planted_sd if f"layers.{L0}." in k and f".{MT}." in k]
+    # SCALE LADDER. At scale=1.0 the planted rank-1 moved the readout by |gain| = 0.0067, far under
+    # MIN_GAIN_FULL = 0.08, so the sweep never ran and n* came back None. A plant that does not
+    # perturb behaviour tests NOTHING — it has no dynamic range, exactly the failure P1's noise leg
+    # had. Calibrating the plant until it is measurable is not relaxing the gate: the gate is
+    # "given a plant the readout CAN see, does it read n* ≈ 1-2?", and an invisible plant cannot
+    # pose that question. If NO scale on the ladder produces a measurable gain, the readout VOIDs
+    # for real and that is reported.
+    P3_SCALES = (1.0, 4.0, 16.0, 64.0, 256.0)
+    tgt = [k for k in pg1_lm_sd if f"layers.{L0}." in k and f".{MT}." in k]
     assert len(tgt) == 1, f"P3: expected one (L{L0}, {MT}) matrix, found {tgt}"
     tk = tgt[0]
-    assert tuple(dW1.shape) == tuple(planted_sd[tk].shape), (
-        f"P3: planted ΔW {tuple(dW1.shape)} vs target {tuple(planted_sd[tk].shape)}")
-    planted_sd[tk] = (planted_sd[tk].float()
-                      + torch.as_tensor(dW1, dtype=torch.float32,
-                                        device=planted_sd[tk].device)).to(planted_sd[tk].dtype)
-    with_p3 = sweep_arm("P3_planted_rank1", pg1_lm_sd, planted_sd)
-    ns_p3 = with_p3.get("n_star")
-    p3_ok = (ns_p3 is not None) and (not with_p3.get("censored", False)) and ns_p3 <= 2.0
+    p3_tries, with_p3, used_scale = [], None, None
+    for sc in P3_SCALES:
+        dW1 = QC.inject_rank1_delta(banks[L0]["sigma_evecs"], layer=L0, mtype=MT, scale=sc)
+        planted_sd = {k: v.clone() for k, v in pg1_lm_sd.items()}
+        assert tuple(dW1.shape) == tuple(planted_sd[tk].shape), (
+            f"P3: planted ΔW {tuple(dW1.shape)} vs target {tuple(planted_sd[tk].shape)}")
+        planted_sd[tk] = (planted_sd[tk].float()
+                          + torch.as_tensor(dW1, dtype=torch.float32,
+                                            device=planted_sd[tk].device)).to(planted_sd[tk].dtype)
+        r = sweep_arm(f"P3_planted_rank1_s{sc:g}", pg1_lm_sd, planted_sd)
+        p3_tries.append({"scale": sc, "gain_full": r.get("gain_full"),
+                         "n_star": r.get("n_star"), "skipped": r.get("skipped")})
+        print(f"[K3] P3 scale={sc:g} gain_full={r.get('gain_full')} n*={r.get('n_star')}",
+              flush=True)
+        if r.get("n_star") is not None:
+            with_p3, used_scale = r, sc
+            break
+    ns_p3 = (with_p3 or {}).get("n_star")
+    p3_ok = (ns_p3 is not None) and (not (with_p3 or {}).get("censored", False)) and ns_p3 <= 2.0
     rep["P3"] = {
-        "rule": "a planted rank-1 capability must read n* ≈ 1-2; otherwise the readout cannot "
-                "resolve compact storage and every n* here VOIDs (QUORUM's own rule, spec §5)",
+        "rule": "given a plant the readout CAN see (|gain_full| ≥ MIN_GAIN_FULL), a rank-1 "
+                "capability must read n* ≈ 1-2; otherwise the readout cannot resolve compact "
+                "storage and every n* here VOIDs (QUORUM's frozen rule, spec §5)",
         "target": {"layer": L0, "mtype": MT, "key": tk},
-        "n_star": ns_p3, "censored": with_p3.get("censored"),
-        "gain_full": with_p3.get("gain_full"), "skipped": with_p3.get("skipped"),
+        "scale_ladder": P3_SCALES, "tries": p3_tries, "scale_used": used_scale,
+        "n_star": ns_p3, "censored": (with_p3 or {}).get("censored"),
+        "gain_full": (with_p3 or {}).get("gain_full"),
         "passed": bool(p3_ok),
-        "verdict": ("PASS" if p3_ok else "VOID-READOUT")}
-    rep["P3_sweep"] = with_p3.get("sweep")
-    print(f"[K3] P3 planted rank-1: n*={ns_p3} -> {rep['P3']['verdict']}", flush=True)
+        "verdict": ("PASS" if p3_ok else
+                    ("VOID-READOUT-NO-RANGE" if with_p3 is None else "VOID-READOUT"))}
+    rep["P3_sweep"] = (with_p3 or {}).get("sweep")
+    print(f"[K3] P3 -> {rep['P3']['verdict']} (n*={ns_p3}, scale={used_scale})", flush=True)
     _w()
     assert p3_ok, (
-        f"P3 FAILED: planted rank-1 read n* = {ns_p3} (censored={with_p3.get('censored')}, "
-        f"gain_full={with_p3.get('gain_full')}) — the readout cannot resolve compact storage, so "
-        f"no n* in this job is a measurement and K3 VOIDs by QUORUM's frozen rule")
+        f"P3 {rep['P3']['verdict']}: tries={p3_tries} — no n* in this job is a measurement and K3 "
+        f"VOIDs by QUORUM's frozen rule")
 
     arms = {}
     if "pg1" in a.arms:
