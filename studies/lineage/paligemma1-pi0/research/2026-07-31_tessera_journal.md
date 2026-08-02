@@ -1149,3 +1149,54 @@ prevent.
 
 Defect 5 is the one to remember: `MIN_GAIN_FULL` caught it and refused to emit an n*. A range guard
 earns its cost exactly when a broken setup would otherwise produce a plausible number.
+
+---
+
+## 2026-08-02 — K2 scored 3/3, and it is much weaker evidence than that looks
+
+`tessera_k24b`, labels from `plenum_agg_final2` (the 26-unit fit — the artifact that HAS π0/π0.5
+rows; `plenum_agg_fc` excludes them, which is exactly what makes K2 out-of-family, and is also why
+the first scoring pass returned VOID 0/0).
+
+| faculty | S(π0) | S(π0.5) | predicted | observed | hit |
+|---|---|---|---|---|---|
+| vqa | 0.1546 | 0.4888 | π0 | π0 | ✓ |
+| ocr | 0.2818 | 0.3533 | π0 | π0 | ✓ |
+| caption | 0.0000 | 0.8597 | π0 | π0 | ✓ |
+
+**3/3 — and it must NOT be read as a 1-in-8 result. Three reasons, all structural:**
+
+1. **It is ONE call replicated three times.** π0's footprint exceeds π0.5's on every faculty
+   (0.3569–0.3596 vs 0.3457–0.3492), so the direction emits the identical prediction three times.
+   Effective n = 1.
+2. **The answer was already public.** This spec's own §2 cites the known pattern as "π0 all-dead ·
+   π0.5 faculty-split". Predicting π0 more damaged predicts what PLENUM had established. Chance is
+   near 1, not 0.5.
+3. **The generating sign is not established.** K1's +0.041 has a CI spanning zero and an N3 that
+   fired. A prediction from an unestablished direction, scored against a known answer, cannot
+   upgrade that direction.
+
+So K2 is recorded as a HIT that carries almost no evidential weight, and the result doc must say so
+in these words rather than reporting "3/3".
+
+**K4 census** (exploratory, never in a BH family), at r=679 against floor 0.3315:
+
+| unit | energy | susceptibility | random |
+|---|---|---|---|
+| π0 | 0.3933 | 0.3596 | 0.3315 |
+| π0.5 | 0.3640 | 0.3481 | 0.3317 |
+
+Both VLA writes are energy-located with a modest curvature tilt — the same shape CARRY and QUORUM
+found for the FT family. The VLA hop does not write differently in this decomposition.
+
+### The seal mechanism, corrected
+
+The two K2 runs produced DIFFERENT seal hashes (`ea47274f…` vs `5f6182d9…`) on content I expected
+to be deterministic. Byte-diff: a ONE-ULP difference, `0.3572203699263257` vs `…258` — float
+non-determinism in the energy-weighted accumulation over 126 matrices. Scientifically inert; no
+prediction changes.
+
+But it means **the seal hash is not a cross-run reproducibility guarantee**, and I implied it was
+when I called the seal "checkable rather than asserted". What the mechanism actually guarantees is
+the WITHIN-RUN write ordering: `sealed_predictions.json` is written before any label is read. That
+ordering is the real protection; the hash pins one run's content, not equality across runs.
