@@ -188,10 +188,19 @@ def main():
 
     rep = {"object": "TESSERA Arm X — crosscoder features across the lineage",
            "sites": sites, "ft_pair_rule": {"ft-max": ftp["ft-max"], "ft-min": ftp["ft-min"]},
+           # Record what the TRAINER WAS ACTUALLY GIVEN (a.steps / a.lr), not the module constants.
+           # v1 wrote XC.CC_TRAIN_STEPS and omitted lr entirely, so an artifact trained at the A14
+           # setting reported the superseded A9 setting (4000) — the exact reading under which a
+           # careful reader would discard the arm as run on the instrument P1 proved blind.
+           # The measurements were unaffected (the override reaches `train_crosscoder`); only the
+           # provenance record was wrong. Both port defaults are kept alongside so the supersession
+           # is visible in the artifact rather than only in the spec.
            "hyperparams": {"dict_expansion": XC.DICT_EXPANSION, "k": XC.BATCHTOPK_K,
-                           "steps": XC.CC_TRAIN_STEPS, "batch": XC.CC_BATCH,
+                           "steps": a.steps, "lr": a.lr, "batch": XC.CC_BATCH,
                            "seeds": None,
-                           "min_paired_tokens": XC.MIN_PAIRED_TOKENS},
+                           "min_paired_tokens": XC.MIN_PAIRED_TOKENS,
+                           "port_defaults_superseded_by_A14": {"steps": XC.CC_TRAIN_STEPS,
+                                                               "lr": XC.CC_LR}},
            "pairs": {}}
     rep["hyperparams"]["seeds"] = seeds
     rep["density_cut"] = {"seeds": len(seeds), "sites": len(sites),

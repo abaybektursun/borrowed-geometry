@@ -1365,3 +1365,69 @@ What the FT reference adds is that the small loss is real and specific, not nois
 - CREATION adds a little (0.0013 / 0.0087) and subtracts nothing.
 - ADAPTATION that preserves behaviour (ft-max, π0.5) adds nothing and subtracts nothing.
 - ADAPTATION that destroys behaviour (π0) subtracts 2–8% and adds nothing.
+
+---
+
+## 2026-08-02 — a provenance defect in Arm X's own record, and a free cross-instance replication
+
+Two things surfaced while building the merge step (`tessera_x_merge.py`), one a defect and one a
+result. Both are recorded here before the aggregate runs.
+
+### The defect: the artifact under-reported its own training setting
+
+`tessera_x.py` v1 wrote `XC.CC_TRAIN_STEPS` (the A9 port constant, **4000**) into
+`hyperparams.steps`, and recorded no `lr` at all — while the trainer was being given
+`steps_override=a.steps` / `lr_override=a.lr`, whose defaults are A14's **20000 / 1e-3**
+(`tessera_x.py:160-161, 288, 298`). Every banked Arm X artifact therefore says `steps: 4000`.
+
+This is the single worst direction such a bug can point. A14 exists *because* P1 showed the
+crosscoder cannot recover a planted 11% emergent fraction at the 4000/1e-4 setting. A reader
+auditing `hyperparams` would conclude Arm X ran on the instrument P1 proved blind — and would
+discard the entire arm, correctly, on the artifact's own evidence.
+
+**The measurement is unaffected; only the record was wrong.** The override reaches
+`train_crosscoder`. Verified three ways, none of them the artifact:
+
+1. **The trainer's own progress bar** in `tessera_x_c/job.log`: `320032` lines matching `/20000 [`,
+   and zero matching `/4000 [`. `tessera_x_d/job.log` opens `0/20000 [00:00<?, ?it/s]`.
+2. **The launch command**, decoded from the instance's EC2 user-data
+   (`i-0846e46c265c571f0`): `--agg-fc … --pairs identity,install,pi05,ft-max,ft-min --n-items 1400
+   --seeds 0`. No `--steps`, no `--lr` → argparse defaults → 20000 / 1e-3.
+3. **The dictionaries themselves.** P1 established that the 4000/1e-4 setting yields a degenerate
+   dictionary: 32768/32768 latents live, every decoder norm at r ≈ 0.5. Arm X's cells report
+   `n_live` of 8920, 4174, 3106 — converged and sparse. The A9 signature is absent everywhere.
+
+Fixed in `tessera_x.py` (records `a.steps`/`a.lr`, and keeps the port defaults beside them so the
+supersession is visible in the artifact rather than only in the spec). The banked artifacts cannot
+be rewritten, so the merge carries a `hyperparams_correction` block holding **both** values plus the
+evidence above. Nothing is overwritten.
+
+*What this cost and what it did not.* It cost nothing in measurement and would have cost the whole
+arm in credibility. It is the fourth time in TESSERA that a number was right and its label was
+wrong — the u3 `rel_frob`, the f_perp-style category error in row 7, the K3 reference state, and now
+this. **Labels rot faster than numbers.** Read the label against an independent artifact every time.
+
+### The result: the crosscoder is bit-reproducible across instances
+
+`identity` was measured twice — once in `tessera_x_c` (2 seeds) and once in `tessera_x_d` (1 seed),
+on two different EC2 instances, days apart. The merge compares every shared (pair, site, seed)
+rather than picking one:
+
+| cell | field | `x_c` | `x_d` | equal |
+|---|---|---|---|---|
+| identity L9 s0 | emergent_fraction | 0.0 | 0.0 | ✓ |
+| identity L9 s0 | lost_fraction | 0.0 | 0.0 | ✓ |
+| identity L9 s0 | **n_live** | **8920** | **8920** | ✓ |
+| identity L14 s0 | emergent_fraction | 0.0 | 0.0 | ✓ |
+| identity L14 s0 | lost_fraction | 0.0 | 0.0 | ✓ |
+| identity L14 s0 | **n_live** | **3106** | **3106** | ✓ |
+
+**6/6 comparisons equal, max_abs_diff = 0.0.** Twenty thousand Adam steps on two separate L40S
+instances converge to the *same live-latent count*, not merely the same fractions. The seed pinning
+controls the measurement end to end, so a fraction of exactly 0.0000 is a property of the pair and
+not of a lucky initialisation.
+
+This was not designed — it fell out of re-running `identity` under the density cut. It is the
+strongest determinism evidence Arm X has, and it was free.
+
+*Recorded before the final cell (ft-min L14) lands and before the aggregate runs.*
