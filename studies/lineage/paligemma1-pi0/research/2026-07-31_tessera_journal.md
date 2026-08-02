@@ -1237,3 +1237,39 @@ LOST does not clear its own shuffle null.
 
 Also on record: the emergent=0 finding is the more robust half — exactly zero in 4/4 cells against
 pair-specific shuffle nulls of 0.03–0.11 — while the LOST magnitude is the site-sensitive half.
+
+---
+
+## 2026-08-02 — ROW 3, the install hop: no new features. The W4 hypothesis I built goes the OTHER way.
+
+`tessera_x_d`, install pair (PG1⟨gemma-2b decoder⟩ → PG1), §8 single-seed density:
+
+| site | emergent | its OWN shuffle null | ratio |
+|---|---|---|---|
+| L9 | 0.0013 (6 / 4793 live) | 0.1339 | 1 : 103 |
+| L14 | 0.0087 (25 / 2887 live) | 0.2342 | 1 : 27 |
+
+**The install hop adds essentially no new features — PG2's W4 verdict REPLICATES on the Gemma-1
+lineage**, measured on an instrument P1 certified as recovering 0.0679 of a planted 0.1111.
+
+**This closes the W4 thread against my own hypothesis, and that is the useful part.** From the
+`CC_LR = 1e-4` finding onward I built a careful case that W4's "no new features" might be an
+artifact of a learning rate that cannot recover a planted signal — flagging it repeatedly as
+unasserted, naming the two banked numbers that would settle it. The measurement went the other way:
+at a setting PROVEN sensitive, the analogous install contrast still returns ~0. So "no new features"
+reads as a property of install hops rather than of the training configuration.
+
+Strict scope retained: this is the Gemma-1 lineage, not PG2's; W4's own `rel_norm_hist` and `n_live`
+are still unread; and this is single-seed per the §8 cut. What changed is the DIRECTION of the
+evidence, and it is opposite to what I expected.
+
+**The asymmetry that survives is sharper than either half alone:**
+
+| hop | emergent |
+|---|---|
+| install (gemma-2b decoder → PG1) | 0.0013 · 0.0087 — small but NON-ZERO at both sites |
+| VLA (PG1 → π0) | 0.0000 · 0.0000 · 0.0000 · 0.0000 — EXACTLY zero in all four cells |
+| identity (PG1 → PG1) | 0.0000 ×4 |
+
+Creating the multimodal model adds a few features the crosscoder can attribute to it alone.
+Converting it into a robot policy adds none — while retaining 92–98% of what was there.
