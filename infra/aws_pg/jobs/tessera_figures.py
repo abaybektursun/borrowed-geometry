@@ -79,14 +79,33 @@ def f7_overlap(ax, s):
     ftref = (s.get("ft_reference_null") or {}).get("per_key", {})
     off = 0
     for o in ovs:
-        vals = [r["overlap"] for r in o["per_key"]]
-        xs = np.arange(len(vals)) + off
-        ax.plot(xs, vals, lw=0, marker=".", ms=2.5, label="~".join(o["pair"]))
-        ref = [ftref[r["key"]]["p97.5"] for r in o["per_key"] if r["key"] in ftref]
-        if ref:
-            ax.plot(np.arange(len(ref)) + off, ref, lw=0.8, color="k", alpha=0.55,
-                    label="unrelated-FT p97.5 (A12)" if off == 0 else None)
-        off += len(vals) + 4
+        # Within each pair, order matrices by their OWN reference band so the band reads as a band
+        # rather than as noise. Interleaved matrix types (q_proj vs down_proj) have reference values
+        # that differ by 3x, and plotting them in key order makes the reference look like a comb.
+        # Every cell is still drawn — the complete-sweep rule is about coverage, not ordering.
+        keyed = [r for r in o["per_key"] if r["key"] in ftref]
+        rest = [r for r in o["per_key"] if r["key"] not in ftref]
+        keyed.sort(key=lambda r: ftref[r["key"]]["median"])
+        seq = keyed + rest
+        xs = np.arange(len(seq)) + off
+        if keyed:
+            kx = np.arange(len(keyed)) + off
+            ax.fill_between(kx, [ftref[r["key"]]["p2.5"] for r in keyed],
+                            [ftref[r["key"]]["p97.5"] for r in keyed],
+                            color="0.75", alpha=0.45,
+                            label="unrelated-FT reference band, p2.5–p97.5" if off == 0 else None)
+            ax.plot(kx, [ftref[r["key"]]["p2.5"] for r in keyed], lw=0.9, color="crimson",
+                    alpha=0.85,
+                    label="p2.5 — the branch A12 lacked (C4)" if off == 0 else None)
+        below = [(x, r["overlap"]) for x, r in zip(xs, seq)
+                 if r["key"] in ftref and r["overlap"] < ftref[r["key"]]["p2.5"]]
+        ax.plot(xs, [r["overlap"] for r in seq], lw=0, marker=".", ms=2.5,
+                label="~".join(o["pair"]))
+        if below:
+            ax.plot([b[0] for b in below], [b[1] for b in below], lw=0, marker="o", ms=3.5,
+                    mfc="none", mec="crimson", mew=0.6,
+                    label="BELOW the reference" if off == 0 else None)
+        off += len(seq) + 4
     hb = [b["p97.5"] for b in haar.values()]
     if hb:
         ax.axhline(max(hb), ls="--", lw=1.0, color="0.35", label="Haar p97.5 (max over n)")
@@ -94,14 +113,30 @@ def f7_overlap(ax, s):
     ax.set_ylabel("subspace overlap (mean squared principal cosine, r=64)")
     n_sh = sum(o["n_shared_channel"] for o in ovs)
     n_en = sum(o.get("n_energy_aligned", 0) for o in ovs)
-    ax.set_title(f"F7 — cross-hop overlap: above Haar everywhere, INSIDE the unrelated-FT reference\n"
-                 f"{n_sh} SHARED-CHANNEL vs {n_en} ENERGY-ALIGNED over {n_sh + n_en} cells",
+    # C4: A12's demotion was one-sided, so cells BELOW the reference's p2.5 were labelled
+    # ENERGY-ALIGNED ("inside the reference") while sitting below it. Draw the lower edge and
+    # count against it, or this panel keeps asserting the pre-critic reading.
+    n_below = n_scored = 0
+    for o in ovs:
+        for r in o["per_key"]:
+            ref = ftref.get(r["key"])
+            if ref:
+                n_scored += 1
+                n_below += int(r["overlap"] < ref["p2.5"])
+    # Denominator is the count of cells that HAVE a reference — not n_shared + n_energy, which
+    # silently drops the ANTI-ALIGNED cells and under-reports the sweep by 2.
+    ax.set_title(f"F7 — above Haar everywhere; BELOW the unrelated-FT reference on "
+                 f"{n_below} of {n_scored} cells\n"
+                 f"the lineage writes avoid each other MORE than unrelated fine-tunes do (C4)",
                  fontsize=10)
     ax.legend(fontsize=6, ncol=2, loc="best")
-    ax.text(0.5, -0.22, "How to read: every point clears the dashed Haar line, so against Haar "
-                        "alone all cells would read 'shared channel'. The solid line is the "
-                        "overlap two UNRELATED fine-tunes reach — points below it are what any two "
-                        "large writes produce.", transform=ax.transAxes, ha="center", fontsize=6.5)
+    ax.text(0.5, -0.24, "How to read: every point clears the dashed Haar line, so against Haar alone "
+                        "all cells would read 'shared channel'. INSIDE the grey band is what any two "
+                        "large writes produce. RINGED points fall below the band's lower edge (red) "
+                        "— those two writes avoid each other more than two unrelated fine-tunes do, "
+                        "which is the branch A12 lacked. Matrices are ordered within each pair by "
+                        "their own reference median, so the band reads as a band.",
+            transform=ax.transAxes, ha="center", fontsize=6.5)
 
 
 def f3_k1(ax, k1):
@@ -128,9 +163,12 @@ def f3_k1(ax, k1):
     ci = k1["law"]["delta_loo_footprint_ci"]
     ax.set_xlabel(f"curvature footprint at r={r}")
     ax.set_ylabel("fine-tune (index)")
+    n3 = (k1["law"].get("N3_permuted_labels") or {}).get("delta")
+    sub = (f"{k1['law']['verdict']['verdict']} — but N3 (permuted labels) = {n3:+.4f}, "
+           f"{abs(n3 / d['delta']):.0%} of the real effect: INSTRUMENT-SUSPECT"
+           if n3 is not None else k1["law"]["verdict"]["verdict"])
     ax.set_title(f"F3 — K1: ΔLOO(footprint) = {d['delta']:+.4f}, "
-                 f"CI [{ci['lo95']:+.4f}, {ci['hi95']:+.4f}]\n{k1['law']['verdict']['verdict']}",
-                 fontsize=10)
+                 f"CI [{ci['lo95']:+.4f}, {ci['hi95']:+.4f}]\n{sub}", fontsize=10)
     ax.legend(fontsize=7)
 
 
@@ -208,14 +246,16 @@ def f6_core_magnitude(ax, d):
     ax.set_xlabel("q/k matrix (18 layers × {q_proj, k_proj})")
     ax.set_ylabel("increase in bottom-8 eigenvalue mean of G")
     m = d["D1_core_magnitude"]["vla_over_random_increase"]
-    ax.set_title("F6 — the VLA hops write into the consensus core at %.0f%% the rate of noise\n"
-                 "ratio median %.3f (range %.3f–%.3f), below 1.0 on %d/%d matrices"
-                 % (100 * m["median"], m["median"], m["min"], m["max"], m["n"], len(per)),
-                 fontsize=10)
+    ax.set_title("F6 — VLA-vs-random core increase, on a BETWEEN-NULL denominator (superseded by C3)\n"
+                 "ratio median %.3f (range %.3f–%.3f), below 1.0 on %d/%d matrices — "
+                 "magnitude NOT established"
+                 % (m["median"], m["min"], m["max"], m["n"], len(per)), fontsize=10)
     ax.legend(fontsize=7, loc="best")
-    ax.text(0.5, -0.22, "How to read: adding ANY two units raises these eigenvalues. The grey curve "
-                        "is how much two random writes of the same Frobenius norm would raise them; "
-                        "red below grey means π0 and π0.5 avoided those directions.",
+    ax.text(0.5, -0.24, "How to read: adding ANY two units raises these eigenvalues. The grey curve "
+                        "is a BETWEEN-NULL difference (26-unit null mean minus 24-unit null mean), "
+                        "which re-randomises the 24 shared units between its terms — critic finding "
+                        "8. The same-base control that replaces it is C3; this panel shows the "
+                        "shape, not an established magnitude.",
             transform=ax.transAxes, ha="center", fontsize=6.5)
 
 
