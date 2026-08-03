@@ -135,15 +135,24 @@ with pointers. *Source: `results/tessera_consistency`.*
 
 ### FIX-5. C2 (L9): the range guard converted a false PASS into a VOID, and the positive control FAILED — so N4 is void and Result 6's scope-cap is permanent.
 
-*Source: `results/tessera_c2`, vqav2, n = 400. L14 still running; it cannot change the identity-side
-failure, which is what voids the instrument.*
+*Source: `results/tessera_c2`, exit 0, vqav2, n = 400. **Complete — all four cells.***
 
 | side | unpatched | 95% CI | recon patch | destroyed patch | range verified | verdict |
 |---|---|---|---|---|---|---|
 | **L9 / pg1** (positive control) | 0.5675 | [0.5241, 0.6117] | **0.4250** — outside | 0.0008 — outside | ✓ | **FAIL** |
+| **L14 / pg1** (positive control) | 0.5675 | [0.5241, 0.6117] | **0.4725** — outside | 0.0100 — outside | ✓ | **FAIL** |
 | **L9 / π0** (adjudicating) | **0.0000** | **[0.0000, 0.0000]** | 0.0000 — inside | **0.0000 — inside** | ✗ | **VOID-NO-RANGE** |
+| **L14 / π0** (adjudicating) | **0.0000** | **[0.0000, 0.0000]** | 0.0000 — inside | **0.0000 — inside** | ✗ | **VOID-NO-RANGE** |
 
-**AF-4 was load-bearing.** π0's unpatched VQA is exactly 0.0000 with a **zero-width CI**. The
+**Unanimous: 2/2 controls FAIL, 2/2 π0 cells VOID-NO-RANGE.** Frozen overall verdict:
+`INSTRUMENT-VOID — the identity-side positive control did not pass`; `H_pi0-forward-readable`
+**NOT SUPPORTED**; wording: *"'erasure' remains UNLICENSED and the scope-cap wording stands."*
+
+*One observation worth keeping:* the reconstruction patch costs less at L14 (0.5675 → 0.4725) than at
+L9 (→ 0.4250), so patch damage falls with depth — but both clear the CI by far more than its ±0.044
+width, so the gate fails at both sites regardless.
+
+**AF-4 was load-bearing, at both sites.** π0's unpatched VQA is exactly 0.0000 with a **zero-width CI** at L9 and L14 alike. The
 reconstruction patch reads 0.0000 and lands inside it — **under A7 as frozen that is a PASS**, and it
 would have licensed the erasure wording. The destroyed patch also reads 0.0000, proving the metric
 cannot move on this side at all. The guard, written before the data, turned a false PASS into an
@@ -246,7 +255,7 @@ it fails at every level that has one — field, cell, verdict, heading, figure, 
 |---|---|---|---|---|
 | 1 | C0 identity-band symmetry | artifact / rebutted | 2 nonzero bins; reach 0.02 vs 0.40 needed | **REBUTTED**, band still unusable |
 | 2 | C1 band + re-verdict | REAL / WITHIN-NOISE per cell | IN FLIGHT | IN FLIGHT |
-| 3 | C2 π0-side N4 | readable / scope-cap | L9: π0 **VOID-NO-RANGE** (unpatched 0.0000, zero-width CI); identity-side positive control **FAIL** (0.5675→0.4250) | **N4 INSTRUMENT-VOID → scope-cap wording PERMANENT** |
+| 3 | C2 π0-side N4 | readable / scope-cap | **all 4 cells**: π0 VOID-NO-RANGE ×2 (unpatched 0.0000, zero-width CI); identity control FAIL ×2 (0.5675→0.4250 @L9, →0.4725 @L14) | **N4 INSTRUMENT-VOID → scope-cap wording PERMANENT** |
 | 4 | C3 same-base ratio | <1 survives / ≥1 retract | IN FLIGHT | IN FLIGHT |
 | 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** |
 | 6 | C5 PG2 emergent | within / above its band | NOT RUN | NOT RUN |

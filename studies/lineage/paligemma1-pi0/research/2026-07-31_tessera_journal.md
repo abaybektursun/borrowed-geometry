@@ -2370,3 +2370,28 @@ right and the reason was wrong, and I repeated the reason in two documents befor
 
 *"Unmeasurable with the obvious instrument" is not "unmeasurable."* The discriminating number had
 been sitting in a sibling workstream's artifact the whole time.
+
+## 2026-08-03 — C2 COMPLETE: unanimous across all four cells
+
+| side | unpatched | CI | recon | destroyed | range | verdict |
+|---|---|---|---|---|---|---|
+| L9 / pg1 | 0.5675 | [0.5241, 0.6117] | 0.4250 | 0.0008 | ✓ | **FAIL** |
+| L14 / pg1 | 0.5675 | [0.5241, 0.6117] | 0.4725 | 0.0100 | ✓ | **FAIL** |
+| L9 / π0 | 0.0000 | [0.0000, 0.0000] | 0.0000 | 0.0000 | ✗ | **VOID-NO-RANGE** |
+| L14 / π0 | 0.0000 | [0.0000, 0.0000] | 0.0000 | 0.0000 | ✗ | **VOID-NO-RANGE** |
+
+**2/2 controls FAIL, 2/2 π0 cells VOID-NO-RANGE.** No ambiguity anywhere. Frozen overall:
+`INSTRUMENT-VOID`; `H_pi0-forward-readable` **NOT SUPPORTED**; *"'erasure' remains UNLICENSED and the
+scope-cap wording stands."*
+
+**AF-4 fired on both π0 cells, not one.** At each site the reconstruction patch reads 0.0000 and
+lands inside a zero-width CI — a PASS under A7 as frozen, twice. The destroyed patch reads 0.0000
+too, twice. Without the guard this arm would have produced *two* false PASSes and licensed the
+erasure wording on doubled evidence.
+
+*Kept for whoever runs a patch-back next:* the reconstruction costs less at L14 (0.5675 → 0.4725)
+than at L9 (→ 0.4250), so patch damage falls with depth. Both still miss a CI of ±0.044 by an order
+of magnitude, so N4 as frozen is a **strict** gate — strict enough that a working crosscoder fails
+it on the model it was trained on. That is worth knowing before anyone designs the next one, and it
+is reported as measured rather than used to argue the gate should be loosened (no post-unblind rule
+swaps).
