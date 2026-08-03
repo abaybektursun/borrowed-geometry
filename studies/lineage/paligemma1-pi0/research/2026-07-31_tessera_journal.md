@@ -2189,3 +2189,37 @@ still carried A12's retracted one-sided reading and are corrected. G3 now counts
 **Tally: fifteen artifacts in this program asserted more than their evidence supported. None of the
 measurements did.** Every single one was a label, a scope, a count, or a citation — and the fix each
 time was the same move: make the check read the thing rather than a claim about the thing.
+
+## 2026-08-03 — C4's interpretation does not survive its own data
+
+The re-audit raised the spectral-concentration confound (B9) as unmeasurable-but-unaddressed. It is
+worse than that. Sorting C4's per-pair fractions by **how many hop writes the pair contains**:
+
+| pair class | hops in pair | fraction BELOW the FT reference |
+|---|---|---|
+| hop~hop | **2** | 0.500 · 0.563 · 0.627 |
+| hop~ft24 | **1** | 0.139 · 0.241 · 0.370 |
+| ft~ft (reference) | **0** | 0.025 by construction |
+
+**Monotone and dose-dependent in hop count.** That is the signature of a *per-write property* —
+which spectral flatness is — not of a *pairwise relation*, which avoidance is. Avoidance predicts
+the hop~hop leg and is silent on why a hop~FT pair should land between hop~hop and FT~FT, unless one
+also claims hops avoid unrelated fine-tunes. **One parameter explains all three levels; avoidance
+explains one and needs an extra assumption for the second.**
+
+And the ordering I cited as support — `pi0~pi05` > `install~pi05` > `install~pi0`, "ordered by
+lineage distance" — is real but **second-order**, riding on the dose gradient. I presented it as the
+main structure. It is not.
+
+**C4 restated:** the arithmetic stands (A12 mislabelled 294 of 702 cells; that is not in doubt). The
+interpretation — "the lineage writes avoid each other more than unrelated training does" — is
+**NOT ESTABLISHED and is currently the less parsimonious of the two live explanations.** The
+discriminating measurement is per-unit effective rank of hop vs FT writes; it needs the spectra AF-3
+shows are unbanked. Priced in the census, with the note that those spectra are *computed and then
+discarded* today — the identical failure as the shuffle-LOST field.
+
+*This is the second time in this program that a finding I reported as a result was undone by
+re-sorting numbers I already had.* The first was Result 3's 36/36 count. Neither needed new compute;
+both needed asking what else produces this pattern. **The re-audit's value was not the eight defects
+it listed — it was one sentence naming a mechanism I had not considered, which then took ten minutes
+of arithmetic to turn into a downgrade.**

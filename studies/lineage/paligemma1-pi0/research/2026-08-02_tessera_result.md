@@ -163,15 +163,39 @@ reference" — while sitting *below* that band. The symmetric recount over the s
 213 of 378 hop–hop matrices against a chance rate of 0.025, ordered by lineage distance: strongest
 between the two VLA siblings, weakest across the install hop. `H_hops-disjoint-below-ft` **FIRES**.
 
-**A confound this does not rule out, disclosed (re-audit B9).** `subspace_overlap` compares only the
-top-r=64 right-singular subspaces and is magnitude-free. The three hop writes are categorically
-larger and more comprehensive than a single-task fine-tune, so if their singular spectra are
-*flatter* — higher effective rank — their top-64 subspace captures a smaller, less concentrated slice
-of where the write actually lives, which would depress hop–hop overlap relative to FT–FT overlap
-**with no avoidance mechanism at all**. The FT writes are independently known to be tightly
-energy-located (A12's own discussion). Testing this needs the per-unit spectra, which **are not
-banked** (AF-3), so the confound is currently *unmeasurable rather than excluded*. C4 should be read
-as **consistent with** avoidance, not as having established it.
+**A confound this does not rule out — and which explains the pattern BETTER than avoidance does.**
+Raised by the independent re-audit (B9), then sharpened against the data.
+
+`subspace_overlap` compares only the top-r=64 right-singular subspaces and is **magnitude-free**. The
+hop writes are categorically larger and more comprehensive than a single-task fine-tune, so if their
+singular spectra are *flatter* — higher effective rank — their top-64 captures a smaller, less
+concentrated slice of where the write lives, depressing overlap **with no avoidance mechanism at
+all**. The FT writes are independently known to be tightly energy-located, by A12's own argument.
+
+Sorting C4's own numbers by **how many hop writes the pair contains** settles which story fits:
+
+| pair class | hops in pair | fraction BELOW the FT reference |
+|---|---|---|
+| hop~hop | **2** | 0.500 · 0.563 · **0.627** |
+| hop~ft24 | **1** | 0.139 · 0.241 · 0.370 |
+| ft~ft (the reference itself) | **0** | 0.025 by construction |
+
+**The effect is monotone and dose-dependent in the number of hop writes — 2 > 1 > 0.** That is the
+signature of a *per-write property*, which spectral flatness is. Avoidance is a *pairwise relation*:
+it predicts the hop~hop leg and says nothing about why a hop~FT pair should sit between hop~hop and
+FT~FT, unless one additionally posits that hops avoid unrelated fine-tunes too — a second, unmade
+claim. **The confound explains all three levels with one parameter; avoidance explains one level and
+needs an extra assumption for the second.**
+
+I previously cited the within-hop~hop ordering (`pi0~pi05` > `install~pi05` > `install~pi0`) as
+"ordered by lineage distance". That ordering is real but is a **second-order** effect riding on top
+of the dose gradient, and it was presented as if it were the main structure. It is not.
+
+**Restated verdict.** C4 establishes that A12's one-sided rule mislabelled 294 of 702 cells — that
+part is arithmetic and stands. The *interpretation* — "the lineage writes avoid each other" — is
+**not established, and is currently the less parsimonious of the two live explanations.** The
+discriminating measurement is per-unit effective rank (or srank) of the hop vs FT writes, which needs
+the spectra that are **not banked** (AF-3). Recorded in the open-cell census with that cost.
 This is a structure claim in the opposite direction from the one A12 was written to guard against,
 and the one-sided rule could not report it. **Exploratory census over banked numbers — no new
 measurement, no intervention, not in a BH family.** The symmetric branch is now in

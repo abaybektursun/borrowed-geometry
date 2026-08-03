@@ -63,10 +63,16 @@ reference") while sitting below that band.
 | install~ft24 | | 108 | 15 | 0.139 | 6 |
 | **total** | | **702** | **294** | **0.419** | 6 |
 
-`H_hops-disjoint-below-ft` **FIRES**: 213/378 hop–hop cells, 20–25× chance. **The lineage hop writes
-overlap each other LESS than two unrelated fine-tunes of this model do**, ordered by lineage
-distance — strongest between the two VLA siblings, weakest across the install hop. A structure claim
-in the opposite direction from the one A12 was written to guard against.
+`H_hops-disjoint-below-ft` **FIRES**: 213/378 hop–hop cells, 20–25× chance. The *arithmetic* — 294
+of 702 cells sit below a band they were labelled as being inside — stands.
+
+**The interpretation does not.** Sorting by how many hop writes each pair contains gives 2 → 0.50–0.63,
+1 → 0.14–0.37, 0 → 0.025: **monotone and dose-dependent**, which is the signature of a per-write
+property (spectral flatness) rather than a pairwise relation (avoidance). The confound explains all
+three levels with one parameter; avoidance explains one and needs an extra assumption for the
+second. Raised by the re-audit (B9), sharpened against C4's own numbers, and **downgraded to
+NOT-ESTABLISHED** — the discriminating measurement is per-unit effective rank, which needs the
+spectra AF-3 shows are unbanked.
 
 **Prediction scored:** direction, ordering and the `~ft24` contrast were all predicted correctly and
 recorded before the recount; the **magnitude was not** — I predicted a minority per pair and it is a
@@ -135,7 +141,8 @@ Only C5 is funded by this spec.
 | **LIBERO suite population** | `HuggingFaceVLA/libero` is combined; a suite-scoped training population is inexpressible from the dataset (suite lives in the ENV) | re-derive suite labels from the environment, or accept a combined population and say so | design decision, not compute |
 | **the film's step-0 gap** | `lacuna_units/U3` is PG1 bit-exactly, so the map's `u3` cells describe the initialisation, not the endpoint (TESSERA Result 1) | census the trained U3 at every checkpoint against PG1, not against its own step-512 | ~2 CPU-h |
 | **K3's π0.5 readout** | `gain_full` 0.0687 < MIN_GAIN_FULL 0.08 — no range, so no n\* | a readout with range on π0.5, or a scale ladder as P3 used | ~4 GPU-h |
-| **C4's lead** | hop–hop writes sit below the FT reference on a majority of matrices; this is a **census**, with no intervention behind it | an intervention: does forcing a hop's write INTO the FT-shared subspace change what it preserves? | ~10 GPU-h |
+| **C4's interpretation** | the arithmetic stands (294/702 mislabelled), but "the lineage writes avoid each other" is **NOT established** — the effect is monotone in the *number of hop writes per pair* (2→0.50–0.63, 1→0.14–0.37, 0→0.025), the signature of a per-write property, not a pairwise relation | **the discriminating measurement**: per-unit effective rank / srank of the hop writes vs the 24 FT writes at the same matrices. Needs the per-unit spectra AF-3 shows are unbanked — bank them during any future Arm-S run (they are computed and discarded today, exactly like the shuffle-LOST field) | ~4 CPU-h **if spectra are banked**; a full Arm-S re-stream (~18 h) if not |
+| **C4 as a causal claim** | even with the confound excluded, C4 is a census with no intervention behind it | does forcing a hop's write INTO the FT-shared subspace change what it preserves? | ~10 GPU-h |
 | **N4-class behavioural gates** | Arm X shipped its feature claims with no patch-back | **standing requirement**: no future feature claim in this program ships without one | policy, not compute |
 | **the sibling reference null** | Arm X read everything against a band that cannot be nonzero | **standing probe**: every future crosscoder claim cites a nonzero-width reference pair | policy, not compute |
 

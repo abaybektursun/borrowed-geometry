@@ -147,8 +147,12 @@ def build_checks(root):
          not re.search(r"erasure", iff) or "not licensed" in iff),
         (23, "the IFF bar does not credit K2 with one bit",
          "carries one bit" not in iff and ("≈0 bits" in iff or "~0 bits" in iff)),
-        (24, "Result 4 discloses the C4 spectral-concentration confound",
-         re.search(r"flatter|effective rank", section(res, "### Result 4")) is not None),
+        (24, "Result 4 discloses the C4 confound AND does not assert avoidance as established",
+         (re.search(r"flatter|effective rank", section(res, "### Result 4")) is not None
+          and re.search(r"dose-dependent|number of hop writes", section(res, "### Result 4"))
+          is not None
+          and re.search(r"not established|NOT-ESTABLISHED|less parsimonious",
+                        section(res, "### Result 4")) is not None)),
         (18, "no result HEADING still carries a claim its folded body retracts",
          (("0.388×" not in section(res, "### Result 3").split("\n")[0])
           and ("returns one bit" not in section(res, "### Result 8").split("\n")[0])
