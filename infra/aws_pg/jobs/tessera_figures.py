@@ -174,9 +174,16 @@ def f4_x(ax, x):
     ax.set_title("F4 — crosscoder fractions per pair × site; each quantity against ITS OWN "
                  "shuffle null", fontsize=10)
     ax.legend(fontsize=6.5)
+    n_pairs = len(x["pairs"])
+    n_zero = sum(1 for p in x["pairs"].values()
+                 if all(sum(q["lost_fraction"] for q in s["seeds"]) == 0
+                        for s in p.get("sites", {}).values() if "seeds" in s))
+    # Counted from the artifact, never typed in. An earlier hand-written caption said "six of
+    # seven" for what is 5 of 6 pairs / 10 of 12 cells -- a miscount that survived several
+    # retellings precisely because it was prose rather than a computed field.
     ax.text(0.5, -0.26, "How to read: a bar matters only if it clears the marker of the SAME "
-                        "colour. Six of seven units lose exactly zero, which no null can make "
-                        "smaller; π0's LOST is the only bar with anything to bound.",
+                        f"colour. {n_zero} of {n_pairs} pairs lose exactly zero, which no null "
+                        "can make smaller; π0's LOST is the only bar with anything to bound.",
             transform=ax.transAxes, ha="center", fontsize=6.5)
 
 

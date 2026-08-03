@@ -1838,3 +1838,53 @@ return exactly 0.0000**, so it does not generically manufacture LOST. It bounds 
 of π0's number without touching the specificity.
 
 *Awaiting L14 before the result doc's Arm X section is written.*
+
+---
+
+## 2026-08-02 — Arm X COMPLETE, and a miscount of mine, corrected
+
+`tessera_x_lostnull2` exit=0. Every Arm X cell is now measured, and both LOST nulls are in.
+
+### The complete Arm X table (12 cells, 6 pairs, 2 sites)
+
+| pair | emergent L9 / L14 | **LOST L9 / L14** | LOST verdict | shuffle-LOST L9 / L14 | LOST ÷ own shuffle |
+|---|---|---|---|---|---|
+| identity | 0.0000 / 0.0000 | 0.0000 / 0.0000 | *(the band itself)* | **0.1929 / 0.2670** | 0.000 |
+| install | 0.0013 / 0.0087 | 0.0000 / 0.0000 | INSIDE | — | — |
+| ft-max | 0.0000 / 0.0000 | 0.0000 / 0.0000 | INSIDE | — | — |
+| ft-min | 0.0001 / 0.0000 | 0.0000 / 0.0000 | INSIDE | — | — |
+| π0.5 | 0.0000 / 0.0006 | 0.0000 / 0.0000 | INSIDE | — | — |
+| **π0** | 0.0000 / 0.0000 | **0.0217 / 0.0745** | **ABOVE** ×2 | **0.4122 / 0.5996** | **0.053 / 0.124** |
+
+The π0 asymmetry holds at both sites — shuffle-LOST ÷ shuffle-emergent is **14.6** at L9 and **5.75**
+at L14, against identity's **1.03** and **1.02**. π0's own maximal-decorrelation range is the largest
+of any pair measured, and its real LOST sits at 5.3% / 12.4% of it.
+
+### The miscount
+
+I wrote "six of seven units lose exactly zero" in the F4 caption and repeated it several times in
+this session's reporting. **It is five of six pairs — ten of twelve cells.** Six pairs were measured
+(identity, install, π0, π0.5, ft-max, ft-min); five have LOST exactly 0.0000.
+
+The claim's substance is unchanged and the direction of the error was to *overstate the count*. It
+survived several retellings because it lived in prose. The caption now computes `n_zero` and
+`n_pairs` from the artifact at render time, so the figure cannot disagree with its own data again.
+
+*Fifth instance this session of the same failure class: the number was right, the label around it
+was wrong.* This one is mine rather than inherited, and it is the one that reached a figure.
+
+### Bit-reproducibility, final tally
+
+Six independent cross-instance reproductions, all exact:
+
+| cell | banked | re-run | Δ |
+|---|---|---|---|
+| identity L9 s0 emergent | 0.1871 | 0.1871 | 0 |
+| identity L9 s0 n_live | 8920 | 8920 | 0 |
+| identity L14 s0 emergent | 0.2610 | 0.2610 | 0 |
+| identity L14 s0 n_live | 3106 | 3106 | 0 |
+| π0 L9 s0 shuffle emergent | 0.0283 | 0.0283 | 0 |
+| π0 L14 s0 shuffle emergent | 0.1043 | 0.1043 | 0 |
+
+Plus the merge's own duplicate check: **6/6 comparisons equal, max_abs_diff 0.0**. Twenty thousand
+Adam steps on four separate L40S instances across three days, reproducing to the live-latent count.
