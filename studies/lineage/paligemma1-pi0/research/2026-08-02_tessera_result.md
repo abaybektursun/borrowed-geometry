@@ -81,6 +81,16 @@ matrices, which is what licenses reading the 26-unit number at all.
 **26-unit roster (24 FTs + π0 + π0.5): 36/36 matrices `BEYOND_NULL_below` at k=8, and 108/108 cells
 across k ∈ {8, 32, 128}. Zero AT_NULL, zero ABOVE_NULL, all 18 layers.**
 
+**"Unanimous within one family" is not "universal" — the scope this result actually has.** The
+26-unit roster is **26 children of ONE checkpoint**, and 24 of them are plausibly a single Google
+fine-tuning recipe. A subspace that every child of one parent avoids, produced by one lab's recipe,
+is not thereby a property of transformers, of Gemma, or even of PG1's parent. The fix spec's
+**core-universality ladder** prices the four rungs that would extend it: house-trained PG1 full-FTs
+(kills the same-recipe confound), **C6** (kills same-parent — does the *install write* avoid the core
+too?), house-made Gemma-2 full-FTs (kills same-generation), and an external family (kills
+same-family). **Only C6 is funded here.** Until at least rung 1 holds, the honest scope is *unanimous
+across the 26 measured children of `paligemma-3b-pt-224`*.
+
 **The pre-registration was low-risk (finding 17).** "≥30/36 at k=8" was predicted with the 24-unit
 result already showing 36/36 on the same statistic; the two rosters share 24 of 26 units. Landing
 36/36 was close to the default outcome, and the prediction should not be read as a strong test.
