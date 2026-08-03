@@ -116,10 +116,21 @@ def main():
                         for L, s in sites.items()}
                 shuf = {L: [x["emergent_fraction"] for x in s.get("shuffle_null", [])]
                         for L, s in sites.items()}
-                vd = {L: (s.get("emergent_verdict") or {}).get("verdict") for L, s in sites.items()}
+                vd_em = {L: (s.get("emergent_verdict") or {}).get("verdict")
+                         for L, s in sites.items()}
+                vd_lo = {L: (s.get("lost_verdict") or {}).get("verdict") for L, s in sites.items()}
+                shl = {L: [z.get("lost_fraction") for z in (s.get("shuffle_null_full") or [])]
+                       for L, s in sites.items()}
+                # Each row's VERDICT must be the verdict of the quantity the row asks about. Rows 4
+                # and 5 ask "present-unread / erased", which is the LOST question; row 3 asks about
+                # emergent features. Reporting the emergent verdict on an erasure row would label
+                # π0 by a statistic that is 0 for every unit in the lineage.
+                is_erasure = hspace.startswith("present-unread") or "rides PG1" in hspace
                 row(n, label, hspace,
-                    f"emergent {em} · LOST (the erasure signal) {lost} · shuffle-null {shuf} · "
-                    f"identity band [{band['p2.5']:.4f}, {band['p97.5']:.4f}]", str(vd), "F-X", None)
+                    f"emergent {em} (verdict {vd_em}) · LOST — the erasure signal — {lost} "
+                    f"(verdict {vd_lo}) · shuffle-null emergent {shuf} · shuffle-null LOST {shl} · "
+                    f"identity band emergent [{band['p2.5']:.4f}, {band['p97.5']:.4f}]",
+                    str(vd_lo if is_erasure else vd_em), "F-X", None)
                 continue
             row(n, label, hspace, "VOID — every site below MIN_PAIRED_TOKENS", "VOID")
             continue
