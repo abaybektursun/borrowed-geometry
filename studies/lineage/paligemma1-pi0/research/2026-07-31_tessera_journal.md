@@ -2434,3 +2434,44 @@ never had.
 *The frozen rule is not applied until L14 lands and `tessera_c1_verdict` runs on the complete
 artifact — it was written and dry-run against all three of its outcomes before any of this data
 existed, and I am not going to pre-empt it by eye.*
+
+## 2026-08-03 — C3: the denominator was wrong, and the right one gives the same number
+
+| | median-of-ratios | ratio-of-medians | below 1.0 |
+|---|---|---|---|
+| D1, between-null (superseded) | 0.3880 | 0.453 | 36/36 |
+| **C3, same-base control** | **0.3883** | 0.4968 | **36/36** |
+
+Finding 8 was right in principle. D1's "random increase" differenced two independently-drawn nulls —
+the 26-unit null mean minus the 24-unit null mean — which re-randomises the 24 shared units between
+its terms instead of holding the real base fixed. C3 holds `G24_real` fixed and randomises only the
+two VLA orientations, with per-**matrix** Haar seeds (finding 16) and a rebuilt-`G24` assert
+requiring the reconstruction to reproduce the banked bottom-8 to rel < 1e-6 on all 36.
+
+**The corrected control moves the headline by 0.0003.** `H_avoidance-magnitude` **SURVIVES**;
+Result 3's magnitude is re-established rather than merely un-flagged.
+
+### Two things I want on the record about this
+
+**The registered point expectation missed, and it stays in the doc.** The fix spec predicted the
+corrected ratio at **0.13–0.26** — i.e. that a proper control would reveal *more* avoidance. It
+reveals the same amount. A pre-registered expectation that misses is evidence about the predictor,
+and quietly dropping it is precisely what pre-registering it was meant to prevent.
+
+**"The correction wouldn't have changed anything" was not knowable in advance.** It is knowable now
+only because the correction was run. A defect whose repair confirms the original is not a wasted
+repair — it is the only way that sentence ever becomes true. Finding 8 was right to demand it, and
+would have been right even if the number had moved.
+
+### Check 18 had to be loosened, and that is the interesting part
+
+Check 18 forbade the string `0.388×` in Result 3's heading, because at the time that clause was
+retracted. C3 re-established it, so the check began failing on a heading that is now **correct**.
+
+The invariant was never "this string is banned" — it was *"does the heading match the body's current
+state"*, and the banned string was a proxy that outlived the state it proxied for. Rewritten to
+permit `0.388×` only when the heading also names the same-base control.
+
+*Checks that encode a verdict rather than a relation rot the moment the verdict moves.* Checks 18,
+20 and 24 have each now been rewritten to track state instead of freezing a wording — 24 three
+times. That is not churn; it is the check doing its job while the claim is still moving.
