@@ -143,6 +143,28 @@ def main():
                 "p97.5": float(np.percentile(idv, 97.5)), "n": len(idv),
                 "note": "pooled over every identity seed in every merged input"}
 
+    # ---- 3b. the LOST identity band, and the frozen rule applied to LOST -------------------------
+    # `tessera_x.py` v1 built a band for `emergent_fraction` only and scored only that, so LOST was
+    # never put through `fraction_verdict` at all. This is not a new rule: it is THE frozen rule
+    # (`tessera_core.fraction_verdict` — "a real fraction must clear that band") applied to the
+    # quantity the erasure question turns on, using the identity pair the same way.
+    from infra.pg import tessera_core as TC
+    idl = [q["lost_fraction"] for s in pairs.get("identity", {}).get("sites", {}).values()
+           for q in s.get("seeds", [])]
+    band_lost = None
+    if idl:
+        b = TC.boot_ci(idl)
+        band_lost = {"p2.5": b["lo95"], "p50": b["point"], "p97.5": b["hi95"], "n": len(idl)}
+        for pn, pr in pairs.items():
+            if pn == "identity":
+                continue
+            for L, s in pr["sites"].items():
+                if "seeds" not in s:
+                    continue
+                m = sum(q["lost_fraction"] for q in s["seeds"]) / len(s["seeds"])
+                s["mean_lost"] = m
+                s["lost_verdict"] = TC.fraction_verdict(m, band_lost)
+
     # ---- 4. the LOST side, against its recovered null ---------------------------------------------
     # The spec's frozen gate is on `emergent_fraction` (the shuffle null was banked for it). LOST had
     # no null banked at all, so this comparison is a REPAIR of that gap and is reported DESCRIPTIVELY:
@@ -157,6 +179,7 @@ def main():
             full = s.get("shuffle_null_full")
             row = {"pair": pn, "site": L, "measured_lost": m,
                    "n_seeds": len(s["seeds"]),
+                   "lost_verdict": (s.get("lost_verdict") or {}).get("verdict"),
                    "shuffle_lost": ([q["lost_fraction"] for q in full] if full else None),
                    "shuffle_emergent_banked": [q["emergent_fraction"]
                                                for q in s.get("shuffle_null", [])]}
@@ -190,7 +213,7 @@ def main():
                        "the override reaches `train_crosscoder` — but the artifact under-reported "
                        "its own setting. Corrected here with independent evidence; the banked "
                        "value is kept beside it, not overwritten."},
-           "identity_band": band,
+           "identity_band": band, "identity_band_lost": band_lost,
            "lost_vs_shuffle": {
                "label": "DESCRIPTIVE — repairs a banked-null gap, not a frozen gate",
                "rows": lost_tab,
