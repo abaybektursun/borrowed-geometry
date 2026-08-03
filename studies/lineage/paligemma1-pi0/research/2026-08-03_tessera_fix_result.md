@@ -146,6 +146,56 @@ Only C5 is funded by this spec.
 | **N4-class behavioural gates** | Arm X shipped its feature claims with no patch-back | **standing requirement**: no future feature claim in this program ships without one | policy, not compute |
 | **the sibling reference null** | Arm X read everything against a band that cannot be nonzero | **standing probe**: every future crosscoder claim cites a nonzero-width reference pair | policy, not compute |
 
+## 3b. The label-drift catalogue — every claim in this program that outran its evidence
+
+I have been quoting a running tally of these in prose. A tally without an enumeration behind it is
+the same defect it describes, so here is the enumeration. **Class** is what actually went wrong;
+**caught by** is what surfaced it.
+
+| # | where | what it asserted | what was true | class | caught by |
+|---|---|---|---|---|---|
+| 1 | `tessera_x.py` `hyperparams.steps` | trained at 4000/1e-4 | trained at 20000/1e-3 | wrong field recorded | reading the artifact against the log |
+| 2 | Arm X cell schema | — | shuffle `lost_fraction` computed then discarded | quantity not persisted | schema audit |
+| 3 | Arm X cell schema | — | LOST never scored against the identity band either | verdict never computed | the same audit |
+| 4 | my journal prediction | shuffle null is the test | identity band is the frozen null | wrong null named | re-reading the frozen rule |
+| 5 | my journal prediction | shuffle-LOST tracks shuffle-emergent | true for identity (1.03), false for π0 (14.6) | premise false by 14× | the measurement |
+| 6 | F4 caption + my reporting | "six of seven units" | 5 of 6 pairs, 10 of 12 cells | miscount | regenerating the figure |
+| 7 | W4 (PG2, prior WS) | "no new features" | the null could not fire (0.000–0.0002) | unfailable gate | the pre-registered read |
+| 8 | `tessera_fix_check` baseline | 3/17 folded | all three matched unrelated text | unscoped string match | baselining before the fold |
+| 9 | consistency gate G1 | 10 docs missing | brace patterns, not filenames | checker wrong | first honest run |
+| 10 | consistency gate G2 | 9 workstreams absent | range notation `W1–W15` | checker wrong | first honest run |
+| 11 | 5 result headings | pre-critic claims | bodies already retracted them | heading/body desync | post-fold sweep |
+| 12 | 3 figure titles (F3/F6/F7) | pre-critic verdicts | superseded by the fold | artifact desync | post-fold sweep |
+| 13 | F7 denominator | 700 cells | 702 — dropped the ANTI cells | silent undercount | post-fold sweep |
+| 14 | §11 grid rows 1, 6, 8 | bare `H_nothing-still`, `0.388×`, `580` | all three retracted in-body | summary not in check scope | **re-audit** |
+| 15 | §8 IFF bar | "minority-erasure", "one bit" | unlicensed; ≈0 bits | summary not in check scope | **re-audit** |
+| 16 | Result 4 | Haar p97.5 = 0.0325 | 0.032660 — 0.0325 is the SMOKE run | smoke value quoted as frozen | **re-audit** |
+| 17 | Result 10 | shuffle range 0.030–0.272 | 0.02834–0.27214 | imprecise recompute | **re-audit** |
+| 18 | Result 10 | cites `results/tessera_w4_audit` | nothing at that path | broken citation | **re-audit** |
+| 19 | MAP.md headline | `pending = 0` | 3 rows carried the pending glyph | claim vs. count | **re-audit** |
+| 20 | consistency gate G3 | passed | matched the headline, never counted glyphs | checker read a claim | **re-audit** |
+| 21 | Result 4 / C4 | "the lineage writes avoid each other" | dose-dependent in hop count — the confound fits better | interpretation outran data | **re-audit's mechanism + my arithmetic** |
+
+**Twenty-one. Not one of them was a wrong measurement.** Every entry is a label, a scope, a count, a
+citation, or an interpretation. Fourteen were mine; seven of those were written *after* I already
+knew the correct claim.
+
+**The three classes that recur, and what actually stops each:**
+
+1. **A statistic that cannot report one of its outcomes** (#7, #19, #20, and — from TESSERA proper —
+   the Haar-only overlap null, the identity band, and A12's upper-only branch). *Stopped by:* naming
+   the observation that would make it report FAILURE, before banking it. Every null in this fix now
+   carries a range check (C1's shuffle gate, C2's destroyed patch, C0's reach ratio).
+2. **A check whose scope excludes where the claim lives** (#8, #9, #10, #14, #15, #20). *Stopped by:*
+   baselining the checker on the unfixed state — it must fail before it can mean anything — and
+   scoping it to read the artifact rather than prose about the artifact.
+3. **A summary that drifts from the body it summarises** (#11, #12, #13, #14, #15). *Stopped by:*
+   regenerating every derived surface after a fold, and computing counts in the renderer instead of
+   typing them.
+
+*The measurements have been right throughout. What fails is the layer of labels on top of them, and
+it fails at every level that has one — field, cell, verdict, heading, figure, grid, summary, map.*
+
 ## 4. Prediction grid (spec §9)
 
 | # | quantity | H-space | observed | verdict |
