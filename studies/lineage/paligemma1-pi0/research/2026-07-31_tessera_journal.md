@@ -1608,3 +1608,78 @@ days. Writing it down now is the only thing that distinguishes "the null came ba
 honestly" from "the null came back and I found a reason it was the right size." If I am wrong here,
 that is the better outcome for the result and the worse outcome for my judgement, and both go in the
 result doc.
+
+---
+
+## 2026-08-02 — the two W4 numbers TESSERA named in advance, read
+
+The result doc committed at `8ae5c32` (2026-08-02T01:11-05:00) left this open, naming both the
+quantities and the volume before any read: *"whether PG2's W4 'no new features' verdict — which used
+this trainer at this same `CC_LR = 1e-4` — shares the degenerate-dictionary signature. Two banked
+numbers settle it (`rel_norm_hist`, `n_live`, Modal `pg-results` volume). TESSERA asserts nothing
+about W4 until they are read."*
+
+Read them. Reads on the volume are free, so this cost nothing (`no_modal_credits` untouched).
+
+### What W4 ran at, and what its dictionaries look like
+
+All three banked artifacts — `w4_crosscoder/delta_crosscoder.json` and the two width controls —
+report `steps = 4000, lr = 0.0001`. That is the A9 setting, the one P1 proved cannot recover a
+planted 0.1111 at any width.
+
+| artifact | layer | dict | n_live | live frac | frac r>0.90 | frac r<0.10 | shuffle-null max | banked verdict |
+|---|---|---|---|---|---|---|---|---|
+| d36864 | 5 | 36864 | 32462 | **0.881** | **0.00000** | 0.00003 | **0.00e+00** | RE_WEIGHTING |
+| d36864 | 12 | 36864 | 32801 | **0.890** | **0.00000** | 0.00006 | **6.96e-05** | RE_WEIGHTING |
+| d36864 | 20 | 36864 | 31361 | **0.851** | **0.00000** | 0.00000 | **2.14e-04** | RE_WEIGHTING |
+| d32768 | 5/12/20 | 32768 | 29080/29506/28332 | 0.887/0.900/0.865 | 0.00000 ×3 | ≤7e-5 | ≤2.2e-04 | RE_WEIGHTING |
+| d65536 | 5/12/20 | 65536 | 53966/54406/51237 | 0.823/0.830/0.782 | 0.00000 ×3 | ≤2e-5 | ≤2.2e-04 | RE_WEIGHTING |
+
+78–90% of latents live at every width, and `n_live` tracks `dict_size` almost linearly
+(32768→29080, 65536→53966) — a converged dictionary's live count saturates with width rather than
+following it. TESSERA's A14 cells run 9–34% live on the same architecture.
+
+**Verdict: 9/9 cells INSTRUMENT-VOID** (`tessera_w4_audit`), positive control **12/12
+INSTRUMENT-OK**.
+
+### Which leg actually discriminates — and it is not the one I expected
+
+The rule had two legs. Leg 1 was P1's signature, operationalised with `delta_crosscoder`'s own cuts
+(`RELNORM_EMERGENT_MIN = 0.90`, `RELNORM_LOST_MAX = 0.10`): are the classification tails empty?
+Leg 2: can the shuffle null fire at all?
+
+**Leg 1 fires on TESSERA's own cells too.** `frac r>0.90` is 0.00000 for identity, π0, π0.5, ft-max
+and ft-min at both sites — a working, P1-certified instrument also puts no live latent above the
+emergent cut on these pairs. Only `install` has any mass there (0.00021 / 0.00104), which is exactly
+its emergent fraction.
+
+So the tail-emptiness signature does **no** discriminating work. Everything rests on Leg 2:
+
+| | shuffle-null emergent |
+|---|---|
+| TESSERA, A14 setting, 12 cells | **0.030 – 0.272** |
+| W4, A9 setting, 9 cells | **0.000 – 0.000217** |
+
+Three orders of magnitude. A shuffle-pairing null destroys token correspondence and therefore *must*
+manufacture one-sided latents; W4's returned zero. Its gate `gate_excess_over_null: False` was
+comparing 0.0 against a null of 0.0 — and `excess_over_null_mean: 0.0` is printed in W4's own
+artifact.
+
+**This is the house "signals that cannot fail" failure with a documented instance.** It was visible
+in W4's banked artifact the day it was written, without any of TESSERA's work: a null reporting
+exactly zero is not a null that passed, it is a null that never ran. Had the positive control not
+been part of this rule, I would have voided W4 on Leg 1 and voided TESSERA's own arm along with it.
+
+### Scope — what this does and does not say
+
+**It bounds what W4's measurement could detect. It is not a claim that PG2 gained features.** An
+instrument that cannot see a planted signal is equally silent whether or not one is there. The
+correct re-scope of W4's banked verdict is **UNMEASURED**, not reversed.
+
+W4's own width control (d=32768, d=65536) could not have caught this: P1 established the failure is
+width-independent, and the width sweep reproduces the same degenerate dictionary three times.
+
+TESSERA's install hop is the nearest thing to a re-measurement, at a certified instrument: emergent
+**0.0013 (L9) / 0.0087 (L14)** against shuffle nulls of 0.134 / 0.234, versus an identity band of
+exactly 0. Small, non-zero, and above the control — so a creation hop *does* add a little. That is
+the PG1 hop, not W4's PG2 hop, so it is an analogue and not a replication.
