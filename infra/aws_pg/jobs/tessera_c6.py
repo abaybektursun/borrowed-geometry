@@ -1,7 +1,11 @@
-"""TESSERA-FIX C6 — is the untouched core INHERITED from pretraining, or SETTLED by PG1?
+"""CORE-PROVENANCE C6c + C6a — is the untouched core INHERITED from pretraining, or SETTLED by PG1?
 
-Spec `tessera-fix-freeze-2026-08-03b` §1.2 `H_core-inherited`, §2 C6. This job runs parts (c) and
-(a); part (b) is a separate GPU job and (c) decides whether (b) is even well-posed.
+Spec `2026-08-03_core_provenance_addendum_spec.md`, tag `core-provenance-freeze-2026-08-03`. This
+job runs **C6c** (the gate, first) and **C6a**; **C6b** is a separate GPU job that C6c can VOID.
+
+**NOT a FIX-program result.** C6 was added to the FIX spec's authoring copy after the FIX program
+was frozen and executed; per that spec's fork notice it was never part of it. Registered prediction
+is **ABSTAINED** (§1): both parents' evidence is consistent with either hypothesis.
 
 THE QUESTION. Result 3 says a q/k input subspace exists that all 26 children of PG1 leave untouched.
 Two readings, and TESSERA cannot tell them apart:
@@ -90,7 +94,8 @@ def main():
     assert len(core_keys) == 36, f"{len(core_keys)} core keys, want 36"
 
     rep = {"object": "TESSERA-FIX C6 — is the untouched core INHERITED or SETTLED?",
-           "spec": "tessera-fix-freeze-2026-08-03b §1.2 H_core-inherited, §2 C6",
+           "spec": "core-provenance-freeze-2026-08-03 §2 C6a/C6c",
+           "registered_prediction": "ABSTAINED (§1) — no favorite between H_inherited and H_settled",
            "amendment": "AF-7 — the spec names a correspondence gate without fixing its statistic. "
                         "Operationalised as principal angles between PG1's and gemma-2b's top-r "
                         "q/k right-singular subspaces per layer, against the analytic Haar null "
@@ -178,12 +183,19 @@ def main():
                 Q, _r = np.linalg.qr(rng.standard_normal((n, kk)))
                 draws.append(float(((dW @ Q) ** 2).sum() / fro2))
             d = np.asarray(draws)
+            # BASE-MATRIX CONTROL (§2 + the house rule on any band statistic). If the BASE weight
+            # matrices also fall below the band, the band does not discriminate and this is
+            # census-only -- the LACUNA unfailable-null lesson, applied before the verdict.
+            Wb = w_pg1[k].to(torch.float64).numpy()
+            base_frac = float(((Wb @ U) ** 2).sum() / float((Wb ** 2).sum()))
             rec[str(kk)] = {"install_energy_in_core": frac,
                             "matched_random_mean": float(d.mean()),
                             "matched_random_p2_5": float(np.percentile(d, 2.5)),
                             "analytic_expectation": kk / n,
                             "ratio_to_random": frac / float(d.mean()),
-                            "below_random_band": bool(frac < np.percentile(d, 2.5))}
+                            "below_random_band": bool(frac < np.percentile(d, 2.5)),
+                            "base_matrix_energy_in_core": base_frac,
+                            "base_matrix_below_band": bool(base_frac < np.percentile(d, 2.5))}
         rows.append(rec)
         print(f"[C6a] {k} k=8 install-in-core {rec['8']['install_energy_in_core']:.5f} "
               f"vs random {rec['8']['matched_random_mean']:.5f} "
@@ -195,20 +207,38 @@ def main():
     for kk in K_GRID:
         r = [x[str(kk)]["ratio_to_random"] for x in rows]
         nb = sum(1 for x in rows if x[str(kk)]["below_random_band"])
-        summ[str(kk)] = {"median_ratio_to_random": float(np.median(r)),
+        # BOTH forms per §2 -- median-of-ratios AND ratio-of-medians.
+        summ[str(kk)] = {"median_of_ratios": float(np.median(r)),
+                         "ratio_of_medians": float(
+                             np.median([x[str(kk)]["install_energy_in_core"] for x in rows])
+                             / np.median([x[str(kk)]["matched_random_mean"] for x in rows])),
                          "min": float(min(r)), "max": float(max(r)),
-                         "n_below_random_band": nb, "n_matrices": len(rows)}
+                         "n_below_random_band": nb,
+                         "n_base_matrices_below_band": sum(
+                             1 for x in rows if x[str(kk)]["base_matrix_below_band"]),
+                         "n_matrices": len(rows)}
     # H_core-inherited (a): the install must AVOID the core -- below the matched-random band.
     k8 = summ["8"]
-    inherited = bool(k8["median_ratio_to_random"] < 1.0 and k8["n_below_random_band"] >= len(rows) // 2)
+    base_fails = k8["n_base_matrices_below_band"] >= len(rows) // 2
+    inherited = bool(k8["median_of_ratios"] < 1.0 and k8["n_below_random_band"] >= len(rows) // 2)
     rep["summary"] = summ
-    rep["H_core_inherited_part_a"] = {
-        "verdict": ("INHERITED-consistent — the install write also avoids the core"
-                    if inherited else
-                    "SETTLED — the install write does NOT avoid the core, so the core is a "
-                    "property of PG1's own children rather than a pretraining-era invariant"),
-        "median_ratio_to_random_k8": k8["median_ratio_to_random"],
-        "n_below_random_band_k8": k8["n_below_random_band"], "n_matrices": len(rows)}
+    rep["C6a_verdict"] = {
+        "verdict": ("CENSUS-ONLY — the BASE matrices also fall below this band, so it does not "
+                    "discriminate and no verdict is read from it (§3)"
+                    if base_fails else
+                    ("INHERITED-leg — the install write also avoids the core"
+                     if inherited else
+                     "SETTLED — the install write does NOT avoid the core; the core is an object "
+                     "of PG1's children rather than a pretraining-era invariant")),
+        "median_of_ratios_k8": k8["median_of_ratios"],
+        "ratio_of_medians_k8": k8["ratio_of_medians"],
+        "n_below_random_band_k8": k8["n_below_random_band"],
+        "n_base_matrices_below_band_k8": k8["n_base_matrices_below_band"],
+        "n_matrices": len(rows),
+        "flatness_note": "FIX C4 measured hop writes as spectrally FLATTER than FT writes. A flat "
+                         "write puts ~k/d of its energy in ANY fixed k-subspace, so flatness pushes "
+                         "this ratio TOWARD 1 and cannot manufacture avoidance: a below-band "
+                         "reading is CONSERVATIVE against that confound (§2)."}
     rep["part_b_status"] = ("well-posed — the correspondence gate passed; the gemma-2b FUNC "
                             "ablation can be run" if gate_pass else
                             "VOID by the correspondence gate — not run")

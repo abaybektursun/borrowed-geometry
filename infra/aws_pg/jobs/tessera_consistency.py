@@ -193,6 +193,29 @@ def main():
                    "passed": not unbanked,
                    "detail": {"n_cited": len(cited_t), "unbanked": unbanked[:10]}})
 
+    # G8 — every FROZEN spec copy still matches its source.
+    # The C6 amendment was added to the source 23 minutes after I copied and froze it, and I never
+    # re-checked: the frozen hash is exactly what made the staleness invisible. A freeze protects
+    # the analysis from the data, not the analyst from an amended contract.
+    import hashlib as _h
+    MAIN = pathlib.Path("/Users/abaybektursun/projects/ntm-frozen-gemma/studies/lineage/"
+                        "paligemma1-pi0/research")
+    drift = []
+    for spec in sorted(RES_DIR.glob("*_spec.md")):
+        src = MAIN / spec.name
+        if not src.exists():
+            continue
+        a_ = _h.sha256(spec.read_bytes()).hexdigest()
+        b_ = _h.sha256(src.read_bytes()).hexdigest()
+        if a_ != b_:
+            drift.append({"spec": spec.name, "frozen_copy": a_[:16], "source": b_[:16]})
+    checks.append({"id": "G8", "desc": "every frozen spec copy still matches its source in the "
+                                       "authoring worktree",
+                   "passed": not drift,
+                   "detail": {"n_specs_compared": sum(1 for x in RES_DIR.glob("*_spec.md")
+                                                      if (MAIN / x.name).exists()),
+                              "drifted": drift}})
+
     n_pass = sum(1 for c in checks if c["passed"])
     rep = {"object": "TESSERA-FIX Arm G — map/registry consistency gate",
            "n_checks": len(checks), "n_passed": n_pass,

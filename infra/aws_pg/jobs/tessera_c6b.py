@@ -50,9 +50,15 @@ K_GRID = (8, 32, 128)
 N_ACT_SEQ = 64
 N_PPL_SEQ = 120
 PPL_WINDOW = 512
-# FUNC's own rule: the band is a LIVE candidate only if it holds MORE activation energy than a
-# matched-random subspace of the same rank. Equal-or-less => gradient-starved => INERT.
-ACT_LIVE_MIN = 1.10
+# FUNC's OWN threshold, read from the banked artifact rather than invented:
+# invcore_func/out/invariant_core_func.json -> act_live_ratio_threshold = 2.0.
+ACT_LIVE_MIN = 2.0
+# The banked PG1 anchors the positive control must reproduce in KIND (same instrument, different
+# forward -- see AF-8): ACT mean ratio 43.97 @k=8, and LIVE by the ablation contrast
+# (dppl_unt +49.138 vs random +2.063 = 23.82x at k=128).
+PG1_ANCHOR = {"act_mean_ratio_k8": 43.97, "dppl_unt_k128": 49.138, "unt_over_rand_k128": 23.82,
+              "verdict": "LIVE", "source": "results/invcore_func/out/invariant_core_func.json"}
+PG1_REPO = "google/paligemma-3b-pt-224"
 
 
 def _read_basis(uri):
@@ -88,9 +94,29 @@ def main():
     bank = _read_basis(a.basis)
     basis = bank["basis"]
     tok = AutoTokenizer.from_pretrained(GEMMA1_REPO)
-    model = AutoModelForCausalLM.from_pretrained(GEMMA1_REPO, torch_dtype=torch.float32,
+
+    def load_lm(which):
+        """A text-only causal LM. `gemma-2b` is the base; `pg1` is PG1's DECODER in a gemma-2b
+        shell — PG1's LM *is* a gemma-2b, so this is the same architecture with the child's
+        weights, and it lets the identical text-shell pipeline run on both."""
+        m = AutoModelForCausalLM.from_pretrained(GEMMA1_REPO, torch_dtype=torch.float32,
                                                  device_map="cuda",
                                                  attn_implementation="eager").eval()
+        if which == "pg1":
+            from infra.aws_pg.jobs.tessera_s_core import _hf_lm_sd
+            sd = _hf_lm_sd(PG1_REPO)
+            n = 0
+            for nm, prm in m.model.named_parameters():
+                key = f"layers.{nm}" if not nm.startswith("layers.") else nm
+                if key in sd and tuple(sd[key].shape) == tuple(prm.shape):
+                    with torch.no_grad():
+                        prm.copy_(sd[key].to(prm.dtype))
+                    n += 1
+            assert n >= 100, f"PG1 decoder swap wrote only {n} tensors"
+            print(f"[C6b] PG1 decoder installed into the gemma-2b shell ({n} tensors)", flush=True)
+        return m
+
+    model = load_lm("gemma2b")
     layers = model.model.layers
     n_layers = len(layers)
     rep = {"object": "TESSERA-FIX C6(b) — is the untouched core load-bearing in gemma-2b?",
@@ -99,9 +125,16 @@ def main():
                         "reused verbatim; the FORWARD is text-only wikitext because gemma-2b is a "
                         "plain causal LM, where the PG1 version needs blank-image multimodal "
                         "forwards. The readout (windowed ppl) is the same graded quantity.",
-           "gate": "runs only because C6(c) PASSED at median overlap 0.9109 vs Haar p97.5 0.0325",
+           "gate": "runs only if C6c PASSES",
            "k_grid": list(K_GRID), "n_layers": n_layers,
-           "act_live_min": ACT_LIVE_MIN}
+           "act_live_min": ACT_LIVE_MIN, "act_live_min_source": "FUNC's banked "
+           "act_live_ratio_threshold, not a value invented here",
+           "pg1_anchor": PG1_ANCHOR,
+           "positive_control": "the SAME text-shell pipeline is run on PG1's decoder, where the "
+                               "band is known LIVE. If this instrument cannot detect it there, the "
+                               "gemma-2b reading is VOID -- an instrument that finds nothing must "
+                               "first be shown capable of finding something (§2 C6b).",
+           "spec_tag": "core-provenance-freeze-2026-08-03"}
 
     def _w():
         (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
