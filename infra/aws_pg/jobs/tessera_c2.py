@@ -150,6 +150,24 @@ def main():
             # reconstruction of this side, "destroyed" = that same reconstruction with its TOKEN
             # ROWS shuffled (same values, same norms, correspondence broken).
             state = {"mode": None}
+            other = 1 - slot
+            partner = (aa if slot == 0 else ab)          # the OTHER side's harvested activations
+
+            def paired_for(sl, flat):
+                """(N,2,d) with the live side in its own slot and its harvested partner opposite.
+
+                Falls back to self-pairing only if the live block and the harvest disagree in
+                length, which would mean the forward is not the one that was harvested — asserted
+                rather than silently accepted.
+                """
+                n = flat.shape[0]
+                assert n <= partner.shape[0], (
+                    f"live block {n} exceeds harvest {partner.shape[0]} — this forward is not the "
+                    f"one the crosscoder was trained on")
+                out = torch.empty((n, 2, flat.shape[1]), dtype=flat.dtype)
+                out[:, sl] = flat.cpu()
+                out[:, 1 - sl] = partner[:n].to(flat.dtype)
+                return out
 
             def hook(_m, _i, o):
                 if state["mode"] is None:
@@ -157,8 +175,14 @@ def main():
                 res = o[0] if isinstance(o, tuple) else o
                 b, T, d = res.shape
                 flat = res.reshape(-1, d).float()
-                pair = torch.stack([flat, flat], dim=1)
-                pair[:, slot] = flat
+                # AF-6. v1 wrote `torch.stack([flat, flat]); pair[:, slot] = flat`, where the second
+                # line is a NO-OP — both slots already held the live side, so the encode saw a
+                # SELF-PAIRED input rather than [before, after]. That patches a defensible object
+                # (what the dictionary reconstructs given only this side) but NOT the paired
+                # reconstruction `fvu` measures, so the banked fvu did not describe the patch.
+                # `paired[slot]` is the live side; the other slot is that token's partner from the
+                # harvest, which is what makes this the reconstruction FVU is computed over.
+                pair = paired_for(slot, flat)
                 with torch.inference_mode():
                     r = ae.decode(ae.encode(pair.to(device)))[:, slot]
                 if state["mode"] == "destroyed":

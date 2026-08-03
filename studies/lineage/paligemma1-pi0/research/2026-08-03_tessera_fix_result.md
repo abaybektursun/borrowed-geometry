@@ -18,7 +18,8 @@
 | **AF-1** | the critic's verbatim text would be committed as an appendix | the verbatim report is **not on disk** in any worktree, git history since 2026-08-02, or `outputs/` | a **finding register** reconstructed from the spec's own §3/§1.2, citing the source line per row. Reproducing another model's text from memory would be fabrication and is not done. |
 | **AF-2** | C0 reads `max\|W_dec[0]−W_dec[1]\|` from "the banked identity crosscoder" | crosscoder **weights were never banked** — `tessera_x.py` writes `metrics.json` only | read the banked `rel_norm_hist`, a sufficient statistic for the symmetry question that also describes the dictionaries which actually produced Results 5 and 6 |
 | **AF-3** | C3 runs "CPU from banked spectra" | **spectra are not banked** either | re-stream the 26 units over q/k only (36 matrices), skipping the overlap sweep; the REAL increase is still read from the banked artifact and never recomputed |
-| **AF-4** | A7 gates the π0-side patch-back | A7 is **unfailable on π0** — its battery is already at chance, so a patched score cannot fall below its own CI | a **destroyed patch** (row-shuffled reconstruction) must land outside the CI before any A7 verdict is read; else `VOID-NO-RANGE` |
+| **AF-4** | A7 gates the π0-side patch-back | A7 is **unfailable on π0** — its battery is already at chance, so a patched score cannot fall below its own CI | a **destroyed patch** (row-shuffled reconstruction) must land outside the CI before any A7 verdict is read; else `VOID-NO-RANGE`. **This fired: see FIX-5.** |
+| **AF-6** | — (my own defect, found by self-inspection before reporting) | `tessera_c2.py:160-161` stacked `[flat, flat]`, making `pair[:, slot] = flat` a **no-op** — the encode saw a self-paired input, not `[before, after]` | the patched object is therefore **not** the paired reconstruction `fvu` measures, so the banked `fvu = 0.008` does **not** describe it; the "FVU 0.008 costs 25% of VQA" claim is unsupported and **not made**. Both C2 verdicts survive for reasons independent of the reconstruction object. Fixed in the job for future runs; the banked result is labelled |
 
 **Disclosure:** C0 ran before the freeze tag was cut. Its decision rule is verbatim from the
 user-authored spec §1.2 and unchanged; the tag precedes C1/C2/C3/C4/C5.
@@ -124,10 +125,35 @@ G2's remaining five were **real**: `GATE3` (a DEAD practical verdict — cheap-b
 measures), and the `N5`/`N5c` escalation chain each had a registry row and no ledger coverage. Added
 with pointers. *Source: `results/tessera_consistency`.*
 
-### FIX-5 … FIX-7 — C1, C2, C3: IN FLIGHT
+### FIX-5. C2 (L9): the range guard converted a false PASS into a VOID, and the positive control FAILED — so N4 is void and Result 6's scope-cap is permanent.
 
-Nothing is reported. C1 (seventh-pair reference band), C2 (the N4 patch-back), and C3 (the same-base
-D1 denominator) are running; their rows in §4 are marked accordingly.
+*Source: `results/tessera_c2`, vqav2, n = 400. L14 still running; it cannot change the identity-side
+failure, which is what voids the instrument.*
+
+| side | unpatched | 95% CI | recon patch | destroyed patch | range verified | verdict |
+|---|---|---|---|---|---|---|
+| **L9 / pg1** (positive control) | 0.5675 | [0.5241, 0.6117] | **0.4250** — outside | 0.0008 — outside | ✓ | **FAIL** |
+| **L9 / π0** (adjudicating) | **0.0000** | **[0.0000, 0.0000]** | 0.0000 — inside | **0.0000 — inside** | ✗ | **VOID-NO-RANGE** |
+
+**AF-4 was load-bearing.** π0's unpatched VQA is exactly 0.0000 with a **zero-width CI**. The
+reconstruction patch reads 0.0000 and lands inside it — **under A7 as frozen that is a PASS**, and it
+would have licensed the erasure wording. The destroyed patch also reads 0.0000, proving the metric
+cannot move on this side at all. The guard, written before the data, turned a false PASS into an
+honest VOID.
+
+**The positive control failed, which voids the instrument.** Spec §5: *"identity-side N4 fails → N4
+VOID, Result 6 wording falls back to scope-cap permanently."* Patching PG1's own reconstruction into
+PG1's forward costs 0.5675 → 0.4250, far outside a ±0.044 CI. So **Result 6's scope-cap wording is
+permanent, not provisional** — "erasure" is not licensed by anything, and C2 cannot license it. This
+is the pre-committed fallback, reached by the pre-committed route.
+
+*Not claimed:* that a near-perfect reconstruction costs a quarter of VQA. See **AF-6** — the object
+patched is not the one `fvu` measured, so that reading is unsupported.
+
+### FIX-6, FIX-7 — C1, C3: IN FLIGHT
+
+Nothing is reported. C1 (seventh-pair reference band) and C3 (the same-base D1 denominator) are
+running; their rows in §4 are marked accordingly.
 
 ## 3. Open-cell census — priced, and listed rather than funded
 
@@ -202,7 +228,7 @@ it fails at every level that has one — field, cell, verdict, heading, figure, 
 |---|---|---|---|---|
 | 1 | C0 identity-band symmetry | artifact / rebutted | 2 nonzero bins; reach 0.02 vs 0.40 needed | **REBUTTED**, band still unusable |
 | 2 | C1 band + re-verdict | REAL / WITHIN-NOISE per cell | IN FLIGHT | IN FLIGHT |
-| 3 | C2 π0-side N4 | readable / scope-cap | IN FLIGHT | IN FLIGHT |
+| 3 | C2 π0-side N4 | readable / scope-cap | L9: π0 **VOID-NO-RANGE** (unpatched 0.0000, zero-width CI); identity-side positive control **FAIL** (0.5675→0.4250) | **N4 INSTRUMENT-VOID → scope-cap wording PERMANENT** |
 | 4 | C3 same-base ratio | <1 survives / ≥1 retract | IN FLIGHT | IN FLIGHT |
 | 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** |
 | 6 | C5 PG2 emergent | within / above its band | NOT RUN | NOT RUN |
