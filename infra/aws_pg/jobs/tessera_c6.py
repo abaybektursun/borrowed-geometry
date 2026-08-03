@@ -96,6 +96,16 @@ def main():
     rep = {"object": "TESSERA-FIX C6 — is the untouched core INHERITED or SETTLED?",
            "spec": "core-provenance-freeze-2026-08-03 §2 C6a/C6c",
            "registered_prediction": "ABSTAINED (§1) — no favorite between H_inherited and H_settled",
+           "amendment_note": "THE SPEC'S LITERAL C6c IS DEGENERATE, which is why AF-7 substitutes. "
+                             "§2 asks for principal angles between 'the core basis in PG1 "
+                             "coordinates and its transport to gemma-2b coordinates', but no "
+                             "transport map is defined, and the only natural one between two "
+                             "2048-wide residual streams of the same lineage is the IDENTITY on "
+                             "coordinate indices -- under which the comparison is a basis against "
+                             "itself and returns 1.0 by construction. AF-7 therefore tests the "
+                             "assumption that identity transport is MEANINGFUL, which is the "
+                             "non-degenerate question the gate exists to ask. This is a SUBSTITUTE "
+                             "statistic, not the spec's, and is labelled as one.",
            "amendment": "AF-7 — the spec names a correspondence gate without fixing its statistic. "
                         "Operationalised as principal angles between PG1's and gemma-2b's top-r "
                         "q/k right-singular subspaces per layer, against the analytic Haar null "

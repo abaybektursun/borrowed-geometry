@@ -2653,3 +2653,29 @@ records). All three now agree at `1175239a…` and the freeze verifies end to en
 *Catalogue entry #29.* Same class as #28, found by the check written for #28, on a different
 document, pointing the other way. A check earns its place the first time it fires on something you
 were not looking for.
+
+## 2026-08-03 — C6c reproduces under the addendum, and why my C6c is a SUBSTITUTE
+
+Re-run under `core-provenance-freeze-2026-08-03`: **36/36 corresponding, median overlap 0.9109 vs
+Haar p97.5 0.0325** — identical to the pre-fork run, as it should be, since the statistic did not
+change.
+
+**But it is not the spec's statistic, and that needs saying plainly rather than sitting inside an
+amendment field.** §2 asks for *"principal angles between the core basis in PG1 coordinates and its
+transport to `gemma-2b` coordinates"*. **No transport map is defined**, and between two 2048-wide
+residual streams of the same lineage the only natural one is the **identity on coordinate indices** —
+under which the comparison is a basis against itself and returns **1.0 by construction**. A gate that
+returns 1.0 whatever the models do is the exact failure class this program has catalogued nine times.
+
+So AF-7 substitutes the non-degenerate question the gate exists to ask: *do PG1 and gemma-2b actually
+READ comparable q/k input subspaces?* — principal angles between their top-64 right-singular
+subspaces against the Haar null. It passes at 0.9109 vs 0.0325, and the two alternatives I rejected
+are banked in the artifact.
+
+**This is a substitute statistic and is labelled as one.** If the director intended a specific
+transport (e.g. by the install write's own singular vectors — which I rejected as circular, since
+that is what C6a measures), the gate should be re-run under it and this reading discarded.
+
+*What the number says regardless of which statistic is right:* the install hop rewrites the decoder
+substantially and **barely rotates the input geometry those weights read** — 91% subspace overlap
+between parent and child. That is a fact about the install hop worth keeping whatever C6 concludes.
