@@ -55,7 +55,7 @@ import time
 
 SITES = (9, 14)                 # spec §2 X
 GEMMA1_REPO = "google/gemma-2b"
-PAIR_ORDER = ("identity", "install", "pi05", "pi0", "ft-max", "ft-min")
+PAIR_ORDER = ("identity", "install", "pi05", "pi0", "ft-max", "ft-min", "sibling")
 XC_SEEDS_DEFAULT = (0, 1)
 
 
@@ -269,7 +269,15 @@ def main():
 
     pair_units = {"identity": ("pg1", "pg1"), "install": ("gemma1dec", "pg1"),
                   "pi0": ("pg1", "pi0"), "pi05": ("pg1", "pi05"),
-                  "ft-max": ("pg1", ftp["ft-max"]), "ft-min": ("pg1", ftp["ft-min"])}
+                  "ft-max": ("pg1", ftp["ft-max"]), "ft-min": ("pg1", ftp["ft-min"]),
+                  # TESSERA-FIX C1 — the SEVENTH pair: two PG1 siblings with NO descent relation
+                  # between them. Every other pair here is (parent, child), so a nonzero reading
+                  # has only the identity band to clear — and C0 shows that band is [0,0] because
+                  # identity's live latents all sit within +/-0.02 of r=0.5 and cannot reach the
+                  # 0.10/0.90 classification cuts at all. This pair is the achievable null: two
+                  # real, differently-trained models whose difference is NOT descent, giving a
+                  # nonzero-width reference band that Arm X's nonzero readings must actually clear.
+                  "sibling": (ftp["ft-max"], ftp["ft-min"])}
 
     identity_band = None
     for pname in [p for p in PAIR_ORDER if p in a.pairs.split(",")]:
