@@ -169,13 +169,17 @@ def build_checks(root):
         # Tightened twice: first to require the confound be disclosed, then again once the
         # confound was MEASURED and the avoidance reading retracted. A check has to track the
         # claim's current state, or it certifies a sentence that is no longer there.
-        (24, "Result 4 reports the MEASURED confound and retracts the avoidance reading",
-         (re.search(r"less energy-concentrated|energy concentration", section(res, "### Result 4"),
-                    re.I) is not None
-          and re.search(r"RETRACTED", section(res, "### Result 4")) is not None
-          and "2.372" in section(res, "### Result 4")
-          and "RETRACTED" in (section(res, "### Result 4").split("\n")[0]
-                              + grid_row(res, 7)))),
+        # Tightened three times, tracking the claim's actual state each time: disclose the
+        # confound -> retract avoidance -> and now record that flatness explains the MAIN EFFECT
+        # but not the within-class ordering, which the install census showed. A check that keeps
+        # certifying a superseded sentence is worse than no check.
+        (24, "Result 4 reports the measured confound, does not assert avoidance, AND records that "
+             "flatness does not explain the within-class ordering",
+         (re.search(r"1\.6301", section(res, "### Result 4")) is not None
+          and re.search(r"NOT SUPPORTED|not supported", section(res, "### Result 4")) is not None
+          and re.search(r"residual open|not explained by flatness|within-class ordering",
+                        section(res, "### Result 4")) is not None
+          and "NOT SUPPORTED" in section(res, "### Result 4").split("\n")[0])),
         # The catalogue went stale by three entries within an hour of being written, and its own
         # prose count is the kind of hand-typed number it exists to catalogue. Count it here.
         (25, "the label-drift catalogue's row count matches its prose count and is contiguous",
