@@ -108,6 +108,17 @@ storage-conserved**: consumed to the 16k-radius floor after the robot hop but re
 (SAV-B, DISCOVERY). Index:
 [`paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md`](paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md).
 
+**Registry rows this ledger did not cover** (surfaced 2026-08-03 by the Arm G consistency gate,
+`infra/aws_pg/jobs/tessera_consistency.py` G2 — each has a `RESEARCH_INDEX.md` row and was invisible
+here, which is exactly the drift the gate exists to catch):
+
+| code | one line | why it belongs in the ledger |
+|---|---|---|
+| **GATE3** | frozen-backbone out-of-span side-adapter recovers no better than in-span/random across 2 severities → **NO WIN; cheap-backbone reuse DEAD** | a *practical* verdict, and a negative one — the kind most easily lost |
+| **XGEN-FPERP** ✅ | cross-gen carrier structure is **generation-SHARED**; install-carrier out-of-span replicates on Gemma-1, ~6.5× attenuated; first dim-count-null test | the cross-generation leg of the carrier story |
+| **invariant_core-TRIV** | the untouched subspace is **neither dead-weight nor most-used** — a layer-local, q/k-shared, moderately-low-σ residual band | the triviality control for the very subspace TESSERA Result 3 measures |
+| **N5** · **N5c** | escalation chain: E2b geometry → N5c (`OUTSIDE_candidate_special` → GO N5a) → N5a function | the parent prereg + its geometry-only escalation |
+
 ## Master documents (start here)
 
 - **Conceptual master** — [`paligemma2/research/2026-05-31_conceptual_lessons.md`](paligemma2/research/2026-05-31_conceptual_lessons.md):

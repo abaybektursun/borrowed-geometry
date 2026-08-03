@@ -1,0 +1,42 @@
+{
+ "object": "TESSERA-FIX Arm G \u2014 map/registry consistency gate",
+ "n_checks": 5,
+ "n_passed": 5,
+ "consistent": true,
+ "checks": [
+  {
+   "id": "G1",
+   "desc": "registry rows point at docs that exist on disk",
+   "passed": true,
+   "detail": [],
+   "n_rows": 61
+  },
+  {
+   "id": "G2",
+   "desc": "every registry workstream appears in the README ledger",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "id": "G3",
+   "desc": "MAP.md declares pending = 0",
+   "passed": true,
+   "detail": [
+    "0"
+   ]
+  },
+  {
+   "id": "G4",
+   "desc": "every MAP VOID carries a gate id",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "id": "G5",
+   "desc": "no bare numeric result in a registry row without a pointer",
+   "passed": true,
+   "detail": []
+  }
+ ],
+ "scope": "consistency BETWEEN documents; correctness of any number is the artifacts' job"
+}

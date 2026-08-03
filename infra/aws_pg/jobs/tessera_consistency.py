@@ -1,0 +1,157 @@
+"""TESSERA-FIX Arm G — the map/registry consistency gate. Spec §4.1; critic finding 14.
+
+"Comprehensive" has to be a CHECKED PREDICATE, not a mood. This script is the predicate. Exit ≠ 0
+blocks DONE.
+
+The four documents drift because they are maintained by hand at different times:
+
+  MAP.md               the per-workstream × per-probe cell grid
+  RESEARCH_INDEX.md    the registry of workstream → verdict → authoritative doc
+  README.md            the ledger of what is live vs historical
+  the result docs       where the numbers actually live
+
+The gate checks CONSISTENCY between them, and deliberately does NOT check that any number is right —
+numbers are the artifacts' job. It also enforces the house rule that registries carry POINTERS, not
+numbers, since a number copied into a registry is a number that will rot there.
+
+Checks:
+  G1  every workstream row in RESEARCH_INDEX names an authoritative doc that EXISTS on disk
+  G2  every workstream in RESEARCH_INDEX appears in the README ledger and vice versa
+  G3  MAP.md renders with pending = 0 (no unfilled cell claimed as complete)
+  G4  every VOID in MAP.md carries a gate id, so no cell is void "just because"
+  G5  no bare numeric result in a registry row that is not also a pointer (the anti-rot rule)
+
+  python -m infra.aws_pg.jobs.tessera_consistency --root . [--strict]
+
+No try/except (CLAUDE.md).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import re
+
+IDX = "studies/lineage/RESEARCH_INDEX.md"
+RDM = "studies/lineage/README.md"
+MAP = "studies/lineage/MAP.md"
+
+
+def _t(root, rel):
+    p = pathlib.Path(root) / rel
+    return p.read_text() if p.exists() else ""
+
+
+def expand_braces(pat):
+    """`a_{x,y}.md` -> ['a_x.md', 'a_y.md'].
+
+    The registry writes filesets in brace notation. A checker that globs the literal string reports
+    every such row as a missing file — which is the checker being wrong, not the repo. Caught on the
+    gate's own first run: 10 of 10 G1 'failures' were brace patterns.
+    """
+    m = re.search(r"\{([^}]*)\}", pat)
+    if not m:
+        return [pat]
+    out = []
+    for opt in m.group(1).split(","):
+        out += expand_braces(pat[:m.start()] + opt.strip() + pat[m.end():])
+    return out
+
+
+def ledger_covers(code, rdm):
+    """Is `code` visible in the ledger, allowing RANGE notation (`W1–W15` covers `W5`)?"""
+    if re.search(rf"\b{re.escape(code)}\b", rdm):
+        return True
+    m = re.fullmatch(r"([A-Za-z]+)(\d+)", code)
+    if not m:
+        return False
+    stem, num = m.group(1), int(m.group(2))
+    for r in re.finditer(rf"\b{stem}(\d+)\s*[–\-]\s*{stem}?(\d+)\b", rdm):
+        if int(r.group(1)) <= num <= int(r.group(2)):
+            return True
+    return False
+
+
+def registry_rows(idx):
+    """[(code, row_text)] for every `| **CODE** ...` row in the registry."""
+    out = []
+    for m in re.finditer(r"^\|\s*\*\*([A-Za-z0-9_\-]+)\*\*\s*[^|]*\|(.*)$", idx, re.M):
+        out.append((m.group(1), m.group(0)))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--strict", action="store_true")
+    a = ap.parse_args()
+    root = pathlib.Path(a.root)
+    idx, rdm, mp = _t(a.root, IDX), _t(a.root, RDM), _t(a.root, MAP)
+    assert idx and rdm and mp, "one of RESEARCH_INDEX / README / MAP is missing"
+
+    rows = registry_rows(idx)
+    checks = []
+
+    # G1 — every registry row points at a doc that exists.
+    missing = []
+    for code, text in rows:
+        for pat in re.findall(r"`([^`]*\.md)`", text):
+            for d in expand_braces(pat):
+                if not list(root.rglob(pathlib.Path(d).name)):
+                    missing.append((code, d))
+    checks.append({"id": "G1", "desc": "registry rows point at docs that exist on disk",
+                   "passed": not missing, "detail": missing[:10],
+                   "n_rows": len(rows)})
+
+    # G2 — registry ↔ README ledger agreement.
+    codes = {c for c, _ in rows}
+    in_rdm = {c for c in codes if ledger_covers(c, rdm)}
+    checks.append({"id": "G2", "desc": "every registry workstream appears in the README ledger",
+                   "passed": bool(codes) and codes == in_rdm,
+                   "detail": sorted(codes - in_rdm)[:10]})
+
+    # G3 — MAP renders with pending = 0.
+    pend = re.findall(r"pending\s*[:=]\s*(\d+)", mp, re.I)
+    checks.append({"id": "G3", "desc": "MAP.md declares pending = 0",
+                   "passed": bool(pend) and all(int(x) == 0 for x in pend),
+                   "detail": pend[:10]})
+
+    # G4 — every VOID in the MAP names a gate.
+    bad_void = []
+    for m in re.finditer(r"VOID", mp):
+        w = mp[max(0, m.start() - 200):m.end() + 200]
+        if not re.search(r"gate|G\d|N\d|P\d|MIN_|no range|no-range|VOID-", w):
+            bad_void.append(mp[max(0, m.start() - 60):m.end() + 60].replace("\n", " "))
+    checks.append({"id": "G4", "desc": "every MAP VOID carries a gate id",
+                   "passed": not bad_void, "detail": bad_void[:5]})
+
+    # G5 — registries carry pointers, not numbers that will rot.
+    # A row is flagged only when it carries a bare decimal WITHOUT any adjacent artifact pointer,
+    # which is the shape that actually rots (a number with a doc/artifact beside it is citable).
+    rot = []
+    for code, text in rows:
+        if re.search(r"\d\.\d{3,}", text) and not re.search(r"`[^`]*\.(md|json|py)`", text):
+            rot.append(code)
+    checks.append({"id": "G5", "desc": "no bare numeric result in a registry row without a pointer",
+                   "passed": not rot, "detail": rot[:10]})
+
+    n_pass = sum(1 for c in checks if c["passed"])
+    rep = {"object": "TESSERA-FIX Arm G — map/registry consistency gate",
+           "n_checks": len(checks), "n_passed": n_pass,
+           "consistent": bool(n_pass == len(checks)), "checks": checks,
+           "scope": "consistency BETWEEN documents; correctness of any number is the artifacts' job"}
+    if a.out:
+        o = pathlib.Path(a.out)
+        o.mkdir(parents=True, exist_ok=True)
+        (o / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
+    for c in checks:
+        print(f"[{'PASS' if c['passed'] else 'FAIL'}] {c['id']}: {c['desc']}"
+              + (f"  -> {c['detail']}" if not c["passed"] else ""))
+    print(f"\nTESSERA_CONSISTENCY {n_pass}/{len(checks)}")
+    if a.strict and n_pass != len(checks):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
