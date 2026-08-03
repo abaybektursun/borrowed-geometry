@@ -113,7 +113,21 @@ def main():
                 continue
             for st in STATS:
                 m = sum(q[st] for q in s["seeds"]) / len(s["seeds"])
-                lo, hi = bands[st]["per_site"].get(str(L), bands[st]["pooled"])
+                # The frozen rule is "exceeds the band AT ITS OWN SITE (paired)". v1 fell back to
+                # the POOLED band when a site was missing, silently scoring a cell against a band
+                # built at a different depth -- and these statistics are strongly site-dependent
+                # (identity's shuffle-emergent is 0.187 @L9 vs 0.267 @L14). A missing site VOIDs
+                # the cell; it does not borrow another site's band. Caught by dry-running this job
+                # against a PARTIAL C1 artifact before the real one existed.
+                site_band = bands[st]["per_site"].get(str(L))
+                if site_band is None:
+                    rows.append({"pair": pn, "site": int(L), "statistic": st, "measured": m,
+                                 "band_at_site": None, "old_verdict": None,
+                                 "verdict": "VOID-NO-BAND-AT-SITE",
+                                 "why": f"the reference pair has no measured band at L{L}; the "
+                                        f"frozen rule is paired-at-site"})
+                    continue
+                lo, hi = site_band
                 real = bool(m > hi)
                 rows.append({"pair": pn, "site": int(L), "statistic": st, "measured": m,
                              "band_at_site": [lo, hi],
@@ -137,25 +151,36 @@ def main():
                     "downgraded to within-reference-noise",
             "per_site": {f"L{r['site']}": r["verdict"] for r in pi0 if r},
             "verdict": ("SUPPORTED" if all(r and r["verdict"] == "REAL" for r in pi0)
-                        else "NOT SUPPORTED — Result 6 downgrades")},
+                        else ("VOID — a site has no reference band"
+                              if any(r and r["verdict"] == "VOID-NO-BAND-AT-SITE" for r in pi0)
+                              else "NOT SUPPORTED — Result 6 downgrades"))},
         "H_install-emergent-real": {
             "rule": "install-emergent @L14 must exceed the band; inside ⇒ Result 5 fully retracted",
             "verdict": ("SUPPORTED" if ins and ins["verdict"] == "REAL"
-                        else "NOT SUPPORTED — Result 5 retracts to 'no measurement above "
-                             "reference noise'"),
+                        else ("VOID — no reference band at L14"
+                              if ins and ins["verdict"] == "VOID-NO-BAND-AT-SITE"
+                              else "NOT SUPPORTED — Result 5 retracts to 'no measurement above "
+                                   "reference noise'")),
             "measured": ins["measured"] if ins else None,
             "band": ins["band_at_site"] if ins else None}}
     n_real = sum(1 for r in rows if r["verdict"] == "REAL")
-    rep["summary"] = {"n_cells": len(rows), "n_real": n_real,
-                      "n_within_noise": len(rows) - n_real}
+    n_void = sum(1 for r in rows if r["verdict"] == "VOID-NO-BAND-AT-SITE")
+    rep["summary"] = {"n_cells": len(rows), "n_real": n_real, "n_void_no_band": n_void,
+                      "n_within_noise": len(rows) - n_real - n_void,
+                      "complete": bool(n_void == 0)}
     (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
 
     print("%-10s %-5s %-18s %10s %22s  %s"
           % ("pair", "site", "statistic", "measured", "band@site", "verdict"))
     for r in rows:
-        print("%-10s L%-4d %-18s %10.4f  [%8.4f, %8.4f]  %s"
-              % (r["pair"], r["site"], r["statistic"], r["measured"],
-                 r["band_at_site"][0], r["band_at_site"][1], r["verdict"]))
+        if r["band_at_site"] is None:
+            print("%-10s L%-4d %-18s %10.4f  %22s  %s"
+                  % (r["pair"], r["site"], r["statistic"], r["measured"], "(no band at site)",
+                     r["verdict"]))
+        else:
+            print("%-10s L%-4d %-18s %10.4f  [%8.4f, %8.4f]  %s"
+                  % (r["pair"], r["site"], r["statistic"], r["measured"],
+                     r["band_at_site"][0], r["band_at_site"][1], r["verdict"]))
     print(f"\nH_pi0-loss-real          : {rep['hypotheses']['H_pi0-loss-real']['verdict']}")
     print(f"H_install-emergent-real  : {rep['hypotheses']['H_install-emergent-real']['verdict']}")
     print(f"\nTESSERA_C1_VERDICT_OK {n_real}/{len(rows)} REAL", flush=True)
