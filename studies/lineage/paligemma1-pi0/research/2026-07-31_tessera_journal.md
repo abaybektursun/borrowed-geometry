@@ -1733,3 +1733,50 @@ shuffle null (computed, discarded at storage). **Both** legs were absent. Fixed:
 *The pattern this session, now four for four:* the `steps` field, the discarded shuffle-LOST, the
 missing LOST band, and W4 — every one a correct computation with a wrong or missing label around it.
 Add this entry to the list, since naming the wrong null is the same failure one level up.
+
+---
+
+## 2026-08-02 — `tessera_x_lostnull` died on a bug I wrote four hours earlier
+
+`exit=1` after 2 of 4 cells. The traceback:
+
+```
+File "/opt/pg/repo/infra/aws_pg/jobs/tessera_x.py", line 345, in main
+    assert fr, "the identity pair produced no fractions — every other pair's band is gone"
+AssertionError: the identity pair produced no fractions — every other pair's band is gone
+```
+
+`--shuffle-only` writes no `seeds` key **by design** — that was the whole point, so downstream could
+not mistake a null-only run for a measured cell. The identity-band builder reads exactly that key
+and asserts it non-empty. Both pieces are correct in isolation; I added the flag without excluding
+the labelling stage it makes inapplicable.
+
+**The assert did its job.** It refused to build a band from nothing rather than emitting an empty or
+degenerate one, and it named the consequence in its own message. Cost: ~2 GPU-h and the two π0 cells
+this job existed to measure. Identity's two cells were banked incrementally before the crash and
+survive:
+
+| cell | shuffle emergent | **shuffle LOST** |
+|---|---|---|
+| identity L9 | 0.1871 | **0.1929** |
+| identity L14 | 0.2610 | **0.2670** |
+
+Both emergent values reproduce their banked counterparts exactly (0.1871, 0.2610) — the third and
+fourth instances of cross-instance bit-reproducibility.
+
+Fix: `--shuffle-only` now skips the band construction and the labelling loop outright. Relaunched
+for π0 only (`tessera_x_lostnull2`, `i-0a8d17edf5ef5e0d8`, 2 cells ≈ 1.8 GPU-h) in the same turn as
+the commit.
+
+*The incremental-save rule paid again.* `rep["pairs"][pname] = prec; _w()` after every cell is why a
+crash at the labelling stage cost the unrun cells and nothing else. This is the third program where
+that pattern has saved banked work.
+
+### A benign error string, checked rather than assumed
+
+The log also carries `Error during final validation: object of type 'NoneType' has no len()` before
+each SHUFFLE line. Checked before attributing anything to it: it appears **16×** in `tessera_x_c`
+(once per training, in the run that produced every banked Arm X number) and **2×** in
+`tessera_x_p1final`, the run that PASSED the P1 gate by recovering a planted fraction. It is
+`dictionary_learning`'s trainSAE printing when no validation set is passed. Pre-existing, benign,
+and now recorded as such so the next reader does not spend the same minutes on it.
