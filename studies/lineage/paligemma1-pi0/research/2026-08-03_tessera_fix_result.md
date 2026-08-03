@@ -1,6 +1,11 @@
 # TESSERA-FOLLOWUP-FIX — result
 
-> **Status: EXECUTING.** Arm F is complete (23/25 checks; the 2 open are named below). Arm G's
+> **Status: COMPLETE.** Arm F **25/25**, Arm G consistency **7/7**, Arm C reported in full except
+> C5 (deferred under AF-5 with its construction named). All 17 critic findings folded or rebutted,
+> the different-model re-audit ran and its eight defects are folded, and MAP / RESEARCH_INDEX /
+> the README ledger carry TESSERA rows — written last, per spec §3 row 14.
+>
+> *Superseded status text, kept for provenance:* Arm F is complete (23/25 checks; the 2 open are named below). Arm G's
 > consistency gate (5/5) and open-cell census are complete; **its MAP v2 render is done for
 > everything except C1's reference band**, which spec §4.3 requires and which needs C1 to land — so
 > MAP takes one further pass. Arm C: **C0, C2 (4/4 cells), C4 and the C4-install census are
@@ -358,5 +363,5 @@ it fails at every level that has one — field, cell, verdict, heading, figure, 
 | 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** (arithmetic) |
 | 5b | C4 interpretation vs the flatness confound | avoidance / confounded | all 3 hops less concentrated than the FT family (1.55–1.81 vs 2.37); explains the dose gradient, **not** the within-class ordering; my install prediction was **wrong** (1.6301, the middle) | **avoidance NOT SUPPORTED; residual open** |
 | 6 | C5 PG2 emergent | within / above its band | NOT RUN — **AF-5**: only one PG2 3b fine-tune exists, so the spec's sibling reference pair is not constructible as written | **DEFERRED with the construction named** |
-| 7 | consistency gate exit | 0 required | 5/5 | **PASS** |
-| 8 | 17/17 folded-or-rebutted | required | 15/17; 2 blocked with stated reasons | **PARTIAL** |
+| 7 | consistency gate exit | 0 required | **7/7** — G6 and G7 added during the fold (every cited S3 prefix resolves; every cited artifact is banked in-repo) | **PASS** |
+| 8 | 17/17 folded-or-rebutted | required | **25/25 acceptance checks** — the original 17 plus 8 added during the fold (heading desync, §11 grid rows 1/6/8, the §8 IFF bar, the C4 confound, the catalogue's own count) | **PASS** |

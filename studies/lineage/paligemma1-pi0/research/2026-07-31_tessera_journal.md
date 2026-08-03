@@ -2513,3 +2513,51 @@ silently doing until a dry-run against the partial artifact caught it.
 *One property that is already known not to be stable across sites:* the sibling pair's
 shuffle LOST/emergent ratio is **0.64 at L9 and 1.48 at L14**. Identity's is ~1.0 at both; π0's is
 14.6 and 5.75. Nobody should read that ratio as a property of a pair.
+
+## 2026-08-03 — TESSERA-FIX CLOSED
+
+`tessera_c1_sibling` exit=0 was the last compute in the program. Fleet empty, $0 idle.
+
+**C1's band, and what it decided.** `(ft-aokvqa-da, ft-refcoco-seg)` — two PG1 siblings, no descent
+relation — 2 seeds × 2 sites: emergent [0, 0.00014] @L9 and [0, 0] @L14; LOST [0, 0] @L9 and
+[0, 0.00028] @L14. **A measured zero, not a structural one:** its own shuffle fires (emergent
+0.199–0.208, LOST 0.127–0.319) and its live r-distribution spans 38–41 bins reaching 0.40–0.42
+against the 0.40 a classification cut demands. Identity spans 2 bins and reaches 0.02.
+
+Frozen §6 re-verdict, paired-at-site — **5 of 20 cells REAL**: π0's LOST at both sites (0.0217,
+0.0745), install's emergent at both (0.0013, 0.0087), π0.5's emergent at L14 (0.0006, three latents
+of 4880). `H_pi0-loss-real` **SUPPORTED**, `H_install-emergent-real` **SUPPORTED**. Both had
+pre-committed downgrades written before the data and neither fired.
+
+**What changed across this fix is the warrant, not the numbers.** Arm X's readings are identical to
+what TESSERA reported; what they are read against is now two real, differently-trained models rather
+than a band that could not have reported anything else.
+
+### Final state
+
+| | |
+|---|---|
+| Arm F | **25/25** (17 critic findings + 8 checks added during the fold) |
+| Arm G | consistency **7/7**; MAP v3, RESEARCH_INDEX and README ledger rows written last per §3 row 14 |
+| Arm C | C0 · C1 · C2 · C3 · C4 · C4-confound · C4-install reported; **C5 deferred** (AF-5) |
+| amendments | AF-1…AF-6, each recorded before the work it governed |
+| catalogue | **27 entries, 5 classes, zero wrong measurements** |
+| artifacts | 17 cited, all banked in-repo (G7) and on S3 (G6) |
+
+### The two retractions and the one confirmation, by the control that produced them
+
+- **C3 confirms** Result 3's magnitude: 0.3883 on a same-base control against the superseded 0.3880 —
+  a real defect whose repair moved the headline by three ten-thousandths. The registered expectation
+  (0.13–0.26) missed and stays in the record.
+- **C2 retracts** "erasure": N4's identity-side positive control FAILS at both sites, so the
+  instrument is VOID and the scope-cap is permanent. AF-4's range guard converted two false PASSes
+  into honest VOIDs on π0's zero-width CI.
+- **C4 + the censuses retract** "the lineage writes avoid each other": all three hop writes are
+  measurably less energy-concentrated than the FT family, reproducing the dose gradient but not the
+  within-class ordering. My install prediction was wrong, which is how the over-retraction was caught.
+
+*The thing worth carrying forward:* across 27 catalogued defects — labels, scopes, counts, citations,
+interpretations, and one reason-not-to-look — **not one was a wrong measurement**, and the checkers
+written to catch them were themselves wrong in both directions, three times passing falsely and four
+times failing falsely. The only method that reliably worked was making a check disagree with
+something countable by hand.
