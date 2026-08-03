@@ -310,9 +310,14 @@ the same defect it describes, so here is the enumeration. **Class** is what actu
 | 25 | Result 4, my own retraction | "one per-write property reproduces **all six** per-pair values" | it reproduces the **between**-class dose gradient only; the within-class ordering mismatches in both classes | over-retraction — a correction that outran its evidence | censusing `install` to test my own prediction |
 | 26 | fix doc | cites `results/tessera_consistency` | the gate's output was written locally and never synced to S3 | broken citation (same class as #18) | a full sweep of every cited S3 prefix |
 | 27 | my S3-resolution sweep (twice) | 3 prefixes "BROKEN", then 5 | 0 — v1 appended a trailing slash, turning legitimate *prefix* citations into directory lookups (`plenum_fc` matches 23 objects); v2 matched any `results/X`, including the **Modal** volume path | checker wrong about what it checks | making it disagree with a manual `aws s3 ls` |
+| 28 | the FIX spec copy I froze | it was the contract | the source was amended 23 min later with **C6** and the universality ladder; I never re-checked | **a frozen copy treated as the live document** | the director asking whether C6 had been added |
+| 29 | `2026-07-31_tessera_program_spec.md` | executor and source agree | they had differed since 2026-08-01, undisclosed — executor newer, carrying amendments A1–A14; source a stale draft with no §15 at all | same class as #28, opposite direction | **G8, the check written for #28**, on its first run |
+| 30 | my own reporting, this session | "twenty-nine catalogued defects" | the catalogue table held **27**; #28 and #29 existed only in the journal | a count asserted ahead of its artifact | reading the table instead of repeating the number |
 
-**Twenty-seven.** Entries 26–27 arrived from one sweep: a real broken citation of mine, and *two
-false alarms from the checker written to find it.*
+**Thirty.** Entries 26–27 arrived from one sweep: a real broken citation of mine, and *two false
+alarms from the checker written to find it.* Entries **28–30** arrived from the spec fork: the
+director's catch, the older drift **G8** then found unaided, and — #30 — my having quoted "29" in
+conversation while the table still read 27, which is the identical defect one level out.
 
 **Not one of them was a wrong measurement.** Entries 1–23 are a label, a scope, a count, a
 citation, or an interpretation. **Entry 24 is a different class:** a *reason-not-to-look*

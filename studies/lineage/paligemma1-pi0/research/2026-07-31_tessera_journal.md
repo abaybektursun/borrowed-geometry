@@ -2679,3 +2679,36 @@ that is what C6a measures), the gate should be re-run under it and this reading 
 *What the number says regardless of which statistic is right:* the install hop rewrites the decoder
 substantially and **barely rotates the input geometry those weights read** — 91% subspace overlap
 between parent and child. That is a fact about the install hop worth keeping whatever C6 concludes.
+
+## 2026-08-03 — catalogue entry #30: I quoted a count ahead of its artifact
+
+I had been saying "twenty-nine catalogued defects" in conversation for several turns. **The catalogue
+table held 27.** Entries #28 (the FIX spec fork) and #29 (the older TESSERA spec drift G8 found)
+existed only in the journal.
+
+Check 25 did not catch it, and it was right not to: it verifies the table's rows are contiguous and
+match *the table's own prose count*, which they did. Nothing in the repo was inconsistent. **The
+inconsistency was between the artifact and what I was saying about it** — the one surface a
+repo-scoped check cannot reach.
+
+That is the identical defect, one level further out than #22 (my verification script's unscoped
+regex) and #14/#15 (the summary sections outside the checks' scope). Table now at **30**, contiguous,
+prose agreeing, check 25 green.
+
+### And the claim itself, verified rather than repeated
+
+I have also been asserting "not one of them was a wrong measurement." Checked it mechanically
+against every entry's class column rather than trusting the sentence:
+
+```
+wrong field recorded · quantity not persisted · verdict never computed · wrong null named ·
+premise false by 14× · miscount · unfailable gate · unscoped string match · checker wrong ×2 ·
+heading/body desync · artifact desync · silent undercount · summary not in check scope ×2 ·
+smoke value quoted as frozen · imprecise recompute · broken citation ×2 · claim vs. count ·
+checker read a claim · interpretation outran data · unscoped string match · wrong object patched ·
+"unmeasurable" accepted untested · over-retraction · checker wrong about what it checks ·
+frozen copy treated as live ×2 · count asserted ahead of its artifact
+```
+
+**Entries whose class is a wrong measurement: NONE.** Thirty for thirty. The claim survives its own
+check — which is the only reason it is worth making.
