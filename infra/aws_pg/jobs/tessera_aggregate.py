@@ -88,9 +88,15 @@ def main():
     # 2 — K2 sealed
     if art["k24"] and "K2_score" in art["k24"]:
         sc = art["k24"]["K2_score"]
+        # Finding 11: K2 is a declared member of F-K and shipped with no family tag, so the
+        # artifact could not be audited for family membership. Tagged with p=None — it is a
+        # verdict-rule row, so it enters the family's ACCOUNTING without entering its BH ranking.
         row(2, "K2 sealed scores (π0, π0.5)", "hit / miss",
-            f"{sc['n_hit']}/{sc['n_scored']} faculty rankings hit (chance 0.5 each)",
-            ("HIT" if sc["n_scored"] and sc["n_hit"] > sc["n_scored"] / 2 else "MISS"))
+            f"{sc['n_hit']}/{sc['n_scored']} faculty rankings hit; the outcome (π0 more damaged "
+            f"than π0.5 on every faculty) was already public in LACUNA before the seal was "
+            f"written, so chance is near 1 and the information content is ~0 bits",
+            ("HIT" if sc["n_scored"] and sc["n_hit"] > sc["n_scored"] / 2 else "MISS"),
+            "F-K", None)
     else:
         row(2, "K2 sealed scores (π0, π0.5)", "hit / miss", "PENDING", "PENDING")
 
@@ -249,6 +255,18 @@ def main():
                        "p": {grid[i]["quantity"]: p for i, p in entries},
                        "reject": {grid[i]["quantity"]: bool(r)
                                   for (i, _), r in zip(entries, rej)}}
+
+    # Finding 11: state what each family DECLARED versus what it produced. A family whose
+    # declared members did not all run keeps its declared m (the correction stays conservative),
+    # but the gap must be visible in the artifact rather than inferred from the row list.
+    for fam, m in FAMILIES.items():
+        bh_out.setdefault(fam, {})["members_present_in_grid"] = sum(
+            1 for g in grid if g.get("family") == fam)
+        bh_out[fam]["declared_m"] = m
+        bh_out[fam]["accounting"] = (
+            f"{m} members declared; {sum(1 for g in grid if g.get('family') == fam)} present in "
+            f"this grid. m is held at the DECLARED value — shrinking it to what ran would ease "
+            f"the threshold after seeing which members survived.")
 
     n_pending = sum(1 for g in grid if g["verdict"] == "PENDING")
     rep = {"object": "TESSERA — §11 prediction grid, filled from the arm artifacts",

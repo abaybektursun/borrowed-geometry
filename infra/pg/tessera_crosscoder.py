@@ -150,9 +150,12 @@ def fvu(ae, acts_before, acts_after, device, seed=SEED):
 def pair_fractions(ae, acts_before, acts_after, device):
     """{emergent, lost, survival, dead} fractions for one trained crosscoder.
 
-    survival = the fraction of LIVE latents that are not after-only, i.e. those the PARENT side
-    still drives. Arm X's π0 question is exactly this number: features present-but-unread leave
-    survival high (the store is intact, the readout is not), erasure drives it down.
+    WARNING (critic finding 10) — `survival_fraction` here is `1 - emergent_fraction`, which is
+    NOT survival. It is the complement of the AFTER-ONLY fraction, so it says nothing about whether
+    the parent's features persisted: a pair that loses 90% of the parent's features while adding
+    none still scores `survival_fraction = 1.0`. The quantity that answers "did the parent's
+    features persist" is `1 - lost_fraction`, built from the BEFORE-only population. The field is
+    kept for artifact compatibility; no TESSERA result reports it.
     """
     from infra.pg import delta_crosscoder as DC
     dec_w = ae.decoder.weight.detach().cpu().numpy()

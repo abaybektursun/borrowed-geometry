@@ -1,0 +1,160 @@
+"""TESSERA-FIX acceptance checks — one mechanical check per critic finding. Spec §3, §1.3.
+
+Arm F's own falsifiable claim (spec §1.3) is that the fold can be made MECHANICAL. Every row of the
+spec's §3 ledger carries an acceptance check; this script evaluates them. A finding whose check
+cannot be made mechanical must be rebutted in writing instead, with its reason — and this script
+reports that state rather than passing silently.
+
+Checks run against the FILES, not against a summary of them. `--strict` exits non-zero on any
+unfolded finding, which is what gates Arm G.
+
+  python -m infra.aws_pg.jobs.tessera_fix_check --root . [--strict]
+
+No try/except (CLAUDE.md).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import re
+
+RES = "studies/lineage/paligemma1-pi0/research/2026-08-02_tessera_result.md"
+JRN = "studies/lineage/paligemma1-pi0/research/2026-07-31_tessera_journal.md"
+CRIT = "studies/lineage/paligemma1-pi0/research/2026-08-03_tessera_critic_report.md"
+XC = "infra/pg/tessera_crosscoder.py"
+SC = "infra/aws_pg/jobs/tessera_s_core.py"
+AGG = "infra/aws_pg/jobs/tessera_aggregate.py"
+AGG_ART = "studies/lineage/paligemma1-pi0/research/artifacts/tessera_agg_metrics.json"
+MAP = "studies/lineage/MAP.md"
+IDX = "studies/lineage/RESEARCH_INDEX.md"
+RDM = "studies/lineage/README.md"
+
+
+def _t(root, rel):
+    p = pathlib.Path(root) / rel
+    return p.read_text() if p.exists() else ""
+
+
+def grid_row(res_text, n):
+    """The §7 grid row `| n | ... |` as one string, or '' if absent."""
+    m = re.search(rf"^\|\s*{n}\s*\|.*$", res_text, re.M)
+    return m.group(0) if m else ""
+
+
+def section(res_text, heading):
+    """The text of one `### Result N` section, so a check cannot be satisfied by a string that
+    happens to appear elsewhere in the document.
+
+    Scoping matters: an unscoped `"TESSERA" in index` passed at BASELINE because the W4 re-scope
+    row mentions TESSERA, and an unscoped `"overlap" in res` passed because Result 4 is about
+    overlaps. Three of the first three baseline passes were spurious for exactly this reason.
+    """
+    i = res_text.find(heading)
+    if i < 0:
+        return ""
+    j = res_text.find("\n### ", i + len(heading))
+    return res_text[i:] if j < 0 else res_text[i:j]
+
+
+def build_checks(root):
+    res, jrn, crit = _t(root, RES), _t(root, JRN), _t(root, CRIT)
+    xc, sc, agg = _t(root, XC), _t(root, SC), _t(root, AGG)
+    agg_art = _t(root, AGG_ART)
+    mp, idx, rdm = _t(root, MAP), _t(root, IDX), _t(root, RDM)
+    r9 = grid_row(res, 9)
+    r2 = grid_row(res, 2)
+    r3 = section(res, "### Result 3")
+    r9s = section(res, "### Result 9")
+    r10 = section(res, "### Result 10")
+    r11 = section(res, "### Result 11")
+
+    def erasure_ok():
+        """No 'erasure term' claim without an adjacent N4/C2 citation (spec §3 row 1)."""
+        for m in re.finditer(r"erasure term", res):
+            w = res[max(0, m.start() - 400):m.end() + 400]
+            if not re.search(r"\bN4\b|\bC2\b", w):
+                return False
+        return True
+
+    return [
+        (1, "Result 6 erasure wording gated on N4/C2; grid row 9 names N4",
+         erasure_ok() and "N4" in r9),
+        (2, "Result 5 headline = 'only pair clearing'; latent counts printed",
+         "only pair" in res.lower() and re.search(r"n_live|latent count", res) is not None),
+        (3, "Results 5/6 verdicts cite the C1 reference band, not the identity band",
+         "C1 reference band" in res or "sibling reference" in res),
+        (4, "grid row 9 records N3 FIRED; Result 8 states the permuted value +0.0337",
+         "N3" in r9 and "FIRED" in r9 and "+0.0337" in res),
+        (5, "Result 8 / grid row 2 say '≈0 bits'; the outcome-was-public reason is restored",
+         ("≈0 bits" in res or "~0 bits" in res) and re.search(r"outcome.{0,40}public", res) is not None),
+        (6, "Result 9 headline is a band, not a bare 580; full 13-point ladder present",
+         all(x in r9s for x in ("0.924", "0.711", "0.145", "0.996", "0.941"))
+         and re.search(r"high hundreds|±\s*8\s*%|\bband\b", r9s) is not None),
+        (7, "Result 10: pre-registration scoped to Leg 1; assembly + NULL_FIRES_MIN + ordering disclosed",
+         "Leg 1" in r10 and "NULL_FIRES_MIN" in r10 and "assembl" in r10.lower()
+         and "ordering" in r10.lower()),
+        (8, "Result 3 prints both median-of-ratios and ratio-of-medians (or the C3 supersession)",
+         ("ratio-of-medians" in r3 or "ratio of medians" in r3)
+         and ("0.453" in r3 or "same-base" in r3)),
+        (9, "Result 11 labels the two shuffle values as shuffle-emergent; non-independence disclosed",
+         r11.count("shuffle-emergent") >= 2
+         and re.search(r"not independent|non-independent|same crosscoder|overlapping cells",
+                       r11) is not None),
+        (10, "survival_fraction semantics corrected in doc AND tessera_crosscoder docstring",
+         ("1 − emergent" in res or "1 - emergent" in res)
+         and ("NOT survival" in xc or "not survival" in xc)),
+        (11, "§7 F-K membership accounting stated (declared m vs produced); K2 tagged F-K in the ARTIFACT",
+         (re.search(r"(3 of (the )?5|two of (the )?five|2 of 5).{0,140}(produced|member)"
+                    r"|(produced|member).{0,140}(3 of (the )?5|2 of 5)", res, re.S) is not None
+          and re.search(r'"quantity":\s*"K2[^"]*".{0,400}?"family":\s*"F-K"', agg_art, re.S)
+          is not None
+          and "members_present_in_grid" in agg_art)),
+        (12, "install-pair forward deviation disclosed as a post-freeze deviation",
+         "deviation" in res.lower() and "install" in res.lower()),
+        (13, "A12 symmetric BELOW-FT-REFERENCE branch in tessera_s_core; Result 4 cites the recount",
+         "BELOW-FT-REFERENCE" in sc and "BELOW-FT-REFERENCE" in res),
+        (14, "MAP TESSERA cells verdicted; an actual TESSERA ROW in RESEARCH_INDEX and README ledger",
+         (re.search(r"^\|\s*\*\*TESSERA\*\*", idx, re.M) is not None
+          and re.search(r"^\|\s*\*\*TESSERA\*\*", rdm, re.M) is not None
+          and re.search(r"TESSERA.{0,200}(SURVIVES|ENERGY-ALIGNED|verdict)", mp, re.S) is not None)),
+        (15, "P3 initial VOID + scale-ladder amendment in §9; plant-gain clause in Result 9",
+         "P3" in res and "VOID" in res and "0.139" in r9s),
+        (16, "Result 3 states n_null and the shared-seed caveat",
+         "n_null" in r3 and re.search(r"shared seed|shared-seed", r3) is not None),
+        (17, "Result 3 discloses the low-risk nature of its pre-registration",
+         re.search(r"low[- ]risk", r3) is not None),
+    ]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--strict", action="store_true")
+    a = ap.parse_args()
+
+    crit = _t(a.root, CRIT)
+    assert crit, f"the critic finding register is missing at {CRIT} — the fold has nothing to cite"
+
+    rows = []
+    for n, desc, ok in build_checks(a.root):
+        rows.append({"finding": n, "check": desc, "passed": bool(ok)})
+        print(f"[{'PASS' if ok else 'FAIL'}] finding {n:>2}: {desc}")
+    n_pass = sum(1 for r in rows if r["passed"])
+    rep = {"object": "TESSERA-FIX Arm F acceptance checks (spec §3)",
+           "n_findings": len(rows), "n_passed": n_pass,
+           "all_folded": bool(n_pass == len(rows)), "checks": rows,
+           "note": "a check evaluates the FILES, not a summary of them; a finding that cannot be "
+                   "made mechanical must be rebutted in writing instead of passed silently"}
+    if a.out:
+        o = pathlib.Path(a.out)
+        o.mkdir(parents=True, exist_ok=True)
+        (o / "metrics.json").write_text(json.dumps(rep, indent=1))
+    print(f"\nTESSERA_FIX_CHECK {n_pass}/{len(rows)} folded")
+    if a.strict and n_pass != len(rows):
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
