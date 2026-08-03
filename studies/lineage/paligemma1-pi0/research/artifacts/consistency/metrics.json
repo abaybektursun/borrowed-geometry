@@ -9,7 +9,7 @@
    "desc": "registry rows point at docs that exist on disk",
    "passed": true,
    "detail": [],
-   "n_rows": 61
+   "n_rows": 62
   },
   {
    "id": "G2",
@@ -56,7 +56,7 @@
    "desc": "every cited TESSERA artifact is banked in-repo, so the result docs are checkable without S3 credentials",
    "passed": true,
    "detail": {
-    "n_cited": 17,
+    "n_cited": 18,
     "unbanked": []
    }
   }

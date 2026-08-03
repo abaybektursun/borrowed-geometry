@@ -108,6 +108,12 @@ storage-conserved**: consumed to the 16k-radius floor after the robot hop but re
 (SAV-B, DISCOVERY). Index:
 [`paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md`](paligemma1-pi0/research/2026-06-07_gemma1_lineage_program.md).
 
+**TESSERA (2026-08-03) — the deepest instruments, pointed at the lineage flagships, then repaired.**
+
+| code | one line | authoritative doc |
+|---|---|---|
+| **TESSERA** ✅ | The FT-consensus q/k core **survives** the VLA writes and they enter it at **0.388×** the matched-random rate (same-base control). At feature grain, **π0 is the only unit that loses features** and **install the only one that adds them** — both REAL against a sibling-pair band that *could* have failed — yet π0 retains 93–98% of PG1's features while performing at chance, so erasure does not explain the collapse. **"Erasure" is unlicensed** (N4's positive control fails), **"the lineage writes avoid each other" is not supported** (hop writes are measurably flatter than FT writes), **K1 is INSTRUMENT-SUSPECT** (N3 fired at 82%), and **PG2's W4 verdict is re-scoped to UNMEASURED** (its shuffle null could not fire). IFF bar not earned: map-completion + instrument result. | `paligemma1-pi0/research/2026-08-02_tessera_result.md` · `2026-08-03_tessera_fix_result.md` |
+
 **Registry rows this ledger did not cover** (surfaced 2026-08-03 by the Arm G consistency gate,
 `infra/aws_pg/jobs/tessera_consistency.py` G2 — each has a `RESEARCH_INDEX.md` row and was invisible
 here, which is exactly the drift the gate exists to catch):

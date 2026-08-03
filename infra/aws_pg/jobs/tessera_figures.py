@@ -172,7 +172,7 @@ def f3_k1(ax, k1):
     ax.legend(fontsize=7)
 
 
-def f4_x(ax, x):
+def f4_x(ax, x, c1=None):
     """Every measured cell, with BOTH shuffle nulls drawn on the quantity each one bounds.
 
     The emergent bar is read against the shuffle-EMERGENT null and the LOST bar against the
@@ -207,10 +207,28 @@ def f4_x(ax, x):
     if (~got).any():
         ax.plot(xs[~got] + 0.02, np.zeros((~got).sum()), lw=0, marker="x", ms=5, color="crimson",
                 alpha=0.55, label="LOST null not banked for this cell")
+    # The C1 sibling band is the null these readings are actually verdicted against (spec §6).
+    # Without it the panel shows only the shuffle markers, which bound the instrument's range but
+    # are not the decision boundary -- exactly the confusion C0 exposed for the identity band.
+    if c1:
+        sib = c1["pairs"]["sibling"]["sites"]
+        for st, col, off_ in (("emergent_fraction", "tab:blue", -0.20),
+                              ("lost_fraction", "darkorange", 0.02)):
+            seg_x, seg_y = [], []
+            for i, lab in enumerate(labels):
+                L = lab.split("L")[-1]
+                if L in sib and "seeds" in sib[L]:
+                    hi = max(q[st] for q in sib[L]["seeds"])
+                    seg_x += [i + off_ - 0.09, i + off_ + 0.09, None]
+                    seg_y += [hi, hi, None]
+            if seg_x:
+                ax.plot(seg_x, seg_y, lw=1.6, color=col, alpha=0.95,
+                        label=f"C1 sibling band, upper edge ({st.split('_')[0]})")
     ax.set_xticks(xs); ax.set_xticklabels(labels, fontsize=6)
     ax.set_ylabel("fraction of LIVE latents")
-    ax.set_title("F4 — crosscoder fractions per pair × site; each quantity against ITS OWN "
-                 "shuffle null", fontsize=10)
+    ax.set_title("F4 — crosscoder fractions per pair × site, against the C1 sibling band "
+                 "(the decision boundary) and each pair's own shuffle null (the range check)",
+                 fontsize=9.5)
     ax.legend(fontsize=6.5)
     n_pairs = len(x["pairs"])
     n_zero = sum(1 for p in x["pairs"].values()
@@ -219,7 +237,10 @@ def f4_x(ax, x):
     # Counted from the artifact, never typed in. An earlier hand-written caption said "six of
     # seven" for what is 5 of 6 pairs / 10 of 12 cells -- a miscount that survived several
     # retellings precisely because it was prose rather than a computed field.
-    ax.text(0.5, -0.26, "How to read: a bar matters only if it clears the marker of the SAME "
+    ax.text(0.5, -0.26, "How to read: a bar is REAL only if it clears the C1 band line of its own "
+                        "colour at its own site — that band is two unrelated fine-tunes, and its "
+                        "own shuffle fires at 0.13–0.32, so it could have been nonzero. The "
+                        "grey/crimson markers are shuffle nulls: range checks, not the boundary. "
                         f"colour. {n_zero} of {n_pairs} pairs lose exactly zero, which no null "
                         "can make smaller; π0's LOST is the only bar with anything to bound.",
             transform=ax.transAxes, ha="center", fontsize=6.5)
@@ -279,7 +300,7 @@ def f5_k3(ax, k3):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    for k in ("s", "k1", "x", "k3", "derived"):
+    for k in ("s", "k1", "x", "k3", "derived", "c1"):
         ap.add_argument(f"--{k}", default=None)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -288,9 +309,9 @@ def main():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    art = {k: _read(getattr(a, k)) for k in ("s", "k1", "x", "k3", "derived")}
+    art = {k: _read(getattr(a, k)) for k in ("s", "k1", "x", "k3", "derived", "c1")}
     panels = [("F2_core", f2_core, art["s"]), ("F7_overlap", f7_overlap, art["s"]),
-              ("F3_k1", f3_k1, art["k1"]), ("F4_x", f4_x, art["x"]),
+              ("F3_k1", f3_k1, art["k1"]), ("F4_x", lambda ax, d: f4_x(ax, d, art["c1"]), art["x"]),
               ("F5_k3", f5_k3, art["k3"]),
               ("F6_core_magnitude", f6_core_magnitude, art["derived"])]
     for name, fn, data in panels:

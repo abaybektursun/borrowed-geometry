@@ -1,8 +1,8 @@
 {
  "object": "TESSERA-FIX Arm F acceptance checks (spec \u00a73)",
  "n_findings": 25,
- "n_passed": 23,
- "all_folded": false,
+ "n_passed": 25,
+ "all_folded": true,
  "checks": [
   {
    "finding": 1,
@@ -16,8 +16,8 @@
   },
   {
    "finding": 3,
-   "check": "Results 5/6 verdicts cite the C1 reference band, not the identity band",
-   "passed": false
+   "check": "Results 5/6 are re-verdicted against the C1 band by its numbers, not by its name",
+   "passed": true
   },
   {
    "finding": 4,
@@ -72,7 +72,7 @@
   {
    "finding": 14,
    "check": "MAP TESSERA cells verdicted; an actual TESSERA ROW in RESEARCH_INDEX and README ledger",
-   "passed": false
+   "passed": true
   },
   {
    "finding": 15,
