@@ -1780,3 +1780,61 @@ each SHUFFLE line. Checked before attributing anything to it: it appears **16×*
 `tessera_x_p1final`, the run that PASSED the P1 gate by recovering a planted fraction. It is
 `dictionary_learning`'s trainSAE printing when no validation set is passed. Pre-existing, benign,
 and now recorded as such so the next reader does not spend the same minutes on it.
+
+---
+
+## 2026-08-02 — π0's shuffle-LOST is 0.4122. My prediction's premise was false.
+
+`tessera_x_lostnull2`, π0 L9: **shuffle emergent = 0.0283, shuffle LOST = 0.4122.** (The emergent
+value reproduces the banked 0.0283 exactly — fifth cross-instance bit-reproduction.)
+
+### The premise, and what it actually is
+
+I predicted: *"If shuffle-LOST tracks shuffle-EMERGENT for a pair — which is what a destroyed
+pairing should do, since it makes both sides one-sided symmetrically — then π0's LOST null is ≈0.03
+at L9."*
+
+| pair | shuffle emergent | shuffle LOST | ratio LOST/emergent |
+|---|---|---|---|
+| identity L9 | 0.1871 | 0.1929 | **1.03** |
+| identity L14 | 0.2610 | 0.2670 | **1.02** |
+| **π0 L9** | **0.0283** | **0.4122** | **14.6** |
+
+For identity the premise holds almost exactly — 1.03 and 1.02, the symmetry I argued for. For π0 it
+fails by a factor of fourteen. **Destroying π0's pairing produces 41% before-only latents and 2.8%
+after-only latents.** The asymmetry is the finding; the symmetry I assumed was a property of the
+identity pair, and I generalised it from the one pair where both sides are the same model.
+
+### Both readings of my prediction, stated plainly
+
+- **On the null I named (the shuffle):** π0's LOST of 0.0217 is far inside 0.4122. My prediction's
+  *conclusion* — "inside the shuffle null" — is **confirmed**, and confirmed for a reason opposite to
+  the one I gave. I predicted the null would be ≈0.03 and it is **0.4122**, fourteen times larger.
+  A conclusion that survives because its stated mechanism was wrong by 14× is not a successful
+  prediction, and I am not going to score it as one.
+- **On the frozen null (the identity band, [0.0, 0.0], n=4):** π0's LOST reads
+  **ABOVE-IDENTITY-BAND**, as it did before this measurement. Unchanged.
+
+### What the asymmetry says about π0 — a new observation, not a repair
+
+A crosscoder trained on mismatched (PG1ᵢ, π0ⱼ) pairs allocates 41% of its live latents to structure
+PG1's stream drives and π0's does not, and only 2.8% the other way. **π0's residual stream at L9
+excites far less distinct structure than PG1's.** That also explains its unusually low shuffle-
+EMERGENT (0.0283 against 0.13–0.27 everywhere else): there is little π0-specific structure to find
+even when the pairing is destroyed.
+
+So π0's measured LOST of 0.0217 sits at **5.3%** of what maximal decorrelation manufactures for its
+own pair — the range check passes on π0 specifically, not merely by analogy to identity.
+
+### The limitation this exposes, which is real and belongs in the result
+
+The crosscoder cannot distinguish *"PG1 had this feature and π0 lost it"* from *"π0's stream never
+excites this direction, so no latent was ever assignable to it."* Both present as before-only. Given
+that π0's stream is measurably poorer in distinct structure, some of its 2–8% LOST is plausibly the
+second thing rather than the first.
+
+That limitation applies to every pair equally — and **ten of twelve cells across six model pairs
+return exactly 0.0000**, so it does not generically manufacture LOST. It bounds the interpretation
+of π0's number without touching the specificity.
+
+*Awaiting L14 before the result doc's Arm X section is written.*
