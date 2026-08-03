@@ -2561,3 +2561,45 @@ interpretations, and one reason-not-to-look — **not one was a wrong measuremen
 written to catch them were themselves wrong in both directions, three times passing falsely and four
 times failing falsely. The only method that reliably worked was making a check disagree with
 something countable by hand.
+
+## 2026-08-03 — C6 was added to the spec after I froze it, and I missed it
+
+The user amended the spec at **09:16**; I had copied it at **08:53** and frozen that copy. I never
+re-checked the source. **The frozen hash is precisely what stopped me noticing** — a freeze protects
+the analysis from the data, it does not protect the analyst from an amended contract. Re-frozen as
+`tessera-fix-freeze-2026-08-03b` (sha256 `27064b9a…`); the amendment is purely additive, so
+C0–C5, Arm F and Arm G are unaffected.
+
+**Catalogue entry #28, and a sixth class:** *a frozen copy treated as the live document.* Distinct
+from everything before it — not a claim outrunning evidence, not a checker mis-scoped, but a stale
+input mistaken for the contract. The check that would have caught it is trivial and I did not have
+it: **diff the frozen copy against its source before declaring an arm complete.**
+
+### C6(c) — the correspondence gate PASSES, and says something on its own
+
+| | |
+|---|---|
+| matrices corresponding | **36/36** |
+| median overlap | **0.9109** |
+| Haar p97.5 | 0.0325 |
+| spread | 0.7535 – 0.9622 |
+
+**PG1 and gemma-2b read q/k input subspaces overlapping at ~91%, 28× the Haar null.** The install
+hop rewrites the weights substantially and barely rotates the input geometry those weights read.
+That makes "the same core subspace" meaningful across the hop — so part (b) is well-posed rather
+than a category error, which is exactly the question the gate was there to settle.
+
+**AF-7** records the operationalisation, written before the run: the spec names the gate without
+fixing its statistic, so I chose principal angles between the two models' top-64 q/k right-singular
+subspaces, and recorded the two alternatives I rejected in the artifact rather than dropping them.
+
+### Scope, adopted independently of C6
+
+The amendment's §4.2 makes a point that stands whatever C6 returns: Result 3's core rests on **26
+children of one checkpoint, 24 of them plausibly one Google recipe** — *unanimous within one family*,
+not universal. Now stated in Result 3, with the four-rung ladder priced in the census.
+
+**Rung 1 is NOT being run**, and that is a decision rather than an omission: the spec says census
+rows are *"listed, not funded (except C5 and C6)"*. Running it would be scope creep against an
+explicit contract line. It stays priced at ≈free, with the caveat the spec itself supplies — verify
+the SAV units are full-FT first, because adapters are trivially avoidant.
