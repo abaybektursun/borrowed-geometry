@@ -75,13 +75,35 @@ reference") while sitting below that band.
 `H_hops-disjoint-below-ft` **FIRES**: 213/378 hop–hop cells, 20–25× chance. The *arithmetic* — 294
 of 702 cells sit below a band they were labelled as being inside — stands.
 
-**The interpretation does not.** Sorting by how many hop writes each pair contains gives 2 → 0.50–0.63,
-1 → 0.14–0.37, 0 → 0.025: **monotone and dose-dependent**, which is the signature of a per-write
-property (spectral flatness) rather than a pairwise relation (avoidance). The confound explains all
-three levels with one parameter; avoidance explains one and needs an extra assumption for the
-second. Raised by the re-audit (B9), sharpened against C4's own numbers, and **downgraded to
-NOT-ESTABLISHED** — the discriminating measurement is per-unit effective rank, which needs the
-spectra AF-3 shows are unbanked.
+**The interpretation does not, and the confound is now MEASURED rather than hypothesised.** The
+re-audit (B9) named write flatness as a competing mechanism and I recorded it as untestable because
+per-unit spectra are unbanked. That was wrong: `cleave_core.mechanism_census`'s `energy ÷
+chance_floor` is banked on both sides — QUORUM over 18 PG1 FT donors, TESSERA's own K4 over π0/π0.5 —
+and a 126-matrix census (`tessera_c4_install`) supplied the third hop.
+
+| unit | concentration @ r=20 (1.0 = isotropic) |
+|---|---|
+| π0.5 | **1.5530** — below all 18 FT donors at every rank |
+| install | 1.6301 |
+| π0 | 1.8072 |
+| FT donors, median (n=18) | **2.3716** |
+
+**All three hop writes are flatter than the fine-tune family**, which is exactly the condition under
+which a magnitude-free top-64 overlap is depressed for hop pairs with no avoidance at all.
+
+**But flatness explains the main effect only.** I predicted install would be the *most* concentrated
+hop (its pairs are the minima of both classes); it is the **middle**, and the flatness ordering
+mismatches the observed ordering in **both** classes:
+
+| | flatness predicts | observed | match |
+|---|---|---|---|
+| dose gradient | 2 hops > 1 > 0 | 0.563 > 0.250 > 0.025 | **✓** |
+| hop~hop | install~pi05 > pi0~pi05 > install~pi0 | pi0~pi05 > install~pi05 > install~pi0 | ✗ |
+| hop~ft | pi05 > install > pi0 | pi05 > pi0 > install | ✗ |
+
+**Settled position: the main effect is confounded, the within-class residual is open.** "The lineage
+writes avoid each other more than unrelated training does" is **NOT SUPPORTED**. The residual is not
+evidence for it either — no mechanism has been fitted to that ordering.
 
 **Prediction scored:** direction, ordering and the `~ft24` contrast were all predicted correctly and
 recorded before the recount; the **magnitude was not** — I predicted a minority per pair and it is a
@@ -221,13 +243,16 @@ the same defect it describes, so here is the enumeration. **Class** is what actu
 | 22 | my own verification script | catalogue has 29 rows vs a prose claim of 21 | 21, contiguous — the regex also matched the §4 grid's numbered rows | unscoped string match | making it disagree with a hand count |
 | 23 | `tessera_c2.py:160-161` | the patch is "the crosscoder's reconstruction of this side" | `pair[:, slot] = flat` is a **no-op**; the encode saw a self-paired input, so banked `fvu` does not describe the patched object | wrong object patched | reading my own code before writing the claim |
 | 24 | Result 4 + fix doc (twice) | the confound is "unmeasurable — spectra not banked" | `mechanism_census`'s energy÷floor **is** banked on both sides (QUORUM 18 FT donors, K4's π0/π0.5) | **accepted an "unmeasurable" verdict without checking what else measures it** | testing it instead of repeating it |
+| 25 | Result 4, my own retraction | "one per-write property reproduces **all six** per-pair values" | it reproduces the **between**-class dose gradient only; the within-class ordering mismatches in both classes | over-retraction — a correction that outran its evidence | censusing `install` to test my own prediction |
 
-**Twenty-four. Not one of them was a wrong measurement.** Entries 1–23 are a label, a scope, a count,
-a citation, or an interpretation. **Entry 24 is a different class and the most instructive:** not a
-claim outrunning its evidence, but *a reason-not-to-look* accepted without examination — and the
-discriminating number had been sitting in a sibling workstream's artifact the whole time.
+**Twenty-five. Not one of them was a wrong measurement.** Entries 1–23 are a label, a scope, a
+count, a citation, or an interpretation. **Entry 24 is a different class:** a *reason-not-to-look*
+accepted without examination, while the discriminating number sat in a sibling workstream's
+artifact. **Entry 25 is a third:** an over-correction. Having found that I had overclaimed, I
+retracted past what the evidence supported — and only a test I ran against my own retraction caught
+it.
 
-Sixteen were mine; eight of those were written *after* I already knew the correct claim.
+Seventeen were mine; nine of those were written *after* I already knew the correct claim.
 
 **The three classes that recur, and what actually stops each:**
 
@@ -245,6 +270,10 @@ Sixteen were mine; eight of those were written *after* I already knew the correc
    an assumption about my own code, unread). *Stopped by:* treating "unmeasurable" as a claim that
    needs its own check. The question is never "can I measure X with the instrument I reached for" but
    "does anything already banked measure the same thing".
+5. **An over-correction** (#25). *Stopped by:* holding a retraction to the same bar as the claim it
+   replaces. Finding that I had overclaimed created pressure to retract hard, and the retraction
+   asserted more than the data showed. The fix was to give the correction its own falsifiable
+   prediction and run it.
 
 *The measurements have been right throughout. What fails is the layer of labels on top of them, and
 it fails at every level that has one — field, cell, verdict, heading, figure, grid, summary, map.*
