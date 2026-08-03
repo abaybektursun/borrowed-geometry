@@ -3,7 +3,8 @@
 > **Status: EXECUTING.** Arm F is complete (23/25 checks; the 2 open are named below). Arm G's
 > consistency gate (5/5) and open-cell census are complete; **its MAP v2 render is done for
 > everything except C1's reference band**, which spec §4.3 requires and which needs C1 to land — so
-> MAP takes one further pass. Arm C: C0 and C4 reported, C2 reported at L9, C1/C3 in flight.
+> MAP takes one further pass. Arm C: **C0, C2 (4/4 cells), C4 and the C4-install census are
+> complete and reported**; C1 and C3 are in flight.
 > Every row below is recomputed from its artifact. Rows still in flight say so and are never
 > inferred from silence.
 >
@@ -297,7 +298,8 @@ it fails at every level that has one — field, cell, verdict, heading, figure, 
 | 2 | C1 band + re-verdict | REAL / WITHIN-NOISE per cell | IN FLIGHT | IN FLIGHT |
 | 3 | C2 π0-side N4 | readable / scope-cap | **all 4 cells**: π0 VOID-NO-RANGE ×2 (unpatched 0.0000, zero-width CI); identity control FAIL ×2 (0.5675→0.4250 @L9, →0.4725 @L14) | **N4 INSTRUMENT-VOID → scope-cap wording PERMANENT** |
 | 4 | C3 same-base ratio | <1 survives / ≥1 retract | IN FLIGHT | IN FLIGHT |
-| 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** |
-| 6 | C5 PG2 emergent | within / above its band | NOT RUN | NOT RUN |
+| 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** (arithmetic) |
+| 5b | C4 interpretation vs the flatness confound | avoidance / confounded | all 3 hops less concentrated than the FT family (1.55–1.81 vs 2.37); explains the dose gradient, **not** the within-class ordering; my install prediction was **wrong** (1.6301, the middle) | **avoidance NOT SUPPORTED; residual open** |
+| 6 | C5 PG2 emergent | within / above its band | NOT RUN — **AF-5**: only one PG2 3b fine-tune exists, so the spec's sibling reference pair is not constructible as written | **DEFERRED with the construction named** |
 | 7 | consistency gate exit | 0 required | 5/5 | **PASS** |
 | 8 | 17/17 folded-or-rebutted | required | 15/17; 2 blocked with stated reasons | **PARTIAL** |
