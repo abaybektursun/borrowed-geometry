@@ -2475,3 +2475,41 @@ permit `0.388×` only when the heading also names the same-base control.
 *Checks that encode a verdict rather than a relation rot the moment the verdict moves.* Checks 18,
 20 and 24 have each now been rewritten to track state instead of freezing a wording — 24 three
 times. That is not churn; it is the check doing its job while the claim is still moving.
+
+## 2026-08-03 — pre-closeout state, recorded before C1's band completes
+
+Five of six controls have reported. Recording the state now so the closeout is a comparison against
+something written beforehand rather than a summary written afterwards.
+
+| control | verdict | what it moved |
+|---|---|---|
+| **C0** | H_band-artifact REBUTTED | the identity band is *structurally* unable to report nonzero (reach 0.02 vs the 0.40 a cut needs) — Results 5/6 verdicts provisional |
+| **C2** | INSTRUMENT-VOID, 4/4 cells | N4's positive control fails at both sites → **"erasure" permanently unlicensed** |
+| **C3** | H_avoidance-magnitude SURVIVES | Result 3's magnitude **confirmed** on a same-base control: 0.3883 vs the superseded 0.3880 |
+| **C4** | FIRES (arithmetic) | A12 was one-sided and mislabelled 294/702 cells |
+| **C4-install** | PARTIAL | avoidance **NOT SUPPORTED** — measured flatness explains the dose gradient, not the ordering; my install prediction was wrong |
+| **C5** | deferred (AF-5) | only one PG2 3b fine-tune exists, so the spec's reference pair is not constructible |
+| **C1** | *in flight* | L14 s1 remaining |
+
+### What C1 can still do, stated before it lands
+
+The sibling band's **L9 half is measured**: emergent [0.0, 0.00014], LOST [0.0, 0.0], with its own
+shuffle firing at 0.1994/0.1270 and a live r-distribution reaching 0.40–0.42 — so that zero is a
+*measured* zero, unlike identity's. Against it, π0's LOST (0.0217) and install's emergent (0.0013)
+both clear.
+
+**L14's half is not measured, and the rule is paired-at-site.** Its shuffle already fires (0.2076 /
+0.3064), so the instrument gate will pass at both sites. But the band itself decides:
+
+- π0's LOST **inside** the L14 band ⇒ `H_pi0-loss-real` NOT SUPPORTED ⇒ **Result 6 downgrades to
+  within-reference-noise**;
+- install's emergent @L14 **inside** ⇒ `H_install-emergent-real` NOT SUPPORTED ⇒ **Result 5 retracts
+  entirely** to "no measurement above reference noise".
+
+L9 clearing does not carry L14. I removed the fallback that would have let it: the verdict job now
+**VOIDs** a cell with no band at its own site rather than borrowing the pooled band, which it was
+silently doing until a dry-run against the partial artifact caught it.
+
+*One property that is already known not to be stable across sites:* the sibling pair's
+shuffle LOST/emergent ratio is **0.64 at L9 and 1.48 at L14**. Identity's is ~1.0 at both; π0's is
+14.6 and 5.75. Nobody should read that ratio as a property of a pair.
