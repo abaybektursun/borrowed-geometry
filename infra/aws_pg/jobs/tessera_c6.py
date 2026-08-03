@@ -158,12 +158,17 @@ def main():
         _w()
 
     rng = np.random.default_rng(a.seed)
-    rows = []
+    rows, basis = [], {}
     for k in core_keys:
         dW = (w_pg1[k].to(torch.float64) - w_g1[k].to(torch.float64)).numpy()   # the INSTALL write
         fro2 = float((dW ** 2).sum())
         evals, evecs = np.linalg.eigh(gram[k])
         n = gram[k].shape[0]
+        # Bank the core BASIS, not just the verdict. Part (b) ablates this exact subspace from
+        # gemma-2b, and without it that job would have to re-stream all 26 units (~3 GPU-h of
+        # pure duplication). `tessera_s_full2` banking eigenVALUES only is what forced C3 and this
+        # job to rebuild the Gram in the first place -- not repeating that.
+        basis[k] = torch.from_numpy(np.ascontiguousarray(evecs[:, :max(K_GRID)]))
         rec = {"key": k, "type": _ftype(k), "install_fro2": fro2}
         for kk in K_GRID:
             U = evecs[:, :kk]                                   # the untouched core basis
@@ -207,6 +212,14 @@ def main():
     rep["part_b_status"] = ("well-posed — the correspondence gate passed; the gemma-2b FUNC "
                             "ablation can be run" if gate_pass else
                             "VOID by the correspondence gate — not run")
+    torch.save({"basis": basis, "k_grid": list(K_GRID), "roster26": roster26,
+                "note": "columns are the ASCENDING eigenvectors of the 26-child consensus Gram; "
+                        "U_unt(k) = basis[key][:, :k]"},
+               out / "core_basis.pt")
+    rep["core_basis"] = {"file": "core_basis.pt", "n_matrices": len(basis),
+                         "max_k": max(K_GRID),
+                         "why": "banked so part (b) can ablate this exact subspace from gemma-2b "
+                                "without re-streaming the 26 units"}
     rep["elapsed_s"] = time.time() - t0
     _w()
     print(f"\n(c) correspondence: {rep['correspondence_gate']['verdict'][:60]}")
