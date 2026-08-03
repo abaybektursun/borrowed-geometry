@@ -1964,3 +1964,51 @@ lead rather than a headline.
 
 **What kills it:** hop–hop BELOW counts at or near zero across all three pairs — then the one-sided
 A12 branch hid nothing and the lead dies, recorded.
+
+## 2026-08-03 — C4: the lead FIRES, harder than predicted. Result 4 changes materially.
+
+| pair | hop–hop | n | **BELOW FT-ref** | fraction (chance 0.025) | inside | above |
+|---|---|---|---|---|---|---|
+| pi0~pi05 | ✓ | 126 | **79** | **0.627** | 47 | 0 |
+| install~pi05 | ✓ | 126 | **71** | **0.563** | 55 | 0 |
+| install~pi0 | ✓ | 126 | **63** | **0.500** | 63 | 0 |
+| pi05~ft24 | | 108 | 40 | 0.370 | 68 | 0 |
+| pi0~ft24 | | 108 | 26 | 0.241 | 82 | 0 |
+| install~ft24 | | 108 | 15 | 0.139 | 87 | 6 |
+| **all** | | **702** | **294** | **0.419** | 402 | 6 |
+
+**H_hops-disjoint-below-ft: FIRES.** 213/378 hop–hop cells, against a chance rate of 0.025.
+
+**Scoring my prediction honestly.** Right: the direction, the ordering (`pi0~pi05` > `install~pi05` >
+`install~pi0` — exactly as written), and that the `~ft24` pairs would mostly not fire (0.14–0.37, all
+minorities, and the only ABOVE cells in the whole sweep are `install~ft24`'s 6). **Wrong: the
+magnitude.** I predicted "a minority of cells per hop–hop pair… a real but modest lead". It is a
+**majority** on every hop–hop pair, 20–25× chance.
+
+### Why the one-sided rule hid this, precisely
+
+A12's demotion tested `not beats_ft_ref`, i.e. `overlap ≤ p97.5`. **A cell below p2.5 satisfies that
+too.** So every one of these 294 cells was labelled ENERGY-ALIGNED — literally "inside the unrelated-
+FT reference" — while sitting *below* the reference band. The label asserted the opposite of the
+measurement, on 42% of the sweep.
+
+### What Result 4 now says
+
+The old sentence — "the overlap is what any two large writes on these models produce" — is true of
+the upper tail and **false of the lower one**. Corrected reading:
+
+> Against Haar alone every cell reads SHARED-CHANNEL; that excess is generic. Against the unrelated-FT
+> reference, **the lineage hop writes overlap each other LESS than two unrelated fine-tunes of the
+> same model do, on 213 of 378 hop–hop matrices (chance 0.025)** — and the effect is ordered by
+> lineage distance, strongest between the two VLA siblings and weakest across the install hop.
+
+That is a structure claim in the *opposite* direction from the one A12 was written to guard against,
+and it is the finding the branch could not report. It is a **census over banked numbers** — no new
+measurement, no intervention — so it is labelled exploratory and is not in a BH family.
+
+*Third instance in this program of a statistic that could not report one of its outcomes:* Haar-only
+overlap (Result 4), the identity band (C0), and now A12's own upper-only branch. Every one was
+arithmetically correct.
+
+*Fix committed in `tessera_s_core.py` so future runs are symmetric; `tessera_c4.py` recounts the
+banked run. `overlap_verdict` was already two-sided against Haar — only A12's layer on top was not.*

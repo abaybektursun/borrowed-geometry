@@ -343,21 +343,36 @@ def main():
             ref = ftref.get(r["key"])
             if ref:
                 r["ft_ref_p97_5"] = ref["p97.5"]
+                r["ft_ref_p2_5"] = ref["p2.5"]
                 r["beats_ft_ref"] = bool(r["overlap"] > ref["p97.5"])
+                # C4 / finding 13 — A12 shipped ONE-SIDED. It could demote a SHARED-CHANNEL to
+                # ENERGY-ALIGNED, but had no branch for the opposite structure: an overlap BELOW
+                # what two UNRELATED fine-tunes reach, i.e. two writes that avoid each other more
+                # than unrelated training does. That is as much a structure claim as the upper
+                # tail, and the rule as shipped could not report it. Symmetric now, matching the
+                # two-sidedness `overlap_verdict` already had against the Haar band.
+                r["below_ft_ref"] = bool(r["overlap"] < ref["p2.5"])
                 if r["verdict"]["verdict"] == "SHARED-CHANNEL" and not r["beats_ft_ref"]:
                     r["verdict"] = {"verdict": "ENERGY-ALIGNED", "z": r["verdict"]["z"],
                                     "why": "above the Haar band but inside the unrelated-FT "
                                            "reference — the overlap is what ANY two large writes "
                                            "on these models produce, not a lineage-specific "
                                            "shared channel (A12)"}
+                elif r["below_ft_ref"]:
+                    r["verdict"] = {"verdict": "BELOW-FT-REFERENCE", "z": r["verdict"]["z"],
+                                    "why": "overlap below the unrelated-FT reference band — these "
+                                           "two writes avoid each other MORE than two unrelated "
+                                           "fine-tunes of this model do (C4, finding 13)"}
         med = TC.boot_ci([r["overlap"] for r in per_key])
         n_shared = sum(1 for r in per_key if r["verdict"]["verdict"] == "SHARED-CHANNEL")
         n_energy = sum(1 for r in per_key if r["verdict"]["verdict"] == "ENERGY-ALIGNED")
         n_anti = sum(1 for r in per_key if r["verdict"]["verdict"] == "ANTI-ALIGNED")
+        n_below_ft = sum(1 for r in per_key if r["verdict"]["verdict"] == "BELOW-FT-REFERENCE")
         overlaps.append({"pair": [x, y], "n_matrices": len(per_key), "median_ci": med,
                          "n_shared_channel": n_shared, "n_energy_aligned": n_energy,
-                         "n_anti_aligned": n_anti,
-                         "n_haar_disjoint": len(per_key) - n_shared - n_energy - n_anti,
+                         "n_anti_aligned": n_anti, "n_below_ft_reference": n_below_ft,
+                         "n_haar_disjoint": (len(per_key) - n_shared - n_energy - n_anti
+                                             - n_below_ft),
                          "per_key": per_key})
         rep["overlaps"], rep["stage"] = overlaps, f"overlap/{x}~{y}"
         _w()
