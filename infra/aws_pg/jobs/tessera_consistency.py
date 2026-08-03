@@ -111,11 +111,20 @@ def main():
                    "passed": bool(codes) and codes == in_rdm,
                    "detail": sorted(codes - in_rdm)[:10]})
 
-    # G3 — MAP renders with pending = 0.
+    # G3 — MAP is ACTUALLY pending-free, not merely declared so.
+    # v1 string-matched the "pending = 0" headline. The re-audit found three rows tagged with the
+    # legend's own pending glyph while that headline read 0 — a check that reads a claim instead of
+    # counting the thing the claim is about. Count the glyphs.
     pend = re.findall(r"pending\s*[:=]\s*(\d+)", mp, re.I)
-    checks.append({"id": "G3", "desc": "MAP.md declares pending = 0",
-                   "passed": bool(pend) and all(int(x) == 0 for x in pend),
-                   "detail": pend[:10]})
+    glyph_rows = [ln for ln in mp.splitlines()
+                  if re.match(r"^\|.*\|\s*·\s*\|", ln)]
+    checks.append({"id": "G3", "desc": "MAP.md is pending-free: headline says 0 AND no row carries "
+                                       "the pending glyph",
+                   "passed": (bool(pend) and all(int(x) == 0 for x in pend)
+                              and not glyph_rows),
+                   "detail": {"declared": pend[:5],
+                              "rows_tagged_pending": [r[:90] for r in glyph_rows[:5]],
+                              "n_tagged": len(glyph_rows)}})
 
     # G4 — every VOID in the MAP names a gate.
     bad_void = []

@@ -7,7 +7,12 @@
 Terminal states: `●` measured · `▪` impossible (structural) · `○` VOID (a named gate
 fired) · `◇` rule-selected-out (§3.4) · `·` **pending — the run is not done**.
 
-**pending = 0** VOID=155 · impossible=100 · measured=582 · rule_selected_out=217
+**pending = 0** VOID=156 · impossible=100 · measured=584 · rule_selected_out=217
+
+*(2026-08-03, TESSERA-FIX: the three TESSERA appendix rows that still read `·` are resolved — two to
+`●` and one to `○` VOID-INSTRUMENT-SUSPECT. The headline previously said `pending = 0` while three
+tagged rows were pending; the Arm G gate's G3 check string-matched the headline and could not see
+them, and now counts the glyphs.)*
 
 ## The §3.4 selection rule (the one place the map completes BY RULE)
 
@@ -1267,8 +1272,8 @@ rule. Recompute every number from the artifact the cell points at.
 
 | pair | state | verdict | scope | artifact |
 |---|---|---|---|---|
-| install~pi0 · install~pi05 · pi0~pi05 | ● | **ENERGY-ALIGNED** — above the Haar band, INSIDE the unrelated-FT reference (A12); not a lineage-specific channel | 126 LM decoder matrices per pair | s3://pg-lineage-769063704696/results/tessera_s_full2 |
-| install~ft24 · pi0~ft24 · pi05~ft24 | ● | **ENERGY-ALIGNED** (6 of 324 cells clear both nulls) | 108 matrices per pair; `down_proj` excluded from the FT reference (16384-dim input) | s3://pg-lineage-769063704696/results/tessera_s_full2 |
+| install~pi0 · install~pi05 · pi0~pi05 | ● | **BELOW the unrelated-FT reference on a MAJORITY of matrices** — A12 shipped one-sided and labelled these ENERGY-ALIGNED ("inside the reference") while they sit below its p2.5 edge; the lineage writes avoid each other MORE than unrelated fine-tunes do, ordered by lineage distance. Consistent-with, not established: a spectral-concentration confound is unmeasurable while spectra are unbanked | 126 LM decoder matrices per pair; C4 symmetric recount over the banked run | s3://…/results/tessera_s_full2 · tessera_c4 |
+| install~ft24 · pi0~ft24 · pi05~ft24 | ● | **ENERGY-ALIGNED** — 6 of 324 cells clear the upper null; 81 of 324 sit BELOW the reference, far fewer than the hop–hop pairs | 108 matrices per pair; `down_proj` excluded from the FT reference (16384-dim input) | s3://…/results/tessera_s_full2 · tessera_c4 |
 
 ### `weights/u3/artifact-identity` — which artifact the map's `u3` is
 
@@ -1280,6 +1285,6 @@ rule. Recompute every number from the artifact the cell points at.
 
 | probe | state | verdict | scope | artifact |
 |---|---|---|---|---|
-| `features/crosscoder/{L9,L14}` | · | **pending — the run is not done** | Arm X: identity control PASSED (0.0000 on all four cells); lineage pairs in flight | results/tessera_x_c |
-| `mechanism/curvature/footprint` | · | **pending — the run is not done** | K1: three faculty banks certified 18/18; footprints in flight | results/tessera_k1_fit |
-| `mechanism/nstar/mm` | · | **pending — the run is not done** | K3 | results/tessera_k3 |
+| `features/crosscoder/{L9,L14}` | ● | **π0 is the only pair with a nonzero before-only population; the install hop is the only pair adding features.** "Erasure" is NOT licensed — the N4 patch-back was never run (it is C2 in the follow-up fix). Verdicts currently rest on an identity band that **cannot report a nonzero value** (C0), so they are provisional pending the C1 sibling reference band | Arm X: 12 cells, 6 pairs × {L9, L14}; identity control 0.0000 on all four cells | s3://…/results/tessera_x_merged · tessera_c0 |
+| `mechanism/curvature/footprint` | ○ | **VOID-INSTRUMENT-SUSPECT** — the N3 permuted-label control fired at 82% of the real effect (+0.0337 vs +0.0410) and the registered response was HALT; the run continued. The artifact's `H_nothing-still` is NOT readable as a statement about curvature | K1: three faculty banks certified 18/18; gate = N3 (spec §5, threats line 195) | s3://…/results/tessera_k1_fit |
+| `mechanism/nstar/mm` | ● | **PG1-VQA is REDUNDANTLY stored in the install write** — survives removal of the top 350 energy directions, dies between 1024 and 1536 (±8% curve; the isotonic crossing 579.9 is not quoted as a value). π0.5 has **no range** (`gain_full` 0.0687 < MIN_GAIN_FULL 0.08) | K3; removal object = the install write (A10); P3 positive control PASSES at scale 256 after VOIDing at scales 1–64 | s3://…/results/tessera_k3g |

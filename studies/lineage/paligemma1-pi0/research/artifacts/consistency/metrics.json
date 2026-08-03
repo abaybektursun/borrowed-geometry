@@ -19,11 +19,16 @@
   },
   {
    "id": "G3",
-   "desc": "MAP.md declares pending = 0",
+   "desc": "MAP.md is pending-free: headline says 0 AND no row carries the pending glyph",
    "passed": true,
-   "detail": [
-    "0"
-   ]
+   "detail": {
+    "declared": [
+     "0",
+     "0"
+    ],
+    "rows_tagged_pending": [],
+    "n_tagged": 0
+   }
   },
   {
    "id": "G4",

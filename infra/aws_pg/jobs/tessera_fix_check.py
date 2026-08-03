@@ -68,6 +68,9 @@ def build_checks(root):
     r9s = section(res, "### Result 9")
     r10 = section(res, "### Result 10")
     r11 = section(res, "### Result 11")
+    # §8 IFF bar — a summary section, not a `### Result N` section, so `section()` cannot reach it.
+    _i = res.find("## 8. IFF bar")
+    iff = res[_i:res.find("\n## ", _i + 5)] if _i >= 0 else ""
 
     def erasure_ok():
         """No 'erasure term' claim without an adjacent N4/C2 citation (spec §3 row 1)."""
@@ -127,6 +130,25 @@ def build_checks(root):
         # Not a critic finding — a HEADING/BODY desync check added after the fold re-synced five
         # headings that still carried pre-critic claims. Headings are the same artifact-desync
         # class as figures: a reader who skims them gets the retracted story.
+        # ---- 19-23: THE SUMMARY SECTIONS ----------------------------------------------------
+        # The independent re-audit found five already-"PASSED" findings still asserting their
+        # pre-critic form in the §7 grid and the §8 IFF bar. NONE of checks 1-18 could see them:
+        # every one is scoped to a `### Result N` section, and the grid and IFF bar are neither.
+        # Those two sections are the ones a reader is most likely to read in isolation. Same
+        # disease as the headings, one layer further out.
+        (19, "grid row 1 does not present H_nothing-still as a finding about curvature",
+         "INSTRUMENT-SUSPECT" in grid_row(res, 1)),
+        (20, "grid row 6 does not quote the retracted 0.388x magnitude unlabelled",
+         ("0.388" not in grid_row(res, 6)
+          or "NOT established" in grid_row(res, 6))),
+        (21, "grid row 8 does not quote a bare n*=580",
+         not re.search(r"\*\*580\*\*|\bn\\?\*\s*=?\s*580\b", grid_row(res, 8))),
+        (22, "the IFF bar does not reintroduce 'erasure' for π0",
+         not re.search(r"erasure", iff) or "not licensed" in iff),
+        (23, "the IFF bar does not credit K2 with one bit",
+         "carries one bit" not in iff and ("≈0 bits" in iff or "~0 bits" in iff)),
+        (24, "Result 4 discloses the C4 spectral-concentration confound",
+         re.search(r"flatter|effective rank", section(res, "### Result 4")) is not None),
         (18, "no result HEADING still carries a claim its folded body retracts",
          (("0.388×" not in section(res, "### Result 3").split("\n")[0])
           and ("returns one bit" not in section(res, "### Result 8").split("\n")[0])

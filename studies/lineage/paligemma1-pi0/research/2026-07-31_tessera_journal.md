@@ -2130,3 +2130,62 @@ Four things it is specifically pointed at:
 
 It is told C1/C2/C3 are still running and that findings 3 and 14 are deliberately unfolded, so their
 absence is not a defect — but any document *claiming* their results is.
+
+## 2026-08-03 — the re-audit came back and found the same disease one layer out
+
+An independent model, read-only, with S3 access. It recomputed ~45 numbers from banked artifacts
+across Results 3–11 and FIX-1/FIX-2 — **every one matched exactly** — and verified AF-1…AF-5's
+non-existence premises independently (including re-querying the HF API for PG2 fine-tunes). Its
+verdict: *"the fold is real, not cosmetic, at the level the checker was built to verify — but the
+checker's own narrow scoping let a second, smaller layer of the same disease survive."*
+
+### The structural finding
+
+**All 18 checks scope into `### Result N` sections. The §11 grid and the §8 IFF bar are neither.**
+Five already-"PASSED" findings still asserted their pre-critic form in exactly those two sections —
+the ones a reader is most likely to read in isolation:
+
+| where | still said | should say |
+|---|---|---|
+| grid row 1 | `H_nothing-still` bare | INSTRUMENT-SUSPECT (N3 fired at 82%) |
+| grid row 6 | `0.388× random` bare | magnitude NOT established, pending C3 |
+| grid row 8 | `580` bare, under an `n*` header | high hundreds, ±8% band |
+| IFF bar | "present-but-largely-unread-**with-minority-erasure**" | erasure not licensed — N4 never ran |
+| IFF bar | K2 "carries one bit" | ≈0 bits |
+
+My `erasure_ok()` searched for the literal string `"erasure term"`, so the compound
+`minority-erasure` was invisible to it. Checks **19–24** now scope into the grid and the IFF bar.
+
+### Three numeric defects, all confirmed against artifacts
+
+- **Haar p97.5 quoted as 0.0325; the frozen artifact says 0.032660.** The 0.0325 is the layer-0
+  SMOKE run's value, from the journal. No verdict moves — every hop–hop median (0.047–0.065) clears
+  either — but quoting a smoke number as a frozen one violates the discipline this document asserts
+  in its own header.
+- **Result 10's "0.030 – 0.272" shuffle range.** Recomputed over all 16 banked shuffle values:
+  **0.02834 – 0.27214**.
+- **`results/tessera_w4_audit` did not exist on S3.** The job ran locally against Modal-volume
+  inputs and its output was never synced, so one of the document's two most consequential results
+  cited a path with nothing at it. Uploaded; the citation now resolves.
+
+### The confound I should have disclosed and didn't
+
+`subspace_overlap` compares only top-r=64 right-singular subspaces and is **magnitude-free**. The
+three hop writes are categorically larger than a single-task fine-tune; if their singular spectra are
+*flatter*, their top-64 captures a smaller, less concentrated slice of where the write lives, which
+would depress hop–hop overlap relative to FT–FT overlap **with no avoidance mechanism at all**. The
+FT writes are independently known to be tightly energy-located — by A12's own argument. Testing it
+needs per-unit spectra, which **are not banked** (AF-3), so it is *unmeasurable rather than excluded*.
+C4 is now stated as **consistent with** avoidance, not as having established it. Disclosed in
+Result 4 and in the census; check 24 enforces it.
+
+### MAP v2, and a gate that read a claim instead of counting
+
+MAP.md's headline said `pending = 0` while **three rows carried the legend's own pending glyph** —
+and G3 string-matched the headline, so it passed. All three arms have since completed: crosscoder →
+`●`, n\* → `●`, curvature footprint → **`○` VOID-INSTRUMENT-SUSPECT** (N3 fired). The overlap cells
+still carried A12's retracted one-sided reading and are corrected. G3 now counts glyphs.
+
+**Tally: fifteen artifacts in this program asserted more than their evidence supported. None of the
+measurements did.** Every single one was a label, a scope, a count, or a citation — and the fix each
+time was the same move: make the check read the thing rather than a claim about the thing.

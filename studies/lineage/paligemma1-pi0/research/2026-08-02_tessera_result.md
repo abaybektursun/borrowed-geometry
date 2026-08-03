@@ -133,7 +133,7 @@ arriving last under lexical key order — did not fire at any layer. *Source:
 | pi0~ft24 | 108 | 0.08401 | [0.07737, 0.10089] | 0 | 108 | 0 |
 | pi05~ft24 | 108 | 0.06216 | [0.05793, 0.07231] | 0 | 107 | 1 |
 
-Every median exceeds the Haar p97.5 of 0.0325. **Against the Haar null alone, all 702 cells read
+Every median exceeds the Haar p97.5 of **0.032660** (`tessera_s_full2` → `haar_bands["2048"]`). *An earlier draft quoted 0.0325, which is the layer-0 SMOKE run's value from the journal, not the frozen artifact this Result cites. Caught by the re-audit. No verdict moves — every hop–hop median (0.047–0.065) clears either figure — but quoting a smoke number as a frozen one violates the discipline this document claims in its own header.* **Against the Haar null alone, all 702 cells read
 SHARED-CHANNEL** — a lineage-wide shared write channel. Against the unrelated-FT reference
 (amendment A12), **694 of 702 read ENERGY-ALIGNED**; 6 SHARED-CHANNEL, 2 ANTI-ALIGNED.
 
@@ -162,6 +162,16 @@ reference" — while sitting *below* that band. The symmetric recount over the s
 **The lineage hop writes overlap each other LESS than two unrelated fine-tunes of this model do**, on
 213 of 378 hop–hop matrices against a chance rate of 0.025, ordered by lineage distance: strongest
 between the two VLA siblings, weakest across the install hop. `H_hops-disjoint-below-ft` **FIRES**.
+
+**A confound this does not rule out, disclosed (re-audit B9).** `subspace_overlap` compares only the
+top-r=64 right-singular subspaces and is magnitude-free. The three hop writes are categorically
+larger and more comprehensive than a single-task fine-tune, so if their singular spectra are
+*flatter* — higher effective rank — their top-64 subspace captures a smaller, less concentrated slice
+of where the write actually lives, which would depress hop–hop overlap relative to FT–FT overlap
+**with no avoidance mechanism at all**. The FT writes are independently known to be tightly
+energy-located (A12's own discussion). Testing this needs the per-unit spectra, which **are not
+banked** (AF-3), so the confound is currently *unmeasurable rather than excluded*. C4 should be read
+as **consistent with** avoidance, not as having established it.
 This is a structure claim in the opposite direction from the one A12 was written to guard against,
 and the one-sided rule could not report it. **Exploratory census over banked numbers — no new
 measurement, no intervention, not in a BH family.** The symmetric branch is now in
@@ -349,7 +359,7 @@ them:
 
 | | shuffle-null emergent |
 |---|---|
-| TESSERA, A14 setting, 12 cells | **0.030 – 0.272** |
+| TESSERA, A14 setting, 16 banked shuffle values | **0.02834 – 0.27214** |
 | W4, A9 setting, 9 cells | **0.000 – 0.000217** |
 
 A shuffle null destroys token correspondence and must manufacture one-sided latents; W4's returned
@@ -433,14 +443,14 @@ cross-hop sweep, every pair × every matrix, against **both** nulls).
 
 | # | quantity | observed | verdict |
 |---|---|---|---|
-| 1 | K1 ΔLOO(footprint) + CI + sign | +0.0410, CI [−0.7224, +0.1521], p_perm 0.2014; N3 +0.0337 | **H_nothing-still** |
+| 1 | K1 ΔLOO(footprint) + CI + sign | +0.0410, CI [−0.7224, +0.1521], p_perm 0.2014; **N3 permuted +0.0337 = 82% of the real effect → registered response was HALT** | **H_nothing-still** (the artifact's frozen string) — **read as INSTRUMENT-SUSPECT**, not a finding about curvature; see Result 7 |
 | 2 | K2 sealed scores (π0, π0.5) | 3/3 faculty rankings; effective independent tests = 1; outcome already public in LACUNA before the seal was written | **HIT, ≈0 bits** |
 | 3 | install emergent fraction | 0.0013 / 0.0087 vs band [0.0, 0.0]; shuffle 0.134 / 0.234 | **ABOVE-IDENTITY-BAND** ×2 |
 | 4 | π0 feature survival | LOST 0.0217 / 0.0745; shuffle-LOST 0.4122 / 0.5996 | **ABOVE-IDENTITY-BAND** ×2 |
 | 5 | π0.5 feature survival | LOST 0.0000 / 0.0000 | **INSIDE-IDENTITY-BAND** ×2 |
-| 6 | 26-unit core consensus | 36/36 at k=8, 108/108 over k∈{8,32,128}; P-S1 PASS 36/36; 0.388× random | **SURVIVES** |
+| 6 | 26-unit core consensus | 36/36 at k=8, 108/108 over k∈{8,32,128}; P-S1 PASS 36/36. **Magnitude NOT established** — the 0.388× figure rests on a between-null denominator this document flags as wrong (finding 8); superseded by C3 | **SURVIVES** (survival only; the magnitude is pending) |
 | 7 | cross-hop subspace overlap | 694/702 ENERGY-ALIGNED, 6 SHARED, 2 ANTI; all above Haar | **ENERGY-ALIGNED** |
-| 8 | n\*(PG1-VQA), n\*(π0.5-VQA) | PG1 **580** (gain_full 0.544); π0.5 no range (0.0687); P3 PASS n\*=1.0 | **REDUNDANT** |
+| 8 | n\*(PG1-VQA), n\*(π0.5-VQA) | PG1 **high hundreds (±8% band)** — survives removal of the top 350 energy directions, dies between 1024 and 1536; the isotonic crossing is 579.9 and is **not** quoted as a value (finding 6). gain_full 0.544; π0.5 no range (0.0687); P3 PASS n\*=1.0 at scale 256 after VOIDing at scales 1–64 | **REDUNDANT** |
 | 9 | gates + VOIDs fired | offline 23/23 · U3 BUDGET-STANDS · artifact CONSTRUCTION · P-S1 PASS · P1 PASS · P3 PASS (after an initial VOID at scales 1–64) · P4 void faculties [] · Arm X VOID sites none · **N3 FIRED (permuted +0.0337 vs real +0.0410; registered response was HALT, run continued — see Result 7)** · **N4 NOT RUN in TESSERA** (the reconstruction patch-back that would license "erasure" wording; it is C2 in the follow-up fix) | **ENUMERATED, with two controls unresolved** |
 
 BH q=0.05 over the three §7 families with m disclosed (F-K m=5, F-X m=3, F-S m=2). Only row 1
@@ -462,10 +472,13 @@ threshold. K2's row now carries its `F-K` family tag in the aggregate artifact.
 (`memory/project_success_criteria.md`).
 
 - **Novel:** yes, in two places. The VLA hops' 0.388× avoidance of the FT-consensus core is a
-  quantity nobody had measured, and π0's present-but-largely-unread-with-minority-erasure is neither
-  hypothesis the spec pre-registered.
-- **Predictive:** no. The one law under test (Result 7) is H_nothing-still, and its confirmatory leg
-  (Result 8) carries one bit.
+  quantity nobody had measured — **though that magnitude is itself pending C3** — and π0's
+  *present-but-largely-unread, with a minority before-only population of undetermined origin* is
+  neither hypothesis the spec pre-registered. **"Erasure" is not licensed**: N4 was never run.
+- **Predictive:** no. The one law under test (Result 7) is **INSTRUMENT-SUSPECT** — its N3
+  permuted-label control fired at 82% of the real effect and the registered response was to halt —
+  and its confirmatory leg (Result 8) carries **≈0 bits**, because the outcome was already public
+  when the seal was written.
 - **Practical:** no. Nothing here makes a downstream adaptation faster, cheaper, or better.
 
 TESSERA is a **map-completion + instrument result**. Its most consequential output is Result 10,

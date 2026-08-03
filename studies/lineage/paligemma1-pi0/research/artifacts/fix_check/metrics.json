@@ -1,7 +1,7 @@
 {
  "object": "TESSERA-FIX Arm F acceptance checks (spec \u00a73)",
- "n_findings": 17,
- "n_passed": 15,
+ "n_findings": 24,
+ "n_passed": 22,
  "all_folded": false,
  "checks": [
   {
@@ -87,6 +87,41 @@
   {
    "finding": 17,
    "check": "Result 3 discloses the low-risk nature of its pre-registration",
+   "passed": true
+  },
+  {
+   "finding": 19,
+   "check": "grid row 1 does not present H_nothing-still as a finding about curvature",
+   "passed": true
+  },
+  {
+   "finding": 20,
+   "check": "grid row 6 does not quote the retracted 0.388x magnitude unlabelled",
+   "passed": true
+  },
+  {
+   "finding": 21,
+   "check": "grid row 8 does not quote a bare n*=580",
+   "passed": true
+  },
+  {
+   "finding": 22,
+   "check": "the IFF bar does not reintroduce 'erasure' for \u03c00",
+   "passed": true
+  },
+  {
+   "finding": 23,
+   "check": "the IFF bar does not credit K2 with one bit",
+   "passed": true
+  },
+  {
+   "finding": 24,
+   "check": "Result 4 discloses the C4 spectral-concentration confound",
+   "passed": true
+  },
+  {
+   "finding": 18,
+   "check": "no result HEADING still carries a claim its folded body retracts",
    "passed": true
   }
  ],
