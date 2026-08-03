@@ -2303,3 +2303,70 @@ catalogue entry #23, and the first one in this program caught by reading my own 
 writing the claim rather than after.
 
 *L14 still running; it cannot change the identity-side failure, which is what voids the instrument.*
+
+## 2026-08-03 — "unmeasurable" was wrong. The C4 confound is MEASURED, and the avoidance reading is retracted.
+
+I accepted the re-audit's framing that the spectral-concentration confound could not be tested
+because per-unit spectra are not banked (AF-3). **That framing was wrong, and I should have checked
+it instead of repeating it.** Spectra are not banked — but a *directly comparable concentration
+statistic* is, on both sides of the comparison:
+
+`cleave_core.mechanism_census(dW, bank, r, t)` returns an `energy` fraction and its analytic
+`chance_floor` at ranks {20, 50, 350, 679}. **QUORUM ran it over 18 PG1 fine-tune donors**
+(`quorum_arm0_{a,b,c}`) and **TESSERA's own K4 ran the same function at the same ranks over π0 and
+π0.5** (`tessera_k24b`). `energy ÷ chance_floor` is exactly the flatness the confound is about.
+Zero new compute.
+
+### Energy concentration (1.0 = isotropic)
+
+| | r=20 | r=50 | r=350 | r=679 |
+|---|---|---|---|---|
+| FT donors median (n=18) | **2.372** | 2.029 | 1.382 | 1.225 |
+| FT donors range | [1.741, 2.680] | [1.619, 2.400] | [1.253, 1.544] | [1.160, 1.332] |
+| HOP π0 | 1.807 | 1.709 | 1.337 | 1.186 |
+| HOP π0.5 | **1.553** | **1.407** | **1.177** | **1.098** |
+| hop ÷ FT median | **0.708** | 0.768 | 0.909 | 0.932 |
+
+**Hop writes are less energy-concentrated than fine-tune writes at every rank, and π0.5 sits below
+all eighteen FT donors at every rank.** That is exactly the condition a magnitude-free top-r overlap
+needs in order to be depressed for hop pairs with no avoidance whatsoever.
+
+### It predicts the part I had called lineage distance
+
+Flatter ⇒ more depressed, and π0.5 is flatter than π0:
+
+| pair | contains | frac below reference |
+|---|---|---|
+| pi0~pi05 | π0.5 + π0 | 0.627 |
+| install~pi05 | π0.5 | 0.563 |
+| install~pi0 | π0 | 0.500 |
+| pi05~ft24 | π0.5 | 0.370 |
+| pi0~ft24 | π0 | 0.241 |
+| install~ft24 | — | 0.139 |
+
+Within *both* classes the pair holding the flatter unit is the more depressed one. **One per-write
+property reproduces all six values and the 2→1→0 dose gradient.**
+
+### What stands and what does not
+
+- **STANDS:** A12 shipped one-sided and mislabelled 294 of 702 cells. The symmetric branch is a real
+  instrument fix and the arithmetic is not in question.
+- **RETRACTED:** "the lineage writes avoid each other more than unrelated training does." A measured,
+  banked competing mechanism explains the entire pattern with one parameter.
+- **PREDICTION left on the record:** if flatness drives this, `install` — the one hop never censused
+  — must be the *least* flat of the three, since the pairs containing it are the minima of both
+  classes. Censusing the install write at these ranks tests it directly and cheaply.
+
+*Caveats bounding strength, not direction:* the two censuses use different energy banks (QUORUM's
+task banks vs K4's `caption` bank), so this is a strong indication rather than a matched comparison;
+n_hop = 2.
+
+### Catalogue entry #24, and it is a new class
+
+Entries 1–23 were labels drifting from numbers. **This one is different: I accepted an
+"unmeasurable" verdict without checking whether a different banked statistic measured the same
+thing.** The re-audit handed me a mechanism and a reason it could not be tested; the mechanism was
+right and the reason was wrong, and I repeated the reason in two documents before testing it.
+
+*"Unmeasurable with the obvious instrument" is not "unmeasurable."* The discriminating number had
+been sitting in a sibling workstream's artifact the whole time.

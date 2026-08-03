@@ -147,12 +147,16 @@ def build_checks(root):
          not re.search(r"erasure", iff) or "not licensed" in iff),
         (23, "the IFF bar does not credit K2 with one bit",
          "carries one bit" not in iff and ("≈0 bits" in iff or "~0 bits" in iff)),
-        (24, "Result 4 discloses the C4 confound AND does not assert avoidance as established",
-         (re.search(r"flatter|effective rank", section(res, "### Result 4")) is not None
-          and re.search(r"dose-dependent|number of hop writes", section(res, "### Result 4"))
-          is not None
-          and re.search(r"not established|NOT-ESTABLISHED|less parsimonious",
-                        section(res, "### Result 4")) is not None)),
+        # Tightened twice: first to require the confound be disclosed, then again once the
+        # confound was MEASURED and the avoidance reading retracted. A check has to track the
+        # claim's current state, or it certifies a sentence that is no longer there.
+        (24, "Result 4 reports the MEASURED confound and retracts the avoidance reading",
+         (re.search(r"less energy-concentrated|energy concentration", section(res, "### Result 4"),
+                    re.I) is not None
+          and re.search(r"RETRACTED", section(res, "### Result 4")) is not None
+          and "2.372" in section(res, "### Result 4")
+          and "RETRACTED" in (section(res, "### Result 4").split("\n")[0]
+                              + grid_row(res, 7)))),
         (18, "no result HEADING still carries a claim its folded body retracts",
          (("0.388×" not in section(res, "### Result 3").split("\n")[0])
           and ("returns one bit" not in section(res, "### Result 8").split("\n")[0])

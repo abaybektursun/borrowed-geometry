@@ -122,7 +122,7 @@ k=8". Landed 36/36. The named falsifier — a core confined to early attention, 
 arriving last under lexical key order — did not fire at any layer. *Source:
 `results/tessera_s_full2`, exit 0, `smoke=false`.* Figures F2, F6.
 
-### Result 4. Cross-hop overlap carries no *excess* over what unrelated fine-tunes reach — and, on a majority of hop–hop matrices, sits BELOW it. The lineage writes avoid each other more than unrelated training does.
+### Result 4. Cross-hop overlap carries no *excess* over what unrelated fine-tunes reach. A12's one-sided rule mislabelled 294 of 702 cells; the "lineage writes avoid each other" reading built on that is RETRACTED — a measured flatness difference explains the whole pattern.
 
 | pair | n | median overlap | 95% CI | SHARED | ENERGY-ALIGNED | ANTI |
 |---|---|---|---|---|---|---|
@@ -163,43 +163,56 @@ reference" — while sitting *below* that band. The symmetric recount over the s
 213 of 378 hop–hop matrices against a chance rate of 0.025, ordered by lineage distance: strongest
 between the two VLA siblings, weakest across the install hop. `H_hops-disjoint-below-ft` **FIRES**.
 
-**A confound this does not rule out — and which explains the pattern BETTER than avoidance does.**
-Raised by the independent re-audit (B9), then sharpened against the data.
+**The confound is MEASURED, and the avoidance reading is retracted.**
 
-`subspace_overlap` compares only the top-r=64 right-singular subspaces and is **magnitude-free**. The
-hop writes are categorically larger and more comprehensive than a single-task fine-tune, so if their
-singular spectra are *flatter* — higher effective rank — their top-64 captures a smaller, less
-concentrated slice of where the write lives, depressing overlap **with no avoidance mechanism at
-all**. The FT writes are independently known to be tightly energy-located, by A12's own argument.
+The independent re-audit (B9) named the mechanism: `subspace_overlap` compares only the top-r=64
+right-singular subspaces and is **magnitude-free**, so if the hop writes are FLATTER than a
+single-task fine-tune their top-64 captures a less concentrated slice of the write, depressing
+overlap with no avoidance at all. I recorded that as "unmeasurable — per-unit spectra are not
+banked" (AF-3). **That was wrong: a directly comparable concentration statistic is banked on both
+sides.** `cleave_core.mechanism_census` returns an `energy` fraction and its analytic chance floor at
+ranks {20, 50, 350, 679}; QUORUM ran it over 18 PG1 fine-tune donors and TESSERA's own K4 ran the
+same function at the same ranks over π0 and π0.5.
 
-Sorting C4's own numbers by **how many hop writes the pair contains** settles which story fits:
+**Energy concentration (energy ÷ chance floor; 1.0 = isotropic):**
 
-| pair class | hops in pair | fraction BELOW the FT reference |
+| | r=20 | r=50 | r=350 | r=679 |
+|---|---|---|---|---|
+| FT donors, median (n=18) | **2.372** | 2.029 | 1.382 | 1.225 |
+| FT donors, range | [1.741, 2.680] | [1.619, 2.400] | [1.253, 1.544] | [1.160, 1.332] |
+| **HOP π0** | 1.807 | 1.709 | 1.337 | 1.186 |
+| **HOP π0.5** | **1.553** | **1.407** | **1.177** | **1.098** |
+| hop ÷ FT median | **0.708** | 0.768 | 0.909 | 0.932 |
+
+**The hop writes are less energy-concentrated than the fine-tune writes at every rank, and π0.5 sits
+below all eighteen FT donors at every rank.** That is precisely the condition the confound requires.
+
+**And the flatness ordering predicts C4's full pattern, including the part I had attributed to
+lineage distance.** Flatter ⇒ more depressed; π0.5 is flatter than π0:
+
+| pair | contains | frac below reference |
 |---|---|---|
-| hop~hop | **2** | 0.500 · 0.563 · **0.627** |
-| hop~ft24 | **1** | 0.139 · 0.241 · 0.370 |
-| ft~ft (the reference itself) | **0** | 0.025 by construction |
+| pi0~pi05 | π0.5 + π0 | **0.627** |
+| install~pi05 | π0.5 | 0.563 |
+| install~pi0 | π0 | 0.500 |
+| pi05~ft24 | π0.5 | **0.370** |
+| pi0~ft24 | π0 | 0.241 |
+| install~ft24 | — | 0.139 |
 
-**The effect is monotone and dose-dependent in the number of hop writes — 2 > 1 > 0.** That is the
-signature of a *per-write property*, which spectral flatness is. Avoidance is a *pairwise relation*:
-it predicts the hop~hop leg and says nothing about why a hop~FT pair should sit between hop~hop and
-FT~FT, unless one additionally posits that hops avoid unrelated fine-tunes too — a second, unmade
-claim. **The confound explains all three levels with one parameter; avoidance explains one level and
-needs an extra assumption for the second.**
+Within both classes, the pair containing the flatter unit is the more depressed one. One per-write
+property reproduces all six values and the 2→1→0 dose gradient.
 
-I previously cited the within-hop~hop ordering (`pi0~pi05` > `install~pi05` > `install~pi0`) as
-"ordered by lineage distance". That ordering is real but is a **second-order** effect riding on top
-of the dose gradient, and it was presented as if it were the main structure. It is not.
+**Verdict. The arithmetic stands: A12 shipped one-sided and mislabelled 294 of 702 cells, and the
+symmetric branch is a real fix.** The *interpretation* — "the lineage writes avoid each other more
+than unrelated training does" — is **RETRACTED**. A measured, banked, competing mechanism explains
+the entire pattern with one parameter.
 
-**Restated verdict.** C4 establishes that A12's one-sided rule mislabelled 294 of 702 cells — that
-part is arithmetic and stands. The *interpretation* — "the lineage writes avoid each other" — is
-**not established, and is currently the less parsimonious of the two live explanations.** The
-discriminating measurement is per-unit effective rank (or srank) of the hop vs FT writes, which needs
-the spectra that are **not banked** (AF-3). Recorded in the open-cell census with that cost.
-This is a structure claim in the opposite direction from the one A12 was written to guard against,
-and the one-sided rule could not report it. **Exploratory census over banked numbers — no new
-measurement, no intervention, not in a BH family.** The symmetric branch is now in
-`tessera_s_core.py`.
+*Caveats, which bound strength not direction:* the two censuses use different energy banks (QUORUM's
+task banks vs K4's `caption` faculty bank), so this is a strong indication rather than a matched
+comparison; `install` was never censused, so its place in the ordering is a **prediction** — if
+flatness drives this, install must be the least flat of the three hops, since the pairs containing it
+are the minima of both classes. *Source: `results/tessera_c4_confound`.*
+
 
 ### Result 5. The install hop is the only pair clearing the identity band at both sites; no adaptation in this lineage clears it anywhere.
 
@@ -473,7 +486,7 @@ cross-hop sweep, every pair × every matrix, against **both** nulls).
 | 4 | π0 feature survival | LOST 0.0217 / 0.0745; shuffle-LOST 0.4122 / 0.5996 | **ABOVE-IDENTITY-BAND** ×2 |
 | 5 | π0.5 feature survival | LOST 0.0000 / 0.0000 | **INSIDE-IDENTITY-BAND** ×2 |
 | 6 | 26-unit core consensus | 36/36 at k=8, 108/108 over k∈{8,32,128}; P-S1 PASS 36/36. **Magnitude NOT established** — the 0.388× figure rests on a between-null denominator this document flags as wrong (finding 8); superseded by C3 | **SURVIVES** (survival only; the magnitude is pending) |
-| 7 | cross-hop subspace overlap | 694/702 ENERGY-ALIGNED, 6 SHARED, 2 ANTI; all above Haar | **ENERGY-ALIGNED** |
+| 7 | cross-hop subspace overlap | above Haar everywhere; A12's one-sided rule mislabelled **294 of 702** cells that sit BELOW the unrelated-FT reference. Hop writes measured **less energy-concentrated** than FT writes at every rank (0.708× at r=20), which reproduces all six per-pair fractions | **ENERGY-ALIGNED**; the avoidance reading **RETRACTED** (confound measured) |
 | 8 | n\*(PG1-VQA), n\*(π0.5-VQA) | PG1 **high hundreds (±8% band)** — survives removal of the top 350 energy directions, dies between 1024 and 1536; the isotonic crossing is 579.9 and is **not** quoted as a value (finding 6). gain_full 0.544; π0.5 no range (0.0687); P3 PASS n\*=1.0 at scale 256 after VOIDing at scales 1–64 | **REDUNDANT** |
 | 9 | gates + VOIDs fired | offline 23/23 · U3 BUDGET-STANDS · artifact CONSTRUCTION · P-S1 PASS · P1 PASS · P3 PASS (after an initial VOID at scales 1–64) · P4 void faculties [] · Arm X VOID sites none · **N3 FIRED (permuted +0.0337 vs real +0.0410; registered response was HALT, run continued — see Result 7)** · **N4 NOT RUN in TESSERA** (the reconstruction patch-back that would license "erasure" wording; it is C2 in the follow-up fix) | **ENUMERATED, with two controls unresolved** |
 
