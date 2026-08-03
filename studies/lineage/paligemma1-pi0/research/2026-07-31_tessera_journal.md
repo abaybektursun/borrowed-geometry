@@ -2395,3 +2395,42 @@ of magnitude, so N4 as frozen is a **strict** gate — strict enough that a work
 it on the model it was trained on. That is worth knowing before anyone designs the next one, and it
 is reported as measured rather than used to argue the gate should be loosened (no post-unblind rule
 swaps).
+
+## 2026-08-03 — C1 at L9: the sibling band is a REAL zero, not a structural one
+
+A band of [0.0, 0.0] is exactly what C0 taught me to distrust, so I ran C0's structural check on the
+sibling pair before treating its zero as a null.
+
+| pair | nonzero bins | r range | reach from 0.5 | ÷ 0.40 needed | can reach a cut |
+|---|---|---|---|---|---|
+| **sibling** (ft-aokvqa-da, ft-refcoco-seg) s0 | **38** | [0.140, 0.900] | **0.4000** | 1.00 | borderline |
+| **sibling** s1 | **39** | [0.140, 0.920] | **0.4200** | 1.05 | **yes** |
+| *identity, for contrast* | *2* | *[0.48, 0.52]* | *0.0200* | *0.05* | *no* |
+| *π0, for scale* | *40–42* | *[0.04, 0.88]* | *0.4600* | *1.15* | *yes* |
+
+**The sibling dictionary spans nearly the whole relative-norm range and reaches the classification
+cuts — and still reports exactly zero before-only latents.** That is a null at zero *by measurement*.
+Identity's zero is a null at zero *by construction*. They look identical in a table and are not the
+same object at all.
+
+Range-verified twice over, independently:
+1. its own shuffle fires — **0.1994 / 0.1992** emergent, **0.1270 / 0.1271** LOST;
+2. its live r-distribution reaches 0.40–0.42 from 0.5, against the 0.40 a cut demands — essentially
+   π0's own 0.46.
+
+### L9 band, and what it does to Results 5 and 6
+
+| statistic | sibling band @ L9 | TESSERA reading @ L9 |
+|---|---|---|
+| emergent | [0.0, **0.00014**] | install **0.0013** — 9× the band top |
+| LOST | [0.0, **0.0**] | π0 **0.0217** |
+
+Seed agreement is tight: emergent 0.0 / 0.00014, LOST 0.0 / 0.0, shuffle to four decimals.
+
+**Two unrelated fine-tunes of PG1 lose exactly zero features from each other**, measured on an
+instrument that manufactures 0.127 when its pairing is destroyed. That is the achievable null Arm X
+never had.
+
+*The frozen rule is not applied until L14 lands and `tessera_c1_verdict` runs on the complete
+artifact — it was written and dry-run against all three of its outcomes before any of this data
+existed, and I am not going to pre-empt it by eye.*
