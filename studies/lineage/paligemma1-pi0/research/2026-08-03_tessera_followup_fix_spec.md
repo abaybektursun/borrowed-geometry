@@ -1,5 +1,13 @@
 # TESSERA-FOLLOWUP-FIX — pre-registration: fold the critic pass, run the missing controls, certify the map comprehensive
 
+> ⚠️ **FORK NOTICE (2026-08-03, post-execution).** This is the **EXECUTED** copy — the one every
+> arm of the FIX program actually ran against, frozen as `tessera-fix-freeze-2026-08-03`, spec
+> sha256 `67ca8e92b2f5c4eb1f8b77ec92f3fae0bb1f0cee5b0a067d7b2312ea90668df0`. The authoring copy in
+> `../ntm-frozen-gemma` was amended after this freeze with **C6** and the **core-universality
+> ladder**; **neither was executed under this program.** Those now live in
+> `2026-08-03_core_provenance_addendum_spec.md`, which also records the fork-prevention rule. Do
+> not read C6 as a FIX-program result.
+
 > **What this is.** The mandatory fold of TESSERA's different-model critic pass (17 findings: 12
 > CONFIRMED-DEFECT, 5 PLAUSIBLE), plus the controls that pass demanded, plus a comprehensiveness
 > certification of the map itself. Three arms: **F** (fold every finding into the record, each with
@@ -57,7 +65,6 @@
 | **H_avoidance-magnitude** (C3) | same-base control ratio < 1.0 on ≥ 30/36 matrices (registered point expectation: 0.13–0.26 median) | median ≥ 1.0 or < 30/36 below 1.0 → Result 3's magnitude claim retracted (the count already carries no information; this would leave Result 3 with nothing) |
 | **H_hops-disjoint-below-ft** (C4) | the three lineage hop–hop overlaps sit below the FT–FT reference band (the lead the one-sided A12 hid) | overlaps inside/above the FT reference → the lead dies quietly, recorded |
 | **H_pg2-no-new-features** (C5) | the certified crosscoder on PG2 pairs reads emergent within its seventh-pair-style reference band (W9's verdict, now measured with a valid instrument) | emergent above the reference band at both sites → PG2 "no new features" (already re-scoped to W9-only) takes a second, instrument-certified hit; W9 vs crosscoder tension becomes a named open question |
-| **H_core-inherited** (C6) | the install write ALSO avoids the untouched core (energy fraction below the matched-random band) AND the core is load-bearing in `gemma-2b` (FUNC-style ppl effect ≫ matched-random) — the core is a pretraining-era lineage invariant | install energy in-core at/above the random band (the install wrote into it → **H_core-settled**: the core is a property of the settled model's children), or base-LM ablation ≈ matched-random (core not load-bearing pre-install), or the correspondence gate VOIDs (b) |
 
 ### 1.3 Arm F falsification
 
@@ -89,16 +96,6 @@ made mechanical (that finding is then rebutted in writing instead, with the reas
   {matched sites — bind exact PG2 layers at freeze}, plus one PG2 sibling reference pair for its
   own band (same construction as C1; PG2 numbers never compared to PG1 numbers — firewall;
   verdict-level only).
-- **C6 core lineage-provenance (the inheritance-vs-settlement test):** (a) project the **install
-  write** (PG1 − gemma-2b, banked) onto the 26-child untouched core: energy fraction per q/k
-  matrix vs the matched-random band (same construction as D1's numerator; CPU from banked
-  spectra + weights); (b) **FUNC-style ablation on `gemma-2b` itself** — ablate the core basis
-  from the base LM's q/k inputs (text-only forward, wikitext ppl, matched-random + bottom-σ
-  controls, the invcore-FUNC instrument verbatim; one GPU forward job ≈ 2 GPU-h); (c)
-  **correspondence gate first**: principal angles between the core basis in PG1 coordinates and
-  the same construction transported to gemma-2b coordinates — if the bases don't correspond
-  beyond the rotation null, (b) is VOID ("same subspace" ill-posed across the hop) and only (a)
-  reports.
 
 ## 3. Arm F — the fold ledger (every critic finding → fix → mechanical acceptance check)
 
@@ -136,15 +133,8 @@ nothing is backfilled.
    units + the LIBERO population decision), the film's step-0 gap, K3's π0.5 no-range readout,
    PG2 feature cells (funded here as C5), the C4 lead if it fires, N4-class behavioral gates as a
    standing requirement for any future feature claim, and the seventh-pair-style reference null as
-   a **standing probe** any future crosscoder claim must cite. Also the **core-universality
-   ladder** (the untouched-core claim currently rests on 26 children of one checkpoint, 24 of them
-   plausibly one Google recipe — "unanimous within one family," NOT "universal"): rung 1 —
-   house-trained PG1 fine-tunes (SAV family, banked) IF full-FT (verify unit type first; adapters
-   are trivially avoidant), kills the same-recipe confound, ≈ free; rung 2 — C6 (funded here),
-   kills same-parent; rung 3 — consensus over house-made Gemma-2 full FTs (deletion/RMU/recovery
-   writes, banked, n≈3–5), kills same-generation, ≈ CPU-only; rung 4 — an external model family,
-   kills same-family, priced only after rungs 1–3 hold. Census rows are *listed, not funded*
-   (except C5 and C6) — this spec's contract is fixing and certifying, not new coverage.
+   a **standing probe** any future crosscoder claim must cite. Census rows are *listed, not funded*
+   (except C5) — this spec's contract is fixing and certifying, not new coverage.
 3. **MAP v2 render** with the C1 reference band and the re-verdicted Arm-X cells.
 
 ## 5. Controls for the new measurements
@@ -203,7 +193,6 @@ nothing is backfilled.
 | 4 | C3 same-base ratio | <1 (magnitude survives; expect 0.13–0.26) / ≥1 (retract) | | |
 | 5 | C4 recount | hops BELOW-FT-REFERENCE (lead fires) / not | | |
 | 6 | C5 PG2 emergent vs its band | within (no-new-features re-measured) / above | | |
-| 6b | C6 install-write energy in the core + base-LM load-bearing | inherited / settled / correspondence-VOID | | |
 | 7 | consistency gate exit | 0 required | | |
 | 8 | 17/17 findings folded-or-rebutted | required | | |
 
