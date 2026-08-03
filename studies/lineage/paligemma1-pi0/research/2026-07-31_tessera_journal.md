@@ -2603,3 +2603,53 @@ not universal. Now stated in Result 3, with the four-rung ladder priced in the c
 rows are *"listed, not funded (except C5 and C6)"*. Running it would be scope creep against an
 explicit contract line. It stays priced at ≈free, with the caveat the spec itself supplies — verify
 the SAV units are full-FT first, because adapters are trivially avoidant.
+
+## 2026-08-03 — the fork, resolved by the director; and G8 immediately finds a SECOND one
+
+The director issued a **FORK NOTICE**: the executed FIX copy is authoritative, **C6 was never part of
+the FIX program**, and C6 + the universality ladder move to
+`2026-08-03_core_provenance_addendum_spec.md`. Done:
+
+- the FIX spec in this worktree is restored to the **exact text** tagged
+  `tessera-fix-freeze-2026-08-03` (sha256 `67ca8e92…`), with a fork notice added so both copies
+  disclose the fork and name which is authoritative;
+- C6's grid row is out of the FIX result, and the census row + Result 3's scope caveat now cite the
+  **addendum**, not the FIX spec;
+- the addendum is frozen as `core-provenance-freeze-2026-08-03` (sha256 `72dc62c6…`), registered
+  prediction **ABSTAINED**.
+
+**The director's addendum is better than my draft in four ways, and I am recording them because they
+are the difference between a test and a test that can fail:** a **base-matrix control** on C6a
+(if base matrices also fall below the band, it does not discriminate → CENSUS-ONLY); a **PG1 positive
+control** on C6b (reproduce the known-LIVE band or the instrument is VOID); **ratio-of-medians**
+alongside median-of-ratios; and `H_ill-posed` as a third hypothesis. It also caught a number I
+invented — I set the ACT threshold at 1.10; FUNC's banked `act_live_ratio_threshold` is **2.0**.
+Reading it from the artifact also supplied the anchors the positive control needs: PG1 at ACT mean
+ratio **43.97** (k=8), dppl_unt **+49.138** vs random **+2.063** (23.82×).
+
+*The flatness note in §2 is the sharpest thing in the document.* Because FIX C4 measured hop writes
+as spectrally **flatter**, and a flat write puts ≈k/d of its energy in ANY fixed k-subspace, flatness
+pushes this ratio **toward 1** — so it cannot manufacture avoidance, and a below-band reading is
+**conservative** against the very confound that killed C4's interpretation. The confound cuts the
+safe way here, and I would not have noticed.
+
+### G8, and the second fork it found immediately
+
+G8 (`no undisclosed drift between a frozen spec copy and its source`) was written *because* of this
+episode. It fails on **undisclosed** drift and passes a **disclosed** fork noticed in both copies —
+§5.1(b) — because a gate whose only passing state is "never fork" is not the rule the director wrote.
+
+On its first honest run it passed the FIX fork and **failed on `2026-07-31_tessera_program_spec.md`**:
+the TESSERA program spec had drifted too, undisclosed, since **2026-08-01**. Opposite direction from
+the FIX case — my executor copy was *newer*, carrying the pre-freeze amendments A1–A14, and the
+authoring copy was a stale Jul-31 draft with **no §15 amendments section at all**. Six unique lines,
+every one of them the original text an amendment had replaced.
+
+So the same class of drift had been sitting there for two days, silently, on the spec that governs
+**the entire TESSERA program** — and nothing would ever have surfaced it. Synced the source to the
+frozen executor copy (not the reverse: editing the executor copy would break the hash the freeze tag
+records). All three now agree at `1175239a…` and the freeze verifies end to end. **Consistency 8/8.**
+
+*Catalogue entry #29.* Same class as #28, found by the check written for #28, on a different
+document, pointing the other way. A check earns its place the first time it fires on something you
+were not looking for.
