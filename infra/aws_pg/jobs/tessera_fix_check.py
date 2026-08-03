@@ -59,7 +59,8 @@ def section(res_text, heading):
 
 
 NUMWORD = {21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four",
-           25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven"}
+           25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven", 28: "Twenty-eight",
+           29: "Twenty-nine", 30: "Thirty"}
 
 
 def _catalogue_ok(fixres):

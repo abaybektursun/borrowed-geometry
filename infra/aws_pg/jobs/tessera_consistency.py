@@ -145,6 +145,35 @@ def main():
     checks.append({"id": "G5", "desc": "no bare numeric result in a registry row without a pointer",
                    "passed": not rot, "detail": rot[:10]})
 
+    # G6 — every S3 artifact a doc cites must actually resolve.
+    # The re-audit found `results/tessera_w4_audit` cited with nothing at that path: the job had run
+    # locally against Modal inputs and its output was never synced. A citation that resolves to
+    # nothing is worse than no citation, because it reads as provenance.
+    # NOTE: an S3 URI stem is a PREFIX, not a directory. Checking it with a trailing slash reports
+    # legitimate family pointers as broken -- `results/plenum_fc` matches 23 objects and
+    # `results/plenum_ctl` 8. That false alarm is why this check matches prefixes.
+    # ONE listing, matched locally. The first version made an S3 call per cited prefix and took
+    # minutes, which is how a gate stops being run.
+    import subprocess as _sp
+    # Match only inside an s3:// URI. A bare `results/X` also appears for the MODAL `pg-results`
+    # volume (W4's banked crosscoders live there, not on S3), and counting those as broken S3
+    # citations is the checker being wrong about what it checks -- the third time in this program.
+    S3CITE = re.compile(r"s3://pg-lineage-769063704696/results/([a-zA-Z0-9_]+)")
+    cited = set()
+    for txt in (mp, idx, rdm):
+        cited |= set(S3CITE.findall(txt))
+    for d in sorted(pathlib.Path(a.root, "studies/lineage/paligemma1-pi0/research").glob("*.md")):
+        cited |= set(S3CITE.findall(d.read_text()))
+    listing = _sp.run(["aws", "s3", "ls", "s3://pg-lineage-769063704696/results/",
+                       "--profile", "fuelos", "--region", "us-east-1"],
+                      capture_output=True, text=True)
+    assert listing.returncode == 0, f"could not list the results bucket: {listing.stderr[:200]}"
+    existing = {ln.split()[-1].rstrip("/") for ln in listing.stdout.splitlines() if ln.strip()}
+    broken = [c for c in sorted(cited) if not any(e.startswith(c) for e in existing)]
+    checks.append({"id": "G6", "desc": "every cited S3 artifact prefix resolves to at least one "
+                                       "object",
+                   "passed": not broken, "detail": {"n_cited": len(cited), "broken": broken[:10]}})
+
     n_pass = sum(1 for c in checks if c["passed"])
     rep = {"object": "TESSERA-FIX Arm G — map/registry consistency gate",
            "n_checks": len(checks), "n_passed": n_pass,

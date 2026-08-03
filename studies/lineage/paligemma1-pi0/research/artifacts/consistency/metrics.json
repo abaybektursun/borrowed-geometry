@@ -1,7 +1,7 @@
 {
  "object": "TESSERA-FIX Arm G \u2014 map/registry consistency gate",
- "n_checks": 5,
- "n_passed": 5,
+ "n_checks": 6,
+ "n_passed": 6,
  "consistent": true,
  "checks": [
   {
@@ -41,6 +41,15 @@
    "desc": "no bare numeric result in a registry row without a pointer",
    "passed": true,
    "detail": []
+  },
+  {
+   "id": "G6",
+   "desc": "every cited S3 artifact prefix resolves to at least one object",
+   "passed": true,
+   "detail": {
+    "n_cited": 29,
+    "broken": []
+   }
   }
  ],
  "scope": "consistency BETWEEN documents; correctness of any number is the artifacts' job"

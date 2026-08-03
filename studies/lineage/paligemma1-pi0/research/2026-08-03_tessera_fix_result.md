@@ -244,15 +244,26 @@ the same defect it describes, so here is the enumeration. **Class** is what actu
 | 23 | `tessera_c2.py:160-161` | the patch is "the crosscoder's reconstruction of this side" | `pair[:, slot] = flat` is a **no-op**; the encode saw a self-paired input, so banked `fvu` does not describe the patched object | wrong object patched | reading my own code before writing the claim |
 | 24 | Result 4 + fix doc (twice) | the confound is "unmeasurable — spectra not banked" | `mechanism_census`'s energy÷floor **is** banked on both sides (QUORUM 18 FT donors, K4's π0/π0.5) | **accepted an "unmeasurable" verdict without checking what else measures it** | testing it instead of repeating it |
 | 25 | Result 4, my own retraction | "one per-write property reproduces **all six** per-pair values" | it reproduces the **between**-class dose gradient only; the within-class ordering mismatches in both classes | over-retraction — a correction that outran its evidence | censusing `install` to test my own prediction |
+| 26 | fix doc | cites `results/tessera_consistency` | the gate's output was written locally and never synced to S3 | broken citation (same class as #18) | a full sweep of every cited S3 prefix |
+| 27 | my S3-resolution sweep (twice) | 3 prefixes "BROKEN", then 5 | 0 — v1 appended a trailing slash, turning legitimate *prefix* citations into directory lookups (`plenum_fc` matches 23 objects); v2 matched any `results/X`, including the **Modal** volume path | checker wrong about what it checks | making it disagree with a manual `aws s3 ls` |
 
-**Twenty-five. Not one of them was a wrong measurement.** Entries 1–23 are a label, a scope, a
-count, a citation, or an interpretation. **Entry 24 is a different class:** a *reason-not-to-look*
+**Twenty-seven.** Entries 26–27 arrived from one sweep: a real broken citation of mine, and *two
+false alarms from the checker written to find it.*
+
+**Not one of them was a wrong measurement.** Entries 1–23 are a label, a scope, a count, a
+citation, or an interpretation. **Entry 24 is a different class:** a *reason-not-to-look*
 accepted without examination, while the discriminating number sat in a sibling workstream's
 artifact. **Entry 25 is a third:** an over-correction. Having found that I had overclaimed, I
 retracted past what the evidence supported — and only a test I ran against my own retraction caught
 it.
 
-Seventeen were mine; nine of those were written *after* I already knew the correct claim.
+Nineteen were mine; nine of those were written *after* I already knew the correct claim.
+
+**Checkers have now been wrong in both directions**: the Arm F baseline reported three false
+PASSES (#8), and G1 (#9), G2 (#10), the catalogue counter (#22) and the S3 sweep (#27) reported
+false FAILURES. A checker is not a source of truth — it is another artifact with the same disease,
+and the only thing that has reliably caught it is **making it disagree with something countable by
+hand.**
 
 **The three classes that recur, and what actually stops each:**
 
