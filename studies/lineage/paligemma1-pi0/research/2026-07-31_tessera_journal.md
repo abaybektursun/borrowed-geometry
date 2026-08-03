@@ -2051,3 +2051,36 @@ reverts.
 
 *Sixth instance this program of a correct computation with a wrong label around it — and the second
 where the label was mine, written after I already knew better.*
+
+## 2026-08-03 — AF-5: C5's PG2 reference band is not constructible the way the spec assumes
+
+Spec §2 C5: *"plus one PG2 sibling reference pair for its own band (same construction as C1)"*.
+
+C1's reference pair is `(ft-aokvqa-da, ft-refcoco-seg)` — **two different fine-tunes of the same
+base**, which is what makes it a nonzero-width band with no descent relation. Queried the HF API for
+the PG2 family:
+
+- **PG2 3b fine-tunes released: exactly one** (`google/paligemma2-3b-ft-docci-448`; the `-jax`
+  entry is the same weights).
+- PG2 3b non-FT variants: `pt-224`, `pt-448`, `pt-896`, `mix-224`, …
+
+**One fine-tune cannot make a sibling pair.** Running C5 against `pt`/`mix` alone would read PG2's
+emergent fractions against *no* achievable band — which is exactly the defect C1 exists to repair,
+repeated in a second lineage. Not doing that.
+
+**The pair that does work, and why it is not free.** `mix-224` and `ft-docci-448` are both
+adaptations *of* `pt`, so `(mix, ft-docci)` is a genuine sibling pair. Their resolutions differ
+(224 vs 448 ⇒ different image-token counts), which breaks token-for-token pairing — but the house
+swap-shell pattern already solves this: install each unit's **decoder** into one fixed `pt-224`
+shell and forward identical inputs, exactly as `plenum_units.install_unit` does for PG1's FTs. That
+machinery is PG1-specific (`lacuna_shell` + `plenum_units` are bound to PG1's key layout and its
+257216-vs-257152 embedding trap), so C5 needs a PG2 shell port before it can run.
+
+**Decision: C5 stays in the open-cell census, unfunded-in-practice, with the construction named.**
+The spec anticipates this — *"the fold never blocks on C5"* (§7). The census row is updated from a
+bare cost to the actual recipe: *PG2 swap-shell port + `(mix-224, ft-docci-448)` decoders in a
+`pt-224` shell as the reference pair, then the two lineage pairs.* Recording the constructibility
+result is worth more than a C5 run with an unfailable band would have been.
+
+*This is the fourth time in two days that the fix for a bad null was "find a comparison that can
+actually differ." It is becoming the most reusable thing this program has learned.*
