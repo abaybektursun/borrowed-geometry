@@ -2223,3 +2223,26 @@ re-sorting numbers I already had.* The first was Result 3's 36/36 count. Neither
 both needed asking what else produces this pattern. **The re-audit's value was not the eight defects
 it listed — it was one sentence naming a mechanism I had not considered, which then took ten minutes
 of arithmetic to turn into a downgrade.**
+
+## 2026-08-03 — self-audit of the fix doc, and entry #22 for the catalogue
+
+The re-audit went deep on the parent result doc and lighter on the fix doc, so I recomputed the fix
+doc's own numbers from artifacts the same way. **22 of 23 matched exactly** — C0's identity reach
+(0.0200), ratio (0.05) and bin count (2); C0's π0 reach (0.4600) and ratio (1.15); all six C4
+per-pair counts (79/71/63/40/26/15) and fractions (0.627/0.563/0.500/0.370/0.241/0.139); the
+294/702, 213/378 and 0.419 totals.
+
+The one failure was **my checking script, not the doc.** It counted catalogue rows with
+`^\| \d+ \| ` — which also matches the §4 prediction grid's eight numbered rows, giving 29 against a
+prose claim of 21. Scoped to the catalogue section: **exactly 21, ids contiguous 1…21**, prose
+correct.
+
+**That is catalogue entry #22, and it is the purest specimen in the set:** an unscoped string match
+in a verification script, written *in the same session* in which I diagnosed unscoped string matches
+as the recurring defect, while verifying a table whose subject is that defect. The class does not
+announce itself — it looks like a passing check until something forces the scope question.
+
+*The lesson is not "be careful". It is structural:* **a check that matches text must name the region
+it matches in, and the way you find out it doesn't is by making it disagree with something you can
+count by hand.** Three of this program's checkers (fix_check baseline, G1/G2, this one) were caught
+exactly that way, and none by inspection.
