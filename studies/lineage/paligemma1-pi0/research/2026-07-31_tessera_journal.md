@@ -2084,3 +2084,49 @@ result is worth more than a C5 run with an unfailable band would have been.
 
 *This is the fourth time in two days that the fix for a bad null was "find a comparison that can
 actually differ." It is becoming the most reusable thing this program has learned.*
+
+## 2026-08-03 — post-fold artifact sweep: three figures were still asserting the pre-critic story
+
+The house rule names figures specifically ("after a result-critic fold, REGENERATE figures — they
+keep the pre-critic verdict"). Swept all six after the fold. **Three had drifted:**
+
+| panel | title asserted | after the fold |
+|---|---|---|
+| **F7** | "above Haar everywhere, INSIDE the unrelated-FT reference" | C4 shows **294 of 702 cells sit BELOW that reference** |
+| **F3** | "H_nothing-still" as a finding about curvature | N3 fired at 82% → **INSTRUMENT-SUSPECT** |
+| **F6** | "the VLA hops write into the consensus core at 39% the rate of noise" | that denominator is retracted (finding 8); **magnitude NOT established** pending C3 |
+
+F7 also had a **wrong denominator**: it counted `n_shared + n_energy` = 700, which silently drops
+the 2 ANTI-ALIGNED cells. The sweep is 702. It now counts cells that have a reference at all.
+
+And F7's rendering was actively misleading before the fix: plotting the reference p2.5/p97.5 in key
+order made them look like a comb, because interleaved matrix types have reference values differing
+3×. Matrices are now ordered *within each pair* by their own reference median, so the band reads as
+a band — every cell still drawn (the complete-sweep rule is about coverage, not ordering) — and the
+294 below-reference cells are ringed.
+
+**Running tally of things in this fix that asserted more than their evidence supported: nine.**
+The fold's own acceptance checks (3 spurious baseline passes), the consistency gate (2 checks wrong),
+five result headings, three figure titles, one figure denominator. **Six of the nine were mine, and
+written after I already knew the correct claim.** The measurements have held up throughout; what
+keeps failing is the layer of labels on top of them, and it fails at every level that has one.
+
+## 2026-08-03 — re-audit dispatched (spec §7 step 9, mandatory, different model)
+
+Read-only. Given S3 access in the exact form the previous critic lacked (`--profile fuelos
+--region us-east-1`), and instructed to treat `tessera_fix_check`'s output as its INPUT rather than
+its substitute — a check can pass on a string match while the surrounding prose still asserts the
+old claim.
+
+Four things it is specifically pointed at:
+1. whether the fold is real or cosmetic, per finding, hunting for surviving "erasure"/curvature/
+   "one bit"/"n\*=580" language;
+2. recompute ≥8 quoted numbers from S3 artifacts rather than trusting the docs;
+3. attack C0 and C4 — in particular whether C4's 294/702 licenses "the lineage writes avoid each
+   other more than unrelated fine-tunes do", or whether a systematic ΔW norm/rank difference between
+   hop pairs and FT–FT pairs produces it without any avoidance;
+4. verify each of AF-1…AF-5's *non-existence* premises independently — an amendment justified by a
+   false premise is a serious defect.
+
+It is told C1/C2/C3 are still running and that findings 3 and 14 are deliberately unfolded, so their
+absence is not a defect — but any document *claiming* their results is.
