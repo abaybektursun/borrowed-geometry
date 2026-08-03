@@ -2246,3 +2246,60 @@ announce itself — it looks like a passing check until something forces the sco
 it matches in, and the way you find out it doesn't is by making it disagree with something you can
 count by hand.** Three of this program's checkers (fix_check baseline, G1/G2, this one) were caught
 exactly that way, and none by inspection.
+
+## 2026-08-03 — C2 at L9: the range guard earned its place, the positive control FAILED, and I found a defect in my own patch
+
+### The numbers (`results/tessera_c2`, vqav2, n=400)
+
+| side | unpatched | 95% CI | recon patch | destroyed patch | range verified | verdict |
+|---|---|---|---|---|---|---|
+| **L9 / pg1** (positive control) | 0.5675 | [0.5241, 0.6117] | **0.4250** — outside | 0.0008 — outside | ✓ | **FAIL** |
+| **L9 / π0** (the adjudicating side) | **0.0000** | **[0.0000, 0.0000]** | 0.0000 — inside | **0.0000 — inside** | ✗ | **VOID-NO-RANGE** |
+
+### AF-4 was not a formality
+
+π0's unpatched VQA is **exactly 0.0000 with a zero-width CI**. The reconstruction patch reads 0.0000
+and lands *inside* it. **Under A7 as frozen, that is a PASS** — and I would have concluded π0's
+forward is readable and the erasure wording licensed. The destroyed patch also reads 0.0000, which
+proves the metric cannot move on this side at all. **The guard converted a false PASS into an honest
+VOID**, which is the entire reason it was written before the data.
+
+### The positive control failed, so the instrument is VOID
+
+Spec §5, controls table: *"C2 identity-side N4 (positive control) → fails → N4 VOID, Result 6 wording
+falls back to scope-cap permanently."* It failed: patching PG1's own reconstruction into PG1's
+forward costs **0.5675 → 0.4250**, far outside a CI of ±0.044.
+
+So **Result 6's scope-cap wording is now permanent rather than provisional.** "Erasure" is not
+licensed by anything, and C2 cannot license it — the pre-committed fallback, reached by the
+pre-committed route.
+
+### A defect in my own patch, found before reporting anything from it
+
+`tessera_c2.py:160-161`:
+
+```python
+pair = torch.stack([flat, flat], dim=1)
+pair[:, slot] = flat          # <- no-op: both slots already hold `flat`
+```
+
+The encode therefore sees a **self-paired** input `[x, x]`, not the true `[before, after]` pair. The
+object patched in is `decode(encode([x,x]))[:, slot]`, which is a defensible thing to patch — at
+single-model inference you only *have* one side — but it is **not** the paired reconstruction that
+`fvu` measures.
+
+**Consequence, stated so it is not claimed later:** the banked `fvu_before/after = 0.008` describes
+the paired reconstruction, **not the object that was patched**. So I must NOT say "an FVU-0.008
+reconstruction costs 25% of VQA" — tempting, and unsupported. The reconstruction quality of the
+actual patched object is **unmeasured**.
+
+**Do the verdicts survive?** Yes, both, and for reasons independent of which reconstruction was used:
+- identity FAIL — whatever object was patched, patching it moved VQA far outside the CI, so the gate
+  as implemented does not pass its positive control;
+- π0 VOID-NO-RANGE — unpatched is 0.0000 with a zero-width CI; no patch of any kind can move it.
+
+Recorded as **AF-6**, a disclosed deviation found by self-inspection rather than by a checker. It is
+catalogue entry #23, and the first one in this program caught by reading my own code *before*
+writing the claim rather than after.
+
+*L14 still running; it cannot change the identity-side failure, which is what voids the instrument.*
