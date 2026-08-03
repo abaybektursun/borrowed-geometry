@@ -1,7 +1,7 @@
 {
  "object": "TESSERA-FIX Arm F acceptance checks (spec \u00a73)",
- "n_findings": 24,
- "n_passed": 22,
+ "n_findings": 25,
+ "n_passed": 23,
  "all_folded": false,
  "checks": [
   {
@@ -96,7 +96,7 @@
   },
   {
    "finding": 20,
-   "check": "grid row 6 does not quote the retracted 0.388x magnitude unlabelled",
+   "check": "grid row 6 attributes the magnitude to the C3 same-base control",
    "passed": true
   },
   {
@@ -116,7 +116,12 @@
   },
   {
    "finding": 24,
-   "check": "Result 4 discloses the C4 spectral-concentration confound",
+   "check": "Result 4 reports the measured confound, does not assert avoidance, AND records that flatness does not explain the within-class ordering",
+   "passed": true
+  },
+  {
+   "finding": 25,
+   "check": "the label-drift catalogue's row count matches its prose count and is contiguous",
    "passed": true
   },
   {

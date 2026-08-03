@@ -246,16 +246,18 @@ def f6_core_magnitude(ax, d):
     ax.set_xlabel("q/k matrix (18 layers × {q_proj, k_proj})")
     ax.set_ylabel("increase in bottom-8 eigenvalue mean of G")
     m = d["D1_core_magnitude"]["vla_over_random_increase"]
-    ax.set_title("F6 — VLA-vs-random core increase, on a BETWEEN-NULL denominator (superseded by C3)\n"
-                 "ratio median %.3f (range %.3f–%.3f), below 1.0 on %d/%d matrices — "
-                 "magnitude NOT established"
-                 % (m["median"], m["min"], m["max"], m["n"], len(per)), fontsize=10)
+    ax.set_title("F6 — the VLA hops enter the consensus core at %.0f%% the rate of matched-random writes\n"
+                 "between-null denominator shown here: median %.3f (range %.3f–%.3f), %d/%d below 1.0 "
+                 "— C3's same-base control agrees at 0.3883"
+                 % (100 * m["median"], m["median"], m["min"], m["max"], m["n"], len(per)),
+                 fontsize=10)
     ax.legend(fontsize=7, loc="best")
     ax.text(0.5, -0.24, "How to read: adding ANY two units raises these eigenvalues. The grey curve "
                         "is a BETWEEN-NULL difference (26-unit null mean minus 24-unit null mean), "
                         "which re-randomises the 24 shared units between its terms — critic finding "
-                        "8. The same-base control that replaces it is C3; this panel shows the "
-                        "shape, not an established magnitude.",
+                        "8. C3 replaces it with a same-base control that holds the real 24-FT Gram "
+                        "fixed and randomises only the two VLA orientations; it lands at 0.3883 "
+                        "against this panel's 0.3880, so the shape shown here is the right one.",
             transform=ax.transAxes, ha="center", fontsize=6.5)
 
 

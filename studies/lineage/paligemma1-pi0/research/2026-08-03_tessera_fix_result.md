@@ -4,7 +4,7 @@
 > consistency gate (5/5) and open-cell census are complete; **its MAP v2 render is done for
 > everything except C1's reference band**, which spec §4.3 requires and which needs C1 to land — so
 > MAP takes one further pass. Arm C: **C0, C2 (4/4 cells), C4 and the C4-install census are
-> complete and reported**; C1 and C3 are in flight.
+> complete and reported**, and **C3 has landed**; only C1 is in flight.
 > Every row below is recomputed from its artifact. Rows still in flight say so and are never
 > inferred from silence.
 >
@@ -190,10 +190,35 @@ is the pre-committed fallback, reached by the pre-committed route.
 *Not claimed:* that a near-perfect reconstruction costs a quarter of VQA. See **AF-6** — the object
 patched is not the one `fvu` measured, so that reading is unsupported.
 
-### FIX-6, FIX-7 — C1, C3: IN FLIGHT
+### FIX-6. C3: the denominator was wrong and the correct control gives the same answer to 0.0003.
 
-Nothing is reported. C1 (seventh-pair reference band) and C3 (the same-base D1 denominator) are
-running; their rows in §4 are marked accordingly.
+*Source: `results/tessera_c3b`, exit 0, 36/36 q/k matrices, 100 draws each, per-**matrix** Haar seeds
+(finding 16), rebuilt-`G24` assert at rel < 1e-6 on every matrix.*
+
+| | median-of-ratios | ratio-of-medians | below 1.0 |
+|---|---|---|---|
+| D1, between-null denominator (superseded) | 0.3880 | 0.453 | 36/36 |
+| **C3, same-base control** | **0.3883** | 0.4968 | **36/36** |
+
+Finding 8 was correct in principle: D1's denominator differenced two independently-drawn nulls,
+re-randomising the 24 shared units between its terms instead of holding the real base fixed. C3 holds
+`G24_real` fixed and randomises only the two VLA orientations. **The corrected control moves the
+headline by three ten-thousandths.** `H_avoidance-magnitude` **SURVIVES** (median < 1.0 ∧ ≥30/36
+below; observed 36/36, spread 0.013–0.732).
+
+**The registered point expectation missed.** This spec predicted the corrected ratio at **0.13–0.26** —
+that the proper control would reveal *more* avoidance. It reveals the same amount. Recorded rather
+than dropped: a pre-registered expectation that misses is evidence about the predictor, and deleting
+it defeats the purpose of having written it down.
+
+*What this is worth.* A real methodological defect whose repair confirms the original number. That is
+only a meaningful sentence because the repair was actually run — "the correction would not have
+changed anything" is not knowable in advance, and finding 8 was right to demand it.
+
+### FIX-7 — C1: IN FLIGHT
+
+Nothing is reported. C1 (the seventh-pair reference band) is running; its row in §4 is marked
+accordingly, and findings 3 and 14 remain open on it.
 
 ## 3. Open-cell census — priced, and listed rather than funded
 
@@ -297,7 +322,7 @@ it fails at every level that has one — field, cell, verdict, heading, figure, 
 | 1 | C0 identity-band symmetry | artifact / rebutted | 2 nonzero bins; reach 0.02 vs 0.40 needed | **REBUTTED**, band still unusable |
 | 2 | C1 band + re-verdict | REAL / WITHIN-NOISE per cell | IN FLIGHT | IN FLIGHT |
 | 3 | C2 π0-side N4 | readable / scope-cap | **all 4 cells**: π0 VOID-NO-RANGE ×2 (unpatched 0.0000, zero-width CI); identity control FAIL ×2 (0.5675→0.4250 @L9, →0.4725 @L14) | **N4 INSTRUMENT-VOID → scope-cap wording PERMANENT** |
-| 4 | C3 same-base ratio | <1 survives / ≥1 retract | IN FLIGHT | IN FLIGHT |
+| 4 | C3 same-base ratio | <1 survives / ≥1 retract | **0.3883** median-of-ratios, 36/36 below 1.0; superseded D1 figure 0.3880 — agree to 0.0003. Registered expectation 0.13–0.26 **missed** | **SURVIVES** |
 | 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** (arithmetic) |
 | 5b | C4 interpretation vs the flatness confound | avoidance / confounded | all 3 hops less concentrated than the FT family (1.55–1.81 vs 2.37); explains the dose gradient, **not** the within-class ordering; my install prediction was **wrong** (1.6301, the middle) | **avoidance NOT SUPPORTED; residual open** |
 | 6 | C5 PG2 emergent | within / above its band | NOT RUN — **AF-5**: only one PG2 3b fine-tune exists, so the spec's sibling reference pair is not constructible as written | **DEFERRED with the construction named** |

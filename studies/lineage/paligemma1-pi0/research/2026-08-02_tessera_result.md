@@ -73,7 +73,7 @@ The shared estimator is not implicated: fed a decoder with a known after-only bl
 `delta_crosscoder.classify_features` recovers 0.111328 against a planted 0.111328 exactly, in both
 directions (`tessera_offline`, 23/23).
 
-### Result 3. The q/k input subspace that all 24 PG1 fine-tunes jointly leave untouched remains jointly untouched when π0 and π0.5 join. The *magnitude* of that avoidance is not established — its denominator is wrong and C3 supersedes it.
+### Result 3. The q/k input subspace that all 24 PG1 fine-tunes jointly leave untouched remains jointly untouched when π0 and π0.5 join — and the VLA writes enter it at **0.388×** the rate of matched-random writes, now measured against a same-base control.
 
 `P_S1_control`: **PASS** — the 24-unit consensus reproduces `invariant_core`'s core on **36/36** q/k
 matrices, which is what licenses reading the 26-unit number at all.
@@ -108,14 +108,30 @@ Adding any two units to a per-unit-Frobenius-normalised consensus raises its bot
 would, and never by more than 79% on any matrix. The VLA hops rewrite the model into a robot policy
 and drive its multimodal behaviour to the floor, and they still avoid these directions.
 
-**The denominator above is not a same-base control (finding 8), and both forms are printed because
-neither is the right one.** D1's "random increase" is a **between-null difference** — the 26-unit
-null mean minus the 24-unit null mean — which re-randomises the 24 shared units between its two
-terms rather than holding the real base fixed. The correct control keeps the real 24-FT Gram and
-randomises only the two VLA orientations. **That is C3, and it supersedes this magnitude whichever
-way it lands** (`tessera-fix-freeze-2026-08-03` §1.2 `H_avoidance-magnitude`; the registered point
-expectation is 0.13–0.26). Until C3 reports, Result 3's magnitude claim rests on a denominator its
-own author has flagged as wrong, and is labelled that way rather than quoted.
+**The denominator above was not a same-base control (finding 8) — and the correct control gives the
+same answer.** D1's "random increase" is a **between-null difference**: the 26-unit null mean minus
+the 24-unit null mean, which re-randomises the 24 shared units between its two terms instead of
+holding the real base fixed. C3 holds `G24_real` fixed and randomises only the two VLA orientations:
+
+    control = mean_draws[ bottom8( G24_real + Q₁diag(p_π0)Q₁ᵀ + Q₂diag(p_π0.5)Q₂ᵀ ) ] − bottom8(G24_real)
+
+with per-**matrix** Haar seeds (finding 16), and a rebuilt-`G24` assert requiring the reconstruction
+to reproduce the banked 24-unit bottom-8 to rel 1e-6 on all 36 matrices.
+
+| | median-of-ratios | ratio-of-medians | below 1.0 |
+|---|---|---|---|
+| D1, between-null denominator (superseded) | 0.3880 | 0.453 | 36/36 |
+| **C3, same-base control** | **0.3883** | 0.4968 | **36/36** |
+
+**The two agree to 0.0003.** The defect was real and worth fixing — a between-null difference is not
+the control this claim needs — and fixing it moved the headline number by three ten-thousandths.
+`H_avoidance-magnitude` **SURVIVES** its frozen rule (median < 1.0 ∧ ≥30/36 below 1.0; observed 36/36,
+spread 0.013–0.732, p25 0.283, p75 0.503).
+
+*The registered point expectation was wrong.* The fix spec predicted the corrected ratio would land
+at **0.13–0.26** — i.e. that the proper control would show *more* avoidance. It shows the same.
+Recorded because a pre-registered expectation that misses is evidence about the predictor, and
+deleting it would be the point of pre-registering it. *Source: `results/tessera_c3b`.*
 
 *Pre-registration:* predicted at 3/36 with 33 matrices uncomputed (journal, 2026-08-01): "≥30/36 at
 k=8". Landed 36/36. The named falsifier — a core confined to early attention, with layers 2–9
@@ -497,7 +513,7 @@ cross-hop sweep, every pair × every matrix, against **both** nulls).
 | 3 | install emergent fraction | 0.0013 / 0.0087 vs band [0.0, 0.0]; shuffle 0.134 / 0.234 | **ABOVE-IDENTITY-BAND** ×2 |
 | 4 | π0 feature survival | LOST 0.0217 / 0.0745; shuffle-LOST 0.4122 / 0.5996 | **ABOVE-IDENTITY-BAND** ×2 |
 | 5 | π0.5 feature survival | LOST 0.0000 / 0.0000 | **INSIDE-IDENTITY-BAND** ×2 |
-| 6 | 26-unit core consensus | 36/36 at k=8, 108/108 over k∈{8,32,128}; P-S1 PASS 36/36. **Magnitude NOT established** — the 0.388× figure rests on a between-null denominator this document flags as wrong (finding 8); superseded by C3 | **SURVIVES** (survival only; the magnitude is pending) |
+| 6 | 26-unit core consensus | 36/36 at k=8, 108/108 over k∈{8,32,128}; P-S1 PASS 36/36. **Magnitude established on the C3 same-base control: 0.3883** median-of-ratios, 36/36 below 1.0 — agreeing with the superseded between-null figure (0.3880) to 0.0003 | **SURVIVES**; magnitude **CONFIRMED** |
 | 7 | cross-hop subspace overlap | above Haar everywhere; A12's one-sided rule mislabelled **294 of 702** cells sitting BELOW the unrelated-FT reference. All three hop writes measured **less energy-concentrated** than the FT family (1.55–1.81 vs FT median 2.37), which accounts for the 2→1→0 dose gradient but **not** the within-class ordering | **ENERGY-ALIGNED**; avoidance **NOT SUPPORTED** (main effect confounded, residual open) |
 | 8 | n\*(PG1-VQA), n\*(π0.5-VQA) | PG1 **high hundreds (±8% band)** — survives removal of the top 350 energy directions, dies between 1024 and 1536; the isotonic crossing is 579.9 and is **not** quoted as a value (finding 6). gain_full 0.544; π0.5 no range (0.0687); P3 PASS n\*=1.0 at scale 256 after VOIDing at scales 1–64 | **REDUNDANT** |
 | 9 | gates + VOIDs fired | offline 23/23 · U3 BUDGET-STANDS · artifact CONSTRUCTION · P-S1 PASS · P1 PASS · P3 PASS (after an initial VOID at scales 1–64) · P4 void faculties [] · Arm X VOID sites none · **N3 FIRED (permuted +0.0337 vs real +0.0410; registered response was HALT, run continued — see Result 7)** · **N4 NOT RUN in TESSERA** (the reconstruction patch-back that would license "erasure" wording; it is C2 in the follow-up fix) | **ENUMERATED, with two controls unresolved** |

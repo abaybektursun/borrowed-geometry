@@ -158,9 +158,11 @@ def build_checks(root):
         # disease as the headings, one layer further out.
         (19, "grid row 1 does not present H_nothing-still as a finding about curvature",
          "INSTRUMENT-SUSPECT" in grid_row(res, 1)),
-        (20, "grid row 6 does not quote the retracted 0.388x magnitude unlabelled",
-         ("0.388" not in grid_row(res, 6)
-          or "NOT established" in grid_row(res, 6))),
+        # Retightened after C3: the magnitude is no longer flagged-pending, it is MEASURED on the
+        # same-base control. The row must name C3 rather than quote 0.388 bare on the old
+        # denominator -- the check tracks the claim's state, it does not freeze one wording.
+        (20, "grid row 6 attributes the magnitude to the C3 same-base control",
+         ("0.3883" in grid_row(res, 6) and "same-base" in grid_row(res, 6))),
         (21, "grid row 8 does not quote a bare n*=580",
          not re.search(r"\*\*580\*\*|\bn\\?\*\s*=?\s*580\b", grid_row(res, 8))),
         (22, "the IFF bar does not reintroduce 'erasure' for π0",
@@ -185,8 +187,13 @@ def build_checks(root):
         # prose count is the kind of hand-typed number it exists to catalogue. Count it here.
         (25, "the label-drift catalogue's row count matches its prose count and is contiguous",
          _catalogue_ok(fixres)),
+        # Result 3's clause was RETRACTED (finding 8) and then RE-ESTABLISHED by C3's same-base
+        # control at 0.3883. So the heading may carry 0.388x again -- but only if it says which
+        # control the number came from. "Does the heading match the body's current state" is the
+        # invariant; "this string is banned" was only ever a proxy for it.
         (18, "no result HEADING still carries a claim its folded body retracts",
-         (("0.388×" not in section(res, "### Result 3").split("\n")[0])
+         ((("0.388×" not in section(res, "### Result 3").split("\n")[0])
+           or "same-base" in section(res, "### Result 3").split("\n")[0])
           and ("returns one bit" not in section(res, "### Result 8").split("\n")[0])
           and ("does not predict" not in section(res, "### Result 7").split("\n")[0])
           and ("loses features" not in section(res, "### Result 6").split("\n")[0])
