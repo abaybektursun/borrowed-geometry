@@ -339,7 +339,11 @@ def main():
         rep["pairs"][pname] = prec
         _w()
 
-        if pname == "identity":
+        # A --shuffle-only run has no real leg by construction, so there are no fractions to build
+        # a band from and nothing to label. v1 of this flag left the band block reachable, and the
+        # (correct) non-empty assert then killed the run after identity and before the pairs it was
+        # launched for. The flag must skip the whole labelling stage, not fail inside it.
+        if pname == "identity" and not a.shuffle_only:
             def _band(field):
                 fr = [s[field] for L in prec["sites"]
                       for s in prec["sites"][L].get("seeds", [])]
@@ -357,7 +361,7 @@ def main():
             _w()
 
     # ---- label every pair against the identity band (§6 X) ------------------------------------
-    if identity_band:
+    if identity_band and not a.shuffle_only:
         for pname, prec in rep["pairs"].items():
             if pname == "identity":
                 continue
