@@ -174,6 +174,25 @@ def main():
                                        "object",
                    "passed": not broken, "detail": {"n_cited": len(cited), "broken": broken[:10]}})
 
+    # G7 — every TESSERA artifact the result docs cite is also banked IN THE REPO.
+    # G6 proves the S3 copy exists; this proves a reader without bucket credentials can still
+    # check the numbers. The re-audit could only cross-check Result 10 against the journal's
+    # transcription because its inputs lived on a Modal volume it had no access to.
+    RES_DIR = pathlib.Path(a.root, "studies/lineage/paligemma1-pi0/research")
+    ART = RES_DIR / "artifacts"
+    cited_t = set()
+    for d in ("2026-08-02_tessera_result.md", "2026-08-03_tessera_fix_result.md"):
+        f = RES_DIR / d
+        if f.exists():
+            cited_t |= set(re.findall(r"results/(tessera_[a-zA-Z0-9_]+)", f.read_text()))
+    banked = {q.name.replace("_metrics.json", "").replace("_controls.json", "")
+              for q in ART.glob("*.json")} if ART.exists() else set()
+    unbanked = sorted(c for c in cited_t if c not in banked)
+    checks.append({"id": "G7", "desc": "every cited TESSERA artifact is banked in-repo, so the "
+                                       "result docs are checkable without S3 credentials",
+                   "passed": not unbanked,
+                   "detail": {"n_cited": len(cited_t), "unbanked": unbanked[:10]}})
+
     n_pass = sum(1 for c in checks if c["passed"])
     rep = {"object": "TESSERA-FIX Arm G — map/registry consistency gate",
            "n_checks": len(checks), "n_passed": n_pass,

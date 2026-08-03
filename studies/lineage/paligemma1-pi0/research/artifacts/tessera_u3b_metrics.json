@@ -1,0 +1,374 @@
+{
+ "object": "TESSERA \u00a70 checklist item 1 \u2014 the PLENUM U3 budget-vs-config residual",
+ "label": "ADJUDICATION under rules frozen in the module docstring before the run",
+ "amendment": "A1 \u2014 the banked expert census is ABSOLUTE (plenum_census.py:332), so its n_nonzero is the matrix count, not a movement count; and no film-checkpoint census existed. The spec's 'no new compute' was wrong; this is one CPU job over already-banked checkpoints.",
+ "reference": "each unit is differenced against its OWN earliest banked checkpoint, so no external base is needed and both compartments pass through identical code",
+ "units": {
+  "U3": {
+   "unit": "U3",
+   "ref_step": 512,
+   "all_steps": [
+    512,
+    1024,
+    1536,
+    2048,
+    2560,
+    3072,
+    3584,
+    4096
+   ],
+   "n_keys": 778,
+   "n_keys_vlm": 604,
+   "n_keys_expert": 174,
+   "steps": [
+    {
+     "step": 1024,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 547,
+       "max_abs_delta": 0.00287473201751709,
+       "n_matrices": 292,
+       "median_rel_frob": 0.002566687037994928,
+       "max_rel_frob": 0.01592499654398977,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0066051483154296875,
+       "n_matrices": 132,
+       "median_rel_frob": 0.003852849362906963,
+       "max_rel_frob": 0.031235503420818583,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 1536,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 548,
+       "max_abs_delta": 0.0044403076171875,
+       "n_matrices": 292,
+       "median_rel_frob": 0.003116496814215419,
+       "max_rel_frob": 0.018729139322875333,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0086669921875,
+       "n_matrices": 132,
+       "median_rel_frob": 0.005058303507824484,
+       "max_rel_frob": 0.036572772995193084,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 2048,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 548,
+       "max_abs_delta": 0.0048065185546875,
+       "n_matrices": 292,
+       "median_rel_frob": 0.0034366030808432512,
+       "max_rel_frob": 0.020406230349806095,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0089874267578125,
+       "n_matrices": 132,
+       "median_rel_frob": 0.005763783896669797,
+       "max_rel_frob": 0.038756548003227316,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 2560,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 548,
+       "max_abs_delta": 0.00521087646484375,
+       "n_matrices": 292,
+       "median_rel_frob": 0.003699545155560177,
+       "max_rel_frob": 0.021981955013380704,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0090484619140625,
+       "n_matrices": 132,
+       "median_rel_frob": 0.006371765161052414,
+       "max_rel_frob": 0.04011907164410029,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 3072,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 547,
+       "max_abs_delta": 0.00543212890625,
+       "n_matrices": 292,
+       "median_rel_frob": 0.003906041894344832,
+       "max_rel_frob": 0.0230667278166757,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0090484619140625,
+       "n_matrices": 132,
+       "median_rel_frob": 0.006922046706330853,
+       "max_rel_frob": 0.04090897879478453,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 3584,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 547,
+       "max_abs_delta": 0.00571441650390625,
+       "n_matrices": 292,
+       "median_rel_frob": 0.004112869013178312,
+       "max_rel_frob": 0.024118580070049106,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0090484619140625,
+       "n_matrices": 132,
+       "median_rel_frob": 0.007423733666294058,
+       "max_rel_frob": 0.04142611160349671,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 4096,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 547,
+       "max_abs_delta": 0.005767822265625,
+       "n_matrices": 292,
+       "median_rel_frob": 0.004273470528988637,
+       "max_rel_frob": 0.024978702434704472,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0090484619140625,
+       "n_matrices": 132,
+       "median_rel_frob": 0.007923104898864095,
+       "max_rel_frob": 0.04178202116641173,
+       "moved": true
+      }
+     }
+    }
+   ]
+  },
+  "U3c": {
+   "unit": "U3c",
+   "ref_step": 512,
+   "all_steps": [
+    512,
+    1024,
+    1536,
+    2048,
+    2560,
+    3072,
+    3584,
+    4096
+   ],
+   "n_keys": 778,
+   "n_keys_vlm": 604,
+   "n_keys_expert": 174,
+   "steps": [
+    {
+     "step": 1024,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 549,
+       "max_abs_delta": 0.0028228759765625,
+       "n_matrices": 292,
+       "median_rel_frob": 0.0015027816866843972,
+       "max_rel_frob": 0.007980935272767022,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0062408447265625,
+       "n_matrices": 132,
+       "median_rel_frob": 0.004531246657488145,
+       "max_rel_frob": 0.03356878023971537,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 1536,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 552,
+       "max_abs_delta": 0.00311279296875,
+       "n_matrices": 292,
+       "median_rel_frob": 0.002501158412460222,
+       "max_rel_frob": 0.011037865008271567,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0081787109375,
+       "n_matrices": 132,
+       "median_rel_frob": 0.005685491686091797,
+       "max_rel_frob": 0.04032979995269183,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 2048,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 553,
+       "max_abs_delta": 0.00311279296875,
+       "n_matrices": 292,
+       "median_rel_frob": 0.002844228671575752,
+       "max_rel_frob": 0.012437046929660049,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0081787109375,
+       "n_matrices": 132,
+       "median_rel_frob": 0.006317875036254865,
+       "max_rel_frob": 0.042544455000372565,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 2560,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 555,
+       "max_abs_delta": 0.0031642913818359375,
+       "n_matrices": 292,
+       "median_rel_frob": 0.00306209524306135,
+       "max_rel_frob": 0.013992233388466689,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0081787109375,
+       "n_matrices": 132,
+       "median_rel_frob": 0.006830259662913054,
+       "max_rel_frob": 0.04377327159018409,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 3072,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 555,
+       "max_abs_delta": 0.003429412841796875,
+       "n_matrices": 292,
+       "median_rel_frob": 0.003215295045675466,
+       "max_rel_frob": 0.014920722391234773,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0081787109375,
+       "n_matrices": 132,
+       "median_rel_frob": 0.0073699372726402914,
+       "max_rel_frob": 0.044586771019162905,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 3584,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 555,
+       "max_abs_delta": 0.003875732421875,
+       "n_matrices": 292,
+       "median_rel_frob": 0.003318107537454112,
+       "max_rel_frob": 0.01590009377987677,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0081787109375,
+       "n_matrices": 132,
+       "median_rel_frob": 0.007805224141617131,
+       "max_rel_frob": 0.04518408957261443,
+       "moved": true
+      }
+     }
+    },
+    {
+     "step": 4096,
+     "halves": {
+      "vlm": {
+       "n_tensors": 604,
+       "n_tensors_moved": 556,
+       "max_abs_delta": 0.00418853759765625,
+       "n_matrices": 292,
+       "median_rel_frob": 0.0033922044254618804,
+       "max_rel_frob": 0.016652258033882424,
+       "moved": true
+      },
+      "expert": {
+       "n_tensors": 174,
+       "n_tensors_moved": 172,
+       "max_abs_delta": 0.0081787109375,
+       "n_matrices": 132,
+       "median_rel_frob": 0.008166803266397838,
+       "max_rel_frob": 0.04561264249470931,
+       "moved": true
+      }
+     }
+    }
+   ]
+  }
+ },
+ "verdict": {
+  "verdict": "BUDGET-STANDS",
+  "rule": "B",
+  "why": "U3's VLM half did move \u2014 the compartment receives gradient and simply moved little, so PLENUM's budget reading stands and only its magnitude is at issue"
+ },
+ "elapsed_s": 637.8758099079132
+}

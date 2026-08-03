@@ -1,7 +1,7 @@
 {
  "object": "TESSERA-FIX Arm G \u2014 map/registry consistency gate",
- "n_checks": 6,
- "n_passed": 6,
+ "n_checks": 7,
+ "n_passed": 7,
  "consistent": true,
  "checks": [
   {
@@ -49,6 +49,15 @@
    "detail": {
     "n_cited": 29,
     "broken": []
+   }
+  },
+  {
+   "id": "G7",
+   "desc": "every cited TESSERA artifact is banked in-repo, so the result docs are checkable without S3 credentials",
+   "passed": true,
+   "detail": {
+    "n_cited": 17,
+    "unbanked": []
    }
   }
  ],
