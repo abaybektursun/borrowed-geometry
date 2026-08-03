@@ -108,8 +108,14 @@ def main():
 
     gram24 = {k: None for k in core_keys}
     vla_spectra = {k: {} for k in core_keys}
-    for uid, (kind, ref) in unit_sources(ft_units + ["pi0", "pi05"]):
-        print(f"[C3 unit] {uid} ({kind}:{ref})", flush=True)
+    # Incremental progress: the unit stream is ~24 HF downloads and dominates wall-clock. Without a
+    # per-unit write, a budget timeout during streaming loses the whole run with no record of how
+    # far it got (the house fleet-job rule: bind the accumulator BEFORE the loop, write inside it).
+    rep["units_streamed"] = []
+    _w()
+    todo = unit_sources(ft_units + ["pi0", "pi05"])
+    for i, (uid, (kind, ref)) in enumerate(todo, 1):
+        print(f"[C3 unit {i}/{len(todo)}] {uid} ({kind}:{ref})", flush=True)
         w = _hf_lm_sd(ref) if kind == "hf" else _policy_lm_sd(ref)
         is_ft = uid.startswith("ft-")
         for k in core_keys:
@@ -126,6 +132,8 @@ def main():
         del w
         if kind == "hf":
             _delete_cache(ref)
+        rep["units_streamed"].append({"i": i, "unit": uid, "elapsed_s": time.time() - t0})
+        _w()
 
     rows = []
     for k in core_keys:
