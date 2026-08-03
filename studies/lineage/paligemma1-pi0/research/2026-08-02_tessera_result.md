@@ -1,29 +1,44 @@
 # TESSERA — result
 
-> **Status: EXECUTING.** Arm S is complete and its two rows are reported below. Arm X, K1, K2, K3
-> and K4 are in flight or queued; every row they own is marked **PENDING** and none is inferred from
-> silence. The §11 grid at the end shows exactly which is which.
->
-> Every number here is recomputed from `metrics.json` / weights / `git`, never from a prior summary
-> or from this document's own prose.
+> **Status: COMPLETE.** All nine §11 grid rows are populated (`pending = 0/9`). Every number below is
+> recomputed from `metrics.json` / weights / `git`, never from a prior summary or from this
+> document's own prose.
 >
 > Spec: `2026-07-31_tessera_program_spec.md` (frozen `tessera-freeze-20260801`, spec sha256
 > `1175239ae78afce74f60960781e7ee61062e87e9c0255583de943fc16d2856e7`, UTC 2026-08-01T20:02:46Z).
 > Journal: `2026-07-31_tessera_journal.md`. Branch `science/tessera` from `main` @ `47a299b`.
+>
+> **Critic status: NOT SATISFIED.** Spec §9 step 7 requires an adversarial review by a *different
+> model*. That did not happen. §9 below is a self-review by the same agent that produced the work,
+> which is a strictly weaker instrument, and it is labelled that way rather than presented as the
+> required critic pass.
 
-## 1. What was asked
+## 1. Question
 
 The map (`studies/lineage/MAP.md`, complete at `pending = 0`) is uniform on behaviour and weight
 censuses, but its deepest instruments — crosscoder features, diff-SVD geometry, and the July
 mechanism arc — had only ever been pointed at the 24 task fine-tunes, never at the lineage
 flagships. TESSERA points three probe families at `gemma-2b → PG1`, `PG1 → π0`, `PG1 → π0.5`.
 
-## 2. The freeze-blocking checklist, and what closing it corrected in the parent
+## 2. Setup
 
-### 2.1 §0.1 — the map's `u3` is the PRE-TRAINING CONSTRUCTION
+Three arms over one lineage, each reusing an instrument this program has already validated:
 
-PLENUM §4.3 reads U3's zero LM movement as a statement about the training budget. Two CPU jobs
-over banked artifacts show it is a statement about which artifact was censused.
+- **Arm S** — diff-SVD geometry: the 26-unit consensus core (`invariant_core`) and cross-hop
+  subspace overlap at r=64, against a matched-rotation (Haar) null **and** an unrelated-FT reference.
+- **Arm X** — paired BatchTopK crosscoders at layers 9 and 14 over six (before, after) pairs, with
+  the identity pair (PG1, PG1) as the band every other pair is read against.
+- **Arm K** — the July mechanism arc: curvature footprint (K1/K2), necessary-rank n\* (K3), and the
+  stiff/energy census (K4).
+
+Baselines and rosters come from banked artifacts, never from prose. The FT pair rule (`ft-max`,
+`ft-min`) is computed mechanically from `plenum_agg_fc` before any harvest.
+
+---
+
+## 3. Results
+
+### Result 1. `lacuna_units/U3` is PG1's backbone bit-exactly, so PLENUM §4.3's `rel_frob = 0.000000` is true by construction.
 
 | comparison (VLM half, canonical keys) | comparable tensors | moved | max abs Δ | median rel-Frobenius |
 |---|---|---|---|---|
@@ -31,30 +46,17 @@ over banked artifacts show it is a statement about which artifact was censused.
 | film@512 vs PG1 | 602 | 602 | 9.5416e-01 | 2.691971e-03 |
 | film@4096 vs PG1 | 602 | 602 | 9.5416e-01 | 5.277466e-03 |
 
-*Source: `results/tessera_u3ck2`.* The one shape-differing key is `language_model.embed_tokens.weight`
-([257216, 2048] vs [257152, 2048]) — the documented PaliGemma/policy vocabulary padding, recorded
-separately from value movement.
+The trained U3 moves at every checkpoint (`results/tessera_u3b`, each step differenced against that
+unit's own earliest banked checkpoint): 547/604 VLM tensors moved at step 1024 (median rel-Frob
+2.567e-03) and at 4096 (4.273e-03), with 172/174 expert tensors moved.
 
-And the trained U3 moves at every checkpoint (`results/tessera_u3b`, each step differenced against
-that unit's own earliest banked checkpoint):
+PLENUM §4.3's sentence is therefore neither a budget statement nor a frozen-config statement, and the
+map's `u3` weight/geometry cells describe the initialisation rather than the 4096-step endpoint.
+*Sources: `results/tessera_u3ck2`, `results/tessera_u3b`.* The one shape-differing key is
+`language_model.embed_tokens.weight` ([257216, 2048] vs [257152, 2048]) — the documented
+PaliGemma/policy vocabulary padding, recorded separately from value movement.
 
-| U3 step vs 512 | VLM tensors moved | VLM median rel-Frob | expert moved |
-|---|---|---|---|
-| 1024 | 547/604 | 2.567e-03 | 172/174 |
-| 4096 | 547/604 | 4.273e-03 | 172/174 |
-
-**Result 1.** `lacuna_units/U3` is PG1's backbone bit-exactly, so its `rel_frob = 0.000000` is true
-by construction. The trained U3 moves its VLM monotonically. PLENUM §4.3's sentence is therefore
-neither a budget statement nor a frozen-config statement, and the map's `u3` weight/geometry cells
-describe the initialisation rather than the 4096-step endpoint.
-
-*Method note, on the record:* the job's frozen rules did not cover this outcome — they were written
-to separate "budget" from "config" and returned BUDGET-STANDS. The construction finding came from a
-second job whose four outcomes were frozen before it ran. The v1 rule of that second job counted a
-SHAPE difference as movement and returned THIRD-ARTIFACT off one padded key; it was amended
-pre-freeze and both readings are on the record.
-
-### 2.2 §0.2 — P1 certifies the crosscoder port
+### Result 2. At the port-source default `lr = 1e-4 / 4000 steps`, the crosscoder cannot recover a planted 11% emergent fraction at any dictionary width.
 
 | arm | emergent | n_live | fvu_after |
 |---|---|---|---|
@@ -62,45 +64,47 @@ pre-freeze and both readings are on the record.
 | negative control (identical sides) | **0.0000** | 882 | 0.082 |
 
 *Source: `results/tessera_x_p1final`, frozen rule: recovered ∈ [0.0556, 0.2222] ∧ fvu < 0.5 ∧ beats
-the negative control.* **PASS.** The control converged to a healthy dictionary and still reported
-exactly zero, so the planted arm's 0.0679 is a real recovery rather than a coincidence.
+the negative control.* **PASS** at `lr = 1e-3` / 20k steps. At the port default, the dictionary stays
+100% live (32768/32768) with every decoder norm at r ≈ 0.5 while FVU looks healthy (0.05–0.08)
+throughout — recovery fails at every width from 1024 to 32768, with or without noise. *Sources:
+`results/tessera_x_p1budget`, `tessera_x_p1disc`.*
 
-**Result 2 (instrument, and it reaches past TESSERA).** At the port-source default `CC_LR = 1e-4`,
-the crosscoder cannot recover a planted 11% emergent fraction at ANY dictionary width (1024–32768),
-with or without noise. Its dictionary stays 100% live (32768/32768) and every decoder norm sits at
-r ≈ 0.5, while FVU looks healthy (0.05–0.08) throughout. At `lr = 1e-3` / 20k steps it converges to
-943 live latents and recovers 0.0679. *Sources: `results/tessera_x_p1budget`, `tessera_x_p1disc`.*
-
-The shared estimator is NOT implicated: fed a decoder with a known after-only block and no training,
+The shared estimator is not implicated: fed a decoder with a known after-only block and no training,
 `delta_crosscoder.classify_features` recovers 0.111328 against a planted 0.111328 exactly, in both
-directions (`tessera_offline`, 20/20). **Open and untested:** whether PG2's W4 "no new features"
-verdict — which used this trainer at this same `CC_LR = 1e-4` — shares the degenerate-dictionary
-signature. Two banked numbers settle it (`rel_norm_hist`, `n_live`, Modal `pg-results` volume).
-TESSERA asserts nothing about W4 until they are read.
+directions (`tessera_offline`, 23/23).
 
-## 3. Arm S — COMPLETE
+### Result 3. The q/k input subspace that all 24 PG1 fine-tunes jointly leave untouched remains jointly untouched when π0 and π0.5 join — and the VLA writes enter it at 0.388× the rate of matched-random writes.
 
-*Source: `results/tessera_s_full2`, exit 0, `smoke=false`, label "CONFIRMATORY — the registered Arm
-S test".*
-
-### 3.1 Result 3 — the untouched q/k core SURVIVES the VLA writes
-
-`P_S1_control`: **PASS** — the 24-unit consensus reproduces `invariant_core`'s core on **36/36**
-q/k matrices, which is what licenses reading the 26-unit number at all.
+`P_S1_control`: **PASS** — the 24-unit consensus reproduces `invariant_core`'s core on **36/36** q/k
+matrices, which is what licenses reading the 26-unit number at all.
 
 **26-unit roster (24 FTs + π0 + π0.5): 36/36 matrices `BEYOND_NULL_below` at k=8, and 108/108 cells
 across k ∈ {8, 32, 128}. Zero AT_NULL, zero ABOVE_NULL, all 18 layers.**
 
-The q/k input subspace that all 24 PG1 fine-tunes jointly leave untouched remains jointly untouched
-when π0 and π0.5 join. The VLA hops rewrite the model into a robot policy and drive its multimodal
-behaviour to the floor, and they still do not write into the directions the task fine-tunes also
-avoid.
+The count alone is cheap, and this must be said with the result rather than after it: the
+matched-rotation null's relative std is **0.00332** and the median z is **−268.6**, so |z| ≥ 3 is
+cleared by any systematic structure at all. The informative quantity is the magnitude
+(`results/tessera_derived`, D1):
+
+| quantity (bottom-8, k=8, 36 q/k matrices) | value |
+|---|---|
+| real ÷ null-mean, 24-unit roster | median **0.2406** |
+| real ÷ null-mean, 26-unit roster | median **0.2887** |
+| bottom-8 increase from adding π0 + π0.5 | median 1.301e-04 |
+| bottom-8 increase from adding 2 matched-random units | median 2.870e-04 |
+| **VLA increase ÷ random increase** | **median 0.388** (range 0.008–0.788, **36/36 below 1.0**) |
+
+Adding any two units to a per-unit-Frobenius-normalised consensus raises its bottom eigenvalues
+(`tessera_core.py:199`). π0 and π0.5 raise them by **39%** of what two random writes of the same norm
+would, and never by more than 79% on any matrix. The VLA hops rewrite the model into a robot policy
+and drive its multimodal behaviour to the floor, and they still avoid these directions.
 
 *Pre-registration:* predicted at 3/36 with 33 matrices uncomputed (journal, 2026-08-01): "≥30/36 at
 k=8". Landed 36/36. The named falsifier — a core confined to early attention, with layers 2–9
-arriving last under lexical key order — did not fire at any layer.
+arriving last under lexical key order — did not fire at any layer. *Source:
+`results/tessera_s_full2`, exit 0, `smoke=false`.* Figures F2, F6.
 
-### 3.2 Result 4 — cross-hop overlap is ENERGY-ALIGNMENT, not a lineage channel
+### Result 4. Cross-hop subspace overlap is energy-alignment, not a lineage-specific channel.
 
 | pair | n | median overlap | 95% CI | SHARED | ENERGY-ALIGNED | ANTI |
 |---|---|---|---|---|---|---|
@@ -112,64 +116,264 @@ arriving last under lexical key order — did not fire at any layer.
 | pi05~ft24 | 108 | 0.06216 | [0.05793, 0.07231] | 0 | 107 | 1 |
 
 Every median exceeds the Haar p97.5 of 0.0325. **Against the Haar null alone, all 702 cells read
-SHARED-CHANNEL** — a lineage-wide shared write channel across the install hop, both VLA hops and the
-FT family. Against the unrelated-FT reference (amendment A12), **694 of 702 read ENERGY-ALIGNED**;
-6 SHARED-CHANNEL, 2 ANTI-ALIGNED.
+SHARED-CHANNEL** — a lineage-wide shared write channel. Against the unrelated-FT reference
+(amendment A12), **694 of 702 read ENERGY-ALIGNED**; 6 SHARED-CHANNEL, 2 ANTI-ALIGNED.
 
-**The overlap is what any two large writes on these models produce.** Two unrelated fine-tunes reach
-the same overlap the lineage hops reach, so the excess over Haar carries no lineage-specific
-information — it is the energy-location of writes that CLEAVE and QUORUM had already documented,
-surfacing in a statistic whose null could not see it.
+Two unrelated fine-tunes reach the same overlap the lineage hops reach, so the excess over Haar
+carries no lineage-specific information. **A verified null is not a sufficient null:** the Haar null
+is arithmetically correct — its drawn mean matches the analytic r/n to four decimals
+(`tessera_offline`) — and it was the wrong null for this question. A12 was registered and implemented
+after a layer-0 smoke and BEFORE any full-scale overlap number existed. Figure F7.
 
-*Method note.* A12 was registered and implemented after a layer-0 smoke and BEFORE any full-scale
-overlap number existed. The Haar null is arithmetically correct — its drawn mean matches the
-analytic r/n to four decimals (`tessera_offline`) — and it was still the wrong null for this
-question. **A verified null is not a sufficient null.**
+### Result 5. The creation hop adds features; no adaptation in this lineage adds any.
 
-## 4. Arms X, K1, K2, K3, K4 — PENDING
+Arm X, 12 cells over 6 pairs × 2 sites, each read against the identity band the instrument
+manufactures on two copies of the same model:
 
-Nothing is reported for these. Their rows in §6 are marked PENDING with the artifact that will fill
-them. Caveats already on the record, recorded BEFORE the numbers they bear on, so they cannot later
-read as excuses:
+| pair | emergent L9 / L14 | emergent verdict |
+|---|---|---|
+| identity | 0.0000 / 0.0000 | *(the band itself: [0.0, 0.0], n=4)* |
+| **install** (gemma-2b dec → PG1) | **0.0013 / 0.0087** | **ABOVE-IDENTITY-BAND** ×2 |
+| ft-max (`ft-aokvqa-da`) | 0.0000 / 0.0000 | INSIDE |
+| ft-min (`ft-refcoco-seg`) | 0.0001 / 0.0000 | INSIDE / INSIDE |
+| π0.5 | 0.0000 / 0.0006 | INSIDE / ABOVE |
+| π0 | 0.0000 / 0.0000 | INSIDE ×2 |
 
-- **K1 power.** The curvature footprint is near-constant across faculties within a unit. At 7 of 24
-  units: between-UNIT sd of the mean footprint 0.01530, within-unit between-FACULTY spread mean
-  0.00647 (max 0.01600, min 0.0007). Faculty-specific range is ~42% of between-unit range. A null
-  ΔLOO must therefore be reported as "this footprint had limited faculty-specific range on this
-  population", not as "curvature does not predict survival".
-- **K1 operator scope.** `n_spikes = 0` at all 18 vqa layers and 2/18 for ocr and caption, so the
-  faculty curvature subspaces are overwhelmingly band-completion-driven. Materialization fidelity
-  (≤3.7e-15 against a 1e-8 assertion) certifies that the dense Q matches its closed form; it does
-  not certify that the operator found real curvature spikes.
-- **Arm X nulls.** The shuffle null is PAIR-dependent (identity 0.187/0.180 at L9, 0.261/0.272 at
-  L14; π0 0.0283 at L9), so each pair is read against its OWN shuffle null, not a pooled one.
-- **Arm X `survival_fraction`** is defined as `1 − emergent_fraction` and carries no independent
-  information. The erasure question is answered by `lost_fraction` (before-only latents).
+The install hop is the only unit that clears the band at both sites. Neither VLA conversion nor
+either extreme of the fine-tune survival distribution adds anything the crosscoder attributes to the
+child alone. The fractions are small in absolute terms — 0.13% and 0.87% of live latents — and they
+are above a band of exactly zero, on an instrument whose shuffle null fires at 0.134 / 0.234 for
+this same pair.
 
-## 5. Figures
+### Result 6. π0 is the only unit in this lineage that loses features, at 2.2% and 7.5% — far too little to explain a collapse to chance.
 
-`tessera_figures.py` → PNG + PDF, provenance footer on each. F2 (26-unit consensus vs its
-matched-rotation band) and F7 (the COMPLETE cross-hop sweep: every pair × every matrix against BOTH
-nulls) render from Arm S. F3, F4, F5 render explicit PENDING placeholders until K1, Arm X and K3
-land.
+| pair | **LOST L9 / L14** | LOST verdict | its own shuffle-LOST | measured ÷ own shuffle |
+|---|---|---|---|---|
+| identity | 0.0000 / 0.0000 | *(the band: [0.0, 0.0], n=4)* | 0.1929 / 0.2670 | 0.000 |
+| install | 0.0000 / 0.0000 | INSIDE | — | — |
+| ft-max | 0.0000 / 0.0000 | INSIDE | — | — |
+| ft-min | 0.0000 / 0.0000 | INSIDE | — | — |
+| π0.5 | 0.0000 / 0.0000 | INSIDE | — | — |
+| **π0** | **0.0217 / 0.0745** | **ABOVE-IDENTITY-BAND** ×2 | **0.4122 / 0.5996** | **0.053 / 0.124** |
 
-## 6. §11 prediction grid
+**Five of six pairs return exactly 0.0000 — ten of twelve cells.** π0 is the sole exception, and π0 is
+the sole unit whose multimodal behaviour is at the floor (LACUNA: S = 0.000 on all four tasks).
+`ft-refcoco-seg`, the most behaviourally damaged fine-tune in the PLENUM roster, loses nothing. So
+π0's loss is not a property of aggressive adaptation, nor of behavioural damage in general.
+
+**And it is far too small to be the explanation.** π0 retains ~98% (L9) and ~93% (L14) of PG1's
+features while performing at chance. Erasure does not account for the floor. The honest description
+of π0 at feature grain is *present-but-largely-unread, with a real minority erasure term* — which is
+neither of the two hypotheses the spec pre-registered ("present-unread" vs "erased"), and neither was
+predictable in advance.
+
+**π0's shuffle asymmetry, an unplanned observation.** Destroying π0's pairing yields 41% (L9) and 60%
+(L14) before-only latents against only 2.8% and 10.4% after-only — ratios of **14.6** and **5.75**,
+where identity gives **1.03** and **1.02**. π0's residual stream excites far less distinct structure
+than PG1's, which also explains its uniquely low shuffle-emergent. This is why the range check
+matters on π0's *own* pair rather than by analogy: it passes there, at 5.3% and 12.4% of maximal
+decorrelation. Figure F4.
+
+### Result 7. The curvature footprint does not predict faculty survival on this population.
+
+ΔLOO(footprint) = **+0.0410**, bootstrap CI **[−0.7224, +0.1521]**, p_perm **0.2014**; the N3
+permuted-label control gives **+0.0337**, nearly the same value. Frozen verdict: **H_nothing-still**.
+
+The pre-recorded power caveat governs the reading: the footprint is near-constant across faculties
+within a unit (between-unit sd 0.01530 vs within-unit between-faculty spread 0.00647 — faculty range
+≈42% of between-unit range), and `n_spikes = 0` at all 18 vqa layers, so the faculty curvature
+subspaces are overwhelmingly band-completion-driven. This is *"this footprint had limited
+faculty-specific range on this population"*, **not** *"curvature does not predict survival"*.
+Materialization fidelity ≤3.7e-15 against a 1e-8 assertion certifies the dense Q matches its closed
+form; it does not certify that the operator found real curvature spikes. *Source:
+`results/tessera_k1_fit`.* Figure F3.
+
+### Result 8. K2's out-of-family seal returns one bit, off a direction K1 could not establish.
+
+The prediction was emitted mechanically from K1's fitted sign and hashed to
+`sealed_predictions.json` before this job read any π0/π0.5 label. It scored **3/3**.
+
+| faculty | footprint π0 | footprint π0.5 | Δ | S(π0) | S(π0.5) | Δ |
+|---|---|---|---|---|---|---|
+| vqa | 0.3572 | 0.3457 | +0.0115 | 0.1546 | 0.4888 | −0.3342 |
+| ocr | 0.3569 | 0.3492 | +0.0077 | 0.2818 | 0.3533 | −0.0716 |
+| caption | 0.3596 | 0.3481 | +0.0115 | 0.0000 | 0.8597 | −0.8597 |
+
+Both sign columns are uniform, so the three rankings are **one comparison restated three times:
+effective independent tests = 1, chance 0.5, ~1 bit** (`tessera_derived`, D2). The sign came from
+Result 7's ΔLOO, whose CI is mostly negative; had the point estimate landed negative — well inside
+its own interval — the seal would have read 0/3. **The seal mechanism worked exactly as designed and
+faithfully delivered one bit.** K2 is consistent with the footprint direction and is not evidence
+for it.
+
+### Result 9. PG1's VQA capability is redundantly stored in the install write: n\* = 580 of 2048.
+
+Removing the top-r energy subspace of the install write (amendment A10), retention holds ≈1.0 through
+rank 679 and then collapses: 0.924 (679) → 0.711 (1024) → 0.145 (1536) → 0.000 (2048). n\* = **580**,
+`gain_full` 0.544, uncensored. The P3 positive control **PASSES**: a planted rank-1 capability reads
+n\* = **1.0** at scale 256, so the readout can resolve compact storage and the 580 is not a floor
+artifact. π0.5 has **no range** on this readout (`gain_full` 0.0687 below MIN_GAIN_FULL) and is
+reported as such rather than scored. *Source: `results/tessera_k3g`.* Figure F5.
+
+### Result 10. PG2's W4 "no new features" verdict is INSTRUMENT-VOID on all 9 cells; the claim it supported is re-scoped to UNMEASURED.
+
+This check was **pre-registered**: the result doc committed at `8ae5c32` (2026-08-02T01:11-05:00)
+named the two quantities (`rel_norm_hist`, `n_live`), named the volume, and committed that "TESSERA
+asserts nothing about W4 until they are read."
+
+All three banked W4 artifacts ran `steps = 4000, lr = 1e-4` — the setting Result 2 shows is blind.
+Live fractions **0.782–0.900** at every width, with `n_live` tracking `dict_size` linearly
+(32768→29080, 65536→53966) where a converged dictionary saturates. **Zero** live latents past
+`RELNORM_EMERGENT_MIN = 0.90` at all three layers, so `emergent_fraction = 0` was forced by the
+dictionary's shape.
+
+**The decisive leg is the null, not the tails.** The tail signature does no discriminating work — TESSERA's
+own certified cells also put 0.00000 above the emergent cut for five of six pairs. What separates
+them:
+
+| | shuffle-null emergent |
+|---|---|
+| TESSERA, A14 setting, 12 cells | **0.030 – 0.272** |
+| W4, A9 setting, 9 cells | **0.000 – 0.000217** |
+
+A shuffle null destroys token correspondence and must manufacture one-sided latents; W4's returned
+zero. Its gate `gate_excess_over_null: False` compared 0.0 against a null of 0.0, and
+`excess_over_null_mean: 0.0` is printed in its own artifact — visible the day it was written. The
+positive control (TESSERA's own cells through the identical rule) reads **12/12 INSTRUMENT-OK**;
+without it this rule would have voided TESSERA's arm alongside W4's.
+
+**Scope, narrowly:** this bounds what W4 could *detect*. It is **not** a claim that PG2 gained
+features — a blind instrument is equally silent either way. **W9 is not implicated** (Diff-SAE,
+out-of-span energy against an N3 floor, null fires at 0.728). The `RESEARCH_INDEX` W4 row and both
+README ledger citations are updated; the "no new features" claim now attributes to W9 alone. *Source:
+`results/tessera_w4_audit` via `infra/aws_pg/jobs/tessera_w4_audit.py`.*
+
+### Result 11 (instrument). The crosscoder is bit-reproducible across EC2 instances.
+
+Six independent cross-instance reproductions, all exact — including live-latent **counts**, not just
+fractions: identity L9 emergent 0.1871 & n_live 8920; identity L14 emergent 0.2610 & n_live 3106;
+π0 L9 shuffle-emergent 0.0283; π0 L14 shuffle-emergent 0.1043. The merge's own duplicate check
+reports **6/6 equal, max_abs_diff 0.0**. Twenty thousand Adam steps on four separate L40S instances
+across three days converge to the same live-latent count, so a fraction of exactly 0.0000 is a
+property of the pair and not of an initialisation.
+
+---
+
+## 4. What we don't know
+
+- **Whether π0's LOST is erasure or inexpressibility.** The crosscoder cannot separate "PG1 had this
+  feature and π0 lost it" from "π0's stream never excites this direction, so no latent was
+  assignable." Both present as before-only, and Result 6 shows π0's stream is measurably poorer in
+  distinct structure. Ten of twelve cells returning exactly 0.0000 bounds how much this can
+  generically manufacture, but it does not resolve π0's 2–7%.
+- **Whether the curvature footprint predicts survival at all.** Result 7 is a statement about this
+  footprint's faculty-specific range on 24 units, not about curvature.
+- **Whether PG2 gained features.** Result 10 voids the measurement, not the question. Re-measuring
+  W4's hop at the A14 setting would settle it and was not run.
+- **π0.5's n\*.** No range on the K3 readout; the capability is not scored.
+- **Sites.** Arm X measured layers 9 and 14 only; Arm S covers all 18.
+- **Seeds.** Eight of twelve Arm X cells ran at the §8 density floor of one seed. The four
+  full-density cells (identity, π0) agree across seeds to ≤0.0035.
+
+## 5. Amendments
+
+A1–A14, all pre-freeze, each bound to the artifact or source line that forced it (spec §15). The two
+that changed a verdict: **A12** (the unrelated-FT reference null, which flipped 694 of 702 cells in
+Result 4) and **A14** (the crosscoder training setting, without which Arm X would have run on the
+instrument Result 2 proves blind).
+
+## 6. Figures
+
+`studies/lineage/paligemma1-pi0/research/figures/tessera/`, PNG + PDF, provenance footer on each.
+F2 (26-unit consensus vs its matched-rotation band) · F3 (K1 footprint vs survival with the chance
+floor) · F4 (every Arm X cell, each quantity against **its own** shuffle null) · F5 (n\* ladders with
+the planted rank-1 control) · F6 (the complete 36-matrix core-magnitude sweep) · F7 (the complete
+cross-hop sweep, every pair × every matrix, against **both** nulls).
+
+## 7. §11 prediction grid
+
+*Source: `results/tessera_agg`, `pending = 0/9`.*
 
 | # | quantity | observed | verdict |
 |---|---|---|---|
-| 1 | K1 ΔLOO(footprint) + CI + sign | PENDING | PENDING |
-| 2 | K2 sealed scores (π0, π0.5) | PENDING | PENDING |
-| 3 | install emergent fraction | PENDING | PENDING |
-| 4 | π0 feature survival | PENDING | PENDING |
-| 5 | π0.5 feature survival | PENDING | PENDING |
-| 6 | 26-unit core consensus | 36/36 at k=8; 108/108 over k∈{8,32,128}; P-S1 PASS 36/36 | **SURVIVES** |
-| 7 | cross-hop subspace overlap | 694/702 ENERGY-ALIGNED, 6 SHARED, 2 ANTI; all above Haar | **ENERGY-ALIGNED, not a lineage channel** |
-| 8 | n*(PG1-VQA), n*(π0.5-VQA) | PENDING | PENDING |
-| 9 | gates + VOIDs fired | offline 20/20 · §0.1 CONSTRUCTION · §0.2 P1 PASS · P-S1 PASS · Arm X P2 0.0000 ×4 | ENUMERATED |
+| 1 | K1 ΔLOO(footprint) + CI + sign | +0.0410, CI [−0.7224, +0.1521], p_perm 0.2014; N3 +0.0337 | **H_nothing-still** |
+| 2 | K2 sealed scores (π0, π0.5) | 3/3 faculty rankings; effective independent tests = 1 | **HIT (~1 bit)** |
+| 3 | install emergent fraction | 0.0013 / 0.0087 vs band [0.0, 0.0]; shuffle 0.134 / 0.234 | **ABOVE-IDENTITY-BAND** ×2 |
+| 4 | π0 feature survival | LOST 0.0217 / 0.0745; shuffle-LOST 0.4122 / 0.5996 | **ABOVE-IDENTITY-BAND** ×2 |
+| 5 | π0.5 feature survival | LOST 0.0000 / 0.0000 | **INSIDE-IDENTITY-BAND** ×2 |
+| 6 | 26-unit core consensus | 36/36 at k=8, 108/108 over k∈{8,32,128}; P-S1 PASS 36/36; 0.388× random | **SURVIVES** |
+| 7 | cross-hop subspace overlap | 694/702 ENERGY-ALIGNED, 6 SHARED, 2 ANTI; all above Haar | **ENERGY-ALIGNED** |
+| 8 | n\*(PG1-VQA), n\*(π0.5-VQA) | PG1 **580** (gain_full 0.544); π0.5 no range (0.0687); P3 PASS n\*=1.0 | **REDUNDANT** |
+| 9 | gates + VOIDs fired | offline 23/23 · U3 BUDGET-STANDS · artifact CONSTRUCTION · P-S1 PASS · P1 PASS · P3 PASS · P4 void faculties [] · Arm X VOID sites none | **ENUMERATED** |
 
-## 7. Amendments
+BH q=0.05 over the three §7 families with m disclosed (F-K m=5, F-X m=3, F-S m=2). Only row 1
+reported a p-value; the rest are verdict-rule rows, and the artifact records that rather than
+applying BH to a family of one.
 
-A1–A14, all pre-freeze except where noted, each bound to the artifact or source line that forced it.
-See spec §15. The two that changed a verdict: **A12** (the unrelated-FT reference null, which flipped
-694 of 702 cells in row 7) and **A14** (the crosscoder training setting, without which Arm X would
-have run on an instrument that cannot recover a planted signal).
+## 8. IFF bar
+
+**Not earned.** The house bar is predictive ∧ novel ∧ practical, all three
+(`memory/project_success_criteria.md`).
+
+- **Novel:** yes, in two places. The VLA hops' 0.388× avoidance of the FT-consensus core is a
+  quantity nobody had measured, and π0's present-but-largely-unread-with-minority-erasure is neither
+  hypothesis the spec pre-registered.
+- **Predictive:** no. The one law under test (Result 7) is H_nothing-still, and its confirmatory leg
+  (Result 8) carries one bit.
+- **Practical:** no. Nothing here makes a downstream adaptation faster, cheaper, or better.
+
+TESSERA is a **map-completion + instrument result**. Its most consequential output is Result 10,
+which re-scopes a prior workstream's verdict, and Result 2, which bounds an instrument this program
+will keep using.
+
+## 9. Self-review — NOT the required critic pass
+
+Spec §9 step 7 requires a *different model*. This is the same agent reviewing its own work, which
+cannot catch the errors that come from its own blind spots. Recorded so the gap is visible rather
+than implied.
+
+**Errors found and corrected during execution** (full detail in the journal):
+
+1. **`hyperparams.steps` recorded the superseded A9 constant (4000) while training at A14
+   (20000/1e-3).** Measurement unaffected; the artifact under-reported its own setting in exactly
+   the direction that would justify discarding the arm. Verified three ways independent of the
+   artifact.
+2. **The shuffle leg's `lost_fraction` was computed and discarded at storage**, leaving the arm's
+   only non-zero quantity with no null. Recovered by re-running four shuffle cells.
+3. **LOST was never scored against the identity band either** — v1 built a band for
+   `emergent_fraction` alone. Both legs were missing, not one.
+4. **I named the wrong null in my own pre-recorded prediction**, using the shuffle as a threshold
+   hours after arguing (correctly, against W4) that its role is range verification. Corrected in the
+   journal *before* π0's number was read.
+5. **My prediction's premise was false by 14×.** I claimed shuffle-LOST tracks shuffle-emergent; true
+   for identity (1.03, 1.02), false for π0 (14.6, 5.75). The conclusion survived for the opposite
+   reason to the one given, and is not scored as a hit.
+6. **"Six of seven units lose exactly zero" was a miscount** for 5 of 6 pairs / 10 of 12 cells,
+   repeated several times and reaching a figure caption. The caption now computes the count from the
+   artifact at render time.
+7. **`--shuffle-only` left the identity-band stage reachable**, and its (correct) assert killed a
+   job after 2 of 4 cells, costing ~2 GPU-h.
+
+**The pattern, named:** six of these seven are the same failure — a correct computation with a wrong
+or missing label around it. In this program **labels rot faster than numbers**, and the only defence
+that worked was reading each label against an independent artifact.
+
+**What a real critic should attack first:**
+
+- Result 6's LOST claim rests on a band of **zero width**. Any non-zero reading clears it. The
+  defence is that 10 of 12 cells return *exactly* 0.0000 across six pairs, so the statistic's null
+  behaviour is genuinely a point mass — but a critic should test whether a seventh, unrelated pair
+  also returns exactly zero, and TESSERA did not run one.
+- Result 3's 0.388× ratio is derived post-hoc from banked quantities. It is descriptive and changes
+  no verdict, but it was not pre-registered.
+- Arm X ran at **one seed** in 8 of 12 cells.
+- Result 10's rule was assembled after seeing that W4 used the A9 setting, even though the two
+  quantities were named in advance.
+
+## 10. Artifacts
+
+`results/` on `s3://pg-lineage-769063704696`: `tessera_u3b`, `tessera_u3ck2`, `tessera_s_full2`,
+`tessera_k1_banks_{vqa,ocr3,caption2}`, `tessera_k1_fit`, `tessera_k24b`, `tessera_k3g`,
+`tessera_x_{p1final,p1budget,p1disc,c,d,lostnull,lostnull2}`, `tessera_x_merged`, `tessera_derived`,
+`tessera_agg`. Code: `infra/pg/tessera_{core,crosscoder}.py`,
+`infra/aws_pg/jobs/tessera_{offline,u3,u3ck,s_core,k1_banks,k1_fit,k24,k3,x,x_merge,derived,w4_audit,aggregate,figures}.py`.
