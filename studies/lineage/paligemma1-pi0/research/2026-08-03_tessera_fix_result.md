@@ -1,0 +1,153 @@
+# TESSERA-FOLLOWUP-FIX — result
+
+> **Status: EXECUTING.** Arms F and G are complete; Arm C is partly reported. Every row below is
+> recomputed from its artifact. Rows still in flight say so and are never inferred from silence.
+>
+> Spec: `2026-08-03_tessera_followup_fix_spec.md` (frozen `tessera-fix-freeze-2026-08-03`, spec
+> sha256 `67ca8e92b2f5c4eb1f8b77ec92f3fae0bb1f0cee5b0a067d7b2312ea90668df0`, UTC
+> 2026-08-03T13:56:48Z). Finding register: `2026-08-03_tessera_critic_report.md`. Parent:
+> `2026-08-02_tessera_result.md`. Journal: `2026-07-31_tessera_journal.md`.
+>
+> **Re-audit status: NOT YET RUN.** Spec §7 step 9 makes a different-model re-audit mandatory before
+> registries are written. Finding 14 is therefore deliberately left unfolded.
+
+## 1. Amendments, recorded before the work they govern
+
+| id | what the spec assumed | what is true | response |
+|---|---|---|---|
+| **AF-1** | the critic's verbatim text would be committed as an appendix | the verbatim report is **not on disk** in any worktree, git history since 2026-08-02, or `outputs/` | a **finding register** reconstructed from the spec's own §3/§1.2, citing the source line per row. Reproducing another model's text from memory would be fabrication and is not done. |
+| **AF-2** | C0 reads `max\|W_dec[0]−W_dec[1]\|` from "the banked identity crosscoder" | crosscoder **weights were never banked** — `tessera_x.py` writes `metrics.json` only | read the banked `rel_norm_hist`, a sufficient statistic for the symmetry question that also describes the dictionaries which actually produced Results 5 and 6 |
+| **AF-3** | C3 runs "CPU from banked spectra" | **spectra are not banked** either | re-stream the 26 units over q/k only (36 matrices), skipping the overlap sweep; the REAL increase is still read from the banked artifact and never recomputed |
+| **AF-4** | A7 gates the π0-side patch-back | A7 is **unfailable on π0** — its battery is already at chance, so a patched score cannot fall below its own CI | a **destroyed patch** (row-shuffled reconstruction) must land outside the CI before any A7 verdict is read; else `VOID-NO-RANGE` |
+
+**Disclosure:** C0 ran before the freeze tag was cut. Its decision rule is verbatim from the
+user-authored spec §1.2 and unchanged; the tag precedes C1/C2/C3/C4/C5.
+
+## 2. Results
+
+### FIX-1. `H_band-artifact` is REBUTTED — and the identity band is still not a usable null, for a stricter reason.
+
+| pair | nonzero bins | r range | reach from 0.5 | ÷ 0.40 needed to score | can reach a cut |
+|---|---|---|---|---|---|
+| **identity** (4 seeds) | **2** | **[0.48, 0.52]** | **0.0200** | **0.05** | **no** |
+| π0 | 40–42 | [0.04, 0.88] | 0.4600 | 1.15 | yes |
+| install | 40–42 | [0.10, 0.94] | 0.4400 | 1.10 | yes |
+| π0.5 | 40–41 | [0.10, 0.92] | 0.40–0.42 | 1.00–1.05 | L14 |
+| ft-max | 32–39 | [0.10, 0.88] | 0.34–0.40 | 0.85–1.00 | no |
+| ft-min | 38–40 | [0.12, 0.92] | 0.38–0.42 | 0.95–1.05 | L9 |
+
+The identity decoder halves are **not** identical — two nonzero bins — so finding 3's stated
+mechanism is rebutted in writing. The conclusion survives by something stricter: identity's entire
+live population sits within **±0.02 of r = 0.5** and would need to reach **0.40** to touch either
+classification cut. Its [0,0] band is a property of the dictionary, not evidence about model pairs.
+
+**What this does and does not cost Result 6.** Identity's zero is uninformative. The five *sibling*
+zeros are not — install, π0.5, ft-max and ft-min all span 32–42 bins with reach 0.34–0.46 and score
+exactly 0.0000 anyway. So the warrant "clears the identity band" is wrong while the evidence "five
+comparable pairs score exactly zero and π0 does not" stands. C1 supplies the band that can fail.
+*Source: `results/tessera_c0`.*
+
+### FIX-2. A12 was one-sided, and it mislabelled 294 of 702 cells as the opposite of what they are.
+
+The demotion tested `not beats_ft_ref` — `overlap ≤ p97.5`. **A cell below the reference's p2.5
+satisfies that too**, so every such cell was labelled ENERGY-ALIGNED ("inside the unrelated-FT
+reference") while sitting below that band.
+
+| pair | hop–hop | n | **BELOW-FT-REFERENCE** | fraction (chance 0.025) | above |
+|---|---|---|---|---|---|
+| pi0~pi05 | ✓ | 126 | **79** | **0.627** | 0 |
+| install~pi05 | ✓ | 126 | **71** | **0.563** | 0 |
+| install~pi0 | ✓ | 126 | **63** | **0.500** | 0 |
+| pi05~ft24 | | 108 | 40 | 0.370 | 0 |
+| pi0~ft24 | | 108 | 26 | 0.241 | 0 |
+| install~ft24 | | 108 | 15 | 0.139 | 6 |
+| **total** | | **702** | **294** | **0.419** | 6 |
+
+`H_hops-disjoint-below-ft` **FIRES**: 213/378 hop–hop cells, 20–25× chance. **The lineage hop writes
+overlap each other LESS than two unrelated fine-tunes of this model do**, ordered by lineage
+distance — strongest between the two VLA siblings, weakest across the install hop. A structure claim
+in the opposite direction from the one A12 was written to guard against.
+
+**Prediction scored:** direction, ordering and the `~ft24` contrast were all predicted correctly and
+recorded before the recount; the **magnitude was not** — I predicted a minority per pair and it is a
+majority on all three. Exploratory census over banked numbers, not in a BH family. *Source:
+`results/tessera_c4`; symmetric branch now in `tessera_s_core.py`.*
+
+### FIX-3. Arm F: 15 of 17 findings folded, from a baseline of 0/17.
+
+`tessera_fix_check.py` evaluates one mechanical check per finding against the **files**, and the two
+unfolded findings are blocked for stated reasons, not skipped: **3** needs C1's reference band,
+**14** is gated on the re-audit per runbook step 10.
+
+**The checker's own first run was the failure mode it exists to catch.** Three of three baseline
+passes were spurious — an unscoped check matched "TESSERA" inside the W4 re-scope row, "m=5"
+anywhere in the document, and "overlap" from Result 4's title. Checks are now section-scoped and
+read artifacts rather than the sources that emit them. A check that passes before the fix is
+worthless.
+
+The corrections that change what TESSERA claims:
+
+- **N3 FIRED and the run continued (finding 4).** The frozen spec's threats table reads *"permuted
+  labels score like real → pipeline leak, halt"*. Permuted **+0.0337** against real **+0.0410** is
+  82%. K1 is now stated as **INSTRUMENT-SUSPECT**, not a null result about curvature.
+- **K2 is ≈0 bits, not ~1 (finding 5).** The outcome — π0 more damaged than π0.5 on every faculty —
+  was already public in LACUNA before the seal was written.
+- **"Erasure" is unlicensed (finding 1).** N4 was never run in TESSERA; the licensed description is
+  *present-but-largely-unread, with a minority before-only population of undetermined origin*.
+- **Result 9's headline is a band, not a point (finding 6).** The ladder dips to 0.941 at rank 2 and
+  exceeds 1.0 at ranks 3/150/350; a crossing from a ±8% curve is not precise to three digits.
+- **Latent counts reframe Result 5 (finding 2).** Install's emergent fractions are **6 and 25
+  latents**; ft-min's 0.0001 is **one latent** of 7615.
+
+### FIX-4. Arm G consistency gate: 5/5 — after two of its own checks were found wrong.
+
+| id | check | result |
+|---|---|---|
+| G1 | registry rows point at docs that exist | PASS |
+| G2 | every registry workstream appears in the README ledger | PASS |
+| G3 | MAP.md declares `pending = 0` | PASS |
+| G4 | every MAP VOID carries a gate id | PASS |
+| G5 | no bare numeric result in a registry row without a pointer | PASS |
+
+G1 and G2 failed on their first run **because the checker was wrong** — G1 globbed
+`{prereg,journal,result}.md` literally (10 of 10 "missing" files were brace patterns) and G2 did not
+understand `W1–W15` range notation. Both fixed.
+
+G2's remaining five were **real**: `GATE3` (a DEAD practical verdict — cheap-backbone reuse),
+`XGEN-FPERP`, `invariant_core-TRIV` (the triviality control for the very subspace TESSERA Result 3
+measures), and the `N5`/`N5c` escalation chain each had a registry row and no ledger coverage. Added
+with pointers. *Source: `results/tessera_consistency`.*
+
+### FIX-5 … FIX-7 — C1, C2, C3: IN FLIGHT
+
+Nothing is reported. C1 (seventh-pair reference band), C2 (the N4 patch-back), and C3 (the same-base
+D1 denominator) are running; their rows in §4 are marked accordingly.
+
+## 3. Open-cell census — priced, and listed rather than funded
+
+Spec §4.2. "Comprehensive" means the open cells are *named and costed*, not that they are closed.
+Only C5 is funded by this spec.
+
+| open cell | why it is open | what would fill it | cost |
+|---|---|---|---|
+| **PG2 feature cells** | W4 is INSTRUMENT-VOID (TESSERA Result 10), so PG2's emergent/lost fractions are **unmeasured**, not zero | the certified A14 crosscoder on (gemma-2-2b, PG2-pt) and (PG2-pt, PG2-mix) + a PG2 sibling reference pair | **~15 GPU-h — funded here as C5** |
+| **5C/5D-action** | PLENUM Arm-3 never ran the action-expert arm; U3/U4 are buildable and banked | restart from the banked units; requires the LIBERO population decision first | ~20 GPU-h + a blocked design decision |
+| **LIBERO suite population** | `HuggingFaceVLA/libero` is combined; a suite-scoped training population is inexpressible from the dataset (suite lives in the ENV) | re-derive suite labels from the environment, or accept a combined population and say so | design decision, not compute |
+| **the film's step-0 gap** | `lacuna_units/U3` is PG1 bit-exactly, so the map's `u3` cells describe the initialisation, not the endpoint (TESSERA Result 1) | census the trained U3 at every checkpoint against PG1, not against its own step-512 | ~2 CPU-h |
+| **K3's π0.5 readout** | `gain_full` 0.0687 < MIN_GAIN_FULL 0.08 — no range, so no n\* | a readout with range on π0.5, or a scale ladder as P3 used | ~4 GPU-h |
+| **C4's lead** | hop–hop writes sit below the FT reference on a majority of matrices; this is a **census**, with no intervention behind it | an intervention: does forcing a hop's write INTO the FT-shared subspace change what it preserves? | ~10 GPU-h |
+| **N4-class behavioural gates** | Arm X shipped its feature claims with no patch-back | **standing requirement**: no future feature claim in this program ships without one | policy, not compute |
+| **the sibling reference null** | Arm X read everything against a band that cannot be nonzero | **standing probe**: every future crosscoder claim cites a nonzero-width reference pair | policy, not compute |
+
+## 4. Prediction grid (spec §9)
+
+| # | quantity | H-space | observed | verdict |
+|---|---|---|---|---|
+| 1 | C0 identity-band symmetry | artifact / rebutted | 2 nonzero bins; reach 0.02 vs 0.40 needed | **REBUTTED**, band still unusable |
+| 2 | C1 band + re-verdict | REAL / WITHIN-NOISE per cell | IN FLIGHT | IN FLIGHT |
+| 3 | C2 π0-side N4 | readable / scope-cap | IN FLIGHT | IN FLIGHT |
+| 4 | C3 same-base ratio | <1 survives / ≥1 retract | IN FLIGHT | IN FLIGHT |
+| 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** |
+| 6 | C5 PG2 emergent | within / above its band | NOT RUN | NOT RUN |
+| 7 | consistency gate exit | 0 required | 5/5 | **PASS** |
+| 8 | 17/17 folded-or-rebutted | required | 15/17; 2 blocked with stated reasons | **PARTIAL** |
