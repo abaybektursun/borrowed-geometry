@@ -20,6 +20,7 @@ import pathlib
 import re
 
 RES = "studies/lineage/paligemma1-pi0/research/2026-08-02_tessera_result.md"
+FIXRES = "studies/lineage/paligemma1-pi0/research/2026-08-03_tessera_fix_result.md"
 JRN = "studies/lineage/paligemma1-pi0/research/2026-07-31_tessera_journal.md"
 CRIT = "studies/lineage/paligemma1-pi0/research/2026-08-03_tessera_critic_report.md"
 XC = "infra/pg/tessera_crosscoder.py"
@@ -57,10 +58,28 @@ def section(res_text, heading):
     return res_text[i:] if j < 0 else res_text[i:j]
 
 
+NUMWORD = {21: "Twenty-one", 22: "Twenty-two", 23: "Twenty-three", 24: "Twenty-four",
+           25: "Twenty-five", 26: "Twenty-six", 27: "Twenty-seven"}
+
+
+def _catalogue_ok(fixres):
+    """Rows are contiguous 1..N AND the prose says N — both, computed, never typed."""
+    i = fixres.find("## 3b. The label-drift catalogue")
+    j = fixres.find("\n## 4. Prediction grid")
+    if i < 0 or j < 0:
+        return False
+    sec = fixres[i:j]
+    rows = re.findall(r"^\| (\d+) \| ", sec, re.M)
+    n = len(rows)
+    return (rows == [str(k) for k in range(1, n + 1)]
+            and NUMWORD.get(n, "\u0000") in sec)
+
+
 def build_checks(root):
     res, jrn, crit = _t(root, RES), _t(root, JRN), _t(root, CRIT)
     xc, sc, agg = _t(root, XC), _t(root, SC), _t(root, AGG)
     agg_art = _t(root, AGG_ART)
+    fixres = _t(root, FIXRES)
     mp, idx, rdm = _t(root, MAP), _t(root, IDX), _t(root, RDM)
     r9 = grid_row(res, 9)
     r2 = grid_row(res, 2)
@@ -157,6 +176,10 @@ def build_checks(root):
           and "2.372" in section(res, "### Result 4")
           and "RETRACTED" in (section(res, "### Result 4").split("\n")[0]
                               + grid_row(res, 7)))),
+        # The catalogue went stale by three entries within an hour of being written, and its own
+        # prose count is the kind of hand-typed number it exists to catalogue. Count it here.
+        (25, "the label-drift catalogue's row count matches its prose count and is contiguous",
+         _catalogue_ok(fixres)),
         (18, "no result HEADING still carries a claim its folded body retracts",
          (("0.388×" not in section(res, "### Result 3").split("\n")[0])
           and ("returns one bit" not in section(res, "### Result 8").split("\n")[0])

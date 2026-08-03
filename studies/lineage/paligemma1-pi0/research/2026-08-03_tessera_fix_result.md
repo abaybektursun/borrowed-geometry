@@ -200,11 +200,17 @@ the same defect it describes, so here is the enumeration. **Class** is what actu
 | 18 | Result 10 | cites `results/tessera_w4_audit` | nothing at that path | broken citation | **re-audit** |
 | 19 | MAP.md headline | `pending = 0` | 3 rows carried the pending glyph | claim vs. count | **re-audit** |
 | 20 | consistency gate G3 | passed | matched the headline, never counted glyphs | checker read a claim | **re-audit** |
-| 21 | Result 4 / C4 | "the lineage writes avoid each other" | dose-dependent in hop count — the confound fits better | interpretation outran data | **re-audit's mechanism + my arithmetic** |
+| 21 | Result 4 / C4 | "the lineage writes avoid each other" | hop writes measured **less concentrated** than FT writes at every rank; one per-write property reproduces all six per-pair fractions | interpretation outran data → **RETRACTED** | re-audit's mechanism + banked censuses |
+| 22 | my own verification script | catalogue has 29 rows vs a prose claim of 21 | 21, contiguous — the regex also matched the §4 grid's numbered rows | unscoped string match | making it disagree with a hand count |
+| 23 | `tessera_c2.py:160-161` | the patch is "the crosscoder's reconstruction of this side" | `pair[:, slot] = flat` is a **no-op**; the encode saw a self-paired input, so banked `fvu` does not describe the patched object | wrong object patched | reading my own code before writing the claim |
+| 24 | Result 4 + fix doc (twice) | the confound is "unmeasurable — spectra not banked" | `mechanism_census`'s energy÷floor **is** banked on both sides (QUORUM 18 FT donors, K4's π0/π0.5) | **accepted an "unmeasurable" verdict without checking what else measures it** | testing it instead of repeating it |
 
-**Twenty-one. Not one of them was a wrong measurement.** Every entry is a label, a scope, a count, a
-citation, or an interpretation. Fourteen were mine; seven of those were written *after* I already
-knew the correct claim.
+**Twenty-four. Not one of them was a wrong measurement.** Entries 1–23 are a label, a scope, a count,
+a citation, or an interpretation. **Entry 24 is a different class and the most instructive:** not a
+claim outrunning its evidence, but *a reason-not-to-look* accepted without examination — and the
+discriminating number had been sitting in a sibling workstream's artifact the whole time.
+
+Sixteen were mine; eight of those were written *after* I already knew the correct claim.
 
 **The three classes that recur, and what actually stops each:**
 
@@ -215,9 +221,13 @@ knew the correct claim.
 2. **A check whose scope excludes where the claim lives** (#8, #9, #10, #14, #15, #20). *Stopped by:*
    baselining the checker on the unfixed state — it must fail before it can mean anything — and
    scoping it to read the artifact rather than prose about the artifact.
-3. **A summary that drifts from the body it summarises** (#11, #12, #13, #14, #15). *Stopped by:*
+3. **A summary that drifts from the body it summarises** (#11, #12, #13, #14, #15, #22). *Stopped by:*
    regenerating every derived surface after a fold, and computing counts in the renderer instead of
    typing them.
+4. **A reason-not-to-look, accepted rather than tested** (#24, and #23 is its near neighbour —
+   an assumption about my own code, unread). *Stopped by:* treating "unmeasurable" as a claim that
+   needs its own check. The question is never "can I measure X with the instrument I reached for" but
+   "does anything already banked measure the same thing".
 
 *The measurements have been right throughout. What fails is the layer of labels on top of them, and
 it fails at every level that has one — field, cell, verdict, heading, figure, grid, summary, map.*
