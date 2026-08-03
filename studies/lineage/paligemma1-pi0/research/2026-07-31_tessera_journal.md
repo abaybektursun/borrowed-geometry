@@ -1683,3 +1683,53 @@ TESSERA's install hop is the nearest thing to a re-measurement, at a certified i
 **0.0013 (L9) / 0.0087 (L14)** against shuffle nulls of 0.134 / 0.234, versus an identity band of
 exactly 0. Small, non-zero, and above the control — so a creation hop *does* add a little. That is
 the PG1 hop, not W4's PG2 hop, so it is an analogue and not a replication.
+
+---
+
+## 2026-08-02 — my prediction named the wrong null. Correcting it BEFORE π0's number lands
+
+First cell back: **identity L9 shuffle — emergent 0.1871, LOST 0.1929.** (The emergent value
+reproduces the banked 0.1871 exactly, a third instance of cross-instance bit-reproducibility.)
+Shuffle-LOST does track shuffle-emergent, which was my prediction's premise. π0's shuffle cells are
+still training, so its number is not yet seen.
+
+Went back to the frozen rule while waiting. `tessera_core.fraction_verdict`, docstring, verbatim:
+
+> The identity pair is the only calibration that can fail: it is the SAME model on both sides, so
+> any "emergent" fraction it reports is manufactured by the instrument. **A real emergent fraction
+> must clear that band**; a survival fraction must not fall below its lower edge.
+
+**The operative null for a fraction in this design is the IDENTITY BAND. The shuffle null's job is
+to show the statistic can fire at all.** That is exactly the role I gave it four hours ago when
+voiding W4 — "a null that cannot fire is not a null" — and I then turned around and used it as a
+threshold here.
+
+So my prediction was tested against a null the spec never designated for this quantity.
+
+- Identity band for LOST: **[0.0, 0.0]**, n=4, every identity seed exactly 0.0000.
+- π0's LOST: **0.0217 (L9), 0.0745 (L14)**.
+- Under the frozen rule, π0's LOST reads **ABOVE-IDENTITY-BAND** — the erasure signal stands.
+- Shuffle-LOST is the *range* check: identity's 0.1929 proves the LOST statistic can report a large
+  value, which is what W4's could not.
+
+**This is not a post-unblind rule swap.** The identity band was the frozen rule the whole time; my
+journal entry introduced a comparison that was never in the spec, and π0's shuffle-LOST — the number
+my prediction turns on — has not been read. What changes is my claim about what that number will
+mean, and it changes *before* seeing it. I am recording it here rather than after, because after
+would be worthless.
+
+**What I still expect, restated on the right null:** π0's LOST clears the identity band at both
+sites and the specificity result stands. **What I got wrong:** treating "inside the shuffle null" as
+disqualifying. A real pair sits between perfect correspondence (identity, LOST = 0) and destroyed
+correspondence (shuffle, LOST ≈ 0.19); landing between them is the expected shape of a genuine
+partial signal, not evidence against one. π0's 0.0217 is ~11% of the way from perfect to destroyed.
+
+**The gap was bigger than I first wrote.** `lost_verdict` was not merely missing a shuffle null — it
+was never computed against *anything*. `tessera_x.py` v1 built an identity band for
+`emergent_fraction` only and scored only that. So LOST had no identity band (never computed) and no
+shuffle null (computed, discarded at storage). **Both** legs were absent. Fixed: the job now builds
+`identity_band_lost`, emits `lost_verdict`, and records `lost_range_verified` from the shuffle side.
+
+*The pattern this session, now four for four:* the `steps` field, the discarded shuffle-LOST, the
+missing LOST band, and W4 — every one a correct computation with a wrong or missing label around it.
+Add this entry to the list, since naming the wrong null is the same failure one level up.

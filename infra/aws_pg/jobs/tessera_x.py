@@ -340,13 +340,20 @@ def main():
         _w()
 
         if pname == "identity":
-            fr = [s["emergent_fraction"] for L in prec["sites"]
-                  for s in prec["sites"][L].get("seeds", [])]
-            assert fr, "the identity pair produced no fractions — every other pair's band is gone"
-            identity_band = TC.boot_ci(fr)
-            identity_band = {"p2.5": identity_band["lo95"], "p50": identity_band["point"],
-                             "p97.5": identity_band["hi95"], "n": len(fr)}
+            def _band(field):
+                fr = [s[field] for L in prec["sites"]
+                      for s in prec["sites"][L].get("seeds", [])]
+                assert fr, f"the identity pair produced no {field} — every pair's band is gone"
+                b = TC.boot_ci(fr)
+                return {"p2.5": b["lo95"], "p50": b["point"], "p97.5": b["hi95"], "n": len(fr)}
+            identity_band = _band("emergent_fraction")
+            # v1 built a band for `emergent_fraction` only, and scored only that quantity. LOST --
+            # the quantity the erasure question actually turns on -- got no band and no verdict,
+            # so it was never scored against ANY null: not the identity band (never computed) and
+            # not the shuffle (computed, then discarded at storage). Both legs are restored here.
+            identity_band_lost = _band("lost_fraction")
             rep["identity_band"] = identity_band
+            rep["identity_band_lost"] = identity_band_lost
             _w()
 
     # ---- label every pair against the identity band (§6 X) ------------------------------------
@@ -359,9 +366,21 @@ def main():
                     continue
                 em = sum(s["emergent_fraction"] for s in srec["seeds"]) / len(srec["seeds"])
                 sv = sum(s["survival_fraction"] for s in srec["seeds"]) / len(srec["seeds"])
+                lo = sum(s["lost_fraction"] for s in srec["seeds"]) / len(srec["seeds"])
                 srec["emergent_verdict"] = TC.fraction_verdict(em, identity_band)
+                srec["lost_verdict"] = TC.fraction_verdict(lo, identity_band_lost)
                 srec["mean_emergent"] = em
                 srec["mean_survival"] = sv
+                srec["mean_lost"] = lo
+                # Range check, not a threshold. The identity band is the null a fraction must
+                # CLEAR (fraction_verdict's own docstring); the shuffle null exists to show the
+                # statistic CAN fire. W4's verdict was void precisely because its shuffle could
+                # not, so a LOST verdict with no demonstrated range is recorded as such.
+                shl = [z["lost_fraction"] for z in srec.get("shuffle_null", [])
+                       if "lost_fraction" in z]
+                srec["lost_range_verified"] = bool(shl and max(shl) > 10 * float(
+                    identity_band_lost["p97.5"]) and max(shl) > 0.01)
+                srec["shuffle_lost_max"] = (max(shl) if shl else None)
     rep["elapsed_s"] = time.time() - t0
     _w()
     print("TESSERA_X_OK", json.dumps({"pairs": list(rep["pairs"]),
