@@ -105,8 +105,19 @@ def build_checks(root):
          erasure_ok() and "N4" in r9),
         (2, "Result 5 headline = 'only pair clearing'; latent counts printed",
          "only pair" in res.lower() and re.search(r"n_live|latent count", res) is not None),
-        (3, "Results 5/6 verdicts cite the C1 reference band, not the identity band",
-         "C1 reference band" in res or "sibling reference" in res),
+        # Substance, not a phrase. v1 matched the literal string "C1 reference band", which a
+        # correct fold can satisfy in a dozen wordings and an incorrect one can satisfy by
+        # mentioning it in passing. What must be true: Results 5 and 6 quote the band's ACTUAL
+        # numbers, use the C1 verdict vocabulary, and no longer rest on ABOVE-IDENTITY-BAND.
+        (3, "Results 5/6 are re-verdicted against the C1 band by its numbers, not by its name",
+         (all(x in section(res, "### Result 5") for x in ("0.00014", "REAL"))
+          and all(x in section(res, "### Result 6") for x in ("0.00028", "REAL"))
+          and "ABOVE-IDENTITY-BAND" not in section(res, "### Result 5")
+          and "ABOVE-IDENTITY-BAND" not in section(res, "### Result 6")
+          and re.search(r"H_pi0-loss-real.{0,40}SUPPORTED", section(res, "### Result 6"), re.S)
+          is not None
+          and re.search(r"H_install-emergent-real.{0,40}SUPPORTED", section(res, "### Result 5"),
+                        re.S) is not None)),
         (4, "grid row 9 records N3 FIRED; Result 8 states the permuted value +0.0337",
          "N3" in r9 and "FIRED" in r9 and "+0.0337" in res),
         (5, "Result 8 / grid row 2 say '≈0 bits'; the outcome-was-public reason is restored",

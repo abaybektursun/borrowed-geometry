@@ -242,35 +242,67 @@ within-class ordering. The measured position is *main effect confounded, residua
 than a matched comparison. *Sources: `results/tessera_c4_confound`, `results/tessera_c4_install`.*
 
 
-### Result 5. The install hop is the only pair clearing the identity band at both sites; no adaptation in this lineage clears it anywhere.
+### Result 5. The install hop is the only pair adding features at both sites, against a sibling-pair reference band that could have failed and did not.
 
 Arm X, 12 cells over 6 pairs × 2 sites, each read against the identity band the instrument
 manufactures on two copies of the same model:
 
-| pair | emergent L9 / L14 | emergent verdict |
+| pair | emergent L9 / L14 | verdict vs the C1 sibling band |
 |---|---|---|
-| identity | 0.0000 / 0.0000 | *(the band itself: [0.0, 0.0], n=4)* |
-| **install** (gemma-2b dec → PG1) | **0.0013 / 0.0087** | **ABOVE-IDENTITY-BAND** ×2 |
-| ft-max (`ft-aokvqa-da`) | 0.0000 / 0.0000 | INSIDE |
-| ft-min (`ft-refcoco-seg`) | 0.0001 / 0.0000 | INSIDE / INSIDE |
-| π0.5 | 0.0000 / 0.0006 | INSIDE / ABOVE |
-| π0 | 0.0000 / 0.0000 | INSIDE ×2 |
+| identity | 0.0000 / 0.0000 | *(the superseded band — C0: structurally unable to score)* |
+| **install** (gemma-2b dec → PG1) | **0.0013 / 0.0087** | **REAL / REAL** |
+| ft-max (`ft-aokvqa-da`) | 0.0000 / 0.0000 | within-noise ×2 |
+| ft-min (`ft-refcoco-seg`) | 0.0001 / 0.0000 | within-noise ×2 |
+| π0.5 | 0.0000 / 0.0006 | within-noise / **REAL** |
+| π0 | 0.0000 / 0.0000 | within-noise ×2 |
 
 The install hop is the only pair clearing the band at both sites. Neither VLA conversion nor either
 extreme of the fine-tune survival distribution clears it anywhere. The fractions are small in
 absolute terms and the **latent counts** matter more than the fractions here (finding 2): at
 `n_live` = 4793 (L9) and 2887 (L14), install's emergent fractions are **6 and 25 latents**. π0.5's
 single L14 ABOVE cell is **3 latents** of 4880. ft-min's L9 value of 0.0001 is **1 latent** of 7615
-— its verdict cell is INSIDE, and a one-latent reading should not be described as a measurement of
+— its cell reads within-noise, and a one-latent reading should not be described as a measurement of
 anything.
 
-**Two disclosures this result cannot be read without.**
 
-1. **The band it clears is structurally incapable of being nonzero (C0, finding 3).** Identity's
-   entire live population sits within ±0.02 of r = 0.5 and would need to reach 0.40 to touch either
-   classification cut — 20× short. "Clears the identity band" therefore means "is nonzero", not
-   "exceeds an achievable null". **C1 supplies the band that can fail**; until it reports, these
-   verdicts are provisional.
+**THE BAND THAT CAN FAIL (C1).** Every verdict in Results 5 and 6 is now read against the seventh
+pair — `(ft-aokvqa-da, ft-refcoco-seg)`, two PG1 siblings with **no descent relation** — measured at
+the same setting, 2 seeds × 2 sites (`results/tessera_c1_sibling`):
+
+| statistic | band @ L9 | band @ L14 |
+|---|---|---|
+| emergent | [0.0, **0.00014**] | [0.0, 0.0] |
+| LOST | [0.0, 0.0] | [0.0, **0.00028**] |
+
+**It is a MEASURED zero, not a structural one** — the distinction C0 forced. Verified two ways at
+both sites: its own shuffle fires (emergent 0.1994/0.1992 @L9, 0.2076/0.2004 @L14; LOST 0.1270/0.1271
+@L9, 0.3064/0.3190 @L14), and its live relative-norm distribution spans **38–41 bins with reach
+0.40–0.42** from r = 0.5 against the 0.40 a classification cut demands. Identity spans **2 bins with
+reach 0.02** and cannot score at all.
+
+**Two unrelated fine-tunes of PG1 exchange essentially no features in either direction** — on an
+instrument that manufactures 0.13–0.32 when its pairing is destroyed.
+
+**Re-verdicted against it (frozen rule, spec §6 — REAL iff the reading exceeds the band AT ITS OWN
+SITE):**
+
+| pair | emergent L9 | verdict | emergent L14 | verdict |
+|---|---|---|---|---|
+| **install** | **0.0013** | **REAL** | **0.0087** | **REAL** |
+| π0.5 | 0.0000 | within-noise | **0.0006** | **REAL** |
+| π0 | 0.0000 | within-noise | 0.0000 | within-noise |
+| ft-max | 0.0000 | within-noise | 0.0000 | within-noise |
+| ft-min | 0.0001 | within-noise | 0.0000 | within-noise |
+
+`H_install-emergent-real` **SUPPORTED**. The pre-committed alternative was explicit — install's
+emergent inside the L14 band would have retracted this result entirely to "no measurement above
+reference noise" — and it did not fire. π0.5 also clears at L14, on 3 latents of 4880.
+
+**One disclosure this result cannot be read without.**
+
+1. **The identity band it originally cleared was structurally incapable of being nonzero (C0,
+   finding 3)** — 2 bins, reach 0.02 against the 0.40 a cut demands. That warrant was wrong; the C1
+   band above replaces it, and the verdicts survive the replacement.
 2. **The install pair's forward deviates from every other pair (finding 12, disclosed post-freeze
    deviation).** Its "before" side is base gemma-2b's decoder inside a PG1 multimodal shell — a
    configuration that exists in no released model, whereas every other pair's two sides are both
@@ -280,19 +312,31 @@ anything.
 
 ### Result 6. π0 is the only unit in this lineage with a nonzero before-only feature population, at 2.2% and 7.5% — far too little to explain a collapse to chance, and not yet licensed to be called erasure.
 
-| pair | **LOST L9 / L14** | LOST verdict | its own shuffle-LOST | measured ÷ own shuffle |
+| pair | **LOST L9 / L14** | verdict vs the C1 band | its own shuffle-LOST | measured ÷ own shuffle |
 |---|---|---|---|---|
-| identity | 0.0000 / 0.0000 | *(the band: [0.0, 0.0], n=4)* | 0.1929 / 0.2670 | 0.000 |
-| install | 0.0000 / 0.0000 | INSIDE | — | — |
-| ft-max | 0.0000 / 0.0000 | INSIDE | — | — |
-| ft-min | 0.0000 / 0.0000 | INSIDE | — | — |
-| π0.5 | 0.0000 / 0.0000 | INSIDE | — | — |
-| **π0** | **0.0217 / 0.0745** | **ABOVE-IDENTITY-BAND** ×2 | **0.4122 / 0.5996** | **0.053 / 0.124** |
+| identity | 0.0000 / 0.0000 | *(superseded band — C0)* | 0.1929 / 0.2670 | 0.000 |
+| install | 0.0000 / 0.0000 | within-noise | — | — |
+| ft-max | 0.0000 / 0.0000 | within-noise | — | — |
+| ft-min | 0.0000 / 0.0000 | within-noise | — | — |
+| π0.5 | 0.0000 / 0.0000 | within-noise | — | — |
+| **π0** | **0.0217 / 0.0745** | **REAL ×2** (C1 band) | **0.4122 / 0.5996** | **0.053 / 0.124** |
 
 **Five of six pairs return exactly 0.0000 — ten of twelve cells.** π0 is the sole exception, and π0 is
 the sole unit whose multimodal behaviour is at the floor (LACUNA: S = 0.000 on all four tasks).
 `ft-refcoco-seg`, the most behaviourally damaged fine-tune in the PLENUM roster, loses nothing. So
 π0's loss is not a property of aggressive adaptation, nor of behavioural damage in general.
+
+**Re-verdicted against the C1 sibling band (see Result 5 for its construction and its range checks):**
+
+| pair | LOST L9 | band @ L9 | verdict | LOST L14 | band @ L14 | verdict |
+|---|---|---|---|---|---|---|
+| **π0** | **0.0217** | [0.0, 0.0] | **REAL** | **0.0745** | [0.0, 0.00028] | **REAL** |
+| install · π0.5 · ft-max · ft-min | 0.0000 | — | within-noise | 0.0000 | — | within-noise |
+
+`H_pi0-loss-real` **SUPPORTED at both sites.** The pre-committed alternative was that π0's LOST
+inside the band at *either* site would downgrade this result to within-reference-noise. It did not
+fire. **Two unrelated fine-tunes of this model exchange no features; π0 loses 2.2% and 7.5% of
+PG1's.**
 
 **And it is far too small to be the explanation.** π0 retains ~98% (L9) and ~93% (L14) of PG1's
 features while performing at chance. Whatever this 2–7% is, it does not account for the floor.
@@ -510,9 +554,9 @@ cross-hop sweep, every pair × every matrix, against **both** nulls).
 |---|---|---|---|
 | 1 | K1 ΔLOO(footprint) + CI + sign | +0.0410, CI [−0.7224, +0.1521], p_perm 0.2014; **N3 permuted +0.0337 = 82% of the real effect → registered response was HALT** | **H_nothing-still** (the artifact's frozen string) — **read as INSTRUMENT-SUSPECT**, not a finding about curvature; see Result 7 |
 | 2 | K2 sealed scores (π0, π0.5) | 3/3 faculty rankings; effective independent tests = 1; outcome already public in LACUNA before the seal was written | **HIT, ≈0 bits** |
-| 3 | install emergent fraction | 0.0013 / 0.0087 vs band [0.0, 0.0]; shuffle 0.134 / 0.234 | **ABOVE-IDENTITY-BAND** ×2 |
-| 4 | π0 feature survival | LOST 0.0217 / 0.0745; shuffle-LOST 0.4122 / 0.5996 | **ABOVE-IDENTITY-BAND** ×2 |
-| 5 | π0.5 feature survival | LOST 0.0000 / 0.0000 | **INSIDE-IDENTITY-BAND** ×2 |
+| 3 | install emergent fraction | 0.0013 / 0.0087 vs the **C1 sibling band** [0.0, 0.00014] / [0.0, 0.0]; that band's own shuffle fires at 0.199–0.208 and its dictionary reaches 0.40–0.42 | **REAL ×2** (`H_install-emergent-real` SUPPORTED) |
+| 4 | π0 feature survival | LOST 0.0217 / 0.0745 vs the **C1 sibling band** [0.0, 0.0] / [0.0, 0.00028]; π0's own shuffle-LOST 0.4122 / 0.5996 | **REAL ×2** (`H_pi0-loss-real` SUPPORTED) |
+| 5 | π0.5 feature survival | LOST 0.0000 / 0.0000 (within the C1 band at both sites); emergent **0.0006 REAL @L14** on 3 latents of 4880 | **WITHIN-REFERENCE-NOISE** on LOST |
 | 6 | 26-unit core consensus | 36/36 at k=8, 108/108 over k∈{8,32,128}; P-S1 PASS 36/36. **Magnitude established on the C3 same-base control: 0.3883** median-of-ratios, 36/36 below 1.0 — agreeing with the superseded between-null figure (0.3880) to 0.0003 | **SURVIVES**; magnitude **CONFIRMED** |
 | 7 | cross-hop subspace overlap | above Haar everywhere; A12's one-sided rule mislabelled **294 of 702** cells sitting BELOW the unrelated-FT reference. All three hop writes measured **less energy-concentrated** than the FT family (1.55–1.81 vs FT median 2.37), which accounts for the 2→1→0 dose gradient but **not** the within-class ordering | **ENERGY-ALIGNED**; avoidance **NOT SUPPORTED** (main effect confounded, residual open) |
 | 8 | n\*(PG1-VQA), n\*(π0.5-VQA) | PG1 **high hundreds (±8% band)** — survives removal of the top 350 energy directions, dies between 1024 and 1536; the isotonic crossing is 579.9 and is **not** quoted as a value (finding 6). gain_full 0.544; π0.5 no range (0.0687); P3 PASS n\*=1.0 at scale 256 after VOIDing at scales 1–64 | **REDUNDANT** |

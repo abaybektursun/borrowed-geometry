@@ -4,7 +4,8 @@
 > consistency gate (5/5) and open-cell census are complete; **its MAP v2 render is done for
 > everything except C1's reference band**, which spec §4.3 requires and which needs C1 to land — so
 > MAP takes one further pass. Arm C: **C0, C2 (4/4 cells), C4 and the C4-install census are
-> complete and reported**, and **C3 has landed**; only C1 is in flight.
+> complete and reported**, and **C1 and C3 have landed**. Arm C is complete except C5 (deferred,
+> AF-5).
 > Every row below is recomputed from its artifact. Rows still in flight say so and are never
 > inferred from silence.
 >
@@ -215,10 +216,41 @@ it defeats the purpose of having written it down.
 only a meaningful sentence because the repair was actually run — "the correction would not have
 changed anything" is not knowable in advance, and finding 8 was right to demand it.
 
-### FIX-7 — C1: IN FLIGHT
+### FIX-7. C1: Arm X gets a band that can fail, and both pre-committed hypotheses hold.
 
-Nothing is reported. C1 (the seventh-pair reference band) is running; its row in §4 is marked
-accordingly, and findings 3 and 14 remain open on it.
+*Source: `results/tessera_c1_sibling`, exit 0 — `(ft-aokvqa-da, ft-refcoco-seg)`, two PG1 siblings
+with no descent relation, 2 seeds × {L9, L14} at the A14 setting, same harvest and shell as Arm X.*
+
+| statistic | band @ L9 | band @ L14 |
+|---|---|---|
+| emergent | [0.0, 0.00014] | [0.0, 0.0] |
+| LOST | [0.0, 0.0] | [0.0, 0.00028] |
+
+**A measured zero, not a structural one** — the distinction C0 forced, checked both ways at both
+sites: the pair's own shuffle fires (emergent 0.1994/0.1992 @L9, 0.2076/0.2004 @L14; LOST
+0.1270/0.1271 @L9, 0.3064/0.3190 @L14), and its live relative-norm distribution spans **38–41 bins
+with reach 0.40–0.42** against the 0.40 a cut demands. Identity spans 2 bins with reach 0.02.
+
+**Re-verdict (frozen §6 rule, paired-at-site): 5 of 20 cells REAL.**
+
+| cell | measured | band @ site | verdict |
+|---|---|---|---|
+| π0 LOST @L9 | 0.0217 | [0.0, 0.0] | **REAL** |
+| π0 LOST @L14 | 0.0745 | [0.0, 0.00028] | **REAL** |
+| install emergent @L9 | 0.0013 | [0.0, 0.00014] | **REAL** |
+| install emergent @L14 | 0.0087 | [0.0, 0.0] | **REAL** |
+| π0.5 emergent @L14 | 0.0006 | [0.0, 0.0] | **REAL** |
+| the other 15 | — | — | WITHIN-REFERENCE-NOISE |
+
+`H_pi0-loss-real` **SUPPORTED** · `H_install-emergent-real` **SUPPORTED**.
+
+**Both could have gone the other way and the consequences were written down first**: π0's LOST inside
+the band at *either* site would have downgraded Result 6 to within-reference-noise; install's
+emergent inside it would have retracted Result 5 entirely. Neither fired.
+
+*What changed is the warrant, not the numbers.* Arm X's readings are unchanged; what they are read
+against is now a pair of real, differently-trained models rather than a band that could not have
+reported anything else.
 
 ## 3. Open-cell census — priced, and listed rather than funded
 
@@ -320,7 +352,7 @@ it fails at every level that has one — field, cell, verdict, heading, figure, 
 | # | quantity | H-space | observed | verdict |
 |---|---|---|---|---|
 | 1 | C0 identity-band symmetry | artifact / rebutted | 2 nonzero bins; reach 0.02 vs 0.40 needed | **REBUTTED**, band still unusable |
-| 2 | C1 band + re-verdict | REAL / WITHIN-NOISE per cell | IN FLIGHT | IN FLIGHT |
+| 2 | C1 band + re-verdict | REAL / WITHIN-NOISE per cell | band emergent [0, 0.00014]/[0, 0]; LOST [0, 0]/[0, 0.00028]; **5/20 cells REAL** | **`H_pi0-loss-real` and `H_install-emergent-real` both SUPPORTED** |
 | 3 | C2 π0-side N4 | readable / scope-cap | **all 4 cells**: π0 VOID-NO-RANGE ×2 (unpatched 0.0000, zero-width CI); identity control FAIL ×2 (0.5675→0.4250 @L9, →0.4725 @L14) | **N4 INSTRUMENT-VOID → scope-cap wording PERMANENT** |
 | 4 | C3 same-base ratio | <1 survives / ≥1 retract | **0.3883** median-of-ratios, 36/36 below 1.0; superseded D1 figure 0.3880 — agree to 0.0003. Registered expectation 0.13–0.26 **missed** | **SURVIVES** |
 | 5 | C4 recount | lead fires / not | 213/378 hop–hop below FT-ref (chance 0.025) | **FIRES** (arithmetic) |
