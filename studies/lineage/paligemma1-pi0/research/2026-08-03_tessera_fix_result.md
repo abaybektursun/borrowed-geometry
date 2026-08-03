@@ -1,7 +1,15 @@
 # TESSERA-FOLLOWUP-FIX — result
 
-> **Status: EXECUTING.** Arms F and G are complete; Arm C is partly reported. Every row below is
-> recomputed from its artifact. Rows still in flight say so and are never inferred from silence.
+> **Status: EXECUTING.** Arm F is complete (23/25 checks; the 2 open are named below). Arm G's
+> consistency gate (5/5) and open-cell census are complete; **its MAP v2 render is done for
+> everything except C1's reference band**, which spec §4.3 requires and which needs C1 to land — so
+> MAP takes one further pass. Arm C: C0 and C4 reported, C2 reported at L9, C1/C3 in flight.
+> Every row below is recomputed from its artifact. Rows still in flight say so and are never
+> inferred from silence.
+>
+> **The two open acceptance checks, and why:** finding **3** needs C1's sibling reference band to
+> re-verdict the Arm-X cells; finding **14** (registries) is gated on the re-audit *and* on C1/C2 by
+> spec §3 row 14. Both are blocked, neither is skipped.
 >
 > Spec: `2026-08-03_tessera_followup_fix_spec.md` (frozen `tessera-fix-freeze-2026-08-03`, spec
 > sha256 `67ca8e92b2f5c4eb1f8b77ec92f3fae0bb1f0cee5b0a067d7b2312ea90668df0`, UTC
