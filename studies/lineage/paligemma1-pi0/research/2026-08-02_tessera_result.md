@@ -73,7 +73,7 @@ The shared estimator is not implicated: fed a decoder with a known after-only bl
 `delta_crosscoder.classify_features` recovers 0.111328 against a planted 0.111328 exactly, in both
 directions (`tessera_offline`, 23/23).
 
-### Result 3. The q/k input subspace that all 24 PG1 fine-tunes jointly leave untouched remains jointly untouched when π0 and π0.5 join — and the VLA writes enter it at 0.388× the rate of matched-random writes.
+### Result 3. The q/k input subspace that all 24 PG1 fine-tunes jointly leave untouched remains jointly untouched when π0 and π0.5 join. The *magnitude* of that avoidance is not established — its denominator is wrong and C3 supersedes it.
 
 `P_S1_control`: **PASS** — the 24-unit consensus reproduces `invariant_core`'s core on **36/36** q/k
 matrices, which is what licenses reading the 26-unit number at all.
@@ -122,7 +122,7 @@ k=8". Landed 36/36. The named falsifier — a core confined to early attention, 
 arriving last under lexical key order — did not fire at any layer. *Source:
 `results/tessera_s_full2`, exit 0, `smoke=false`.* Figures F2, F6.
 
-### Result 4. Cross-hop subspace overlap is energy-alignment, not a lineage-specific channel.
+### Result 4. Cross-hop overlap carries no *excess* over what unrelated fine-tunes reach — and, on a majority of hop–hop matrices, sits BELOW it. The lineage writes avoid each other more than unrelated training does.
 
 | pair | n | median overlap | 95% CI | SHARED | ENERGY-ALIGNED | ANTI |
 |---|---|---|---|---|---|---|
@@ -203,7 +203,7 @@ anything.
    equal), so the pair is *paired*; but the install hop's activations are the only ones in Arm X
    produced by a constructed hybrid.
 
-### Result 6. π0 is the only unit in this lineage that loses features, at 2.2% and 7.5% — far too little to explain a collapse to chance.
+### Result 6. π0 is the only unit in this lineage with a nonzero before-only feature population, at 2.2% and 7.5% — far too little to explain a collapse to chance, and not yet licensed to be called erasure.
 
 | pair | **LOST L9 / L14** | LOST verdict | its own shuffle-LOST | measured ÷ own shuffle |
 |---|---|---|---|---|
@@ -238,7 +238,7 @@ than PG1's, which also explains its uniquely low shuffle-emergent. This is why t
 matters on π0's *own* pair rather than by analogy: it passes there, at 5.3% and 12.4% of maximal
 decorrelation. Figure F4.
 
-### Result 7. The curvature footprint does not predict faculty survival on this population.
+### Result 7. K1 is INSTRUMENT-SUSPECT: its N3 permuted-label control fired at 82% of the real effect, and the registered response was to halt.
 
 ΔLOO(footprint) = **+0.0410**, bootstrap CI **[−0.7224, +0.1521]**, p_perm **0.2014**; the N3
 permuted-label control gives **+0.0337**. Frozen verdict: **H_nothing-still**.
@@ -263,7 +263,7 @@ Materialization fidelity ≤3.7e-15 against a 1e-8 assertion certifies the dense
 form; it does not certify that the operator found real curvature spikes. *Source:
 `results/tessera_k1_fit`.* Figure F3.
 
-### Result 8. K2's out-of-family seal returns one bit, off a direction K1 could not establish.
+### Result 8. K2's out-of-family seal returns ≈0 bits: the outcome was already public when the seal was written, and the direction came from the pipeline whose N3 control fired.
 
 The prediction was emitted mechanically from K1's fitted sign and hashed to
 `sealed_predictions.json` before this job read any π0/π0.5 label. It scored **3/3**.

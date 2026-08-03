@@ -124,6 +124,16 @@ def build_checks(root):
          "n_null" in r3 and re.search(r"shared seed|shared-seed", r3) is not None),
         (17, "Result 3 discloses the low-risk nature of its pre-registration",
          re.search(r"low[- ]risk", r3) is not None),
+        # Not a critic finding — a HEADING/BODY desync check added after the fold re-synced five
+        # headings that still carried pre-critic claims. Headings are the same artifact-desync
+        # class as figures: a reader who skims them gets the retracted story.
+        (18, "no result HEADING still carries a claim its folded body retracts",
+         (("0.388×" not in section(res, "### Result 3").split("\n")[0])
+          and ("returns one bit" not in section(res, "### Result 8").split("\n")[0])
+          and ("does not predict" not in section(res, "### Result 7").split("\n")[0])
+          and ("loses features" not in section(res, "### Result 6").split("\n")[0])
+          and ("not a lineage-specific channel"
+               not in section(res, "### Result 4").split("\n")[0]))),
     ]
 
 

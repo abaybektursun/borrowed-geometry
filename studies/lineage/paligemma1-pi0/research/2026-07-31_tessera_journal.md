@@ -2012,3 +2012,42 @@ arithmetically correct.
 
 *Fix committed in `tessera_s_core.py` so future runs are symmetric; `tessera_c4.py` recounts the
 banked run. `overlap_verdict` was already two-sided against Haar — only A12's layer on top was not.*
+
+## 2026-08-03 — Arm F fold, Arm G gate, and a heading desync I created myself
+
+**Arm F: 16/18 (baseline 0/17).** `tessera_fix_check.py` runs one mechanical check per finding
+against the files. Two remain, both blocked for stated reasons: **3** needs C1's reference band,
+**14** is gated on the re-audit per runbook step 10.
+
+*The checker's own first run was the failure it exists to catch.* Three of three baseline passes
+were spurious — unscoped checks matched "TESSERA" inside the W4 re-scope row, "m=5" anywhere in the
+doc, and "overlap" from Result 4's title. Section-scoped now, and reading artifacts rather than the
+sources that emit them.
+
+**Arm G: consistency gate 5/5** — after G1 and G2 were found wrong on their first run (literal
+globbing of `{prereg,journal,result}.md`; no understanding of `W1–W15` range notation). Their
+remaining five failures were real: `GATE3`, `XGEN-FPERP`, `invariant_core-TRIV`, `N5`, `N5c` all had
+registry rows and no ledger coverage. `GATE3` is a **DEAD practical verdict** and
+`invariant_core-TRIV` is the triviality control for the very subspace Result 3 measures — the two
+most costly things to lose. Added with pointers.
+
+### The desync I created
+
+After folding the bodies I checked the headings, and **five of eleven still asserted the pre-critic
+story**:
+
+| result | heading said | body now says |
+|---|---|---|
+| 3 | "enter it at 0.388× the rate" | the denominator is wrong; C3 supersedes |
+| 4 | "not a lineage-specific channel" | a majority of hop–hop cells sit BELOW the FT reference — that IS lineage-specific |
+| 6 | "loses features" | "erasure" is unlicensed pending N4 |
+| 7 | "does not predict faculty survival" | INSTRUMENT-SUSPECT; N3 fired at 82% |
+| 8 | "returns one bit" | ≈0 bits |
+
+A reader who skims headings would have taken away exactly the claims the fold retracted. This is the
+same artifact-desync class as figures silently keeping pre-critic verdicts — the house rule names
+figures, and headings belong in it. Re-synced, and check **18** now fails if any of the five
+reverts.
+
+*Sixth instance this program of a correct computation with a wrong label around it — and the second
+where the label was mine, written after I already knew better.*
