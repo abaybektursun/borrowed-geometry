@@ -1888,3 +1888,79 @@ Six independent cross-instance reproductions, all exact:
 
 Plus the merge's own duplicate check: **6/6 comparisons equal, max_abs_diff 0.0**. Twenty thousand
 Adam steps on four separate L40S instances across three days, reproducing to the live-latent count.
+
+---
+
+# TESSERA-FIX (spec `2026-08-03_tessera_followup_fix_spec.md`, frozen `tessera-fix-freeze-2026-08-03`, sha256 `67ca8e92b2f5c4eb1f8b77ec92f3fae0bb1f0cee5b0a067d7b2312ea90668df0`, UTC 2026-08-03T13:56:48Z)
+
+## 2026-08-03 — AF-1, AF-2, and C0 (terminal, free)
+
+**AF-1 — the verbatim critic report is not on disk.** Searched all four worktrees, git history since
+2026-08-02, and `outputs/`. Reproducing it "verbatim" from memory would fabricate another model's
+text and attribute it to that model; not done. `2026-08-03_tessera_critic_report.md` is a **finding
+register** reconstructed from the fix spec's own §3/§1.2 (user-authored *from* the report), citing
+the source line per row. It preserves the stable finding numbers 1–17 the fold cites, and says
+plainly that the wording is the spec's, not the critic's.
+
+**AF-2 — C0's spec form is not runnable.** §2 defines C0 as `max|W_dec[0]−W_dec[1]|` over "the banked
+identity crosscoder". No crosscoder **weights** were ever banked — `tessera_x.py` writes
+`metrics.json` only. The banked `rel_norm_hist` is a sufficient statistic for the symmetry question
+(`W_dec[0] ≡ W_dec[1]` ⟹ every live latent at r = 0.5 exactly ⟹ a single-bin histogram) **and** it
+reads the dictionaries that actually produced Results 5 and 6, which a freshly trained one would not.
+
+**Disclosure:** C0 ran before the freeze tag was cut. Its decision rule is verbatim from the
+user-authored spec §1.2 and unchanged; the tag precedes C1/C2/C3/C4/C5.
+
+### C0 — H_band-artifact **REBUTTED**, and the critic's conclusion **CONFIRMED** by a sharper mechanism
+
+| pair | nonzero bins | r range | reach from 0.5 | ÷ 0.40 needed to score | can reach a cut |
+|---|---|---|---|---|---|
+| **identity** (all 4 seeds) | **2** | **[0.48, 0.52]** | **0.0200** | **0.05** | **False** |
+| π0 | 40–42 | [0.04, 0.88] | 0.4600 | 1.15 | True |
+| install | 40–42 | [0.10, 0.94] | 0.4400 | 1.10 | True |
+| π0.5 | 40–41 | [0.10, 0.92] | 0.40–0.42 | 1.00–1.05 | L14 only |
+| ft-max | 32–39 | [0.10, 0.88] | 0.34–0.40 | 0.85–1.00 | False |
+| ft-min | 38–40 | [0.12, 0.92] | 0.38–0.42 | 0.95–1.05 | L9 only |
+
+The identity decoder halves are **not** identical — two nonzero bins, so `W_dec[0] − W_dec[1] ≠ 0`
+and finding 3's stated mechanism is rebutted in writing. But the conclusion stands, by something
+stricter: **identity's entire live population sits within ±0.02 of r = 0.5, and would have to reach
+0.40 to touch either classification cut.** Its band is [0,0] by construction of the dictionary, not
+by evidence about model pairs. Twenty times short.
+
+Every other pair spans 32–42 bins and reaches 0.34–0.46. So **the zeros from install, π0.5, ft-max
+and ft-min are informative — those dictionaries had the headroom and scored zero anyway** — while
+identity's zero is not. Result 6's "clears the identity band" is therefore the wrong warrant even
+though its five sibling zeros are the right evidence. C1 supplies the band that can actually fail.
+
+*This is the second time in TESSERA that a null was arithmetically fine and structurally incapable of
+reporting the outcome it was supposed to guard (the first: A12's Haar null, Result 4).*
+
+## 2026-08-03 — PREDICTION for C4, recorded before the recount
+
+C4 adds A12's missing symmetric branch: `overlap < ft_ref p2.5` ⇒ **BELOW-FT-REFERENCE**, i.e. the
+two writes avoid each other *more* than two unrelated fine-tunes do. The banked
+`ft_reference_null.per_key` already carries `p2.5`, so this is a pure recount of `tessera_s_full2` —
+no new measurement, and the numbers exist before the rule is applied. Stating the expectation first
+anyway, because the branch is new and I could otherwise read whatever lands as expected.
+
+Banked medians (Result 4) against a representative FT-reference key (median 0.0764, p2.5 0.0415,
+p97.5 0.1481):
+
+| pair | median overlap | vs FT-ref median |
+|---|---|---|
+| pi0~pi05 | 0.04743 | well below |
+| install~pi05 | 0.05544 | below |
+| install~pi0 | 0.06436 | below |
+| pi05~ft24 | 0.06216 | below |
+| pi0~ft24 | 0.08401 | ≈ at |
+| install~ft24 | 0.14750 | well above |
+
+**Prediction:** H_hops-disjoint-below-ft **FIRES partially**. The three lineage hop–hop pairs carry
+real BELOW-FT-REFERENCE counts, ordered `pi0~pi05` > `install~pi05` > `install~pi0`; the `~ft24`
+pairs mostly do not, and `install~ft24` shows none. I expect a minority of cells per hop–hop pair
+(the medians sit above p2.5, so a full sweep is not on), which would make this a real but modest
+lead rather than a headline.
+
+**What kills it:** hop–hop BELOW counts at or near zero across all three pairs — then the one-sided
+A12 branch hid nothing and the lead dies, recorded.
