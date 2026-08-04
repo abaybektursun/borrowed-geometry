@@ -238,6 +238,18 @@ the probe-bootstrap mass of D_rel(U3c@4096, U3@4096) at/below the FR-3(b) drift 
 (`field_diff p_le_ref`, one-sided). All earlier steps are the census view of the same curve
 (plotted in full, complete-sweep rule).
 
+## 2026-08-04 · D7: finalization abort on a scientifically-complete step; pipeline relaunched
+
+`results/gestalt_arm_s` run 1: harvest_smoke COMPLETED its science — ppl anchor reproduced to
+**6.2e-08 relative** (the fail-fast known number), 8474 tokens harvested per site, pair hash
+banked — then the interpreter ABORTED during finalization (`PyGILState_Release ... finalizing`,
+SIGABRT rc=−6; a datasets/cuda extension thread), so the fail-loud pipeline aborted 0/4.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D7 | extension-thread finalization abort turns a complete step into rc=−6 (GPU-box-only class — the FULCRUM lesson) | pipeline run 1 | shutdown-path crash after banked writes | `os._exit(0)` after the final explicit write in all four GPU jobs |
+Relaunch: `results/gestalt_arm_s2` (same steps.json; type list p5.4xlarge→g6e.2xlarge so the
+pipeline and the Arm-F smoke can coexist inside the 32-vCPU G quota).
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
