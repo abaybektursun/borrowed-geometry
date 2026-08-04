@@ -159,35 +159,51 @@ Forced-choice VQA, chance 0.25 exactly: **PG1 = 0.734**, **π0 re-shell = 0.281*
 By a completely different route (search over restorations rather than a projection statistic) this
 corroborates forgetting-locus's verdict that the forgetting bulk sits in the **complement of q/k**.
 
-### 5. The projector is universally swappable; the embedding is the least transplantable object (Arm X)
+### 5. Early attention transplants freely; MLP, embedding and vision do not (Arm X, corrected run)
 
-P3 exact (max self-transplant drift **0.0**; every diagonal cell +1.000). N3 fires on `ft_max`
-(refcoco-seg, Δ_perception = −0.48) — its row and column are VOID and not interpreted.
+Re-run with corrected targets after the self-audit (the old numbers are superseded; the structure
+survives and the undefined-normaliser count roughly halves, e.g. the projector 12/20 → 4/20 `nan`).
 
-Pooled compatibility (1 = free, 0 = as bad as deleting the group, <0 = worse than deleting it):
+P3 exact (max self-transplant drift **0.0**; every diagonal +1.000). N3 fires on `ft_max`
+(refcoco-seg, Δ_perception = −0.49) — its row and column are VOID and not interpreted.
+
+Pooled compatibility (1 = the transplant costs the host nothing, 0 = as bad as deleting the group,
+<0 = worse than deleting it):
 
 | host ← donor | pg1 | pi0 | pi05 | ft_min |
 |---|---|---|---|---|
-| **pg1** | 1.000 | 0.446 | −3.294 | 1.000 |
-| **pi0** | 0.960 | 1.000 | −0.017 | 0.960 |
-| **pi05** | −1.131 | 0.431 | 1.000 | −1.008 |
-| **ft_min** | 0.973 | 0.467 | −2.068 | 1.000 |
+| **pg1** | 1.000 | 0.326 | −4.217 | 1.000 |
+| **pi0** | 0.938 | 1.000 | −3.025 | 0.975 |
+| **pi05** | −0.424 | 0.449 | 1.000 | −0.354 |
+| **ft_min** | 0.988 | 0.443 | −2.626 | 1.000 |
 
-By component group over foreign donors: `lm_early_vo` +0.95, `lm_mid_qk` +0.92, `lm_early_qk` +0.87,
-**`projector` +0.86** transplant broadly; **`embedding` −2.33**, `vision` −2.83, `lm_late_vo` −2.25,
-`lm_mid_mlp` −2.20 do not. Two asymmetries: **π0 is a permissive host** (foreign components install
-almost free, 0.86–0.96) while **π0.5 rejects every donor but π0** and is catastrophic as a donor
-into anything.
+By component group over foreign donors, in rank order:
 
-*Scope:* Arm X normalises by deletion damage measured with the NLL readout — the readout that failed
-A5. Where deletion does not damage NLL the normaliser is undefined and the cell is `nan` (12/20 for
-the projector, 8/20 for three LM groups, 4/20 for four more). The structure above is read only off
-cells with a positive normaliser, and its link to capability is not established by A5's gate.
+| transplants freely | | resists transplant | |
+|---|---|---|---|
+| `lm_early_vo` | **+0.951** | `lm_mid_mlp` | **−4.007** |
+| `lm_early_qk` | +0.868 | `lm_late_vo` | −3.354 |
+| `lm_mid_qk` | +0.846 | `embedding` | −2.644 |
+| **`projector`** | **+0.687** | `vision` | −1.285 |
+| `lm_late_qk` | +0.569 | | |
+| `lm_mid_vo` / `lm_early_mlp` / `lm_late_mlp` | +0.45 / +0.39 / +0.37 | | |
+
+The readable structure: **early attention (q/k and v/o) is broadly interchangeable across the whole
+lineage, and so is the learned connector**, while **mid/late MLP, the embedding table and the vision
+tower are not** — installing a foreign one is worse than deleting the group outright. Two
+asymmetries: **π0 is a permissive host** (foreign components install at 0.92–0.98) while **π0.5
+rejects every donor but π0** and is catastrophic as a donor into anything (−0.35 to −10.9).
+**PG1 ↔ ft_min are mutually free** (0.988 / 1.000).
+
+*Scope:* compatibility is normalised by deletion damage measured with the NLL readout, whose rank
+agreement with the capability-valid battery is positive but not established (Result 1). Cells whose
+normaliser is non-positive are `nan` (4/20 for most groups, 8/20 for `lm_mid_qk`) and excluded.
 
 ### 6. Compositional task structure does not predict transplantability (`H_mirror-v2`, not supported)
 
-Mantel r = **+0.242**, p = 0.430 under the pre-data annotation A; r = +0.286, p = 0.310 under the
-independently-derived annotation B. Both annotations were authored and hashed
+Mantel r = **+0.106**, p = 0.729 under the pre-data annotation A; r = +0.162, p = 0.552 under the
+independently-derived annotation B (corrected run; the defective run gave +0.242/+0.286 with
+p = 0.430/0.310 — the null is robust to the correction). Both annotations were authored and hashed
 (`be220e99f29b969a`) before any transplant was measured, over every candidate unit so that Gate-0's
 weight-based ft-max/ft-min selection could not influence them. Similarity died in PLENUM; the
 structured retry dies too, and the second annotation agrees.
