@@ -1,0 +1,105 @@
+{
+ "object": "TESSERA-FIX C2 \u2014 the N4 patch-back (critic finding 1)",
+ "task": "vqav2",
+ "n_items": 400,
+ "sites": [
+  9,
+  14
+ ],
+ "hyperparams": {
+  "steps": 20000,
+  "lr": 0.001,
+  "seed": 0
+ },
+ "amendment": "AF-4 \u2014 A7 is UNFAILABLE on \u03c00 (its battery is already at chance, so a patched score cannot fall below its own CI). A DESTROYED patch (row-shuffled reconstruction) must land OUTSIDE the unpatched CI before any A7 verdict is read; otherwise VOID-NO-RANGE.",
+ "scope": "prefill positions only \u2014 `generate` is autoregressive and the harvested pairing exists only for prefill, which is also the token set the crosscoder was trained on and FVU is computed over",
+ "sides": {
+  "L9/pg1": {
+   "slot": 0,
+   "fvu": {
+    "fvu_before": 0.008196437577061956,
+    "fvu_after": 0.00833723117685707,
+    "n_tokens": 20000
+   },
+   "unpatched": 0.5675,
+   "ci95": [
+    0.5241458333333333,
+    0.6116666666666667
+   ],
+   "recon": 0.425,
+   "destroyed": 0.0008333333333333333,
+   "recon_inside_ci": false,
+   "destroyed_inside_ci": false,
+   "range_verified": true,
+   "verdict": "FAIL",
+   "rule": "A7 \u2014 patched inside the unpatched item-bootstrap 95% CI; read ONLY when the destroyed patch lands outside that CI (AF-4)"
+  },
+  "L9/pi0": {
+   "slot": 1,
+   "fvu": {
+    "fvu_before": 0.008196437577061956,
+    "fvu_after": 0.00833723117685707,
+    "n_tokens": 20000
+   },
+   "unpatched": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "recon": 0.0,
+   "destroyed": 0.0,
+   "recon_inside_ci": true,
+   "destroyed_inside_ci": true,
+   "range_verified": false,
+   "verdict": "VOID-NO-RANGE",
+   "rule": "A7 \u2014 patched inside the unpatched item-bootstrap 95% CI; read ONLY when the destroyed patch lands outside that CI (AF-4)"
+  },
+  "L14/pg1": {
+   "slot": 0,
+   "fvu": {
+    "fvu_before": 0.0744954802346675,
+    "fvu_after": 0.05087246636297018,
+    "n_tokens": 20000
+   },
+   "unpatched": 0.5675,
+   "ci95": [
+    0.5241458333333333,
+    0.6116666666666667
+   ],
+   "recon": 0.4725,
+   "destroyed": 0.01,
+   "recon_inside_ci": false,
+   "destroyed_inside_ci": false,
+   "range_verified": true,
+   "verdict": "FAIL",
+   "rule": "A7 \u2014 patched inside the unpatched item-bootstrap 95% CI; read ONLY when the destroyed patch lands outside that CI (AF-4)"
+  },
+  "L14/pi0": {
+   "slot": 1,
+   "fvu": {
+    "fvu_before": 0.0744954802346675,
+    "fvu_after": 0.05087246636297018,
+    "n_tokens": 20000
+   },
+   "unpatched": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "recon": 0.0,
+   "destroyed": 0.0,
+   "recon_inside_ci": true,
+   "destroyed_inside_ci": true,
+   "range_verified": false,
+   "verdict": "VOID-NO-RANGE",
+   "rule": "A7 \u2014 patched inside the unpatched item-bootstrap 95% CI; read ONLY when the destroyed patch lands outside that CI (AF-4)"
+  }
+ },
+ "verdict": {
+  "overall": "INSTRUMENT-VOID \u2014 the identity-side positive control did not pass",
+  "control_passed": false,
+  "wording": "'erasure' remains UNLICENSED and the scope-cap wording stands",
+  "H_pi0_forward_readable": "NOT SUPPORTED"
+ },
+ "elapsed_s": 7277.656131267548
+}

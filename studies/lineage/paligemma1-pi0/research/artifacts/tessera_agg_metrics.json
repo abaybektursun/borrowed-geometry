@@ -1,0 +1,129 @@
+{
+ "object": "TESSERA \u2014 \u00a711 prediction grid, filled from the arm artifacts",
+ "q": 0.05,
+ "families": {
+  "F-K": 5,
+  "F-X": 3,
+  "F-S": 2
+ },
+ "bh": {
+  "F-K": {
+   "m_declared": 5,
+   "n_with_p": 1,
+   "p": {
+    "K1 \u0394LOO(footprint) + CI + sign": 0.2013993003498251
+   },
+   "reject": {
+    "K1 \u0394LOO(footprint) + CI + sign": false
+   },
+   "members_present_in_grid": 3,
+   "declared_m": 5,
+   "accounting": "5 members declared; 3 present in this grid. m is held at the DECLARED value \u2014 shrinking it to what ran would ease the threshold after seeing which members survived."
+  },
+  "F-X": {
+   "m_declared": 3,
+   "n_with_p": 0,
+   "note": "no member of this family reported a p-value; BH not applied",
+   "members_present_in_grid": 3,
+   "declared_m": 3,
+   "accounting": "3 members declared; 3 present in this grid. m is held at the DECLARED value \u2014 shrinking it to what ran would ease the threshold after seeing which members survived."
+  },
+  "F-S": {
+   "m_declared": 2,
+   "n_with_p": 0,
+   "note": "no member of this family reported a p-value; BH not applied",
+   "members_present_in_grid": 2,
+   "declared_m": 2,
+   "accounting": "2 members declared; 2 present in this grid. m is held at the DECLARED value \u2014 shrinking it to what ran would ease the threshold after seeing which members survived."
+  }
+ },
+ "grid": [
+  {
+   "#": 1,
+   "quantity": "K1 \u0394LOO(footprint) + CI + sign",
+   "H_space": "destroys / protects / nothing-still",
+   "observed": "\u0394LOO +0.0410, CI [-0.7224, +0.1521], p_perm 0.2014, N3(permuted) +0.0337",
+   "verdict": "H_nothing-still",
+   "family": "F-K",
+   "p": 0.2013993003498251,
+   "bh_reject": false
+  },
+  {
+   "#": 2,
+   "quantity": "K2 sealed scores (\u03c00, \u03c00.5)",
+   "H_space": "hit / miss",
+   "observed": "3/3 faculty rankings hit; the outcome (\u03c00 more damaged than \u03c00.5 on every faculty) was already public in LACUNA before the seal was written, so chance is near 1 and the information content is ~0 bits",
+   "verdict": "HIT",
+   "family": "F-K",
+   "p": null
+  },
+  {
+   "#": 3,
+   "quantity": "install emergent-feature fraction",
+   "H_space": "\u22480 (PG2 verdict replicates) / >null",
+   "observed": "emergent {'9': 0.0012518255789693302, '14': 0.008659508139937652} (verdict {'9': 'ABOVE-IDENTITY-BAND', '14': 'ABOVE-IDENTITY-BAND'}) \u00b7 LOST \u2014 the erasure signal \u2014 {'9': 0.0, '14': 0.0} (verdict {'9': 'INSIDE-IDENTITY-BAND', '14': 'INSIDE-IDENTITY-BAND'}) \u00b7 shuffle-null emergent {'9': [0.13391684901531728], '14': [0.23420523138833]} \u00b7 shuffle-null LOST {'9': [], '14': []} \u00b7 identity band emergent [0.0000, 0.0000]",
+   "verdict": "{'9': 'ABOVE-IDENTITY-BAND', '14': 'ABOVE-IDENTITY-BAND'}",
+   "family": "F-X",
+   "p": null
+  },
+  {
+   "#": 4,
+   "quantity": "\u03c00 feature survival",
+   "H_space": "present-unread / erased / VOID",
+   "observed": "emergent {'9': 0.0, '14': 0.0} (verdict {'9': 'INSIDE-IDENTITY-BAND', '14': 'INSIDE-IDENTITY-BAND'}) \u00b7 LOST \u2014 the erasure signal \u2014 {'9': 0.021681326967283195, '14': 0.07453395088891299} (verdict {'9': 'ABOVE-IDENTITY-BAND', '14': 'ABOVE-IDENTITY-BAND'}) \u00b7 shuffle-null emergent {'9': [0.028337531486146095, 0.03087809585075587], '14': [0.10434782608695652, 0.11446317657497782]} \u00b7 shuffle-null LOST {'9': [0.4121536523929471], '14': [0.5995652173913043]} \u00b7 identity band emergent [0.0000, 0.0000]",
+   "verdict": "{'9': 'ABOVE-IDENTITY-BAND', '14': 'ABOVE-IDENTITY-BAND'}",
+   "family": "F-X",
+   "p": null
+  },
+  {
+   "#": 5,
+   "quantity": "\u03c00.5 feature survival",
+   "H_space": "rides PG1 features / new-features surprise / VOID",
+   "observed": "emergent {'9': 0.0, '14': 0.0006147540983606558} (verdict {'9': 'INSIDE-IDENTITY-BAND', '14': 'ABOVE-IDENTITY-BAND'}) \u00b7 LOST \u2014 the erasure signal \u2014 {'9': 0.0, '14': 0.0} (verdict {'9': 'INSIDE-IDENTITY-BAND', '14': 'INSIDE-IDENTITY-BAND'}) \u00b7 shuffle-null emergent {'9': [0.21521906225980014], '14': [0.2678926441351889]} \u00b7 shuffle-null LOST {'9': [], '14': []} \u00b7 identity band emergent [0.0000, 0.0000]",
+   "verdict": "{'9': 'INSIDE-IDENTITY-BAND', '14': 'INSIDE-IDENTITY-BAND'}",
+   "family": "F-X",
+   "p": null
+  },
+  {
+   "#": 6,
+   "quantity": "26-unit core consensus",
+   "H_space": "survives / VLA breaks it",
+   "observed": "n24 beyond-null 36/36 \u2192 n26 beyond-null 36/36 (k=8)",
+   "verdict": "SURVIVES",
+   "family": "F-S",
+   "p": null
+  },
+  {
+   "#": 7,
+   "quantity": "cross-hop subspace overlap",
+   "H_space": "Haar-disjoint / energy-aligned / shared channel",
+   "observed": "{\"install~pi0\": {\"median\": 0.06436422004505749, \"shared\": 0, \"energy_aligned\": 126, \"anti\": 0, \"haar_disjoint\": 0}, \"install~pi05\": {\"median\": 0.055443223281193846, \"shared\": 0, \"energy_aligned\": 126, \"anti\": 0, \"haar_disjoint\": 0}, \"pi0~pi05\": {\"median\": 0.047428397767170255, \"shared\": 0, \"energy_aligned\": 125, \"anti\": 1, \"haar_disjoint\": 0}, \"install~ft24\": {\"median\": 0.1474952691814235, \"shared\": 6, \"energy_aligned\": 102, \"anti\": 0, \"haar_disjoint\": 0}, \"pi0~ft24\": {\"median\": 0.08400895346593802, \"shared\": 0, \"energy_aligned\": 108, \"anti\": 0, \"haar_disjoint\": 0}, \"pi05~ft24\": {\"median\": 0.06216325657373669, \"shared\": 0, \"energy_aligned\": 107, \"anti\": 1, \"haar_disjoint\": 0}} \u00b7 totals shared=6 energy=694 disjoint=0 anti=2 of 702",
+   "verdict": "ENERGY-ALIGNED (above Haar everywhere, inside the unrelated-FT reference)",
+   "family": "F-S",
+   "p": null
+  },
+  {
+   "#": 8,
+   "quantity": "n*(PG1-VQA), n*(\u03c00.5-VQA) + footprint predictions",
+   "H_space": "compact / redundant; hit / miss",
+   "observed": "{\"pg1\": {\"n_star\": 579.9143508098994, \"gain_full\": 0.544, \"censored\": false, \"skipped\": false}, \"pi05\": {\"n_star\": null, \"gain_full\": 0.06866666666666665, \"censored\": null, \"skipped\": true}} \u00b7 P3 PASS n*=1.0 @scale 256.0",
+   "verdict": "pg1 n*=580 (REDUNDANT) \u00b7 no range: pi05 gain=0.0687",
+   "family": "F-K",
+   "p": null
+  },
+  {
+   "#": 9,
+   "quantity": "gates + VOIDs fired",
+   "H_space": "enumerated",
+   "observed": "offline gate 23 checks all_passed=True \u00b7 \u00a70.1 U3 adjudication: BUDGET-STANDS \u00b7 \u00a70.1b artifact identity: CONSTRUCTION \u00b7 P-S1: PASS \u00b7 P4 void faculties: [] \u00b7 Arm X VOID sites: none",
+   "verdict": "ENUMERATED",
+   "family": null,
+   "p": null
+  }
+ ],
+ "n_rows": 9,
+ "n_pending": 0,
+ "complete": true,
+ "note": "a row with no artifact is PENDING, never omitted \u2014 a grid that drops its unrun rows reads as a completed program",
+ "elapsed_s": 0.0045130252838134766
+}
