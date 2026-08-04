@@ -327,7 +327,9 @@ def main():
     # destination is normalised by a negative headroom and the whole column is uninterpretable —
     # so the destination is flagged, not silently divided. (The first run failed exactly here, on a
     # target-tokenisation defect; the gate now makes that observable instead of inferable.)
-    n0 = [c["nll_0"] for c in cells.values() if "nll_0" in c]
+    # OFF-DIAGONAL sources only: the diagonal cell's nll_0 IS nll_ref (identical weights), so
+    # including it makes the strict inequality unsatisfiable and the gate would always read False.
+    n0 = [c["nll_0"] for c in cells.values() if "nll_0" in c and c["src"] != a.dst]
     rep["anchor_gate"] = {
         "nll_ref": nll_ref, "min_nll_0": min(n0) if n0 else None,
         "valid": bool(n0 and nll_ref < min(n0)),

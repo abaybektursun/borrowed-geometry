@@ -208,6 +208,18 @@ def main():
             c["cost_by_budget"] = {k: 0.0 for k in c.get("cost_by_budget", {})}
             n_degen += 1
     rep["M_degenerate_cells"] = n_degen
+    # Anchor-validity, recomputed here over OFF-DIAGONAL sources only (the in-job gate compared
+    # against all sources including the diagonal, whose nll_0 equals the anchor by construction and
+    # so could never satisfy a strict inequality). Diagnostic: it flags a destination column whose
+    # published fine-tune is not the best model on its own task under this binding.
+    rep["M_anchor_gate"] = {}
+    for dst in {c["dst"] for c in cells.values()}:
+        ref = next(c["nll_ref"] for c in cells.values() if c["dst"] == dst)
+        off = [c["nll_0"] for c in cells.values() if c["dst"] == dst and c["src"] != dst]
+        rep["M_anchor_gate"][dst] = {
+            "nll_ref": ref, "min_offdiag_nll_0": min(off) if off else None,
+            "valid": bool(off and ref < min(off)),
+            "margin": (min(off) - ref) if off else None}
     rep["M"] = {"n_cells": len(cells),
                 "cells": {f"{s}|{t}|{z}": {"cost": c["cost_auc"], "censored": c["censored"],
                                            "nll_0": c["nll_0"], "nll_ref": c["nll_ref"],
