@@ -1,0 +1,140 @@
+# GESTALT — execution journal (live; append-only, never backfilled)
+
+Spec: `2026-08-04_gestalt_program_spec.md` (this directory; the executor's authoritative copy).
+Executor: Claude (Fable 5), autonomous per §0.1. `claimed-by: gestalt-executor-fable-2026-08-04`
+for EVERY question in this program (single execution owner; no question is re-run elsewhere).
+
+Format per entry: `date · what changed · why · what's now open`.
+
+---
+
+## 2026-08-04 · FREEZE BLOCK (mechanics + verified reuse ledger + pre-freeze resolutions)
+
+### Freeze mechanics
+- Worktree `../ntm-frozen-gemma-gestalt`, branch `science/gestalt` from `main` @ `4fd9656`.
+- **Spec sha-compare (governance clause 1): PASS.** Executor copy ≡ director copy,
+  sha256 `61e15b65b4e0cda32a32a781d304cd8d3ebdada005bf0e84b662d66e4bb72889` (both files, verified
+  2026-08-04). Seed doc copied alongside for provenance (ideas source, not rules).
+- `.pgvenv` symlinked from the main worktree (house per-worktree rule).
+- S3 read access verified BEFORE any dispatch (`AWS_PROFILE=fuelos`,
+  `aws s3 ls s3://pg-lineage-769063704696/...` succeeds; film + units + results prefixes listed).
+
+### Reuse ledger — every line verified against the tree at freeze (grep/read, not memory)
+| item | where verified | status |
+|---|---|---|
+| `lacuna_core.parity_split` / paired bootstraps / `bh_reject` | `infra/pg/lacuna_core.py:30,68,276` | REUSED |
+| `lacuna_shell` install path + key-count gates + `restore_pg1` | `infra/pg/lacuna_shell.py` | REUSED |
+| `plenum_units.install_unit` (pg1 / pi0 / pi05 / ft-* / ckpt:s3://) | `infra/pg/plenum_units.py:95` | REUSED |
+| `_stencil_shared.load_model` (shell + pinned sha + base-ppl anchor) | `infra/aws_pg/jobs/_stencil_shared.py:57` | REUSED |
+| `inherit_pg1.load_items/eval_pg1/ppl_gate` (battery spine) | `infra/pg/inherit_pg1.py:150,177,230` | REUSED |
+| `projector_ablation.build_tasks/_content_hash/load_eval_items` | `infra/pg/projector_ablation.py:48,159,165` | REUSED |
+| Harvest recipe: `ResidualHarvest` post-block output residual, sites (9,14), input-hash pairing | `infra/pg/gemma_scope.py:182`, `infra/aws_pg/jobs/tessera_x.py:56,118` | REUSED |
+| AblateHook output-residual hook pattern (fp32 project, tuple rebuild, ctx-managed) | `infra/aws_pg/jobs/latablate_cell.py:42` | REUSED pattern |
+| Pure-core + `dry_run()` house template | `infra/pg/latablate.py` | REUSED pattern |
+| `ctrliface_lerobot` (LIBERO loaders, suites split, policy bindings) | `infra/pg/ctrliface_lerobot.py` | REUSED |
+| lerobot π0 flow API: `denoise_step(state, prefix_pad_masks, past_kv, x_t, t)` → v_t; `sample_actions` integrator (dt=−1/num_steps from t=1.0); `predict_action_chunk` | wheel `lerobot-0.5.1` `policies/pi0/modeling_pi0.py:893,810` (PyPI has no 0.5.2; installed version asserted on-instance at preflight) | REUSED (external) |
+| Films U1/U3/U3c, seed0 only, steps 00000512..00004096 (Δ512), `pretrained_model/` each | `s3://pg-lineage-769063704696/weights/plenum_film/` (listed 2026-08-04) | REUSED (banked) |
+| `plenum_agg_fc` (ft-max/ft-min frozen rule input; recomputed via `tessera_x.ft_pair_units`, never quoted) | `s3://pg-lineage-769063704696/results/plenum_agg_fc/out/metrics.json` | REUSED (banked) |
+| `gestalt_splat.py` / `gestalt_field.py` / correspondence module | `git grep gestalt` = spec/seed docs only | **NEW — verified absent** |
+
+### Pre-freeze resolutions (spec defects decided NOW, before any data; §0.1 + house autonomy rule)
+
+**FR-1 (Arm S fidelity readout).** Spec says "fidelity = battery score under splat-swap" without
+naming the task. Frozen: the MDE's primary fidelity readout is **VQAv2 discovery-half soft-acc**
+(per-item, paired bootstrap; n = 800 items, the frozen item list content-hashed and banked at
+harvest). Rationale: per-item pairing is exact (corpus CIDEr is not), it is the battery's primary
+faculty, and it prices the 31-eval K-sweep inside the MDE's 8 GPU-h. The full 4-task battery runs
+once at the winning K (character check, census-labeled).
+
+**FR-2 (Arm D validity gate).** Spec's intercurrent — "forward fails its validity gate (ppl anchor
++ Δ_perception where mm) → atlas VOID" — would VOID π0's atlas for the very deficit under study
+(π0's Δ_perception is dead per banked LACUNA; a gate the subject cannot pass is a one-sided gate,
+`feedback_one_sided_thresholds`). Frozen realization: atlas-validity = (a) shell ppl anchor
+(relative 1e-3, PG1-native before installs), (b) install key-count/compartment gates, (c) finite
+activations at both sites, (d) identical input hash across the pair's two passes. Δ_perception is
+RECORDED as banked context beside every re-shell atlas, and is not a VOID trigger. Disclosed as a
+deviation from spec wording; direction: the amendment makes H_shape-preserved TESTABLE, not easier.
+
+**FR-3 (F1 seed-pair null is inexpressible as written).** Films carry exactly ONE training seed
+per unit (S3 listed: `U1/seed0`, `U3/seed0`, `U3c/seed0` only). The spec's "seed-pair (≥2) band"
+cannot be built from training seeds. Frozen replacement (two-sided, achievable, can fail):
+  - (a) **probe split-half band**: field-diff computed on two disjoint probe halves of the same
+    model pair — the measurement-noise width. Zero width ⇒ VOID (identity-band lesson).
+  - (b) **within-model adjacent-step drift band**: max over {U3, U3c} of field-diff(model@s,
+    model@s±512) — the training-progression scale at matched step.
+  H_field-develops requires diff(U3c@s, U3@s) to clear BOTH at the matched steps; if (b) swallows
+  the contrast everywhere, the verdict is "inside band" — reportable, not a failure.
+
+**FR-4 (fitter realization).** "Mixture of low-rank Gaussians, full-rank diagonal floor" is
+realized as **Mixture of PPCA** (Tipping–Bishop closed-form M-steps): component c = (π_c, μ_c,
+U_c Λ_c U_cᵀ + σ_c² I), rank r frozen at dry-run BEFORE any real fit. The floor is isotropic
+per-component (a diagonal); disclosed as the realization. Frozen deterministic reconstruction rule
+(in the module docstring, verbatim): **x̂ = Σ_c γ_c(x)·[μ_c + U_c U_cᵀ (x − μ_c)]**, γ_c = posterior
+responsibility under the fitted mixture. r = d makes x̂ ≡ x exactly (the built-in hook identity
+test). EM divergence (LL decrease > tol or non-finite) → ONE retry (fresh sub-seed, init floor
+×10); still bad → that K is VOID. A component collapsing to zero weight is recorded, not resampled.
+
+**FR-5 (Arm-D winning-K rule).** K_D = smallest K on the real discovery curve whose fidelity CI
+(item-paired 95%) overlaps the best-K's CI. Frozen before any real fit.
+
+**FR-6 (Arm-D correspondence rule).** Cost(c_i^A, c_j^B) = ‖μ_i−μ_j‖² + Bures²(Σ̃_i, Σ̃_j) where
+Σ̃ = the rank-r part (U Λ Uᵀ) and Bures² is computed exactly in the joint span
+orth([U_iΛ_i^½, U_jΛ_j^½]) (dim ≤ 2r). Assignment = Hungarian on the K×K cost matrix. Labels:
+survived (cost ≤ τ_move), moved (τ_move < cost < τ_chance), died (cost ≥ τ_chance);
+merged flagged when ≥2 A-components share one nearest-B at cost ≤ τ_move.
+τ_move = p97.5 of the split-half self-match cost distribution (P4 band; must have nonzero width or
+Arm D is VOID); τ_chance = p2.5 of the shuffled-assignment cost distribution. **Floors/ceilings:**
+survival ceiling = split-half self-survival of the same model; survival floor = survival of
+(PG1 atlas vs atlas fit on the TARGET's moment-matched twin stream) — the twin destroys all
+beyond-order-2 arrangement, so remaining survival is attributable to moments alone (the program
+spine applied to the diff).
+
+**FR-7 (F2 behavioral gate).** Surrogate actions are certified iff per-probe action-MSE (vs the
+true field integrated at num_steps=10, same noise) ≤ the same statistic for the TRUE field
+integrated at num_steps=5 — i.e. the surrogate must cost no more behavior than halving the
+integrator resolution costs. Self-calibrated, achievable, nonzero. P5 (self-swap exactness) gates
+the loop itself first.
+
+**FR-8 (Arm-S population/manifests).** Harvest population = discovery halves
+(`lacuna_core.parity_split` on full content hashes — the LACUNA split, NOT tessera_x's %4 split)
+of the four battery tasks at LACUNA sizes (vqav2 4000, textvqa 2000, refcoco 1975, coco 2000),
+kept (attention-mask) token vectors at sites L9 and L14, both banked in one harvest pass;
+n_target ≥ 1e6 per site (expected ≈1.3M). fp16 on S3, fp32 in fit.
+
+### Registered priors (journaled BEFORE any unblinding; spec §1)
+- Arm S: **abstained** (both H_shape and H_no-shape fully acceptable; the executor holds neither).
+- Arm D sealed predictions: committed at freeze in `gestalt_sealed_predictions.json` (hash below;
+  P6). Content: with S_norm(u) = (survival(u) − twin_floor)/(selfhalf_ceiling − twin_floor):
+  **S_norm(π0) ≥ 0.5** (survival HIGH) and **S_norm(π0.5) ≥ S_norm(π0)** (graded toward PG1).
+- Arm F: no directional prior registered (census-flavored F1/F2 verdicts per §1.4 tables).
+
+### Branch rules (verbatim from spec §3, restated pre-unblind)
+H_shape (real−twin separation beyond seed band at any K, CI-nonoverlap, sign-stable across seeds)
+→ Arms D + S-site-2. H_no-shape → S/D close with the certified negative. Arm F runs regardless.
+
+### Coverage enumeration (governance clause 3) — every (unit × view) cell
+| arm | cell | status at freeze |
+|---|---|---|
+| S | L9 × {real, twin} × K_GRID(1..64) × 2 EM seeds × fidelity | pending (MDE) |
+| S | L14 × same | pending-conditional (H_shape branch) |
+| D | atlases: {pg1, pi0, pi05, ft-max, ft-min} × {L9, L14} | pending-conditional (H_shape) |
+| D | correspondence: PG1→{pi0, pi05, ft-max, ft-min} × sites + P4 split-half + twin floor | pending-conditional; ft-* first in cut order |
+| D | π0/π0.5 re-shell Δ_perception context rows | recorded from banked LACUNA (not a gate; FR-2) |
+| F1 | U3c−U3 field-diff at steps {512..4096} × nulls (FR-3 a,b) | pending (runs in either branch) |
+| F1 | π0.5 | **impossible** (no film, no matched counterpart) — enumerated, never silently absent |
+| F2 | π0 (pi0_base) surrogate ladder + behavioral gate + Borges ratio | pending |
+| F  | census: pi05_base field summary stats on shared probes | pending |
+| riders | boundary-cliffs (item flips vs atlas density) | conditional (H_shape); census-labeled |
+| riders | deadlock-boundary (ERLANGEN H_repelled link) | conditional (H_shape ∧ budget); cut-first |
+| riders | Borges-number table (splats, field, banked grammar ≈1.0) | assembled at closeout |
+
+### Instrument gates before any GPU spend (spec §9 order)
+Offline weight-free: P1-logic plants (circle / two-cluster / curved 2-manifold; twin must NOT
+recover), twin determinism, swap-hook algebra (r=d identity; hook ≡ pure core), correspondence on
+synthetic atlases (planted survive/move/die recovered; P4 nonzero width), field-probe bookkeeping
+(deterministic manifest hashing; integrator ≡ reference on a toy field). Each replays a known
+event. Then GPU P1–P3 at scale + ppl-anchor preflight, then the MDE.
+
+Open: implement `gestalt_splat.py`, `gestalt_corr.py`, `gestalt_field.py`, offline gate, jobs.
+
+---
