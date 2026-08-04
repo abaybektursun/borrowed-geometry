@@ -29,14 +29,11 @@ BUCKET = "pg-lineage-769063704696"
 
 def _get(key):
     import boto3
-    import botocore
+    c = boto3.client("s3", region_name="us-east-1")
     try:
-        return json.loads(boto3.client("s3", region_name="us-east-1")
-                          .get_object(Bucket=BUCKET, Key=key)["Body"].read())
-    except botocore.exceptions.ClientError as e:
-        if e.response["Error"]["Code"] in ("NoSuchKey", "404", "NotFound"):
-            return None
-        raise
+        return json.loads(c.get_object(Bucket=BUCKET, Key=key)["Body"].read())
+    except c.exceptions.NoSuchKey:
+        return None
 
 
 def _ls(prefix):

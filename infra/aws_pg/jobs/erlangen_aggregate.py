@@ -33,13 +33,14 @@ def _s3():
 
 
 def _get(key):
-    import botocore
+    # NoSuchKey is taken off the CLIENT rather than imported from botocore: the job venv resolves
+    # boto3 but not a bare `import botocore`, and a missing artifact is a legitimate state (an arm
+    # that has not landed) that must read as `pending`, never as an inferred value.
+    c = _s3()
     try:
-        return json.loads(_s3().get_object(Bucket=BUCKET, Key=key)["Body"].read())
-    except botocore.exceptions.ClientError as e:
-        if e.response["Error"]["Code"] in ("NoSuchKey", "404", "NotFound"):
-            return None
-        raise
+        return json.loads(c.get_object(Bucket=BUCKET, Key=key)["Body"].read())
+    except c.exceptions.NoSuchKey:
+        return None
 
 
 def _ls(prefix):
