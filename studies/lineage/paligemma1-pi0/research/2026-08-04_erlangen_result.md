@@ -409,8 +409,34 @@ unfailable-null instance** in this lineage, caught by the control that was writt
 **C6a cannot adjudicate inherited-vs-settled**, and the mechanical `H_inherited-leg` label it emits
 is overridden by the guard rather than reported.
 
-**C6b (is the core load-bearing in `gemma-2b` itself?)** — the last leg, running now with a PG1
-positive control that can VOID it.
+**C6b (is the core load-bearing in `gemma-2b` itself?) — YES, decisively.** Ablating the
+24-fine-tune core from the q/k **inputs** and reading clean-text wikitext perplexity:
+
+| arm | base ppl | core-ablated | Δ core | matched-random | Δ random | ratio |
+|---|---|---|---|---|---|---|
+| **`gemma-2b`** | 11.790 | 16.299 | **+4.509** | 11.876 | +0.086 | **52.6×** |
+| **PG1** (positive control) | **22.222** | 35.581 | +13.360 | 22.484 | +0.263 | 50.9× |
+
+The positive control passes and, independently, PG1's base perplexity lands at **22.222** against
+the house's known anchor of ≈22.4 — the readout is correctly specified. Matched-random ablation of
+the same rank costs +0.09 / +0.26, i.e. nothing.
+
+**So the core is a pretraining-era structure of `gemma-2b`, not a PG1-era object.** The violent
+gemma-2b→PG1 install walked around something that was already there. This is the operative causal
+leg of `H_inherited` and it had gone unrun four times.
+
+> **Scope, honestly.** The addendum defines `H_inherited` as a conjunction: the install write's
+> in-core energy below the random band **AND** the core load-bearing in gemma-2b. The second
+> conjunct is now **CONFIRMED (52×, valid positive control)**; the first is **CENSUS-ONLY** (C6a
+> above), so the conjunction is not fully established. What is established is the half that carries
+> causal content.
+>
+> **This run also cost one instrument correction.** The first C6b scored windows without a BOS
+> token; Gemma is trained with one, and without it gemma-2b's base perplexity read 45.8 and a
+> *matched-random* ablation **improved** it by 4.7 — an instrument statement that my verdict logic
+> would have reported as `H_settled`, because the gate checked only the positive control. A sanity
+> guard now VOIDs any arm whose random ablation improves the readout. With BOS, base perplexity
+> falls to 11.79 and the random delta turns correctly positive.
 
 ## Self-audit (substituting for the mandated different-model critic)
 
