@@ -296,6 +296,23 @@ def component_groups(model):
     return g
 
 
+def conform(sd, live_sd, tag):
+    """Re-key a donor state-dict onto the LIVE shell's canonical names.
+
+    `install_canon` tolerates internal renames (a policy checkpoint carries
+    `vision_tower.vision_model.encoder.…` while a shell built by a newer transformers release may
+    expose `vision_tower.encoder.…`) because it goes through `resolve_keys`. `apply_intervention`
+    does NOT — it looks the donor key up exactly, because a transplant must never be resolved by
+    guesswork at write time. Conforming donors ONCE, here, is what lets both paths share one
+    key space: after this, every donor is addressable by exactly the names the component grid
+    uses."""
+    from infra.pg.lacuna_shell import resolve_keys
+    res = resolve_keys(set(live_sd), list(sd), tag)
+    out = {res[k]: v for k, v in sd.items()}
+    assert len(out) == len(sd), f"{tag}: conform collapsed {len(sd)} keys into {len(out)}"
+    return out
+
+
 def unit_sd(unit, pg1_sd, gemma1_donor=None, ft_repo=None, ft_sha=None, policy_sd=None):
     """A unit's FULL canonical shell state-dict — the one object both `install_unit` (as a host)
     and Arm X (as a donor) consume, so a unit means exactly the same weights in both roles."""
@@ -309,6 +326,7 @@ def unit_sd(unit, pg1_sd, gemma1_donor=None, ft_repo=None, ft_sha=None, policy_s
         # the policy rows and KEEP PG1's [257152:257216] — the <image> placeholder (overwritten by
         # projected features every forward) plus pure padding. Truncating would delete the
         # placeholder and break the multimodal forward outright.
+        sd = conform(sd, pg1_sd, f"unit_sd/{unit}")
         emb = pg1_sd["language_model.embed_tokens.weight"].clone()
         emb[:POLICY_VOCAB] = own_head.to(emb.dtype)
         sd["language_model.embed_tokens.weight"] = emb
@@ -318,7 +336,7 @@ def unit_sd(unit, pg1_sd, gemma1_donor=None, ft_repo=None, ft_sha=None, policy_s
         return {**pg1_sd, **{k: v for k, v in gemma1_donor.items()
                              if k.startswith("language_model.") and "embed_tokens" not in k}}
     assert ft_repo, f"unit {unit} needs an ft repo"
-    return donor_repo(ft_repo, ft_sha)
+    return conform(donor_repo(ft_repo, ft_sha), pg1_sd, f"unit_sd/{unit}")
 
 
 def install_unit(model, unit, pg1_sd, gemma1_donor=None, ft_repo=None, ft_sha=None,

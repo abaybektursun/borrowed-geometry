@@ -89,9 +89,9 @@ def main():
         if hop in ("pi0", "pi05"):
             return pg1_sd, P.unit_sd(hop, pg1_sd)
         if hop == "ft_max":
-            return pg1_sd, P.donor_repo(a.ft_max_repo)
+            return pg1_sd, P.conform(P.donor_repo(a.ft_max_repo), pg1_sd, "G/ft_max")
         if hop == "ft_min":
-            return pg1_sd, P.donor_repo(a.ft_min_repo)
+            return pg1_sd, P.conform(P.donor_repo(a.ft_min_repo), pg1_sd, "G/ft_min")
         if hop == "planted":
             return pg1_sd, planted_child()
         raise AssertionError(f"unknown hop {hop!r}")
