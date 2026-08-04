@@ -308,17 +308,39 @@ subspaces of one operator rather than at a story I had already told myself.
   curvature, differing 34× in realised displacement.
 - Arm X's capability interpretation, for the reason stated in its scope note.
 
+## Self-audit (substituting for the mandated different-model critic)
+
+Four attacks were run against my own strongest claims. Two landed and forced retractions.
+
+| attack | outcome |
+|---|---|
+| Was the A5 construct-validity failure caused by my own target defect? | **LANDED.** ρ −0.238 → +0.413, projector NLL −1.78 → +2.12, secondary ARI 0.571 → 0.000. Two claims retracted (Result 1). |
+| Is Arm B's 8.7× gradient enrichment just "aligned beats Haar-random"? | **LANDED.** The top-k structured control is equally gradient-rich and equally stiff yet moves 34× more. The stiffness mechanism is retracted (Result 3). |
+| Does Arm X's compatibility survive the target correction? | **Survived.** Structure holds, `nan` normalisers roughly halve; numbers updated to the corrected run. |
+| Is the confirmed triangle shortcut real? | **Killed by its own gate.** All 3 violations route through the anchor-invalid `refcoco` column; the practical leg is not banked (Result 8). |
+
+Three further weaknesses I could not remove, stated rather than hidden: Arm D's matched-random
+control is n=6 (1 of 6 random sets did clear the threshold); Arm M's frozen recipe *degrades*
+zero-headroom models, which is visible on the diagonal and is why the degenerate cells are defined
+to cost 0; and the whole program's dense readout has positive-but-unestablished rank agreement with
+the capability battery, which scopes Arms X and D as well as T.
+
 ## Deviations from the spec, stated plainly
 
 1. Nine pre-freeze amendments (all authored before any data, in the amendment ledger). Four change
    what the program can conclude: A1 (P1 had no scoring key), A2 (Arm A's commutator was zero by
    construction), A3 (M's gauge/noise/censoring), A5+A9 (readout and one-shell units).
 2. The **different-model critic pass** mandated by spec §9-10 and the house rules was **not run**: a
-   standing session instruction forbids dispatching subagents unless the user requests it. An
-   adversarial self-audit re-derived from artifacts is included instead, and this substitution is a
-   real weakening of the house rule, recorded here rather than smoothed over.
-3. The full T screen did not run (frozen rule, §3), saving ≈10 GPU-h.
-4. Arms T/A/D/G/X used the item manifest with a leading space in targets; Arm M does not (the
-   tokenisation defect it caused is in the journal). Each arm's contrasts are internal, so the
-   convention is constant within every comparison made — but it is not constant *between* Arm M and
-   the others, and no cross-arm numerical comparison is drawn.
+   standing session instruction forbids dispatching subagents unless the user requests it. The
+   self-audit above substitutes for it. This is a **real weakening** of a mandatory house rule — a
+   self-audit shares the blind spots of the work it audits, and the two defects it did catch were
+   found by re-measurement, not by reasoning. Recorded here rather than smoothed over; the critic
+   pass remains outstanding.
+4. Item-manifest convention: **Arm M, the re-run MDE and the re-run Arm X use corrected targets**;
+   **Arms A, D and G were measured with the defective manifest** and were not re-run, because every
+   contrast they compute is a difference between two configurations on identical items (A: a
+   commutator of two readout vectors; D: a ranking of four candidates that all carry the same
+   prefix; G: a difference of two models' NLL on the same items), so a constant tokenisation offset
+   does not enter their estimands. That reasoning is an argument, not a measurement, and is offered
+   as such. No cross-arm numerical comparison is drawn between the two conventions.
+5. The full T screen (≈10 GPU-h) did not run — frozen rule, §3. Total spend ≈45 GPU-h of 500.
