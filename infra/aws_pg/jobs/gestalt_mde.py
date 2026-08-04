@@ -36,7 +36,8 @@ N_FIDELITY = 800
 
 
 def _pull(bucket, prefix, dest):
-    subprocess.run(["aws", "s3", "sync", f"s3://{bucket}/{prefix}/out", str(dest),
+    """`prefix` = FULL path under the bucket to a harvest OUT dir (no /out appended)."""
+    subprocess.run(["aws", "s3", "sync", f"s3://{bucket}/{prefix}", str(dest),
                     "--region", "us-east-1", "--only-show-errors"], check=True)
 
 
