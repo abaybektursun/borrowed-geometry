@@ -27,33 +27,29 @@ BUCKET = "pg-lineage-769063704696"
 M_TASKS = ("cococap", "refcoco", "textvqa", "vqav2", "okvqa")
 
 
-def _s3():
-    import boto3
-    return boto3.client("s3", region_name="us-east-1")
+def _sh(args):
+    import subprocess
+    return subprocess.run(args, capture_output=True)
 
 
 def _get(key):
-    # NoSuchKey is taken off the CLIENT rather than imported from botocore: the job venv resolves
-    # boto3 but not a bare `import botocore`, and a missing artifact is a legitimate state (an arm
-    # that has not landed) that must read as `pending`, never as an inferred value.
-    c = _s3()
-    try:
-        return json.loads(c.get_object(Bucket=BUCKET, Key=key)["Body"].read())
-    except c.exceptions.NoSuchKey:
-        return None
+    """Fetch a JSON artifact via the AWS CLI. boto3 is NOT installed in the job venv — every S3
+    touch on this AMI goes through the CLI (the same path run_job.sh uses). A MISSING artifact is a
+    legitimate state (an arm that has not landed) and reads as None; any other failure RAISES."""
+    r = _sh(["aws", "s3", "cp", f"s3://{BUCKET}/{key}", "-", "--region", "us-east-1"])
+    if r.returncode != 0:
+        err = r.stderr.decode(errors="replace")
+        if any(m in err for m in ("Not Found", "does not exist", "NoSuchKey", "404")):
+            return None
+        raise RuntimeError(f"s3 cp {key} failed: {err[:300]}")
+    return json.loads(r.stdout)
 
 
 def _ls(prefix):
-    out, tok = [], None
-    while True:
-        kw = {"Bucket": BUCKET, "Prefix": prefix}
-        if tok:
-            kw["ContinuationToken"] = tok
-        r = _s3().list_objects_v2(**kw)
-        out += [o["Key"] for o in r.get("Contents", [])]
-        if not r.get("IsTruncated"):
-            return out
-        tok = r["NextContinuationToken"]
+    r = _sh(["aws", "s3", "ls", f"s3://{BUCKET}/{prefix}", "--recursive", "--region", "us-east-1"])
+    if r.returncode != 0 and not r.stdout:
+        return []
+    return [ln.split()[-1] for ln in r.stdout.decode().splitlines() if ln.strip()]
 
 
 def main():
