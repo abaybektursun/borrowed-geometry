@@ -126,3 +126,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # D7: datasets/cuda extension threads abort the interpreter during finalization
+    # (PyGILState_Release fatal, rc=-6) AFTER all artifacts are banked; every write is
+    # explicit and already streamed, so skip finalization outright.
+    import os as _os
+    _os._exit(0)
