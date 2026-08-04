@@ -380,3 +380,41 @@ at the accepted sizes, and CORE-PROVENANCE — whose correspondence gate C6c tur
 under TESSERA-FIX and **PASSED** (36/36, median overlap 0.911 vs Haar 0.032), with C6a and C6b
 never executed. A full-roster (24-checkpoint) core recomputation runs alongside, because ERLANGEN's
 Arm B used a fresh 5-fine-tune core while carrying the lineage's loaded name for it.
+
+## 2026-08-04 — the fold's riders: what the three control runs decided
+
+**(c) The decisive q/k split — `H_repelled` SURVIVES, correctly scoped.** 432 gradient probes and
+72 displacement measurements per side, 20 independent null draws per matrix (which also closes the
+single-fixed-draw defect):
+
+| half | gradient ratio (median) | displacement ratio (median) |
+|---|---|---|
+| `q_proj` — real low-eigenvalue band | **16.25** | **0.201** |
+| `k_proj` — MQA numerical kernel | **0.906** ≈ random | 0.509 |
+
+The kernel half behaves exactly as a kernel must — indistinguishable from a random subspace — and
+contributed nothing. All the enrichment is in `q_proj`, where the pooled 9.01× *understated* it:
+scoped correctly the dissociation is **16.3× in against 0.20× out, ~80×**. The pooled figure is
+retired as a mixture statistic.
+
+**The kernel problem was mine, not the core's.** Recomputing the same estimand over the **full
+24-checkpoint roster**: **0 of 36** matrices have their bottom-k inside a kernel and the gate can
+fail on **36/36** — because 24×256 = 6144 > 2048 while 5×256 = 1280 < 2048. The rule worth keeping:
+**a consensus core needs ≥ d/rank fine-tunes to be well-posed.** ERLANGEN used five.
+
+**CORE-PROVENANCE — the four-times-unrun question is answered.** C6c had already passed under
+TESSERA-FIX (36/36 correspond, overlap 0.911 vs Haar 0.032) and was never carried forward. C6a is
+**CENSUS-ONLY**: the install write sits below the matched-random band on 36/36 matrices, but **34 of
+36 of PG1's own matrices are also below it** — the fifth unfailable null in this lineage, killed by
+the base-matrix control the addendum itself mandated. **C6b is decisive: the core is INHERITED** —
+ablating it from `gemma-2b`'s q/k inputs costs **+4.509** wikitext ppl against **+0.086** for
+matched-random (**52.6×**), with a valid PG1 positive control (50.9×) whose base perplexity lands at
+**22.222** against the house anchor ≈22.4.
+
+**And it cost one more instrument correction of my own.** The first C6b scored windows without a
+BOS token. Gemma is trained with one; without it gemma-2b's base perplexity read 45.8 and a
+**matched-random** ablation *improved* it by 4.7. My verdict logic gated only on the positive
+control, so it would have reported **`H_settled`** off an arm that was mis-specified — the wrong
+answer to the question, from a gate that could not see the anomaly. A sanity guard now VOIDs any arm
+whose random ablation improves the readout. That is the third time in this program that a gate I
+wrote could not fail in the direction that mattered.
