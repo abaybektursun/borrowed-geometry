@@ -95,29 +95,53 @@ not by itself manufacture non-commutation — the guard that made P2 able to fai
 90% of layer-ordered pairs carry the information-flow sign. Every cross-locus edge runs
 shallow→deep; the only same-locus edges run top-σ/random → bottom-σ.
 
-### 3. The untouched core is REPELLED, not gradient-starved (Arm B)
+### 3. The untouched core is REPELLED — and neither gradient availability nor curvature explains it
 
-The program's sharpest mechanism result, over 21 live training runs:
+Over **50 live training runs**, with the Arm-B rider on every one:
 
 | quantity | core / matched-random | 95% CI |
 |---|---|---|
 | per-step **gradient** energy ratio | **8.69** | [8.23, 9.48] |
 | end-of-run **displacement** ratio | **0.313** | [0.285, 0.339] |
-| curvature vᵀHv (steps 0 / 250 / 499) | 8.0/0.90, 10.5/1.08, 39.4/4.12 | ≈9–10× throughout |
+| curvature vᵀHv, core vs random | ≈9–10× throughout training | — |
 
-`H_architecture-wall` is **killed**: the core is not gradient-starved — the training gradient
-carries **8.7× more** energy there than in a matched-random subspace of equal dimension. The
-registered alternative **`H_repelled`** is what the frozen rule returns: signal enters and net
-motion does not follow, with net displacement **3× LESS** than random. The curvature rider gives
-the mechanism a shape: the core is a **stiff** subspace (~10× the random quadratic form), so a large
-gradient buys little displacement.
+`H_architecture-wall` is **KILLED**, robustly: the core is not gradient-starved. The training
+gradient carries **8.7× more** energy there than in a matched-random subspace of equal dimension,
+while net displacement is **3× LESS** than random. The frozen rule returns the registered
+alternative **`H_repelled`** — signal enters, motion does not follow.
 
-This is a causal, live-training statement about *why* every adaptation avoids that subspace, where
-invariant_core-FUNC could only establish that it is load-bearing.
+**A structured control run in self-audit refutes the mechanism I first proposed.** A Haar-random
+null only shows a subspace is *activation-aligned*; it cannot show the core is special among
+aligned subspaces. Re-running the identical rider with the **top-k eigenspace of the same consensus
+Gram** (4 cells):
 
-Basis provenance: the core is recomputed here by the invariant_core estimand over the five M-task
-fine-tunes — **36/36 q/k matrices** have a bottom-k band below the matched-random null. Scope stated
-in the artifact: this is a **5-fine-tune consensus core**, not the 24-child core.
+| subspace of the same operator | gradient ratio | displacement ratio | curvature ratio |
+|---|---|---|---|
+| **bottom-k** (the avoided core) | 8.7 | **0.31** | ≈10× |
+| **top-k** (where fine-tunes do move) | 6.9 – 10.2 | **7.5 – 11.4** | 8 – 14× |
+
+The two structured subspaces are **indistinguishable in gradient energy and in curvature**, and
+differ by **≈34× in realised displacement**. So:
+
+- the 8.7× gradient enrichment is a property of being activation-aligned, **not** of being the core
+  — the honest scope, which the unstructured null could not have given;
+- **my stiffness explanation is RETRACTED.** The core is not avoided because it is stiff: the top-k
+  is equally stiff (and equally gradient-rich) and moves ten times *more* than random;
+- what remains is sharper than what I started with: **the core is avoided despite comparable
+  gradient availability and comparable curvature.** Neither of the two obvious mechanical
+  explanations survives, and the cause is open.
+
+The displacement leg is close to circular by construction and is labelled as such: the core is
+*defined* as where the FT roster's ΔW is small, so a new fine-tune moving little there is largely
+the definition replicating. What it does add is that the definition **generalises to held-out
+adaptations** — 50 runs across 5 destination tasks that were not the ones the basis was fitted on
+in any per-cell sense.
+
+Basis provenance: recomputed here by the invariant_core estimand over the five M-task fine-tunes —
+**36/36 q/k matrices** have a bottom-k band below the matched-random null. Scope stated in the
+artifact: a **5-fine-tune consensus core**, not the 24-child core. One control cell's step-0
+curvature ratio is numerically degenerate (a near-zero random denominator) and is excluded from the
+range quoted above.
 
 ### 4. The VLA hop's minimal restoration set is MLP + v/o at every depth (Arm D)
 
@@ -243,16 +267,18 @@ BH over the frozen `F-theory` family (m = 4, no VOIDs): **rejects** `H_metric_sy
 |---|---|
 | **H_types-converge** | **not supported** — and the instrument, not the hypothesis, is what the evidence indicts (Result 1) |
 | **H_metric** | **quasi-metric at minimum**: symmetry robustly violated (8/10 pairs, survives anchor scoping); the triangle is not adjudicated — its violations route through an anchor-invalid column and the verdict is gauge-dependent (Result 8) |
-| **H_architecture-wall** | **KILLED**. `H_repelled` instead: 8.7× gradient in, 0.31× displacement, ~10× curvature (Result 3) |
+| **H_architecture-wall** | **KILLED**. `H_repelled` instead: 8.7× gradient in, 0.31× displacement. A structured control shows the top-k eigenspace of the same operator is equally gradient-rich and equally stiff yet moves **34× more**, so neither gradient availability nor curvature explains the avoidance (Result 3) |
 | **H_mirror-v2** | **not supported** (Result 6) |
 
 Three of the four legs return a verdict and none of them is the geometric picture in its clean
 form. The theory is not left standing as stated: the type inventory could not be measured, the cost
 space is at best a quasi-metric, and the untouched core's wall is **optimizational, not
-architectural**. The one leg with a positive mechanism — `H_repelled` with its stiffness signature
-— is the program's most transferable result, and it says the boundary is set by the *optimizer's*
-interaction with curvature, which is the half of the director's intuition ("metric set by
-parameterization + optimizer") that survived.
+architectural**. The one leg with a positive, well-controlled result is `H_repelled`: the boundary around the
+untouched core is **optimizational, not architectural**, and — after the structured control — it is
+not explained by the gradient not being there, nor by the subspace being stiff. That is the half of
+the director's intuition ("the metric is set by parameterization + optimizer") that survived
+contact with measurement, and it now points at a specific, unexplained asymmetry between two
+subspaces of one operator rather than at a story I had already told myself.
 
 ## What we don't know
 
@@ -260,8 +286,10 @@ parameterization + optimizer") that survived.
   Result 1 says the two natural candidates are in tension; it does not say the tension is necessary.
 - Whether the LM-internal type structure (ARI 0.571, stability 1.000) is real. It was produced by a
   readout that failed validity, so it is a lead, not a result.
-- Whether `H_repelled`'s stiffness explanation generalises beyond the q/k core and beyond this
-  adapter recipe. The curvature rider is descriptive; no intervention tested it.
+- **Why** the core is avoided. The structured control removed the two explanations I had (gradient
+  availability, curvature) without supplying a third. This is the program's sharpest open question
+  and it is now well-posed: two subspaces of the same operator, matched on gradient energy and on
+  curvature, differing 34× in realised displacement.
 - Arm X's capability interpretation, for the reason stated in its scope note.
 
 ## Deviations from the spec, stated plainly
