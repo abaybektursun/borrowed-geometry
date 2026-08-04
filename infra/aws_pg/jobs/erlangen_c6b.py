@@ -86,11 +86,18 @@ def main():
     windows = [w for w in windows if w.numel() >= 8]
     rep["n_windows"] = len(windows)
 
+    bos = tok.bos_token_id
+    assert bos is not None, "gemma tokenizer has no BOS — the text forward would be mis-specified"
+
     def ppl(model):
-        """Clean-text per-token CE perplexity, token-weighted (the invcore-FUNC readout)."""
+        """Clean-text per-token CE perplexity, token-weighted (the invcore-FUNC readout).
+
+        Every window is prefixed with BOS: Gemma is trained with one, and scoring raw windows
+        without it destabilises the forward — the first run showed a matched-RANDOM ablation
+        *improving* gemma-2b's perplexity by 4.7, which is an instrument statement, not a finding."""
         nll, ntok, per = 0.0, 0, []
         for w in windows:
-            inp = w.unsqueeze(0).to(device)
+            inp = torch.cat([torch.tensor([bos]), w]).unsqueeze(0).to(device)
             with torch.inference_mode():
                 lg = model(input_ids=inp).logits[0, :-1, :].float()
             tg = inp[0, 1:]
@@ -181,18 +188,27 @@ def main():
     pc = results["pg1_positive_control"]
     g1 = results["gemma1"]
     instrument_ok = bool(pc["ratio_core_over_rand"] > 2.0)
+    # SANITY GUARD (added after the first run): if a matched-RANDOM ablation IMPROVES the arm's
+    # perplexity, the forward on that arm is mis-specified and no contrast computed on it is
+    # interpretable — including a "settled" reading. The first version gated only on the positive
+    # control and would have reported H_settled off an anomalous arm.
+    arm_sane = bool(g1["delta_rand"] >= 0)
     load_bearing = bool(g1["ratio_core_over_rand"] > 2.0)
     rep["verdict"] = {
         "instrument_valid": instrument_ok,
-        "gemma1_load_bearing": load_bearing,
+        "gemma1_arm_sane": arm_sane,
+        "gemma1_load_bearing": load_bearing and arm_sane,
         "label": ("INSTRUMENT-VOID — the PG1 positive control does not reproduce the known "
                   "core-vs-random separation, so this leg reports nothing" if not instrument_ok
+                  else "VOID-ARM — a matched-random ablation IMPROVES gemma-2b's perplexity, so "
+                       "the gemma-2b forward is mis-specified and neither an inherited nor a "
+                       "settled reading can be drawn from it" if not arm_sane
                   else "H_inherited-leg: the core is load-bearing in gemma-2b itself"
                   if load_bearing else
                   "H_settled-leg: ablating the core from gemma-2b costs no more than a "
                   "matched-random subspace of the same rank"),
-        "failure_means": "a PG1 ratio at/below the random band means the transported basis does "
-                         "not carry the invcore-FUNC effect and nothing downstream is interpretable"}
+        "failure_means": "a PG1 ratio at/below the random band voids the instrument; a negative "
+                         "random-ablation delta on the test arm voids that arm"}
     rep["total_secs"] = time.time() - t0
     rep["DONE"] = True
     bank()
