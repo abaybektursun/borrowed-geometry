@@ -321,6 +321,22 @@ def main():
                   f"({cell['secs']/60:.1f}min, total {(time.time()-t0)/60:.1f}min)", flush=True)
         del src_sd
 
+    # ---- ANCHOR VALIDITY GATE ------------------------------------------------------------------
+    # The criterion anchor is only meaningful if the DEDICATED fine-tune is actually the best model
+    # on its own task under this prompt/target binding. When it is not, every s_t on this
+    # destination is normalised by a negative headroom and the whole column is uninterpretable —
+    # so the destination is flagged, not silently divided. (The first run failed exactly here, on a
+    # target-tokenisation defect; the gate now makes that observable instead of inferable.)
+    n0 = [c["nll_0"] for c in cells.values() if "nll_0" in c]
+    rep["anchor_gate"] = {
+        "nll_ref": nll_ref, "min_nll_0": min(n0) if n0 else None,
+        "valid": bool(n0 and nll_ref < min(n0)),
+        "margin": (min(n0) - nll_ref) if n0 else None,
+        "failure_means": "the published ft-dst is NOT the best model on its own task under this "
+                         "binding — this destination's column is uninterpretable and is reported "
+                         "as VOID-anchor"}
+    print(f"[M] anchor gate: nll_ref={nll_ref:.4f} min_nll_0="
+          f"{rep['anchor_gate']['min_nll_0']} valid={rep['anchor_gate']['valid']}", flush=True)
     rep["total_secs"] = time.time() - t0
     rep["DONE"] = True
     bank()

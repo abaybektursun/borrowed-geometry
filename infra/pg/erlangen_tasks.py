@@ -46,19 +46,27 @@ FT_REPOS = {
 
 
 def _prompt_target(task, row):
-    """(prompt, target) for one row, reusing the house prompt/target functions verbatim."""
+    """(prompt, target) for one row, reusing the house prompt/target functions VERBATIM.
+
+    No leading space is added to the target. The processor's `suffix=` path builds
+    `…prefix \n suffix`, so prepending a space tokenises " yes" as a different token sequence from
+    the "yes" a PaliGemma fine-tune was actually trained to emit. That mis-tokenisation punishes a
+    SHARPLY-fitted model far more than a loosely-fitted one, which is how the first Arm-M run got a
+    criterion anchor WORSE than its own starting points (ft-vqav2 read 5.20 on VQAv2 items while
+    ft-cococap read 4.11). `battery_tasks.collate` passes target_fn's output unmodified; so does
+    this."""
     from infra.pg import battery_tasks as BT
     from infra.pg import transfer_a1 as TA
     if task == "cococap":
-        return BT.COCO_TASK.prompt_fn(row), " " + BT._coco_caps(row)[0].strip()
+        return BT.COCO_TASK.prompt_fn(row), BT.COCO_TASK.target_fn(row)
     if task == "refcoco":
         return BT.REFCOCO_TASK.prompt_fn(row), BT._refcoco_target(row)
     if task == "textvqa":
-        return BT.TEXTVQA_TASK.prompt_fn(row), " " + BT._textvqa_majority(row).strip()
+        return BT.TEXTVQA_TASK.prompt_fn(row), BT._textvqa_majority(row)
     if task in ("vqav2", "okvqa"):
         from collections import Counter
         ans = [x["answer"] if isinstance(x, dict) else str(x) for x in row["answers"]]
-        return f"{TA.VQA_PREFIX}{row['question']}", " " + Counter(ans).most_common(1)[0][0]
+        return f"{TA.VQA_PREFIX}{row['question']}", Counter(ans).most_common(1)[0][0]
     raise AssertionError(f"unknown M task {task!r}")
 
 
