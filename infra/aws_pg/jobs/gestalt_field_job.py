@@ -136,7 +136,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     _sh([sys.executable, "-m", "pip", "install", "-q",
-         "lerobot[pi] @ git+https://github.com/huggingface/lerobot.git"])
+         "lerobot[pi,dataset] @ git+https://github.com/huggingface/lerobot.git"])
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import lerobot
