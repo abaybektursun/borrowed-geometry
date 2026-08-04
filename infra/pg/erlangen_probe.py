@@ -22,7 +22,7 @@ No try/except (CLAUDE.md). Heavy imports inside functions so this py_compiles on
 from __future__ import annotations
 
 GRAY = 128
-N_ITEMS_DEFAULT = 32
+N_ITEMS_DEFAULT = 64      # scored ONCE; the two disjoint halves give the repeat-measurement noise
 BATCH_DEFAULT = 8
 
 # --- the frozen readout axis (10 channels) ---------------------------------------------------
@@ -248,6 +248,56 @@ def readout_vector(model, proc, device, packs, batch_size=BATCH_DEFAULT, names=R
 
 def vec(readouts, names=READOUT_NAMES):
     return [readouts[n]["mean"] for n in names]
+
+
+def half_vecs(readouts, names=READOUT_NAMES):
+    """(vec_on_even_items, vec_on_odd_items) — the SAME forwards, split into two disjoint item
+    halves. This is the repeat measurement `erlangen_core.fingerprint_noise_floor` consumes: the
+    forward is deterministic, so re-running it would report zero noise and the VOID branch could
+    never fire. Item-sampling noise is the uncertainty that actually matters here, and it costs
+    nothing extra because per-item scores are already banked."""
+    a, b = [], []
+    for n in names:
+        pi = readouts[n]["per_item"]
+        ev, od = pi[0::2], pi[1::2]
+        assert len(ev) > 0 and len(od) > 0, f"{n}: cannot half-split {len(pi)} items"
+        a.append(sum(ev) / len(ev))
+        b.append(sum(od) / len(od))
+    return a, b
+
+
+# ===========================================================================
+# Units — one shell, five weight sets (amendment A9).
+# ===========================================================================
+UNIT_NAMES = ("pg1", "pi05", "ft_max", "ft_min", "gemma1")
+
+
+def install_unit(model, unit, pg1_sd, gemma1_donor=None, ft_repo=None, ft_sha=None,
+                 policy_sd=None):
+    """Reset the shell to PG1 and install `unit`'s weights. Every unit goes through this ONE path,
+    so no unit can inherit another's weights (the CLEAVE reset contract)."""
+    from infra.pg.lacuna_shell import build_row_policy, install_canon
+    info = {"unit": unit, "restore": install_canon(model, pg1_sd, "restore/pg1")}
+    if unit == "pg1":
+        return info
+    if unit == "pi05":
+        info["install"] = build_row_policy(model, "pi05", embed="own", full_sd=policy_sd)
+        return info
+    if unit == "gemma1":
+        lm = {k: v for k, v in gemma1_donor.items()
+              if k.startswith("language_model.") and "embed_tokens" not in k}
+        assert lm, "gemma1 donor carries no LM decoder"
+        info["install"] = install_canon(model, lm, "unit/gemma1", allow_missing=(
+            "language_model.embed_tokens", "lm_head", "vision_tower", "multi_modal_projector"))
+        return info
+    if unit in ("ft_max", "ft_min"):
+        assert ft_repo, f"{unit} needs --ft-repo"
+        sd = donor_repo(ft_repo, ft_sha)
+        info["install"] = install_canon(model, sd, f"unit/{unit}")
+        info["repo"] = ft_repo
+        del sd
+        return info
+    raise AssertionError(f"unknown unit {unit!r}")
 
 
 # ===========================================================================

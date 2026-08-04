@@ -151,21 +151,34 @@ def main():
 
     # ---- 4. M-task dataset availability (the A8 fallback decision, made HERE, pre-data) -------
     from datasets import get_dataset_split_names
-    m_data = {"cococap": ("lmms-lab/COCO-Caption", "val"),
-              "refcoco": ("lmms-lab/RefCOCO", "testA"),
-              "textvqa": ("lmms-lab/textvqa", "validation"),
-              "vqav2": ("lmms-lab/VQAv2", "validation"),
-              "okvqa": ("lmms-lab/OK-VQA", "val2014"),
-              "gqa": ("lmms-lab/GQA", "testdev_balanced_instructions"),
-              "ai2d": ("lmms-lab/ai2d", "test")}
+    # (dataset, split, config) — a config is only needed where the repo registers several
+    # (lmms-lab/GQA does; asking without one raises).
+    m_data = {"cococap": ("lmms-lab/COCO-Caption", "val", None),
+              "refcoco": ("lmms-lab/RefCOCO", "testA", None),
+              "textvqa": ("lmms-lab/textvqa", "validation", None),
+              "vqav2": ("lmms-lab/VQAv2", "validation", None),
+              "okvqa": ("lmms-lab/OK-VQA", "val2014", None),
+              "gqa": ("lmms-lab/GQA", "testdev_balanced_instructions", "testdev_balanced_instructions"),
+              "ai2d": ("lmms-lab/ai2d", "test", None),
+              "science-qa": ("derek-thomas/ScienceQA", "test", None)}
     avail = {}
-    for t, (ds, sp) in m_data.items():
-        names = list(get_dataset_split_names(ds))
-        avail[t] = {"dataset": ds, "want_split": sp, "splits": names[:12],
+    rep["m_task_datasets"] = avail
+
+    def _check(t):
+        ds, sp, cfg = m_data[t]
+        names = list(get_dataset_split_names(ds, config_name=cfg) if cfg
+                     else get_dataset_split_names(ds))
+        avail[t] = {"dataset": ds, "want_split": sp, "config": cfg, "splits": names[:12],
                     "ok": bool(sp in names)}
         print(f"[gate0] dataset {t}: {ds} split={sp} ok={avail[t]['ok']}", flush=True)
-    rep["m_task_datasets"] = avail
-    fifth = next((t for t in FALLBACK_5TH if avail.get(t, {}).get("ok")), None)
+        return avail[t]["ok"]
+
+    for t in ("cococap", "refcoco", "textvqa", "vqav2"):
+        assert _check(t), f"M task {t} dataset binding FAILED — it has no pre-registered fallback"
+    # the 5th slot walks the frozen fallback order and STOPS at the first that resolves, so the
+    # choice can never be made after seeing data (and an unreachable later fallback — GQA's config
+    # requirement, which failed the first run — never blocks a working earlier one).
+    fifth = next((t for t in FALLBACK_5TH if _check(t)), None)
     assert fifth is not None, f"no usable 5th M task in the frozen fallback order {FALLBACK_5TH}"
     rep["m_tasks_frozen"] = [t for t, _ in M_TASKS[:4]] + [fifth]
     rep["m_task_fts"] = {t: r for t, r in M_TASKS}
