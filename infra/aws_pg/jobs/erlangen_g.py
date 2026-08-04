@@ -142,29 +142,33 @@ def main():
         print(f"[G] hop={hop} SVD cache built ({time.time()-t0:.0f}s)", flush=True)
 
         def evaluate(term_kind, param, use_interface):
+            # All reconstruction math runs on the GPU: a 16384x2048 truncated-SVD product or a
+            # 33M-element topk on CPU costs ~2 s per matrix, i.e. ~4 min per evaluation across the
+            # 126-matrix grid — the search would have been dominated by numpy, not by science.
             upd, dl = {}, []
             for k in LM:
-                Wp = parent[k].float()
-                dW = child[k].float() - Wp
+                Wp = parent[k].to(device).float()
+                dW = child[k].to(device).float() - Wp
                 m, n = dW.shape
                 if term_kind == "rank":
-                    r = min(param, fac[k][1].numel())
                     U, S, Vh = fac[k]
-                    rec = (U[:, :r] * S[:r]) @ Vh[:r]
+                    r = min(param, S.numel())
+                    rec = (U[:, :r].to(device) * S[:r].to(device)) @ Vh[:r].to(device)
                     dl.append(EC.dl_rank(m, n, r))
                 elif term_kind == "sparse":
                     nnz = max(1, int(param * m * n))
-                    flat = dW.abs().flatten()
-                    thr = torch.topk(flat, nnz, largest=True).values.min()
+                    thr = torch.topk(dW.abs().flatten(), nnz, largest=True).values.min()
                     rec = torch.where(dW.abs() >= thr, dW, torch.zeros_like(dW))
                     dl.append(EC.dl_sparse(int((rec != 0).sum()), m, n))
                 elif term_kind == "gain":
-                    gg = float((child[k].float() * Wp).sum() / Wp.pow(2).sum().clamp_min(1e-30))
+                    gg = float((child[k].to(device).float() * Wp).sum()
+                               / Wp.pow(2).sum().clamp_min(1e-30))
                     rec = (gg - 1.0) * Wp
                     dl.append(EC.dl_gain())
                 else:
                     raise AssertionError(term_kind)
                 upd[k] = (Wp + rec).to(parent[k].dtype)
+                del Wp, dW, rec
             terms = [{"kind": term_kind if term_kind != "gain" else "gain",
                       "dl": float(sum(dl))}]
             if use_interface:
@@ -175,6 +179,8 @@ def main():
                                               if child[k].ndim == 2 else
                                               EC.dl_dense(child[k].shape[0], 1) for k in IFACE))})
             install_canon(model, upd, f"G/{hop}/{term_kind}{param}")
+            del upd
+            torch.cuda.empty_cache()
             v = battery()
             install_canon(model, parent, f"G/{hop}/reset")
             return {"term": term_kind, "param": param, "interface": use_interface,

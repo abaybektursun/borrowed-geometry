@@ -177,8 +177,16 @@ def main():
     print(f"[D] matched-random sets of size {k}: restore rate "
           f"{rep['random_control_restore_rate']}", flush=True)
 
-    # ---- level 2: refine the level-1 core to LAYER granularity ---------------------------------
-    core = rep["level1"]["core_intersection"] or rep["level1"]["union"]
+    # ---- level 2: refine an ACTUAL level-1 witness to LAYER granularity ------------------------
+    # NOT the core intersection: the intersection of several witnesses is generally not itself a
+    # witness (the first run of this arm crashed ddmin's precondition on exactly that — the
+    # 4-group intersection scored 0.469 against a 0.492 threshold). The refinement target is the
+    # SMALLEST run that actually restored, and if even that fails to reproduce on re-test the arm
+    # records the fact instead of raising.
+    smallest = min(rep["level1"]["runs"], key=lambda r: r["size"])
+    core = smallest["witness"]
+    rep["level2_target"] = {"witness": sorted(core), "size": len(core),
+                            "from_run_size": smallest["size"]}
     fine = {}
     for g in core:
         for key, sl in groups[g]:
@@ -188,11 +196,21 @@ def main():
                 lab = f"{g}::all"
             fine.setdefault(lab, []).append((key, sl))
     rep["level2_elements"] = list(fine)
-    if len(fine) > 1 and evals["n"] < a.max_evals - 10:
-        rep["level2"] = EC.ddmin(list(fine), mk_restores(fine),
-                                 max_evals=a.max_evals - evals["n"] - 2, seed=0)
-        print(f"[D] level-2 witness size={rep['level2']['size']} "
-              f"truncated={rep['level2']['budget_exhausted']}", flush=True)
+    if len(fine) > 1 and evals["n"] < a.max_evals - 12:
+        fine_oracle = mk_restores(fine)
+        # explicit precondition check: a level-1 witness that does not reproduce on re-test is a
+        # RESULT (the oracle is noisy at this size), recorded — never an exception.
+        if fine_oracle(list(fine)):
+            rep["level2"] = EC.ddmin(list(fine), fine_oracle,
+                                     max_evals=a.max_evals - evals["n"] - 2, seed=0)
+            print(f"[D] level-2 witness size={rep['level2']['size']} "
+                  f"truncated={rep['level2']['budget_exhausted']}", flush=True)
+        else:
+            rep["level2"] = {"status": "not-attempted",
+                             "reason": "the level-1 witness did not reproduce on re-test at "
+                                       "layer granularity — the oracle does not separate at this "
+                                       "set size; reported, not raised"}
+            print("[D] level-2 SKIPPED — level-1 witness did not reproduce", flush=True)
     rep["n_oracle_evals"] = evals["n"]
     rep["monotonicity_violations"] = sum(
         r.get("n_monotonicity_violations", 0) for r in rep["level1"]["runs"])
