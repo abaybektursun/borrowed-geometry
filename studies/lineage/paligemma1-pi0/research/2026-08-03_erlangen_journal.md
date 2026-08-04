@@ -97,6 +97,11 @@ not the 24-child core — the same estimand over a smaller, explicitly named pop
 
 ## 2026-08-03 — MDE: P1 FAIL, and the instrument gate that caught why
 
+> ⚠️ **PARTLY SUPERSEDED by the 2026-08-04 self-audit at the end of this journal.** The numbers in
+> this entry were measured with a leading-space target defect. The dissociation story and the
+> secondary-grid PASS are **RETRACTED**; the corrected run gives ρ = +0.413 and secondary ARI 0.000.
+> The entry is kept unedited because a journal is a record of what was believed when.
+
 Two verdicts landed together, and the ORDER they are read in matters.
 
 **A5 construct validity FAILED.** ρ = −0.238, CI [−0.825, +0.566]. Post-hoc, no individual channel
@@ -198,6 +203,9 @@ edges run topk/rand → botk, i.e. removing the dominant subspace absorbs removi
 
 ## 2026-08-03 — the A5 re-scope: the typing instrument does not deliver a verdict
 
+> ⚠️ The NLL rows of the table below carry the same target defect; see the 2026-08-04 self-audit.
+> The generation rows are unaffected (they never used my targets).
+
 The generation-battery re-scope was run twice, at n = 64 and then at n = 256 items (the VOID
 branch means "the instrument cannot see the grid", and the remedy for that is precision, not a new
 rule):
@@ -233,6 +241,8 @@ harder grid where compartment identity is unavailable as a shortcut. It cannot b
 verdict, because the readout that produced it failed its own validity gate.
 
 ## 2026-08-03 — Arm X: the projector is swappable, the embedding is not
+
+> ⚠️ Measured with the defective targets; re-run as `erlangen_x2`. Superseded numbers below.
 
 P3 exact (max self-transplant drift **0.0**); every diagonal cell reads **+1.000**.
 
