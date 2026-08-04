@@ -70,31 +70,37 @@ def main():
     made = []
 
     # ---------- F1 fingerprint atlas -----------------------------------------------------------
-    tkeys = [k for k in _ls("results/erlangen_t_") if k.endswith(".json") and "/out/" in k]
-    units = {}
-    for k in tkeys:
-        d = _get(k)
-        if d and d.get("DONE"):
-            units[d["unit"]] = d
-    if units:
-        dims = [f"{iv}·{ro}" for iv in P.INTERVENTIONS for ro in P.READOUT_NAMES]
-        fig, axes = plt.subplots(1, len(units), figsize=(6 * len(units), 9), squeeze=False)
-        for ax, (u, d) in zip(axes[0], sorted(units.items())):
-            comps = d["components"]
-            base = d["cells"]["__base__"]["vec"]
-            F = np.array([[x - y for iv in P.INTERVENTIONS
-                           for x, y in zip(d["cells"].get(f"{c}|{iv}", {"vec": base})["vec"], base)]
-                          for c in comps])
+    # The T screen did not run (frozen rule, MDE fail), so the atlas plots every fingerprint that
+    # WAS measured: the MDE's 16-component grid under both readouts. Complete-sweep rule — no
+    # measured cell goes unplotted just because the arm that would have scaled it was gated off.
+    src = [("NLL readout (n=64)", "results/erlangen_mde/out/erlangen_mde.json", "pg1"),
+           ("generation readout (n=256)", "results/erlangen_mdegen2/out/erlangen_mde_gen.json", None)]
+    panels = []
+    for title, key, unit in src:
+        d = _get(key)
+        if not d:
+            continue
+        cells = d["cells"][unit] if unit else d["cells"]
+        chans = d.get("channels") or list(P.READOUT_NAMES)
+        grid = d["grid"]
+        base = cells["__base__"]["vec"]
+        F = np.array([[x - y for iv in P.INTERVENTIONS
+                       for x, y in zip(cells.get(f"{c}|{iv}", {"vec": base})["vec"], base)]
+                      for c in grid])
+        panels.append((title, grid, chans, F))
+    if panels:
+        fig, axes = plt.subplots(1, len(panels), figsize=(9 * len(panels), 8), squeeze=False)
+        for ax, (title, grid, chans, F) in zip(axes[0], panels):
             v = np.nanpercentile(np.abs(F), 98) or 1.0
-            im = ax.imshow(F, aspect="auto", cmap="RdBu_r", vmin=-v, vmax=v,
-                           interpolation="nearest")
-            ax.set_title(f"F1 fingerprints — {u}\n{len(comps)} components × {F.shape[1]} dims")
-            ax.set_xticks(range(0, len(dims), len(P.READOUT_NAMES)))
-            ax.set_xticklabels(P.INTERVENTIONS, rotation=45, ha="right", fontsize=7)
-            ax.set_ylabel("component (grid order)")
-            for x in range(len(P.READOUT_NAMES), F.shape[1], len(P.READOUT_NAMES)):
-                ax.axvline(x - 0.5, color="k", lw=0.4, alpha=0.4)
-            fig.colorbar(im, ax=ax, fraction=0.03, label="Δ mean NLL vs unit baseline")
+            im = ax.imshow(F, aspect="auto", cmap="RdBu_r", vmin=-v, vmax=v, interpolation="nearest")
+            ax.set_title(f"F1 fingerprints — {title}\n{len(grid)} components × {F.shape[1]} dims")
+            ax.set_xticks([i * len(chans) + len(chans) / 2 for i in range(len(P.INTERVENTIONS))])
+            ax.set_xticklabels(P.INTERVENTIONS, rotation=45, ha="right", fontsize=8)
+            ax.set_yticks(range(len(grid)))
+            ax.set_yticklabels([g.replace("language_model.", "") for g in grid], fontsize=6)
+            for x in range(len(chans), F.shape[1], len(chans)):
+                ax.axvline(x - 0.5, color="k", lw=0.5, alpha=0.5)
+            fig.colorbar(im, ax=ax, fraction=0.03, label="Δ readout vs baseline")
         fig.tight_layout()
         fig.savefig(out / "F1_fingerprint_atlas.png", dpi=140)
         plt.close(fig)
@@ -250,7 +256,7 @@ def main():
         made.append("F4")
 
     # ---------- F5 witness map --------------------------------------------------------------------
-    Dd = _get("results/erlangen_d/out/erlangen_d.json")
+    Dd = _get("results/erlangen_d2/out/erlangen_d.json")
     if Dd and Dd.get("DONE") and Dd.get("oracle_calls"):
         calls = Dd["oracle_calls"]
         fig, ax = plt.subplots(1, 2, figsize=(14, 5.5))
@@ -300,8 +306,41 @@ def main():
         plt.close(fig)
         made.append("F6")
 
+    # ---------- F7 Arm B: gradient in, displacement out, curvature -------------------------------
+    mb = [c for c in mcells.values() if c.get("arm_b", {}).get("gradient_ratio_mean") is not None]
+    if mb:
+        gr = [c["arm_b"]["gradient_ratio_mean"] for c in mb]
+        dr = [c["arm_b"]["displacement_ratio"] for c in mb]
+        fig, ax = plt.subplots(1, 3, figsize=(17, 5))
+        ax[0].scatter(gr, dr, s=30, c="tab:purple")
+        ax[0].axhline(1.0, color="k", ls="--", label="matched-random parity")
+        ax[0].axvline(1.0, color="k", ls="--")
+        ax[0].set_xlabel("gradient energy ratio  core / matched-random")
+        ax[0].set_ylabel("displacement ratio  core / matched-random")
+        ax[0].set_title(f"F7a every training run (n={len(mb)})\nH_repelled: gradient in, motion not")
+        ax[0].legend(fontsize=7)
+        for i, (vals, lab) in enumerate(((gr, "gradient ratio"), (dr, "displacement ratio"))):
+            ax[1].boxplot(vals, positions=[i], widths=0.6)
+        ax[1].axhline(1.0, color="k", ls="--")
+        ax[1].set_xticks([0, 1]); ax[1].set_xticklabels(["gradient", "displacement"])
+        ax[1].set_yscale("log"); ax[1].set_ylabel("ratio vs matched-random")
+        ax[1].set_title("F7b the dissociation")
+        for c in mb:
+            cv = c.get("curvature") or []
+            if cv:
+                ax[2].plot([x["step"] for x in cv], [x["vHv_core"] for x in cv],
+                           color="tab:red", alpha=0.35, lw=1)
+                ax[2].plot([x["step"] for x in cv], [x["vHv_rand"] for x in cv],
+                           color="tab:blue", alpha=0.35, lw=1)
+        ax[2].set_yscale("log"); ax[2].set_xlabel("training step"); ax[2].set_ylabel("vᵀHv")
+        ax[2].set_title("F7c curvature: core (red) vs matched-random (blue)")
+        fig.tight_layout()
+        fig.savefig(out / "F7_boundary_type.png", dpi=140)
+        plt.close(fig)
+        made.append("F7")
+
     (out / "figures_manifest.json").write_text(json.dumps(
-        {"made": made, "missing": [f for f in ("F1", "F2", "F3", "F4", "F5", "F6")
+        {"made": made, "missing": [f for f in ("F1", "F2", "F3", "F4", "F5", "F6", "F7")
                                    if f not in made]}, indent=2))
     print(f"[figs] made {made}", flush=True)
 

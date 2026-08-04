@@ -120,7 +120,7 @@ def build_items(n=N_ITEMS_DEFAULT, seed=20260803):
 
     cap_rows = load_eval_items(coco, n)
     cap_imgs = [coco.image_fn(r).convert("RGB") for r in cap_rows]
-    cap_pt = [(coco.prompt_fn(r), " " + BT._coco_caps(r)[0].strip()) for r in cap_rows]
+    cap_pt = [(coco.prompt_fn(r), BT._coco_caps(r)[0].strip()) for r in cap_rows]
     out["cap_real"] = [{"image": im, "prompt": p, "target": t}
                        for im, (p, t) in zip(cap_imgs, cap_pt)]
     out["cap_gray"] = [{"image": _blank(), "prompt": p, "target": t} for (p, t) in cap_pt]
@@ -144,13 +144,13 @@ def build_items(n=N_ITEMS_DEFAULT, seed=20260803):
     wiki = []
     for p in paras:
         w = p.split()
-        wiki.append((" ".join(w[:12]), " " + " ".join(w[12:80])))
+        wiki.append((" ".join(w[:12]), " ".join(w[12:80])))
     out["wiki"] = [{"image": _blank(), "prompt": a, "target": b} for a, b in wiki]
     shuf = []
     for i, (a, b) in enumerate(wiki):
         w = b.split()
         idx = np.random.default_rng(seed + 1000 + i).permutation(len(w))
-        shuf.append({"image": _blank(), "prompt": a, "target": " " + " ".join(w[j] for j in idx)})
+        shuf.append({"image": _blank(), "prompt": a, "target": " ".join(w[j] for j in idx)})
     out["wiki_shuf"] = shuf
 
     # --- MMLU: knowledge channel in two FORMATS (the format-swap transformation) -------------
@@ -165,10 +165,10 @@ def build_items(n=N_ITEMS_DEFAULT, seed=20260803):
         q = str(r["question"]).strip()
         ans = int(r["answer"])
         cloze.append({"image": _blank(), "prompt": f"Question: {q}\nAnswer:",
-                      "target": " " + str(r["choices"][ans]).strip()})
+                      "target": str(r["choices"][ans]).strip()})
         opts = "\n".join(f"{letters[k]}. {str(c).strip()}" for k, c in enumerate(r["choices"]))
         mcq.append({"image": _blank(), "prompt": f"Question: {q}\n{opts}\nAnswer:",
-                    "target": " " + letters[ans]})
+                    "target": letters[ans]})
         if len(cloze) >= n:
             break
     assert len(cloze) == n, f"MMLU yielded {len(cloze)} usable items, need {n}"
@@ -184,7 +184,7 @@ def _vqa_target(row):
     """The majority human answer — the supervised target big_vision trains on."""
     from collections import Counter
     ans = [a["answer"] if isinstance(a, dict) else str(a) for a in row["answers"]]
-    return " " + Counter(ans).most_common(1)[0][0]
+    return Counter(ans).most_common(1)[0][0]
 
 
 def items_hash(packs):

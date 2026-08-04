@@ -103,13 +103,13 @@ def main():
 
     # bottom-k eigvectors per matrix + the matched-random and base-matrix controls
     rng = np.random.default_rng(20260803)
-    U = {}
+    U, T = {}, {}
     stats = {}
     rep["stats"] = stats
     for k, G in grams.items():
         ev, evec = torch.linalg.eigh(G)               # ascending
         U[k] = evec[:, : a.k].contiguous().float()    # bottom-k = the avoided directions
-        top = evec[:, -a.k:].contiguous().float()
+        T[k] = evec[:, -a.k:].contiguous().float()
         lam = ev.numpy()
         # the band: mean bottom-k eigenvalue vs matched-random k-subspaces of the SAME Gram
         rand = []
@@ -122,7 +122,6 @@ def main():
                     "rand_mean": float(np.mean(rand)), "rand_p2_5": float(np.percentile(rand, 2.5)),
                     "below_null": bool(lam[: a.k].mean() < np.percentile(rand, 2.5)),
                     "top_over_bottom": float(lam[-a.k:].mean() / max(lam[: a.k].mean(), 1e-30))}
-        del top
     rep["n_matrices"] = len(U)
     rep["n_below_null"] = sum(1 for v in stats.values() if v["below_null"])
     print(f"[basis] {rep['n_below_null']}/{len(U)} matrices have a bottom-k band BELOW the "
@@ -130,7 +129,13 @@ def main():
 
     np.savez_compressed(out / "erlangen_core_basis.npz",
                         **{k.replace(".", "__"): U[k].numpy() for k in U})
+    np.savez_compressed(out / "erlangen_top_basis.npz",
+                        **{k.replace(".", "__"): T[k].numpy() for k in T})
     rep["basis_file"] = "erlangen_core_basis.npz"
+    rep["top_basis_file"] = "erlangen_top_basis.npz"
+    rep["top_basis_note"] = ("the TOP-k eigenspace of the same consensus Gram — a STRUCTURED "
+                             "control for Arm B: a Haar-random null only shows that the core is "
+                             "activation-aligned, not that it differs from other aligned subspaces")
     rep["total_secs"] = time.time() - t0
     rep["DONE"] = True
     bank()
