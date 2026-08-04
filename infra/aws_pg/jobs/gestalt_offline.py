@@ -190,13 +190,17 @@ def check_p3_swap(rep, r_frozen):
             raised = True     # assert-raises probe (the house _assert_raises pattern), not hiding
     assert raised, "dim-mismatch did not RAISE"
 
-    # reconstruction improves with K on clustered data (known event)
-    X8, _ = GS.make_two_cluster(4000, d, seed=7, sep=12.0)
+    # reconstruction improves with K where local tangents ROTATE (the splat idea's own known
+    # event): a circle at r=1 — K=1 captures one diameter, K=8 captures local arcs. (Defect D2:
+    # the first version used two-cluster MSE, where K=1's rank-2 plane already contains the
+    # separation axis and the improvement is structurally ~zero — the event could not fire.)
+    X8 = GS.make_circle(4000, d, seed=7)
     mses = {}
-    for K in (1, 2):
-        a = GS.fit_mppca(X8, K=K, r=r_frozen, seed=0)
+    for K in (1, 8):
+        a = GS.fit_mppca(X8, K=K, r=1, seed=0)
+        assert not a["void"]
         mses[K] = float(((GS.reconstruct(X8, a) - X8) ** 2).mean())
-    assert mses[2] < 0.7 * mses[1], f"K=2 did not beat K=1 on 2-cluster data: {mses}"
+    assert mses[8] < 0.5 * mses[1], f"K=8 did not beat K=1 on circle data at r=1: {mses}"
 
     # divergence VOID path on poisoned data
     Xp = X2.clone()
