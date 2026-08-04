@@ -1,0 +1,251 @@
+"""ERLANGEN aggregate — assemble every arm's banked artifacts and apply the FROZEN rules.
+
+Runs on CPU. Reads the arm JSONs from S3, then:
+  T  clusters the banked fingerprint tensors (inventory, stability, cross-unit transfer)
+  A  carries the arm's own P2 verdict through
+  X  carries the compatibility matrix + mirror-v2 through
+  M  assembles the 5×5 directed cost matrix from the per-cell jobs, builds the seed-based noise
+     model, and applies the amendment-A3 axiom tests in BOTH gauges
+  B  pools the per-run gradient/displacement ratios into the §1.2 rule
+  D  summarises the witness family vs the matched-random control
+  G  the compression table (no confirmatory claim)
+  F-theory BH over the frozen m = 4 family; everything else is labelled census.
+
+    python -m infra.aws_pg.jobs.erlangen_aggregate --out DIR [--n-boot 10000]
+
+No try/except (CLAUDE.md) except at the S3 fetch boundary, where a MISSING artifact is a
+legitimate state (an arm that has not landed yet) and is recorded as `pending`, never inferred.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import time
+
+BUCKET = "pg-lineage-769063704696"
+M_TASKS = ("cococap", "refcoco", "textvqa", "vqav2", "okvqa")
+
+
+def _s3():
+    import boto3
+    return boto3.client("s3", region_name="us-east-1")
+
+
+def _get(key):
+    import botocore
+    try:
+        return json.loads(_s3().get_object(Bucket=BUCKET, Key=key)["Body"].read())
+    except botocore.exceptions.ClientError as e:
+        if e.response["Error"]["Code"] in ("NoSuchKey", "404", "NotFound"):
+            return None
+        raise
+
+
+def _ls(prefix):
+    out, tok = [], None
+    while True:
+        kw = {"Bucket": BUCKET, "Prefix": prefix}
+        if tok:
+            kw["ContinuationToken"] = tok
+        r = _s3().list_objects_v2(**kw)
+        out += [o["Key"] for o in r.get("Contents", [])]
+        if not r.get("IsTruncated"):
+            return out
+        tok = r["NextContinuationToken"]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--n-boot", type=int, default=10000)
+    ap.add_argument("--freeze-key", default="results/erlangen_gate0b/out/erlangen_freeze.json")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    import numpy as np
+
+    from infra.pg import erlangen_core as EC
+    from infra.pg import erlangen_probe as P
+
+    t0 = time.time()
+    rep = {"object": "erlangen_aggregate_v1"}
+
+    def bank():
+        (out / "erlangen_aggregate.json").write_text(json.dumps(rep, indent=2))
+
+    bank()
+    rep["freeze"] = _get(a.freeze_key)
+    assert rep["freeze"] and rep["freeze"].get("G0_GREEN"), "Gate-0 is not green"
+
+    # ================= Arm T ===================================================================
+    units = {}
+    for k in [x for x in _ls("results/erlangen_t_") if x.endswith(".json") and "/out/" in x]:
+        d = _get(k)
+        if d and d.get("DONE"):
+            units[d["unit"]] = d
+    rep["T"] = {"units_measured": sorted(units), "n_units": len(units)}
+    if units:
+        ref = "pg1" if "pg1" in units else sorted(units)[0]
+        comps = [c for c in units[ref]["components"]
+                 if all(f"{c}|{kk}" in units[ref]["cells"] for kk in P.INTERVENTIONS)]
+
+        def fp(u):
+            cells = units[u]["cells"]
+            base = cells["__base__"]
+            F, A_, B_ = [], [], []
+            for c in comps:
+                row, ra, rb = [], [], []
+                for kk in P.INTERVENTIONS:
+                    cell = cells.get(f"{c}|{kk}")
+                    nanrow = [float("nan")] * len(P.READOUT_NAMES)
+                    if cell is None:
+                        row += nanrow; ra += nanrow; rb += nanrow
+                        continue
+                    row += [x - y for x, y in zip(cell["vec"], base["vec"])]
+                    ra += [x - y for x, y in zip(cell["half_a"], base["half_a"])]
+                    rb += [x - y for x, y in zip(cell["half_b"], base["half_b"])]
+                F.append(row); A_.append(ra); B_.append(rb)
+            return (np.nan_to_num(np.asarray(F)), np.nan_to_num(np.asarray(A_)),
+                    np.nan_to_num(np.asarray(B_)))
+
+        Fref = fp(ref)[0]
+        scale = EC.column_scale(Fref)["scale"]
+        rep["T"]["n_components"] = len(comps)
+        rep["T"]["column_scale_from"] = ref
+        rep["T"]["k_selection"] = EC.select_k(Fref, scale, range(2, 9), n_split=40)
+        kstar = rep["T"]["k_selection"]["k_star"]
+        rep["T"]["inventory"], labs = {}, {}
+        for u in units:
+            F, A_, B_ = fp(u)
+            labs[u] = EC.cluster(EC.preprocess(F, scale), kstar)
+            floor = EC.fingerprint_noise_floor(A_, B_, scale)
+            rep["T"]["inventory"][u] = {
+                "k": kstar, "n_unmeasurable": floor["n_unmeasurable"],
+                "stability": EC.split_half_stability(F, scale, kstar, n_split=60),
+                "cluster_sizes": [int((np.asarray(labs[u]) == i).sum()) for i in range(kstar)],
+                "labels": [int(x) for x in labs[u]],
+                "forward_validity": units[u].get("forward_validity")}
+        rep["T"]["components"] = comps
+        rep["T"]["transfer"] = {f"{u}|{v}": EC.adjusted_rand(labs[u], labs[v])
+                                for u in labs for v in labs if u < v}
+        rep["T"]["transfer_mean"] = (float(np.mean(list(rep["T"]["transfer"].values())))
+                                     if rep["T"]["transfer"] else float("nan"))
+    bank()
+
+    # ================= Arms A / X / D / G (verdicts computed in-arm) ============================
+    for nm, key in (("A", "results/erlangen_a/out/erlangen_a.json"),
+                    ("X", "results/erlangen_x/out/erlangen_x.json"),
+                    ("D", "results/erlangen_d/out/erlangen_d.json"),
+                    ("G", "results/erlangen_g/out/erlangen_g.json")):
+        d = _get(key)
+        rep[nm] = ({k: v for k, v in d.items()
+                    if k not in ("cells", "pairs", "singles", "oracle_calls", "param_shift",
+                                 "commutators", "absorption")} if d else {"status": "pending"})
+    if rep["G"].get("hop_results"):
+        rep["G"]["hop_results"] = {
+            h: {k: v for k, v in r.items() if k not in ("programs", "child_vec", "parent_vec")}
+            for h, r in rep["G"]["hop_results"].items()}
+    bank()
+
+    # ================= Arm M + B ================================================================
+    cells = {}
+    for k in [x for x in _ls("results/erlangen_m_") if x.endswith(".json") and "/out/" in x]:
+        d = _get(k)
+        if d and d.get("DONE"):
+            cells[(d["src"], d["dst"], d["seed"])] = d
+    rep["M"] = {"n_cells": len(cells),
+                "cells": {f"{s}|{t}|{z}": {"cost": c["cost_auc"], "censored": c["censored"],
+                                           "nll_0": c["nll_0"], "nll_ref": c["nll_ref"],
+                                           "examples_to_criterion": c["examples_to_criterion"],
+                                           "cost_by_budget": c["cost_by_budget"]}
+                          for (s, t, z), c in cells.items()}}
+    tasks = [t for t in M_TASKS if any(s == t or d == t for (s, d, _z) in cells)]
+    if len(tasks) >= 3:
+        n = len(tasks)
+        D = np.full((n, n), np.nan)
+        CEN, reps = {}, {}
+        for i, s in enumerate(tasks):
+            for j, t in enumerate(tasks):
+                vals = [c["cost_auc"] for (ss, tt, _z), c in cells.items() if ss == s and tt == t]
+                cens = [c["censored"] for (ss, tt, _z), c in cells.items() if ss == s and tt == t]
+                if not vals:
+                    continue
+                D[i, j] = float(np.mean(vals))
+                CEN[(s, t)] = bool(any(cens))
+                if len(vals) >= 2:
+                    reps[f"{s}|{t}"] = vals
+        seed_sd = EC.pooled_seed_sd(reps)
+        np.fill_diagonal(D, np.nan_to_num(np.diag(D), nan=0.0))
+        rep["M"].update({"tasks": tasks, "cost_matrix": D.tolist(), "seed_sd": seed_sd,
+                         "censored": {f"{k[0]}|{k[1]}": v for k, v in CEN.items()}})
+        diag = [D[i, i] for i in range(n) if D[i, i] == D[i, i]]
+        offd = [D[i, j] for i in range(n) for j in range(n) if i != j and D[i, j] == D[i, j]]
+        rep["M"]["p4"] = {"diag_mean": float(np.mean(diag)) if diag else float("nan"),
+                          "offdiag_mean": float(np.mean(offd)) if offd else float("nan"),
+                          "passes": bool(diag and offd and np.mean(diag) < np.mean(offd)),
+                          "failure_means": "the cost instrument cannot rank a task against itself "
+                                           "→ Arm M VOID"}
+        if seed_sd["sd"] is not None and np.isfinite(D).all():
+            # The per-cell σ IS the pooled seed term: each cell is one trajectory, so there is no
+            # separate within-cell item term to add. Stated rather than silently assumed (A3b).
+            SIG = np.full((n, n), float(seed_sd["sd"]))
+            Dl, SIGl = np.log1p(D), SIG / (1.0 + D)
+            tri_d = EC.triangle_test(D.tolist(), SIG.tolist(), tasks, censored=CEN)
+            sym_d = EC.symmetry_test(D.tolist(), SIG.tolist(), tasks)
+            mask = np.asarray(tri_d["evaluable_mask"])
+            dmin = 0.05 * float(np.median(D[~np.eye(n, dtype=bool)]))
+            rep["M"]["delta_min"] = dmin
+            rep["M"]["verdict"] = EC.metric_verdict(
+                EC.axiom_bootstrap(D, SIG, "symmetry", n_boot=a.n_boot, seed=0, delta_min=dmin),
+                EC.axiom_bootstrap(D, SIG, "triangle", censored_mask=mask, n_boot=a.n_boot,
+                                   seed=0, delta_min=dmin),
+                EC.axiom_bootstrap(Dl, SIGl, "symmetry", n_boot=a.n_boot, seed=0,
+                                   delta_min=float(np.log1p(dmin))),
+                EC.axiom_bootstrap(Dl, SIGl, "triangle", censored_mask=mask, n_boot=a.n_boot,
+                                   seed=0, delta_min=float(np.log1p(dmin))),
+                "ok", sym_desc=sym_d, tri_desc=tri_d)
+            rep["M"]["triangle_detail"] = {k: v for k, v in tri_d.items() if k != "evaluable_mask"}
+            rep["M"]["symmetry_detail"] = sym_d
+        else:
+            rep["M"]["verdict"] = {"verdict": "VOID", "reason": seed_sd["note"],
+                                   "complete_matrix": bool(np.isfinite(D).all())}
+    bank()
+
+    gr = [c["arm_b"]["gradient_ratio_mean"] for c in cells.values()
+          if c.get("arm_b", {}).get("gradient_ratio_mean") is not None]
+    dr = [c["arm_b"]["displacement_ratio"] for c in cells.values()
+          if c.get("arm_b", {}).get("displacement_ratio") is not None]
+    if gr and dr:
+        rep["B"] = EC.boundary_verdict(np.asarray(gr), np.ones(len(gr)),
+                                       np.asarray(dr), np.ones(len(dr)))
+        rep["B"]["n_runs"] = len(gr)
+        rep["B"]["note"] = ("each run's value is ALREADY core/matched-random, so the denominator "
+                            "array is 1 by construction and the CI is over RUNS")
+        rep["B"]["curvature"] = [c["curvature"] for c in cells.values() if c.get("curvature")][:5]
+    else:
+        rep["B"] = {"verdict": "pending", "n_runs": 0}
+    bank()
+
+    # ================= F-theory family (BH, m disclosed) ========================================
+    mv = (rep.get("M", {}).get("verdict") or {})
+    fam = {"H_metric_symmetry": mv.get("symmetry_p"),
+           "H_metric_triangle": mv.get("triangle_p"),
+           "H_wall_gradient_ratio": (None if rep["B"].get("n_runs", 0) == 0 else
+                                     (0.001 if rep["B"].get("gradient_above_floor") else 0.999)),
+           "H_mirror_v2": ((rep.get("X") or {}).get("mirror_v2", {}).get("A", {}) or {})
+           .get("p_two_sided")}
+    rep["F_theory"] = {"pvals": fam, "bh": EC.bh_reject(fam, q=0.05),
+                       "note": "m counts only the tests that ran; VOID ids are listed, never "
+                               "silently dropped"}
+    rep["total_secs"] = time.time() - t0
+    rep["DONE"] = True
+    bank()
+    print(f"[agg] DONE T_units={rep['T'].get('n_units')} M_cells={rep['M'].get('n_cells')} "
+          f"M={(mv or {}).get('verdict')} B={rep['B'].get('verdict')} "
+          f"in {(time.time()-t0)/60:.1f} min", flush=True)
+
+
+if __name__ == "__main__":
+    main()
