@@ -250,6 +250,15 @@ SIGABRT rc=−6; a datasets/cuda extension thread), so the fail-loud pipeline ab
 Relaunch: `results/gestalt_arm_s2` (same steps.json; type list p5.4xlarge→g6e.2xlarge so the
 pipeline and the Arm-F smoke can coexist inside the 32-vCPU G quota).
 
+## 2026-08-04 · D8 (env class): lerobot extras drift
+
+Field smoke run 1 (`results/gestalt_field_smoke`): current lerobot main gates
+`lerobot.datasets` behind the `dataset` extra (`av`); the `[pi]`-only install died at import
+(LACUNA's `[libero,pi]` pulled it transitively). Fix: `lerobot[pi,dataset]`.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D8 | lerobot extras drift — `[pi]` no longer implies dataset deps (`av`) | field smoke run 1 | env/install | `[pi,dataset]` extra; relaunch `gestalt_field_smoke2` |
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
