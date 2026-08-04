@@ -202,11 +202,21 @@ def check_p3_swap(rep, r_frozen):
         mses[K] = float(((GS.reconstruct(X8, a) - X8) ** 2).mean())
     assert mses[8] < 0.5 * mses[1], f"K=8 did not beat K=1 on circle data at r=1: {mses}"
 
-    # divergence VOID path on poisoned data
-    Xp = X2.clone()
-    Xp[0, 0] = float("nan")
+    # non-finite INPUT must RAISE (contract), never VOID (D3)
+    Xn = X2.clone()
+    Xn[0, 0] = float("nan")
+    raised_input = False
+    try:
+        GS.fit_mppca(Xn, K=2, r=r_frozen, seed=0)
+    except AssertionError:
+        raised_input = True   # assert-raises probe, not hiding
+    assert raised_input, "non-finite input did not RAISE"
+    # divergence VOID path on VALID (finite) data whose fp32 E-step row-sums overflow: retry
+    # then VOID. Scale 1e19: per-element squares (~1e38) stay finite through the init SVD, the
+    # d-dim sums do not — the divergence is genuinely EM-side, not an input-contract violation.
+    Xp = X2.clone() * 1e19
     v = GS.fit_mppca(Xp, K=2, r=r_frozen, seed=0)
-    assert v["void"] and v["retry_used"], "poisoned fit did not VOID through the retry path"
+    assert v["void"] and v["retry_used"], f"overflow fit did not VOID through the retry path: {v}"
     rep["P3"] = {"identity_max_err": float(err), "mse_by_K": mses,
                  "void_path": v["void_reason"]}
     print(f"[gestalt-offline] P3 PASS — identity {float(err):.2e}; K-improvement {mses}; VOID path fires")

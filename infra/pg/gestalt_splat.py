@@ -150,15 +150,18 @@ def _init_atlas(X, K, r, seed):
     n, d = X.shape
     g = torch.Generator(device="cpu").manual_seed(int(seed))
     sub = X[torch.randperm(n, generator=g)[: min(n, 20_000)].to(X.device)].float()
-    # kmeans++ seeding
+    # kmeans++ seeding — distances in fp64 so a legitimately huge-scale input cannot overflow
+    # the seeding probabilities (the EM itself may still diverge in fp32 -> the VOID branch)
+    sub64 = sub.to(torch.float64)
     idx0 = int(torch.randint(sub.shape[0], (1,), generator=g).item())
     means = [sub[idx0]]
-    d2 = ((sub - means[0]) ** 2).sum(1)
+    d2 = ((sub64 - sub64[idx0]) ** 2).sum(1)
     for _ in range(1, K):
         p = (d2 / d2.sum()).cpu()
+        assert bool(torch.isfinite(p).all()), "kmeans++ seeding probabilities non-finite"
         nxt = int(torch.multinomial(p, 1, generator=g).item())
         means.append(sub[nxt])
-        d2 = torch.minimum(d2, ((sub - means[-1]) ** 2).sum(1))
+        d2 = torch.minimum(d2, ((sub64 - sub64[nxt]) ** 2).sum(1))
     mu = torch.stack(means)                                                # (K, d)
     Xc = sub - sub.mean(0)
     torch.manual_seed(int(seed))
@@ -206,6 +209,10 @@ def fit_mppca(X, K, r, seed, max_iters=EM_MAX_ITERS, _retry=False):
      collapsed, void, void_reason, retry_used}. VOID per the frozen divergence rule."""
     import torch
     assert X.dtype == torch.float32 and X.ndim == 2, f"X must be fp32 (N,d), got {X.dtype} {X.shape}"
+    if not _retry:
+        # Non-finite INPUT is a contract violation and RAISES (fail-loud); the VOID branch is
+        # reserved for EM divergence on valid data (the frozen intercurrent rule, journal FR-4/D3).
+        assert bool(torch.isfinite(X).all()), "fit_mppca: input contains non-finite values"
     n, d = X.shape
     assert 1 <= r <= d and 1 <= K, f"bad K={K} r={r} for d={d}"
     floor = SIGMA2_MIN_FRAC * float((X * X).mean().item()) * (10.0 if _retry else 1.0)
