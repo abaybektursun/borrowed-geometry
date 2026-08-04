@@ -273,6 +273,40 @@ def main():
                 "ok", sym_desc=sym_d, tri_desc=tri_d)
             rep["M"]["triangle_detail"] = {k: v for k, v in tri_d.items() if k != "evaluable_mask"}
             rep["M"]["symmetry_detail"] = sym_d
+            # ANCHOR-SCOPED RE-RUN. A destination whose published fine-tune is not the best model on
+            # its own task under this binding has an uninterpretable column (refcoco's only roster
+            # checkpoint is a SEGMENTATION fine-tune; okvqa's margin is a tie). The full-matrix
+            # verdict is reported as computed AND repeated on the sub-matrix of anchor-valid
+            # destinations, with whatever power that leaves — the scoped run is a disclosure, not a
+            # replacement, and the frozen rule is applied identically to both.
+            good = [t for t in tasks if rep["M_anchor_gate"].get(t, {}).get("valid")]
+            rep["M"]["anchor_valid_tasks"] = good
+            if len(good) >= 3:
+                idx = [tasks.index(t) for t in good]
+                Dg = D[np.ix_(idx, idx)]
+                if np.isfinite(Dg).all():
+                    SIGg = np.full(Dg.shape, float(seed_sd["sd"]))
+                    Dgl, SIGgl = np.log1p(Dg), SIGg / (1.0 + Dg)
+                    CENg = {(x, y): CEN.get((x, y), False) for x in good for y in good}
+                    trig = EC.triangle_test(Dg.tolist(), SIGg.tolist(), good, censored=CENg)
+                    symg = EC.symmetry_test(Dg.tolist(), SIGg.tolist(), good)
+                    mg = np.asarray(trig["evaluable_mask"])
+                    dming = 0.05 * float(np.median(Dg[~np.eye(len(good), dtype=bool)]))
+                    rep["M"]["verdict_anchor_scoped"] = EC.metric_verdict(
+                        EC.axiom_bootstrap(Dg, SIGg, "symmetry", n_boot=a.n_boot, seed=0,
+                                           delta_min=dming),
+                        EC.axiom_bootstrap(Dg, SIGg, "triangle", censored_mask=mg,
+                                           n_boot=a.n_boot, seed=0, delta_min=dming),
+                        EC.axiom_bootstrap(Dgl, SIGgl, "symmetry", n_boot=a.n_boot, seed=0,
+                                           delta_min=float(np.log1p(dming))),
+                        EC.axiom_bootstrap(Dgl, SIGgl, "triangle", censored_mask=mg,
+                                           n_boot=a.n_boot, seed=0,
+                                           delta_min=float(np.log1p(dming))),
+                        "ok", sym_desc=symg, tri_desc=trig)
+                    rep["M"]["cost_matrix_anchor_scoped"] = Dg.tolist()
+                else:
+                    rep["M"]["verdict_anchor_scoped"] = {
+                        "verdict": "VOID", "reason": "anchor-valid sub-matrix incomplete"}
         else:
             rep["M"]["verdict"] = {"verdict": "VOID", "reason": seed_sd["note"],
                                    "complete_matrix": bool(np.isfinite(D).all())}
