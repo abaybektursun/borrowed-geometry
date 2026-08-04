@@ -291,3 +291,39 @@ transplant compatibility — the registered prediction (row 10), and the second 
 ---
 
 *(appended as each arm lands)*
+
+## 2026-08-04 — self-audit: two of my own claims retracted
+
+Before writing the closeout I attacked the two strongest things I had said. Both attacks were
+cheap and both landed.
+
+**Attack 1 — was the A5 construct-validity failure my own bug?** The fingerprint battery carried
+the same leading-space target defect Arm M had already been caught by. Re-ran the MDE with targets
+passed verbatim:
+
+| quantity | defective targets | corrected targets |
+|---|---|---|
+| A5 construct validity ρ | −0.238 | **+0.413** |
+| projector NLL damage (VQA channel) | −1.78 (likelihood *improves*) | **+2.12** (expected sign) |
+| P1 secondary ARI / stability | 0.571 / 1.000 | **0.000 / 0.368** |
+| P1 primary ARI | 0.052 | −0.090 |
+
+Two claims **RETRACTED**: (a) "likelihood and capability dissociate exactly at the components that
+break the image path" — with correct targets the projector damages likelihood as it should, and my
+mechanism story was an artefact; (b) the LM-internal type structure at ARI 0.571 with perfect
+split-half stability — it goes to zero. The A5 gate still does not pass (ρ = 0.413, CI crossing 0),
+so the re-scope branch was right, but for a weaker reason than I gave. The corrected picture is
+simpler and less flattering: **no readout recovers the known types.**
+
+This is the process working as intended, and the defect was mine, in code I wrote, found by a test
+I chose to run against my own favourite result.
+
+**Attack 2 — is Arm B's 8.7× gradient enrichment just "aligned beats Haar-random"?** The null is an
+unstructured random subspace, so the result as stated shows the core is activation-ALIGNED, not
+that it is special among aligned subspaces. Added the TOP-k eigenspace of the same consensus Gram
+as a structured control and ran it through the identical Arm-B rider.
+
+**Consequence for Arm X:** its compatibility metric is normalised by deletion damage measured with
+the same defective targets, and the projector — one of its headline rows — is exactly the component
+whose NLL behaviour flipped. Re-running Arm X with corrected targets rather than reporting the old
+numbers.

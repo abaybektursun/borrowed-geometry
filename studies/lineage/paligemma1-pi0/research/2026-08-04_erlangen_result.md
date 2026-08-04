@@ -31,50 +31,49 @@ every §6 decision on a planted event (35/35) before any GPU minute and caught t
 
 ## Results
 
-### 1. The typing instrument does not deliver a verdict — and *why* is the finding
+### 1. No readout recovers the known types — and my first explanation of why was my own bug
 
-`H_types-converge` is **not supported**, but not because types were looked for and found absent.
-Two readouts were run against the same frozen 12-component grids and label maps, and each fails a
-different requirement:
+> **CORRECTION, and it retracts two claims I made earlier in this program.** The fingerprint
+> battery originally prepended a space to every target string. The processor's `suffix=` path
+> builds `…prefix \n suffix`, so `" yes"` tokenises differently from the `"yes"` a PaliGemma
+> fine-tune emits. Re-running the MDE with targets passed verbatim moves the construct-validity
+> ρ from **−0.238 to +0.413**, flips the projector's NLL damage from **−1.78 to +2.12**, and
+> collapses the secondary grid's ARI from **0.571 to 0.000**. Both of the following are therefore
+> **RETRACTED**: (a) "likelihood and capability dissociate at the components that break the image
+> path", and (b) the LM-internal type structure at ARI 0.571 with perfect stability. Both were
+> artefacts of the defect. The corrected numbers are the ones tabulated below.
+
+`H_types-converge` is **not supported by any readout run**:
 
 | readout | grid | ARI | perm p | split-half stability | unmeasurable | verdict |
 |---|---|---|---|---|---|---|
-| teacher-forced NLL (n=64) | primary | 0.052 | 0.269 | 0.267 | 0/12 | FAIL |
-| teacher-forced NLL (n=64) | **secondary** | **0.571** | **0.0022** | **1.000** | 0/12 | (PASS) |
+| NLL, targets **corrected** (n=64) | primary | **−0.090** | 1.000 | 0.286 | 0/12 | FAIL |
+| NLL, targets **corrected** (n=64) | secondary | **0.000** | 0.567 | 0.368 | 0/12 | FAIL |
 | generation battery (n=64) | primary | 0.383 | 0.022 | 0.187 | 4/12 | VOID |
 | generation battery (n=64) | secondary | 0.389 | 0.018 | 0.280 | 8/12 | VOID |
 | generation battery (n=256) | primary | −0.014 | 0.617 | 0.113 | 3/12 | VOID |
 | generation battery (n=256) | secondary | 0.137 | 0.229 | 0.103 | 9/12 | VOID |
+| *(NLL, defective targets — superseded)* | *primary / secondary* | *0.052 / 0.571* | *0.269 / 0.002* | *0.267 / 1.000* | *0/12* | *retracted* |
 
-The NLL readout **failed its own construct-validity gate** (amendment A5): Spearman ρ against
-generation-battery damage = **−0.238**, CI [−0.825, +0.566], and post-hoc no single channel passes
-(best `cap_real` ρ = +0.608, CI crossing 0). The reason is one table row:
+Two independent readouts, four grid-runs after correction, and the clustering of magnitude-
+normalised response fingerprints recovers **nothing** of the three content-free roles that three
+prior programs established on this exact model. Under the generation battery, quadrupling items
+made ARI *worse* (0.383 → −0.014), so this is not an under-powering story that more compute fixes:
+with greedy decode a single component's ablation does not move task accuracy above item noise for
+3–9 of 12 components.
 
-| component (zeroed) | generation damage | NLL damage (VQA channel) |
-|---|---|---|
-| `multi_modal_projector.linear` | **+0.578** (the entire score) | **−1.78** (likelihood *improves*) |
-| `language_model.embed_tokens` | +0.578 | +5.58 |
+The A5 construct-validity gate still does not pass after the correction (ρ = 0.413, CI
+[−0.357, +0.881], threshold 0.5 with CI > 0) — rank agreement between the dense and the
+capability-valid readout is **positive but not established** at n = 12 components. So the
+pre-committed re-scope was the right branch to take, for a weaker reason than I first gave.
 
-A model that cannot see falls back on a strong short-answer language prior that scores the majority
-answer *better* while decoding the wrong thing. **Likelihood and capability dissociate exactly at
-the components that break the image path** — the readout-level form of the GraftLM KL≠capability
-cliff.
+**What survives as the methodological result:** on this model, response-fingerprint typing is
+limited by readout resolution — the capability-valid readout cannot resolve single-component
+ablations, and the readout that can resolve them has not been shown to track capability. Per the
+frozen rule (spec §3) the full T screen did not run.
 
-The pre-committed remedy (re-scope to the generation battery) then returned **VOID at both item
-counts**, and quadrupling items made ARI *worse* (0.383 → −0.014), so this is not an under-powering
-story that more compute fixes: with greedy decode, a single component's ablation does not move task
-accuracy above item noise for 3–9 of 12 components.
-
-**The methodological result:** response-fingerprint typing requires a readout that is
-simultaneously *capability-valid* and *single-component-resolving*, and on this model those two
-properties are in tension. Per the frozen rule (spec §3) the full T screen did not run.
-
-*Reported and not promoted:* under the NLL readout the **LM-internal** grid — `q/k` (addressing) vs
-`mlp` (knowledge) vs `v/o` (routing), where compartment identity, shape and parameter count are
-unavailable as shortcuts — separates at ARI 0.571 with **perfect (1.000) split-half stability**.
-A1 pre-registered that this grid is reported either way and cannot change the verdict. It cannot,
-because the readout that produced it failed validity. It is the most suggestive unpromotable number
-in the program.
+The mechanics of the instrument are not in doubt: the in-line P3 identity control reads **exactly
+0.0** across all components in every MDE run, and forward validity passes (Δ_perception +1.78).
 
 ### 2. Architecture order IS visible in intervention commutators (Arm A, P2 PASS)
 
@@ -179,11 +178,62 @@ lineage hops at this fidelity. Consistent with W1 (full-rank, depth-uniform ΔW)
 (out-of-span). Fidelity here is behavioural, not Frobenius (W12: energy ≠ function). The ε-sweep is
 banked beside the frozen ε.
 
-### 8. Retargeting cost (Arm M)
+### 8. Retargeting cost is strongly ASYMMETRIC; the triangle reading does not survive its own gate
 
-*(final matrix + axiom verdicts folded in below once the fifth destination fleet lands; the
-partial-matrix figures already banked are P4 diag 0.0 vs off-diag 2214.7 (PASS) and a pooled seed
-SD of 20.75 over 9 replicate pairs, i.e. ≈1% of a typical cost — the axiom tests have real power.)*
+50 cells (5×5 destinations × 2 seeds), one frozen recipe (r512, α=r, lr 2e-5, batch 8, cosine),
+cost = regret area of the adaptation curve in training examples. **P4 passes** (diagonal 0.0 vs
+off-diagonal 2307.5). Pooled seed SD **67.2** over 21 replicate pairs — ≈3% of a typical cost, so
+the axiom tests have real power (minimum detectable asymmetry 0.161 × cost scale).
+
+Directed cost d(src → dst), examples:
+
+| src ↓ / dst → | cococap | refcoco | textvqa | vqav2 | okvqa |
+|---|---|---|---|---|---|
+| **cococap** | 0.0 | 4000.0† | 2083.8 | 3338.5 | 1440.2 |
+| **refcoco** | 829.5 | 0.0 | 955.7 | 690.6 | 715.7 |
+| **textvqa** | 2257.1 | 4000.0† | 0.0 | 3665.8 | 2236.3 |
+| **vqav2** | 1751.5 | 500.0 | 3587.9 | 0.0 | 2500.0 |
+| **okvqa** | 2044.1 | 4000.0† | 2987.9 | 3613.6 | 0.0 |
+
+† censored (criterion not reached inside the budget) — a lower bound, entering only through triples
+whose verdict cannot flip.
+
+**Symmetry fails robustly. 8 of 10 pairs are confirmed asymmetric** (p = 1e-4), mean symmetry index
+**0.598**. The extremes are enormous: d(cococap→refcoco) ≥ 4000 vs d(refcoco→cococap) = **829.5**
+(index 1.313); d(refcoco→okvqa) = 715.7 vs d(okvqa→refcoco) ≥ 4000 (index 1.393). The two
+near-symmetric pairs are the two most similar tasks (cococap↔textvqa index 0.080, textvqa↔vqav2
+0.021 — neither confirmed). **Asymmetry survives the anchor scoping** (p = 1e-4 on the three
+anchor-valid tasks alone), so it is the arm's safe claim: *retargeting cost is directional, and the
+direction is not a small effect.*
+
+**The triangle reading is NOT safe, and its own gate is what says so.** The full matrix returns
+`non-geometric` (p = 1e-4) on 3 confirmed violations, and the largest is a large apparent shortcut:
+
+> d(vqav2→textvqa) = 3587.9 direct, but 500.0 + 955.7 = 1455.7 **via refcoco** — excess 2132.2,
+> lower95 1917.7.
+
+**All three confirmed violations route through `refcoco` as the intermediate**, and `refcoco` is
+exactly the destination whose **anchor-validity gate FAILED** (nll_ref = 7.644 against a best
+off-diagonal start of 5.986). The roster's only refcoco checkpoint is a **segmentation** fine-tune
+whose output space differs from the detection target the task binding produces, so its NLL is not a
+valid criterion for that column — which makes reaching the criterion *from anywhere* artificially
+cheap and manufactures exactly this shortcut. Restricted to the three anchor-valid destinations the
+triangle test returns **VOID-underpowered** (p = 1.0, minimum detectable violation 1.815 × scale).
+And per amendment A3a the full-matrix verdict is in any case **gauge-dependent**: the log gauge
+disagrees.
+
+So the registered practical leg (A3d — a confirmed triangle violation *is* a measured
+intermediate-task compute saving) **is not banked**. The one candidate shortcut is an artifact of an
+invalid anchor. Recording it as a win would have been the easiest mistake available in this program,
+and the gate that prevented it was written before the matrix existed.
+
+**Verdict: quasi-metric at minimum** — symmetry robustly violated, triangle not adjudicated.
+
+### 9. The confirmatory family
+
+BH over the frozen `F-theory` family (m = 4, no VOIDs): **rejects** `H_metric_symmetry`
+(p = 1e-4), `H_metric_triangle` (p = 1e-4, scoped as above), `H_wall_gradient_ratio` (p = 1e-3);
+**does not reject** `H_mirror_v2` (p = 0.430).
 
 ---
 
@@ -192,9 +242,17 @@ SD of 20.75 over 9 replicate pairs, i.e. ≈1% of a typical cost — the axiom t
 | leg | verdict |
 |---|---|
 | **H_types-converge** | **not supported** — and the instrument, not the hypothesis, is what the evidence indicts (Result 1) |
-| **H_metric** | see Result 8 |
+| **H_metric** | **quasi-metric at minimum**: symmetry robustly violated (8/10 pairs, survives anchor scoping); the triangle is not adjudicated — its violations route through an anchor-invalid column and the verdict is gauge-dependent (Result 8) |
 | **H_architecture-wall** | **KILLED**. `H_repelled` instead: 8.7× gradient in, 0.31× displacement, ~10× curvature (Result 3) |
 | **H_mirror-v2** | **not supported** (Result 6) |
+
+Three of the four legs return a verdict and none of them is the geometric picture in its clean
+form. The theory is not left standing as stated: the type inventory could not be measured, the cost
+space is at best a quasi-metric, and the untouched core's wall is **optimizational, not
+architectural**. The one leg with a positive mechanism — `H_repelled` with its stiffness signature
+— is the program's most transferable result, and it says the boundary is set by the *optimizer's*
+interaction with curvature, which is the half of the director's intuition ("metric set by
+parameterization + optimizer") that survived.
 
 ## What we don't know
 
