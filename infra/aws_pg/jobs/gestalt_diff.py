@@ -104,6 +104,7 @@ def main():
         site_rec["ceiling_selfhalf_survival"] = ceiling
         site_rec["self_label"] = {k: lab_self[k] for k in
                                   ("frac_survived", "frac_moved", "frac_died", "void_banded")}
+        site_rec["self_labels_list"] = lab_self["labels"]     # component-bootstrap input
         for tgt in targets:
             trec = {"target": tgt, "site": L, "seed_pairs": []}
             floors = []
@@ -137,7 +138,8 @@ def main():
                         "died": lab["frac_died"], "merged": lab["frac_merged"],
                         "void_banded": lab["void_banded"],
                         "twin_floor": lab_f["frac_survived"], "s_norm": s_norm,
-                        "labels": lab["labels"], "matched_costs": lab["matched_costs"],
+                        "labels": lab["labels"], "labels_floor": lab_f["labels"],
+                        "matched_costs": lab["matched_costs"],
                         "tau_move": tau_move, "tau_chance": tau_chance})
                     print(f"[GD] site{L} {tgt} s{s_pg}/{s_t}: surv={lab['frac_survived']:.3f} "
                           f"floor={lab_f['frac_survived']:.3f} ceil={ceiling:.3f} "

@@ -152,8 +152,10 @@ def expert_param_count(policy):
 # ===========================================================================
 # F1 statistic (pure).
 # ===========================================================================
-def field_diff(vA, vB, adim_valid, n_boot=2000, seed=7):
-    """D_rel over (probe, chunk, :adim_valid) + probe-bootstrap CI. vA/vB (P, chunk, adim)."""
+def field_diff(vA, vB, adim_valid, n_boot=2000, seed=7, ref=None):
+    """D_rel over (probe, chunk, :adim_valid) + probe-bootstrap CI. vA/vB (P, chunk, adim).
+    `ref` (e.g. the FR-3 adjacent-step drift band): adds p_le_ref = P-hat(bootstrap D_rel <= ref)
+    — the one-sided achieved significance for 'the contrast clears the drift band'."""
     import numpy as np
     a = np.asarray(vA, dtype=np.float64)[:, :, :adim_valid]
     b = np.asarray(vB, dtype=np.float64)[:, :, :adim_valid]
@@ -172,9 +174,13 @@ def field_diff(vA, vB, adim_valid, n_boot=2000, seed=7):
     draws = np.array([_d(rng.integers(0, P, P)) for _ in range(n_boot)])
     draws = draws[np.isfinite(draws)]
     assert draws.size > 0.5 * n_boot, "field_diff bootstrap degenerate"
-    return {"d_rel": point, "lo95": float(np.percentile(draws, 2.5)),
-            "hi95": float(np.percentile(draws, 97.5)), "n_probes": int(P),
-            "rms_a": float(np.sqrt((a ** 2).mean())), "rms_b": float(np.sqrt((b ** 2).mean()))}
+    out = {"d_rel": point, "lo95": float(np.percentile(draws, 2.5)),
+           "hi95": float(np.percentile(draws, 97.5)), "n_probes": int(P),
+           "rms_a": float(np.sqrt((a ** 2).mean())), "rms_b": float(np.sqrt((b ** 2).mean()))}
+    if ref is not None:
+        out["ref"] = float(ref)
+        out["p_le_ref"] = float(((draws <= ref).sum() + 1) / (draws.size + 1))
+    return out
 
 
 # ===========================================================================

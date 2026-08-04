@@ -177,3 +177,78 @@ VOIDs F1 with disclosure.
 Open: gate v4 green → GPU smoke (harvest --n-cap-items + MDE --smoke) → full harvest + MDE.
 
 ---
+
+## 2026-08-04 · gate runs 4–5; defects D4–D6; FR-9; FR-6 amendment (capped assignment)
+
+Gate v4: P3 PASS (identity-swap err 8.6e-06; the D2 circle event fires exactly as predicted —
+K=1 MSE 0.578 → K=8 0.022; the VOID path fires on the D3 overflow event). Gate v5: P4's chance
+band fixed by D4 but the planted-label event caught D5 (below).
+
+**Defect ledger (continued):**
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D4 | chance-null pool included accidental true pairings (~1/K of random-permutation entries), dragging its p2.5 into the matched band | gate run 4 | null contaminated by signal | exclude the Hungarian-assigned pairs from the chance pool |
+| D5 | RAW-cost Hungarian can sacrifice a cheap true match to save on far "died" columns — dead components steal live matches (observed verbatim: A4→B9 at 1385 while cost(A4,B4)=0.07, total 3154 < 3374) | gate run 5 + local numpy repro | global-optimum artifact in the frozen rule | **FR-6 amendment (pre-data):** assignment on min(C, τ_chance); labels from UNCAPPED costs |
+| D6 | the merge plant moved a target component onto another — that is a MOVE, not a source-side merge; the detector's own geometry (two close A-components sharing one nearest-B) was never planted | local repro of gate run 5's merge leg | known-event/detector geometry mismatch | plant = two near-identical A-components, target hosts ONE there (freed slot far); offset 0.01 inside τ_move |
+
+P4 now passes locally with real numbers: band width 0.125 > 0, planted labels 12/12, merge
+flagged. (Local = pure-numpy tiny-tensor debugging only; the binding gate run is remote v6.)
+
+**FR-9 (probe episodes not suite-scoped).** `HuggingFaceVLA/libero` has no per-episode suite
+tag (`reference_libero_no_suite_tag`; bit CTRLIFACE + LACUNA) — the spec's LIBERO manifest for
+Arm F cannot be suite-filtered. Frozen: probes = seeded-shuffle frames from the first 48
+episodes, manifest content-hashed. Arm F makes no held-episode behavioral claim; F2's fit/held
+firewall is within-probe (even/odd obs index).
+
+Pipeline decision: harvest→MDE chained server-side via `jobs/pipeline.py` on ONE instance
+(NEVER-MISS rule), with `gestalt_mde --harvest-local` reading the same instance's bank; smoke
+steps (200-item loads, K∈{1,8}, 24 fidelity items) run first on the same box.
+
+---
+
+## 2026-08-04 · OFFLINE GATE GREEN (run 6); GPU dispatch; the Arm-S analysis rule FROZEN pre-unblind
+
+`results/gestalt_offline6` exit=0: P1 PASS (r_frozen=2) · P2 PASS (0.002/0.006; gap 0.288) ·
+P3 PASS (identity 8.6e-06; circle event 0.578→0.022; VOID path fires) · P4 PASS (band 0.125>0;
+12/12 labels; merge flagged) · F-logic PASS (integrator exact; ridge recovers; probes
+deterministic). Six defects (D1–D6) caught by the gate; zero GPU-hours spent on a broken
+instrument. fp32 shards replace fp16 (massive-activation dims exceed fp16 range — pre-run catch).
+
+Dispatched: `results/gestalt_arm_s` (pipeline: harvest_smoke → mde_smoke → harvest_pg1 →
+mde_s9; p5.4xlarge→g6e.8xlarge; 480 min budget) · `results/gestalt_field_smoke` (Arm F --smoke;
+g6e.2xlarge; 120 min).
+
+**FROZEN Arm-S analysis rule (written BEFORE any eval bank exists; the aggregator implements
+this verbatim and nothing else):**
+- Per K: p_K := the MAX over the 2×2 EM-seed pairings of the one-sided item-paired bootstrap
+  p (`lacuna_core.boot_diff_ci.p_le0`) for fidelity(real fit) − fidelity(twin fit) > 0 on the
+  frozen 800 fidelity items. Taking the worst seed pairing builds seed-stability into the test.
+- Site member p := min over the 7-point K grid of p_K, Bonferroni-multiplied by 7, capped at 1.
+  One-sided in the registered direction (H_shape: real preserves behavior better at matched K).
+- The member enters the BH F-shape family (q = 0.05, m disclosed) per spec §7.
+- H_no-shape terminal statement requires: every K's seed-min |real−twin| CI overlaps AND the
+  member p fails BH — reported with the full curve, never as a bare flag.
+- K_D (FR-5, verbatim): smallest K whose real-fit fidelity CI overlaps the best real K's CI.
+- Descriptives beside the test (no confirmatory weight): the P3-identity score, the K=64
+  achievable ceiling, per-K collapsed-component counts, EM iterations.
+
+**FROZEN Arm-F F1 member (written before any film bank exists):** the confirmatory member is
+the matched-step contrast at the ENDPOINT step 4096 (the last step both films define); its p is
+the probe-bootstrap mass of D_rel(U3c@4096, U3@4096) at/below the FR-3(b) drift band
+(`field_diff p_le_ref`, one-sided). All earlier steps are the census view of the same curve
+(plotted in full, complete-sweep rule).
+
+**FROZEN Arm-D members (written before any adjudication exists):**
+- Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
+  resamples components independently for the target's survival labels, the twin-floor labels,
+  and the split-half ceiling labels; S_norm_draw = (surv−floor)/(ceil−floor); draws pooled
+  EQUALLY across the 4 EM seed pairings; NaN draws (degenerate band) dropped with count
+  disclosed.
+- D-pi0 member p = max over the two sites of P-hat(S_norm_draw(pi0) < 0.5)  (the sealed "HIGH
+  at both sites" conjunction → worst site governs).
+- D-pi05 member p = max over sites of P-hat(S_norm_draw(pi05) < S_norm_draw(pi0)) with
+  independent draws per unit (atlases are independent fits).
+- A site VOIDed by P4 zero-width removes that site from the max with disclosure; both sites
+  VOID → the member is VOID (None in the BH family).
+
+---

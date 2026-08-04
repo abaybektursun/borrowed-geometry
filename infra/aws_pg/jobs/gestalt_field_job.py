@@ -318,27 +318,25 @@ def main():
         f1 = {"preprocessor_pair_match": pair_ok, "per_step": {}}
         if not pair_ok:
             f1["note"] = "VOID: the two units' preprocessors differ — x_t points not shared"
-        for s in steps:
-            vA = np.load(out / f"bank_{units[1]}_{s:08d}.npz")["v"].reshape(
-                -1, chunk, adim).astype(np.float32)
-            vB = np.load(out / f"bank_{units[0]}_{s:08d}.npz")["v"].reshape(
-                -1, chunk, adim).astype(np.float32)
-            f1["per_step"][s] = {"diff": GF.field_diff(vA, vB, adim_valid)}
-        for ui, u in enumerate(units):
+        def _v(tag):
+            return np.load(out / f"bank_{tag}.npz")["v"].reshape(-1, chunk, adim).astype(
+                np.float32)
+
+        # drifts FIRST (they are the FR-3 (b) reference the pair diff's p is computed against)
+        for u in units:
             for s in steps[1:]:
-                va = np.load(out / f"bank_{u}_{s:08d}.npz")["v"].reshape(
-                    -1, chunk, adim).astype(np.float32)
-                vb = np.load(out / f"bank_{u}_{s - 512:08d}.npz")["v"].reshape(
-                    -1, chunk, adim).astype(np.float32)
                 f1["per_step"].setdefault(s, {})[f"drift_{u}"] = GF.field_diff(
-                    va, vb, adim_valid, n_boot=400)
-        # verdict per FR-3: clear BOTH nulls at matched step
-        for s in steps[1:]:
-            e = f1["per_step"][s]
-            drift = max(e[f"drift_{u}"]["d_rel"] for u in units)
-            width_ok = e["diff"]["hi95"] > e["diff"]["lo95"] > 0
-            e["develops"] = bool(pair_ok and width_ok and e["diff"]["lo95"] > drift)
+                    _v(f"{u}_{s:08d}"), _v(f"{u}_{s - 512:08d}"), adim_valid, n_boot=400)
+        for s in steps:
+            e = f1["per_step"].setdefault(s, {})
+            drift = (max(e[f"drift_{u}"]["d_rel"] for u in units)
+                     if all(f"drift_{u}" in e for u in units) else None)
             e["drift_band"] = drift
+            e["diff"] = GF.field_diff(_v(f"{units[1]}_{s:08d}"), _v(f"{units[0]}_{s:08d}"),
+                                      adim_valid, ref=drift)
+            if drift is not None:
+                width_ok = e["diff"]["hi95"] > e["diff"]["lo95"] > 0
+                e["develops"] = bool(pair_ok and width_ok and e["diff"]["lo95"] > drift)
         rep["F1"] = f1
         _w()
         print(f"[F] F1: {json.dumps({s: f1['per_step'][s].get('develops') for s in steps[1:]})}",
