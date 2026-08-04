@@ -190,9 +190,10 @@ def main():
     # ---------- F4 cost surface -----------------------------------------------------------------
     mcells = {}
     for k in [x for x in _ls("results/erlangen_m_") if x.endswith(".json") and "/out/" in x]:
-        d = _get(k)
-        if d and d.get("DONE"):
-            mcells[(d["src"], d["dst"], d["seed"])] = d
+        d = _get(k) or {}
+        for _key, c in (d.get("cells") or {}).items():
+            if c.get("DONE"):
+                mcells[(c["src"], c["dst"], c["seed"])] = c
     if mcells:
         fig, ax = plt.subplots(2, 2, figsize=(15, 11))
         for (s, t, z), c in sorted(mcells.items()):

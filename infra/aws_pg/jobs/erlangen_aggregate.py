@@ -153,8 +153,13 @@ def main():
     cells = {}
     for k in [x for x in _ls("results/erlangen_m_") if x.endswith(".json") and "/out/" in x]:
         d = _get(k)
-        if d and d.get("DONE"):
-            cells[(d["src"], d["dst"], d["seed"])] = d
+        if not d:
+            continue
+        # a fleet JSON banks incrementally, so PARTIAL fleets contribute their finished cells —
+        # waiting for rep["DONE"] would discard real measurements on a crashed instance
+        for _key, c in (d.get("cells") or {}).items():
+            if c.get("DONE"):
+                cells[(c["src"], c["dst"], c["seed"])] = c
     rep["M"] = {"n_cells": len(cells),
                 "cells": {f"{s}|{t}|{z}": {"cost": c["cost_auc"], "censored": c["censored"],
                                            "nll_0": c["nll_0"], "nll_ref": c["nll_ref"],
