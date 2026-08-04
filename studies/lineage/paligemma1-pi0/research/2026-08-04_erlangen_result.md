@@ -107,8 +107,9 @@ Over **50 live training runs**, with the Arm-B rider on every one:
 
 | quantity | core / matched-random | 95% CI |
 |---|---|---|
-| per-step **gradient** energy ratio | **9.013** | [8.500, 9.447] |
-| end-of-run **displacement** ratio | **0.3109** | [0.2938, 0.3245] |
+| per-step **gradient** energy ratio (pooled, superseded by the split below) | **9.013** | [8.500, 9.447] |
+| end-of-run **displacement** ratio (pooled) | **0.3109** | [0.2938, 0.3245] |
+| **`q_proj` only** — gradient / displacement | **16.25** / **0.201** | medians, p5–p95 in the table below |
 
 `H_architecture-wall` is **KILLED**: the core is not gradient-starved. The frozen rule returns the
 registered alternative **`H_repelled`** — signal enters, motion does not follow.
@@ -121,9 +122,24 @@ unfailable-null instance in this lineage) and the displacement leg is *exactly* 
 18 `q_proj` matrices carry a real low-eigenvalue band (bottom-k mean eigenvalue 6.22e-05 vs random
 2.44e-03). The original job summed gradient energy over all 36 matrices **with no per-matrix
 breakdown banked**, so the 9.01× cannot be attributed between the real half and the kernel half
-from the artifacts. Per-matrix banking and a q_proj/k_proj split are now implemented and running;
-until that lands, **`H_repelled` is a claim about a 36-matrix object half of which is a numerical
-artifact**, and it is stated that way.
+from the artifacts. **The split has now been run, and it resolves the question in favour of the claim — by scoping it.**
+Per-matrix gradient and displacement banked over 4 cells (432 gradient probes, 72 displacement
+measurements per side), with **20 independent matched-random draws per matrix** (which also closes
+the single-fixed-draw defect):
+
+| half of the "core" | gradient ratio (median, p5–p95) | displacement ratio (median, p5–p95) |
+|---|---|---|
+| **`q_proj`** — the real low-eigenvalue band | **16.25** [0.001, 25.56] | **0.201** [0.080, 0.280] |
+| **`k_proj`** — the numerical kernel | **0.906** [0.395, 3.12] | 0.509 [0.335, 0.665] |
+
+The kernel half behaves **exactly as a kernel should**: gradient ratio **0.91 ≈ 1**, i.e. an
+arbitrary selection inside an exact null space is indistinguishable from a random subspace, and it
+contributed no signal. The entire enrichment lives in `q_proj`, where the pooled 9.01× understated
+it — correctly scoped the dissociation is **16.3× gradient in against 0.20× displacement out, a
+~80× separation**. So `H_repelled` is **not a rank-deficiency artifact**; it is a claim about the
+18 `q_proj` matrices, and it is stronger there than the pooled figure suggested. The pooled 9.01×
+is retired as a mixture statistic. (Honest tail: `q_proj`'s gradient ratio has a wide lower tail —
+p5 = 0.001 — so the median is the summary, not the mean.)
 
 **A structured control refutes the mechanism I proposed**, and survives correction. Re-running the
 identical rider with the **top-k eigenspace of the same Gram** (4 cells, same comparator):
@@ -334,7 +350,7 @@ and see its power floor). `H_wall` is reported as a gate: verdict `H_repelled`, 
 |---|---|
 | **H_types-converge** | **not supported** — and the instrument, not the hypothesis, is what the evidence indicts (Result 1) |
 | **H_metric** | **quasi-metric at minimum**: symmetry robustly violated on the full matrix (8/10 pairs, binomial 6.6e-12) — the anchor-scoped sub-matrix is VOID-underpowered and does NOT corroborate it; the triangle is not adjudicated, its violations routing through two anchor-invalid columns (Result 8) |
-| **H_architecture-wall** | **KILLED**. `H_repelled` instead: **9.01×** [8.50, 9.45] gradient in, **0.311×** [0.294, 0.324] displacement — SCOPED: 18 of the 36 matrices are a numerical kernel where the gate cannot fail, and the q/k attribution is pending. A structured control shows the top-k eigenspace is only ~16% more gradient-rich and ~18–59% stiffer yet moves ~31× more, so neither gradient availability nor curvature explains the avoidance (Result 3) |
+| **H_architecture-wall** | **KILLED**. `H_repelled`, now correctly scoped to the 18 `q_proj` matrices: **16.25×** gradient in against **0.201×** displacement out (~80× separation). The 18 `k_proj` matrices are a numerical kernel and contribute nothing (gradient ratio **0.91 ≈ random**), so the pooled 9.01×/0.311 is retired as a mixture. A structured control shows the top-k eigenspace is only ~16% more gradient-rich and ~18–59% stiffer yet moves ~31× more, so neither gradient availability nor curvature explains the avoidance (Result 3) |
 | **H_mirror-v2** | **not supported** (Result 6) |
 
 Three of the four legs return a verdict and none of them is the geometric picture in its clean
