@@ -82,7 +82,10 @@ def main():
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--harvest-prefix", required=True)
+    ap.add_argument("--harvest-prefix", default="",
+                    help="S3 results prefix of a gestalt_harvest run (pulled to /tmp)")
+    ap.add_argument("--harvest-local", default="",
+                    help="local harvest out-dir (pipeline mode: same instance, no S3 pull)")
     ap.add_argument("--site", type=int, default=9)
     ap.add_argument("--rank", type=int, required=True,
                     help="the offline gate's r_frozen (provenance: gestalt_offline metrics.json)")
@@ -114,9 +117,12 @@ def main():
     k_grid = tuple(int(x) for x in a.k_grid.split(",")) if a.k_grid else GS.K_GRID
     seeds = tuple(int(x) for x in a.seeds.split(",")) if a.seeds else GS.EM_SEEDS
     n_fit = a.n_fit or GS.N_FIT
+    assert bool(a.harvest_prefix) != bool(a.harvest_local), \
+        "exactly one of --harvest-prefix / --harvest-local"
     rep = {"object": "GESTALT MDE (Arm S)", "site": a.site, "rank": a.rank,
            "k_grid": list(k_grid), "seeds": list(seeds), "n_fit": n_fit,
-           "harvest_prefix": a.harvest_prefix,
+           "harvest_prefix": a.harvest_prefix or None,
+           "harvest_local": a.harvest_local or None,
            "torch": torch.__version__, "gpu": torch.cuda.get_device_name(0)}
     cells = []
     rep["cells"] = cells                     # bound BEFORE the loops (fleet lesson)
@@ -127,9 +133,13 @@ def main():
         (out / "eval_banks.json").write_text(json.dumps(banks, default=str))
     _w()
 
-    # ---- 0. pull the harvest bank -----------------------------------------------------------
-    hdir = pathlib.Path("/tmp/gestalt_bank")
-    _pull(C.BUCKET, a.harvest_prefix, hdir)
+    # ---- 0. the harvest bank (local in pipeline mode, else pulled from S3) -------------------
+    if a.harvest_local:
+        hdir = pathlib.Path(a.harvest_local)
+        assert (hdir / "item_hashes.json").exists(), f"no harvest bank at {hdir}"
+    else:
+        hdir = pathlib.Path("/tmp/gestalt_bank")
+        _pull(C.BUCKET, a.harvest_prefix, hdir)
     site_dir = hdir / f"site{a.site}"
     shards = sorted(site_dir.glob("acts_*.npy"))
     assert shards, f"no activation shards under {site_dir}"
@@ -222,7 +232,8 @@ def main():
     assert rel < PPL_REL_TOL, f"MDE shell ppl anchor FAIL {val}"
     tasks = LS.mm_tasks()
     vqa = tasks["vqav2"]
-    rows, hashes = IP.load_items(vqa, 4000)
+    n_load = 200 if a.n_fidelity < N_FIDELITY else 4000     # smoke matches the harvest's cap
+    rows, hashes = IP.load_items(vqa, n_load)
     disc, _conf = LC.parity_split(hashes)
     d_rows = [r for r, m_ in zip(rows, disc) if m_]
     d_hashes = [h for h, m_ in zip(hashes, disc) if m_]

@@ -122,11 +122,18 @@ def selfhalf_band(matched_costs_selfhalf):
 
 
 def label_pair(C, tau_move, tau_chance):
-    """Hungarian assignment + per-A-component labels + fractions. `tau_chance` must exceed
-    `tau_move` for the three bands to be ordered; if it does not, the pair is VOID-banded
-    (returned as a flag — the null could not be separated from the noise band)."""
+    """Assignment + per-A-component labels + fractions. `tau_chance` must exceed `tau_move`
+    for the three bands to be ordered; if it does not, the pair is VOID-banded (returned as a
+    flag — the null could not be separated from the noise band).
+
+    FR-6 AMENDMENT (defect D5, caught by the offline gate BEFORE any real data): the assignment
+    runs on min(C, tau_chance) — the RAW-C Hungarian optimum can sacrifice a cheap true match to
+    save cost on far 'died' columns (dead components steal live matches; observed verbatim in
+    the planted-diff event). Capping at tau_chance makes all beyond-chance pairings equally
+    expensive, removing that incentive. LABELS are computed from the UNCAPPED costs."""
     import numpy as np
-    ri, ci, mc = hungarian(C)
+    ri, ci, _mc_capped = hungarian(np.minimum(C, tau_chance))
+    mc = C[ri, ci]
     banded_ok = bool(tau_chance > tau_move)
     labels = []
     for c in mc:

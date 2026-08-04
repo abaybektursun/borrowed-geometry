@@ -61,7 +61,12 @@ def _file_sha(p):
 
 
 def probe_rows(n_obs, seed):
-    """N_OBS frames (with action chunks) from the LIBERO discovery suites, deterministic."""
+    """N_OBS frames (with action chunks) from the first 48 LIBERO episodes, deterministic.
+
+    NOT suite-scoped: HuggingFaceVLA/libero has no per-episode suite tag (the suite lives in the
+    ENV — `reference_libero_no_suite_tag`, which bit CTRLIFACE and LACUNA), so a suite firewall
+    is inexpressible here. Arm F makes no held-episode behavioral claim; its only split is F2's
+    within-probe fit/held halves. The manifest is content-hashed (spec Arm F)."""
     import torch
 
     from infra.pg import ctrliface_lerobot as CL
@@ -69,10 +74,9 @@ def probe_rows(n_obs, seed):
     cfg = PI0Config.from_pretrained("lerobot/pi0_base")
     meta = CL.dataset_meta()
     dt = {"action": [i / meta.fps for i in range(cfg.chunk_size)]}
-    loader, n_ep, filtered = CL.build_loader(CL.DATASET_REPO, dt, suites=CL.DISCOVERY_SUITES,
-                                             batch_size=1, shuffle=True, seed=seed,
-                                             num_workers=2, max_episodes=48)
-    assert filtered, "suite filter did not apply — discovery firewall broken"
+    loader, n_ep, _filtered = CL.build_loader(CL.DATASET_REPO, dt, suites=None,
+                                              batch_size=1, shuffle=True, seed=seed,
+                                              num_workers=2, max_episodes=48)
     rows = []
     for b in loader:
         rows.append({"episode_index": int(b["episode_index"][0]),

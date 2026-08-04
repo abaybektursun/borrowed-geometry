@@ -87,13 +87,17 @@ def main():
     tasks = LS.mm_tasks()
     rows_all, hashes_all, item_task, fidelity_hashes = [], [], [], []
     for name in ("vqav2", "textvqa", "refcoco", "coco_captions"):
-        rows, hashes = IP.load_items(tasks[name], N_ITEMS[name])
+        # smoke mode caps the STREAMING LOAD too (200/task) — same deterministic load order +
+        # hash-parity split as the full run, so the smoke validates the identical path
+        n_load = min(N_ITEMS[name], 200) if a.n_cap_items else N_ITEMS[name]
+        rows, hashes = IP.load_items(tasks[name], n_load)
         disc, conf = LC.parity_split(hashes)
         d_rows = [r for r, m in zip(rows, disc) if m]
         d_hashes = [h for h, m in zip(hashes, disc) if m]
         if name == "vqav2":
-            assert len(d_rows) >= N_FIDELITY, f"vqav2 discovery {len(d_rows)} < {N_FIDELITY}"
-            fidelity_hashes = d_hashes[:N_FIDELITY]
+            if not a.n_cap_items:
+                assert len(d_rows) >= N_FIDELITY, f"vqav2 discovery {len(d_rows)} < {N_FIDELITY}"
+            fidelity_hashes = d_hashes[: min(N_FIDELITY, len(d_hashes))]
         if a.n_cap_items:
             d_rows, d_hashes = d_rows[: a.n_cap_items], d_hashes[: a.n_cap_items]
         rows_all += [(name, r) for r in d_rows]

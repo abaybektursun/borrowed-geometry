@@ -257,13 +257,22 @@ def check_p4_corr(rep):
     got = lab["labels"]
     hits = sum(g == t for g, t in zip(got, truth))
     assert hits == len(truth), f"planted labels missed: got {got} want {truth}"
-    # merge detection: components 4 and 6 both sent to component 0's location
-    nm, _ = GC.perturb_atlas(na, [], [], jitter=jit, move_dist=0.0, seed=4)
-    nm["mu"][4] = nm["mu"][0] + jit * 0.1
-    nm["S"][4] = nm["S"][0]
-    Cm = GC.cost_matrix(na, nm)
-    labm = GC.label_pair(Cm, band["tau_move"], tau_chance)
-    assert labm["frac_merged"] > 0, "planted merge not flagged"
+    # merge detection (plant per the detector's OWN definition — two SOURCE components close
+    # together whose target hosts ONE component there, the freed slot elsewhere; D6: the first
+    # plant moved a target component onto another, which is a MOVE, not a merge):
+    na2 = {"mu": na["mu"].copy(), "S": na["S"].copy(), "weight": na["weight"].copy()}
+    na2["mu"][4] = na2["mu"][0] + 0.01
+    na2["S"][4] = na2["S"][0]
+    nm, _ = GC.perturb_atlas(na2, [], [], jitter=jit, move_dist=0.0, seed=4)
+    rng4 = np.random.default_rng(44)
+    v = rng4.standard_normal(na["mu"].shape[1])
+    nm["mu"][4] = 40.0 * v / np.linalg.norm(v)          # the freed slot leaves the site
+    Cm = GC.cost_matrix(na2, nm)
+    _, ci_m, _ = GC.hungarian(Cm)
+    tau_chance_m = float(np.percentile(GC.shuffle_chance_costs(Cm, assign_cols=ci_m),
+                                       GC.TAU_CHANCE_PCTL))
+    labm = GC.label_pair(Cm, band["tau_move"], tau_chance_m)
+    assert labm["frac_merged"] > 0, f"planted merge not flagged: {labm['labels']}"
     rep["P4"] = {"band": band, "tau_chance": tau_chance,
                  "planted_labels_recovered": hits, "merge_flagged": labm["frac_merged"]}
     print(f"[gestalt-offline] P4 PASS — band width {band['band_width']:.3g} > 0; "
