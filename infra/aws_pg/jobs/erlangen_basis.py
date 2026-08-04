@@ -1,0 +1,141 @@
+"""ERLANGEN Arm B prerequisite — the consensus untouched-core basis, recomputed here (CPU).
+
+Arm B contrasts the training gradient's energy inside the subspace adaptations avoid against a
+matched-random subspace. That needs Π_core, and the 24-child core from `invariant_core` is not
+banked as a basis — only its per-ft ΔW scratch is. Rather than depend on an artifact that does not
+exist in the form needed, the basis is RECOMPUTED here from the five M-task fine-tunes, by the
+invariant_core estimand verbatim:
+
+    G_m = Σ_i ΔW_{i,m}ᵀ ΔW_{i,m} / ‖ΔW_{i,m}‖²_F     (per q/k matrix m, per-ft unit-Frobenius)
+    U_unt(m) = the bottom-k eigenvectors of G_m       (the input directions every ft avoids)
+
+SCOPE, stated in the artifact and carried into every downstream claim: this is a **5-fine-tune
+consensus core**, not the 24-child core. It is the same estimand over a smaller, explicitly-named
+population — never described as the invariant core itself.
+
+The matched-random null is drawn per matrix (per-matrix seeds, N1) and the BASE-matrix control is
+computed alongside: the same statistic on PG1's own q/k matrices, so a band the base also fails is
+visible as census-only.
+
+    python -m infra.aws_pg.jobs.erlangen_basis --out DIR --fts repo1,repo2,... [--k 32]
+
+No try/except (CLAUDE.md).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import time
+
+QK = ("self_attn.q_proj", "self_attn.k_proj")
+N_LAYERS = 18
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--fts", required=True, help="comma-separated PG1 fine-tune repos")
+    ap.add_argument("--k", type=int, default=32)
+    ap.add_argument("--n-null", type=int, default=64)
+    a = ap.parse_args()
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    import os
+    os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+    from infra.pg import diff_harvest as H
+    H.hf_online_setup()
+
+    import numpy as np
+    import torch
+    from huggingface_hub import HfApi
+    from transformers import PaliGemmaForConditionalGeneration
+
+    from infra.pg.lacuna_shell import PG1_REPO, canon_map
+
+    t0 = time.time()
+    repos = [r.strip() for r in a.fts.split(",") if r.strip()]
+    api = HfApi()
+    rep = {"object": "erlangen_basis_v1", "k": a.k, "fts": repos,
+           "shas": {r: api.model_info(r).sha for r in repos},
+           "pg1_sha": api.model_info(PG1_REPO).sha,
+           "estimand": "bottom-k eigvecs of Σ_i ΔWᵀΔW/‖ΔW‖²_F over the listed fine-tunes",
+           "scope": "a 5-fine-tune consensus core — NOT the 24-child invariant core"}
+
+    def bank():
+        (out / "erlangen_basis.json").write_text(json.dumps(rep, indent=2))
+
+    bank()
+
+    def qk_of(repo, sha=None):
+        m = PaliGemmaForConditionalGeneration.from_pretrained(
+            repo, revision=sha, torch_dtype=torch.float32, device_map="cpu",
+            attn_implementation="eager")
+        sd = canon_map({k: v.detach().cpu() for k, v in m.state_dict().items()})
+        del m
+        keys = [f"language_model.layers.{L}.{t}.weight" for L in range(N_LAYERS) for t in QK]
+        got = {k: sd[k].clone() for k in keys}
+        del sd
+        return got
+
+    base = qk_of(PG1_REPO, rep["pg1_sha"])
+    print(f"[basis] PG1 q/k loaded: {len(base)} matrices ({time.time()-t0:.0f}s)", flush=True)
+
+    d = base[next(iter(base))].shape[1]
+    grams = {k: torch.zeros(d, d, dtype=torch.float64) for k in base}
+    n_ft = 0
+    rep["per_ft_frob"] = {}
+    for r in repos:
+        w = qk_of(r, rep["shas"][r])
+        fr = {}
+        for k, v in base.items():
+            dW = (w[k] - v).double()
+            f2 = float((dW ** 2).sum())
+            assert f2 > 0, f"{r}/{k}: zero ΔW — this is not a fine-tune of PG1"
+            grams[k] += (dW.T @ dW) / f2
+            fr[k] = f2 ** 0.5
+        rep["per_ft_frob"][r] = {"total": float(sum(x ** 2 for x in fr.values()) ** 0.5)}
+        n_ft += 1
+        del w
+        print(f"[basis] {r} differenced ({n_ft}/{len(repos)}, {time.time()-t0:.0f}s)", flush=True)
+        bank()
+
+    # bottom-k eigvectors per matrix + the matched-random and base-matrix controls
+    rng = np.random.default_rng(20260803)
+    U = {}
+    stats = {}
+    rep["stats"] = stats
+    for k, G in grams.items():
+        ev, evec = torch.linalg.eigh(G)               # ascending
+        U[k] = evec[:, : a.k].contiguous().float()    # bottom-k = the avoided directions
+        top = evec[:, -a.k:].contiguous().float()
+        lam = ev.numpy()
+        # the band: mean bottom-k eigenvalue vs matched-random k-subspaces of the SAME Gram
+        rand = []
+        for s in range(a.n_null):
+            A = torch.from_numpy(rng.standard_normal((d, a.k))).double()
+            Q, _ = torch.linalg.qr(A)
+            rand.append(float(torch.einsum("ij,jk,ki->", Q.T, G, Q) / a.k))
+        stats[k] = {"bottom_mean": float(lam[: a.k].mean()), "top_mean": float(lam[-a.k:].mean()),
+                    "trace_over_d": float(lam.mean()),
+                    "rand_mean": float(np.mean(rand)), "rand_p2_5": float(np.percentile(rand, 2.5)),
+                    "below_null": bool(lam[: a.k].mean() < np.percentile(rand, 2.5)),
+                    "top_over_bottom": float(lam[-a.k:].mean() / max(lam[: a.k].mean(), 1e-30))}
+        del top
+    rep["n_matrices"] = len(U)
+    rep["n_below_null"] = sum(1 for v in stats.values() if v["below_null"])
+    print(f"[basis] {rep['n_below_null']}/{len(U)} matrices have a bottom-k band BELOW the "
+          f"matched-random null", flush=True)
+
+    np.savez_compressed(out / "erlangen_core_basis.npz",
+                        **{k.replace(".", "__"): U[k].numpy() for k in U})
+    rep["basis_file"] = "erlangen_core_basis.npz"
+    rep["total_secs"] = time.time() - t0
+    rep["DONE"] = True
+    bank()
+    print(f"[basis] DONE in {(time.time()-t0)/60:.1f} min", flush=True)
+
+
+if __name__ == "__main__":
+    main()

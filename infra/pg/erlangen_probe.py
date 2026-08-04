@@ -271,33 +271,75 @@ def half_vecs(readouts, names=READOUT_NAMES):
 # ===========================================================================
 UNIT_NAMES = ("pg1", "pi05", "ft_max", "ft_min", "gemma1")
 
+# Arm X component GROUPS — coarser than T's grid (the X estimand is compartment compatibility).
+DEPTH_BANDS = {"early": range(0, 6), "mid": range(6, 12), "late": range(12, 18)}
+LM_KINDS = {"qk": ("self_attn.q_proj", "self_attn.k_proj"),
+            "vo": ("self_attn.v_proj", "self_attn.o_proj"),
+            "mlp": ("mlp.gate_proj", "mlp.up_proj", "mlp.down_proj")}
+
+
+def component_groups(model):
+    """{group_name: [(canonical_key, None)]} — embedding / projector / vision + 3 depth bands ×
+    3 LM kinds = 12 groups, covering every LM matrix exactly once."""
+    from infra.pg.lacuna_shell import canon
+    live = {canon(k) for k in model.state_dict()}
+    g = {"embedding": [("language_model.embed_tokens.weight", None)],
+         "projector": [(k, None) for k in sorted(live) if k.startswith("multi_modal_projector.")],
+         "vision": [(k, None) for k in sorted(live) if k.startswith("vision_tower.")]}
+    for band, rng in DEPTH_BANDS.items():
+        for kind, types in LM_KINDS.items():
+            keys = [f"language_model.layers.{L}.{t}.weight" for L in rng for t in types]
+            miss = [k for k in keys if k not in live]
+            assert not miss, f"group {band}/{kind}: missing {miss[:3]}"
+            g[f"lm_{band}_{kind}"] = [(k, None) for k in keys]
+    assert len(g) == 12, f"{len(g)} groups ≠ 12"
+    return g
+
+
+def unit_sd(unit, pg1_sd, gemma1_donor=None, ft_repo=None, ft_sha=None, policy_sd=None):
+    """A unit's FULL canonical shell state-dict — the one object both `install_unit` (as a host)
+    and Arm X (as a donor) consume, so a unit means exactly the same weights in both roles."""
+    from infra.pg.lacuna_shell import POLICY_VOCAB, policy_vlm_sd
+    if unit == "pg1":
+        return pg1_sd
+    if unit in ("pi0", "pi05"):
+        vlm, own_head, _counts = policy_vlm_sd(unit, full_sd=policy_sd)
+        sd = dict(vlm)
+        # AMENDMENT-2: the policy's tied head is 257152 rows, the shell's table is 257216. Write
+        # the policy rows and KEEP PG1's [257152:257216] — the <image> placeholder (overwritten by
+        # projected features every forward) plus pure padding. Truncating would delete the
+        # placeholder and break the multimodal forward outright.
+        emb = pg1_sd["language_model.embed_tokens.weight"].clone()
+        emb[:POLICY_VOCAB] = own_head.to(emb.dtype)
+        sd["language_model.embed_tokens.weight"] = emb
+        return sd
+    if unit == "gemma1":
+        assert gemma1_donor is not None, "gemma1 unit needs the gemma1 donor"
+        return {**pg1_sd, **{k: v for k, v in gemma1_donor.items()
+                             if k.startswith("language_model.") and "embed_tokens" not in k}}
+    assert ft_repo, f"unit {unit} needs an ft repo"
+    return donor_repo(ft_repo, ft_sha)
+
 
 def install_unit(model, unit, pg1_sd, gemma1_donor=None, ft_repo=None, ft_sha=None,
-                 policy_sd=None):
+                 policy_sd=None, sd=None):
     """Reset the shell to PG1 and install `unit`'s weights. Every unit goes through this ONE path,
     so no unit can inherit another's weights (the CLEAVE reset contract)."""
-    from infra.pg.lacuna_shell import build_row_policy, install_canon
+    import torch
+    from infra.pg.lacuna_shell import install_canon
     info = {"unit": unit, "restore": install_canon(model, pg1_sd, "restore/pg1")}
     if unit == "pg1":
         return info
-    if unit == "pi05":
-        info["install"] = build_row_policy(model, "pi05", embed="own", full_sd=policy_sd)
-        return info
-    if unit == "gemma1":
-        lm = {k: v for k, v in gemma1_donor.items()
-              if k.startswith("language_model.") and "embed_tokens" not in k}
-        assert lm, "gemma1 donor carries no LM decoder"
-        info["install"] = install_canon(model, lm, "unit/gemma1", allow_missing=(
-            "language_model.embed_tokens", "lm_head", "vision_tower", "multi_modal_projector"))
-        return info
-    if unit in ("ft_max", "ft_min"):
-        assert ft_repo, f"{unit} needs --ft-repo"
-        sd = donor_repo(ft_repo, ft_sha)
-        info["install"] = install_canon(model, sd, f"unit/{unit}")
-        info["repo"] = ft_repo
-        del sd
-        return info
-    raise AssertionError(f"unknown unit {unit!r}")
+    s = sd if sd is not None else unit_sd(unit, pg1_sd, gemma1_donor, ft_repo, ft_sha, policy_sd)
+    info["install"] = install_canon(model, s, f"unit/{unit}")
+    if unit in ("pi0", "pi05"):
+        model.tie_weights()
+        emb = model.get_input_embeddings()
+        head = model.get_output_embeddings()
+        assert head.weight.data_ptr() == emb.weight.data_ptr(), "lm_head untied after policy install"
+        assert torch.is_tensor(emb.weight)
+    info["repo"] = ft_repo
+    return info
 
 
 # ===========================================================================
@@ -372,7 +414,10 @@ def apply_intervention(model, parts, kind, donors, seed=0):
                 g = torch.Generator(device="cpu").manual_seed(
                     seed + (abs(hash(key)) % 10_000_000))
                 z = torch.randn(tuple(view.shape), generator=g, dtype=torch.float32)
-                z = z * (view.float().norm() / z.norm().clamp_min(1e-30))
+                # the draw is generated on CPU (seeded, reproducible) while `view` lives on the
+                # GPU — the matching scale must therefore cross as a PYTHON float, not as a
+                # 0-dim CUDA tensor.
+                z = z * (float(view.float().norm()) / max(float(z.norm()), 1e-30))
                 view.copy_(z.to(view.device, view.dtype))
             elif kind.startswith("swap_"):
                 donor = donors[kind[len("swap_"):]]
@@ -438,7 +483,7 @@ def donor_pg1(device="cpu"):
     return sd
 
 
-def donor_gemma1(pg1_sd, seed=0):
+def donor_gemma1(pg1_sd, seed=0, dtype=None):
     """The `swap_gemma1` donor, expressed in SHELL keys:
       LM decoder      ← google/gemma-2b's own matrices (the pre-install language model)
       embedding       ← PG1's (gemma-2b's table is 256000 rows; the shell's is 257216 — the
@@ -453,8 +498,11 @@ def donor_gemma1(pg1_sd, seed=0):
     from infra.pg.lacuna_shell import (
         GEMMA1_REPO, N_VISION_KEYS, SIGLIP_REPO, canon_map, suffix_match,
     )
+    # bf16 by default: the donor is installed into a bf16 shell, so fp32 buys nothing and costs
+    # ~6 GB of host RAM that the multi-donor arms (X) need.
+    dtype = dtype or torch.bfloat16
     out = {}
-    g1 = AutoModelForCausalLM.from_pretrained(GEMMA1_REPO, torch_dtype=torch.float32)
+    g1 = AutoModelForCausalLM.from_pretrained(GEMMA1_REPO, torch_dtype=dtype)
     g1_sd = canon_map({k: v.detach().cpu().clone() for k, v in g1.state_dict().items()})
     del g1
     for k in pg1_sd:
@@ -463,7 +511,7 @@ def donor_gemma1(pg1_sd, seed=0):
             assert src in g1_sd, f"gemma-2b lacks decoder key {src!r}"
             out[k] = g1_sd[src]
     out["language_model.embed_tokens.weight"] = pg1_sd["language_model.embed_tokens.weight"].clone()
-    sig = SiglipVisionModel.from_pretrained(SIGLIP_REPO, torch_dtype=torch.float32)
+    sig = SiglipVisionModel.from_pretrained(SIGLIP_REPO, torch_dtype=dtype)
     sig_sd = canon_map({k: v.detach().cpu().clone() for k, v in sig.state_dict().items()})
     del sig
     want = [k for k in pg1_sd if k.startswith("vision_tower.")]
@@ -482,7 +530,7 @@ def donor_gemma1(pg1_sd, seed=0):
     return out
 
 
-def donor_repo(repo, sha=None):
+def donor_repo(repo, sha=None, dtype=None):
     """Any PaliGemma-architecture checkpoint (the `google/paligemma-3b-ft-*-224` roster) as a
     canonical shell state-dict."""
     import torch
@@ -490,7 +538,7 @@ def donor_repo(repo, sha=None):
 
     from infra.pg.lacuna_shell import canon_map
     m = PaliGemmaForConditionalGeneration.from_pretrained(
-        repo, revision=sha, torch_dtype=torch.float32, device_map="cpu",
+        repo, revision=sha, torch_dtype=dtype or torch.bfloat16, device_map="cpu",
         attn_implementation="eager")
     sd = canon_map({k: v.detach().cpu().clone() for k, v in m.state_dict().items()})
     del m
