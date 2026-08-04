@@ -176,6 +176,10 @@ def main():
             bank()
 
             info = R.attach_adapters(lm, rank=a.rank, seed=1337 + seed, alpha=a.alpha)
+            # attach_adapters builds fresh nn.Parameters on the CPU; the shell is already on the
+            # GPU, so the A/B matmuls would hit a device mismatch on the first forward. Move them
+            # BEFORE the optimizer is constructed, or its state would reference stale CPU tensors.
+            lm.to(device)
             names = info["names"]
             cell["adapters"] = {"n_modules": info["n_modules"],
                                 "trainable_params": info["trainable_params"]}
