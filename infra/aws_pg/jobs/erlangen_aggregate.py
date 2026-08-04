@@ -144,6 +144,32 @@ def main():
                     if k not in ("cells", "pairs", "singles", "oracle_calls", "param_shift",
                                  "commutators", "absorption")} if d else {"status": "pending"})
     if rep["G"].get("hop_results"):
+        # Complete the grammar's DENSE fallback and sweep ε.
+        # The search loop enumerated {rank, sparse, gain}; `dense` (exact ΔW, ε = 0) is a v0 term
+        # too, and without it a hop where NO structured program meets ε reports an UNDEFINED ratio
+        # instead of the correct 1.0 ("the typed grammar buys nothing here"). dense's cost and
+        # fidelity are analytic, so this is completed from numbers already banked — not a rule
+        # change and not a re-run. The frozen ε is the headline; the sweep is reported beside it.
+        eps_grid = [0.01, 0.05, 0.1, 0.25, 0.5, 1.0]
+        for h, r in rep["G"]["hop_results"].items():
+            dense = r.get("dense_dl")
+            sweep = {}
+            for e in eps_grid:
+                ok = [q for q in r["programs"] if q["fidelity"] <= e]
+                ty = [q["dl"] for q in ok if q["term"] in ("rank", "gain")] + ([dense] if dense else [])
+                fr = [q["dl"] for q in ok if q["term"] == "sparse"] + ([dense] if dense else [])
+                sweep[str(e)] = {"typed_dl": min(ty) if ty else None,
+                                 "free_dl": min(fr) if fr else None,
+                                 "ratio": (min(ty) / min(fr)) if (ty and fr) else None,
+                                 "n_typed_meeting_eps": len([q for q in ok
+                                                             if q["term"] in ("rank", "gain")]),
+                                 "n_sparse_meeting_eps": len([q for q in ok
+                                                              if q["term"] == "sparse"])}
+            r["eps_sweep"] = sweep
+            r["ratio_with_dense_fallback"] = sweep[str(rep["G"]["eps"])]["ratio"] \
+                if str(rep["G"]["eps"]) in sweep else None
+            r["best_fidelity_any_program"] = min((q["fidelity"] for q in r["programs"]),
+                                                 default=None)
         rep["G"]["hop_results"] = {
             h: {k: v for k, v in r.items() if k not in ("programs", "child_vec", "parent_vec")}
             for h, r in rep["G"]["hop_results"].items()}
