@@ -151,32 +151,34 @@ consensus core**; every prior program's "untouched core" is the 24/26-child obje
 loaded term to a different object was a mistake of naming, and a full-roster recomputation is
 running to make the two comparable.
 
-### 4. The VLA hop's minimal restoration set — what the witness family actually says
+### 4. The VLA hop's minimal restoration set is mid/late MLP + late v/o, against 0/6 nulls
 
-Forced-choice VQA, chance 0.25 exactly: **PG1 = 0.734**, **π0 re-shell = 0.281**, threshold 0.492.
-231 oracle calls, **0 monotonicity violations** (audited, not assumed).
+Re-run with corrected targets and with the nulls the critic found missing (`erlangen_d3`; the
+audited `d2` run is superseded). The oracle sharpened: 4-way forced choice, chance 0.25 exactly,
+**PG1 = 0.844**, **π0 re-shell = 0.250** — the policy sits *at* chance — threshold 0.547. 224
+oracle calls, **0 monotonicity violations**.
 
-> **Corrected.** I wrote "no q/k, no vision, no projector, no embedding appears in any witness."
-> That is **false against the banked family**: of the three level-1 witnesses, run 1 (size 7)
-> contains **embedding and projector**, run 2 (size 7) contains **embedding and `lm_mid_qk`**, and
-> only run 3 (size 5) is MLP+v/o-pure. And the level-2 "no q/k" was a **tautology of the search
-> space** — the refinement inherited run 3's group set, so q/k was never a candidate. This is the
-> one sentence in the document that fed a unification (q/k as shared plumbing); the rest of the
-> document contains no unification beyond measurement, and this sentence no longer does either.
+- **Witness family**: sizes **[4, 4, 4]**. All three contain **{`lm_mid_mlp`, `lm_late_mlp`,
+  `lm_late_vo`}**; the fourth member is `lm_early_mlp` (2 of 3) or **`lm_early_qk`** (1 of 3).
+  No vision, projector or embedding appears in any witness in this run.
+- **Level-2** refinement: **13 of 30 blocks**, not truncated.
+- **Matched-random nulls AT the accepted sizes** (the gap the critic identified — the earlier run
+  only had a null at size 7, which was not the accepted size):
+  **size-4 group sets 0/6 restore**, **13-block sets 0/6 restore**, and the size-7 control also
+  0/6. The witness separates cleanly from equal-size random sets at every level that carries a
+  claim.
 
-- **Witness family** over 12 component groups: sizes **[7, 7, 5]** — non-unique, as registered.
-  The union contains `embedding`, `projector` and `lm_mid_qk`; **embedding appears in 2 of 3**.
-- **Only the smallest witness (size 5) is MLP + v/o pure.**
-- **Level-2** refinement of that smallest witness: **16 of 30 blocks**, not truncated — `mlp` at
-  L2,3,4,6,8,9,10,13,15,16,17 and `v/o` at L6,9,13,16,17 (verified exactly). It could not have
-  returned q/k, vision, projector or embedding, because none of them was in its candidate set.
-- **Matched-random control:** the banked control used size **7** while the headline witness is size
-  5 and the refinement is 16-of-30 — so neither accepted level had a null. Nulls at both accepted
-  sizes are now implemented and running (critic finding 13). The size-7 control restored 1 of 6.
+> **Two corrections stand from the audit even though the numbers moved.** (a) In the audited run I
+> wrote "no q/k … appears in any witness"; that was false there (embedding appeared in 2 of 3), and
+> it remains false here in a different way — **witness 2 contains `lm_early_qk`**. (b) The level-2
+> "no q/k" was and still is a **tautology of the search space**: the refinement inherits the chosen
+> witness's group set, so q/k could not have been returned. The exclusion claim is retired for good;
+> what the arm supports is an *inclusion* claim.
 
-What survives is real and is corroboration of forgetting-locus by a different route (search over
-restorations rather than a projection statistic): **the smallest sufficient restoration is MLP and
-v/o spread across every depth band.** What does not survive is the exclusion claim.
+The supported statement: **the smallest sufficient restoration of the VLA hop is mid- and late-MLP
+plus late v/o**, consistently across restarts, and it beats equal-size random restoration at 0/6.
+That corroborates forgetting-locus by a different route — a search over restorations rather than a
+projection statistic.
 
 ### 5. Early attention and the connector transplant freely; mid/late MLP does not
 

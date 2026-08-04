@@ -256,7 +256,7 @@ def main():
         made.append("F4")
 
     # ---------- F5 witness map --------------------------------------------------------------------
-    Dd = _get("results/erlangen_d2/out/erlangen_d.json")
+    Dd = _get("results/erlangen_d3/out/erlangen_d.json")
     if Dd and Dd.get("DONE") and Dd.get("oracle_calls"):
         calls = Dd["oracle_calls"]
         fig, ax = plt.subplots(1, 2, figsize=(14, 5.5))

@@ -137,7 +137,7 @@ def main():
     # marked VOID here rather than being averaged into the compatibility structure.
     for nm, key in (("A", "results/erlangen_a/out/erlangen_a.json"),
                     ("X", "results/erlangen_x2/out/erlangen_x.json"),
-                    ("D", "results/erlangen_d2/out/erlangen_d.json"),
+                    ("D", "results/erlangen_d3/out/erlangen_d.json"),
                     ("G", "results/erlangen_g/out/erlangen_g.json")):
         d = _get(key)
         rep[nm] = ({k: v for k, v in d.items()
