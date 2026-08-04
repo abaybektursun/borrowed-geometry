@@ -1,7 +1,15 @@
 # CORE-PROVENANCE — result
 
-> **Status: EXECUTING.** C6c (the gate) has landed; C6a is streaming its 26 units; C6b is built and
-> gated behind C6a's banked basis. Rows not yet measured say so and are never inferred from silence.
+> **Status: ANSWERED — `H_inherited`.** Resolved by a composition of two independent executions,
+> per the director's reconciliation note (`2026-08-04_core_provenance_reconciliation.md`). The
+> addendum was executed twice in two worktrees; the repo carries **one** record for the question.
+>
+> | leg | authoritative execution | verdict |
+> |---|---|---|
+> | **C6c** correspondence | **this worktree** — 36/36, overlap 0.9109 vs null 0.0325 | PASSES |
+> | **C6a** install-in-core | both executions, independently | **CENSUS-ONLY** — base-matrix control vetoed the band |
+> | **C6b** load-bearing | **ERLANGEN** (`results/erlangen_c6b2`) | **the core is load-bearing in `gemma-2b`** |
+> | joint | — | **`H_inherited`**, resting on the C6b causal leg **alone** |
 >
 > Spec: `2026-08-03_core_provenance_addendum_spec.md`, frozen `core-provenance-freeze-2026-08-03`,
 > sha256 `72dc62c6abe5af72511e3cd450f1f00bcacfbcc9925b74eaa753c038cf937c6a`.
@@ -53,11 +61,52 @@ If a specific transport was intended, this reading should be discarded and the g
 **Worth keeping whichever statistic is right:** the install hop rewrites the decoder substantially
 and **barely rotates the input geometry those weights read**.
 
-### CP-2, CP-3 — C6a, C6b: NOT YET REPORTED
+### CP-2. C6a — CENSUS-ONLY. The base-matrix control vetoed a result that looked decisive.
 
-C6a (install-write energy in the 26-child core, with the base-matrix control and both ratio forms) is
-streaming. C6b (FUNC ablation on `gemma-2b`, with the PG1 positive control) is gated behind C6a's
-banked basis.
+*Source: `results/coreprov_c6ac`, 36/36 matrices, 26/26 units.*
+
+| k | median-of-ratios | ratio-of-medians | install below band | **BASE below band** |
+|---|---|---|---|---|
+| 8 | **0.1774** | 0.1776 | 36/36 | **36/36** |
+| 32 | 0.3599 | 0.3599 | 36/36 | **36/36** |
+| 128 | 0.4914 | 0.4916 | 36/36 | 33/36 |
+
+The install write appears to avoid the core overwhelmingly. **PG1's own weight matrices avoid it
+just as much.** The band does not discriminate, so no verdict is read from it (§3). The mechanism is
+plain in hindsight: the core is the **bottom**-k eigenvector subspace — low-σ directions — and any
+matrix with energy concentrated in its top singular directions puts little energy there. *"Little
+energy in the core" is a generic property of structured matrices.*
+
+**Without the mandated base-matrix control this would have shipped as `INHERITED-leg SUPPORTED` at
+0.1774, 36/36.** It is the fifth unfailable null this lineage has caught.
+
+*This does not touch TESSERA Result 3.* Arm S's null is a **matched-rotation** null — it rotates each
+unit's actual spectrum, holding spectral structure fixed and randomising only orientation, which is
+exactly the control C6a's band lacked.
+
+### CP-3. C6b — the core IS load-bearing in `gemma-2b`. (ERLANGEN execution; this worktree's attempt is superseded.)
+
+*Source: `results/erlangen_c6b2/out/erlangen_c6b.json`, verified directly from S3.*
+
+| arm | base ppl | core ablation | matched-random | ratio |
+|---|---|---|---|---|
+| **PG1 positive control** | **22.222** (anchor ≈ 22.4) | +13.360 | +0.263 | **50.88×** |
+| **`gemma-2b`** | 11.790 | **+4.509** | +0.086 | **52.58×** |
+
+`instrument_valid: true` · `gemma1_arm_sane: true` · `gemma1_load_bearing: true`. The positive control
+recovers the known-LIVE band at 50.9×, which is what licenses reading the test arm at all.
+
+**This worktree's C6b attempt is `VOID-INSTRUMENT-SUPERSEDED`, not an open leg.** Two defects, both
+mine: no BOS on the windows (base ppl **51.8**, the same pathology ERLANGEN measured at **45.8**
+pre-fix, with the identical random-ablation-improves signature), and the PG1 positive-control arm was
+described in the artifact but never wired into the pipeline — `load_lm` was defined and only ever
+called with `"gemma2b"`. Its honest self-VOID was correct; the valid execution elsewhere resolves the
+question.
+
+*A correction to that VOID diagnosis, from the note:* I compared the 51.8 baseline to "~13.7 the repo
+records" — conflating two objects. **13.7 is `gemma-2b`'s own text ppl** (ERLANGEN's corrected base is
+11.79, the same ballpark); **22.4 is PG1's blank-image anchor.** The baseline was wrong, but not for
+the reason I gave.
 
 ## 3. Amendments
 
@@ -77,9 +126,9 @@ control needs: PG1 at ACT mean ratio **43.97** (k=8), `dppl_unt` **+49.138** vs 
 | # | quantity | H-space | observed | verdict |
 |---|---|---|---|---|
 | 1 | C6c gate (angles vs rotation null) | passes / `H_ill-posed` | 36/36 corresponding, median overlap 0.9109 vs Haar p97.5 0.0325 | **PASSES** — C6b well-posed |
-| 2 | C6a install in-core energy vs band | below (inherited-leg) / at-above (settled) | NOT YET MEASURED | — |
-| 3 | C6b base-LM ablation vs matched-random | load-bearing / not | NOT YET MEASURED | — |
-| 4 | joint verdict | `H_inherited` / `H_settled` / `H_ill-posed` / split | — | — |
+| 2 | C6a install in-core energy vs band | below (inherited-leg) / at-above (settled) | install 36/36 below band **and BASE 36/36 below it too** | **CENSUS-ONLY** — contributes nothing |
+| 3 | C6b base-LM ablation vs matched-random | load-bearing / not | +4.509 vs +0.086 (52.58×); PG1 control valid at 50.88× | **LOAD-BEARING** (ERLANGEN) |
+| 4 | joint verdict | `H_inherited` / `H_settled` / `H_ill-posed` / split | C6c passes · C6a census-only · C6b load-bearing | **`H_inherited`** — on the causal leg alone |
 
 ## 5. Scope this does not fix
 
