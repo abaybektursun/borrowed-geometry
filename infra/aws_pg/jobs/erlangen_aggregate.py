@@ -68,6 +68,7 @@ def main():
 
     from infra.pg import erlangen_core as EC
     from infra.pg import erlangen_probe as P
+    from infra.pg.lacuna_core import bh_reject     # REUSED: the house BH step-up, verbatim
 
     t0 = time.time()
     rep = {"object": "erlangen_aggregate_v1"}
@@ -288,7 +289,7 @@ def main():
                                      (0.001 if rep["B"].get("gradient_above_floor") else 0.999)),
            "H_mirror_v2": ((rep.get("X") or {}).get("mirror_v2", {}).get("A", {}) or {})
            .get("p_two_sided")}
-    rep["F_theory"] = {"pvals": fam, "bh": EC.bh_reject(fam, q=0.05),
+    rep["F_theory"] = {"pvals": fam, "bh": bh_reject(fam, q=0.05),
                        "note": "m counts only the tests that ran; VOID ids are listed, never "
                                "silently dropped"}
     rep["total_secs"] = time.time() - t0
