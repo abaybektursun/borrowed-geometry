@@ -28,9 +28,13 @@ SITES = (9, 14)
 
 
 def _pull(prefix, dest):
+    """`prefix` = FULL path under the bucket to an atlas OUT dir, or `local:<dir>`."""
+    if prefix.startswith("local:"):
+        return pathlib.Path(prefix[len("local:"):])
     subprocess.run(["aws", "s3", "sync",
-                    f"s3://pg-lineage-769063704696/{prefix}/out", str(dest),
+                    f"s3://pg-lineage-769063704696/{prefix}", str(dest),
                     "--region", "us-east-1", "--only-show-errors"], check=True)
+    return dest
 
 
 def _load_atlas(npz_path):
@@ -71,9 +75,7 @@ def main():
 
     banks = {}
     for unit, prefix in prefixes.items():
-        d = pathlib.Path(f"/tmp/gestalt_atlases/{unit}")
-        _pull(prefix, d)
-        banks[unit] = d
+        banks[unit] = _pull(prefix, pathlib.Path(f"/tmp/gestalt_atlases/{unit}"))
 
     for L in SITES:
 

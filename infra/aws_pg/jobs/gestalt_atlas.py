@@ -30,7 +30,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--unit", required=True)
-    ap.add_argument("--harvest-prefix", required=True)
+    ap.add_argument("--harvest-prefix", default="",
+                    help="FULL S3 path under the bucket to the harvest OUT dir (no /out appended)")
+    ap.add_argument("--harvest-local", default="", help="local harvest out-dir (pipeline mode)")
     ap.add_argument("--k-d", type=int, required=True, help="the Arm-S winning K (FR-5, frozen)")
     ap.add_argument("--rank", type=int, required=True, help="r_frozen from the offline gate")
     ap.add_argument("--sites", default="9,14")
@@ -49,8 +51,11 @@ def main():
     device = "cuda"
     torch.backends.cuda.matmul.allow_tf32 = True
     sites = [int(s) for s in a.sites.split(",")]
+    assert bool(a.harvest_prefix) != bool(a.harvest_local), \
+        "exactly one of --harvest-prefix / --harvest-local"
     rep = {"object": "GESTALT Arm D atlas fits", "unit": a.unit, "k_d": a.k_d, "rank": a.rank,
-           "sites": sites, "harvest_prefix": a.harvest_prefix,
+           "sites": sites, "harvest_prefix": a.harvest_prefix or None,
+           "harvest_local": a.harvest_local or None,
            "torch": torch.__version__, "gpu": torch.cuda.get_device_name(0)}
     cells = []
     rep["cells"] = cells
@@ -59,9 +64,13 @@ def main():
         (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
     _w()
 
-    hdir = pathlib.Path("/tmp/gestalt_bank")
-    subprocess.run(["aws", "s3", "sync", f"s3://{C.BUCKET}/{a.harvest_prefix}/out", str(hdir),
-                    "--region", "us-east-1", "--only-show-errors"], check=True)
+    if a.harvest_local:
+        hdir = pathlib.Path(a.harvest_local)
+        assert (hdir / "item_hashes.json").exists(), f"no harvest bank at {hdir}"
+    else:
+        hdir = pathlib.Path("/tmp/gestalt_bank")
+        subprocess.run(["aws", "s3", "sync", f"s3://{C.BUCKET}/{a.harvest_prefix}", str(hdir),
+                       "--region", "us-east-1", "--only-show-errors"], check=True)
 
     for L in sites:
         sdir = hdir / f"site{L}"
