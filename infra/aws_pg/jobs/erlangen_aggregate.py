@@ -135,6 +135,8 @@ def main():
     bank()
 
     # ================= Arms A / X / D / G (verdicts computed in-arm) ============================
+    # N3: a unit whose forward is invalid can never be interpreted, so its Arm-X row/column is
+    # marked VOID here rather than being averaged into the compatibility structure.
     for nm, key in (("A", "results/erlangen_a/out/erlangen_a.json"),
                     ("X", "results/erlangen_x/out/erlangen_x.json"),
                     ("D", "results/erlangen_d/out/erlangen_d.json"),
@@ -143,6 +145,11 @@ def main():
         rep[nm] = ({k: v for k, v in d.items()
                     if k not in ("cells", "pairs", "singles", "oracle_calls", "param_shift",
                                  "commutators", "absorption")} if d else {"status": "pending"})
+    if rep["X"].get("forward_validity"):
+        bad = [u for u, v in rep["X"]["forward_validity"].items() if not v.get("valid")]
+        rep["X"]["void_units_n3"] = bad
+        rep["X"]["n3_note"] = ("rows/columns for these units FAILED the forward-validity gate "
+                               "(no perception channel) and are not interpreted")
     if rep["G"].get("hop_results"):
         # Complete the grammar's DENSE fallback and sweep ε.
         # The search loop enumerated {rank, sparse, gain}; `dense` (exact ΔW, ε = 0) is a v0 term
@@ -186,6 +193,20 @@ def main():
         for _key, c in (d.get("cells") or {}).items():
             if c.get("DONE"):
                 cells[(c["src"], c["dst"], c["seed"])] = c
+    # DEGENERATE DIAGONAL. d(A→A) starts AT the criterion anchor (identical weights), so its
+    # headroom is exactly 0 and s = 0/0. The semantically correct cost of "adapt ft-A to task A" is
+    # ZERO — you are already there — but the cell job's generic path scores an undefined s as no
+    # progress and returns the full budget, which would invert P4. Completed here from the cell's
+    # own `degenerate_headroom` flag; the flag was written before any matrix existed.
+    n_degen = 0
+    for c in cells.values():
+        if c.get("degenerate_headroom"):
+            c["cost_auc"] = 0.0
+            c["censored"] = False
+            c["examples_to_criterion"] = 0
+            c["cost_by_budget"] = {k: 0.0 for k in c.get("cost_by_budget", {})}
+            n_degen += 1
+    rep["M_degenerate_cells"] = n_degen
     rep["M"] = {"n_cells": len(cells),
                 "cells": {f"{s}|{t}|{z}": {"cost": c["cost_auc"], "censored": c["censored"],
                                            "nll_0": c["nll_0"], "nll_ref": c["nll_ref"],
