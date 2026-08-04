@@ -2712,3 +2712,49 @@ frozen copy treated as live ×2 · count asserted ahead of its artifact
 
 **Entries whose class is a wrong measurement: NONE.** Thirty for thirty. The claim survives its own
 check — which is the only reason it is worth making.
+
+## 2026-08-04 — CORE-PROVENANCE reconciled: `H_inherited`, on the causal leg alone
+
+Director's reconciliation note folded. **Verified ERLANGEN's C6b from S3 rather than taking the note
+on trust** — and the first artifact I opened (`erlangen_c6b`) *contradicted* it: base ppl 45.849,
+`gemma1_load_bearing: false`, label "H_settled-leg". That is the **pre-fix** run. The BOS-corrected
+one is `erlangen_c6b2`, and every number in the note checks out:
+
+| arm | base ppl | core ablation | matched-random | ratio |
+|---|---|---|---|---|
+| PG1 positive control | **22.222** (anchor ≈22.4) | +13.360 | +0.263 | **50.88×** |
+| `gemma-2b` | 11.790 | **+4.509** | +0.086 | **52.58×** |
+
+`instrument_valid` ∧ `gemma1_arm_sane` ∧ `gemma1_load_bearing` all true. Checking the wrong prefix
+first is exactly why "verify from the artifact" means *the right* artifact — a lesson this program
+has now learned in both directions.
+
+**Three actions, done:**
+
+1. **C6b here is `VOID-INSTRUMENT-SUPERSEDED`, not open.** Two defects, both mine: no BOS (base ppl
+   51.8 — the same pathology ERLANGEN measured at 45.8 pre-fix, same random-ablation-improves
+   signature) and the PG1 positive-control arm described in the artifact but never wired.
+2. **One registry row**, verdict `H_inherited`, provenance = this worktree's C6c + ERLANGEN's C6b,
+   with **C6a explicitly census-only** so the verdict visibly rests on the causal leg alone.
+3. **Clause 3 adopted and made mechanical**: `claimed-by` markers on dispatched rows, enforced by new
+   consistency check **G9**. Clauses 1–2 stopped divergent *copies*; they did not stop divergent
+   *executions*.
+
+**A correction to my own VOID diagnosis, from the note:** I compared 51.8 to "~13.7 the repo records"
+— conflating `gemma-2b`'s own text ppl (ERLANGEN's corrected base: 11.79) with PG1's blank-image
+anchor (22.4). The baseline was wrong; my reason for saying so was not.
+
+*What the duplicate execution actually demonstrated.* It cost a GPU cycle and produced two
+contradictory C6b verdicts — and **neither executor smoothed the conflict over.** One caught the BOS
+trap and fixed it; the other hit the same trap, could not adjudicate, and VOIDed loudly rather than
+shipping the opposite answer. The system produced a contradiction and surfaced it. That is what the
+machinery is for, and it is the one part of this episode that needed no repair.
+
+**Gates: consistency 9/9 · TESSERA-FIX 25/25.**
+
+### Next compute, unchanged
+
+1. **The deadlock test** — per-batch gradient mean-vs-variance into the q_proj core. Prediction:
+   *small mean, huge variance.*
+2. **Rung 3** — does Gemma-2 have an inherited core, now that a valid consensus is known to need
+   **≥ d/rank** fine-tunes, which the Gemma-2 side can satisfy.

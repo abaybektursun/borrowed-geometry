@@ -1,7 +1,7 @@
 {
  "object": "TESSERA-FIX Arm G \u2014 map/registry consistency gate",
- "n_checks": 8,
- "n_passed": 8,
+ "n_checks": 9,
+ "n_passed": 9,
  "consistent": true,
  "checks": [
   {
@@ -9,7 +9,7 @@
    "desc": "registry rows point at docs that exist on disk",
    "passed": true,
    "detail": [],
-   "n_rows": 62
+   "n_rows": 63
   },
   {
    "id": "G2",
@@ -81,6 +81,12 @@
      "2026-07-27_lacuna_program_spec.md"
     ]
    }
+  },
+  {
+   "id": "G9",
+   "desc": "every dispatched program's registry row names its execution owner (fork rule clause 3)",
+   "passed": true,
+   "detail": []
   }
  ],
  "scope": "consistency BETWEEN documents; correctness of any number is the artifacts' job"

@@ -229,6 +229,23 @@ def main():
                    "detail": {"undisclosed": undisclosed, "disclosed_forks": disclosed,
                               "other_programs_drifted_informational": [x["spec"] for x in other]}})
 
+    # G9 — fork rule CLAUSE 3: one question, one execution owner.
+    # Clauses 1-2 (blessed copy, sha-compare) stopped divergent COPIES; they did not stop the
+    # duplicate C6 execution, which cost a GPU cycle and produced two contradictory C6b verdicts.
+    # Every registry row for a program THIS repo dispatched must name its execution owner, so a
+    # second executor verifies-and-cross-references instead of re-running.
+    DISPATCHED = ("TESSERA", "CORE-PROVENANCE")
+    unclaimed = []
+    for code in DISPATCHED:
+        m = re.search(rf"^\|\s*\*\*{re.escape(code)}\*\*.*$", idx, re.M)
+        if not m:
+            unclaimed.append({"code": code, "why": "no registry row"})
+        elif not re.search(r"claimed-by|worktree|execution[s]? \(|executions?\b", m.group(0)):
+            unclaimed.append({"code": code, "why": "row names no execution owner"})
+    checks.append({"id": "G9", "desc": "every dispatched program's registry row names its execution "
+                                       "owner (fork rule clause 3)",
+                   "passed": not unclaimed, "detail": unclaimed})
+
     n_pass = sum(1 for c in checks if c["passed"])
     rep = {"object": "TESSERA-FIX Arm G — map/registry consistency gate",
            "n_checks": len(checks), "n_passed": n_pass,
