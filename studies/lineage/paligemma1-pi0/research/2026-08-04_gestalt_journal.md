@@ -138,3 +138,42 @@ event. Then GPU P1–P3 at scale + ppl-anchor preflight, then the MDE.
 Open: implement `gestalt_splat.py`, `gestalt_corr.py`, `gestalt_field.py`, offline gate, jobs.
 
 ---
+
+## 2026-08-04 · instruments implemented; offline gate runs 1–3; defect ledger opens
+
+Modules committed (`137496f`): `infra/pg/gestalt_splat.py` (MPPCA fitter + twin + frozen
+reconstruction rule + SplatSwapHook), `infra/pg/gestalt_corr.py` (FR-6 Bures correspondence),
+`infra/pg/gestalt_field.py` (probe rules + P5-exact integrator + ridge ladder). GPU jobs:
+`gestalt_harvest.py`, `gestalt_mde.py`, `gestalt_field_job.py`.
+
+**Instrument-design catches before any run** (the reviews that reading gives and running cannot):
+- `reconstruct()` v1 materialized a (chunk, K, d) tensor (~34 GB at K=64) — rewritten as flat
+  matmuls before commit.
+- P1's two-cluster twin discriminator: purity CANNOT discriminate (a K=2 fit on the elongated
+  Gaussian twin splits along the separation axis and scores high purity) — replaced with the
+  K=1→2 log-likelihood gain ratio pre-commit.
+- P3 realization decision: the identity atlas (r=d, exactly the K→∞ limit) is the hook-bug gate
+  that HALTS; the K=64 fit is banked as the family's achievable ceiling (fidelity-gate
+  calibration per spec §8), reported, never a halt.
+
+**DEFECT LEDGER (the executor's scoreboard; every entry caught by a gate, zero wrong
+measurements banked):**
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D1 | offline P2 mean-error normalized by ‖m‖ — explodes on a CORRECT twin of a centered plant | gate run 1 | ill-posed test statistic at a boundary | normalize by cloud RMS radius √tr(C) |
+| D2 | P3 "improves with K" known event used two-cluster MSE — K=1's rank-2 plane already contains the separation axis; the event could not fire | gate run 2 | known-event tests the wrong mechanism | circle at r=1 (rotating local tangents — the splat idea's own prediction) |
+| D3 | poisoned-NaN VOID event crashed kmeans++ init before the EM divergence branch; conflated invalid-INPUT (must RAISE) with EM divergence (must VOID) | gate run 3 | contract conflation | finite-input assert at entry; fp64 seeding distances; VOID event re-planted as finite fp32-overflow (1e19 scale) |
+
+**Gate results so far** (`results/gestalt_offline{,2,3}` on S3): P1 PASS with **r_frozen = 2**
+(frozen smallest-passing rule; r=4 failed on threshold margins: seed-1 circle CV 0.281 vs the
+0.5×twin bound 0.228, and purity 0.920 < 0.95). P2 PASS after D1 (mean 0.002 / cov 0.006;
+twin-of-twin gap 0.288 inside band). P4/F-logic not yet reached (runs died at P3's defects).
+Run 4 in flight with D3 fixed.
+
+**FR-3 note (F1 nulls):** verified U3c/seed0 has the same 8 steps as U3/seed0 — matched-step
+contrast well-posed. Preprocessor-sha equality across the F1 pair is asserted in-job; a mismatch
+VOIDs F1 with disclosure.
+
+Open: gate v4 green → GPU smoke (harvest --n-cap-items + MDE --smoke) → full harvest + MDE.
+
+---
