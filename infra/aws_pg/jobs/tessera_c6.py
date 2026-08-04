@@ -263,7 +263,7 @@ def main():
     rep["elapsed_s"] = time.time() - t0
     _w()
     print(f"\n(c) correspondence: {rep['correspondence_gate']['verdict'][:60]}")
-    print(f"(a) install-in-core k=8: median ratio {k8['median_ratio_to_random']:.4f}, "
+    print(f"(a) install-in-core k=8: median-of-ratios {k8['median_of_ratios']:.4f}, "
           f"{k8['n_below_random_band']}/{len(rows)} below the random band")
     print(f"    -> {rep['H_core_inherited_part_a']['verdict']}")
     print("TESSERA_C6_OK", flush=True)
