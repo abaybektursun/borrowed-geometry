@@ -88,6 +88,95 @@ passes with `wiki_nll = 3.4139` and **Δ_perception = +1.6721** — the gray-ima
 harder than the real image, so the perception channel is alive and the teacher-forced NLL readout
 has real dynamic range. That is the A5 instrument working.
 
+## 2026-08-03 — Arm B prerequisite: the consensus core replicates on this population
+
+`erlangen_basis` (CPU, 18.5 min): the invariant_core estimand recomputed over the five M-task
+fine-tunes. **36/36 q/k matrices** have a bottom-k band BELOW the matched-random null. Scope stated
+in the artifact and carried into every downstream claim: this is a **5-fine-tune consensus core**,
+not the 24-child core — the same estimand over a smaller, explicitly named population.
+
+## 2026-08-03 — MDE: P1 FAIL, and the instrument gate that caught why
+
+Two verdicts landed together, and the ORDER they are read in matters.
+
+**A5 construct validity FAILED.** ρ = −0.238, CI [−0.825, +0.566]. Post-hoc, no individual channel
+passes either (best: `cap_real` ρ = +0.608 with CI crossing 0). The reason is a finding in its own
+right, visible in one row of the table:
+
+| component | generation damage | teacher-forced NLL damage (vqa channel) |
+|---|---|---|
+| `multi_modal_projector.linear` | **+0.578** (the entire score) | **−1.78** (NLL *improves*) |
+| `language_model.embed_tokens` | +0.578 | +5.58 |
+
+Zeroing the projector destroys generation and *improves* likelihood, because a model that cannot
+see falls back on a strong short-answer language prior that scores the majority answer well while
+decoding the wrong thing. **Likelihood and capability dissociate exactly at the components that
+break the image path** — the readout-level form of the GraftLM KL≠capability lesson, and precisely
+what a construct-validity gate exists to catch.
+
+**P1 primary FAILED** (ARI 0.052, p = 0.27, stability 0.267). **P1 secondary PASSED** — ARI 0.571,
+p = 0.0022, split-half stability **1.000** — on the harder LM-internal grid where compartment
+identity is unavailable as a shortcut (q/k `addressing` vs mlp `knowledge` vs v/o `routing`).
+
+The frozen rule makes the primary grid the gate, so the MDE verdict is **FAIL** and it stands; the
+secondary result is reported beside it exactly as A1 pre-registered ("reported either way, cannot
+change the P1 verdict"). The honest diagnosis of the primary failure is that my `interface` class
+lumped four very different objects (projector, embedding, and two vision blocks) whose response
+patterns do not cohere — a defect in the label map I froze, not evidence about types. That reading
+does not rescue the verdict and is not allowed to.
+
+Because the science gate was measured with an instrument that failed its own validity check, the
+pre-committed A5 branch runs: **the MDE re-scoped to the generation battery**, same grids, same
+labels, same rule, only the readout axis changed.
+
+Also banked: the in-line P3 identity control is **exactly 0.0 across all 16 components** (the swap
+is bit-exact), and π0.5's re-shell forward is valid with Δ_perception = +1.28 — the policy re-shell
+does carry a live perception channel under a dense readout even though LACUNA found it at floor on
+generation.
+
+A measured architectural identity worth recording: zeroing `q_proj` and `k_proj` at the same layer
+gives **bit-identical** behaviour (either zero sends the attention logits to 0 → uniform attention),
+as does zeroing `gate_proj` vs `down_proj` (either sends the MLP output to 0). Different weights,
+identical function — the Erlangen premise showing up as a measurement artefact of the `zero`
+intervention rather than as a discovery.
+
+## 2026-08-03 — Arm D: the VLA hop's restoration set is MLP + v/o at every depth
+
+Oracle range is clean: 4-way forced-choice VQA, chance 0.25, **PG1 = 0.734**, **π0 re-shell = 0.281**,
+threshold 0.492. 231 oracle calls.
+
+- **Level-1 witness family** over the 12 component groups: sizes **[7, 7, 5]** — non-unique, as
+  predicted (row 18). Core intersection = {`lm_early_mlp`, `lm_mid_mlp`, `lm_late_mlp`, `lm_late_vo`}.
+- **Level-2** refinement of the smallest witness to layer granularity: **16 blocks**, not truncated —
+  `lm_*_mlp` at L2,3,4,6,8,9,10,13,15,16,17 and `lm_*_vo` at L6,9,13,16,17.
+- **No q/k, no vision, no projector, no embedding appears in any witness.**
+- **Matched-random control:** equal-size random sets restore **1 of 6** times (accuracies 0.359,
+  0.312, 0.281, **0.547**, 0.375, 0.359) — the witness is not unique, and one random draw did clear
+  the threshold, so the control is reported with its small n rather than as a clean separation.
+- **Monotonicity violations: 0** — delta-debugging's assumption held on this object, which is not
+  guaranteed and is why it was audited.
+
+This corroborates forgetting-locus (the forgetting bulk sits in the COMPLEMENT of q/k) by a
+completely different route — a search over restorations rather than a projection statistic — and it
+lines up with the secondary P1 grid separating exactly those three compartments.
+
+A design error of mine cost one run: level 2 first tried to refine the *intersection* of the three
+level-1 witnesses, and an intersection of witnesses is generally not itself a witness (it scored
+0.469 against the 0.492 threshold and tripped ddmin's precondition). Fixed to refine the smallest
+actual witness, with a non-reproducing witness recorded as a result rather than raised.
+
+## 2026-08-03 — Arm G: the engine works and nothing structured compresses a real hop
+
+**P6 PASSES** — the planted rank-8 + interface edit is recovered at **rank 1** (ε = 0.0068 ≤ 0.05),
+so the engine is valid. On every real hop (`install`, `pi0`, `pi05`, `ft_max`, `ft_min`) **no
+structured program meets ε = 0.05**: π0.5 at sparse-0.1 still sits at ε = 34.9, π0 at rank-16 at
+ε = 2.57. Consistent with W1 (full-rank, depth-uniform ΔW) and W15 (out-of-span).
+
+The search loop enumerated {rank, sparse, gain} but not the grammar's `dense` fallback, which left
+the compression ratio undefined rather than the correct 1.0 ("the typed grammar buys nothing
+here"). Dense's cost and fidelity are analytic, so the aggregate completes it from banked numbers
+and reports an ε-sweep beside the frozen ε — no re-run, no rule change.
+
 ---
 
 *(appended as each arm lands)*
