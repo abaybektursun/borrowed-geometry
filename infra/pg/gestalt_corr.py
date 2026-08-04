@@ -87,16 +87,25 @@ def hungarian(C):
     return ri, ci, C[ri, ci]
 
 
-def shuffle_chance_costs(C, n_draws=N_SHUFFLE_DRAWS, seed=SHUFFLE_SEED):
-    """Matched costs under RANDOM pairings (permutation assignments) — the chance distribution."""
+def shuffle_chance_costs(C, assign_cols=None, n_draws=N_SHUFFLE_DRAWS, seed=SHUFFLE_SEED):
+    """Matched costs under RANDOM pairings (permutation assignments) — the chance distribution.
+
+    `assign_cols` (the Hungarian assignment, row i -> col assign_cols[i]) entries are EXCLUDED
+    from the pool: a random permutation reproduces the true pairing on ~1/K of its entries, and
+    those accidental matches drag the p2.5 of "chance" into the matched band (defect D4, caught
+    by the offline gate). Chance means "pairings other than the chosen best"."""
     import numpy as np
     rng = np.random.default_rng(seed)
     K = min(C.shape)
+    ac = None if assign_cols is None else np.asarray(assign_cols)
     draws = []
     for _ in range(n_draws):
         perm = rng.permutation(C.shape[1])[:K]
-        draws.append(C[np.arange(K), perm])
-    return np.concatenate(draws)
+        keep = np.ones(K, dtype=bool) if ac is None else (perm != ac[:K])
+        draws.append(C[np.arange(K)[keep], perm[keep]])
+    pool = np.concatenate(draws)
+    assert pool.size >= 50, f"chance pool too small ({pool.size})"
+    return pool
 
 
 def selfhalf_band(matched_costs_selfhalf):

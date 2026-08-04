@@ -249,7 +249,8 @@ def check_p4_corr(rep):
     nb, truth = GC.perturb_atlas(na, move_idx=[3, 5], die_idx=[7, 9], jitter=jit,
                                  move_dist=3.0, seed=3)
     C = GC.cost_matrix(na, nb)
-    chance = GC.shuffle_chance_costs(C)
+    _, ci, _ = GC.hungarian(C)
+    chance = GC.shuffle_chance_costs(C, assign_cols=ci)
     tau_chance = float(np.percentile(chance, GC.TAU_CHANCE_PCTL))
     lab = GC.label_pair(C, band["tau_move"], tau_chance)
     assert not lab["void_banded"], f"chance band {tau_chance} not above tau_move {band['tau_move']}"

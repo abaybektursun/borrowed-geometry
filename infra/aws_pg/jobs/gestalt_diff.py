@@ -87,7 +87,7 @@ def main():
         pgB = np_atlas("pg1", "halfB", 0)
         assert pgA is not None and pgB is not None, f"pg1 split-half atlases missing at site {L}"
         Cself = GC.cost_matrix(pgA, pgB)
-        _, _, mc_self = GC.hungarian(Cself)
+        _, ci_self, mc_self = GC.hungarian(Cself)
         band = GC.selfhalf_band(mc_self)
         site_rec = {"site": L, "p4_band": band}
         if band["zero_width"]:
@@ -97,7 +97,8 @@ def main():
             continue
         tau_move = band["tau_move"]
         # ceiling: PG1 split-half self-survival under its own tau (chance from the self matrix)
-        chance_self = float(np.percentile(GC.shuffle_chance_costs(Cself), GC.TAU_CHANCE_PCTL))
+        chance_self = float(np.percentile(GC.shuffle_chance_costs(Cself, assign_cols=ci_self),
+                                          GC.TAU_CHANCE_PCTL))
         lab_self = GC.label_pair(Cself, tau_move, chance_self)
         ceiling = lab_self["frac_survived"]
         site_rec["ceiling_selfhalf_survival"] = ceiling
@@ -118,12 +119,14 @@ def main():
                                                    "VOID": "missing/void atlas"})
                         continue
                     Cx = GC.cost_matrix(pg_full, t_full)
-                    tau_chance = float(np.percentile(GC.shuffle_chance_costs(Cx),
-                                                     GC.TAU_CHANCE_PCTL))
+                    _, ci_x, _ = GC.hungarian(Cx)
+                    tau_chance = float(np.percentile(
+                        GC.shuffle_chance_costs(Cx, assign_cols=ci_x), GC.TAU_CHANCE_PCTL))
                     lab = GC.label_pair(Cx, tau_move, tau_chance)
                     Cf = GC.cost_matrix(pg_full, t_twin)
-                    tau_chance_f = float(np.percentile(GC.shuffle_chance_costs(Cf),
-                                                       GC.TAU_CHANCE_PCTL))
+                    _, ci_f, _ = GC.hungarian(Cf)
+                    tau_chance_f = float(np.percentile(
+                        GC.shuffle_chance_costs(Cf, assign_cols=ci_f), GC.TAU_CHANCE_PCTL))
                     lab_f = GC.label_pair(Cf, tau_move, tau_chance_f)
                     floors.append(lab_f["frac_survived"])
                     s_norm = GC.survival_norm(lab["frac_survived"], lab_f["frac_survived"],
