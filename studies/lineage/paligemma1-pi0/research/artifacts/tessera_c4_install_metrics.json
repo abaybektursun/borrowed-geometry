@@ -1,0 +1,54 @@
+{
+ "object": "TESSERA-FIX \u2014 install write energy census, testing the C4-confound prediction",
+ "prediction": "install must be the MOST concentrated of the three hops if flatness drives C4's below-reference pattern",
+ "bank_faculty": "caption",
+ "bank": "s3://pg-lineage-769063704696/results/tessera_k1_banks_caption2/out/tessera_k1_banks_caption.pt",
+ "write": "install = PG1 - gemma-2b over 126 LM decoder matrices",
+ "n_matrices": 126,
+ "total_fro2": 115619.38906732881,
+ "fractions": {
+  "energy": {
+   "20": 0.01591872860498996,
+   "50": 0.03862035557631944,
+   "350": 0.22089560059550684,
+   "679": 0.38537969544772555
+  },
+  "susceptibility": {
+   "20": 0.013576535431312178,
+   "50": 0.032082345568095354,
+   "350": 0.19135772054653902,
+   "679": 0.345675918371192
+  },
+  "random": {
+   "20": 0.009778370077926613,
+   "50": 0.024466835373380725,
+   "350": 0.17095393608739765,
+   "679": 0.3317356331020966
+  }
+ },
+ "chance_floor": {
+  "20": 0.009765625,
+  "50": 0.0244140625,
+  "350": 0.1708984375,
+  "679": 0.33154296875
+ },
+ "install_concentration": {
+  "20": 1.630077809150972,
+  "50": 1.5818897644060441,
+  "350": 1.2925548286274229,
+  "679": 1.1623823509233313
+ },
+ "hop_concentration_r20": {
+  "install": 1.630077809150972,
+  "pi0": 1.8071816750231378,
+  "pi05": 1.5529680258651286
+ },
+ "order_ascending_flattest_first": [
+  "pi05",
+  "install",
+  "pi0"
+ ],
+ "ft_median_r20": 2.371597736125773,
+ "verdict": "PARTIAL \u2014 install sits between the two VLA hops; the FT-vs-hop family separation stands but the within-hop order does not reproduce C4's ordering",
+ "elapsed_s": 695.4074614048004
+}

@@ -71,7 +71,15 @@ family) priced only after rungs 1–3.
 1. **One spec, one blessed copy.** A spec's authoritative copy lives in the WORKTREE THAT WILL
    EXECUTE IT; director-session amendments are made there or explicitly synced; the freeze step
    sha-compares executor copy vs director copy and HALTS on mismatch.
-2. **Coverage enumeration at freeze** (the rule promised on 2026-08-03 and not written until now):
+2. **One question, one execution owner** (clause 3, adopted 2026-08-04 — the fork rule stopped
+   divergent *copies*, this incident showed it does not stop divergent *executions*). When a spec or
+   addendum is dispatched, its registry/MAP row gains a **`claimed-by`** marker (worktree + date). A
+   second executor encountering the claim **verifies-and-cross-references instead of re-running** —
+   the duplicate C6 execution cost a full GPU cycle and produced two contradictory C6b verdicts that
+   a human had to adjudicate. *What the system got right:* neither executor smoothed the conflict
+   over — one caught the BOS trap and fixed it, the other hit it, could not adjudicate, and VOIDed
+   loudly rather than shipping the opposite answer.
+3. **Coverage enumeration at freeze** (the rule promised on 2026-08-03 and not written until now):
    every probe family in a spec must enumerate its coverage against the full UNITS table — every
    unit and every hop marked measured / impossible / VOID-expected / pending — so an under-scoped
    probe (core × install, three times now) renders as a visible `pending` cell at freeze instead

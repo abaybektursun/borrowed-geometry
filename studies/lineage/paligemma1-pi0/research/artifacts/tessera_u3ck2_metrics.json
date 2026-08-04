@@ -1,0 +1,113 @@
+{
+ "object": "TESSERA \u00a70.1b \u2014 which artifact is the map's u3",
+ "label": "ADJUDICATION under four outcomes frozen in the module docstring before the run",
+ "pg1_repo": "google/paligemma-3b-pt-224",
+ "comparisons": {
+  "banked_vs_pg1": {
+   "tag": "banked vs PG1",
+   "n_shared": 603,
+   "n_only_a": 0,
+   "n_only_b": 1,
+   "n_compared": 602,
+   "n_shape_diff": 1,
+   "shape_diff": [
+    {
+     "key": "language_model.embed_tokens.weight",
+     "a_shape": [
+      257216,
+      2048
+     ],
+     "b_shape": [
+      257152,
+      2048
+     ]
+    }
+   ],
+   "n_moved": 0,
+   "max_abs_delta": 0.0,
+   "median_rel_frob": 0.0,
+   "identical": true
+  },
+  "f512_vs_pg1": {
+   "tag": "film@512 vs PG1",
+   "n_shared": 603,
+   "n_only_a": 0,
+   "n_only_b": 1,
+   "n_compared": 602,
+   "n_shape_diff": 1,
+   "shape_diff": [
+    {
+     "key": "language_model.embed_tokens.weight",
+     "a_shape": [
+      257216,
+      2048
+     ],
+     "b_shape": [
+      257152,
+      2048
+     ]
+    }
+   ],
+   "n_moved": 602,
+   "max_abs_delta": 0.95416259765625,
+   "median_rel_frob": 0.0026919712297374812,
+   "identical": false
+  },
+  "f4096_vs_pg1": {
+   "tag": "film@4096 vs PG1",
+   "n_shared": 603,
+   "n_only_a": 0,
+   "n_only_b": 1,
+   "n_compared": 602,
+   "n_shape_diff": 1,
+   "shape_diff": [
+    {
+     "key": "language_model.embed_tokens.weight",
+     "a_shape": [
+      257216,
+      2048
+     ],
+     "b_shape": [
+      257152,
+      2048
+     ]
+    }
+   ],
+   "n_moved": 602,
+   "max_abs_delta": 0.95416259765625,
+   "median_rel_frob": 0.0052774662685456854,
+   "identical": false
+  },
+  "banked_vs_f512": {
+   "tag": "banked vs film@512",
+   "n_shared": 604,
+   "n_only_a": 0,
+   "n_only_b": 0,
+   "n_compared": 604,
+   "n_shape_diff": 0,
+   "shape_diff": [],
+   "n_moved": 604,
+   "max_abs_delta": 0.95416259765625,
+   "median_rel_frob": 0.002688692394241233,
+   "identical": false
+  },
+  "banked_vs_f4096": {
+   "tag": "banked vs film@4096",
+   "n_shared": 604,
+   "n_only_a": 0,
+   "n_only_b": 0,
+   "n_compared": 604,
+   "n_shape_diff": 0,
+   "shape_diff": [],
+   "n_moved": 604,
+   "max_abs_delta": 0.95416259765625,
+   "median_rel_frob": 0.005272613584067002,
+   "identical": false
+  }
+ },
+ "verdict": {
+  "verdict": "CONSTRUCTION",
+  "why": "the banked unit is bit-identical to PG1 while the earliest TRAINED checkpoint is not \u2014 the map censused the pre-training construction, so u3's rel_frob = 0 is true by construction and cannot support a statement about what training consumed"
+ },
+ "elapsed_s": 582.6112821102142
+}

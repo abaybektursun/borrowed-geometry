@@ -391,6 +391,14 @@ subspaces of one operator rather than at a story I had already told myself.
 
 ## CORE-PROVENANCE (the addendum's legs, run as riders on this fold)
 
+> **Ownership note.** CORE-PROVENANCE is not ERLANGEN's result. The `science/tessera` worktree ran
+> C6a/C6c concurrently and the director composed both executions into
+> `2026-08-03_core_provenance_result.md` + `2026-08-04_core_provenance_reconciliation.md`, which
+> are the authoritative documents and which cite this fold's `results/erlangen_c6b2` as the C6b
+> execution. **The two independent executions reached the same verdict**, including the same
+> census-only reading of C6a — recorded here because independent convergence is worth more than
+> either run alone. What follows is ERLANGEN's side of that composition.
+
 The question — is the universally-untouched q/k core **inherited** from `gemma-2b` pretraining or
 **settled** by the install? — had gone unrun four times. Two legs are now executed against the
 **24-fine-tune** core.
