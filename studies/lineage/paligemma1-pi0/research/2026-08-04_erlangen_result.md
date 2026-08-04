@@ -162,10 +162,23 @@ The displacement leg is near-circular by construction (the core is *defined* as 
 adaptations. The pooled figure is over **runs**, not optimiser steps — the artifact field was
 mislabelled `n_steps`.
 
-**The object is not the lineage's invariant core.** ERLANGEN recomputed a fresh **5-fine-tune
-consensus core**; every prior program's "untouched core" is the 24/26-child object. Carrying that
-loaded term to a different object was a mistake of naming, and a full-roster recomputation is
-running to make the two comparable.
+**The object is not the lineage's invariant core — and the full-roster recomputation shows the
+kernel problem is an artefact of MY construction, not of the core.** ERLANGEN used a fresh
+**5-fine-tune** consensus core while every prior program's "untouched core" is the 24/26-child
+object; carrying that loaded term across was a naming error. Recomputing the same estimand over the
+**full 24-checkpoint roster** (73 min CPU):
+
+| construction | matrices whose bottom-k sits inside a numerical kernel | gate can fail on |
+|---|---|---|
+| **5 fine-tunes** (ERLANGEN's Arm B) | **18 of 36** (all `k_proj`) | 18 of 36 |
+| **24 fine-tunes** (the lineage's core) | **0 of 36** | **36 of 36** |
+
+The arithmetic is the whole story: with 5 fine-tunes the `k_proj` consensus Gram has rank ≤ 5×256 =
+1280 < 2048, so a kernel is forced; with 24 it is ≤ 6144 and the matrix is full rank. The 24-FT core
+has a genuine low band on **both** projections (`q_proj` bottom-k 7.98e-04, `k_proj` 3.00e-04, both
+against a random band of 1.17e-02). So the correct lesson is not "the core is half artefact" but
+**"a consensus core needs ≥ d/rank fine-tunes to be well-posed"** — ERLANGEN used too few, and the
+q_proj-scoped `H_repelled` above is the part that was measurable anyway.
 
 ### 4. The VLA hop's minimal restoration set is mid/late MLP + late v/o, against 0/6 nulls
 
@@ -376,6 +389,29 @@ subspaces of one operator rather than at a story I had already told myself.
   curvature, differing 34× in realised displacement.
 - Arm X's capability interpretation, for the reason stated in its scope note.
 
+## CORE-PROVENANCE (the addendum's legs, run as riders on this fold)
+
+The question — is the universally-untouched q/k core **inherited** from `gemma-2b` pretraining or
+**settled** by the install? — had gone unrun four times. Two legs are now executed against the
+**24-fine-tune** core.
+
+**C6c (correspondence gate) — PASSES**, and it had already run under TESSERA-FIX without being
+carried forward: 36/36 q/k matrices correspond across the install hop, median subspace overlap
+**0.911** against a Haar p97.5 of **0.032**. `H_ill-posed` is ruled out; "the same core subspace"
+is meaningful across the hop.
+
+**C6a (does the install write avoid the core too?) — CENSUS-ONLY, by its own mandated control.**
+The install write ΔW = PG1 − gemma-2b puts a median **0.345×** the energy a matched-random subspace
+would inside the core, and is below the band on **36/36** matrices — which reads as `H_inherited`.
+But the base-matrix control the addendum itself requires kills it: **34 of 36 of PG1's own weight
+matrices are also below that band.** The band does not discriminate, so this is the **fifth
+unfailable-null instance** in this lineage, caught by the control that was written to catch it.
+**C6a cannot adjudicate inherited-vs-settled**, and the mechanical `H_inherited-leg` label it emits
+is overridden by the guard rather than reported.
+
+**C6b (is the core load-bearing in `gemma-2b` itself?)** — the last leg, running now with a PG1
+positive control that can VOID it.
+
 ## Self-audit (substituting for the mandated different-model critic)
 
 Four attacks were run against my own strongest claims. Two landed and forced retractions.
@@ -415,9 +451,5 @@ the capability battery, which scopes Arms X and D as well as T.
    does not enter their estimands. That reasoning is an argument, not a measurement, and is offered
    as such. No cross-arm numerical comparison is drawn between the two conventions.
 5. The full T screen (≈10 GPU-h) did not run — frozen rule, §3.
-6. **CORE-PROVENANCE remains open** (`2026-08-03_core_provenance_addendum_spec.md`, never frozen).
-   Its correspondence gate C6c did run under TESSERA-FIX and **PASSES** (36/36 matrices correspond,
-   median overlap 0.911 vs Haar p97.5 0.032), so the question is well-posed; C6a and C6b had never
-   been executed — a fourth miss, silent this time. Both are now running, together with a
-   full-roster recomputation of the core so that ERLANGEN's object and the lineage's can be
-   compared at all. Total spend ≈50 GPU-h of 500.
+6. **CORE-PROVENANCE: two of three legs now executed** — see the section below. Total spend
+   ≈57 GPU-h of 500.
