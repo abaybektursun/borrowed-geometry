@@ -245,7 +245,13 @@ def main():
                 gs = torch.autograd.grad(loss, ws, create_graph=True)
                 res = {}
                 for tag, B in (("core", basis_np), ("rand", rand_np)):
-                    dirs = [(g.float() @ B[k] @ B[k].T).detach()
+                    # rand_np holds a LIST of draws (finding 12); curvature needs ONE fixed
+                    # direction, so it uses draw 0 — the energy statistics average over all draws.
+                    def _b(k):
+                        v = B[k]
+                        return v[0] if isinstance(v, list) else v
+
+                    dirs = [(g.float() @ _b(k) @ _b(k).T).detach()
                             for g, k in zip(gs, live_b.values())]
                     nrm = sum(float(d.pow(2).sum()) for d in dirs) ** 0.5
                     if nrm <= 0:
