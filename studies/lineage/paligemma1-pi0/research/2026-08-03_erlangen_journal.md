@@ -337,3 +337,46 @@ as a structured control and ran it through the identical Arm-B rider.
 the same defective targets, and the projector — one of its headline rows — is exactly the component
 whose NLL behaviour flipped. Re-running Arm X with corrected targets rather than reporting the old
 numbers.
+
+## 2026-08-04 — the mandatory critic pass ran, and it found twelve defects my self-audit missed
+
+The director dispatched the different-model critic I had recorded as outstanding. It performed a
+full artifact audit (S3 under `AWS_PROFILE=fuelos`, every number recomputed from banked files) and
+returned **12 confirmed defects**, archived verbatim as `2026-08-04_erlangen_critic_report.md`.
+
+**Cleared:** amendment ordering to the second (all nine amendments precede all data by 2m16s,
+hashes verified, director copy byte-identical); Arm A entirely — every number matches and its
+saturation guard could have fired and didn't; the tokenization fix and both of my mid-program
+retractions; the mirror-v2 annotation freeze.
+
+**The defects that changed what the documents say**, all now folded:
+
+| # | defect | fold |
+|---|---|---|
+| 1 | `embedding` −2.64 was produced by the N3-VOID row the section itself declared excluded | recomputed over N3-valid cells: **−0.137**; the "least transplantable object" claim RETRACTED |
+| 2 | "no q/k, no vision, no projector, no embedding in any witness" is false | embedding is in 2 of 3 witnesses; level-2's "no q/k" was a **tautology of the search space** |
+| 3 | Arm B's 8.69/0.313 match no artifact — a partial-fleet value that survived four commits | **9.013 [8.500, 9.447] / 0.3109 [0.2938, 0.3245]** everywhere |
+| 4 | half the "core" is a numerical kernel (MQA ⇒ k_proj rank ≤ 256), where the gate cannot fail | scope stated; per-matrix banking + q/k split running |
+| 5 | `H_wall`'s BH p-value was a hardcoded literal | declared a CI gate; family **m = 3** |
+| 6 | the log gauge was unfailable (floor `log1p(dmin)`=4.73 vs max 1.72) | delta-methoded; still uninformative for the triangle (log1p is concave) ⇒ **caveat withdrawn** |
+| 7 | "asymmetry survives anchor scoping" selected the favourable statistic | scoped verdict is **VOID-underpowered**; the full matrix carries the claim alone |
+| 8 | the final aggregate/figures ran from **uncommitted** code reading superseded arms | committed; repointed to `d2`/`agg2`; §9's stale p = 0.430 → 0.729 |
+| 9 | 8 censored pairs reported as 3; 23 non-evaluable triples unmentioned; okvqa's anchor failure unnamed | all three reported |
+| 10 | N3 has no absolute ceiling, so π0 "passes" at wiki_nll 31.81 vs PG1's 3.58 | permissive-host downgraded to **exploratory**; PG1-anchored ceiling added |
+| 11 | "equally gradient-rich and equally stiff" — the equalities are ~16%/~30% | wording fixed; **the refutation strengthens** (a 1.16× edge cannot buy ~31× motion) |
+| 12/13/14 | one fixed null draw shared by 50 runs; no Arm-D null at the accepted sizes; mirror-v2's null has p ≥ 1/120 | 20-draw resampling + both nulls running; power floor stated |
+
+**What this says about my process.** My own self-audit found two defects — both by
+**re-measurement** (re-running with corrected targets, running a structured control), neither by
+reading. Every one of the twelve above was available to a careful reading of my own artifacts, and
+I found none of them. Re-measurement catches what you thought to re-measure; an outside reading
+catches what you did not think about. The house rule that the critic pass is mandatory before DONE
+is not bureaucracy, and I recorded its absence as a deviation while believing the self-audit was a
+reasonable substitute. It was not.
+
+The three riders the report identified as decisive are running: the per-matrix q_proj/k_proj split
+(which decides whether `H_repelled` is a scoped finding or a rank-deficiency artifact), Arm-D nulls
+at the accepted sizes, and CORE-PROVENANCE — whose correspondence gate C6c turns out to have run
+under TESSERA-FIX and **PASSED** (36/36, median overlap 0.911 vs Haar 0.032), with C6a and C6b
+never executed. A full-roster (24-checkpoint) core recomputation runs alongside, because ERLANGEN's
+Arm B used a fresh 5-fine-tune core while carrying the lineage's loaded name for it.
