@@ -177,6 +177,117 @@ the compression ratio undefined rather than the correct 1.0 ("the typed grammar 
 here"). Dense's cost and fidelity are analytic, so the aggregate completes it from banked numbers
 and reports an ε-sweep beside the frozen ε — no re-run, no rule change.
 
+## 2026-08-03 — Arm A: architecture order IS visible in the commutators (P2 PASS)
+
+The arm the A2 amendment rescued from being identically zero returns a clean positive:
+
+| quantity | value |
+|---|---|
+| median layer-ordered commutator | **0.1016** |
+| Null-1 exact-commutation floor (p97.5) | 0.0381 |
+| Null-2 re-harvest median (saturation ceiling) | 0.0214 |
+| flow-sign fraction | **0.901** |
+| directed dependency edges / mutual / undefined | 24 / 0 / 0 |
+
+The positive sits 2.7× above the exact floor; **the re-harvest null is BELOW the positive**, so
+re-harvesting parameters does not by itself manufacture non-commutation — the guard that made P2
+able to fail did not fire. 90% of layer-ordered pairs carry the information-flow sign. Every
+cross-locus edge runs shallow→deep (L0→L9, L2→L6, L2→L15, L4→L6, L4→L15…); the only same-locus
+edges run topk/rand → botk, i.e. removing the dominant subspace absorbs removing the low-σ one.
+252 ordered commutators over the full K=24 grid.
+
+## 2026-08-03 — the A5 re-scope: the typing instrument does not deliver a verdict
+
+The generation-battery re-scope was run twice, at n = 64 and then at n = 256 items (the VOID
+branch means "the instrument cannot see the grid", and the remedy for that is precision, not a new
+rule):
+
+| readout | grid | ARI | perm p | stability | unmeasurable | verdict |
+|---|---|---|---|---|---|---|
+| NLL (n=64) | primary | 0.052 | 0.269 | 0.267 | 0/12 | FAIL |
+| NLL (n=64) | secondary | **0.571** | **0.0022** | **1.000** | 0/12 | PASS |
+| generation (n=64) | primary | 0.383 | 0.022 | 0.187 | 4/12 | VOID |
+| generation (n=64) | secondary | 0.389 | 0.018 | 0.280 | 8/12 | VOID |
+| generation (n=256) | primary | **−0.014** | 0.617 | 0.113 | 3/12 | VOID |
+| generation (n=256) | secondary | 0.137 | 0.229 | 0.103 | 9/12 | VOID |
+
+Quadrupling the items made the generation ARI **worse**, not better, so this is not an
+under-powering story that more compute fixes. The two readouts disagree, and each fails a
+different requirement:
+
+- the **NLL** readout has resolution but fails construct validity — it dissociates from capability
+  exactly at the components that break the image path;
+- the **generation** readout is the capability-valid one but cannot resolve a single component's
+  ablation above item noise for 3–9 of 12 components, even at 256 items.
+
+Neither delivers a PASS under the frozen rule, so **H_types-converge is not supported** and, per
+spec §3, the full T screen does not run (≈10 GPU-h not spent). The finding is sharper than "types
+don't converge": *response-fingerprint typing needs a readout that is simultaneously
+capability-valid and single-component-resolving, and on this model those two properties are in
+tension.* That is a general statement about the method, and it is what §1.3's "typing instrument
+VOID" branch exists to record.
+
+The one positive inside it stays labelled as what it is: under the NLL readout the **LM-internal**
+grid (q/k vs mlp vs v/o) separates at ARI 0.571 with **perfect split-half stability**, on the
+harder grid where compartment identity is unavailable as a shortcut. It cannot be promoted to a
+verdict, because the readout that produced it failed its own validity gate.
+
+## 2026-08-03 — Arm X: the projector is swappable, the embedding is not
+
+P3 exact (max self-transplant drift **0.0**); every diagonal cell reads **+1.000**.
+
+N3 fires on one unit: `ft_max` (refcoco-seg) has Δ_perception = **−0.48** — gray images are EASIER
+than real — so its row and column FAIL forward validity and are not interpreted.
+
+Pooled compatibility (1 = the transplant costs the host nothing, 0 = as bad as deleting the group,
+<0 = worse than deleting it):
+
+|host ← donor| pg1 | pi0 | pi05 | ft_max | ft_min |
+|---|---|---|---|---|---|
+| **pg1** | 1.000 | 0.446 | **−3.294** | 0.976 | 1.000 |
+| **pi0** | 0.960 | 1.000 | −0.017 | 0.860 | 0.960 |
+| **pi05** | −1.131 | 0.431 | 1.000 | −0.983 | −1.008 |
+| **ft_min** | 0.973 | 0.467 | −2.068 | 0.978 | 1.000 |
+
+Two asymmetries stand out. **π0 is a permissive host** — foreign components install into it almost
+free (0.86–0.96) — while **π0.5 rejects every donor except π0** and is itself catastrophic as a
+donor into anything (−1.0 to −8.4). And **PG1 ↔ ft_min are mutually near-free** (0.97–1.00).
+
+By component group, over foreign donors: `lm_early_vo` +0.95, `lm_mid_qk` +0.92, `lm_early_qk`
++0.87, `projector` +0.86 transplant broadly; `vision` −2.83, `embedding` −2.33, `lm_late_vo` −2.25,
+`lm_mid_mlp` −2.20 do not. The projector/embedding split is the sharpest single result in the arm:
+**the learned connector is interchangeable across the whole lineage while the embedding table is
+the least transplantable object in the model.**
+
+**Scope, stated up front:** Arm X's compatibility is normalised by deletion damage measured with
+the NLL readout — the same readout whose construct validity failed in the MDE. Where deleting a
+group does not damage NLL at all the normaliser is undefined and the cell is `nan` (12/20 for the
+projector, 8/20 for three LM groups, 4/20 for four more). The compatibility *structure* above is
+read only off the cells with a positive normaliser, and its link to capability is not established
+by A5's gate.
+
+**H_mirror-v2: not supported.** Mantel r = +0.242 (p = 0.430) under annotation A and r = +0.286
+(p = 0.310) under the independent annotation B. Compositional task structure does not predict
+transplant compatibility — the registered prediction (row 10), and the second annotation agrees.
+
+## 2026-08-03 — Arm M: two instrument defects found and fixed before any matrix
+
+1. **Adapters were built on CPU.** `attach_adapters` creates fresh `nn.Parameter`s while the shell
+   is already on the GPU; the first adapter matmul died on the device mismatch. Moved before the
+   optimiser is constructed.
+2. **A leading space in every target.** I prepended `" "` to each target string, but the
+   processor's `suffix=` path builds `…prefix \n suffix`, so `" yes"` tokenises differently from
+   the `"yes"` a PaliGemma fine-tune actually emits. That mis-tokenisation punishes a
+   **sharply-fitted** model much more than a loose one — which is how the first run produced a
+   criterion anchor WORSE than its own starting points (ft-vqav2 read 5.20 on VQAv2 while
+   ft-cococap read 4.11). Fixed to pass `target_fn` verbatim, as `battery_tasks.collate` does;
+   textvqa's anchor then reads a healthy 0.4436. An **anchor-validity gate** now makes an inverted
+   anchor observable rather than something to be inferred from a strange matrix.
+3. **The diagonal is degenerate by construction.** d(A→A) starts at its own anchor, so headroom is
+   exactly 0 and s = 0/0; the generic path scored that as no progress and returned the full budget,
+   which would have inverted P4. The aggregate completes it to cost 0 from the cell's own
+   `degenerate_headroom` flag, which was written before any matrix existed.
+
 ---
 
 *(appended as each arm lands)*
