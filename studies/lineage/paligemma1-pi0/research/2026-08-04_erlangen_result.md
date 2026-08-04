@@ -95,115 +95,139 @@ not by itself manufacture non-commutation — the guard that made P2 able to fai
 90% of layer-ordered pairs carry the information-flow sign. Every cross-locus edge runs
 shallow→deep; the only same-locus edges run top-σ/random → bottom-σ.
 
-### 3. The untouched core is REPELLED — and neither gradient availability nor curvature explains it
+### 3. `H_architecture-wall` is dead; what replaces it is scoped to half the matrices
+
+> **Corrected after the critic pass.** The headline ratios I published (8.69 / 0.313) matched **no
+> banked artifact** — they were a partial-fleet value captured before two destination fleets landed,
+> and they survived four commits including one labelled "figures regenerated". The banked
+> aggregate over all 50 runs is **9.013 [8.500, 9.447]** and **0.3109 [0.2938, 0.3245]**. The
+> post-critic-artifact-desync pattern, in my own work, exactly as the house rule warns.
 
 Over **50 live training runs**, with the Arm-B rider on every one:
 
 | quantity | core / matched-random | 95% CI |
 |---|---|---|
-| per-step **gradient** energy ratio | **8.69** | [8.23, 9.48] |
-| end-of-run **displacement** ratio | **0.313** | [0.285, 0.339] |
-| curvature vᵀHv, core vs random | ≈9–10× throughout training | — |
+| per-step **gradient** energy ratio | **9.013** | [8.500, 9.447] |
+| end-of-run **displacement** ratio | **0.3109** | [0.2938, 0.3245] |
 
-`H_architecture-wall` is **KILLED**, robustly: the core is not gradient-starved. The training
-gradient carries **8.7× more** energy there than in a matched-random subspace of equal dimension,
-while net displacement is **3× LESS** than random. The frozen rule returns the registered
-alternative **`H_repelled`** — signal enters, motion does not follow.
+`H_architecture-wall` is **KILLED**: the core is not gradient-starved. The frozen rule returns the
+registered alternative **`H_repelled`** — signal enters, motion does not follow.
 
-**A structured control run in self-audit refutes the mechanism I first proposed.** A Haar-random
-null only shows a subspace is *activation-aligned*; it cannot show the core is special among
-aligned subspaces. Re-running the identical rider with the **top-k eigenspace of the same consensus
-Gram** (4 cells):
+**Scope, and it is severe.** Under MQA, PaliGemma-3B's `k_proj` is [256, 2048], so each ΔWᵀΔW has
+rank ≤ 256 and the 5-fine-tune consensus Gram has rank ≤ 1280 < 2048 — **≥768 exactly-zero
+eigenvalues**. For all 18 `k_proj` matrices the "bottom-32" is therefore an arbitrary ordering
+choice inside an exact numerical **kernel**, where the below-null gate **cannot fail** (the fourth
+unfailable-null instance in this lineage) and the displacement leg is *exactly* circular. Only the
+18 `q_proj` matrices carry a real low-eigenvalue band (bottom-k mean eigenvalue 6.22e-05 vs random
+2.44e-03). The original job summed gradient energy over all 36 matrices **with no per-matrix
+breakdown banked**, so the 9.01× cannot be attributed between the real half and the kernel half
+from the artifacts. Per-matrix banking and a q_proj/k_proj split are now implemented and running;
+until that lands, **`H_repelled` is a claim about a 36-matrix object half of which is a numerical
+artifact**, and it is stated that way.
 
-| subspace of the same operator | gradient ratio | displacement ratio | curvature ratio |
-|---|---|---|---|
-| **bottom-k** (the avoided core) | 8.7 | **0.31** | ≈10× |
-| **top-k** (where fine-tunes do move) | 6.9 – 10.2 | **7.5 – 11.4** | 8 – 14× |
+**A structured control refutes the mechanism I proposed**, and survives correction. Re-running the
+identical rider with the **top-k eigenspace of the same Gram** (4 cells, same comparator):
 
-The two structured subspaces are **indistinguishable in gradient energy and in curvature**, and
-differ by **≈34× in realised displacement**. So:
+| subspace of the same operator | gradient ratio | displacement ratio |
+|---|---|---|
+| **bottom-k** (avoided core), matched 4-cell range | 6.9 – 8.5 | ≈0.31 |
+| **top-k** (where fine-tunes move) | 6.9 – 10.2 | **7.5 – 11.4** |
 
-- the 8.7× gradient enrichment is a property of being activation-aligned, **not** of being the core
-  — the honest scope, which the unstructured null could not have given;
-- **my stiffness explanation is RETRACTED.** The core is not avoided because it is stiff: the top-k
-  is equally stiff (and equally gradient-rich) and moves ten times *more* than random;
-- what remains is sharper than what I started with: **the core is avoided despite comparable
-  gradient availability and comparable curvature.** Neither of the two obvious mechanical
-  explanations survives, and the cause is open.
+Top-k is **~16% more gradient-rich and ~18–59% stiffer** — *not* "equal", as I first wrote, and
+pointing the SAME way as more displacement. A 1.16×/1.3× edge cannot produce ~31× more motion, so
+**the stiffness explanation is retracted and the refutation is strengthened, not weakened**. Two
+further disclosures the first write-up omitted: bottom-k curvature is a **median 9.21 with p5–p95
+of 5.76–19.96** (not a tight "≈9–10×"), and **10 of 150 main-arm curvature probes have
+non-positive random denominators** — those ratios are undefined, and one disclosed "degenerate"
+control cell was a **sign flip**, not a small denominator.
 
-The displacement leg is close to circular by construction and is labelled as such: the core is
-*defined* as where the FT roster's ΔW is small, so a new fine-tune moving little there is largely
-the definition replicating. What it does add is that the definition **generalises to held-out
-adaptations** — 50 runs across 5 destination tasks that were not the ones the basis was fitted on
-in any per-cell sense.
+The displacement leg is near-circular by construction (the core is *defined* as where the roster's
+ΔW is small) and is labelled so; what it adds is that the definition generalises to 50 held-out
+adaptations. The pooled figure is over **runs**, not optimiser steps — the artifact field was
+mislabelled `n_steps`.
 
-Basis provenance: recomputed here by the invariant_core estimand over the five M-task fine-tunes —
-**36/36 q/k matrices** have a bottom-k band below the matched-random null. Scope stated in the
-artifact: a **5-fine-tune consensus core**, not the 24-child core. One control cell's step-0
-curvature ratio is numerically degenerate (a near-zero random denominator) and is excluded from the
-range quoted above.
+**The object is not the lineage's invariant core.** ERLANGEN recomputed a fresh **5-fine-tune
+consensus core**; every prior program's "untouched core" is the 24/26-child object. Carrying that
+loaded term to a different object was a mistake of naming, and a full-roster recomputation is
+running to make the two comparable.
 
-### 4. The VLA hop's minimal restoration set is MLP + v/o at every depth (Arm D)
+### 4. The VLA hop's minimal restoration set — what the witness family actually says
 
 Forced-choice VQA, chance 0.25 exactly: **PG1 = 0.734**, **π0 re-shell = 0.281**, threshold 0.492.
-231 oracle calls.
+231 oracle calls, **0 monotonicity violations** (audited, not assumed).
 
-- Witness **family** over 12 component groups: sizes **[7, 7, 5]** — non-unique, as registered.
-- Layer-granularity refinement of the smallest witness: **16 blocks**, not truncated — `mlp` at
-  L2,3,4,6,8,9,10,13,15,16,17 and `v/o` at L6,9,13,16,17.
-- **No q/k, no vision, no projector, no embedding appears in any witness.**
-- Matched-random sets of equal size restore **1 of 6** times (0.359, 0.312, 0.281, **0.547**, 0.375,
-  0.359) — reported with its small n; the witness is better than random but not uniquely so.
-- **Monotonicity violations: 0** — delta-debugging's assumption held, which was audited, not assumed.
+> **Corrected.** I wrote "no q/k, no vision, no projector, no embedding appears in any witness."
+> That is **false against the banked family**: of the three level-1 witnesses, run 1 (size 7)
+> contains **embedding and projector**, run 2 (size 7) contains **embedding and `lm_mid_qk`**, and
+> only run 3 (size 5) is MLP+v/o-pure. And the level-2 "no q/k" was a **tautology of the search
+> space** — the refinement inherited run 3's group set, so q/k was never a candidate. This is the
+> one sentence in the document that fed a unification (q/k as shared plumbing); the rest of the
+> document contains no unification beyond measurement, and this sentence no longer does either.
 
-By a completely different route (search over restorations rather than a projection statistic) this
-corroborates forgetting-locus's verdict that the forgetting bulk sits in the **complement of q/k**.
+- **Witness family** over 12 component groups: sizes **[7, 7, 5]** — non-unique, as registered.
+  The union contains `embedding`, `projector` and `lm_mid_qk`; **embedding appears in 2 of 3**.
+- **Only the smallest witness (size 5) is MLP + v/o pure.**
+- **Level-2** refinement of that smallest witness: **16 of 30 blocks**, not truncated — `mlp` at
+  L2,3,4,6,8,9,10,13,15,16,17 and `v/o` at L6,9,13,16,17 (verified exactly). It could not have
+  returned q/k, vision, projector or embedding, because none of them was in its candidate set.
+- **Matched-random control:** the banked control used size **7** while the headline witness is size
+  5 and the refinement is 16-of-30 — so neither accepted level had a null. Nulls at both accepted
+  sizes are now implemented and running (critic finding 13). The size-7 control restored 1 of 6.
 
-### 5. Early attention transplants freely; MLP, embedding and vision do not (Arm X, corrected run)
+What survives is real and is corroboration of forgetting-locus by a different route (search over
+restorations rather than a projection statistic): **the smallest sufficient restoration is MLP and
+v/o spread across every depth band.** What does not survive is the exclusion claim.
 
-Re-run with corrected targets after the self-audit (the old numbers are superseded; the structure
-survives and the undefined-normaliser count roughly halves, e.g. the projector 12/20 → 4/20 `nan`).
+### 5. Early attention and the connector transplant freely; mid/late MLP does not
 
-P3 exact (max self-transplant drift **0.0**; every diagonal +1.000). N3 fires on `ft_max`
-(refcoco-seg, Δ_perception = −0.49) — its row and column are VOID and not interpreted.
+> **Corrected.** The group means I published averaged in the `ft_max` row and column that the same
+> section declared **N3-VOID**. An N3-VOID unit has a near-zero or negative deletion normaliser
+> (7 of 12 groups), so its cells carry enormous magnitudes. Recomputing over N3-valid cells only:
+> **`embedding` −2.644 → −0.137** — a 19× collapse that removes it from the "worse than deletion"
+> class entirely. **The claim "the embedding table is the least transplantable object in the model"
+> is RETRACTED.** The unit-level matrix was always correct (it dropped `ft_max`); only the group
+> statistic was contaminated.
 
-Pooled compatibility (1 = the transplant costs the host nothing, 0 = as bad as deleting the group,
-<0 = worse than deleting it):
+P3 exact (max self-transplant drift **0.0**, n=60); every diagonal +1.000. N3 fires on `ft_max`
+(refcoco-seg, Δ_perception −0.49) and its row/column are excluded from every statistic below.
 
-| host ← donor | pg1 | pi0 | pi05 | ft_min |
-|---|---|---|---|---|
-| **pg1** | 1.000 | 0.326 | −4.217 | 1.000 |
-| **pi0** | 0.938 | 1.000 | −3.025 | 0.975 |
-| **pi05** | −0.424 | 0.449 | 1.000 | −0.354 |
-| **ft_min** | 0.988 | 0.443 | −2.626 | 1.000 |
-
-By component group over foreign donors, in rank order:
-
-| transplants freely | | resists transplant | |
+| transplants freely | N3-valid | resists transplant | N3-valid |
 |---|---|---|---|
-| `lm_early_vo` | **+0.951** | `lm_mid_mlp` | **−4.007** |
-| `lm_early_qk` | +0.868 | `lm_late_vo` | −3.354 |
-| `lm_mid_qk` | +0.846 | `embedding` | −2.644 |
-| **`projector`** | **+0.687** | `vision` | −1.285 |
-| `lm_late_qk` | +0.569 | | |
-| `lm_mid_vo` / `lm_early_mlp` / `lm_late_mlp` | +0.45 / +0.39 / +0.37 | | |
+| `lm_early_vo` | **+0.935** | `lm_mid_mlp` | **−5.616** |
+| `lm_early_qk` | +0.853 | `lm_late_vo` | −2.813 |
+| `lm_mid_qk` | +0.825 | `vision` | −1.066 |
+| `lm_late_qk` | +0.743 | `embedding` | **−0.137** *(was −2.644)* |
+| `projector` | +0.587 | | |
+| `lm_late_mlp` / `lm_mid_vo` / `lm_early_mlp` | +0.32 / +0.31 / +0.17 | | |
 
-The readable structure: **early attention (q/k and v/o) is broadly interchangeable across the whole
-lineage, and so is the learned connector**, while **mid/late MLP, the embedding table and the vision
-tower are not** — installing a foreign one is worse than deleting the group outright. Two
-asymmetries: **π0 is a permissive host** (foreign components install at 0.92–0.98) while **π0.5
-rejects every donor but π0** and is catastrophic as a donor into anything (−0.35 to −10.9).
-**PG1 ↔ ft_min are mutually free** (0.988 / 1.000).
+The surviving structure: **early and mid attention (q/k, v/o) and the learned connector are broadly
+interchangeable across the whole lineage; mid- and late-MLP are not, and installing a foreign one
+is several times worse than deleting the group outright.** The resisters strengthened under
+correction; the embedding left the class. **PG1 ↔ ft_min are mutually free** (0.988 / 1.000), and
+**π0.5 as a donor is catastrophic into every host**.
 
-*Scope:* compatibility is normalised by deletion damage measured with the NLL readout, whose rank
-agreement with the capability-valid battery is positive but not established (Result 1). Cells whose
-normaliser is non-positive are `nan` (4/20 for most groups, 8/20 for `lm_mid_qk`) and excluded.
+> **"π0 is a permissive host" is downgraded to EXPLORATORY.** N3 as frozen had no absolute
+> likelihood ceiling, so π0 passed it while sitting at `wiki_nll` **31.81** against PG1's **3.58** —
+> it is not producing language in this shell. Compatibility is normalised by deletion damage, and a
+> host that is already broken has an enormous denominator (π0's `lm_early_vo` deletion costs +57.68
+> vs PG1's +28.86), which pushes `compat` toward 1 for almost any donor; for three groups π0's
+> normaliser is *negative* (deleting **improves** it). The permissive-host reading is therefore a
+> normaliser-scale artefact until re-measured. An absolute PG1-anchored NLL ceiling is now part of
+> N3 (it would VOID π0's row), implemented for the next run.
+
+*Scope:* compatibility is normalised by NLL deletion damage, whose rank agreement with the
+capability battery is positive but not established (Result 1).
 
 ### 6. Compositional task structure does not predict transplantability (`H_mirror-v2`, not supported)
 
 Mantel r = **+0.106**, p = 0.729 under the pre-data annotation A; r = +0.162, p = 0.552 under the
 independently-derived annotation B (corrected run; the defective run gave +0.242/+0.286 with
-p = 0.430/0.310 — the null is robust to the correction). Both annotations were authored and hashed
+p = 0.430/0.310 — the null is robust to the correction).
+
+**This null is UNVERIFIABLE as a strong negative and is registered as such.** A Mantel test over 5
+labelled units has only 5! = **120 distinct permutations**, so no p below **0.0083** is attainable
+at any `n_perm`, and with 20 off-diagonal cells the smallest detectable association is large. "Not
+supported" is the correct register; "no association exists" is not available from this design. Both annotations were authored and hashed
 (`be220e99f29b969a`) before any transplant was measured, over every candidate unit so that Gate-0's
 weight-based ft-max/ft-min selection could not influence them. Similarity died in PLENUM; the
 structured retry dies too, and the second annotation agrees.
@@ -229,22 +253,30 @@ Directed cost d(src → dst), examples:
 
 | src ↓ / dst → | cococap | refcoco | textvqa | vqav2 | okvqa |
 |---|---|---|---|---|---|
-| **cococap** | 0.0 | 4000.0† | 2083.8 | 3338.5 | 1440.2 |
+| **cococap** | 0.0 | 4000.0† | 2083.8 | 3338.5† | 1440.2 |
 | **refcoco** | 829.5 | 0.0 | 955.7 | 690.6 | 715.7 |
-| **textvqa** | 2257.1 | 4000.0† | 0.0 | 3665.8 | 2236.3 |
-| **vqav2** | 1751.5 | 500.0 | 3587.9 | 0.0 | 2500.0 |
-| **okvqa** | 2044.1 | 4000.0† | 2987.9 | 3613.6 | 0.0 |
+| **textvqa** | 2257.1 | 4000.0† | 0.0 | 3665.8† | 2236.3 |
+| **vqav2** | 1751.5 | 500.0 | 3587.9† | 0.0 | 2500.0 |
+| **okvqa** | 2044.1 | 4000.0† | 2987.9† | 3613.6† | 0.0 |
 
-† censored (criterion not reached inside the budget) — a lower bound, entering only through triples
-whose verdict cannot flip.
+† censored — a LOWER BOUND. **There are 8 censored pairs, not the 3 the first version of this table
+marked**: cococap→refcoco, cococap→vqav2, okvqa→refcoco, okvqa→textvqa, okvqa→vqav2,
+textvqa→refcoco, textvqa→vqav2, vqav2→textvqa. Five cells previously presented as measured are
+lower bounds — including `d(vqav2→textvqa) = 3587.9`, the direct leg of the headline shortcut
+(the direction is conservative, and the shortcut stays retracted on the anchor argument below).
+Censored cells enter only through triples whose verdict cannot flip (A3c), and **23 of 60 triples
+are non-evaluable** for that reason — a number that appeared nowhere in the first write-up.
 
 **Symmetry fails robustly. 8 of 10 pairs are confirmed asymmetric** (p = 1e-4), mean symmetry index
 **0.598**. The extremes are enormous: d(cococap→refcoco) ≥ 4000 vs d(refcoco→cococap) = **829.5**
 (index 1.313); d(refcoco→okvqa) = 715.7 vs d(okvqa→refcoco) ≥ 4000 (index 1.393). The two
 near-symmetric pairs are the two most similar tasks (cococap↔textvqa index 0.080, textvqa↔vqav2
-0.021 — neither confirmed). **Asymmetry survives the anchor scoping** (p = 1e-4 on the three
-anchor-valid tasks alone), so it is the arm's safe claim: *retargeting cost is directional, and the
-direction is not a small effect.*
+0.021 — neither confirmed). **Corrected:** I claimed asymmetry "survives the anchor scoping (p = 1e-4)". It does not — on the
+three anchor-valid tasks alone only **1 of 3 pairs** is confirmed, the descriptive binomial is
+**0.073**, and the scoped verdict is **VOID-underpowered**. I had quoted the aggregate bootstrap p
+while describing a per-pair count. What genuinely carries the claim is the **full matrix**: 8 of 10
+pairs, descriptive binomial **6.6e-12**, mean index 0.598. That stands on its own and needs no
+scoped support: *retargeting cost is directional, and the direction is not a small effect.*
 
 **The triangle reading is NOT safe, and its own gate is what says so.** The full matrix returns
 `non-geometric` (p = 1e-4) on 3 confirmed violations, and the largest is a large apparent shortcut:
@@ -255,12 +287,22 @@ direction is not a small effect.*
 **All three confirmed violations route through `refcoco` as the intermediate**, and `refcoco` is
 exactly the destination whose **anchor-validity gate FAILED** (nll_ref = 7.644 against a best
 off-diagonal start of 5.986). The roster's only refcoco checkpoint is a **segmentation** fine-tune
-whose output space differs from the detection target the task binding produces, so its NLL is not a
-valid criterion for that column — which makes reaching the criterion *from anywhere* artificially
-cheap and manufactures exactly this shortcut. Restricted to the three anchor-valid destinations the
+whose output space differs from the detection target the task binding produces — an *argument*, not
+a measurement, and labelled as one — so its NLL is not a valid criterion for that column, which
+makes reaching the criterion from anywhere artificially cheap and manufactures exactly this
+shortcut. **A second destination also fails the gate and I did not name it: `okvqa`** (1.179 vs
+1.125 — a tie rather than an inversion). Restricted to the three anchor-valid destinations the
 triangle test returns **VOID-underpowered** (p = 1.0, minimum detectable violation 1.815 × scale).
-And per amendment A3a the full-matrix verdict is in any case **gauge-dependent**: the log gauge
-disagrees.
+
+> **The A3a gauge caveat is WITHDRAWN.** I wrote that the verdict was "gauge-dependent" because the
+> log gauge disagreed. That disagreement was a bug: the secondary gauge's effect-size floor was
+> computed as `log1p(dmin) = 4.73` while the largest attainable log-gauge asymmetry is 1.72, so it
+> returned p ≡ 1.0 for **any** data. Delta-methoding the floor (0.050) revives the symmetry test —
+> which then agrees with the primary — but the log-gauge *triangle* test still cannot disconfirm,
+> because `log1p` is **concave** and subadditivity holds almost by identity. A monotone map also
+> cannot flip the sign of a symmetry violation. The A3a check is therefore **not informative as
+> implemented**, and the triangle verdict is scoped by the anchor argument alone — which is the
+> argument that was doing the work anyway.
 
 So the registered practical leg (A3d — a confirmed triangle violation *is* a measured
 intermediate-task compute saving) **is not banked**. The one candidate shortcut is an artifact of an
@@ -271,9 +313,16 @@ and the gate that prevented it was written before the matrix existed.
 
 ### 9. The confirmatory family
 
-BH over the frozen `F-theory` family (m = 4, no VOIDs): **rejects** `H_metric_symmetry`
-(p = 1e-4), `H_metric_triangle` (p = 1e-4, scoped as above), `H_wall_gradient_ratio` (p = 1e-3);
-**does not reject** `H_mirror_v2` (p = 0.430).
+> **Corrected.** `H_wall_gradient_ratio`'s "p = 1e-3" was a **hardcoded literal** in the aggregate
+> (`0.001 if gradient_above_floor else 0.999`), not a statistic — and a constant cannot be
+> corrected for multiplicity. It is now declared for what it always was: a **CI-based gate** (does
+> the ratio's lower bound clear the matched-random floor, then the displacement ratio, in the
+> frozen §6 order). The family drops to **m = 3**.
+
+BH over the `F-theory` family (**m = 3**, no VOIDs): **rejects** `H_metric_symmetry` (p = 1e-4) and
+`H_metric_triangle` (p = 1e-4, scoped as above); **does not reject** `H_mirror_v2` (p = 0.729 —
+and see its power floor). `H_wall` is reported as a gate: verdict `H_repelled`, gradient-ratio CI
+[8.500, 9.447]. Removing it changes no other conclusion.
 
 ---
 
@@ -282,16 +331,17 @@ BH over the frozen `F-theory` family (m = 4, no VOIDs): **rejects** `H_metric_sy
 | leg | verdict |
 |---|---|
 | **H_types-converge** | **not supported** — and the instrument, not the hypothesis, is what the evidence indicts (Result 1) |
-| **H_metric** | **quasi-metric at minimum**: symmetry robustly violated (8/10 pairs, survives anchor scoping); the triangle is not adjudicated — its violations route through an anchor-invalid column and the verdict is gauge-dependent (Result 8) |
-| **H_architecture-wall** | **KILLED**. `H_repelled` instead: 8.7× gradient in, 0.31× displacement. A structured control shows the top-k eigenspace of the same operator is equally gradient-rich and equally stiff yet moves **34× more**, so neither gradient availability nor curvature explains the avoidance (Result 3) |
+| **H_metric** | **quasi-metric at minimum**: symmetry robustly violated on the full matrix (8/10 pairs, binomial 6.6e-12) — the anchor-scoped sub-matrix is VOID-underpowered and does NOT corroborate it; the triangle is not adjudicated, its violations routing through two anchor-invalid columns (Result 8) |
+| **H_architecture-wall** | **KILLED**. `H_repelled` instead: **9.01×** [8.50, 9.45] gradient in, **0.311×** [0.294, 0.324] displacement — SCOPED: 18 of the 36 matrices are a numerical kernel where the gate cannot fail, and the q/k attribution is pending. A structured control shows the top-k eigenspace is only ~16% more gradient-rich and ~18–59% stiffer yet moves ~31× more, so neither gradient availability nor curvature explains the avoidance (Result 3) |
 | **H_mirror-v2** | **not supported** (Result 6) |
 
 Three of the four legs return a verdict and none of them is the geometric picture in its clean
 form. The theory is not left standing as stated: the type inventory could not be measured, the cost
 space is at best a quasi-metric, and the untouched core's wall is **optimizational, not
-architectural**. The one leg with a positive, well-controlled result is `H_repelled`: the boundary around the
-untouched core is **optimizational, not architectural**, and — after the structured control — it is
-not explained by the gradient not being there, nor by the subspace being stiff. That is the half of
+architectural**. The one leg with a positive result is `H_repelled`: the boundary is **optimizational, not
+architectural**, and — after the structured control — not explained by the gradient not being
+there, nor by the subspace being stiff. It is also the leg carrying the most scope caveats (half
+the matrices are a kernel; the object is a fresh 5-fine-tune core, not the lineage's). That is the half of
 the director's intuition ("the metric is set by parameterization + optimizer") that survived
 contact with measurement, and it now points at a specific, unexplained asymmetry between two
 subspaces of one operator rather than at a story I had already told myself.
@@ -330,12 +380,15 @@ the capability battery, which scopes Arms X and D as well as T.
 1. Nine pre-freeze amendments (all authored before any data, in the amendment ledger). Four change
    what the program can conclude: A1 (P1 had no scoring key), A2 (Arm A's commutator was zero by
    construction), A3 (M's gauge/noise/censoring), A5+A9 (readout and one-shell units).
-2. The **different-model critic pass** mandated by spec §9-10 and the house rules was **not run**: a
-   standing session instruction forbids dispatching subagents unless the user requests it. The
-   self-audit above substitutes for it. This is a **real weakening** of a mandatory house rule — a
-   self-audit shares the blind spots of the work it audits, and the two defects it did catch were
-   found by re-measurement, not by reasoning. Recorded here rather than smoothed over; the critic
-   pass remains outstanding.
+2. The **different-model critic pass** was subsequently **RUN by the director session** — a full
+   artifact audit, archived verbatim as `2026-08-04_erlangen_critic_report.md`. It returned **12
+   confirmed defects**, several in headline claims, of which my own self-audit had found none:
+   the contaminated Arm-X group means, the false witness-exclusion sentence, headline ratios
+   matching no artifact, the k_proj kernel, a hardcoded p inside the BH family, an unfailable
+   secondary gauge, under-reported censoring, and uncommitted analysis code. Every one is folded
+   above. The lesson stands as the report states it: **a self-audit shares the blind spots of the
+   work it audits** — mine caught two defects by re-measurement and missed the twelve that needed
+   an outside reading. This is why the rule is mandatory.
 4. Item-manifest convention: **Arm M, the re-run MDE and the re-run Arm X use corrected targets**;
    **Arms A, D and G were measured with the defective manifest** and were not re-run, because every
    contrast they compute is a difference between two configurations on identical items (A: a
@@ -343,4 +396,10 @@ the capability battery, which scopes Arms X and D as well as T.
    prefix; G: a difference of two models' NLL on the same items), so a constant tokenisation offset
    does not enter their estimands. That reasoning is an argument, not a measurement, and is offered
    as such. No cross-arm numerical comparison is drawn between the two conventions.
-5. The full T screen (≈10 GPU-h) did not run — frozen rule, §3. Total spend ≈45 GPU-h of 500.
+5. The full T screen (≈10 GPU-h) did not run — frozen rule, §3.
+6. **CORE-PROVENANCE remains open** (`2026-08-03_core_provenance_addendum_spec.md`, never frozen).
+   Its correspondence gate C6c did run under TESSERA-FIX and **PASSES** (36/36 matrices correspond,
+   median overlap 0.911 vs Haar p97.5 0.032), so the question is well-posed; C6a and C6b had never
+   been executed — a fourth miss, silent this time. Both are now running, together with a
+   full-roster recomputation of the core so that ERLANGEN's object and the lineage's can be
+   compared at all. Total spend ≈50 GPU-h of 500.
