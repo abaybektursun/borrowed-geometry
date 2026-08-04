@@ -72,6 +72,17 @@ def main():
 
     bank()
 
+    def purge(repo):
+        """Delete a checkpoint's HF cache once it has been differenced. 24 PaliGemma checkpoints at
+        ~6 GB each overflow the 200 GB root — the first full-roster run died at 14/24 with ENOSPC.
+        `invariant_core` carries the same discipline for the same reason."""
+        import os
+        import shutil
+        cache = os.environ.get("HF_HUB_CACHE") or os.path.expanduser("~/.cache/huggingface/hub")
+        d = pathlib.Path(cache) / ("models--" + repo.replace("/", "--"))
+        if d.exists():
+            shutil.rmtree(d, ignore_errors=True)
+
     def qk_of(repo, sha=None):
         m = PaliGemmaForConditionalGeneration.from_pretrained(
             repo, revision=sha, torch_dtype=torch.float32, device_map="cpu",
@@ -102,6 +113,7 @@ def main():
         rep["per_ft_frob"][r] = {"total": float(sum(x ** 2 for x in fr.values()) ** 0.5)}
         n_ft += 1
         del w
+        purge(r)
         print(f"[basis] {r} differenced ({n_ft}/{len(repos)}, {time.time()-t0:.0f}s)", flush=True)
         bank()
 
