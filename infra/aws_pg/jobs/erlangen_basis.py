@@ -38,6 +38,10 @@ def main():
     ap.add_argument("--fts", required=True, help="comma-separated PG1 fine-tune repos")
     ap.add_argument("--k", type=int, default=32)
     ap.add_argument("--n-null", type=int, default=64)
+    ap.add_argument("--c6a", action="store_true",
+                    help="CORE-PROVENANCE C6a: project the INSTALL write (PG1 − gemma-2b) onto the "
+                         "consensus core and compare against a Frobenius-matched random band plus "
+                         "a base-matrix control")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -163,6 +167,66 @@ def main():
     rep["top_basis_note"] = ("the TOP-k eigenspace of the same consensus Gram — a STRUCTURED "
                              "control for Arm B: a Haar-random null only shows that the core is "
                              "activation-aligned, not that it differs from other aligned subspaces")
+    # ---- CORE-PROVENANCE C6a: does the INSTALL write avoid the core too? -----------------------
+    # Never executed in three attempts (critic finding 19). H_inherited predicts the gemma-2b→PG1
+    # install ALSO avoids the core (energy below the matched-random band); H_settled predicts it
+    # wrote there. FIX C4's flatness note cuts the safe way: a spectrally flat write puts ≈k/d of
+    # its energy in ANY fixed k-subspace, so flatness pushes the ratio TOWARD the random band —
+    # a BELOW-band reading is conservative against that confound.
+    if a.c6a:
+        from transformers import AutoModelForCausalLM
+        g1 = AutoModelForCausalLM.from_pretrained("google/gemma-2b", torch_dtype=torch.float32)
+        g1sd = {f"language_model.{k}": v.detach().cpu()
+                for k, v in g1.state_dict().items()}
+        del g1
+        c6a, ratios = {}, []
+        rep["c6a"] = c6a
+        for k, Wb in base.items():
+            src = k.replace("language_model.", "language_model.model.")
+            cand = [src, k, k.replace("language_model.", "language_model.")]
+            key = next((c for c in cand if c in g1sd), None)
+            if key is None:
+                key = next((x for x in g1sd if x.endswith(k.split("language_model.")[1])), None)
+            assert key is not None, f"gemma-2b lacks a counterpart for {k}; have e.g. {sorted(g1sd)[:3]}"
+            dW = (Wb - g1sd[key]).double()
+            f2 = float((dW ** 2).sum())
+            assert f2 > 0, f"{k}: zero install write"
+            Uk = U[k].double()
+            e_core = float((dW @ Uk).pow(2).sum()) / f2
+            # Frobenius-matched random band on the SAME write, per-matrix seeds (N1)
+            band = []
+            gsd = np.random.default_rng(4242 + abs(hash(k)) % 1000)
+            for _ in range(32):
+                A = torch.from_numpy(gsd.standard_normal((d, a.k)))
+                Q, _ = torch.linalg.qr(A)
+                band.append(float((dW @ Q).pow(2).sum()) / f2)
+            # BASE-MATRIX control: the same statistic on PG1's own weight matrix
+            b2 = float((Wb.double() ** 2).sum())
+            e_base = float((Wb.double() @ Uk).pow(2).sum()) / b2
+            c6a[k] = {"install_energy_frac_in_core": e_core,
+                      "rand_band_mean": float(np.mean(band)),
+                      "rand_band_p2_5": float(np.percentile(band, 2.5)),
+                      "below_band": bool(e_core < np.percentile(band, 2.5)),
+                      "base_matrix_energy_frac": e_base,
+                      "base_also_below": bool(e_base < np.percentile(band, 2.5)),
+                      "ratio_install_over_rand": e_core / max(float(np.mean(band)), 1e-30)}
+            ratios.append(c6a[k]["ratio_install_over_rand"])
+        n_below = sum(1 for v in c6a.values() if v["below_band"])
+        n_base_below = sum(1 for v in c6a.values() if v["base_also_below"])
+        rep["c6a_summary"] = {
+            "n_matrices": len(c6a), "n_below_band": n_below,
+            "n_base_matrices_also_below": n_base_below,
+            "median_ratio_install_over_rand": float(np.median(ratios)),
+            "ratio_of_medians": float(np.median([v["install_energy_frac_in_core"] for v in c6a.values()])
+                                      / max(np.median([v["rand_band_mean"] for v in c6a.values()]), 1e-30)),
+            "verdict": ("H_inherited-leg (the install AVOIDS the core too)" if n_below > len(c6a) / 2
+                        else "H_settled-leg (the install WROTE into the core)"),
+            "census_only_guard": ("if n_base_matrices_also_below is comparable to n_below the band "
+                                  "is not discriminating and this is census-only")}
+        print(f"[basis] C6a: install below band on {n_below}/{len(c6a)} "
+              f"(base matrices also below on {n_base_below}); median ratio "
+              f"{rep['c6a_summary']['median_ratio_install_over_rand']:.4f}", flush=True)
+        bank()
     rep["total_secs"] = time.time() - t0
     rep["DONE"] = True
     bank()

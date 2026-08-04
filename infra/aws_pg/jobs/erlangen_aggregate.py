@@ -308,6 +308,23 @@ def main():
                 "ok", sym_desc=sym_d, tri_desc=tri_d)
             rep["M"]["triangle_detail"] = {k: v for k, v in tri_d.items() if k != "evaluable_mask"}
             rep["M"]["symmetry_detail"] = sym_d
+            # CRITIC FINDING 6, second pass. Fixing the effect-size floor by the delta method
+            # revived the log-gauge SYMMETRY test (p 1e-4, agreeing with the primary), but the
+            # log-gauge TRIANGLE test remains structurally unable to disconfirm: log1p is CONCAVE,
+            # so log1p(a+b) ≤ log1p(a)+log1p(b) and subadditivity holds almost by identity. And a
+            # monotone map cannot change the SIGN of a symmetry violation, so the log gauge adds
+            # nothing there either. The A3a gauge-sensitivity check is therefore NOT INFORMATIVE as
+            # implemented, and the "gauge-dependent" caveat it produced is withdrawn rather than
+            # reported as a finding.
+            rep["M"]["gauge_check_status"] = {
+                "informative": False,
+                "symmetry": "monotone maps preserve the sign of |d(A→B) − d(B→A)|, so the log "
+                            "gauge cannot disagree — it agrees here (p 1e-4) by construction",
+                "triangle": "log1p is concave ⇒ subadditivity is near-automatic, so the log gauge "
+                            "cannot disconfirm a triangle violation (p ≡ 1.0)",
+                "consequence": "the A3a secondary-gauge caveat is WITHDRAWN; the triangle verdict "
+                               "is scoped by the anchor-validity argument alone, which is the "
+                               "argument that actually carries it"}
             # ANCHOR-SCOPED RE-RUN. A destination whose published fine-tune is not the best model on
             # its own task under this binding has an uninterpretable column (refcoco's only roster
             # checkpoint is a SEGMENTATION fine-tune; okvqa's margin is a tie). The full-matrix
@@ -373,6 +390,20 @@ def main():
            "H_metric_triangle": mv.get("triangle_p"),
            "H_mirror_v2": ((rep.get("X") or {}).get("mirror_v2", {}).get("A", {}) or {})
            .get("p_two_sided")}
+    # CRITIC FINDING 14: state the power floor beside the mirror-v2 register. With n labelled
+    # units the permutation group has n! members, so no p below 1/n! is attainable at any n_perm.
+    mvv = ((rep.get("X") or {}).get("mirror_v2") or {})
+    if mvv:
+        from math import factorial
+        n_units_x = len((rep["X"].get("compat_matrix_units") or []))
+        for tag, v in mvv.items():
+            if isinstance(v, dict) and n_units_x:
+                v.setdefault("n_units", n_units_x)
+                v.setdefault("min_attainable_p", 1.0 / factorial(n_units_x))
+        rep["X"]["mirror_v2_power_note"] = (
+            f"{n_units_x} units ⇒ {factorial(n_units_x)} distinct permutations ⇒ the smallest "
+            f"attainable p is {1.0/factorial(n_units_x):.4f}; 'not supported' is registered "
+            f"against that ceiling, and this null is UNVERIFIABLE as a strong negative")
     rep["F_theory"] = {"pvals": fam, "bh": bh_reject(fam, q=0.05),
                        "m_declared": 3,
                        "H_wall_is_a_gate": {
