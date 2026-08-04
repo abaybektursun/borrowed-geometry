@@ -49,6 +49,8 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    from infra.aws_pg.jobs._inherit_shared import install_pg
+    install_pg()               # pycocoevalcap (battery deps) is not in the AMI
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import numpy as np
@@ -171,7 +173,9 @@ def main():
             cap = hs[L].captured
             hs[L].__exit__(None, None, None)
             flat = cap.reshape(-1, cap.shape[-1])[keep.reshape(-1)]
-            buf[L].append(flat.to(torch.float16).cpu())
+            # fp32 shards: the bf16 residual carries massive-activation dims whose range exceeds
+            # fp16 max (65504) — an fp16 cast would inf (and the finite gate would kill the run)
+            buf[L].append(flat.float().cpu())
             idxbuf[L].append(item_ids.reshape(-1)[keep.reshape(-1).cpu()].to(torch.int32))
             _flush(L)
         if (start // BATCH_ITEMS) % 25 == 0:

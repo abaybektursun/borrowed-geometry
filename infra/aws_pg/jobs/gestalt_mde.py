@@ -98,6 +98,8 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
+    from infra.aws_pg.jobs._inherit_shared import install_pg
+    install_pg()               # pycocoevalcap (battery deps) is not in the AMI
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import numpy as np
