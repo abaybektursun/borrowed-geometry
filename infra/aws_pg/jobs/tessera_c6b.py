@@ -149,7 +149,11 @@ def main():
         U[L] = basis[key].to(torch.float32)
     d_model = U[0].shape[0]
 
-    ds = load_dataset("wikitext", "wikitext-103-raw-v1", split="test")
+    # Reuse the repo's own constants. Hardcoding the legacy canonical name "wikitext" fails on the
+    # current huggingface_hub ("Repository id must be 'namespace/name'"), and text_eval has carried
+    # the namespaced id all along -- the same class as citing an artifact path that does not exist.
+    from infra.pg.text_eval import WIKITEXT_CONFIG, WIKITEXT_REPO
+    ds = load_dataset(WIKITEXT_REPO, WIKITEXT_CONFIG, split="test")
     txt = "\n\n".join(t for t in ds["text"] if t.strip())
     ids = tok(txt, return_tensors="pt").input_ids[0]
     wins = [ids[i * PPL_WINDOW:(i + 1) * PPL_WINDOW] for i in range(max(a.n_act, a.n_ppl))]
