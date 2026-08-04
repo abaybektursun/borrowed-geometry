@@ -136,8 +136,8 @@ def main():
     # N3: a unit whose forward is invalid can never be interpreted, so its Arm-X row/column is
     # marked VOID here rather than being averaged into the compatibility structure.
     for nm, key in (("A", "results/erlangen_a/out/erlangen_a.json"),
-                    ("X", "results/erlangen_x/out/erlangen_x.json"),
-                    ("D", "results/erlangen_d/out/erlangen_d.json"),
+                    ("X", "results/erlangen_x2/out/erlangen_x.json"),
+                    ("D", "results/erlangen_d2/out/erlangen_d.json"),
                     ("G", "results/erlangen_g/out/erlangen_g.json")):
         d = _get(key)
         rep[nm] = ({k: v for k, v in d.items()
@@ -148,6 +148,28 @@ def main():
         rep["X"]["void_units_n3"] = bad
         rep["X"]["n3_note"] = ("rows/columns for these units FAILED the forward-validity gate "
                                "(no perception channel) and are not interpreted")
+        # CRITIC FINDING 1. The unit-level compat_matrix correctly drops N3-VOID units, but the
+        # per-GROUP statistic averaged them back in — and an N3-VOID unit has a near-zero or
+        # negative deletion normaliser, so its cells carry enormous magnitudes. `embedding` read
+        # −2.64 for that reason alone. Recomputed here over N3-valid cells only, excluding the bad
+        # unit as BOTH host and donor; the raw (contaminated) value is kept beside it so the
+        # correction is auditable rather than silent.
+        ux = rep["X"].get("compat_matrix_units") or []
+        keep = [i for i, u in enumerate(ux) if u not in bad]
+        clean = {}
+        for g, M in (rep["X"].get("compat_by_group") or {}).items():
+            A = np.asarray(M, dtype=float)
+            vals = [A[i, j] for i in keep for j in keep if i != j]
+            vals = [v for v in vals if v == v]
+            raw = [A[i, j] for i in range(A.shape[0]) for j in range(A.shape[1])
+                   if i != j and A[i, j] == A[i, j]]
+            clean[g] = {"mean_n3_valid": float(np.mean(vals)) if vals else float("nan"),
+                        "n_cells_n3_valid": len(vals),
+                        "mean_contaminated_superseded": float(np.mean(raw)) if raw else float("nan")}
+        rep["X"]["compat_by_group_n3_valid"] = clean
+        rep["X"]["compat_group_note"] = ("headline group means are `mean_n3_valid`; "
+                                         "`mean_contaminated_superseded` is the pre-correction "
+                                         "value that included the N3-VOID unit")
     if rep["G"].get("hop_results"):
         # Complete the grammar's DENSE fallback and sweep ε.
         # The search loop enumerated {rank, sparse, gain}; `dense` (exact ΔW, ε = 0) is a v0 term
@@ -242,6 +264,11 @@ def main():
         np.fill_diagonal(D, np.nan_to_num(np.diag(D), nan=0.0))
         rep["M"].update({"tasks": tasks, "cost_matrix": D.tolist(), "seed_sd": seed_sd,
                          "censored": {f"{k[0]}|{k[1]}": v for k, v in CEN.items()}})
+        # CRITIC FINDING 9: report EVERY censored pair, not the subset that happened to be tabulated
+        rep["M"]["censored_pairs"] = sorted(f"{k[0]}->{k[1]}" for k, v in CEN.items() if v)
+        rep["M"]["n_censored_pairs"] = len(rep["M"]["censored_pairs"])
+        rep["M"]["censoring_note"] = ("every censored cell is a LOWER BOUND on cost; they enter "
+                                      "only through triples whose verdict cannot flip (A3c)")
         diag = [D[i, i] for i in range(n) if D[i, i] == D[i, i]]
         offd = [D[i, j] for i in range(n) for j in range(n) if i != j and D[i, j] == D[i, j]]
         rep["M"]["p4"] = {"diag_mean": float(np.mean(diag)) if diag else float("nan"),
@@ -257,16 +284,27 @@ def main():
             tri_d = EC.triangle_test(D.tolist(), SIG.tolist(), tasks, censored=CEN)
             sym_d = EC.symmetry_test(D.tolist(), SIG.tolist(), tasks)
             mask = np.asarray(tri_d["evaluable_mask"])
-            dmin = 0.05 * float(np.median(D[~np.eye(n, dtype=bool)]))
+            scale_off = float(np.median(D[~np.eye(n, dtype=bool)]))
+            dmin = 0.05 * scale_off
+            # CRITIC FINDING 6. The log-gauge effect-size floor was `log1p(dmin)` = 4.73, but the
+            # largest attainable log-gauge asymmetry is 1.72 — so the secondary gauge reported
+            # p ≡ 1.0 for ANY data and `gauge_stable=False` was a structural constant, not a
+            # finding. An effect size transforms by the DELTA METHOD, not by the transform itself:
+            # g(d)=log1p(d) ⇒ g'(d)=1/(1+d), so a floor of `dmin` at scale `s` maps to dmin/(1+s).
+            dmin_log = dmin / (1.0 + scale_off)
             rep["M"]["delta_min"] = dmin
+            rep["M"]["delta_min_loggauge"] = dmin_log
+            rep["M"]["delta_min_loggauge_note"] = (
+                "delta-method transform of the effect-size floor; the previous log1p(dmin) made "
+                "the secondary gauge unfailable (critic finding 6)")
             rep["M"]["verdict"] = EC.metric_verdict(
                 EC.axiom_bootstrap(D, SIG, "symmetry", n_boot=a.n_boot, seed=0, delta_min=dmin),
                 EC.axiom_bootstrap(D, SIG, "triangle", censored_mask=mask, n_boot=a.n_boot,
                                    seed=0, delta_min=dmin),
                 EC.axiom_bootstrap(Dl, SIGl, "symmetry", n_boot=a.n_boot, seed=0,
-                                   delta_min=float(np.log1p(dmin))),
+                                   delta_min=dmin_log),
                 EC.axiom_bootstrap(Dl, SIGl, "triangle", censored_mask=mask, n_boot=a.n_boot,
-                                   seed=0, delta_min=float(np.log1p(dmin))),
+                                   seed=0, delta_min=dmin_log),
                 "ok", sym_desc=sym_d, tri_desc=tri_d)
             rep["M"]["triangle_detail"] = {k: v for k, v in tri_d.items() if k != "evaluable_mask"}
             rep["M"]["symmetry_detail"] = sym_d
@@ -288,17 +326,18 @@ def main():
                     trig = EC.triangle_test(Dg.tolist(), SIGg.tolist(), good, censored=CENg)
                     symg = EC.symmetry_test(Dg.tolist(), SIGg.tolist(), good)
                     mg = np.asarray(trig["evaluable_mask"])
-                    dming = 0.05 * float(np.median(Dg[~np.eye(len(good), dtype=bool)]))
+                    scale_g = float(np.median(Dg[~np.eye(len(good), dtype=bool)]))
+                    dming = 0.05 * scale_g
+                    dming_log = dming / (1.0 + scale_g)
                     rep["M"]["verdict_anchor_scoped"] = EC.metric_verdict(
                         EC.axiom_bootstrap(Dg, SIGg, "symmetry", n_boot=a.n_boot, seed=0,
                                            delta_min=dming),
                         EC.axiom_bootstrap(Dg, SIGg, "triangle", censored_mask=mg,
                                            n_boot=a.n_boot, seed=0, delta_min=dming),
                         EC.axiom_bootstrap(Dgl, SIGgl, "symmetry", n_boot=a.n_boot, seed=0,
-                                           delta_min=float(np.log1p(dming))),
+                                           delta_min=dming_log),
                         EC.axiom_bootstrap(Dgl, SIGgl, "triangle", censored_mask=mg,
-                                           n_boot=a.n_boot, seed=0,
-                                           delta_min=float(np.log1p(dming))),
+                                           n_boot=a.n_boot, seed=0, delta_min=dming_log),
                         "ok", sym_desc=symg, tri_desc=trig)
                     rep["M"]["cost_matrix_anchor_scoped"] = Dg.tolist()
                 else:
@@ -326,13 +365,24 @@ def main():
 
     # ================= F-theory family (BH, m disclosed) ========================================
     mv = (rep.get("M", {}).get("verdict") or {})
+    # CRITIC FINDING 5. `H_wall_gradient_ratio` previously occupied a BH slot with a LITERAL
+    # (0.001 / 0.999), not a statistic. A hardcoded constant cannot be corrected for multiplicity.
+    # It is now declared for what it always was — a CI-based GATE ("does the ratio's lower bound
+    # clear the matched-random floor?") — and removed from the family, which drops to m = 3.
     fam = {"H_metric_symmetry": mv.get("symmetry_p"),
            "H_metric_triangle": mv.get("triangle_p"),
-           "H_wall_gradient_ratio": (None if rep["B"].get("n_runs", 0) == 0 else
-                                     (0.001 if rep["B"].get("gradient_above_floor") else 0.999)),
            "H_mirror_v2": ((rep.get("X") or {}).get("mirror_v2", {}).get("A", {}) or {})
            .get("p_two_sided")}
     rep["F_theory"] = {"pvals": fam, "bh": bh_reject(fam, q=0.05),
+                       "m_declared": 3,
+                       "H_wall_is_a_gate": {
+                           "decided_by": "gradient-ratio CI vs the matched-random floor, then "
+                                         "displacement-ratio, in the frozen §6 order",
+                           "verdict": rep["B"].get("verdict"),
+                           "gradient_ci": rep["B"].get("gradient_ci"),
+                           "why_not_in_bh": "it yields a CI-based gate decision, not a p-value; "
+                                            "the previous slot held a hardcoded constant "
+                                            "(critic finding 5)"},
                        "note": "m counts only the tests that ran; VOID ids are listed, never "
                                "silently dropped"}
     rep["total_secs"] = time.time() - t0

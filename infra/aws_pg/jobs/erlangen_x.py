@@ -89,9 +89,17 @@ def main():
     rep["cells"] = {}
     rep["identity_controls"] = {}
     rep["forward_validity"] = {}
+    # N3's absolute ceiling is anchored on PG1-in-shell, measured first (critic finding 10)
+    P.install_unit(model, "pg1", pg1_sd, sd=sds["pg1"])
+    anchor = P.forward_validity(model, proc, device, packs)["wiki_nll"]
+    abs_ceiling = P.N3_ABS_CEILING_MULT * anchor
+    rep["n3_anchor"] = {"pg1_wiki_nll": anchor, "mult": P.N3_ABS_CEILING_MULT,
+                        "abs_ceiling": abs_ceiling}
+    print(f"[X] N3 absolute ceiling = {abs_ceiling:.3f} ({P.N3_ABS_CEILING_MULT}x PG1's "
+          f"{anchor:.3f})", flush=True)
     for host in units:
         P.install_unit(model, host, pg1_sd, sd=sds[host])
-        fv = P.forward_validity(model, proc, device, packs)
+        fv = P.forward_validity(model, proc, device, packs, abs_ceiling=abs_ceiling)
         rep["forward_validity"][host] = fv
         # N3: an invalid host forward makes every cell in its row uninterpretable
         print(f"[X] host={host} valid={fv['valid']} wiki={fv['wiki_nll']:.4f} "

@@ -671,7 +671,8 @@ def boundary_verdict(g_core, g_rand, disp_core, disp_rand, z=1.96):
     return {"verdict": v, "gradient_ratio": gm, "gradient_ci": [glo, ghi],
             "displacement_ratio": dm, "displacement_ci": [dlo, dhi],
             "gradient_above_floor": grad_above, "displacement_above_floor": disp_above,
-            "n_steps": int(gc.size),
+            # this is the number of RUNS pooled, not optimiser steps (critic finding 20)
+            "n_runs_pooled": int(gc.size),
             "failure_means": {"H_architecture-wall": "no data-generated signal enters the core",
                               "H_repelled": "signal enters and is cancelled — an optimizer wall",
                               "H_optimizer-wall": "the core is written to during training"}[v]}
@@ -704,8 +705,20 @@ def mantel(A, B, n_perm=N_PERM, seed=0):
         Yp = Y[np.ix_(p, p)]
         f = off & np.isfinite(X) & np.isfinite(Yp)
         draws[i] = _r(X[f], Yp[f])
+    from math import factorial
+    # POWER FLOOR. The permutation group over n labelled units has only n! members, so the
+    # smallest attainable p is 1/n! regardless of n_perm — with n=5 that is 0.0083, and a
+    # "not supported" verdict must be read against that ceiling, not against n_perm
+    # (critic finding 14). `detectable_r_p05` is the |r| that the permuted distribution's own
+    # 95th percentile sits at: nothing weaker could have been called.
+    n_fact = factorial(n)
     return {"r": obs, "p_two_sided": float(((np.abs(draws) >= abs(obs)).sum() + 1) / (n_perm + 1)),
-            "perm_mean": float(draws.mean()), "n_cells": int(finite.sum()), "n_perm": int(n_perm)}
+            "perm_mean": float(draws.mean()), "n_cells": int(finite.sum()), "n_perm": int(n_perm),
+            "n_units": int(n), "min_attainable_p": float(1.0 / n_fact),
+            "detectable_r_p05": float(np.percentile(np.abs(draws), 95)),
+            "power_note": (f"only {n_fact} distinct permutations exist; |r| below "
+                           f"{float(np.percentile(np.abs(draws), 95)):.3f} could not have been "
+                           f"detected at α=0.05")}
 
 
 def self_transplant_gate(deltas, tol):

@@ -73,7 +73,7 @@ def main():
     # The T screen did not run (frozen rule, MDE fail), so the atlas plots every fingerprint that
     # WAS measured: the MDE's 16-component grid under both readouts. Complete-sweep rule — no
     # measured cell goes unplotted just because the arm that would have scaled it was gated off.
-    src = [("NLL readout (n=64)", "results/erlangen_mde/out/erlangen_mde.json", "pg1"),
+    src = [("NLL readout (n=64)", "results/erlangen_mde_fixed/out/erlangen_mde.json", "pg1"),
            ("generation readout (n=256)", "results/erlangen_mdegen2/out/erlangen_mde_gen.json", None)]
     panels = []
     for title, key, unit in src:
@@ -148,7 +148,7 @@ def main():
         made.append("F2")
 
     # ---------- F3 compatibility ---------------------------------------------------------------
-    X = _get("results/erlangen_x/out/erlangen_x.json")
+    X = _get("results/erlangen_x2/out/erlangen_x.json")
     if X and X.get("DONE"):
         units_x = X["compat_matrix_units"]
         groups = X["groups"]

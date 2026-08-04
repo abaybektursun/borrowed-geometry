@@ -117,13 +117,40 @@ def main():
             A = torch.from_numpy(rng.standard_normal((d, a.k))).double()
             Q, _ = torch.linalg.qr(A)
             rand.append(float(torch.einsum("ij,jk,ki->", Q.T, G, Q) / a.k))
-        stats[k] = {"bottom_mean": float(lam[: a.k].mean()), "top_mean": float(lam[-a.k:].mean()),
+        # CRITIC FINDING 4. Under MQA k_proj is [256, 2048], so each ΔWᵀΔW has rank ≤ 256 and the
+        # 5-FT sum has rank ≤ 1280 < 2048 ⇒ ≥768 exactly-zero eigenvalues. The "bottom-k" is then
+        # an arbitrary LAPACK-order selection from an exact KERNEL, and `below_null` has no failure
+        # mode. Counting the numerical kernel makes that visible instead of inferable.
+        tol = float(max(lam.max(), 1e-300)) * d * 2.220446049250313e-16
+        n_kernel = int((lam <= tol).sum())
+        stats[k] = {"n_kernel_eigs": n_kernel, "kernel_tol": tol,
+                    "bottom_k_inside_kernel": bool(lam[: a.k].max() <= tol),
+                    "gate_can_fail": bool(lam[: a.k].max() > tol),
+                    "bottom_mean": float(lam[: a.k].mean()), "top_mean": float(lam[-a.k:].mean()),
                     "trace_over_d": float(lam.mean()),
                     "rand_mean": float(np.mean(rand)), "rand_p2_5": float(np.percentile(rand, 2.5)),
                     "below_null": bool(lam[: a.k].mean() < np.percentile(rand, 2.5)),
                     "top_over_bottom": float(lam[-a.k:].mean() / max(lam[: a.k].mean(), 1e-30))}
     rep["n_matrices"] = len(U)
     rep["n_below_null"] = sum(1 for v in stats.values() if v["below_null"])
+    rep["n_gate_can_fail"] = sum(1 for v in stats.values() if v["gate_can_fail"])
+    rep["n_bottom_k_inside_kernel"] = sum(1 for v in stats.values() if v["bottom_k_inside_kernel"])
+    rep["by_projection"] = {}
+    for proj in ("q_proj", "k_proj"):
+        sub = {k: v for k, v in stats.items() if k.endswith(proj + ".weight")}
+        rep["by_projection"][proj] = {
+            "n": len(sub),
+            "n_gate_can_fail": sum(1 for v in sub.values() if v["gate_can_fail"]),
+            "median_bottom_mean": float(np.median([v["bottom_mean"] for v in sub.values()])),
+            "median_rand_mean": float(np.median([v["rand_mean"] for v in sub.values()])),
+            "median_n_kernel_eigs": float(np.median([v["n_kernel_eigs"] for v in sub.values()]))}
+    rep["unfailable_null_note"] = (
+        "where bottom_k_inside_kernel is true the below-null gate CANNOT fail — the bottom-k is "
+        "drawn from an exact numerical kernel, not from a measured low-energy band "
+        "(critic finding 4; fourth unfailable-null instance in this lineage)")
+    print(f"[basis] gate can fail on {rep['n_gate_can_fail']}/{len(U)} matrices; "
+          f"{rep['n_bottom_k_inside_kernel']} have their bottom-k inside a numerical kernel",
+          flush=True)
     print(f"[basis] {rep['n_below_null']}/{len(U)} matrices have a bottom-k band BELOW the "
           f"matched-random null", flush=True)
 

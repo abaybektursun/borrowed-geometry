@@ -566,22 +566,36 @@ def donor_repo(repo, sha=None, dtype=None):
 # ===========================================================================
 # Forward-validity gate (N3) — every unit row proves it computes before it is interpreted.
 # ===========================================================================
-def forward_validity(model, proc, device, packs, base_vec=None):
-    """N3: a unit/transplant row is interpretable only if (a) its wikitext NLL is finite and
-    (b) image information still FLOWS (Δ_perception = NLL(gray) − NLL(real) > 0 on captions).
+N3_ABS_CEILING_MULT = 3.0   # a host may be at most this multiple of the PG1-in-shell wiki NLL
 
-    Both directions are named: a row that is dead (non-finite / no perception) is VOID; a row whose
-    perception delta is NEGATIVE (gray easier than real) is also flagged — that is an instrument
-    fault, not a finding."""
+
+def forward_validity(model, proc, device, packs, base_vec=None, abs_ceiling=None):
+    """N3: a unit/transplant row is interpretable only if
+      (a) its wikitext NLL is finite,
+      (b) image information still FLOWS (Δ_perception = NLL(gray) − NLL(real) > 0), and
+      (c) it is still producing language at all — an ABSOLUTE NLL ceiling.
+
+    (c) is critic finding 10. Without it π0 passed N3 with `wiki_nll` 31.81 against PG1's 3.58 —
+    a host that is not a language model in this shell. That matters because Arm X normalises
+    compatibility by DELETION damage: a host that is already broken has an enormous deletion
+    denominator, so `compat = 1 − max(0, dmg)/dref` is pushed toward 1 for almost any donor, and
+    where `dref` is negative (deleting IMPROVES the host) the statistic flips sign. "π0 is a
+    permissive host" is that artefact. The ceiling is PG1-anchored and disclosed, not tuned.
+
+    Every branch is named, and a NEGATIVE perception delta is an instrument fault, not a finding."""
     import math
     r = base_vec or readout_vector(model, proc, device, packs,
                                    names=("cap_real", "cap_gray", "wiki"))
     dperc = r["cap_gray"]["mean"] - r["cap_real"]["mean"]
     finite = all(math.isfinite(r[k]["mean"]) for k in ("cap_real", "cap_gray", "wiki"))
+    absolute_ok = True if abs_ceiling is None else bool(r["wiki"]["mean"] <= abs_ceiling)
+    valid = bool(finite and dperc > 0 and absolute_ok)
     return {"wiki_nll": r["wiki"]["mean"], "cap_real_nll": r["cap_real"]["mean"],
             "cap_gray_nll": r["cap_gray"]["mean"], "delta_perception": dperc,
             "finite": bool(finite), "perception_alive": bool(dperc > 0),
-            "valid": bool(finite and dperc > 0),
-            "note": ("forward valid" if (finite and dperc > 0) else
+            "abs_ceiling": abs_ceiling, "absolute_ok": absolute_ok, "valid": valid,
+            "note": ("forward valid" if valid else
                      "VOID — non-finite readout" if not finite else
-                     "VOID — no perception channel (gray is not harder than real)")}
+                     "VOID — no perception channel (gray is not harder than real)" if dperc <= 0
+                     else "VOID — above the absolute NLL ceiling: not producing language in this "
+                          "shell, so deletion-normalised statistics are uninterpretable")}

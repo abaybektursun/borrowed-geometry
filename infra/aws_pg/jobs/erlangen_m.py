@@ -70,6 +70,9 @@ def main():
     ap.add_argument("--basis-s3", default="")
     ap.add_argument("--n-grad-probe", type=int, default=6)
     ap.add_argument("--skip-curvature", action="store_true")
+    ap.add_argument("--n-null-draws", type=int, default=1,
+                    help="critic finding 12: independent matched-random Q draws per matrix. >1 "
+                         "makes the CI unconditional on a single null realisation.")
     a = ap.parse_args()
     if a.alpha < 0:
         a.alpha = float(a.rank)
@@ -138,12 +141,18 @@ def main():
         rng = np.random.default_rng(20260803)
         for k in z.files:
             U = torch.from_numpy(z[k]).float()
-            A_ = torch.from_numpy(rng.standard_normal(tuple(U.shape))).float()
-            Q, _ = torch.linalg.qr(A_)
             basis_np[k] = U.to(device)
-            rand_np[k] = Q.to(device)
+            # CRITIC FINDING 12: with n_null_draws=1 the CI is conditional on ONE null realisation
+            # shared by every run. Drawing several per matrix makes the comparator a distribution.
+            draws = []
+            for _ in range(max(a.n_null_draws, 1)):
+                A_ = torch.from_numpy(rng.standard_normal(tuple(U.shape))).float()
+                Q, _ = torch.linalg.qr(A_)
+                draws.append(Q.to(device))
+            rand_np[k] = draws
         rep["arm_b_basis"] = {"n_matrices": len(basis_np),
                               "k": int(next(iter(basis_np.values())).shape[1]),
+                              "n_null_draws": max(a.n_null_draws, 1),
                               "source": a.basis_s3}
         print(f"[M] Arm B basis: {len(basis_np)} q/k matrices", flush=True)
     else:
@@ -204,18 +213,26 @@ def main():
                 rows = [tr[(step * a.batch + j) % len(tr)] for j in range(a.batch)]
                 loss = model(**collate(rows)).loss
                 loss.backward()
-                ec, er = 0.0, 0.0
+                ec, er, per = 0.0, 0.0, {}
                 for n, k in live_b.items():
                     g = qk_mods[n].base.weight.grad
                     assert g is not None, f"no gradient reached the base weight of {n}"
                     gf = g.float()
-                    ec += float((gf @ basis_np[k]).pow(2).sum())
-                    er += float((gf @ rand_np[k]).pow(2).sum())
+                    c = float((gf @ basis_np[k]).pow(2).sum())
+                    # average over the null draws so a single unlucky Q cannot set the comparator
+                    r_ = float(np.mean([float((gf @ Q).pow(2).sum()) for Q in rand_np[k]]))
+                    ec += c
+                    er += r_
+                    # CRITIC FINDING 4: bank PER MATRIX so q_proj (a real low-eigenvalue band) can
+                    # be separated from k_proj (rank-deficient under MQA — its "bottom-k" is an
+                    # arbitrary selection from an exact kernel). Without this the pooled ratio is
+                    # unattributable and the mechanism is unidentifiable.
+                    per[n] = {"core": c, "rand": r_, "ratio": c / max(r_, 1e-30)}
                     qk_mods[n].base.weight.grad = None
                     qk_mods[n].base.weight.requires_grad_(False)
                 model.zero_grad(set_to_none=True)
                 return {"step": step, "loss": float(loss.item()), "energy_core": ec,
-                        "energy_rand": er, "ratio": ec / max(er, 1e-30)}
+                        "energy_rand": er, "ratio": ec / max(er, 1e-30), "per_matrix": per}
 
             def curvature_probe(step):
                 if not live_b or a.skip_curvature:
@@ -242,7 +259,11 @@ def main():
                     qk_mods[n].base.weight.grad = None
                     qk_mods[n].base.weight.requires_grad_(False)
                 model.zero_grad(set_to_none=True)
-                return {"step": step, "vHv_core": res["core"], "vHv_rand": res["rand"]}
+                # CRITIC FINDING 11: a non-positive random denominator makes the ratio undefined
+                # (one control cell was a SIGN FLIP, not merely small). Flagged, never silently
+                # divided.
+                return {"step": step, "vHv_core": res["core"], "vHv_rand": res["rand"],
+                        "rand_denominator_nonpositive": bool(not (res["rand"] > 0))}
 
             eval_at = sorted({*ladder, a.budget})
             probe_at = sorted({int(round(i * n_steps / max(a.n_grad_probe, 1)))
@@ -282,12 +303,16 @@ def main():
             model.eval()
 
             if live_b:
-                dc, dr = 0.0, 0.0
+                dc, dr, dper = 0.0, 0.0, {}
                 for n, k in live_b.items():
                     m = qk_mods[n]
                     dW = m.scale * (m.A.float() @ m.B.float())
-                    dc += float((dW @ basis_np[k]).pow(2).sum())
-                    dr += float((dW @ rand_np[k]).pow(2).sum())
+                    c = float((dW @ basis_np[k]).pow(2).sum())
+                    r_ = float(np.mean([float((dW @ Q).pow(2).sum()) for Q in rand_np[k]]))
+                    dc += c
+                    dr += r_
+                    dper[n] = {"core": c, "rand": r_, "ratio": c / max(r_, 1e-30)}
+                cell["arm_b_displacement_per_matrix"] = dper
                 cell["arm_b"] = {"displacement_core": dc, "displacement_rand": dr,
                                  "displacement_ratio": dc / max(dr, 1e-30),
                                  "gradient_ratio_mean": float(np.mean(
@@ -339,6 +364,35 @@ def main():
                          "as VOID-anchor"}
     print(f"[M] anchor gate: nll_ref={nll_ref:.4f} min_nll_0="
           f"{rep['anchor_gate']['min_nll_0']} valid={rep['anchor_gate']['valid']}", flush=True)
+    # ---- CRITIC FINDING 4: the q_proj / k_proj split, computed from the per-matrix banking -----
+    def _side(name):
+        return "q_proj" if name.endswith("q_proj") else "k_proj"
+
+    split = {"q_proj": {"grad": [], "disp": []}, "k_proj": {"grad": [], "disp": []}}
+    for c in cells.values():
+        for g in c.get("grad_probes", []):
+            for nm, v in (g.get("per_matrix") or {}).items():
+                split[_side(nm)]["grad"].append(v["ratio"])
+        for nm, v in (c.get("arm_b_displacement_per_matrix") or {}).items():
+            split[_side(nm)]["disp"].append(v["ratio"])
+    rep["arm_b_qk_split"] = {
+        side: {"n_grad": len(d["grad"]),
+               "grad_ratio_median": float(np.median(d["grad"])) if d["grad"] else None,
+               "grad_ratio_p5_p95": [float(np.percentile(d["grad"], 5)),
+                                     float(np.percentile(d["grad"], 95))] if d["grad"] else None,
+               "n_disp": len(d["disp"]),
+               "disp_ratio_median": float(np.median(d["disp"])) if d["disp"] else None,
+               "disp_ratio_p5_p95": [float(np.percentile(d["disp"], 5)),
+                                     float(np.percentile(d["disp"], 95))] if d["disp"] else None}
+        for side, d in split.items()}
+    rep["arm_b_qk_split_note"] = (
+        "k_proj is [256, 2048] under MQA, so each ΔWᵀΔW has rank ≤ 256 and the consensus Gram has "
+        "an exact kernel — its 'bottom-k' is an arbitrary selection from that kernel and the "
+        "below-null gate cannot fail there. The q_proj half carries a REAL low-eigenvalue band. "
+        "H_repelled's scope is whatever this split says (critic finding 4).")
+    for side, v in rep["arm_b_qk_split"].items():
+        print(f"[M] Arm B {side}: grad median={v['grad_ratio_median']} "
+              f"disp median={v['disp_ratio_median']} (n={v['n_grad']}/{v['n_disp']})", flush=True)
     rep["total_secs"] = time.time() - t0
     rep["DONE"] = True
     bank()

@@ -211,6 +211,35 @@ def main():
                                        "layer granularity — the oracle does not separate at this "
                                        "set size; reported, not raised"}
             print("[D] level-2 SKIPPED — level-1 witness did not reproduce", flush=True)
+    # ---- CRITIC FINDING 13: nulls at the ACCEPTED sizes ----------------------------------------
+    # The banked random control used size 7 while the headline witness is size 5 and the level-2
+    # result is 16-of-30 blocks — neither had a null. Both are added here (~12 oracle calls).
+    rep["random_control_accepted_sizes"] = {}
+    k5 = len(core)
+    rc5 = []
+    rep["random_control_accepted_sizes"][f"groups_size_{k5}"] = rc5
+    for sdraw in range(6):
+        if evals["n"] >= a.max_evals - 2:
+            break
+        pick = list(np.random.default_rng(900 + sdraw).choice(list(groups), size=k5, replace=False))
+        rc5.append({"subset": sorted(pick), "restores": bool(restores(pick))})
+        bank()
+    if rep.get("level2", {}).get("size"):
+        k16 = rep["level2"]["size"]
+        rc16 = []
+        rep["random_control_accepted_sizes"][f"blocks_size_{k16}"] = rc16
+        fine_oracle2 = mk_restores(fine)
+        for sdraw in range(6):
+            if evals["n"] >= a.max_evals - 2:
+                break
+            pick = list(np.random.default_rng(950 + sdraw).choice(list(fine), size=min(k16, len(fine)),
+                                                                  replace=False))
+            rc16.append({"n": len(pick), "restores": bool(fine_oracle2(pick))})
+            bank()
+    for tag, arr in rep["random_control_accepted_sizes"].items():
+        if arr:
+            print(f"[D] null @ {tag}: {sum(x['restores'] for x in arr)}/{len(arr)} restore",
+                  flush=True)
     rep["n_oracle_evals"] = evals["n"]
     rep["monotonicity_violations"] = sum(
         r.get("n_monotonicity_violations", 0) for r in rep["level1"]["runs"])
