@@ -120,7 +120,11 @@ def check_p2_twin(rep, r_frozen):
     assert not torch.equal(a, c), "twin generator ignores the seed"
     big = GS.twin_sample(m, L, 200_000, seed=44)
     mb, Cb = GS.stream_moments(big)
-    mean_err = float((mb - m).norm() / m.norm().clamp(min=1e-9))
+    # Mean error is normalized by the cloud's RMS radius sqrt(tr C), NOT by ||m||: a centered
+    # plant has ||m|| ~ 0 and the ||m||-relative form explodes on a CORRECT twin (defect D1,
+    # caught by this gate's own first run — journalled).
+    scale = float(torch.sqrt(torch.trace(C)))
+    mean_err = float((mb - m).norm()) / scale
     cov_err = float((Cb - C).norm() / C.norm().clamp(min=1e-9))
     assert mean_err < 0.05 and cov_err < 0.05, f"twin moments off: mean {mean_err} cov {cov_err}"
     # twin-of-twin: fits agree within the seed spread (P2's fit-consistency leg)
@@ -310,13 +314,22 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rep = {"object": "GESTALT offline gate (weight-free dry-run, spec §9 step 2)"}
+
+    def _w():
+        (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
+
+    _w()
     r_frozen = check_p1_plants(rep)
-    check_p2_twin(rep, r_frozen)
-    check_p3_swap(rep, r_frozen)
-    check_p4_corr(rep)
-    check_field_logic(rep)
     rep["r_frozen"] = r_frozen
-    (out / "metrics.json").write_text(json.dumps(rep, indent=1, default=str))
+    _w()
+    check_p2_twin(rep, r_frozen)
+    _w()
+    check_p3_swap(rep, r_frozen)
+    _w()
+    check_p4_corr(rep)
+    _w()
+    check_field_logic(rep)
+    _w()
     print(f"GESTALT_OFFLINE_OK r_frozen={r_frozen}")
 
 
