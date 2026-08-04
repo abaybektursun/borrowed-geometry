@@ -66,7 +66,7 @@ def main():
 
     from infra.pg import erlangen_probe as P
 
-    agg = _get("results/erlangen_agg/out/erlangen_aggregate.json")
+    agg = _get("results/erlangen_agg3/out/erlangen_aggregate.json")
     made = []
 
     # ---------- F1 fingerprint atlas -----------------------------------------------------------
