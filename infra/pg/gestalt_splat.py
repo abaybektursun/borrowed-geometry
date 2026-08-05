@@ -35,9 +35,13 @@ EM_MAX_ITERS = 60
 # D11 amendment (pre-real-data; offline gate re-run required): stopping/divergence are
 # PER-POINT NATS, scale-free in d. The earlier |LL|-relative tolerance starved EM at d=2048
 # (per-point |LL| ~ 2.4e3 nats made the stop threshold exceed the entire K=1->2 split gain).
-EM_STOP_NATS_PER_POINT = 1e-4     # early stop when per-point LL improvement falls below this...
-EM_STOP_PATIENCE = 2              # ...for this many CONSECUTIVE iterations (EM plateaus escape)
-EM_DIVERGE_NATS_PER_POINT = 0.01  # per-point LL DROP beyond this = divergence
+# D14 amendment (gate-driven, pre-real-data): per-point LL contains d*log(sigma2), so a ~0.1%
+# sigma2 jitter from the randomized-SVD M-step swings LL by whole nats/pt at d=2048 — LL cannot
+# gate convergence/divergence for an approximate-M-step EM. Divergence := NON-FINITE only
+# (retry -> VOID); convergence := PARAMETER MOVEMENT (scale-free), LL banked as diagnostics.
+EM_STOP_MEAN_SHIFT_REL = 1e-3     # max component-mean shift / cloud RMS radius, below this...
+EM_STOP_SIGMA_REL = 1e-3          # ...and max relative sigma2 change below this...
+EM_STOP_PATIENCE = 2              # ...for this many CONSECUTIVE iterations => converged
 MIN_WEIGHT = 1e-4            # component weight below this = collapsed (recorded)
 SIGMA2_MIN_FRAC = 1e-6       # sigma2 floor as a fraction of mean data energy
 N_FIT = 100_000              # fit subsample per (site, source); frozen (FR-8 note)
@@ -225,24 +229,26 @@ def fit_mppca(X, K, r, seed, max_iters=EM_MAX_ITERS, _retry=False):
     atlas = _init_atlas(X, K, r, seed + (1 if _retry else 0))
     ll_trace = []
     import math
+    rms_radius = float((X * X).sum(1).mean().sqrt().item())
+    calm = 0
     for it in range(max_iters):
         log_gamma, total_ll = _log_resp(X, atlas)
-        bad = not math.isfinite(total_ll)
-        if not bad and ll_trace:
-            drop_pp = (ll_trace[-1] - total_ll) / n
-            bad = drop_pp > EM_DIVERGE_NATS_PER_POINT
-        if bad:
+        if not math.isfinite(total_ll):
             if not _retry:
                 return fit_mppca(X, K, r, seed, max_iters=max_iters, _retry=True)
             return {"K": K, "r": r, "seed": seed, "void": True, "retry_used": True,
-                    "void_reason": f"EM divergence at iter {it} (ll={total_ll})",
+                    "void_reason": f"EM divergence (non-finite LL) at iter {it}",
                     "ll_trace": ll_trace}
         ll_trace.append(total_ll)
-        if len(ll_trace) > EM_STOP_PATIENCE and all(
-                (ll_trace[-i] - ll_trace[-i - 1]) / n < EM_STOP_NATS_PER_POINT
-                for i in range(1, EM_STOP_PATIENCE + 1)):
-            break
+        prev_mu, prev_s2 = atlas["mu"], atlas["sigma2"]
         atlas = _m_step(X, log_gamma, r, seed, floor)
+        mu_shift = float((atlas["mu"] - prev_mu).norm(dim=1).max().item()) / max(rms_radius, 1e-30)
+        s2_rel = float(((atlas["sigma2"] - prev_s2).abs()
+                        / prev_s2.clamp(min=1e-30)).max().item())
+        calm = calm + 1 if (mu_shift < EM_STOP_MEAN_SHIFT_REL
+                            and s2_rel < EM_STOP_SIGMA_REL) else 0
+        if calm >= EM_STOP_PATIENCE:
+            break
     collapsed = [int(c) for c in range(K) if float(atlas["log_pi"][c].exp()) < MIN_WEIGHT]
     atlas.update({"K": K, "r": r, "seed": int(seed), "n_fit": int(n), "d": int(d),
                   "ll_trace": ll_trace, "n_iters": len(ll_trace), "collapsed": collapsed,
