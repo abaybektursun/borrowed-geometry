@@ -357,6 +357,24 @@ F1 per-step banked: inside drift band at 1024–3072, CLEARS both FR-3 nulls at 
 |---|---|---|---|---|
 | D17 | pi05 census: the processor's tokenizer step emits fresh CPU tensors after the batch device move → embedding index on CPU vs cuda weights | full Arm-F run (crash AFTER all banks + F1/F2 were written) | device handling | `to_dev` after `pre(...)` on both paths; `--census-only` rerun (banks untouched) |
 
+## 2026-08-05 · ARM F MEASUREMENT-COMPLETE; D18→D19 (per-plant calibration)
+
+Census-only rerun GREEN (`results/gestalt_field_census`): pi0.5 field v_rms 1.005–1.020 over
+the t-grid, n_obs 64, probe-manifest sha **3be92e1b** — identical to the full run's banks (the
+census shares the probes; provenance coherent). Every Arm-F coverage cell is now measured or
+enumerated-impossible per the freeze table.
+
+Manifold plant, resolved by two more 10-min reads: D18 (curv×ns) fixed the FIT (4.52→1.19) but
+shrank the twin's z-range to ~1.06 — the 0.5× bar became unreachable for ANY fit (p1gpu3: real
+1.19 vs twin 1.12). D19 recognizes the knobs bind per-plant: the D10 energy rule applies where
+noise energy buries structure (circle 36, cluster 16 ≪ 46) — the manifold's structure variance
+(~56) EXCEEDS unscaled noise energy, so it keeps σ=0.15/curv=0.35 (its pre-D10 failure was the
+D16 init, not noise). d=32 gate unaffected (all factors 1). p1gpu4 in flight.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D18 | (superseded) curv×ns flattening killed the twin discriminator range | p1gpu3 | over-correction | superseded by D19 |
+| D19 | one global noise rule cannot serve plants whose structure/noise ratios differ | p1gpu3 numbers + geometry worked through | per-plant calibration | manifold unscaled (structure > noise energy); circle/cluster keep √(32/d) |
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
