@@ -170,16 +170,36 @@ def _init_atlas(X, K, r, seed):
     # escape. The top-(r+SVD_OVERSAMPLE) coords are structure-dominated; fp64 for overflow
     # safety (the D3 lesson).
     Z = (Xc @ V).to(torch.float64)                                         # (n_sub, r+os)
-    idx0 = int(torch.randint(sub.shape[0], (1,), generator=g).item())
-    means = [sub[idx0]]
-    d2 = ((Z - Z[idx0]) ** 2).sum(1)
+    seed_idx = [int(torch.randint(sub.shape[0], (1,), generator=g).item())]
+    d2 = ((Z - Z[seed_idx[0]]) ** 2).sum(1)
     for _ in range(1, K):
         p = (d2 / d2.sum()).cpu()
         assert bool(torch.isfinite(p).all()), "kmeans++ seeding probabilities non-finite"
         nxt = int(torch.multinomial(p, 1, generator=g).item())
-        means.append(sub[nxt])
+        seed_idx.append(nxt)
         d2 = torch.minimum(d2, ((Z - Z[nxt]) ** 2).sum(1))
-    mu = torch.stack(means)                                                # (K, d)
+    # D16: initial means are LLOYD CENTROIDS (10 iterations in Z-space), never raw points — a
+    # raw seed carries its own noise vector, and in the small-sigma2 metric the cross-term
+    # <x_noise, seed_noise>/sigma2 has std ~ sqrt(d) nats (~45 at d=2048), swamping the cluster
+    # signal so the first E-step assigns by noise-alignment lottery (read directly off the
+    # gestalt_p1diag trajectory: cross-cluster seeds at +/-3.9 collapsed to ~0 in ONE M-step).
+    # Centroid averaging shrinks that noise by 1/sqrt(members).
+    cent = Z[torch.tensor(seed_idx, device=Z.device)]                      # (K, r+os) fp64
+    assign = None
+    for _ in range(10):
+        d2k = ((Z.unsqueeze(1) - cent.unsqueeze(0)) ** 2).sum(-1)          # (n_sub, K)
+        assign = d2k.argmin(1)
+        for c in range(K):
+            m_c = assign == c
+            if bool(m_c.any()):
+                cent[c] = Z[m_c].mean(0)
+    mu_list = []
+    for c in range(K):
+        m_c = assign == c
+        # empty Lloyd cluster: keep the raw seed point (recorded via the collapsed-component
+        # bookkeeping downstream, never resampled — the frozen intercurrent rule)
+        mu_list.append(sub[m_c].mean(0) if bool(m_c.any()) else sub[seed_idx[c]])
+    mu = torch.stack(mu_list)                                              # (K, d)
     U = U0.unsqueeze(0).expand(K, d, r).contiguous()
     ev = (S[:r] ** 2) / sub.shape[0]
     resid = ((Xc ** 2).sum() / sub.shape[0] - ev.sum()) / max(d - r, 1)
