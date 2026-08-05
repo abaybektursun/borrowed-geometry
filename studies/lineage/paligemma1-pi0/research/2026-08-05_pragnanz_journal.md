@@ -68,6 +68,26 @@ ft-max's atlases exist at both sites (GESTALT Arm D banks).
 - R-restore: **registered NULL** (walls moved too).
 - Wing M: abstained on H_mean-cancel and H_same-object; H_filter-pays gated on the random arm.
 
-Open: DOME claim-level read → offline gate → MDE.
+### DOME claim-level read (consume-at-freeze item (c); arXiv 2507.03545 v2, read 2026-08-05)
+"DOME: Improving Signal-to-Noise in Stochastic Gradient Descent via Sharp-Direction Subspace
+Filtering" (Nicolas, Maouche, Ben Mokhtar, Coates). Claim-level extraction for M2/M4:
+- **Estimator (Eq. 5)**: Σ_t = E[(∇ℓ−∇L)(∇ℓ−∇L)ᵀ] — centered vs the population gradient;
+  practically H_t = [g_{t,j} − μ_t]_j (per-sample minus BATCH MEAN). Note: for cross-entropy the
+  UNcentered covariance coincides with the Gauss-Newton component (their Eq. 7) — centering is
+  the load-bearing choice.
+- **Online eigenspace (Alg. 1–2)**: streaming randomized power method — Y′ = (1/B)H(HᵀU_{t−1});
+  Y = ((t−1)/t)U_{t−1}Λ_{t−1} + (1/t)(1/B)Y′; QR(Y) → U_t; Λ_t from column norms; every-iter.
+- **Rank guidance**: k = C² (class count squared); spectrum shows ~C large outliers + a C²-order
+  tail (their Fig. 5).
+- **Filter (Eq. 11)**: g̃_t = (I − U_tU_tᵀ)g_t applied to the batch-mean gradient BEFORE the
+  optimizer state update.
+- **P6 anchor (small synthetic realization of their Fig. 1/5 behavior)**: the estimator recovers
+  a planted C-class covariance structure (outlier count ≈ C), the nuisance-fraction metric
+  ‖UUᵀg_i‖/‖g_i‖ is high in-plant and ≈ rotation-null out-of-plant, and filtering preserves the
+  planted mean-gradient direction. Tagged **predicted-by** for the estimator mechanics quoted
+  above; everything about OUR core vs their subspace is a measurement, not a citation claim.
+
+Open: reuse-surface recon (gradient logs, sav_cell, crosscoder banks) → NEW modules → offline
+gate → MDE.
 
 ---
