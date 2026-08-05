@@ -10,6 +10,10 @@ step keeps rowspace(B) — hence the adapter's effective read-directions — out
   dome      online DOME filter, k=16 (=C^2 for 4-choice MMLU), update-then-filter,
             samples = the 4 micro-batch grad deltas per step, scoped to the same 18 B-factors
 
+M5 placement arms (same scaffold, mode='into', rank-matched 32-dim constraint on B):
+  m5_incore  B constrained INTO span(core)      m5_rand  Haar 32-dim (per-matrix seeds)
+  m5_perp    Haar 32-dim drawn INSIDE the core's complement
+
 Trajectory readout: S on the deterministic 1/8 confirmation sub-bucket (hash % 16 == 1)
 every EVAL_EVERY steps; endpoint: FULL confirmation split + wikitext ppl (collateral).
 Frozen criterion (journaled pre-dispatch): S*_lo = 0.9 x min(banked seed S) primary,
@@ -47,7 +51,8 @@ def traj_pred(h):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--arm", choices=["baseline", "core", "random", "dome"], required=True)
+    ap.add_argument("--arm", choices=["baseline", "core", "random", "dome",
+                                      "m5_incore", "m5_perp", "m5_rand"], required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
@@ -149,29 +154,46 @@ def main():
     r_core = int(next(iter(core_bases.values())).shape[1])
     rep["r_core"] = r_core
 
-    if a.arm == "core":
+    # M5 placement arms: constrain B INTO a rank-matched 32-dim subspace (B init = 0 keeps it
+    # there): m5_incore = span(core); m5_rand = Haar 32-dim; m5_perp = Haar 32-dim drawn INSIDE
+    # the core's complement. Per-matrix seeds.
+    mode = "into" if a.arm.startswith("m5_") else "out"
+    if a.arm in ("core", "m5_incore"):
         bases = core_bases
     elif a.arm == "random":
         bases = PC.random_bases_like(core_bases, RAND_SEED0)
+    elif a.arm == "m5_rand":
+        bases = PC.random_bases_like(core_bases, 20260807)
+    elif a.arm == "m5_perp":
+        bases = {}
+        for i, (pn, Q) in enumerate(sorted(core_bases.items())):
+            Rm = PC.haar_basis(Q.shape[0], Q.shape[1], 20260808 + i)
+            bases[pn] = torch.linalg.qr(Rm - Q @ (Q.T @ Rm))[0]
     else:
         bases = None
-    proj = PC.GradProjector(bases) if bases is not None else None
+    proj = PC.GradProjector(bases, mode=mode) if bases is not None else None
 
     # ---- P5: projector sanity on synthetic updates (exact removal / exact preservation) ------
     if proj is not None:
         pname, Q = next(iter(sorted(bases.items())))
         G_in = torch.randn(RANK, Q.shape[0]) @ (Q @ Q.T)       # rows inside span(Q)
-        r_in = PC.project_out_grad(G_in, Q)
-        assert float(r_in.norm()) <= 1e-4 * float(G_in.norm()), \
-            f"P5 FAIL: in-span component survives ({float(r_in.norm()):.2e})"
         G_perp = torch.randn(RANK, Q.shape[0])
         G_perp = G_perp - (G_perp @ Q) @ Q.T                   # rows orthogonal to span(Q)
-        r_perp = PC.project_out_grad(G_perp, Q)
-        assert float((r_perp - G_perp).norm()) <= 1e-4 * float(G_perp.norm()), \
-            "P5 FAIL: out-of-span component altered"
-        rep["p5"] = {"in_span_residual": float(r_in.norm()),
-                     "out_span_drift": float((r_perp - G_perp).norm()), "param": pname}
-        print(f"[M4] P5 projector sanity OK ({a.arm})", flush=True)
+        fn = PC.project_out_grad if mode == "out" else PC.project_into_grad
+        killed, kept = (G_in, G_perp) if mode == "out" else (G_perp, G_in)
+        r_k = fn(killed, Q)
+        assert float(r_k.norm()) <= 1e-4 * float(killed.norm()), \
+            f"P5 FAIL ({mode}): removed component survives ({float(r_k.norm()):.2e})"
+        r_p = fn(kept, Q)
+        assert float((r_p - kept).norm()) <= 1e-4 * float(kept.norm()), \
+            f"P5 FAIL ({mode}): kept component altered"
+        rep["p5"] = {"mode": mode, "removed_residual": float(r_k.norm()),
+                     "kept_drift": float((r_p - kept).norm()), "param": pname}
+        if a.arm == "m5_perp":                                 # placement really ⊥ core
+            for pn2, Qp in bases.items():
+                ov = float((core_bases[pn2].T @ Qp).abs().max())
+                assert ov <= 1e-5, f"P5 FAIL: m5_perp basis overlaps core ({ov:.2e}) at {pn2}"
+        print(f"[M4] P5 projector sanity OK ({a.arm}, mode={mode})", flush=True)
     _w()
 
     # ---- DOME online state (dome arm only) ---------------------------------------------------
@@ -192,7 +214,7 @@ def main():
                       "note": "update-then-filter; samples = 4 micro-batch grad deltas/step"}
 
     def grad_hook():
-        if a.arm in ("core", "random"):
+        if proj is not None:
             proj.apply(model.model)
         elif a.arm == "dome":
             for key, m in bmods.items():

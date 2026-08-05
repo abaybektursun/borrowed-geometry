@@ -127,23 +127,31 @@ def haar_basis(dim, k, seed):
     return Q * torch.sign(torch.diagonal(R)).unsqueeze(0)
 
 
+def project_into_grad(grad, Q):
+    """Q Q^T grad (axis-matched like project_out_grad) — the M5 'placed-basis' constraint:
+    with a zero-init factor, projecting every gradient INTO span(Q) keeps the factor there."""
+    return grad - project_out_grad(grad, Q)
+
+
 class GradProjector:
     """Per-named-matrix gradient projector applied AFTER backward, BEFORE optimizer.step()
-    (call .apply(model) between them). arms: 'core' (given bases), 'random' (rank-matched Haar,
-    per-matrix seeds), 'none'."""
+    (call .apply(model) between them). mode 'out' removes span(Q) from the gradient (M4);
+    mode 'into' keeps ONLY span(Q) (M5 placement arms)."""
 
-    def __init__(self, bases):                    # {param_name: Q tensor or None}
-        self.bases = bases
+    def __init__(self, bases, mode="out"):        # {param_name: Q tensor or None}
+        assert mode in ("out", "into")
+        self.bases, self.mode = bases, mode
 
     def apply(self, model):
         import torch
+        fn = project_out_grad if self.mode == "out" else project_into_grad
         n_hit = 0
         with torch.no_grad():
             for name, p in model.named_parameters():
                 Q = self.bases.get(name)
                 if Q is None or p.grad is None:
                     continue
-                p.grad.copy_(project_out_grad(p.grad, Q.to(p.grad.device)))
+                p.grad.copy_(fn(p.grad, Q.to(p.grad.device)))
                 n_hit += 1
         assert n_hit > 0, "GradProjector matched no gradients — name map wrong"
         return n_hit

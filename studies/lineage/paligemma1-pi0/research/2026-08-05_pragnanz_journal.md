@@ -226,3 +226,19 @@ same hash rule. Endpoint: FULL confirmation split (7453 items) + wikitext ppl (c
 
 Order (spec: "M4 (P4 first)"): smokes (core + dome arms — max hook coverage) → baseline both
 seeds (P4 adjudicates) → remaining 6 runs. DOME_K=16 vs M2's 32 disclosed (C differs).
+
+## 2026-08-05 — M5 freeze block (BEFORE dispatch; no M5 data exists)
+
+Same scaffold, recipe, trajectory readout, criterion, and VOID branches as the M4 freeze
+block. Arms (× seeds 1337, 1338), all rank-matched at 32 dims on the q_proj B-factors,
+`mode='into'` (B init = 0 ⇒ B lives exactly inside the placed subspace):
+- `m5_incore` — span(consensus core); `m5_rand` — Haar 32-dim (per-matrix seeds, seed0
+  20260807); `m5_perp` — Haar 32-dim drawn inside the core's complement (seed0 20260808;
+  in-job assert max |core^T Q_perp| ≤ 1e-5 per matrix).
+**Registered prediction (H_deadlock/placement):** steps-to-criterion ordering
+m5_perp ≤ m5_rand < m5_incore; NULL = no ordering beyond seed noise. Estimand caution folded
+from the spec: STENCIL/GATE3 found no *capability* advantage for subspace-placed adapters —
+the claim here is *efficiency* (steps-to-criterion), a different estimand.
+Note: a rank-32 constraint on q_proj may slow ALL M5 arms vs the M4 arms — M5 is ordered
+WITHIN itself only; no cross-wing comparison (different effective rank).
+`GradProjector` gains `mode='into'` (`project_into_grad`); default 'out' unchanged.
