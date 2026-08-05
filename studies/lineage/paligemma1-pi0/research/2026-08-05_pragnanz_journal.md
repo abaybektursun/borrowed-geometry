@@ -166,3 +166,22 @@ instrument-dependence ("disagreement → instrument-dependence reported, no pool
 **R-restore realization:** runs at L9 with the GESTALT correspondence map DISCLOSED as
 void-banded (the only band-valid site has no behavioral range); registered NULL unchanged;
 any revival still hits P7 treble-check + the void-band caveat.
+
+## 2026-08-05 — PZ-D3: diff bank lacks the assignment; recomputed in-job (R2 smoke crash)
+
+R2 smoke (`results/pragnanz_r2_smoke`, exit=1): Phase A (corroboration) ran — P-live
+identity-shuf ≡ rt bit-exact, evals executed (800-step smoke SAE is expectedly poor,
+FVU 0.978; not interpreted). Phase B crashed: `assert rows_map is not None` — the GESTALT
+diff banked `labels`/`matched_costs` per seed-pair but **not** `assign_rows`/`assign_cols`.
+
+**Fix (PZ-D3):** the correspondence is recomputed in-job from the banked site-9 atlases under
+the frozen FR-6 sequence copied verbatim from `gestalt_diff.py:88-128` (split-half band →
+raw-Hungarian chance exclusion → tau_chance percentile → CAPPED assignment), then inverted to
+σ: pi0-comp → pg1-comp. Deterministic, artifact-derived — no new rule.
+
+**Mirror (laptop, real banked npz, `pzd3_mirror.py`):** band width 3.23e6 (non-zero),
+tau_move 922417.1, tau_chance 3190.7 → `void_banded=True` — **reproduces GESTALT's site-9
+disclosure exactly** (chance below the self-match band; band ordering fails). σ is a valid
+permutation, bit-identical across passes. Restore proceeds with the map DISCLOSED as
+void-banded; registered NULL prediction unchanged; revival would hit P7 + the caveat.
+Re-smoking (`pragnanz_r2_smoke2`) — the TransportHook GPU forward is still unexercised.

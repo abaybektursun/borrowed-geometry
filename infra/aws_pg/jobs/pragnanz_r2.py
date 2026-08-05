@@ -247,27 +247,39 @@ def main():
                  rows_a, choices_a)
 
     # ---- B: restore (pi0-reshell) -----------------------------------------------------------
-    dmet = json.loads(_pull("results/gestalt_arm_d2/out/diff/metrics.json",
-                            pathlib.Path("/tmp/pz_diff.json")).read_text())
-    site9 = next(c for c in dmet["cells"] if c.get("site") == SITE)
-    tpi0 = next(t for t in site9["targets"] if t["target"] == "pi0")
-    pair = tpi0["seed_pairs"][0]
-    rows_map, cols_map = pair.get("assign_rows"), pair.get("assign_cols")
-    assert rows_map is not None, "diff bank lacks assignment"
-    sigma = [0] * len(rows_map)
-    for i_pg1, j_pi0 in zip(rows_map, cols_map):
+    # PZ-D3: the GESTALT diff banked labels/costs but NOT the assignment columns — the
+    # correspondence is RECOMPUTED here from the two banked atlases under the frozen FR-6 rule
+    # (cost matrix -> raw-Hungarian for chance exclusion -> tau_chance -> CAPPED assignment);
+    # deterministic, artifact-derived.
+    from infra.pg import gestalt_corr as GC
+
+    def _atl(unit, tag):
+        raw = np.load(_pull(f"results/gestalt_arm_d/out/atlas_{unit}/site{SITE}/{tag}_s0.npz",
+                            pathlib.Path(f"/tmp/pz_{unit}_{tag}.npz")))
+        return {k: torch.from_numpy(raw[k])
+                for k in ("log_pi", "mu", "U", "lam", "sigma2")} | {"void": False}
+
+    a_pi0_cpu, a_pg1_cpu = _atl("pi0", "full"), _atl("pg1", "full")
+    band = GC.selfhalf_band(GC.hungarian(GC.cost_matrix(
+        GC.atlas_np(_atl("pg1", "halfA")), GC.atlas_np(_atl("pg1", "halfB"))))[2])
+    assert not band["zero_width"], "P4 zero-width band at site 9"
+    Cx = GC.cost_matrix(GC.atlas_np(a_pg1_cpu), GC.atlas_np(a_pi0_cpu))
+    _, ci_x, _ = GC.hungarian(Cx)
+    tau_chance = float(np.percentile(GC.shuffle_chance_costs(Cx, assign_cols=ci_x),
+                                     GC.TAU_CHANCE_PCTL))
+    lab = GC.label_pair(Cx, band["tau_move"], tau_chance)
+    sigma = [0] * len(lab["assign_rows"])
+    for i_pg1, j_pi0 in zip(lab["assign_rows"], lab["assign_cols"]):
         sigma[j_pi0] = i_pg1                          # invert: pi0 comp -> pg1 comp
-    rep["restore"] = {"void_banded_map": bool(pair["void_banded"]),
-                      "note": "site-9 correspondence is VOID-BANDED (GESTALT); disclosed — "
-                              "the registered NULL is the prediction; a revival hits P7"}
-    a_pi0 = {k: torch.from_numpy(np.load(_pull(
-        f"results/gestalt_arm_d/out/atlas_pi0/site{SITE}/full_s0.npz",
-        pathlib.Path("/tmp/pz_a_pi0.npz")))[k]).to(device)
-        for k in ("log_pi", "mu", "U", "lam", "sigma2")} | {"void": False}
-    a_pg1 = {k: torch.from_numpy(np.load(_pull(
-        f"results/gestalt_arm_d/out/atlas_pg1/site{SITE}/full_s0.npz",
-        pathlib.Path("/tmp/pz_a_pg1.npz")))[k]).to(device)
-        for k in ("log_pi", "mu", "U", "lam", "sigma2")} | {"void": False}
+    a_pi0 = {k: (v.to(device) if torch.is_tensor(v) else v) for k, v in a_pi0_cpu.items()}
+    a_pg1 = {k: (v.to(device) if torch.is_tensor(v) else v) for k, v in a_pg1_cpu.items()}
+    rep["restore"] = {"void_banded_map": bool(lab["void_banded"]),
+                      "tau_move": band["tau_move"], "tau_chance": tau_chance,
+                      "frac_survived": lab["frac_survived"], "sigma": sigma,
+                      "note": "PZ-D3: correspondence recomputed in-job from banked atlases "
+                              "(frozen FR-6 sequence, gestalt_diff.py:88-128); the site-9 map "
+                              "carries GESTALT's disclosure — the registered restore prediction "
+                              "is NULL; a revival hits P7"}
     _w()
 
     PU.install_unit("pi0", model, proc, pg1_sd, device,
