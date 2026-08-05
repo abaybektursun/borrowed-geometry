@@ -135,8 +135,9 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    _sh([sys.executable, "-m", "pip", "install", "-q",
-         "lerobot[pi,dataset] @ git+https://github.com/huggingface/lerobot.git"])
+    # PINNED to the exact wheel the instrument's API was verified against (0.5.1 — the film
+    # training era; git MAIN dropped PI0Pytorch._prepare_attention_masks_4d, defect D9).
+    _sh([sys.executable, "-m", "pip", "install", "-q", "lerobot[pi,dataset]==0.5.1"])
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import lerobot
