@@ -329,3 +329,14 @@ p-valued), F-deadlock m = 2 (the two categorical rules sit beside). Also noted m
 BEFORE computation: the same-object member's banked null has 24 draws, flooring its p at
 1/25 = 0.04, which cannot clear the m=2 BH k=1 threshold (0.025) — the confirmatory member
 is instrument-resolution-limited whatever the effect size; the census stands beside it.
+
+## 2026-08-05 — P4 anchor GREEN both seeds; M4/M5 fan-out dispatched
+
+Baselines reproduce the banked SAV cells to FULL precision (s1337: S 0.8681972789…,
+ppl 101.97; s1338: S 0.9166666667…, ppl 87.94 — identical to the banked values digit-for-
+digit; the train+eval path is deterministic on this hardware, so same-seed arm contrasts are
+pure treatment effects). Criterion range verified: S*_lo crossings at step 750 (s1337) /
+1500 (s1338), S*_hi at 1250/1500 — both VOID branches clear. Dome2 smoke green at parity
+cost (532s vs core 550s) after the device-resident estimator fix. Dispatching 4 server-side
+pipelines (NEVER-MISS pattern): m4arms_s{1337,1338} = {core, random, dome},
+m5arms_s{1337,1338} = {incore, perp, rand}; ~1.4 h/run.
