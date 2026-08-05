@@ -265,3 +265,28 @@ the random-direction arm. **The registered NULL stands; P7 not triggered.** Cons
 the disclosed void-banded site-9 map (chance below the self-match band): the correspondence
 carries no usable structure to transport. Wing R is COMPLETE (ladder + corroboration +
 restore all banked).
+
+## 2026-08-05 — Wing-M M1–M3 UNBLIND (pragnanz_m1_{textvqa,cococap}, both exit=0)
+
+Census numbers from the frozen instrumented run (500 steps, r512 recipe, 18 q_proj matrices,
+3 matched-random bases/matrix, 5 segments; formal family tests land in the aggregate).
+
+**M1 — H_mean-cancel: the prediction LANDED ELSEWHERE.** Registered: in-core
+mean-cancellation ratio ≪ matched-random (ratio-of-ratios ≪ 1). Observed: RoR median 1.161
+(textvqa; IQR [1.115, 1.245]) and 1.320 (cococap; IQR [1.256, 1.405]); 0/18 matrices below
+0.5 on either destination; minima 0.877/1.003. The in-core component's step-mean is slightly
+MORE persistent than matched-random, not less. Mean-cancellation does not explain the
+deadlock. (Absolute ratios are small everywhere — core median 5.5e-3/1.1e-2, random
+4.2e-3/7.5e-3: per-step gradients are noise-dominated in every 32-dim subspace probed;
+the discriminative statistic is the RoR.)
+
+**M2 — H_same-object: strongly same-object-flavored.** DOME top-32 nuisance eigenvectors'
+in-core fractions: λ-weighted 0.513/0.530/0.684 (textvqa L5/L14/L9) and 0.535/0.562/0.721
+(cococap), every single eigenvector at every layer on both destinations above 3× the
+sampled-null band [0.1244, 0.1258] (n=24; matches r_core/d = 32/2048 = 0.125). The DOME
+nuisance subspace and the inherited core substantially overlap, strongest at L9.
+
+**M3 — the ceiling census that prices everything: TINY.** In-core q_proj gradient energy /
+total all-matrix gradient energy ≈ 0.0078 (textvqa) / 0.0080 (cococap), stable across all 5
+segments. **The M4 savings ceiling is ~0.8%** — the §0.2 "1% → method-paper" branch is live;
+M4/M5 proceed per spec, and the result doc leads with the ceiling.
