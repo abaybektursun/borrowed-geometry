@@ -382,6 +382,17 @@ D16 init, not noise). d=32 gate unaffected (all factors 1). p1gpu4 in flight.
 validation in BOTH regimes (d=32 offline gate v12; d=2048 standalone). Pipeline v6
 (`results/gestalt_arm_s6`, g6e.8xlarge): mde_smoke → harvest_pg1 → mde_s9.
 
+## 2026-08-05 · pipeline v6: P1 passes IN-PIPELINE; D20; v7 dispatched
+
+v6 mde_smoke: P1-at-scale PASS (identical numbers to the standalone — deterministic ✓); failure
+moved to P2-at-scale: twin-vs-twin-of-twin fit-LL gap 2.246 nats/pt with single-seed spread
+1e-6. The gap is exactly the D14 σ̂²-jitter noise floor — an LL-based consistency check cannot
+resolve at d=2048.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D20 | P2-at-scale used a fit-LL statistic whose d=2048 noise floor (~2 nats/pt) exceeds any signal; single-seed smoke made its tolerance degenerate | v6 mde_smoke artifact | same class as D14 (scale-blind statistic) | P2-at-scale = fit-free MOMENT reproduction (mean err < 0.05 RMS-normalized, cov err < 0.05 rel-F on a 200k draw); the fit-consistency leg stays at d=32 where LL resolves |
+Pipeline v7 (`results/gestalt_arm_s7`, g6e.2xlarge) dispatched.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
