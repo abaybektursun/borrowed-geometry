@@ -86,19 +86,24 @@ def prefix_cache(policy, batch):
     """(prefix_pad_masks, past_key_values, state, z_obs) for one preprocessed batch — the obs
     side computed ONCE per probe observation, exactly as `sample_actions` does it."""
     import torch
-    from lerobot.policies.pi0.modeling_pi0 import make_att_2d_masks
+    from lerobot.policies.pi0 import modeling_pi0 as MP
     from lerobot.utils.constants import OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS
     model = policy.model
     images, img_masks = policy._preprocess_images(batch)
     lang_tokens = batch[OBS_LANGUAGE_TOKENS]
     lang_masks = batch[OBS_LANGUAGE_ATTENTION_MASK]
     state = policy.prepare_state(batch)
+    # version-agnostic mask helpers: 0.5.1 wheel has the method; the film-era git build has the
+    # module-level function (both compute the identical additive 4-D layout)
+    prep4d = (model._prepare_attention_masks_4d
+              if hasattr(model, "_prepare_attention_masks_4d")
+              else MP.prepare_attention_masks_4d)
     with torch.no_grad():
         prefix_embs, prefix_pad_masks, prefix_att_masks = model.embed_prefix(
             images, img_masks, lang_tokens, lang_masks)
-        att2d = make_att_2d_masks(prefix_pad_masks, prefix_att_masks)
+        att2d = MP.make_att_2d_masks(prefix_pad_masks, prefix_att_masks)
         pos = torch.cumsum(prefix_pad_masks, dim=1) - 1
-        att4d = model._prepare_attention_masks_4d(att2d)
+        att4d = prep4d(att2d)
         model.paligemma_with_expert.paligemma.model.language_model.config._attn_implementation = "eager"  # noqa: SLF001
         _, past_kv = model.paligemma_with_expert.forward(
             attention_mask=att4d, position_ids=pos, past_key_values=None,

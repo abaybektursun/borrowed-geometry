@@ -135,9 +135,13 @@ def main():
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    # PINNED to the exact wheel the instrument's API was verified against (0.5.1 — the film
-    # training era; git MAIN dropped PI0Pytorch._prepare_attention_masks_4d, defect D9).
-    _sh([sys.executable, "-m", "pip", "install", "-q", "lerobot[pi,dataset]==0.5.1"])
+    # PINNED to the film-TRAINING-era git sha (2026-07-29; the 0.5.1 wheel's dep pins conflict
+    # with the AMI stack — D9). API surface at this sha verified: denoise_step(state, ...),
+    # euler_integrate == our integrate convention, module-level prepare_attention_masks_4d.
+    # `av` explicit: newer builds gate it behind the `dataset` extra, older need it directly.
+    _sh([sys.executable, "-m", "pip", "install", "-q",
+         "lerobot[pi,dataset] @ git+https://github.com/huggingface/lerobot.git@35339d31e53d",
+         "av"])
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import lerobot
@@ -348,9 +352,13 @@ def main():
         from lerobot.policies.factory import make_pre_post_processors
         from lerobot.policies.pi05.modeling_pi05 import PI05Policy
         from lerobot.utils.constants import OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS
-        from lerobot.policies.pi0.modeling_pi0 import make_att_2d_masks
+        from lerobot.policies.pi0 import modeling_pi0 as MP
+        make_att_2d_masks = MP.make_att_2d_masks
         p5dir = build_unit_dir("pi05", "/tmp/gestalt_pi05")
         pol = PI05Policy.from_pretrained(str(p5dir)).to(device).eval()
+        prep4d5 = (pol.model._prepare_attention_masks_4d
+                   if hasattr(pol.model, "_prepare_attention_masks_4d")
+                   else MP.prepare_attention_masks_4d)
         pre5, _ = make_pre_post_processors(pol.config, pretrained_path=str(p5dir))
         chunk5, adim5 = pol.config.chunk_size, pol.config.max_action_dim
         z5 = GF.probe_noise(n_obs, GF.N_NOISE, chunk5, adim5)
@@ -361,7 +369,7 @@ def main():
             toks, masks = batch[OBS_LANGUAGE_TOKENS], batch[OBS_LANGUAGE_ATTENTION_MASK]
             with torch.no_grad():
                 pe, ppm, pam = pol.model.embed_prefix(images, img_masks, toks, masks)
-                att = pol.model._prepare_attention_masks_4d(make_att_2d_masks(ppm, pam))
+                att = prep4d5(make_att_2d_masks(ppm, pam))
                 pos = torch.cumsum(ppm, dim=1) - 1
                 pol.model.paligemma_with_expert.paligemma.model.language_model.config._attn_implementation = "eager"  # noqa: SLF001
                 _, kv = pol.model.paligemma_with_expert.forward(
