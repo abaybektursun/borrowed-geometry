@@ -282,6 +282,19 @@ stop was RELATIVE to |LL|; per-point |LL| at d=2048 is ≈2.4e3 nats, so the sto
 Amendment discipline: the fitter changed ⇒ the OFFLINE GATE re-runs (v7) before any pipeline
 relaunch; all prior gate passes for the fitter are void until v7 is green.
 
+## 2026-08-05 · gates v7–v8: D12 (fp32 LL noise + plateau starvation) and D13 (shadowed param)
+
+Gate v7 (D11 in): circle + manifold detect BETTER than ever (0.73 vs twin 6.6) but two-cluster
+seed-1 collapsed (gain 0.012, purity 0.64) — the 1e-3 nats/pt stop is coarser than the old rule
+at d=32 and kills plateau-then-escape EM trajectories. Gate v8 (D12 in): P1–P4 ALL PASS
+(r_frozen=2 stable across every gate run); F-logic crashed on D13.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D12 | (a) fp32 LL summation noise (~eps·√N·\|ll\| ≈ 0.03 nats/pt at d=2048) swamps fine tolerances; (b) single-iteration stop kills EM plateaus | gate v7 (seed-1 two-cluster collapse) | numerics + stopping rule | fp64 LL accumulation; stop 1e-4 nats/pt with patience 2 |
+| D13 | `field_diff`'s new `ref` parameter shadowed by the body's per-probe normalizer local `ref` — p_le_ref semantics silently destroyed | gate v8 F-logic (TypeError before any wrong number) | name collision | parameter renamed `ref_null` |
+Gate v9 dispatched (D13 in). In-flight field smoke4 predates D13 but its path never calls
+`field_diff` (single-unit smoke skips F1) — remains valid.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
