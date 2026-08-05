@@ -129,6 +129,8 @@ def main():
     ap.add_argument("--units", default=",".join(FILM_UNITS))
     ap.add_argument("--steps", default=",".join(str(s) for s in FILM_STEPS))
     ap.add_argument("--skip-census", action="store_true")
+    ap.add_argument("--census-only", action="store_true",
+                    help="run ONLY probes + the pi05 census (banks/F1/F2 already on S3)")
     ap.add_argument("--smoke", action="store_true", help="4 obs, 2 steps, U3 only")
     a = ap.parse_args()
     t0 = time.time()
@@ -190,7 +192,8 @@ def main():
         act5 = np.zeros_like(act10)
         pproc_sha = _file_sha(pathlib.Path(ckpt_dir) / "policy_preprocessor.json")
         for i, row in enumerate(rows):
-            batch = pre(to_dev(raw_batch(row, GF.N_NOISE), device))
+            # to_dev AFTER pre as well: a processor's tokenizer step can emit fresh CPU tensors
+            batch = to_dev(pre(to_dev(raw_batch(row, GF.N_NOISE), device)), device)
             pfx, kv, state, z_obs = prefix_cache(policy, batch)
             a_ref = policy.prepare_action(batch)[0]                     # (chunk, adim) normalized
             aref_bank[i] = a_ref.float().cpu().numpy()
@@ -235,77 +238,81 @@ def main():
         return (images, img_masks, batch[OBS_LANGUAGE_TOKENS],
                 batch[OBS_LANGUAGE_ATTENTION_MASK], policy.prepare_state(batch))
 
-    # ---- 2. pi0 bank + P5 + behavioral refs -------------------------------------------------
-    pi0_dir = build_unit_dir("pi0", "/tmp/gestalt_pi0")
-    n_expert, adim_valid = bank_policy("pi0", pi0_dir, do_p5=True, do_behavior=True)
-    rep["expert_params"] = n_expert
-    _w()
+    if a.census_only:
+        units, steps = [], []          # skip pi0/F2/films/F1 below; census block still runs
+    else:
+        # ---- 2. pi0 bank + P5 + behavioral refs ---------------------------------------------
+        pi0_dir = build_unit_dir("pi0", "/tmp/gestalt_pi0")
+        n_expert, adim_valid = bank_policy("pi0", pi0_dir, do_p5=True, do_behavior=True)
+        rep["expert_params"] = n_expert
+        _w()
 
-    # ---- 3. F2 surrogate ladder -------------------------------------------------------------
-    bank = np.load(out / "bank_pi0.npz")
-    fit_idx = list(range(0, n_obs, 2))
-    held_idx = list(range(1, n_obs, 2))
-    pca_m, pca_c = GF.pca_fit(bank["z_obs"][fit_idx], q=64)
-    z_red = GF.pca_apply(bank["z_obs"], pca_m, pca_c)                   # (n_obs, 64)
-    chunk, adim = bank["v"].shape[3], bank["v"].shape[4]
-    Dx = chunk * adim
+    if not a.census_only:
+        # ---- 3. F2 surrogate ladder -------------------------------------------------------------
+        bank = np.load(out / "bank_pi0.npz")
+        fit_idx = list(range(0, n_obs, 2))
+        held_idx = list(range(1, n_obs, 2))
+        pca_m, pca_c = GF.pca_fit(bank["z_obs"][fit_idx], q=64)
+        z_red = GF.pca_apply(bank["z_obs"], pca_m, pca_c)                   # (n_obs, 64)
+        chunk, adim = bank["v"].shape[3], bank["v"].shape[4]
+        Dx = chunk * adim
 
-    def _rows_for(idx_list):
-        Phi = {lvl: [] for lvl in GF.LADDER}
-        V = []
-        z_all = GF.probe_noise(n_obs, GF.N_NOISE, chunk, adim).numpy()
-        for i in idx_list:
-            for j in range(GF.N_NOISE):
-                for ti, t in enumerate(GF.T_GRID):
-                    x = (t * z_all[i, j] + (1 - t) * bank["a_ref"][i]).reshape(-1)
-                    for lvl in GF.LADDER:
-                        Phi[lvl].append(GF.features(x, t, z_red[i], lvl))
-                    V.append(bank["v"][i, j, ti].astype(np.float64).reshape(-1))
-        return {lvl: np.stack(Phi[lvl]) for lvl in GF.LADDER}, np.stack(V)
+        def _rows_for(idx_list):
+            Phi = {lvl: [] for lvl in GF.LADDER}
+            V = []
+            z_all = GF.probe_noise(n_obs, GF.N_NOISE, chunk, adim).numpy()
+            for i in idx_list:
+                for j in range(GF.N_NOISE):
+                    for ti, t in enumerate(GF.T_GRID):
+                        x = (t * z_all[i, j] + (1 - t) * bank["a_ref"][i]).reshape(-1)
+                        for lvl in GF.LADDER:
+                            Phi[lvl].append(GF.features(x, t, z_red[i], lvl))
+                        V.append(bank["v"][i, j, ti].astype(np.float64).reshape(-1))
+            return {lvl: np.stack(Phi[lvl]) for lvl in GF.LADDER}, np.stack(V)
 
-    Phi_fit, V_fit = _rows_for(fit_idx)
-    Phi_held, V_held = _rows_for(held_idx)
-    f2 = {}
-    W_by_lvl = {}
-    for lvl in GF.LADDER:
-        W = GF.fit_ridge(Phi_fit[lvl], V_fit)
-        W_by_lvl[lvl] = W
-        mse_held = float(((Phi_held[lvl] @ W - V_held) ** 2).mean())
-        f2[lvl] = {"params": GF.surrogate_params(lvl, Dx, Dx),
-                   "proxy_mse_held": mse_held,
-                   "field_var_held": float((V_held ** 2).mean())}
-        print(f"[F] F2 {lvl}: params={f2[lvl]['params']} held-MSE={mse_held:.5f}", flush=True)
-    rep["F2_ladder"] = f2
-    _w()
+        Phi_fit, V_fit = _rows_for(fit_idx)
+        Phi_held, V_held = _rows_for(held_idx)
+        f2 = {}
+        W_by_lvl = {}
+        for lvl in GF.LADDER:
+            W = GF.fit_ridge(Phi_fit[lvl], V_fit)
+            W_by_lvl[lvl] = W
+            mse_held = float(((Phi_held[lvl] @ W - V_held) ** 2).mean())
+            f2[lvl] = {"params": GF.surrogate_params(lvl, Dx, Dx),
+                       "proxy_mse_held": mse_held,
+                       "field_var_held": float((V_held ** 2).mean())}
+            print(f"[F] F2 {lvl}: params={f2[lvl]['params']} held-MSE={mse_held:.5f}", flush=True)
+        rep["F2_ladder"] = f2
+        _w()
 
-    # FR-7 behavioral gate on held obs: surrogate 10-step integration vs true 10-step actions;
-    # threshold = the true field's OWN 5-vs-10-step deviation.
-    z_np = GF.probe_noise(n_obs, GF.N_NOISE, chunk, adim).numpy()
-    thresh = float(((bank["act5"][held_idx] - bank["act10"][held_idx]) ** 2).mean())
-    for lvl in GF.LADDER:
-        W = W_by_lvl[lvl]
-        mses = []
-        for i in held_idx:
-            for j in range(GF.N_NOISE):
-                x = z_np[i, j].reshape(-1).astype(np.float64)
-                for step in range(10):
-                    t = 1.0 + step * (-0.1)
-                    v = GF.features(x, t, z_red[i], lvl) @ W
-                    x = x + (-0.1) * v
-                mses.append(((x - bank["act10"][i, j].reshape(-1)) ** 2).mean())
-        f2[lvl]["behavior_mse"] = float(np.mean(mses))
-        f2[lvl]["behavior_thresh_5v10"] = thresh
-        f2[lvl]["gate_passes"] = bool(np.mean(mses) <= thresh)
-        print(f"[F] F2 {lvl}: behavior={f2[lvl]['behavior_mse']:.5f} vs thresh={thresh:.5f} "
-              f"passes={f2[lvl]['gate_passes']}", flush=True)
-    passing = [lvl for lvl in GF.LADDER if f2[lvl]["gate_passes"]]
-    rep["F2_verdict"] = {
-        "passing_levels": passing,
-        "borges_ratio": (min(f2[lvl]["params"] for lvl in passing) / n_expert) if passing else None,
-        "note": ("no rung passed the FR-7 gate at any tested budget — the field's Borges ratio "
-                 "is ~1 on this ladder (a result either way, spec §1.4)" if not passing else
-                 "smallest gate-passing rung over the counted expert params")}
-    _w()
+        # FR-7 behavioral gate on held obs: surrogate 10-step integration vs true 10-step actions;
+        # threshold = the true field's OWN 5-vs-10-step deviation.
+        z_np = GF.probe_noise(n_obs, GF.N_NOISE, chunk, adim).numpy()
+        thresh = float(((bank["act5"][held_idx] - bank["act10"][held_idx]) ** 2).mean())
+        for lvl in GF.LADDER:
+            W = W_by_lvl[lvl]
+            mses = []
+            for i in held_idx:
+                for j in range(GF.N_NOISE):
+                    x = z_np[i, j].reshape(-1).astype(np.float64)
+                    for step in range(10):
+                        t = 1.0 + step * (-0.1)
+                        v = GF.features(x, t, z_red[i], lvl) @ W
+                        x = x + (-0.1) * v
+                    mses.append(((x - bank["act10"][i, j].reshape(-1)) ** 2).mean())
+            f2[lvl]["behavior_mse"] = float(np.mean(mses))
+            f2[lvl]["behavior_thresh_5v10"] = thresh
+            f2[lvl]["gate_passes"] = bool(np.mean(mses) <= thresh)
+            print(f"[F] F2 {lvl}: behavior={f2[lvl]['behavior_mse']:.5f} vs thresh={thresh:.5f} "
+                  f"passes={f2[lvl]['gate_passes']}", flush=True)
+        passing = [lvl for lvl in GF.LADDER if f2[lvl]["gate_passes"]]
+        rep["F2_verdict"] = {
+            "passing_levels": passing,
+            "borges_ratio": (min(f2[lvl]["params"] for lvl in passing) / n_expert) if passing else None,
+            "note": ("no rung passed the FR-7 gate at any tested budget — the field's Borges ratio "
+                     "is ~1 on this ladder (a result either way, spec §1.4)" if not passing else
+                     "smallest gate-passing rung over the counted expert params")}
+        _w()
 
     # ---- 4. films ---------------------------------------------------------------------------
     for unit in units:
@@ -364,7 +371,7 @@ def main():
         z5 = GF.probe_noise(n_obs, GF.N_NOISE, chunk5, adim5)
         stats = {t: [] for t in GF.T_GRID}
         for i, row in enumerate(rows):
-            batch = pre5(to_dev(raw_batch(row, GF.N_NOISE), device))
+            batch = to_dev(pre5(to_dev(raw_batch(row, GF.N_NOISE), device)), device)
             images, img_masks = pol._preprocess_images(batch)
             toks, masks = batch[OBS_LANGUAGE_TOKENS], batch[OBS_LANGUAGE_ATTENTION_MASK]
             with torch.no_grad():
