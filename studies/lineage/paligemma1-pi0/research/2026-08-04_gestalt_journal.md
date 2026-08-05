@@ -270,6 +270,18 @@ vs 7.33 — all three detections dead.
 | D9 | lerobot git-main dropped `PI0Pytorch._prepare_attention_masks_4d` (API verified on the 0.5.1 wheel) | field smoke run 2 | dependency drift | pin `lerobot[pi,dataset]==0.5.1` (the film-era artifact) |
 | D10 | P1-at-scale plants carried d=32-tuned PER-DIM noise into d=2048 — total noise energy 0.15²·2048≈46 > ring energy 36; the plants drowned for plant reasons, not instrument reasons | mde_debug artifact | test-plant scaling | noise ×√(32/d): constant total noise energy = the offline-proven regime |
 
+## 2026-08-05 · D11: |LL|-relative EM stopping starves the fitter at d=2048 (instrument amendment)
+
+Pipeline v3 mde_smoke (D10 in): still all-three-fail, and the tell is the twin's K=1→2 gain
+(0.093) EXCEEDING the real bimodal data's (0.065) — EM never found the split. Cause: the early
+stop was RELATIVE to |LL|; per-point |LL| at d=2048 is ≈2.4e3 nats, so the stop threshold
+(~0.024 nats/pt) exceeded the entire split gain. EM stopped after ~2 iterations.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D11 | EM stop/divergence tolerances relative to \|LL\| — scale with d, starving EM at high d | mde_smoke v3 artifact (twin gain > real gain signature) | scale-dependent stopping rule | per-point NATS rules: stop < 1e-3 nats/pt, diverge > 0.01 nats/pt; EM_MAX_ITERS 25→60 |
+Amendment discipline: the fitter changed ⇒ the OFFLINE GATE re-runs (v7) before any pipeline
+relaunch; all prior gate passes for the fitter are void until v7 is green.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,

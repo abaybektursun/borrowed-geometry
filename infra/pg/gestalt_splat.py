@@ -31,9 +31,12 @@ from __future__ import annotations
 # ---- frozen constants (changing any is a re-freeze; journal it) ---------------------------
 K_GRID = (1, 2, 4, 8, 16, 32, 64)
 EM_SEEDS = (0, 1)
-EM_MAX_ITERS = 25
-EM_REL_TOL = 1e-5            # early stop on relative LL improvement
-LL_DECREASE_TOL = 1e-4       # relative LL DROP beyond this = divergence
+EM_MAX_ITERS = 60
+# D11 amendment (pre-real-data; offline gate re-run required): stopping/divergence are
+# PER-POINT NATS, scale-free in d. The earlier |LL|-relative tolerance starved EM at d=2048
+# (per-point |LL| ~ 2.4e3 nats made the stop threshold exceed the entire K=1->2 split gain).
+EM_STOP_NATS_PER_POINT = 1e-3     # early stop when per-point LL improvement falls below this
+EM_DIVERGE_NATS_PER_POINT = 0.01  # per-point LL DROP beyond this = divergence
 MIN_WEIGHT = 1e-4            # component weight below this = collapsed (recorded)
 SIGMA2_MIN_FRAC = 1e-6       # sigma2 floor as a fraction of mean data energy
 N_FIT = 100_000              # fit subsample per (site, source); frozen (FR-8 note)
@@ -223,8 +226,8 @@ def fit_mppca(X, K, r, seed, max_iters=EM_MAX_ITERS, _retry=False):
         log_gamma, total_ll = _log_resp(X, atlas)
         bad = not math.isfinite(total_ll)
         if not bad and ll_trace:
-            rel_drop = (ll_trace[-1] - total_ll) / max(abs(ll_trace[-1]), 1.0)
-            bad = rel_drop > LL_DECREASE_TOL
+            drop_pp = (ll_trace[-1] - total_ll) / n
+            bad = drop_pp > EM_DIVERGE_NATS_PER_POINT
         if bad:
             if not _retry:
                 return fit_mppca(X, K, r, seed, max_iters=max_iters, _retry=True)
@@ -232,7 +235,7 @@ def fit_mppca(X, K, r, seed, max_iters=EM_MAX_ITERS, _retry=False):
                     "void_reason": f"EM divergence at iter {it} (ll={total_ll})",
                     "ll_trace": ll_trace}
         ll_trace.append(total_ll)
-        if len(ll_trace) >= 2 and (ll_trace[-1] - ll_trace[-2]) / max(abs(ll_trace[-2]), 1.0) < EM_REL_TOL:
+        if len(ll_trace) >= 2 and (ll_trace[-1] - ll_trace[-2]) / n < EM_STOP_NATS_PER_POINT:
             break
         atlas = _m_step(X, log_gamma, r, seed, floor)
     collapsed = [int(c) for c in range(K) if float(atlas["log_pi"][c].exp()) < MIN_WEIGHT]
