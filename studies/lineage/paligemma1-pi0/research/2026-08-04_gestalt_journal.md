@@ -409,6 +409,33 @@ them — the single unblind is the full-MDE aggregate under the frozen rule.
 Also: lean-memory MDE path committed (CPU-resident bank; 24GB-pool fallback) — v8 launched
 pre-commit on a 48GB L40S where the original path fits.
 
+## 2026-08-05 · THE UNBLIND (aggregate @ results/gestalt_aggregate, frozen rule applied once)
+
+**Arm S site L9 — H_shape.** Member p = 0.0006999 (Bonferroni×7 over the K grid, worst seed
+pairing per K), BH-rejected at q=0.05. Per-K (real mean | twin mean | worst-pair diff | p_K):
+K=1: 0.0000|0.0000|+0.0000|1.0 · K=2: same · K=4: 0.0006|0.0000|+0.0000|1.0 ·
+K=8: 0.0560|0.0000|+0.0025|0.133 · K=16: 0.1000|0.0000|+0.0187|1e-4 ·
+K=32: 0.1237|0.0000|+0.0204|1e-4 · K=64: 0.2025|0.0000|+0.1654|1e-4.
+Unswapped 0.5529 [0.5208, 0.5854]; P3 identity 0.5508 (Δ=−0.0021, gate passes).
+The H_shape kill condition (CI overlap at EVERY K) is absent; dose-response K=8→64 on the real
+side only. **Scope**: the confirmed claim is the real-vs-twin CONTRAST at matched K; the splat
+family at r=2, K≤64 is heavily lossy in absolute terms (ceiling 0.2025 vs baseline 0.5529).
+**Flag for the critic (pre-raised)**: the twin curve is 0.0000 at every K — not a cannot-fail
+statistic on its face (the real curve shares that floor at K≤4 and the metric demonstrably
+moves), but the critic should test whether ANY twin-family atlas can score >0 on this readout.
+
+**Arm F F1 — H_field-develops at the endpoint.** D_rel(U3c@4096, U3@4096) = 0.3025
+[0.2963, 0.3086] vs drift band 0.2614; p_le_ref = 0.0005, BH-rejected. Develops at 3584+4096;
+inside band at 1024–3072. **F2**: no rung passes FR-7 → Borges ratio ≈ 1 on this ladder
+(census result). π0.5 census: v_rms 1.005–1.020. BH family m=2 (both rejected); Arm-D members
+correctly VOID-listed (unrun at aggregation).
+
+**Branch (frozen §3 rule): H_shape → Arm D + site-14.** K_D = 32 (FR-5's mechanical output).
+Dispatched in parallel: `results/gestalt_arm_d` (pipeline: atlas_pg1 from the banked harvest +
+4 unit harvests/atlases + gestalt_diff, all K_D=32 r=2) · `results/gestalt_mde_s14` (site-14
+MDE from the same banked harvest). P6 sealed predictions (freeze `1c7ae99`) predate every
+Arm-D artifact — structurally intact.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
