@@ -242,3 +242,26 @@ the claim here is *efficiency* (steps-to-criterion), a different estimand.
 Note: a rank-32 constraint on q_proj may slow ALL M5 arms vs the M4 arms — M5 is ordered
 WITHIN itself only; no cross-wing comparison (different effective rank).
 `GradProjector` gains `mode='into'` (`project_into_grad`); default 'out' unchanged.
+
+## 2026-08-05 — Wing-R completion UNBLIND (results/pragnanz_r2, exit=0, 27 min)
+
+Instrument health: full 8000-step BSF is GOOD — FVU 0.0291, mean_block_l0 95.7 (k_blk 96),
+dead fracs ~1e-4 (the smoke's FVU 0.978 was the 800-step artifact, as expected). P-live
+identity-shuf ≡ rt bit-exact. Per-item banks in `out/r2_banks.json` (800 corroboration /
+400 restore items, 0 NaN); metrics.json holds cell aggregates.
+
+**Corroboration (BSF, pg1, 800 conf items):** rt = 0.7375 (≈ the ladder's r0 0.749 — the
+codec is near-transparent); per-feature shuffle s0 = 0.3975, s1 = 0.4188 (Δ ≈ −0.33).
+Under the BSF instrument, destroying per-token feature co-occurrence collapses forced-choice
+toward the ladder's r1 level. The splat ladder's Δ(r2−r1) at K=32 was NULL for pg1.
+**Frozen branch applies mechanically: the two instruments DISAGREE → instrument-dependence
+is the reported outcome; NO pooled arrangement claim.** (The two "arrangement" objects
+differ: component-assignment permutation vs feature-coactivation shuffle — stated, not
+reconciled post-hoc. Formal sign test + BH lands in the aggregate.)
+
+**Restore (pi0-reshell, 400 conf items):** none = 0.3150, transport = 0.2275,
+randtrans = {0.2450, 0.2400}. No revival — transport sits BELOW baseline and at-or-below
+the random-direction arm. **The registered NULL stands; P7 not triggered.** Consistent with
+the disclosed void-banded site-9 map (chance below the self-match band): the correspondence
+carries no usable structure to transport. Wing R is COMPLETE (ladder + corroboration +
+restore all banked).
