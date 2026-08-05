@@ -90,4 +90,19 @@ Filtering" (Nicolas, Maouche, Ben Mokhtar, Coates). Claim-level extraction for M
 Open: reuse-surface recon (gradient logs, sav_cell, crosscoder banks) → NEW modules → offline
 gate → MDE.
 
+## 2026-08-05 · core implemented; gate run 1 → PZ-D1; M1 population settled
+
+Recon: `sav_cell.py` present ✓; ERLANGEN core basis banked per destination
+(`erlangen_core_basis.npz` on S3 — the M1/M2/M4 projector source) ✓; the banked erlangen_m JSONs
+carry cell summaries, NOT per-batch gradient vectors → **M1 uses the spec's priced fallback:
+one instrumented 500-step run per destination**.
+
+`pragnanz_core.py` + offline gate committed. Gate run 1: ladder PASS (P2 bit-exact; the r2−r1
+known event: r0 1.00 / r1 1.00 / r2 0.50 / r3 0.48), transport PASS, projector PASS — DOME
+check failed with the estimate INSIDE the Haar null.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| PZ-D1 | the P6 plant demanded recovery of a C-dim scatter that is rank **C−1** (centered balanced-class scatter zeroes the within-span mean direction — eigenvalues 9/4×3 + 0) | gate run 1 + local numpy mirror (paper-form update recovers 0.99996 vs null 0.128 under the corrected criterion) | known-event mis-plant (GESTALT D2/D6 class) | criterion targets the true C−1 eigenspace; estimator keeps k=C |
+Gate v2 (`results/pragnanz_offline2`) in flight.
+
 ---
