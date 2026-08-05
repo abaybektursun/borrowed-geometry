@@ -81,13 +81,14 @@ def main():
         mean = torch.from_numpy(mz["mean"])
         cov = torch.from_numpy(mz["cov"])
         n, d = X.shape
-        X = X.to(device)
+        # X stays on CPU; only fit subsamples go to device (24GB-pool safe, mirrors the MDE)
         Lc = GS.cov_sym_sqrt(cov)
         fits_dir = out / f"site{L}"
         fits_dir.mkdir(exist_ok=True)
 
         def bank_fit(tag, Xsrc, seed):
-            atlas = GS.fit_mppca(GS.fit_subsample(Xsrc, seed=seed), K=a.k_d, r=a.rank, seed=seed)
+            Xs = GS.fit_subsample(Xsrc, seed=seed).to(device)
+            atlas = GS.fit_mppca(Xs, K=a.k_d, r=a.rank, seed=seed)
             key = f"{a.unit}|site{L}|{tag}|s{seed}"
             if atlas["void"]:
                 cells.append({"key": key, "void": True, "void_reason": atlas["void_reason"]})
@@ -106,14 +107,17 @@ def main():
             bank_fit("full", X, s)
         # split halves: disjoint deterministic permutation halves of the REAL tokens (P4 inputs)
         g = torch.Generator(device="cpu").manual_seed(7)
-        perm = torch.randperm(n, generator=g).to(device)
+        perm = torch.randperm(n, generator=g)
         bank_fit("halfA", X[perm[: n // 2]], 0)
         bank_fit("halfB", X[perm[n // 2:]], 0)
-        # twin atlases (the FR-6 floor inputs)
-        Xt = GS.twin_sample(mean, Lc, n, seed=0, device=device)
+        # twin atlases (the FR-6 floor inputs); n_fit direct draw — an iid subsample of an iid
+        # draw IS an iid draw (the mde lean-path note)
+        Xt = GS.twin_sample(mean, Lc, min(GS.N_FIT, n), seed=0, device=device)
         for s in GS.EM_SEEDS:
             bank_fit("twin", Xt, s)
         del X, Xt
+        import gc
+        gc.collect()
         torch.cuda.empty_cache()
         rep[f"site{L}"] = {"n_tokens": int(n), "d": int(d),
                            "mean_sha": hashlib.sha256(mz["mean"].tobytes()).hexdigest()[:16]}
