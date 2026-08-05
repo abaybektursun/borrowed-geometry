@@ -436,6 +436,19 @@ Dispatched in parallel: `results/gestalt_arm_d` (pipeline: atlas_pg1 from the ba
 MDE from the same banked harvest). P6 sealed predictions (freeze `1c7ae99`) predate every
 Arm-D artifact — structurally intact.
 
+## 2026-08-05 · site-14 replication COMPLETE; Arm-D 7/10 banked; D22 (disk exhaustion)
+
+`results/gestalt_mde_s14` exit=0 (all gates are asserts ⇒ green); its contrast stays unread
+until the final aggregate (single-unblind discipline). Arm-D pipeline banked atlas_pg1,
+atlas_pi0, atlas_pi05, atlas_ftmax (+ harvests, paired input hashes recorded), then died at
+harvest_ftmin with ENOSPC — ~4 × 21 GB harvests + two 13 GB policy checkpoints + the 52 GB
+weight cache overran the 200 GB root at step 8/10.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D22 | roster pipeline accumulates per-step harvests/checkpoints on one root volume | Arm-D pipeline step 8 (ENOSPC) | capacity planning | recovery pipeline `gestalt_arm_d2` (ftmin harvest+atlas local, diff reads 4 banked atlas sets from S3); future rosters interleave cleanup |
+All scientific artifacts through step 7 are on S3 (streamed) — nothing lost, ~15 min of ftmin
+work repeated.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
