@@ -150,11 +150,16 @@ def check_dome(rep):
           flush=True)
     assert null_hi < 0.9, "rotation null saturated — cannot certify recovery"
     assert float(ov) > 0.98 > null_hi, f"plant not recovered: min-cos {float(ov)} vs null {null_hi}"
-    # filter preserves the orthogonal mean direction
-    gm = m0 * 2.0 + Qc @ torch.randn(C, generator=g)
+    # filter preserves the orthogonal mean direction (PZ-D2: the scatter part of the test
+    # vector is drawn in the REMOVABLE Qtrue space — a Qc·1 component lies in the zero-variance
+    # direction the estimator correctly cannot see and would survive filtering by design).
+    # Threshold 0.90: the k-th (junk) estimator column removes an O(1/sqrt(d)) sliver of m0
+    # (mirror-measured 0.954); a REAL filter failure (removing a true-space mean component)
+    # lands ~0.85.
+    gm = m0 * 2.0 + Qtrue @ torch.randn(C - 1, generator=g)
     filt = est.filter(gm)
     cos = float((filt / filt.norm()) @ m0)
-    assert cos > 0.95, f"filter destroyed the mean direction: cos {cos}"
+    assert cos > 0.90, f"filter destroyed the mean direction: cos {cos}"
     # nuisance fraction separates in-plant vs random (in-plant drawn in the TRUE C−1 space)
     frac_in = est.nuisance_fraction(Qtrue @ torch.randn(C - 1, generator=g))
     frac_rand = est.nuisance_fraction(PC.haar_basis(d, 1, seed=200)[:, 0])
