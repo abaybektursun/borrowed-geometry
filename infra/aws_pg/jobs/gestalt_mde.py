@@ -71,17 +71,19 @@ def p1_at_scale(GS, r, d, device, rep):
            - GS.ll_per_point(GS.fit_mppca(tw2, K=1, r=r, seed=0), tw2))
     res["two_cluster"] = {"ll_gain_real": g_r, "ll_gain_twin": g_t,
                           "detected": bool(g_r > 2.0 * g_t)}
-    # D18: curvature scaled with the noise (curv*ns) so the plant presents the SAME local
-    # curvature-to-noise geometry at every d — with fixed curv the sagitta/sigma ratio grows
-    # ~sqrt(d) and NO rank-2 tangent component can fit a curved patch (read off gestalt_p1diagm:
-    # live balanced components drifting to bowl-chord solutions). No-op at d=32.
-    curv_d = 0.35 * ns
-    X3 = GS.make_curved_manifold(n, d, seed=3, curv=curv_d, noise=0.15 * ns).to(device)
+    # D19 (supersedes D18; per-plant noise policy): the D10 energy scaling applies where noise
+    # energy would BURY the structure (circle var 36 and cluster var 16 vs unscaled noise 46 —
+    # buried; scaled). The manifold's structure variance (~56 incl. z-var 32) EXCEEDS the
+    # unscaled noise energy, so it keeps sigma=0.15/curv=0.35 — which also keeps the local
+    # sagitta/sigma ratio in the rank-2-fittable regime. D18's curv*ns flattening shrank the
+    # twin's z-range to ~1.06, making the 0.5x bar unreachable for ANY fit (read off p1gpu3:
+    # real 1.19 vs twin 1.12). The d=32 gate is unaffected (all factors are 1 there).
+    X3 = GS.make_curved_manifold(n, d, seed=3).to(device)
     m3, C3 = GS.stream_moments(X3)
     L3 = GS.cov_sym_sqrt(C3)
-    dr = GS.manifold_dist_stat(GS.fit_mppca(X3, K=16, r=r, seed=0), curv_d, 3, d)
+    dr = GS.manifold_dist_stat(GS.fit_mppca(X3, K=16, r=r, seed=0), 0.35, 3, d)
     tw3 = GS.twin_sample(m3, L3, n, seed=300, device=device)
-    dt = GS.manifold_dist_stat(GS.fit_mppca(tw3, K=16, r=r, seed=0), curv_d, 3, d)
+    dt = GS.manifold_dist_stat(GS.fit_mppca(tw3, K=16, r=r, seed=0), 0.35, 3, d)
     res["curved_manifold"] = {"real_dist": dr, "twin_dist": dt, "detected": bool(dr < 0.5 * dt)}
     rep["P1_at_scale"] = res
     ok = all(res[k]["detected"] for k in res)
