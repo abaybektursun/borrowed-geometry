@@ -319,6 +319,26 @@ into it) — repointed to the gestalt worktree, reloaded, PID live. Registry bac
 entries spanning every past program) bulk-acked so heartbeat alarms mean something; only live
 GESTALT runs remain registered.
 
+## 2026-08-05 · D15 correction + D16: the real high-d init mechanism, read off a trajectory
+
+Standalone d=2048 gate (`gestalt_p1gpu`) still failed after D15 with two_cluster gains
+BIT-IDENTICAL to pre-D15 — so the instrumented replay (`gestalt_p1diag`) banked the seeding and
+the full per-iteration trajectory. What it shows:
+- **D15's diagnosis was WRONG about the mechanism** (correction, reported plainly): the kmeans++
+  seeds were perfectly CROSS-CLUSTER (sep-axis coords +3.93 / −3.85). PCA-space seeding stays
+  (a harmless robustness improvement) but it was not the cause.
+- The kill is ONE M-step: means collapse ±3.9 → (0.26, −0.03), weights → 11/89. Mechanism:
+  raw-data-point means carry their own noise vector; in the small-σ² metric the E-step cross
+  term ⟨x_noise, seed_noise⟩/σ² has std ≈ √d ≈ **45 nats** at d=2048 vs the 4-nat (Woodbury-
+  discounted) cluster signal — iteration-0 assignment is a noise-alignment lottery. At d=32 the
+  same term is ~5.7 nats and soft responsibilities recover, which is exactly why every d=32
+  gate passed while d=2048 failed.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D16 | initial means = raw data points inject √d-nat noise cross-terms that randomize the first E-step at high d | `gestalt_p1diag` per-iteration trajectory (mechanism READ, not theorized) | high-d init pathology | means = 10-iteration Lloyd centroids in PCA space (centroid noise shrinks 1/√members); empty cluster keeps its seed (recorded) |
+Validation: gate v12 (d=32) + `gestalt_p1gpu2` (d=2048) dispatched in parallel; the standalone
+d=2048 gate turned each diagnosis cycle from 40 min (pipeline) into 10 min.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
