@@ -259,6 +259,17 @@ Field smoke run 1 (`results/gestalt_field_smoke`): current lerobot main gates
 |---|---|---|---|---|
 | D8 | lerobot extras drift — `[pi]` no longer implies dataset deps (`av`) | field smoke run 1 | env/install | `[pi,dataset]` extra; relaunch `gestalt_field_smoke2` |
 
+## 2026-08-04 · smoke round 2: harvest GREEN under D7; D9 (lerobot drift) + D10 (plant SNR at scale)
+
+`gestalt_arm_s2` run: **harvest_smoke OK rc=0** (D7 fix holds; bank sha-verified downstream).
+mde_smoke failed inside P1-at-scale; standalone replay (`results/gestalt_mde_debug`) banked the
+numbers: circle 0.623 vs 0.786, two-cluster LL-gain 0.041 vs 0.089 (twin LARGER), manifold 4.49
+vs 7.33 — all three detections dead.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D9 | lerobot git-main dropped `PI0Pytorch._prepare_attention_masks_4d` (API verified on the 0.5.1 wheel) | field smoke run 2 | dependency drift | pin `lerobot[pi,dataset]==0.5.1` (the film-era artifact) |
+| D10 | P1-at-scale plants carried d=32-tuned PER-DIM noise into d=2048 — total noise energy 0.15²·2048≈46 > ring energy 36; the plants drowned for plant reasons, not instrument reasons | mde_debug artifact | test-plant scaling | noise ×√(32/d): constant total noise energy = the offline-proven regime |
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,

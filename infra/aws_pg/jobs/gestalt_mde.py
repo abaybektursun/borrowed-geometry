@@ -42,10 +42,16 @@ def _pull(bucket, prefix, dest):
 
 
 def p1_at_scale(GS, r, d, device, rep):
+    """P1 at the real dimensionality. Plant noise is scaled by sqrt(32/d) so the TOTAL
+    off-structure noise energy matches the d=32 regime the offline gate proved detectable —
+    at fixed per-dim noise the plant drowns (noise radius 0.15*sqrt(2048)≈6.8 vs ring radius 6;
+    defect D10, confirmed from the mde_debug artifact: all three detections failed with
+    two-cluster LL-gain 0.041 vs twin 0.089)."""
     import torch
     n = 60_000
+    ns = (32.0 / d) ** 0.5
     res = {}
-    X = GS.make_circle(n, d, seed=1).to(device)
+    X = GS.make_circle(n, d, seed=1, noise=0.15 * ns).to(device)
     m, C = GS.stream_moments(X)
     L = GS.cov_sym_sqrt(C)
     a = GS.fit_mppca(X, K=8, r=r, seed=0)
@@ -54,7 +60,7 @@ def p1_at_scale(GS, r, d, device, rep):
     assert not a["void"] and not at["void"]
     res["circle"] = {"real_cv": GS.circle_stat(a, X), "twin_cv": GS.circle_stat(at, X)}
     res["circle"]["detected"] = bool(res["circle"]["real_cv"] < 0.5 * res["circle"]["twin_cv"])
-    X2, lab = GS.make_two_cluster(n, d, seed=2)
+    X2, lab = GS.make_two_cluster(n, d, seed=2, noise=1.0 * ns)
     X2 = X2.to(device)
     m2, C2 = GS.stream_moments(X2)
     L2 = GS.cov_sym_sqrt(C2)
@@ -65,7 +71,7 @@ def p1_at_scale(GS, r, d, device, rep):
            - GS.ll_per_point(GS.fit_mppca(tw2, K=1, r=r, seed=0), tw2))
     res["two_cluster"] = {"ll_gain_real": g_r, "ll_gain_twin": g_t,
                           "detected": bool(g_r > 2.0 * g_t)}
-    X3 = GS.make_curved_manifold(n, d, seed=3).to(device)
+    X3 = GS.make_curved_manifold(n, d, seed=3, noise=0.15 * ns).to(device)
     m3, C3 = GS.stream_moments(X3)
     L3 = GS.cov_sym_sqrt(C3)
     dr = GS.manifold_dist_stat(GS.fit_mppca(X3, K=16, r=r, seed=0), 0.35, 3, d)
