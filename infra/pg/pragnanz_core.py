@@ -171,10 +171,13 @@ def random_bases_like(core_bases, seed0):
 class DomeEstimator:
     """Streaming randomized power method on the batch-centered per-sample gradient covariance."""
 
-    def __init__(self, dim, k, seed=0):
+    def __init__(self, dim, k, seed=0, device=None):
+        """device=None keeps state on CPU (the M2-validated path). A CUDA device keeps U/Lam
+        resident there — same math, no per-update round-trip (M4 online-arm cost fix)."""
         import torch
-        self.U = haar_basis(dim, k, seed)
-        self.Lam = torch.zeros(k)
+        self._dev = device if device is not None else "cpu"
+        self.U = haar_basis(dim, k, seed).to(self._dev)
+        self.Lam = torch.zeros(k, device=self._dev)
         self.t = 0
 
     def update(self, G_samples):
@@ -187,8 +190,8 @@ class DomeEstimator:
         Y = ((self.t - 1) / self.t) * self.U.to(H.device) * self.Lam.to(H.device).unsqueeze(0) \
             + Yp / self.t
         Q, R = torch.linalg.qr(Y)
-        self.U = Q.cpu()
-        self.Lam = torch.diagonal(R).abs().cpu()
+        self.U = Q.to(self._dev)
+        self.Lam = torch.diagonal(R).abs().to(self._dev)
         return self
 
     def nuisance_fraction(self, g):

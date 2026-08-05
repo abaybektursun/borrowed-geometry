@@ -200,13 +200,14 @@ def main():
     dome, prev, deltas, hooks = {}, {}, {}, []
     if a.arm == "dome":
         for i, (key, m) in enumerate(sorted(bmods.items())):
-            dome[key] = PC.DomeEstimator(int(m.B.numel()), DOME_K, seed=DOME_SEED0 + i)
+            dome[key] = PC.DomeEstimator(int(m.B.numel()), DOME_K, seed=DOME_SEED0 + i,
+                                         device=device)
             prev[key], deltas[key] = None, []
 
             def _cap(p, _key=key):
                 g = p.grad.detach().float().reshape(-1)
                 base = prev[_key] if prev[_key] is not None else torch.zeros_like(g)
-                deltas[_key].append((g - base).cpu())
+                deltas[_key].append(g - base)
                 prev[_key] = g.clone()
 
             hooks.append(m.B.register_post_accumulate_grad_hook(_cap))
