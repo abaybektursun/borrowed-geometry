@@ -393,6 +393,22 @@ resolve at d=2048.
 | D20 | P2-at-scale used a fit-LL statistic whose d=2048 noise floor (~2 nats/pt) exceeds any signal; single-seed smoke made its tolerance degenerate | v6 mde_smoke artifact | same class as D14 (scale-blind statistic) | P2-at-scale = fit-free MOMENT reproduction (mean err < 0.05 RMS-normalized, cov err < 0.05 rel-F on a 200k draw); the fit-consistency leg stays at d=32 where LL resolves |
 Pipeline v7 (`results/gestalt_arm_s7`, g6e.2xlarge) dispatched.
 
+## 2026-08-05 · SMOKE MDE GREEN END-TO-END (pipeline v8); full harvest + MDE running
+
+v7 reached the first real-data fit banking and caught D21 (`atlas_to_cpu` missing its
+function-local torch import — the one such function per AST scan; the offline gate never banks
+an atlas, hence unseen). v8 (`results/gestalt_arm_s8`, i-0ed2fecaf47c07d08): **mde_smoke OK** —
+P1-at-scale, P2 moments (0.0011/0.0072), real+twin fits at K∈{1,8}, atlas banking, ppl-anchored
+shell, frozen fidelity-hash assert, P3 identity swap, eval sweep — all green on real data.
+`harvest_pg1` running; `mde_s9` follows on the same instance. Blind discipline note: the smoke's
+24-item eval scores are wiring evidence only; no real-vs-twin contrast was computed or read from
+them — the single unblind is the full-MDE aggregate under the frozen rule.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D21 | `atlas_to_cpu` used torch without its function-local import (first execution = v7's fit banking; a code path no gate exercises) | pipeline v7 | missing local import | import added; AST scan confirms no siblings |
+Also: lean-memory MDE path committed (CPU-resident bank; 24GB-pool fallback) — v8 launched
+pre-commit on a 48GB L40S where the original path fits.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
