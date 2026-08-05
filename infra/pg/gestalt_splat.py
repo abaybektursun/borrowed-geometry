@@ -35,7 +35,8 @@ EM_MAX_ITERS = 60
 # D11 amendment (pre-real-data; offline gate re-run required): stopping/divergence are
 # PER-POINT NATS, scale-free in d. The earlier |LL|-relative tolerance starved EM at d=2048
 # (per-point |LL| ~ 2.4e3 nats made the stop threshold exceed the entire K=1->2 split gain).
-EM_STOP_NATS_PER_POINT = 1e-3     # early stop when per-point LL improvement falls below this
+EM_STOP_NATS_PER_POINT = 1e-4     # early stop when per-point LL improvement falls below this...
+EM_STOP_PATIENCE = 2              # ...for this many CONSECUTIVE iterations (EM plateaus escape)
 EM_DIVERGE_NATS_PER_POINT = 0.01  # per-point LL DROP beyond this = divergence
 MIN_WEIGHT = 1e-4            # component weight below this = collapsed (recorded)
 SIGMA2_MIN_FRAC = 1e-6       # sigma2 floor as a fraction of mean data energy
@@ -141,7 +142,9 @@ def _log_resp(X, atlas_t, chunk=65536):
         q = y2 / s2.unsqueeze(0) - (scale.unsqueeze(0) * yproj * yproj).sum(-1)     # (b, K)
         out[s:s + xc.shape[0]] = const - 0.5 * (logdet.unsqueeze(0) + q) + log_pi.unsqueeze(0)
     ll = torch.logsumexp(out, dim=1)
-    total_ll = float(ll.sum().item())
+    # fp64 accumulation: an fp32 sum's pairwise error (~eps*sqrt(N)*|ll|) reaches ~0.03 nats/pt
+    # at d=2048, swamping the per-point stopping tolerances (D12)
+    total_ll = float(ll.double().sum().item())
     log_gamma = out - ll.unsqueeze(1)
     return log_gamma, total_ll
 
@@ -235,7 +238,9 @@ def fit_mppca(X, K, r, seed, max_iters=EM_MAX_ITERS, _retry=False):
                     "void_reason": f"EM divergence at iter {it} (ll={total_ll})",
                     "ll_trace": ll_trace}
         ll_trace.append(total_ll)
-        if len(ll_trace) >= 2 and (ll_trace[-1] - ll_trace[-2]) / n < EM_STOP_NATS_PER_POINT:
+        if len(ll_trace) > EM_STOP_PATIENCE and all(
+                (ll_trace[-i] - ll_trace[-i - 1]) / n < EM_STOP_NATS_PER_POINT
+                for i in range(1, EM_STOP_PATIENCE + 1)):
             break
         atlas = _m_step(X, log_gamma, r, seed, floor)
     collapsed = [int(c) for c in range(K) if float(atlas["log_pi"][c].exp()) < MIN_WEIGHT]
