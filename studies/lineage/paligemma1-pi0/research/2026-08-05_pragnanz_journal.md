@@ -118,3 +118,14 @@ forced-choice primary has the range GESTALT's generation readout lacked at swap-
 Full MDE `results/pragnanz_ladder` in flight (800 confirmation-half items, K∈{32,16}, 2 ladder
 seeds, both units). Pre-unblind reminder: the frozen contrast is Δ(r2−r1) per unit,
 item-paired; weak lean H_arrangement-read registered at freeze.
+
+## 2026-08-05 · R-ladder COMPLETE; pre-p micro-rule frozen BEFORE any bootstrap
+
+Full ladder banked (`results/pragnanz_ladder`, items sha 4d4ba5b5, 0 unscorable anywhere;
+P2-live bit-exact; all four P1 gates NOT-void — thin at K=32: pg1 0.398 vs 0.376, ft-max 0.391
+vs 0.369, margins ≈0.022 just above the 0.02 gate; healthier at K=16).
+**Micro-rule frozen NOW, before any p is computed:** the F-read member per unit =
+one-sided item-paired bootstrap p for (r1 − r2) > 0 (the registered H_arrangement-read
+direction), at the PRIMARY K=32, taken as the MAX over the 4 ladder-seed pairings (worst
+pairing — the GESTALT seed-stability rule); K=16 is the sensitivity rung, reported beside,
+never pooled. r0−r1 (the resample family's cost) reported as a descriptive beside the member.
