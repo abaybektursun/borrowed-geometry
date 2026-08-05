@@ -449,6 +449,47 @@ weight cache overran the 200 GB root at step 8/10.
 All scientific artifacts through step 7 are on S3 (streamed) — nothing lost, ~15 min of ftmin
 work repeated.
 
+## 2026-08-05 · THE CRITIC PASS (different model, Opus) — 24 findings; the fold
+
+The critic reproduced every mandatory recomputation EXACTLY (site-9 member p, per-K CIs, the
+full Arm-D component bootstrap under the fixed seed, F1 endpoint, BH by hand) and verified
+blind discipline intact (freeze predates first Arm-D artifact by 6h13m; every frozen rule
+predates its artifacts; the doc reports the sealed loss without hedging). Then: 1 FATAL,
+11 MAJOR, 12 MINOR. Fold decisions (all folded; none rebutted — every finding checked out
+against the artifacts):
+
+| finding | class | fold action |
+|---|---|---|
+| F1 FATAL: grid row 4's p (0.379) came from site 9 — which the doc calls VOID but the aggregate never VOIDed; unfrozen asymmetric 50%-finite guard; site-14 gradation statistic degenerate (strict < on two identically-zero draw vectors cannot fire) | verdict provenance | aggregate patched: symmetric majority-void_banded site VOID with disclosure; degeneracy guard → the gradation member is VOID-degenerate; rerun as `gestalt_aggregate_pc`; Result 4 + grid rewritten (D26) |
+| F2: at L9 the twin null is structurally unfailable as a discriminator (twin fits = K near-copies of the global Gaussian → reconstruction ≡ one global 2-D plane → 0.000 guaranteed, exactly what P1 certifies); eval path verified symmetric (no bug) | null semantics | Result 1 rescoped: the confirmed content is real-fit ≫ 0 with the twin as a constructional floor, NOT "beats an achievable null"; verified corroboration promoted: LL gain K1→K64 = 417.07 (real) vs 95.08 (twin) nats/pt |
+| F3: L14 self-ceiling itself void-banded (S_norm denominator tainted); "band ordering valid" over-scoped | scope | disclosed; π0 verdict robust (survival 0.000 = floor ⇒ S_norm 0 for any ceiling); prose scoped to band-valid pairs |
+| F4: FR-3(a) split-half band silently replaced by an unfailable CI-width check; never computed | **D23** (silent deviation) | split-half band computed POST-HOC from the banked endpoint arrays in the re-aggregate; F1 wording: "clears the drift null; the (a) band computed post-hoc (D23)" |
+| F5: Result-1 curve is a seed-average no seed exhibits (spreads 10–44×; per-seed non-monotone); "dose-response" overclaimed | disclosure | per-seed values disclosed; monotone claim restated on the min/max envelopes (both monotone), mean labeled as mean |
+| F6: Δ_perception context rows (enumerated coverage cell) absent from every artifact; no banked statistic validates any re-shelled forward | **D24** (silently absent cell) | disclosed in doc + coverage note; recorded as an instrument limitation (no post-hoc re-shell validation exists in-program) |
+| F7: unfrozen 50% NaN-drop threshold, asymmetric | folded with F1 (D26) | retired; NaN counts disclosed per site |
+| F8: twin drawn ONCE (seed 0 shared by both EM seeds) vs the spine's "fresh RNG per seed"; the 2×2 pairing grid is really 2 | **D25** (undisclosed deviation) | disclosed; consequence stated (twin sampling variability unmeasured) |
+| F9: τ_move heavy-tail with no ceiling (L9 τ/median = 1930×); void_banded branch never gate-replayed | instrument note | disclosed in what-we-don't-know; the ordering guard DID catch the inversion in production |
+| F10: F1 contrast DECREASES monotonically (0.481→0.302); the null falls faster; "develops" invites the wrong image | framing | the convergence trend added to Result 5 verbatim |
+| F11: "Borges ≈ 1" overclaims — ladder tops at 2.2% of expert params, misses the gate 231×; artifact declines the ratio (null) | claim width | Result 6 restated: ratio NOT computed; ladder-relative caveat moved into the result |
+| F12: step-512 F1 cell silently absent | coverage | listed as impossible (no s−512 counterpart) |
+| F13 MINOR: P6 verified (note both timestamps same tz) | — | stated |
+| F14: L9 survival is BELOW the twin floor (0.906 < 0.938) — stronger than "equals" | precision | wording fixed (inside the VOID paragraph, flagged) |
+| F15: ft-max stats cherry-picked (max quoted as point; min–max in CI notation) | notation | mean 0.266 / S_norm mean 0.405; min–max labeled as range |
+| F16: "6 green families" → 5 | number-with-no-artifact | fixed |
+| F17: census range 1.0035–1.0195 | precision | fixed |
+| F18: P2 numbers unscoped per site | scope | fixed (s9 0.0011/0.0072; s14 0.0019/0.0095) |
+| F19: both rejected p's are bootstrap-floor-censored | disclosure | reported as ≤ floor |
+| F20: real floor exact at K≤2 (K=4 seed1 = 1 item) | precision | fixed |
+| F21: registry citation form (git sha for an S3 artifact) | provenance form | fixed (prefix + timestamp) |
+| F22: ledger count — D15 is a retracted diagnosis with no table row | count | recount: 21 tabled + D15 retracted + D23–D26 = 25 tabled |
+| F23: every_k_ci_overlap implemented the wrong tail (non-binding here) | rule fidelity | code fixed to seed-min in the re-aggregate |
+| F24: P5 run at step 512 only; endpoint checkpoints not self-swap-verified | limitation | disclosed |
+
+New ledger entries: **D23** (FR-3a silent substitution) · **D24** (Δ_perception coverage cell
+absent) · **D25** (single twin draw vs fresh-RNG-per-seed) · **D26** (unfrozen asymmetric
+site-drop guard — the FATAL's root). All four are critic-caught, post-measurement,
+pre-registry; no measurement was wrong — the failures are rule-implementation and prose.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
