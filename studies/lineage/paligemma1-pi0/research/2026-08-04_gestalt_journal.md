@@ -490,6 +490,22 @@ absent) · **D25** (single twin draw vs fresh-RNG-per-seed) · **D26** (unfrozen
 site-drop guard — the FATAL's root). All four are critic-caught, post-measurement,
 pre-registry; no measurement was wrong — the failures are rule-implementation and prose.
 
+## 2026-08-05 · EXECUTION CLOSEOUT
+
+Post-critic aggregate (`gestalt_aggregate_pc`): BH m=4 {F1 ≤5.0e-4 ✓, S9 ≤7.0e-4 ✓, S14 1.0,
+D_pi0 1.0} + D_pi05 VOID-degenerate; site disclosure exact (L9 16/16 void-banded → symmetric
+D-VOID; L14 0 NaN draws); FR-3(a) split-half band 0.00037 (D23 repaired); LL-gain corroboration
+banked. Figures regenerated from it (pre-critic renders superseded — the post-critic
+regeneration rule). Result doc POST-CRITIC @ `a73134c8`; registries (RESEARCH_INDEX + README
+ledger, BOTH) @ `be9cbb94`; verdict + instrument memory written. Fleet empty, $0 idle.
+
+Final tallies: ~35 pg launches, ≈25–30 GPU-h of the 120 GPU-h cap (well under; riders cut as
+priced). Defect ledger: **25 tabled + 1 retracted diagnosis (D15), 4 critic-caught; zero wrong
+measurements banked** — every failure was a gate or artifact catching an instrument/rule/prose
+defect before it could touch a claim. Sealed predictions lost and are reported as losses; the
+program's spine (the twin) turned out to be a constructional floor at the behavioral readout
+and is reported as exactly that. Truth is the win.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
