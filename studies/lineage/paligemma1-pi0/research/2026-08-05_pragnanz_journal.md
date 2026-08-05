@@ -185,3 +185,44 @@ disclosure exactly** (chance below the self-match band; band ordering fails). σ
 permutation, bit-identical across passes. Restore proceeds with the map DISCLOSED as
 void-banded; registered NULL prediction unchanged; revival would hit P7 + the caveat.
 Re-smoking (`pragnanz_r2_smoke2`) — the TransportHook GPU forward is still unexercised.
+
+## 2026-08-05 — M4 freeze block (BEFORE dispatch; no M4 data exists)
+
+**Instrument.** `pragnanz_m4.py`: the SAV PG1 r512 confirmation cell reproduced verbatim
+(`sav_cell.py` path: PG1 decoder → Gemma-1 swap-back shell, adapters r=512 α=r on all decoder
+linears, MMLU aux-train n=16000, frozen recipe from `sav_controls_a2` lr=1e-5/ep=3/b=8/w=0.03
+→ 6000 steps), plus a gradient-space intervention on the **18 q_proj adapter B-factors only**
+(IN axis; B init = 0 ⇒ every projected step keeps rowspace(B) — the adapter's effective
+read-directions — exactly out of the subspace). `relearn.train_adapter_qa` gains two optional
+hooks (`grad_hook` pre-step, `step_hook` post-step), default None — all prior callers unchanged.
+
+**Arms** (× seeds 1337, 1338 — banked anchors exist for both): baseline · core (ERLANGEN
+consensus basis, r_core=32/matrix) · random (rank-matched Haar, per-matrix seeds, seed0
+20260806 — the FULCRUM control) · dome (online filter, k=16=C² for 4-choice, update-then-filter,
+samples = the 4 micro-batch grad deltas per step, same 18 B-factors).
+**Basis provenance:** `results/erlangen_m_textvqa/out/erlangen_core_basis.npz` — verified
+destination-independent (ETag `eb1f78a697215caa8f2ea4796dbd8c1f-2` identical across
+erlangen_m_textvqa and erlangen_m_cococap; one consensus artifact).
+
+**Trajectory readout:** S_text on the deterministic 1/8 confirmation sub-bucket
+(`int(h,16) % 16 == 1`, ~932 items) every 250 steps; masks from the frozen controls by the
+same hash rule. Endpoint: FULL confirmation split (7453 items) + wikitext ppl (collateral).
+
+**Frozen criterion + decision rules (pre-registered here):**
+- S*_lo (PRIMARY) = 0.9 × min over the three banked seeds' final S_recover; S*_hi
+  (sensitivity) = 0.9 × mean. Numbers recomputed in the aggregate job from the banked cell
+  JSONs (`sav_cellsE_PG1/out/PG1_n16000_s{1337,1338,1339}_confirmation/`), never transcribed.
+- steps-to-criterion = first eval step with S_traj ≥ S*; savings = steps(baseline) −
+  steps(arm), per seed. **Claim rule (spec §6): core savings must exceed the random arm's**,
+  at endpoint S not worse than baseline beyond the item-paired bootstrap CI, and ppl within
+  the banked three-seed spread.
+- VOID branches (two-sided, per the one-sided-thresholds lesson): (a) baseline fails to cross
+  S*_lo at either seed → M4 VOID (harness drift; P4 adjudicates); (b) ALL arms cross at the
+  first eval (step ≤ 250) → resolution-VOID (floor saturated; curves reported, no verdict);
+  (c) an arm never crossing at 6000 steps → censored at 6000, reported (intercurrent, spec §2).
+- P4 anchor: baseline endpoint S within the banked same-seed boot CI (in-job, mechanical).
+- P5 projector sanity in-job pre-training: in-span synthetic update removed to ≤1e-4 rel;
+  out-of-span update altered ≤1e-4 rel; runs for core AND random bases.
+
+Order (spec: "M4 (P4 first)"): smokes (core + dome arms — max hook coverage) → baseline both
+seeds (P4 adjudicates) → remaining 6 runs. DOME_K=16 vs M2's 32 disclosed (C differs).
