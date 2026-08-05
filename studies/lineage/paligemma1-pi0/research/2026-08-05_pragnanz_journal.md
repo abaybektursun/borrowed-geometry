@@ -290,3 +290,35 @@ nuisance subspace and the inherited core substantially overlap, strongest at L9.
 total all-matrix gradient energy ≈ 0.0078 (textvqa) / 0.0080 (cococap), stable across all 5
 segments. **The M4 savings ceiling is ~0.8%** — the §0.2 "1% → method-paper" branch is live;
 M4/M5 proceed per spec, and the result doc leads with the ceiling.
+
+## 2026-08-05 — Pre-aggregate micro-rule amendments (frozen BEFORE any member p is computed)
+
+Disclosure: cell-level AGGREGATES (accs, census ratios) for R2 and M1–M3 have been seen;
+no member p, bootstrap, or family decision has been computed. The rules below are chosen
+mechanically parallel to the already-frozen conventions (registered directions, worst-of-seeds,
+no pooling without sign agreement) and bind the aggregate job verbatim.
+
+**F-read (m disclosed below):**
+1. Δ(r2−r1) PG1 @K32 — the frozen ladder micro-rule; the aggregate REPRODUCES the journaled
+   0.4218 (gate: |Δp| ≤ 0.02 bootstrap-MC tolerance; mismatch → halt-investigate).
+2. Δ(r2−r1) ft-max @K32 — same; journaled 0.5004.
+3. BSF corroboration — one-sided item-paired bootstrap p for (rt − shuf) > 0 on the 800
+   confirmation items; member p = MAX over the 2 shuffle seeds.
+4. restore-vs-random — one-sided item-paired bootstrap p for (transport − randtrans) > 0 on
+   the 400 items; member p = MAX over the 2 rand seeds. Registered-NULL member.
+
+**F-deadlock:**
+1. H_mean-cancel — per destination, one-sided exact binomial sign test over the 18 matrices
+   for #{core_ratio < mean(rand ratios)} vs 0.5 (registered direction RoR < 1); member
+   p = MAX over the two destinations.
+2. H_same-object — at the pre-registered program site L9: λ-weighted mean in-core fraction vs
+   the 24 banked null draws, p = (1 + #{null ≥ obs}) / 25 (min attainable 0.04 < q — has
+   range); member p = MAX over the two destinations.
+3. M4 savings-beyond-random and 4. M5 ordering — CATEGORICAL claim rules as frozen in their
+   blocks (2 seeds; steps-to-criterion has no item pairing, no p exists). Reported beside the
+   family; **BH runs over the p-valued members only, m = 2 per family, disclosed.**
+   Collateral reading fixed: "ppl within the banked spread" binds one-sided — arm ppl ≤ max of
+   the three banked seeds' ppl (a lower ppl passes; not-worse is the estimand).
+
+Bootstrap everywhere: n_boot = 10000, seed 20260805, item-paired resampling,
+p = (1 + #{boot_mean ≤ 0}) / (n_boot + 1). BH q = 0.05 within family.
