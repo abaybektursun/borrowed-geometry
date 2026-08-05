@@ -375,6 +375,13 @@ D16 init, not noise). d=32 gate unaffected (all factors 1). p1gpu4 in flight.
 | D18 | (superseded) curv×ns flattening killed the twin discriminator range | p1gpu3 | over-correction | superseded by D19 |
 | D19 | one global noise rule cannot serve plants whose structure/noise ratios differ | p1gpu3 numbers + geometry worked through | per-plant calibration | manifold unscaled (structure > noise energy); circle/cluster keep √(32/d) |
 
+## 2026-08-05 · P1-AT-SCALE GREEN (all three, d=2048); pipeline v6 dispatched
+
+`gestalt_p1gpu4`: circle real_cv 0.0125 vs twin 1.150 · two-cluster ΔLL 2.839 vs 0.148 nats/pt
+· curved-manifold 2.374 vs 7.535 (ratio 0.315 < 0.5). The splat instrument now has planted-shape
+validation in BOTH regimes (d=32 offline gate v12; d=2048 standalone). Pipeline v6
+(`results/gestalt_arm_s6`, g6e.8xlarge): mde_smoke → harvest_pg1 → mde_s9.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
