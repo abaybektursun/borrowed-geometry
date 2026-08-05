@@ -71,12 +71,17 @@ def p1_at_scale(GS, r, d, device, rep):
            - GS.ll_per_point(GS.fit_mppca(tw2, K=1, r=r, seed=0), tw2))
     res["two_cluster"] = {"ll_gain_real": g_r, "ll_gain_twin": g_t,
                           "detected": bool(g_r > 2.0 * g_t)}
-    X3 = GS.make_curved_manifold(n, d, seed=3, noise=0.15 * ns).to(device)
+    # D18: curvature scaled with the noise (curv*ns) so the plant presents the SAME local
+    # curvature-to-noise geometry at every d — with fixed curv the sagitta/sigma ratio grows
+    # ~sqrt(d) and NO rank-2 tangent component can fit a curved patch (read off gestalt_p1diagm:
+    # live balanced components drifting to bowl-chord solutions). No-op at d=32.
+    curv_d = 0.35 * ns
+    X3 = GS.make_curved_manifold(n, d, seed=3, curv=curv_d, noise=0.15 * ns).to(device)
     m3, C3 = GS.stream_moments(X3)
     L3 = GS.cov_sym_sqrt(C3)
-    dr = GS.manifold_dist_stat(GS.fit_mppca(X3, K=16, r=r, seed=0), 0.35, 3, d)
+    dr = GS.manifold_dist_stat(GS.fit_mppca(X3, K=16, r=r, seed=0), curv_d, 3, d)
     tw3 = GS.twin_sample(m3, L3, n, seed=300, device=device)
-    dt = GS.manifold_dist_stat(GS.fit_mppca(tw3, K=16, r=r, seed=0), 0.35, 3, d)
+    dt = GS.manifold_dist_stat(GS.fit_mppca(tw3, K=16, r=r, seed=0), curv_d, 3, d)
     res["curved_manifold"] = {"real_dist": dr, "twin_dist": dt, "detected": bool(dr < 0.5 * dt)}
     rep["P1_at_scale"] = res
     ok = all(res[k]["detected"] for k in res)
