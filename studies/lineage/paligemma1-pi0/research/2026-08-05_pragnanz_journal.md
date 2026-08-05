@@ -322,3 +322,10 @@ no pooling without sign agreement) and bind the aggregate job verbatim.
 
 Bootstrap everywhere: n_boot = 10000, seed 20260805, item-paired resampling,
 p = (1 + #{boot_mean ≤ 0}) / (n_boot + 1). BH q = 0.05 within family.
+
+**Amendment clarification (still pre-p):** "m = 2 per family" above was imprecise — the rule
+is *BH over the p-valued members of each family*: F-read m = 4 (all four members are
+p-valued), F-deadlock m = 2 (the two categorical rules sit beside). Also noted mechanically
+BEFORE computation: the same-object member's banked null has 24 draws, flooring its p at
+1/25 = 0.04, which cannot clear the m=2 BH k=1 threshold (0.025) — the confirmatory member
+is instrument-resolution-limited whatever the effect size; the census stands beside it.
