@@ -129,3 +129,21 @@ one-sided item-paired bootstrap p for (r1 − r2) > 0 (the registered H_arrangem
 direction), at the PRIMARY K=32, taken as the MAX over the 4 ladder-seed pairings (worst
 pairing — the GESTALT seed-stability rule); K=16 is the sensitivity rung, reported beside,
 never pooled. r0−r1 (the resample family's cost) reported as a descriptive beside the member.
+
+## 2026-08-05 · WING R UNBLIND (Q1) — the frozen rule applied once
+
+Computed from `results/pragnanz_ladder/out/ladder_banks.json` under the pre-frozen micro-rule
+(one-sided item-paired bootstrap, r1−r2>0, worst of 4 seed pairings, K=32 primary):
+- **PG1 @K32: member p = 0.4218** (diffs +0.005..+0.018, all CIs straddle 0) — FAIL.
+- **ft-max @K32: member p = 0.5004** (one pairing 0.042; worst pairing d = 0.0000) — FAIL.
+- → the registered kill condition for H_arrangement-read fires verbatim on BOTH units:
+  **H_directions-suffice at the fitted K=32**. The registered weak lean loses; reported plainly.
+- **Sensitivity K=16**: ft-max ALL FOUR pairings significant (d +0.059..+0.076, worst p 0.0022);
+  pg1 mixed (one pairing 0.0004, worst 0.58 — seed-unstable). A real K-DEPENDENCE: coarse-grain
+  arrangement carries readable content on the behavior-preserving fine-tune; never pooled into
+  the primary member.
+- **Scope binding every reading**: r1 ≈ 0.39–0.45 vs r0 0.75–0.82 — the resample family
+  destroys most behavior before the contrast (P1 margins ≈0.022 at K=32); Δ is measured on the
+  above-floor sliver and claims are scoped there.
+Remaining: crosscoder corroboration + R-restore ∥ M1–M5 → aggregate (formal p's recomputed
+in-job from banks) → critic.
