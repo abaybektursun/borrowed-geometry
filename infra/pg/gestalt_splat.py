@@ -160,23 +160,26 @@ def _init_atlas(X, K, r, seed):
     n, d = X.shape
     g = torch.Generator(device="cpu").manual_seed(int(seed))
     sub = X[torch.randperm(n, generator=g)[: min(n, 20_000)].to(X.device)].float()
-    # kmeans++ seeding — distances in fp64 so a legitimately huge-scale input cannot overflow
-    # the seeding probabilities (the EM itself may still diverge in fp32 -> the VOID branch)
-    sub64 = sub.to(torch.float64)
+    Xc = sub - sub.mean(0)
+    torch.manual_seed(int(seed))
+    _, S, V = torch.svd_lowrank(Xc, q=r + SVD_OVERSAMPLE, niter=SVD_NITER)
+    U0 = V[:, :r]                                                          # (d, r) shared init
+    # kmeans++ seeding in the TOP-PCA coordinates (D15): full-d distances are noise-chi2
+    # dominated at high d (within-cluster ~ d*sigma^2 vs structure O(1) dims), so raw-space
+    # seeding lands multiple components in one mode and hard high-d responsibilities never
+    # escape. The top-(r+SVD_OVERSAMPLE) coords are structure-dominated; fp64 for overflow
+    # safety (the D3 lesson).
+    Z = (Xc @ V).to(torch.float64)                                         # (n_sub, r+os)
     idx0 = int(torch.randint(sub.shape[0], (1,), generator=g).item())
     means = [sub[idx0]]
-    d2 = ((sub64 - sub64[idx0]) ** 2).sum(1)
+    d2 = ((Z - Z[idx0]) ** 2).sum(1)
     for _ in range(1, K):
         p = (d2 / d2.sum()).cpu()
         assert bool(torch.isfinite(p).all()), "kmeans++ seeding probabilities non-finite"
         nxt = int(torch.multinomial(p, 1, generator=g).item())
         means.append(sub[nxt])
-        d2 = torch.minimum(d2, ((sub64 - sub64[nxt]) ** 2).sum(1))
+        d2 = torch.minimum(d2, ((Z - Z[nxt]) ** 2).sum(1))
     mu = torch.stack(means)                                                # (K, d)
-    Xc = sub - sub.mean(0)
-    torch.manual_seed(int(seed))
-    _, S, V = torch.svd_lowrank(Xc, q=r + SVD_OVERSAMPLE, niter=SVD_NITER)
-    U0 = V[:, :r]                                                          # (d, r) shared init
     U = U0.unsqueeze(0).expand(K, d, r).contiguous()
     ev = (S[:r] ** 2) / sub.shape[0]
     resid = ((Xc ** 2).sum() / sub.shape[0] - ev.sum()) / max(d - r, 1)
@@ -375,11 +378,23 @@ def make_curved_manifold(n, d, seed, curv=0.35, extent=6.0, noise=0.15):
     return x.float()
 
 
+def _live_mu(atlas):
+    """Component means with weight >= MIN_WEIGHT. Dead components stay RECORDED in the atlas
+    (the frozen intercurrent rule) but carry garbage means (near-zero responsibility mass), so
+    arrangement STATISTICS exclude them (D15)."""
+    import torch
+    w = atlas["log_pi"].exp().cpu()
+    mu = atlas["mu"].cpu()
+    live = w >= MIN_WEIGHT
+    assert int(live.sum()) >= 2, f"only {int(live.sum())} live components — atlas degenerate"
+    return mu[live]
+
+
 def circle_stat(atlas, X_ref):
-    """Radial coefficient-of-variation of component means in the data's top-2 PCA plane.
+    """Radial coefficient-of-variation of LIVE component means in the data's top-2 PCA plane.
     Small = means arranged on a circle. Pure geometry; the P1 rule compares real vs twin."""
     import torch
-    mu = atlas["mu"].cpu()
+    mu = _live_mu(atlas)
     Xc = X_ref.cpu() - X_ref.cpu().mean(0)
     torch.manual_seed(0)
     _, _, V = torch.svd_lowrank(Xc, q=8, niter=4)
@@ -413,13 +428,14 @@ def cluster_purity(atlas, X, labels):
 
 
 def manifold_dist_stat(atlas, curv, seed, d):
-    """Mean distance of component means to the TRUE planted manifold, computed in the planted
-    3-frame (re-derived from the same seed's embedding). Small = means sit on the sheet."""
+    """Mean distance of LIVE component means to the TRUE planted manifold, computed in the
+    planted 3-frame (re-derived from the same seed's embedding). Small = means on the sheet."""
     import torch
     g = torch.Generator(device="cpu").manual_seed(int(seed) + 77)
     A = torch.randn(d, 3, generator=g)
     Q, _ = torch.linalg.qr(A)
-    mu3 = atlas["mu"].cpu() @ Q[:, :3]                       # coordinates in the planted frame
-    off_frame = (atlas["mu"].cpu() - mu3 @ Q[:, :3].T).norm(dim=1)
+    mu = _live_mu(atlas)
+    mu3 = mu @ Q[:, :3]                                      # coordinates in the planted frame
+    off_frame = (mu - mu3 @ Q[:, :3].T).norm(dim=1)
     resid = (mu3[:, 2] - curv * (mu3[:, 0] ** 2 + mu3[:, 1] ** 2)).abs()
     return float((resid + off_frame).mean().item())
