@@ -173,7 +173,8 @@ def main():
                    "cov_sha": hashlib.sha256(mz["cov"].tobytes()).hexdigest()[:16]}
     assert rep["bank"]["mean_sha"] == hman[f"site{a.site}"]["mean_sha"], "moments sha mismatch vs harvest"
     print(f"[MDE] bank: {n_real} tokens d={d}", flush=True)
-    X_real = X_real.to(device)
+    # X_real stays on CPU: only the frozen fit subsample ever goes to GPU (peak ~0.8GB instead
+    # of ~21GB — makes 24GB pools viable when the 48/80GB pools are capacity-dry)
     _w()
 
     # ---- 1. P1 at scale ---------------------------------------------------------------------
@@ -206,11 +207,10 @@ def main():
     fits_dir = out / "atlases"
     fits_dir.mkdir(exist_ok=True)
     atlases = {}
-    X_fit_real = GS.fit_subsample(X_real, seed=0, n_fit=n_fit)
-    X_twin = GS.twin_sample(mean, Lc, n_real, seed=0, device=device)
-    X_fit_twin = GS.fit_subsample(X_twin, seed=0, n_fit=n_fit)
-    del X_twin
-    torch.cuda.empty_cache()
+    X_fit_real = GS.fit_subsample(X_real, seed=0, n_fit=n_fit).to(device)
+    # the twin fit sample is drawn at n_fit directly: subsampling an iid Gaussian draw of
+    # n_real IS an iid draw of n_fit (distributionally identical; the seed labels the draw)
+    X_fit_twin = GS.twin_sample(mean, Lc, min(n_fit, n_real), seed=0, device=device)
     for src_tag, X_fit in (("real", X_fit_real), ("twin", X_fit_twin)):
         for K in k_grid:
             for s in seeds:
@@ -236,6 +236,8 @@ def main():
                 print(f"[MDE] fit {key} sha={sha} iters={atlas['n_iters']} "
                       f"({time.time() - t1:.0f}s)", flush=True)
     del X_fit_real, X_fit_twin, X_real
+    import gc
+    gc.collect()
     torch.cuda.empty_cache()
 
     # ---- 4. shell + fidelity items ----------------------------------------------------------
