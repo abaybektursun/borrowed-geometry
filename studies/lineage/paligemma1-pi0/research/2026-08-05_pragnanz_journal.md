@@ -106,3 +106,15 @@ check failed with the estimate INSIDE the Haar null.
 Gate v2 (`results/pragnanz_offline2`) in flight.
 
 ---
+
+## 2026-08-05 · gate v3 GREEN; ladder smoke GREEN (instrument has RANGE); full MDE dispatched
+
+Gate v3 (`pragnanz_offline3`) exit=0 — all five families (ladder/transport/projector/DOME/
+mean-cancel). PZ-D2 folded (filter test vector drawn in the removable space; threshold 0.90
+with the junk-dim rationale, mirror 0.954). Ladder smoke (`pragnanz_ladder_smoke`) exit=0:
+**P2-live bit-exact on real weights**; ppl 6.2e-08; **P1 NOT void on either unit** — r1 0.458
+(pg1) / 0.583 (ft-max) vs r3 floor 0.375 / 0.333 at chance 0.25, 0 unscorable — the
+forced-choice primary has the range GESTALT's generation readout lacked at swap-scale.
+Full MDE `results/pragnanz_ladder` in flight (800 confirmation-half items, K∈{32,16}, 2 ladder
+seeds, both units). Pre-unblind reminder: the frozen contrast is Δ(r2−r1) per unit,
+item-paired; weak lean H_arrangement-read registered at freeze.
