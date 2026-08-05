@@ -339,6 +339,24 @@ the full per-iteration trajectory. What it shows:
 Validation: gate v12 (d=32) + `gestalt_p1gpu2` (d=2048) dispatched in parallel; the standalone
 d=2048 gate turned each diagnosis cycle from 40 min (pipeline) into 10 min.
 
+## 2026-08-05 · D16 lands (2/3 at d=2048); Arm F MEASUREMENTS BANKED; D17 census device fix
+
+`gestalt_p1gpu2` after D16: circle real_cv **0.0125** vs twin 1.15 (DETECTED — means on the
+ring); two-cluster gain **2.839** nats vs twin 0.148 (DETECTED — matches the ≈2.77 theoretical
+split gain). Curved-manifold still short (4.52 vs needed <3.5, stuck ~4.1–4.5 across every
+version while d=32 gives ~1.0) — `gestalt_p1diagm` dispatched to read the mechanism. Gate v12
+(d=32) PASS with the Lloyd init.
+
+**Arm F full run (`results/gestalt_field`): the measurements are IN.** P5 bitwise-exact (0.0)
+on pi0, U3@512, U3c@512. All 17 field banks on S3 (pi0 + U3×8 + U3c×8; 64 obs × 4 noise ×
+5 t each). F2 full-scale: NO ladder rung passes FR-7 → the pi0 field's Borges ratio ≈ 1 on this
+ladder (reportable either-way result; second Borges data point after ERLANGEN's grammar ≈1.0).
+F1 per-step banked: inside drift band at 1024–3072, CLEARS both FR-3 nulls at 3584 and 4096
+(the frozen endpoint member). NOT interpreted further until the aggregate + grid fill.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D17 | pi05 census: the processor's tokenizer step emits fresh CPU tensors after the batch device move → embedding index on CPU vs cuda weights | full Arm-F run (crash AFTER all banks + F1/F2 were written) | device handling | `to_dev` after `pre(...)` on both paths; `--census-only` rerun (banks untouched) |
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
