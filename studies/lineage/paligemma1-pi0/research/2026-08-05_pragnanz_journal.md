@@ -147,3 +147,22 @@ Computed from `results/pragnanz_ladder/out/ladder_banks.json` under the pre-froz
   above-floor sliver and claims are scoped there.
 Remaining: crosscoder corroboration + R-restore ∥ M1–M5 → aggregate (formal p's recomputed
 in-job from banks) → critic.
+
+## 2026-08-05 · M1 smoke GREEN; instrument previews (smoke-scale, NOT interpreted)
+
+M1/M2/M3 smoke (`pragnanz_m1_smoke`, 20 steps) exit=0: r_core=32, 18 q_proj matrices, 3 DOME
+estimators, losses training normally. Smoke-scale previews banked for the record ONLY (no
+verdict weight): M3 deadlocked fraction ≈ 0.0075 (a tiny-ceiling regime if it holds — the spec
+pre-registers that M4/M5 proceed anyway and the result doc leads with the ceiling); layer-0
+ratio-of-ratios ≈ 1.0 (no deadlock signature at THAT matrix); M2 DOME-vs-core fractions
+0.44–0.52 vs rotation null ≈0.125 (a same-object-flavored overlap — full-run confirmatory test
+pending). Full 500-step runs (textvqa + cococap) launching via bounded retry.
+
+**PZ-FR (corroboration instrument pivot, disclosed):** TESSERA banked crosscoder METRICS only —
+no dictionaries. The registered crosscoder corroborant is unavailable; realization pivots to
+the house single-stream BSF featurizer (`grain_bsf`, offline-gated in GRAIN) trained on the
+same banked PG1 L9 discovery harvest. The corroboration cell's own H-table already prices
+instrument-dependence ("disagreement → instrument-dependence reported, no pooled claim").
+**R-restore realization:** runs at L9 with the GESTALT correspondence map DISCLOSED as
+void-banded (the only band-valid site has no behavioral range); registered NULL unchanged;
+any revival still hits P7 treble-check + the void-band caveat.
