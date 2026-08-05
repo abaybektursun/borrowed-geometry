@@ -338,7 +338,7 @@ def main():
                      if all(f"drift_{u}" in e for u in units) else None)
             e["drift_band"] = drift
             e["diff"] = GF.field_diff(_v(f"{units[1]}_{s:08d}"), _v(f"{units[0]}_{s:08d}"),
-                                      adim_valid, ref=drift)
+                                      adim_valid, ref_null=drift)
             if drift is not None:
                 width_ok = e["diff"]["hi95"] > e["diff"]["lo95"] > 0
                 e["develops"] = bool(pair_ok and width_ok and e["diff"]["lo95"] > drift)
