@@ -281,6 +281,7 @@ def fit_mppca(X, K, r, seed, max_iters=EM_MAX_ITERS, _retry=False):
 
 def atlas_to_cpu(atlas):
     """Detach the atlas tensors to CPU fp32 (for banking)."""
+    import torch
     out = dict(atlas)
     for k in ("log_pi", "mu", "U", "lam", "sigma2"):
         out[k] = atlas[k].detach().to("cpu", torch.float32)
