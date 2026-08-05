@@ -295,6 +295,30 @@ at d=32 and kills plateau-then-escape EM trajectories. Gate v8 (D12 in): P1–P4
 Gate v9 dispatched (D13 in). In-flight field smoke4 predates D13 but its path never calls
 `field_diff` (single-unit smoke skips F1) — remains valid.
 
+## 2026-08-05 · FIELD SMOKE GREEN (P5 bitwise-exact); D14; registry + heartbeat repairs
+
+**Arm F smoke4 GREEN** (`results/gestalt_field_smoke4`): P5 max|Δ| = **0.0** (bitwise) for both
+pi0 and film U3@512 — the own-integrator IS `sample_actions`; probes deterministic
+(sha 74df9f7b); banks sane (v_rms 0.5–1.0); expert_params = 578,036,768 counted. F2's smoke
+"no rung passes" is a 2-fit-obs artifact, not a verdict. Installed pin resolves as lerobot
+0.6.1-dev @ 35339d31e53d (film era) — P5 exactness settles era-compatibility. **Full Arm F
+dispatched** (`results/gestalt_field`, 64 obs, U3/U3c × 8 steps, census).
+
+Pipeline v4 mde_smoke: circle fits VOIDed through the divergence branch — per-point LL carries
+d·log σ²; ~0.1% σ² jitter from the randomized-SVD M-step swings LL ±2 nats/pt at d=2048, two
+orders above the 0.01 gate. Differential evidence: pre-D11 effective threshold (~0.24/pt) never
+fired; 0.01/pt fires every time.
+| id | defect | caught by | class | fix |
+|---|---|---|---|---|
+| D14 | LL-based divergence/stop gates are structurally unusable for an approximate-M-step EM at small σ² (d·log σ² sensitivity) | pipeline v4 mde_smoke artifact | wrong convergence functional | converge on PARAMETER MOVEMENT (mean shift / cloud RMS < 1e-3 ∧ rel σ² < 1e-3, patience 2); diverge on non-finite ONLY; LL banked as diagnostics |
+Gate v10 dispatched (fitter changed ⇒ full re-gate, as with D11/D12).
+
+**Ops repairs (the user's "wasted days" concern, root-caused):** the `com.pglineage.reconcile`
+launchd heartbeat had been dying with exit 127 since the w15 worktree was deleted (plist pointed
+into it) — repointed to the gestalt worktree, reloaded, PID live. Registry backlog (668 stale
+entries spanning every past program) bulk-acked so heartbeat alarms mean something; only live
+GESTALT runs remain registered.
+
 **FROZEN Arm-D members (written before any adjudication exists):**
 - Component-level bootstrap (the survival fraction's units are PG1 atlas components): each draw
   resamples components independently for the target's survival labels, the twin-floor labels,
