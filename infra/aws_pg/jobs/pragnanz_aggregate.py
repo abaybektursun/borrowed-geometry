@@ -173,9 +173,13 @@ def main():
     m4 = {}
     for arm in M4_ARMS + M5_ARMS:
         for seed in SEEDS:
-            pre = (f"pragnanz_m4_{arm}_s{seed}" if arm in M4_ARMS
-                   else f"pragnanz_m5_{arm.removeprefix('m5_')}_s{seed}")
-            r = _pull(f"{pre}/out/metrics.json", out / f"in/{pre}.json")
+            if arm == "baseline":                        # standalone P4-anchor runs
+                rel = f"pragnanz_m4_baseline_s{seed}/out/metrics.json"
+            elif arm in M4_ARMS:                         # server-side pipeline steps
+                rel = f"pragnanz_m4arms_s{seed}/out/{arm}/metrics.json"
+            else:
+                rel = f"pragnanz_m5arms_s{seed}/out/{arm.removeprefix('m5_')}/metrics.json"
+            r = _pull(rel, out / f"in/{arm}_s{seed}.json")
             c_lo, cen_lo = crossing(r["trajectory"], s_lo)
             c_hi, cen_hi = crossing(r["trajectory"], s_hi)
             m4[f"{arm}_s{seed}"] = {
