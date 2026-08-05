@@ -97,6 +97,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--mde", default="", help="site9=prefix[,site14=prefix] (OUT dirs)")
     ap.add_argument("--field", default="", help="Arm F OUT prefix")
+    ap.add_argument("--census", default="",
+                    help="census-only OUT prefix (the main field run banked F1/F2 before its "
+                         "census crash; the census cell lives in the rerun's metrics)")
     ap.add_argument("--diff", default="", help="Arm D adjudication OUT prefix")
     a = ap.parse_args()
     t0 = time.time()
@@ -126,9 +129,18 @@ def main():
         d = pathlib.Path("/tmp/agg/field")
         _pull(a.field, d)
         fm = json.loads((d / "metrics.json").read_text())
+        census = fm.get("census_pi05")
+        if a.census:
+            dc = pathlib.Path("/tmp/agg/census")
+            _pull(a.census, dc)
+            cm = json.loads((dc / "metrics.json").read_text())
+            census = cm.get("census_pi05")
+            assert (cm.get("probe_manifest") or {}).get("sha") == \
+                (fm.get("probe_manifest") or {}).get("sha"), \
+                "census probes differ from the field banks' probes"
         agg["arm_f"] = {"F1": fm.get("F1"), "F2_verdict": fm.get("F2_verdict"),
                         "F2_ladder": fm.get("F2_ladder"), "P5": fm.get("P5"),
-                        "census_pi05": fm.get("census_pi05"),
+                        "census_pi05": census,
                         "expert_params": fm.get("expert_params"),
                         "probe_manifest": fm.get("probe_manifest")}
         f1 = fm.get("F1") or {}
