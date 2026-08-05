@@ -133,10 +133,18 @@ def check_dome(rep):
         s = Qc[:, cls].T * 3.0                                    # (B, d) class scatter
         G = m0.unsqueeze(0) + s + 0.1 * torch.randn(B, d, generator=g)
         est.update(G)
-    # principal angle of the estimate to the plant vs the Haar null (N1: width printed)
-    ov = torch.linalg.svdvals(est.U.T @ Qc).min()
-    null_ovs = [float(torch.linalg.svdvals(PC.haar_basis(d, C, seed=100 + i).T @ Qc).min())
-                for i in range(24)]
+    # PZ-D1: the CENTERED scatter of C balanced classes has rank C−1 (the within-span mean
+    # direction has zero variance) — the recovery criterion targets that C−1-dim TRUE eigenspace,
+    # never the full C-dim plant. Estimator keeps k=C (one over-parameterized junk dim, as
+    # DOME's own k=C² over-parameterizes).
+    one = torch.full((C,), C ** -0.5)
+    Pc = torch.eye(C) - torch.outer(one, one)
+    w, V = torch.linalg.eigh(Pc)
+    Qtrue = Qc @ V[:, w > 0.5]                                    # (d, C−1)
+    top = est.U[:, torch.argsort(-est.Lam)[: C - 1]]
+    ov = torch.linalg.svdvals(top.T @ Qtrue).min()
+    null_ovs = [float(torch.linalg.svdvals(PC.haar_basis(d, C - 1, seed=100 + i).T
+                                           @ Qtrue).min()) for i in range(24)]
     null_hi = max(null_ovs)
     print(f"[PZ][N1] DOME rotation-null min-cos width: [{min(null_ovs):.3f}, {null_hi:.3f}]",
           flush=True)
@@ -147,8 +155,8 @@ def check_dome(rep):
     filt = est.filter(gm)
     cos = float((filt / filt.norm()) @ m0)
     assert cos > 0.95, f"filter destroyed the mean direction: cos {cos}"
-    # nuisance fraction separates in-plant vs random
-    frac_in = est.nuisance_fraction(Qc @ torch.randn(C, generator=g))
+    # nuisance fraction separates in-plant vs random (in-plant drawn in the TRUE C−1 space)
+    frac_in = est.nuisance_fraction(Qtrue @ torch.randn(C - 1, generator=g))
     frac_rand = est.nuisance_fraction(PC.haar_basis(d, 1, seed=200)[:, 0])
     assert frac_in > 0.9 and frac_rand < 0.6, f"fractions do not separate: {frac_in} {frac_rand}"
     rep["dome"] = {"plant_min_cos": float(ov), "null_hi": null_hi, "filter_cos": cos,
