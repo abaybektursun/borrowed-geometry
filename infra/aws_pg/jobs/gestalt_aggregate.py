@@ -58,10 +58,14 @@ def arm_s_member(mde_dir, site):
         if not pair_stats:
             per_k[K] = {"VOID": "no seed pairing measured"}
             continue
+        # seed-MIN tail per the frozen wording (critic F23): the pairing with the smallest
+        # |diff| is the one whose CI-overlap-with-0 the H_no-shape condition reads
+        e_min = min(pair_stats, key=lambda p: abs(p["diff"]))
         per_k[K] = {"pairings": pair_stats,
                     "p_K": max(p["p_le0"] for p in pair_stats),
                     "diff_min": min(p["diff"] for p in pair_stats),
                     "diff_mean": float(np.mean([p["diff"] for p in pair_stats])),
+                    "ci_overlap_seedmin": bool(e_min["lo95"] <= 0 <= e_min["hi95"]),
                     "ci_overlap_all_pairings": all(p["lo95"] <= 0 for p in pair_stats),
                     "real_scores": {s: scores.get(f"real|K{K}|s{s}", {}).get("score")
                                     for s in seeds},
@@ -81,9 +85,20 @@ def arm_s_member(mde_dir, site):
         if real_ci[K][1] >= real_ci[k_star][0]:
             k_d = K
             break
-    every_k_overlaps = all(v.get("ci_overlap_all_pairings", True) for v in live.values())
+    every_k_overlaps = all(v.get("ci_overlap_seedmin", True) for v in live.values())
+    # corroborating two-sided contrast (critic F2 fold): K1->K64 LL gain per point, per source
+    fitc = {c["key"]: c for c in met["cells"] if c.get("kind") == "fit" and not c.get("void")}
+    ll_gain = {}
+    for src in ("real", "twin"):
+        k1 = fitc.get(f"{src}|K1|s{seeds[0]}")
+        k64 = fitc.get(f"{src}|K64|s{seeds[0]}")
+        if k1 and k64:
+            n_fit = met.get("n_fit") or 1
+            ll_gain[src] = (k64["ll_final"] - k1["ll_final"]) / n_fit
     return {"site": site, "per_k": {str(k): v for k, v in per_k.items()},
             "member_p": member_p, "k_at_min_p": k_best_p,
+            "member_p_floor": 7.0 / 10001,   # bootstrap resolution floor x7 Bonferroni (F19)
+            "ll_gain_k1_to_k64_per_point": ll_gain,
             "k_d_fr5": k_d, "k_best_real": k_star,
             "every_k_ci_overlap": every_k_overlaps,
             "unswapped": scores.get("unswapped"), "p3_identity": scores.get("P3_identity"),
@@ -143,6 +158,32 @@ def main():
                         "census_pi05": census,
                         "expert_params": fm.get("expert_params"),
                         "probe_manifest": fm.get("probe_manifest")}
+        # FR-3(a) split-half measurement band at the endpoint, computed POST-HOC from the
+        # banked v arrays (critic F4: the in-job check had silently substituted an unfailable
+        # CI-width test — journaled D23; this is the frozen null actually computed)
+        import numpy as np
+        from infra.pg.gestalt_field import field_diff
+        bdir = pathlib.Path("/tmp/agg/field_banks")
+        bdir.mkdir(parents=True, exist_ok=True)
+        for tag in ("U3_00004096", "U3c_00004096"):
+            subprocess.run(["aws", "s3", "cp",
+                            f"s3://pg-lineage-769063704696/{a.field}/bank_{tag}.npz",
+                            str(bdir / f"bank_{tag}.npz"), "--region", "us-east-1",
+                            "--only-show-errors"], check=True)
+        bank_cells = {c["tag"]: c for c in fm.get("cells", []) if c.get("kind") == "bank"}
+        adim_valid = int(bank_cells["pi0"]["adim_valid"])
+        vA = np.load(bdir / "bank_U3c_00004096.npz")["v"]
+        vB = np.load(bdir / "bank_U3_00004096.npz")["v"]
+        vA = vA.reshape(-1, vA.shape[-2], vA.shape[-1]).astype(np.float32)
+        vB = vB.reshape(-1, vB.shape[-2], vB.shape[-1]).astype(np.float32)
+        d_even = field_diff(vA[0::2], vB[0::2], adim_valid, n_boot=400)
+        d_odd = field_diff(vA[1::2], vB[1::2], adim_valid, n_boot=400)
+        halfband = abs(d_even["d_rel"] - d_odd["d_rel"])
+        agg["fr3a_splithalf_endpoint"] = {
+            "d_rel_even_half": d_even["d_rel"], "d_rel_odd_half": d_odd["d_rel"],
+            "band_width": halfband, "zero_width": bool(halfband <= 0.0),
+            "note": "post-hoc repair of D23; frozen rule: zero width => F1 VOID"}
+
         f1 = fm.get("F1") or {}
         per_step = f1.get("per_step") or {}
         dev_steps = [s for s, e in per_step.items() if isinstance(e, dict) and e.get("develops")]
@@ -187,26 +228,49 @@ def main():
                     pools.append((s_d - f_d) / den if den > 0 else float("nan"))
             return np.asarray(pools)
 
-        p_pi0_sites, p_grad_sites = [], []
+        # POST-CRITIC (F1/F7 fold): a site is VOID for BOTH D members when the MAJORITY of its
+        # cross-model pairs are void_banded (band ordering inverted) — applied symmetrically,
+        # with per-site pair/NaN counts disclosed. The earlier unfrozen 50%-finite guard (which
+        # excluded site 9 from one member but not the other) is retired.
+        p_pi0_sites, p_grad_sites, site_disclosure = [], [], []
         for site_rec in dm["cells"]:
             if "VOID" in site_rec:
                 continue
             tgts = {t["target"]: t for t in site_rec.get("targets", [])}
+            pairs_all = [p for t in site_rec.get("targets", []) for p in t["seed_pairs"]
+                         if "void_banded" in p]
+            n_void = sum(p["void_banded"] for p in pairs_all)
+            disc = {"site": site_rec["site"], "n_pairs": len(pairs_all),
+                    "n_void_banded": n_void}
+            if pairs_all and n_void > len(pairs_all) / 2:
+                disc["site_void_for_D_members"] = True
+                site_disclosure.append(disc)
+                continue
+            disc["site_void_for_D_members"] = False
             if "pi0" in tgts:
                 dr = snorm_draws(site_rec, tgts["pi0"])
                 ok = dr[np.isfinite(dr)]
-                if ok.size > 0.5 * dr.size:
-                    p_pi0_sites.append(float(((ok < 0.5).sum() + 1) / (ok.size + 1)))
+                disc["pi0_nan_draws"] = int(dr.size - ok.size)
+                p_pi0_sites.append(float(((ok < 0.5).sum() + 1) / (ok.size + 1)))
                 if "pi05" in tgts:
                     dr5 = snorm_draws(site_rec, tgts["pi05"])
                     ok5 = dr5[np.isfinite(dr5)]
+                    disc["pi05_nan_draws"] = int(dr5.size - ok5.size)
                     m = min(ok.size, ok5.size)
-                    if m > 100:
+                    # DEGENERACY GUARD (F1): a strict-inequality one-sided statistic on two
+                    # (near-)identical constant draw vectors cannot fire in the registered
+                    # direction — the member is VOID-degenerate, never "not rejected"
+                    if m > 100 and (ok.std() > 1e-9 or ok5.std() > 1e-9
+                                    or abs(float(ok.mean() - ok5.mean())) > 1e-9):
                         p_grad_sites.append(float(((ok5[:m] < ok[:m]).sum() + 1) / (m + 1)))
+                    else:
+                        disc["gradation_degenerate"] = True
+            site_disclosure.append(disc)
         family["D_pi0_survival_vs_sealed"] = max(p_pi0_sites) if p_pi0_sites else None
         family["D_pi05_gradation"] = max(p_grad_sites) if p_grad_sites else None
         agg["arm_d_members"] = {"p_pi0_per_site": p_pi0_sites,
-                                "p_grad_per_site": p_grad_sites}
+                                "p_grad_per_site": p_grad_sites,
+                                "site_disclosure": site_disclosure}
     else:
         family["D_pi0_survival_vs_sealed"] = None
         family["D_pi05_gradation"] = None
