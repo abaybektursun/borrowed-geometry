@@ -101,3 +101,26 @@ spreads; SAV three-seed ppl):
   f(run_seed, task, arm, matrix_index) — never a module constant.
 - Preflights in flight: anchor gate (4 tasks) + P2 anomaly-cell reproduction (m5_incore +
   m5_rand, seed 1337, digit-level vs banked).
+
+## 2026-08-06 — preflight results (P2, X smoke, anchor wiring; defects folded)
+
+**P2 (M5 anchor, harness continuity): BIT-EXACT both arms** — tenant-worktree reruns of the
+banked PRAGNANZ m5_incore and m5_rand (seed 1337) reproduce endpoint S, all 7453 per-item
+outcomes, and ppl to every digit. The anomaly cells are exactly reproducible by this tree.
+
+**X smoke2 GREEN** (fp32 full-FT instrumented run, 1.98B trainable): the deadlock is ALIVE in
+this instrument at smoke scale — in-core gradient/random ratio 16.20 (ERLANGEN's banked
+16.25× scale) vs displacement ratio 0.276. Smoke previews banked, not interpreted: lag-1
+autocorr POSITIVE ≈ 0.55 (persistence, not take-revert), head-sliced qk index ≈ 0.76.
+
+**Anchor gate wiring GREEN** (smoke2: 4 tasks × 2 models end-to-end; refcoco's fc gate is
+MEASURABLE — smoke hint d=+0.33 at n=24, the spec's "unless it now passes" branch may fire;
+full n=400 run in flight decides).
+
+**Defect ledger (execution defects, all caught by smokes, fixed + committed):**
+| id | defect | caught by | fix |
+|---|---|---|---|
+| TN-E1 | refcoco item pool is 1975 < the 4000 requested | anchor smoke crash | per-task n_total |
+| TN-E2 | q_proj module map built pre-attach lacked `.B` | P smoke crash | rebuild map post-attach |
+| TN-E3 | full-matrix qk product violated the head-sliced contract (MQA k 256 vs q 2048) | X smoke crash | 8-head slice vs shared k; mean+min logged |
+| TN-E4 | unscorable fc items crashed instead of the plenum NaN-in-place contract | anchor full crash at n=400 | NaN-in-place + both-scorable pairing, counts banked |
