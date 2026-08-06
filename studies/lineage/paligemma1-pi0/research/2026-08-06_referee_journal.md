@@ -75,3 +75,29 @@ arithmetic. Per the frozen P3 clause: recalibrated BEFORE freeze —
 **η_c v2 = 0.029192947184804106** (v1 × measured factor 3.3782; provenance = the v1
 derivation ∘ the smoke's realized-motion audit). Verification smoke (incore2) queued: PASS
 = realized/target ∈ [0.7, 1.4]; outside → iterate before freeze (never after).
+
+## 2026-08-06 — FREEZE
+
+All gates green: offline 4/4 (both TENANT-FATAL replays) · P1 algebra exact + live smokes
+stable (baseline loss 1.30, incore λ=1 loss 1.45) · **P3 VERIFIED: realized/target = 1.029
+with η_c v2** (band [0.7, 1.4], frozen before the verify smoke) · anchor table RE-VERIFIED
+from banked per-item arrays (4/4 PASS recomputed: textvqa +0.3075, vqav2 +0.0675, cococap
++0.1266, refcoco +0.4775 — matches TENANT's gate) · N2 same-units floors legal · spec sha
+re-match `7c43fb50` ×2.
+
+**Coverage enumeration (frozen manifest):**
+- **MDE** (top-dose screen): task 1 = textvqa (battery = cococap) × {baseline λ0,
+  incore λ16, leverage λ16} × seeds {0, 1, 2} — 9 runs, 3 per-seed pipelines. P2 formal:
+  baseline s0's loss trace vs banked `tenant_x4/out/adamw_s0` at matched steps.
+- Branches (§3, mechanical): separation from BOTH arms → full ladder (λ∈{1,4} incore,
+  Haar λ16, 3 seeds + task-2 winning-axis replication on vqav2) · nothing at λ=16 anywhere →
+  H_noise-neutral at scope, lower doses CANCELLED, early close · in-core ≈ controls ≠
+  baseline → H_generic branch (ladder on the control arm).
+- R1 rider (gated): in-core-only frozen-v Adam, 2 seeds, task 1, P5 protocol.
+- Aggregate → figures (dose curves per axis, controls shaded, floors annotated) → critic →
+  registries + memory. Cut order per §12.
+**MDE unblind rules (pre-registered here):** per-axis item-paired (task, battery) and
+seed-level (ppl) contrasts of incore-λ16 vs EACH of {baseline, leverage-λ16}; separation =
+CI excluding 0 in the worst pairing across seeds; the §1 adjudication applied mechanically;
+P4 motion audits checked BEFORE any endpoint is read (undelivered dose → cell VOID);
+P5 divergence verdicts computed from banked final losses vs the seed-matched baseline.
