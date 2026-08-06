@@ -107,6 +107,7 @@ def main():
     lm = model.get_submodule("model.language_model")
 
     def fc_eval(rows_choices, n):
+        # unscorable -> NaN-in-place (plenum contract); stats over scorable, counts banked
         obj, rows, choices = rows_choices
         per = []
         model.eval()
@@ -114,7 +115,9 @@ def main():
             img = obj.image_fn(r).convert("RGB")
             s, _ = PC_fc.score_item_fc(model, proc, device, img,
                                        PC_fc.fc_prompt(obj.prompt_fn(r)), cands)
-            assert all(x == x for x in s), "unscorable item"
+            if s is None or any(x != x for x in s):
+                per.append(float("nan"))
+                continue
             per.append(int(int(np.argmax(s)) == gold))
         model.train()
         return per
@@ -206,7 +209,7 @@ def main():
 
     def checkpoint_eval(step):
         pi = fc_eval(evals[a.task], traj_n)
-        row = {"step": step, "acc": float(np.mean(pi)), "t_s": round(time.time() - t0)}
+        row = {"step": step, "acc": float(np.nanmean(pi)), "t_s": round(time.time() - t0)}
         if bases:
             leaks = []
             for pn2, Q in bases.items():
@@ -249,19 +252,22 @@ def main():
 
     # ---- endpoint + battery + ppl census -----------------------------------------------------
     end_pi = fc_eval(evals[a.task], end_n)
-    rep["endpoint"] = {"acc": float(np.mean(end_pi)), "per_item": end_pi, "n": len(end_pi)}
+    rep["endpoint"] = {"acc": float(np.nanmean(end_pi)), "per_item": end_pi,
+                       "n": len(end_pi),
+                       "n_unscorable": int(np.isnan(np.asarray(end_pi, float)).sum())}
     rep["battery"] = {}
     for t in ALL_TASKS:
         if t == a.task:
             continue
         pi = fc_eval(evals[t], bat_n)
-        rep["battery"][t] = {"acc": float(np.mean(pi)), "per_item": pi, "n": len(pi)}
+        rep["battery"][t] = {"acc": float(np.nanmean(pi)), "per_item": pi, "n": len(pi),
+                             "n_unscorable": int(np.isnan(np.asarray(pi, float)).sum())}
     model.eval()
     ppl = IP.ppl_gate(model, proc, device)
     rep["ppl"] = float(ppl["ppl"] if isinstance(ppl, dict) else ppl)
     rep["elapsed_s"] = time.time() - t0
     _w()
-    print(f"TENANT_P_OK {cell_id} end={np.mean(end_pi):.4f} ppl={rep['ppl']:.3f}", flush=True)
+    print(f"TENANT_P_OK {cell_id} end={np.nanmean(end_pi):.4f} ppl={rep['ppl']:.3f}", flush=True)
 
 
 if __name__ == "__main__":

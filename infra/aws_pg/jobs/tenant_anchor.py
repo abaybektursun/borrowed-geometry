@@ -60,12 +60,16 @@ def main():
     model, proc = LS.load_pg1(device=device)
 
     def fc_eval_batch(m, task_obj, rows, choices):
+        # unscorable items -> NaN-in-place (the plenum_core contract: count and skip, keep
+        # item alignment for pairing); paired stats run on the both-scorable intersection
         per = []
         for r, (cands, gold) in zip(rows, choices):
             img = task_obj.image_fn(r).convert("RGB")
             s, _ = PC_fc.score_item_fc(m, proc, device, img,
                                        PC_fc.fc_prompt(task_obj.prompt_fn(r)), cands)
-            assert len(s) == len(cands) and all(x == x for x in s), "unscorable item"
+            if s is None or any(x != x for x in s):
+                per.append(float("nan"))
+                continue
             per.append(int(int(np.argmax(s)) == gold))
         return per
 
@@ -79,8 +83,10 @@ def main():
         prepared[et_name] = (task_obj, c_rows, choices, repo)
         base_pi = fc_eval_batch(model, task_obj, c_rows, choices)
         banks[f"{et_name}|base"] = base_pi
-        rep["tasks"][et_name] = {"base_acc": float(np.mean(base_pi)), "repo": repo}
-        print(f"[ANCHOR] {et_name} base acc={np.mean(base_pi):.4f} "
+        n_un = int(np.isnan(np.asarray(base_pi, float)).sum())
+        rep["tasks"][et_name] = {"base_acc": float(np.nanmean(base_pi)), "repo": repo,
+                                 "base_unscorable": n_un}
+        print(f"[ANCHOR] {et_name} base acc={np.nanmean(base_pi):.4f} unscorable={n_un} "
               f"({time.time() - t0:.0f}s)", flush=True)
         _w()
     del model
@@ -97,18 +103,22 @@ def main():
         torch.cuda.empty_cache()
         banks[f"{et_name}|ft"] = ft_pi
         base_pi = banks[f"{et_name}|base"]
-        d = np.asarray(ft_pi, float) - np.asarray(base_pi, float)
+        bp, fp = np.asarray(base_pi, float), np.asarray(ft_pi, float)
+        ok_mask = ~(np.isnan(bp) | np.isnan(fp))
+        d = fp[ok_mask] - bp[ok_mask]
+        assert d.size >= 50, f"{et_name}: too few both-scorable items ({d.size})"
         idx = rng.integers(0, d.size, size=(4000, d.size))
         boots = d[idx].mean(axis=1)
         lo, hi = float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))
         entry = rep["tasks"][et_name]
-        entry.update({"ft_acc": float(np.mean(ft_pi)), "d": float(d.mean()),
-                      "ci": [lo, hi],
-                      "base_sane": bool(np.mean(base_pi) >= 0.20),
+        entry.update({"ft_acc": float(np.nanmean(fp)), "d": float(d.mean()),
+                      "ci": [lo, hi], "n_paired": int(d.size),
+                      "base_sane": bool(np.nanmean(bp) >= 0.20),
                       "PASS": bool(d.mean() >= MARGIN and lo > 0
-                                   and np.mean(base_pi) >= 0.20)})
-        print(f"[ANCHOR] {et_name}: base={np.mean(base_pi):.4f} ft={np.mean(ft_pi):.4f} "
-              f"d={d.mean():+.4f} [{lo:+.4f},{hi:+.4f}] PASS={entry['PASS']}", flush=True)
+                                   and np.nanmean(bp) >= 0.20)})
+        print(f"[ANCHOR] {et_name}: base={np.nanmean(bp):.4f} ft={np.nanmean(fp):.4f} "
+              f"d={d.mean():+.4f} [{lo:+.4f},{hi:+.4f}] n={d.size} PASS={entry['PASS']}",
+              flush=True)
         _w()
 
     rep["n_pass"] = sum(1 for t in rep["tasks"].values() if t.get("PASS"))
