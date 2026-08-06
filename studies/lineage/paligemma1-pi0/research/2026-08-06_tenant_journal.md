@@ -271,3 +271,17 @@ tenant_x never calls model.train() (inert at dropout 0, stated).
 New ledger: **TN-E9** (pilot picker had no failure branch) · **TN-E10** (N2 re-print units
 error) · **TN-E11** (lag reference not banked — supersedes TN-E8's "sign-based" defense,
 which the critic showed insufficient).
+
+## 2026-08-06 — X4 re-run UNBLIND (the critic's re-runs land)
+
+- **SGD converged both seeds** (gates passed: final 1.08 vs ref 1.018 at lr 1e-4; 0.777 vs
+  1.594 at 3e-5): grad ratio 16.21/17.28 (M16's collapse WAS the divergence artifact) and
+  **disp ratio 16.28/22.32 — rises to/past the gradient ratio, satisfying the FROZEN wording
+  verbatim.** H_adam-suppression stands on converged controls.
+- **The matched-random lag reference (F3's missing null) is IDENTICAL to in-core** — lag-1
+  0.902/0.899/0.903 both. The +0.9 persistence is optimizer-process-global, not core-
+  specific; the frozen kill ("autocorr ≈ matched-random") FIRES as a measurement →
+  **H_take-revert KILLED under the frozen rule** (row 8 VOID→KILLED, now properly).
+- **adamfrozen_s0 DIVERGED** (final 61.5; frozen-v destabilizes at lr 2e-5) — the M17
+  necessity probe is **VOID(arm-diverged)**; my sanity gates covered only SGD (**TN-E12**).
+  Necessity/sufficiency of v-inflation stays OPEN, disclosed.
