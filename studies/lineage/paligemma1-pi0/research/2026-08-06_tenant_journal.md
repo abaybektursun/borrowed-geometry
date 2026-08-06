@@ -186,3 +186,32 @@ Banked and intact from wave 1: MDE in-core cells BOTH seeds (results/tenant_mde_
 out/incore — full 3000-step trajectories + endpoints) and X adamw_s0 (500 steps, P4 band
 implicitly green at rc=0). Wave 2 = {leverage, random} × both seeds + the X pipeline v3;
 aggregate reads the split prefixes (bound here, not silently).
+
+## 2026-08-06 — MDE UNBLIND (frozen rule applied once) + WING-X UNBLIND
+
+**MDE (cococap, r512, endpoint fc n=400, item-paired, both seeds): ALL TIE — the
+pre-registered branch 3 fires: TASK-SPECIFICITY; Wing P CLOSES.** incore 0.8405/0.8405 vs
+leverage 0.8532/0.8456 and random 0.8557/0.8506; all four in-core contrasts have NEGATIVE
+point estimates with CIs straddling 0 (worst d(in−random) s1337 −0.0152 [−0.0354, +0.0025]).
+The registered weak lean loses; the anomaly is scoped to its original task (MMLU/SAV-shell).
+Census that sharpens it: the Q5 rider shows the core captures 16× a random subspace's
+gradient share in adapter-B space (0.263/0.268 vs 0.016 — the ERLANGEN ratio again) and
+leverage-matched captures even more (0.401) — none of it converts on cococap. Per the frozen
+coverage: the P-grid (primary, tasks 2–3, rank sweep) does NOT run; leverage-sampler
+provenance healthy (err ≤ 0.019, overlap-with-core 0.30 ≈ its leverage-only share).
+
+**Wing X (4 instrumented runs, frozen discriminators):**
+- **H_adam-suppression SUPPORTED (mechanical):** AdamW in-core grad/disp = 16.13×/0.191 (s0)
+  and 16.50×/0.201 (s1) — ERLANGEN's banked 16.25×/0.201× reproduced at both seeds. SGD at
+  loss-matched lr (pilots picked 1e-2/3e-3): disp ratio 13.05/13.98 — the core moves ~65×
+  faster relative to random the moment the preconditioner is removed. SGD does NOT replicate
+  the freeze → the kill condition does not fire.
+- **H_take-revert KILLED:** lag-1 autocorr +0.90..+0.96 at L5/L9/L14, both optimizers, both
+  seeds — persistence, the opposite of the registered signature.
+- **H_qk-cancel NOT SUPPORTED:** head-sliced product index 0.746/0.751 (Adam), 0.911/0.923
+  (SGD) — no pairing-cancel (≈0) signature.
+- Mechanism synthesis (one sentence, scoped): the core deadlock is Adam's elementwise
+  preconditioner suppressing PERSISTENT in-core gradient coordinates (persistent ⇒ large
+  second-moment ⇒ tiny effective steps), which SGD+momentum instead amplifies
+  coherently — consistent with A-TENANT-1's leak census and with the anomaly's
+  non-generalization (capture ≠ conversion out of task).
