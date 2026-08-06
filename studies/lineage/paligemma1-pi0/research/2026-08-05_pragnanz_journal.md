@@ -442,3 +442,19 @@ site-9 variance, yet the L9 core's overlap with them is only 0.0725 (isotropic n
 0.013–0.018, p≈0.005). The core is anisotropically placed but NOT the top-activation
 subspace — so the M2 DOME-core overlap (0.51–0.72) is not explained by shared top-activation
 structure. Scope: L9 only; adjacent-stream offset; the backward-signal channel untested.
+
+## 2026-08-06 — Rider census (exploratory, budget-funded per spec §3) + PROGRAM CLOSE
+
+Rider (`results/pragnanz_rider`, 256 textvqa items, L9): in-core gradient sign does NOT
+segregate by splat component — Cramér's V 0.101, permutation p 0.735 (null p95 0.170: the
+null has range). Leverage caveats disclosed: 199/256 items share one modal component and
+PC1 holds 11.1% of in-core coefficient variance — the census is flat AND weakly leveraged;
+between-component cancellation is neither supported nor excluded. Exploratory, no family
+membership, banked with per-item arrays (`rider_bank.npz`).
+
+**PRAGNANZ is CLOSED.** All spec obligations discharged: MDE + Wing R (ladder, corroboration
++ jointperm control, restore) + M1–M5 + rider + aggregate (v1 + post-critic v2) + 7-figure
+suite (regenerated post-critic) + different-model critic (28 findings folded, 2 FATAL owned
++ retracted with labels) + post-critic follow-ups (P3 green, jointperm bound, actPCA
+comparator) + registries (RESEARCH_INDEX + README ledger) + memory (verdict + instruments).
+Defect ledger final: PZ-D1..D5 + PZ-FR. Realized compute ≈ 23 GPU-h of the 200 cap.

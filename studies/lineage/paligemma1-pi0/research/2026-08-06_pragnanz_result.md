@@ -103,6 +103,11 @@ and random 0.803/0.810 (+0.11..0.14)** — a rank-32 adapter confined to the inh
 recovers more capability than one confined to its complement, opposite to a
 "core-is-dead-weight" intuition and bearing directly on the deadlock question.
 
+**Rider (exploratory census, spec §3, budget-funded).** In-core gradient sign does not
+segregate by splat component at L9: Cramér's V 0.101, permutation p 0.735 (null p95 0.170).
+Weakly leveraged (199/256 items in one modal component; PC1 = 11% of coefficient variance) —
+between-component cancellation is neither supported nor excluded.
+
 ## Prediction grid (spec §10, POST-CRITIC; pre-critic cells struck where changed)
 
 | # | quantity | observed | verdict |
