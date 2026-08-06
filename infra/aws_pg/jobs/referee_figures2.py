@@ -24,6 +24,8 @@ CB = {"blue": "#0072B2", "orange": "#E69F00", "green": "#009E73", "red": "#D55E0
       "purple": "#CC79A7", "sky": "#56B4E9", "grey": "#7f7f7f"}
 SEEDS = (0, 1, 2)
 CELLS = {"baseline": "referee_mde_s{s}/out/baseline",
+         "t2incore_r": "referee_ladder_T2r/out/t2incore_r_s{s}",
+         "t2lev_r": "referee_ladder_T2r/out/t2lev_r_s{s}",
          "incore1": "referee_ladder_L1/out/incore1_s{s}",
          "incore4": "referee_ladder_L2/out/incore4_s{s}",
          "incore16": "referee_mde_s{s}/out/incore16",
@@ -33,7 +35,8 @@ CELLS = {"baseline": "referee_mde_s{s}/out/baseline",
          "t2base": "referee_ladder_T2a/out/t2base_s{s}",
          "t2incore": "referee_ladder_T2b/out/t2incore_s{s}",
          "t2lev": "referee_ladder_T2c/out/t2lev_s{s}"}
-COL = {"baseline": "blue", "incore1": "sky", "incore4": "purple", "incore16": "red",
+ONLY_SEEDS = {"t2incore_r": (0,), "t2lev_r": (0, 1)}
+COL = {"baseline": "blue", "t2incore_r": "red", "t2lev_r": "orange", "incore1": "sky", "incore4": "purple", "incore16": "red",
        "leverage16": "orange", "levretry": "orange", "haar16": "green",
        "t2base": "blue", "t2incore": "red", "t2lev": "orange"}
 
@@ -58,10 +61,10 @@ def main():
     import matplotlib.pyplot as plt
     import numpy as np
 
-    agg = _pull("referee_aggregate3/out/metrics.json", out / "in/agg3.json")
+    agg = _pull("referee_aggregate4/out/metrics.json", out / "in/agg4.json")
     C = {}
     for name, tpl in CELLS.items():
-        for s in SEEDS:
+        for s in ONLY_SEEDS.get(name, SEEDS):
             C[(name, s)] = _pull(f"{tpl.format(s=s)}/metrics.json",
                                  out / f"in/{name}_{s}.json")
     R1 = {s: _pull(f"referee_r1/out/vfreeze_s{s}/metrics.json", out / f"in/vf{s}.json")
@@ -222,19 +225,54 @@ def main():
     fig, axs = plt.subplots(1, 2, figsize=(11, 4))
     for ax, key, ttl in ((axs[0], "task_acc", "task fc (vqav2)"),
                          (axs[1], "ppl", "wikitext ppl (log)")):
-        for i, nm in enumerate(("t2base", "t2incore", "t2lev")):
-            for s in SEEDS:
+        for i, nm in enumerate(("t2base", "t2incore", "t2lev", "t2incore_r", "t2lev_r")):
+            for s in ONLY_SEEDS.get(nm, SEEDS):
                 if f"{nm}_s{s}" in voided and nm != "t2base":
                     continue
                 ax.plot(i + (s - 1) * 0.12, C[(nm, s)]["evals"]["end"][key], "o", ms=7,
                         color=CB[COL[nm]])
-        ax.set_xticks(range(3))
-        ax.set_xticklabels(["baseline", "incore λ16", "leverage λ16"], fontsize=8)
+        ax.set_xticks(range(5))
+        ax.set_xticklabels(["baseline", "incore λ16", "leverage λ16", "incore retry",
+                            "leverage retry"], rotation=20, fontsize=7)
         ax.set_title(ttl, fontsize=9)
         if key == "ppl":
             ax.set_yscale("log")
     fig.suptitle("Task-2 replication (vqav2): does the arm ordering hold?", fontsize=10)
     save(fig, "f7_task2", "referee_ladder_T2*/out/*/metrics.json")
+
+    # ---- f8: THE motion-vs-damage law (the program's adjudicating figure) --------------------
+    fig, ax = plt.subplots(figsize=(7.5, 5))
+    rows = agg["motion_damage_census"]["rows"]
+    style = {("core", "textvqa"): ("o", CB["red"], "in-core (textvqa)"),
+             ("core", "vqav2"): ("^", CB["purple"], "in-core (vqav2)"),
+             ("leverage", "textvqa"): ("s", CB["orange"], "leverage (textvqa)"),
+             ("leverage", "vqav2"): ("D", CB["sky"], "leverage (vqav2)")}
+    seen = set()
+    for r_ in rows:
+        k = (r_["subspace"], r_["task"])
+        mk, col, lbl = style[k]
+        ax.plot(r_["motion_units"], r_["ppl"] / r_["ppl_base"], mk, ms=8, color=col,
+                label=None if k in seen else lbl)
+        seen.add(k)
+    core_tv = [(r_["motion_units"], r_["ppl"] / r_["ppl_base"]) for r_ in rows
+               if r_["subspace"] == "core" and r_["task"] == "textvqa"]
+    if len(core_tv) >= 2:
+        xs = np.array([x for x, _ in core_tv])
+        ys = np.array([y for _, y in core_tv])
+        b1, b0 = np.polyfit(np.log(xs), np.log(ys), 1)
+        gx = np.linspace(xs.min(), xs.max(), 50)
+        ax.plot(gx, np.exp(b0) * gx ** b1, "-", lw=1.2, color=CB["grey"],
+                label=f"in-core textvqa power law (exp {b1:.2f})")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("realized in-subspace motion (units of Adam's own out-of-core per-step motion)")
+    ax.set_ylabel("collateral cost: ppl / seed-matched baseline ppl")
+    ax.set_title("Collateral damage is governed by REALIZED MOTION, not by which subspace\n"
+                 "receives it (power law ≈ motion²; leverage lies on the core's own curve on\n"
+                 "textvqa, above it on the single vqav2 cell) — post-hoc census, labeled",
+                 fontsize=9)
+    ax.legend(fontsize=7)
+    save(fig, "f8_motion_damage_law", "referee_aggregate4/out/metrics.json")
 
     (out / "manifest.json").write_text(json.dumps({"figures": made, "sha": a.sha}, indent=1))
     print("REFEREE_FIGURES2_OK", json.dumps(made), flush=True)
