@@ -30,7 +30,7 @@ LOG_EVERY = 25
 LAG_LAYERS = (5, 9, 14)
 N_RAND = 3
 LR_ADAM = 2e-5
-PILOT_LRS = (1e-3, 3e-3, 1e-2)
+PILOT_LRS = (3e-5, 1e-4, 3e-4, 1e-3)
 PILOT_STEPS = 100
 BATCH = 4                       # fp32 full-FT memory budget (48GB L40S)
 
@@ -38,7 +38,7 @@ BATCH = 4                       # fp32 full-FT memory budget (48GB L40S)
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--optimizer", choices=["adamw", "sgd"], required=True)
+    ap.add_argument("--optimizer", choices=["adamw", "sgd", "adamfrozen"], required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--adam-pilot-s3", default="")
     ap.add_argument("--smoke", action="store_true")
@@ -116,6 +116,7 @@ def main():
     Wprev_k = {kk: W0k[kk].clone() for kk in kkeys if layer_of[kk.replace("k_proj", "q_proj")]
                in LAG_LAYERS}
     lag_V = {k: [] for k in lag_keys}                          # per-step in-core components
+    lag_Vr = {k: [] for k in lag_keys}                         # matched-random reference (F3)
 
     tr = ET.items(TASK, "train", 512 if a.smoke else 4096, n_eval_skip=128)
 
@@ -127,12 +128,13 @@ def main():
 
     def make_opt(lr):
         ps = [p for p in model.parameters() if p.requires_grad]
-        if a.optimizer == "adamw":
+        if a.optimizer in ("adamw", "adamfrozen"):
             return torch.optim.AdamW(ps, lr=lr, weight_decay=0.0)
         return torch.optim.SGD(ps, lr=lr, momentum=0.9)
 
     def run_steps(opt, sched, k_steps, log):
         losses = []
+        v_snap = {}                            # adamfrozen: exp_avg_sq frozen at step 10
         g = torch.Generator().manual_seed(a.seed)
         order = torch.randperm(len(tr), generator=g).tolist()
         for step in range(k_steps):
@@ -152,7 +154,15 @@ def main():
                         rand = [float((gw @ B).pow(2).sum()) for B in Qr[k]]
                         shares[k] = {"tot": tot, "core": core, "rand": rand}
                     rep["grad_shares"].append({"step": step, "shares": shares})
+            if a.optimizer == "adamfrozen" and v_snap:
+                with torch.no_grad():
+                    for pp, vs in v_snap.items():
+                        opt.state[pp]["exp_avg_sq"].copy_(vs.to(pp.device))
             opt.step()
+            if a.optimizer == "adamfrozen" and step == 10 and not v_snap:
+                with torch.no_grad():
+                    for pp in opt.param_groups[0]["params"]:
+                        v_snap[pp] = opt.state[pp]["exp_avg_sq"].detach().cpu().clone()
             if sched is not None:
                 sched.step()
             losses.append(float(loss.item()))
@@ -163,6 +173,8 @@ def main():
                         dW = (qmods[k].weight.detach() - Wprev[k]).float()
                         lag_V[k].append((dW @ Qc[k]).reshape(-1).cpu().numpy()
                                         .astype(np.float32))
+                        lag_Vr[k].append((dW @ Qr[k][0]).reshape(-1).cpu().numpy()
+                                        .astype(np.float32))
                         kk = k.replace("q_proj", "k_proj")
                         dWk = (kmods[kk].weight.detach() - Wprev_k[kk]).float()
                         # head-sliced product (instrument contract): 8 q-heads x 256 vs the
@@ -172,18 +184,21 @@ def main():
                         Wq0_np, Wk0_np = W0[k].float().cpu().numpy(), \
                             W0k[kk].float().cpu().numpy()
                         Qq_np, Qk_np = Qc[k].cpu().numpy(), Kc[kk].cpu().numpy()
-                        idxs = []
+                        idxs, nqs, nks = [], [], []
                         for h in range(dWq_np.shape[0] // hd):
                             sl = slice(h * hd, (h + 1) * hd)
                             r = TC.qk_product_cancellation(
                                 dWq_np[sl], dWk_np, Wq0_np[sl], Wk0_np, Qq_np, Qk_np)
                             if r["index"] == r["index"]:
                                 idxs.append(r["index"])
+                                nqs.append(r["norm_q"])
+                                nks.append(r["norm_k"])
                         # warmup step 0 has lr=0 -> zero dW -> every head index NaN; logged
                         # as None rather than crashing (the analysis skips None rows)
                         qk_row[k] = ({"mean": float(np.mean(idxs)), "min": float(np.min(idxs)),
-                                      "n_heads": len(idxs)} if idxs
-                                     else {"mean": None, "min": None, "n_heads": 0})
+                                      "n_heads": len(idxs),
+                                      "norm_q": float(np.mean(nqs)), "norm_k": float(np.mean(nks))}
+                                     if idxs else {"mean": None, "min": None, "n_heads": 0})
                         Wprev[k].copy_(qmods[k].weight.detach())
                         Wprev_k[kk].copy_(kmods[kk].weight.detach())
                     rep["qk_index"].append(qk_row)
@@ -226,6 +241,8 @@ def main():
                   f"(adam ref {adam_ref:.4f})", flush=True)
         lr_pick = float(min(PILOT_LRS, key=lambda lr: abs(pilots[str(lr)] - adam_ref)))
         rep["sgd_pilots"] = {"grid": pilots, "adam_ref": adam_ref, "picked": lr_pick}
+        assert abs(pilots[str(lr_pick)] - adam_ref) <= 0.5 * max(adam_ref, 0.2), \
+            f"SGD sanity FAIL: no pilot lr matches Adam loss progress ({pilots} vs {adam_ref})"
         lr = lr_pick
     else:
         lr = LR_ADAM
@@ -236,12 +253,21 @@ def main():
     losses = run_steps(opt, sched, n_steps, log=True)
     rep["lr"] = lr
     rep["final_loss_mean5"] = float(np.mean(losses[-5:]))
+    if a.optimizer == "sgd":
+        g_end = rep["grad_shares"][-1]["shares"]
+        g_start = rep["grad_shares"][0]["shares"]
+        tot_end = sum(v["tot"] for v in g_end.values())
+        tot_start = sum(v["tot"] for v in g_start.values())
+        assert tot_end >= 1e-4 * tot_start, \
+            f"SGD sanity FAIL: gradients vanished (end/start {tot_end/tot_start:.2e})"
     if a.optimizer == "adamw":
         rep["pilot_loss_at_end"] = float(np.mean(losses[:pilot_steps][-5:]))
 
     # ---- lag-autocorr + summary ratios -------------------------------------------------------
     rep["lag_autocorr"] = {k: TC.lag_autocorr(np.stack(lag_V[k]).astype(np.float64), 5)
                            for k in lag_keys}
+    rep["lag_autocorr_rand"] = {k: TC.lag_autocorr(np.stack(lag_Vr[k]).astype(np.float64), 5)
+                                for k in lag_keys}
     gsh = rep["grad_shares"]
     core_ratio = float(np.median([r["shares"][k]["core"] / (np.mean(r["shares"][k]["rand"]) + 1e-30)
                                   for r in gsh for k in qkeys]))
@@ -256,6 +282,8 @@ def main():
         assert p4, f"P4 FAIL: Adam arm outside the ERLANGEN-scale band ({core_ratio:.2f}, {disp_ratio:.2f})"
     np.savez(out / "lag_bank.npz", **{k.replace("__", "."): np.stack(lag_V[k])
                                       for k in lag_keys})
+    np.savez(out / "lag_bank_rand.npz", **{k.replace("__", "."): np.stack(lag_Vr[k])
+                                           for k in lag_keys})
     rep["elapsed_s"] = time.time() - t0
     _w()
     print(f"TENANT_X_OK {a.optimizer} s{a.seed} grad_ratio={core_ratio:.2f} "
