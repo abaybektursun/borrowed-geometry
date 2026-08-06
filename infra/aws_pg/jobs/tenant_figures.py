@@ -45,8 +45,9 @@ def main():
             pre = (f"tenant_mde_s{s}/out/incore" if arm == "incore"
                    else f"tenant_mde2_s{s}/out/{arm}")
             cells[(arm, s)] = _pull(f"{pre}/metrics.json", out / f"in/{arm}_{s}.json")
-    X = {st: _pull(f"tenant_x_full3/out/{st}/metrics.json", out / f"in/x_{st}.json")
-         for st in X_STEPS}
+    X_SRC = {"adamw_s0": "tenant_x4/out/adamw_s0", "adamw_s1": "tenant_x_full3/out/adamw_s1",
+             "sgd_s0": "tenant_x4/out/sgd_s0", "sgd_s1": "tenant_x4/out/sgd_s1"}
+    X = {st: _pull(f"{X_SRC[st]}/metrics.json", out / f"in/x_{st}.json") for st in X_STEPS}
     made = []
 
     def save(fig, name, foot):
@@ -79,10 +80,12 @@ def main():
     ax.set_xticklabels([a0 for a0, _ in ARMS])
     ax.set_ylabel("endpoint fc accuracy (n=395 scorable; UNPAIRED per-arm CIs)")
     ps = {m["name"]: m["p"] for m in agg["families"]["F-placement"]["members"]}
-    ax.set_title("MDE (cococap, r512): ALL TIE — task-specificity branch fired\n"
+    n2 = agg.get("n2_reprint_post_critic", {})
+    ax.set_title("MDE (cococap, r512): UNDERPOWERED NON-REPLICATION (post-critic)\n"
                  f"p(in>lev)={ps['incore_vs_leverage_cococap']:.3f}, "
-                 f"p(in>rand)={ps['incore_vs_random_cococap']:.3f} "
-                 "(one-sided, worst-of-seeds; detectable-effect floor ≈ +0.06)", fontsize=9)
+                 f"p(in>rand)={ps['incore_vs_random_cococap']:.3f}; power at the registered "
+                 f"effect {n2.get('alpha_bh_m7', float('nan')):.2f} (BH m=7); "
+                 f"live items {agg['mde_census']['frac_live']:.1%}", fontsize=9)
     ax.legend(fontsize=7)
     pos = 0
     for ctrl in ("leverage", "random"):
