@@ -215,3 +215,59 @@ provenance healthy (err ≤ 0.019, overlap-with-core 0.30 ≈ its leverage-only 
   second-moment ⇒ tiny effective steps), which SGD+momentum instead amplifies
   coherently — consistent with A-TENANT-1's leak census and with the anomaly's
   non-generalization (capture ≠ conversion out of task).
+
+## 2026-08-06 — CRITIC FOLD (different-model audit: 4 FATAL, 14 MAJOR, 10 MINOR, 4 NOTE)
+
+The critic recomputed every load-bearing number. Dispositions:
+
+**F1 (folded — row 6 → VOID pending re-run).** The SGD arm DIVERGED: final loss 9.74/8.74 vs
+Adam 1.18/0.79; NO pilot lr came within 6–16× of the reference (the picker had no failure
+branch — TN-E9); gradients vanished post-blowup and the 13–14× disp ratio is a measurement of
+the first ~25–50 steps of a dying run. "Loss-matched" is refuted by my own banked pilots.
+Result 3 retracted to VOID(control-failed); re-run dispatched (`tenant_x4`) with a converging
+pilot grid (3e-5..1e-3), a no-match assert, and a vanishing-gradient gate — both gates frozen
+BEFORE the re-run.
+**F2 (folded — rows 1/10 corrected).** The at-freeze N2 re-print committed a UNITS error
+(+0.11 S-scale effect ≈ +0.017 raw acc, tested against an UNPAIRED binomial SE mislabeled
+item-paired). Correct power from the banked paired arrays: 0.605 (α .05) / 0.296 (BH m=7) —
+**the MDE was underpowered at the family threshold; Result 1 restates as an underpowered
+non-replication**, not a clean task-specificity null. (The pre-freeze S-scale row was
+internally consistent; the freeze-day re-print introduced the error — TN-E10.)
+**F3 (folded — row 8 → VOID; re-run in flight).** The frozen take-revert kill is a
+matched-RANDOM lag contrast that was never measured (N1 ⇒ VOID, not KILLED); the critic's
+own recompute shows between-layer lag spread of 0.004 — the statistic is optimizer-process-
+dominated and cannot discriminate without the reference. `tenant_x4` banks `dW @ Qr` lag
+components.
+**F4 (folded).** All three mechanism thresholds (>10×, >0.5, >0.5) were authored post-unblind
+— labeled as such in the doc; each mechanism is re-reported against the FROZEN wording
+(overshoot disclosed for SGD: 13–14× vs its own grad ratio 1.3–2.4 is NOT "rises toward the
+gradient ratio"; qk 0.7477 does NOT satisfy "near 1").
+**M5–M18 (all folded into the post-critic doc):** live-item fraction 9.4% + attainable
+ceiling 0.891 printed beside every MDE contrast (M5) · operating point 0.15 ABOVE the
+anchor-validated range disclosed (M6) · qk numbers requoted from the aggregate artifact; the
+last-100-step window named; SGD qk dropped with the diverged arm (M7) · qk no-interaction
+value is 0.707-at-balanced-norms, norms now banked, f5 reference redrawn, cos-angle reported
+(M8) · the MDE is task×recipe×readout-changed, not the anomaly's recipe — the branch renames
+"does not transfer to {new task × new recipe × new readout}" (M9) · 18/126 constrained
+modules (~14% of capacity) stated wherever the contrast is (M10) · leverage∩core overlap
+0.2535/0.2521 [0.156, 0.342] vs Haar 0.0156 reported with every leverage claim (M11) ·
+**Result 2 restated: the LEVERAGE arm captures 1.5× the core (0.401 vs 0.263) — capture is
+coordinate-leverage, not core-specific; grid row 9 records the structured control EXCEEDING
+the core** (M12) · the banked battery contrasts reported (in-core lower on 8/8; one CI
+excludes 0) (M13) · **branches 2 and 3 BOTH fire; overlap disclosed; the Q5 census favors
+the H_leverage reading** (M14) · F-mechanism reported with run ranges + marked untested
+under the frozen SAP (M15) · SGD grad-ratio collapse (16→1.3 after step 25) promoted to the
+result text (M16) · the SGD discriminator's near-tautology named; the adamfrozen (frozen-v)
+arm added as the two-sided test (M17) · Result 3 scope shrunk to the replay recipe (M18).
+**m19–m28 (all folded):** momentum sentence deleted · detectable floor re-printed from
+achieved paired SE (+0.018–0.025 at 80%) · n=395 everywhere · f1/f2 get PAIRED contrast CIs ·
+compute restated as artifact-summed 8.3 GPU-h + wall-time note · wave-split disclosed in the
+doc · BH implementation corrected (max-index, m=m_planned) · P1–P6+N1 fully enumerated ·
+f7 trajectory panel added (surfaces M6) · journal overlap number corrected to mean[min,max].
+**n29–n32 (recorded):** P2 bit-exactness INDEPENDENTLY CONFIRMED · lag-1 survives
+normalization (0.892 normalized; not a magnitude artifact) · seeds are genuine replicates
+(per-item disagreement 12–24/395) but data ORDER is fixed across seeds (stated) ·
+tenant_x never calls model.train() (inert at dropout 0, stated).
+New ledger: **TN-E9** (pilot picker had no failure branch) · **TN-E10** (N2 re-print units
+error) · **TN-E11** (lag reference not banked — supersedes TN-E8's "sign-based" defense,
+which the critic showed insufficient).
