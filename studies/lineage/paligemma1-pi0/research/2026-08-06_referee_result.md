@@ -2,10 +2,10 @@
 
 Status: POST-CRITIC. A different-model adversarial audit returned 15 findings + 4 notes
 (2 FATAL); all are folded, the frozen §3 ladder branch was executed on corrected numbers
-(21 additional runs), and the pre-critic verdict is **retracted in full**. Superseded text is
+(24 additional runs incl. the protocol-mandated P5 retry chain), and the pre-critic verdict is **retracted in full**. Superseded text is
 labeled in place. Prereg: `2026-08-06_referee_program_spec.md` (sha 7c43fb50, tag
 `referee-freeze-2026-08-06`); journal `2026-08-06_referee_journal.md`; formal numbers
-`results/referee_aggregate3/out/metrics.json` (v1/v2 kept as pre-critic snapshots); figures
+`results/referee_aggregate4/out/metrics.json` (v1/v2 pre-critic snapshots; v3 pre-retry); figures
 `results/referee_figures2/out/` (f1–f7).
 
 ## Question
@@ -46,15 +46,29 @@ trade**, not promoted to H_signal: the registered H_signal requires improvement 
 (an inverted-U on the task axis against a monotone collateral cost). The gains are also
 below the registered +0.05 effect the grid was powered for.
 
-**Result 3 (H_guardian refuted in its registered direction; damage tracks motion, not
-address).** H_guardian required collateral degradation *worse than both control arms,
-core-specifically*. Placing the three arms on their realized-motion axis instead of nominal
-λ: in-core λ=4 (4.0 motion-units) → ppl ≈ 50; leverage-retry (10.9 units) → ppl 211–365;
-in-core λ=16 (22 units) → ppl 1256–3103. A log-linear interpolation of the in-core curve
-at 10.9 units predicts ppl ≈ 200 — the leverage arm's measured 211–365. **Collateral damage
-is, to the resolution available, a function of realized motion magnitude and not of which
-subspace receives it** (post-hoc, two dose points per subspace — named as such, not a
-frozen test). The core is not a protected channel whose disturbance is uniquely harmful.
+**Result 3 (H_guardian refuted; collateral damage follows a power law in REALIZED MOTION).**
+The 15-cell motion-vs-damage census (`aggregate4.motion_damage_census`, post-hoc and labeled)
+orders every live cell by realized in-subspace motion:
+
+| motion units | arm (task) | ppl / baseline ppl |
+|---|---|---|
+| 1.07–1.12 | in-core λ1 (textvqa) | 1.2–1.3× |
+| 3.98–4.01 | in-core λ4 (textvqa) | 1.5–2.7× |
+| 8.47 | in-core retry (vqav2) | 7.1× |
+| 9.90–11.94 | leverage retry (textvqa) | 8.2×, 12.7×, 14.5× |
+| 10.20 | leverage retry (vqav2) | 43.0× |
+| 19.9–23.7 | in-core λ16 (textvqa) | 49×, 66×, 123× |
+| 24.6 | in-core λ16 (vqav2) | 135× |
+
+The in-core textvqa cells fit a power law with exponent **≈2.0** (log-log), and the
+leverage arm lands **on that curve**: at 10.95 motion units the core-fitted curve predicts
+14.6× and the leverage cell measures 14.5×. **Collateral damage is governed by how much the
+weights move, not by which subspace the motion is placed in** — H_guardian's core-specific
+harm is refuted, and H_generic is the best-supported reading on the collateral axis. Caveat
+carried: the single vqav2 leverage cell (10.20 units, 43×) sits ~3.6× above its task's
+core-fitted curve, so a second-order subspace effect is not excluded at this n. *Superseded
+pre-critic reading (labeled): "in-core forcing is the least damaging place to put raw
+motion" — that comparison was made at unmatched delivered dose.*
 
 **Result 4 (the instrument finding: raw-gradient dosing is not dose-matched across
 subspaces).** At *identical nominal λ=16* the delivered motion differs ~5× by subspace:
@@ -90,9 +104,9 @@ for this conclusion.
 |---|---|---|---|
 | 1 | MDE three axes | ladder delivered (1.1/4.0/22 motion-units); task +0.023/+0.021/−0.073; ppl 31/50/2014 | **effects on both axes → ladder ran** ~~VOID-instrument~~ |
 | 2 | dose-response | task inverted-U (peak at λ≈1–4), collateral monotone increasing | **task non-monotone (anomalous per §1, not promoted); collateral monotone** |
-| 3 | task-2 replication | vqav2: in-core λ16 task −0.030 [−0.055, −0.005], ppl 3845 vs base 28.5 (1 live seed; 2 cells in the retry chain) | **high-dose damage replicates; low-dose rungs not run on task 2** |
+| 3 | task-2 replication | vqav2 λ16: task −0.030 [−0.055, −0.005], ppl 3845 (base 28.5); retries all converged — in-core 8.5 units → ppl 209, task −0.005 (ns); leverage 10.2 units → ppl 1225, task −0.003 (ns) | **high-dose damage replicates; the motion-damage ordering replicates; low-dose rungs not run on task 2** |
 | 4 | R1 necessity leg | ×1.45/×1.50 post-snapshot release; endpoints within noise | **suppression established early; continued v-tracking non-necessary** |
-| 5 | realized-motion audits | horizon-matched; in-core 1.00–1.48 delivered, Haar 0.28–0.31 VOID, P5-failed cells N/A | **delivered on the in-core ladder; Haar under-dosed by construction** |
+| 5 | realized-motion audits | horizon-matched; in-core 1.00–1.48 delivered at every rung, leverage retries 0.62–0.75, Haar 0.28–0.31 VOID, P5-failed cells N/A | **delivered on the in-core ladder; Haar under-dosed by construction** |
 | 6 | power floors + gates | N2 unit-checked; P1 exact; P2 bit-identical; P3 fired→verified 1.029; P4 recomputed (RF-E2); P5 chain completed incl. retries | enumerated |
 | 7 | defect ledger | RF-E1..E8 (below) | reported |
 
@@ -119,12 +133,15 @@ printed (F14), P2 trace comparison (F15), the no-lr-schedule replacement disclos
   program's audits now make straightforward.
 - Whether the low-dose task gain (+0.02) survives a powered test: it sits below the +0.05
   effect the N2 floors sized, so the grid can see it only as 3-of-6 CI-positive cells.
-- Why the collateral cost is so steep in ppl relative to the task gain — the trade may simply
-  be "any extra motion costs general function", which the motion-magnitude curve supports.
+- Why the collateral cost is so steep relative to the task gain — the measured ppl ∝ motion²
+  law says "any extra motion costs general function, quadratically", which the low-dose rungs
+  exploit (1.2× ppl cost buys +0.02 task) and the high-dose rungs destroy.
+- Whether the vqav2 leverage cell's 3.6× excess over its core-fitted curve is a real
+  second-order subspace effect or single-cell noise — one more vqav2 leverage seed decides it.
 
 ## Compute
 
-≈ 19.8 GPU-h artifact-summed (`elapsed_s` over all 30 runs + smokes + R1); CPU aggregates and
+≈ 22.6 GPU-h artifact-summed (`elapsed_s` over all 30 runs + smokes + R1); CPU aggregates and
 figures excluded. Under the 100 GPU-h cap.
 
 ## Artifact registry
