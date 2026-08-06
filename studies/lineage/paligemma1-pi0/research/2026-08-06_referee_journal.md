@@ -168,3 +168,24 @@ disclosure; R1 null range printed (CI half-width ≈0.037 vs registered +0.05); 
 in aggregate v3. **N16:** the replacement carries no lr schedule (formula-literal,
 disclosed, §8-relevant). **N17:** partial-VOID NaN path noted. **N18:** all four figures
 regenerate post-fold. Ledger now RF-E1..E8.
+
+## 2026-08-06 — CLOSEOUT
+
+Full grid executed post-critic: MDE (9) + ladder L1/L2/L3/L4 (12) + task-2 T2a/b/c (9) +
+the protocol-mandated retry chain T2r (3) + R1 (2) + 3 smokes = **38 runs**, ≈22.6 GPU-h of
+the 100 cap. Aggregates v1→v4 (v1/v2 pre-critic snapshots retained), figures f1–f8
+(f8 = the adjudicating motion-damage panel), result doc POST-CRITIC, registries (both) and
+memory written.
+
+**Self-caught before publication (RF-E9):** the first post-critic draft of Result 3 quoted a
+power-law exponent of "≈2.0" and a "predicted 14.6× vs measured 14.5×" agreement — both
+hand-derived from two endpoints. The least-squares fit over all nine in-core textvqa cells is
+**1.418**, and the leverage cells sit at 0.50/0.59/0.76× (textvqa) and 2.50× (vqav2) of that
+curve. Corrected in the result doc, both registries, and memory; the superseded numbers are
+labeled in place. The finding is unchanged in direction (H_guardian refuted; motion dominates,
+subspace second-order) but its magnitude claim is now the artifact's.
+
+Final ledger: RF-E1 (VOID gate missing) · RF-E2 (FATAL, horizon-mismatched P4) · RF-E3 (retry
+leg unexecuted) · RF-E4 (post-data band) · RF-E5 (direction-blind adjudicator) · RF-E6
+(self-certifying gate fixture) · RF-E7 (FATAL, inverted delivery claim) · RF-E8 (endpoints
+declared unreadable) · RF-E9 (hand-derived exponent, self-caught).
