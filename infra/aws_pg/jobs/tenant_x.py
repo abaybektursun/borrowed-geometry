@@ -165,11 +165,22 @@ def main():
                                         .astype(np.float32))
                         kk = k.replace("q_proj", "k_proj")
                         dWk = (kmods[kk].weight.detach() - Wprev_k[kk]).float()
-                        r = TC.qk_product_cancellation(
-                            dW.cpu().numpy(), dWk.cpu().numpy(),
-                            W0[k].float().cpu().numpy(), W0k[kk].float().cpu().numpy(),
-                            Qc[k].cpu().numpy(), Kc[kk].cpu().numpy())
-                        qk_row[k] = r["index"]
+                        # head-sliced product (instrument contract): 8 q-heads x 256 vs the
+                        # ONE shared MQA k-head; index per head, mean+min logged
+                        hd = dWk.shape[0]
+                        dWq_np, dWk_np = dW.cpu().numpy(), dWk.cpu().numpy()
+                        Wq0_np, Wk0_np = W0[k].float().cpu().numpy(), \
+                            W0k[kk].float().cpu().numpy()
+                        Qq_np, Qk_np = Qc[k].cpu().numpy(), Kc[kk].cpu().numpy()
+                        idxs = []
+                        for h in range(dWq_np.shape[0] // hd):
+                            sl = slice(h * hd, (h + 1) * hd)
+                            r = TC.qk_product_cancellation(
+                                dWq_np[sl], dWk_np, Wq0_np[sl], Wk0_np, Qq_np, Qk_np)
+                            if r["index"] == r["index"]:
+                                idxs.append(r["index"])
+                        qk_row[k] = {"mean": float(np.mean(idxs)), "min": float(np.min(idxs)),
+                                     "n_heads": len(idxs)}
                         Wprev[k].copy_(qmods[k].weight.detach())
                         Wprev_k[kk].copy_(kmods[kk].weight.detach())
                     rep["qk_index"].append(qk_row)
