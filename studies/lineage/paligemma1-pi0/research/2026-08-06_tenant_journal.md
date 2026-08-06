@@ -72,3 +72,32 @@ spreads; SAV three-seed ppl):
   the battery member. m stays 7.
 - MDE power row: provisional at the SAV-scale SE; RE-PRINTED at freeze with the bound task's
   actual eval n (flagged so freeze cannot skip it).
+
+## 2026-08-06 — pre-freeze design bindings (before any Wing-P data)
+
+- **Literature gate PASSED (claim-level):** nearest neighbors are same-model structural inits
+  (PiSSA = principal SVD of W — exactly our top-σ CONTROL arm; OLoRA QR; EVA activation-SVD;
+  Spectral Adapter), task-gradient alignments (LoRA-GA, LoRA-One, Fisher-subspace-init, GoRA,
+  TLoRA), and security-motivated subspace-constrained adaptation (constrain to a "valid"
+  subspace against poisoning). None places adapters by the avoidance structure of a FAMILY of
+  fine-tunes of the same base. Novelty sentence licensed, scoped: "placement by
+  family-consensus avoidance, precomputed once per base model." Bonus disclosed: the top-σ
+  arm doubles as the PiSSA-family comparator.
+- **Task binding:** candidates = (ET-trainable ∩ fc-bindable) = {textvqa, vqav2, cococap,
+  refcoco}; okvqa CANNOT bind (no fc distractor rule) — dropped at binding, recorded.
+  Anchor gate re-runs on all four (refcoco expected-invalid: its official checkpoint is the
+  segmentation FT — measured, not assumed). Primary = textvqa (richest banked support:
+  core-basis provenance, M1 logs, ERLANGEN anchors); MDE task-2 = cococap; task-3 = vqav2 —
+  conditional on their gates passing; a failed gate promotes the next passer, journaled.
+- **Rank binding (spec §2 vs §12 disambiguated by the budget arithmetic):** primary grid =
+  6 arms × 3 seeds at r = 512 global (anomaly-matched; P2 continuity); rank sweep =
+  {8, 32, 128} global LoRA rank × {in-core, leverage, random} × 2 seeds, primary task only.
+  H_rank-tracks-k reads advantage(in-core − controls) per rank.
+- **Collateral battery (post-N2 redesign):** cross-task fc — each primary-task arm evaluated
+  on the OTHER two tasks' confirmation items (item-paired, powered like the primary) vs the
+  unconstrained arm; wikitext ppl demoted to band-check census. Two-sided H_low/H_high
+  adjudicates on the battery member.
+- **Random-arm seeds (PZ-D5 lesson):** every random/leverage draw seeded by
+  f(run_seed, task, arm, matrix_index) — never a module constant.
+- Preflights in flight: anchor gate (4 tasks) + P2 anomaly-cell reproduction (m5_incore +
+  m5_rand, seed 1337, digit-level vs banked).
