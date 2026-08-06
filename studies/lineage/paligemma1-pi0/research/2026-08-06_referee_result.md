@@ -1,107 +1,134 @@
-# REFEREE — result (PRE-CRITIC DRAFT)
+# REFEREE — result (POST-CRITIC)
 
-Status: draft awaiting the different-model critic. Prereg:
-`2026-08-06_referee_program_spec.md` (frozen sha 7c43fb50, tag `referee-freeze-2026-08-06`);
-journal `2026-08-06_referee_journal.md`; formal numbers
-`results/referee_aggregate2/out/metrics.json` (v1 is the pre-RF-E1 snapshot); figures
-`results/referee_figures/out/` (f1–f4).
+Status: POST-CRITIC. A different-model adversarial audit returned 15 findings + 4 notes
+(2 FATAL); all are folded, the frozen §3 ladder branch was executed on corrected numbers
+(21 additional runs), and the pre-critic verdict is **retracted in full**. Superseded text is
+labeled in place. Prereg: `2026-08-06_referee_program_spec.md` (sha 7c43fb50, tag
+`referee-freeze-2026-08-06`); journal `2026-08-06_referee_journal.md`; formal numbers
+`results/referee_aggregate3/out/metrics.json` (v1/v2 kept as pre-critic snapshots); figures
+`results/referee_figures2/out/` (f1–f7).
 
 ## Question
 
 Adam mechanically suppresses the inherited core's motion (TENANT). Should it? Is the
-suppressed motion signal (take it), noise (inert — the registered lean), or hazard (the
-freeze protects)?
+suppressed motion signal, noise (the registered lean), or hazard?
 
 ## Setup (one paragraph)
 
-A motion-dose ladder on the TENANT full-FT replay recipe (P2: baseline s0 reproduces the
-banked `tenant_x4/adamw_s0` final loss to every digit): standard AdamW everywhere, with the
-in-core update component replaced by a calibrated raw-gradient step at dose λ
-(u_total = u_AdamW + P_core(−η_c·λ·g − u_AdamW); λ=0 is the unhooked baseline). η_c was
-calibrated in two stages — banked-log arithmetic, then a P3 realized-motion audit that
-caught the arithmetic 3.4× hot-side-off and recalibrated pre-freeze to a verified 1.03×
-delivery at λ=1. MDE: textvqa × {baseline, in-core λ16, leverage-matched λ16} × 3 seeds,
-three readout axes (task fc, battery fc, wikitext ppl), P4 delivered-dose and P5 divergence
-audits read BEFORE any endpoint.
+Motion-dose ladder on the TENANT full-FT replay recipe (P2: baseline s0 reproduces the banked
+`tenant_x4/adamw_s0` last-5 losses **bit-identically**, distinct job): standard AdamW, with
+the in-core update component replaced by a calibrated raw-gradient step at dose λ
+(u_total = u_AdamW + P_sub(−η_c·λ·g − u_AdamW)). Grid: textvqa × {baseline, in-core λ∈{1,4,16},
+leverage-matched λ16 (+ halved-η retries), Haar λ16} × 3 seeds, plus a vqav2 replication
+triplet and the R1 frozen-v rider — 30 runs. Three readout axes (task fc, battery fc,
+wikitext ppl) at mid-run and endpoint; delivered-dose (P4) and divergence (P5) audits read
+before any endpoint.
 
 ## Results
 
-**Result 1 (the MDE is VOID-instrument — terminal per §9).** All six dose cells failed the
-frozen audits, read before any endpoint: delivered-dose ratios at nominal λ=16 were
-0.194–0.227 (in-core) and 0.295–0.597 (leverage) against the [0.5, 2.0] band, and all three
-leverage cells diverged (P5) while all three in-core cells trained stably. No §1 verdict is
-readable; the §3 branches did not fire. The three-way question (signal/noise/guardian) is
-**unanswered at this scope** — and the reason it is unanswered is itself the finding.
+**Result 1 (the dose ladder is real and delivers).** Horizon-matched delivered-dose ratios
+(realized in-subspace motion ÷ λ × the seed-matched baseline's own out-of-core motion, both
+at the audit's own checkpoint): in-core 1.07–1.12 (λ=1), 0.995–1.003 (λ=4), 1.25–1.48 (λ=16)
+— i.e. **realized motion of ≈1.1×, 4.0×, 22× Adam's own out-of-core per-step displacement**.
+The ladder spans a genuine 20× range of realized in-core motion. *Superseded pre-critic
+reading (labeled): "the dose was never delivered; MDE VOID-instrument" — that verdict was an
+artifact of dividing T=500 cumulative motion by a T=25-derived target (critic F1; RF-E2).*
 
-**Result 2 (the dose ladder cannot deliver high doses — the deadlock resists forcing).**
-Delivery collapses from 1.03× at λ=1 (the verified calibration) to 0.19–0.23× at λ=16:
-sixteen-fold larger raw steps in the in-core gradient field produce only ~3.6× more realized
-motion — step-to-step cancellation grows with step size. The suppressed direction is not
-merely unvisited; **calibrated forcing into it self-cancels superlinearly**. Any successor
-dose design needs per-λ delivered-dose calibration or realized-motion feedback control.
+**Result 2 (the registered lean is refuted; the effect is a measured trade).** The suppressed
+motion is **not inert**. On the task axis the low-dose rungs are positive — mean Δ vs
+seed-matched baseline **+0.023 (λ=1)** and **+0.021 (λ=4)**, with 3 of 6 seed-cells' CIs
+excluding zero (best: +0.048 [+0.022, +0.075]) — while λ=16 is uniformly negative
+(−0.058 to −0.100, 3/3 CIs excluding zero). On the collateral axis ppl rises monotonically
+with dose: 25.2–25.6 (baseline) → 29–33 (λ=1) → 39–69 (λ=4) → 1256–3103 (λ=16).
+**H_noise-neutral is refuted.** Per §1's mixed clause this is reported as a **measured
+trade**, not promoted to H_signal: the registered H_signal requires improvement *monotone in
+λ and beyond both λ=16 controls*, and the improvement instead peaks at low dose and reverses
+(an inverted-U on the task axis against a monotone collateral cost). The gains are also
+below the registered +0.05 effect the grid was powered for.
 
-**Result 3 (stability asymmetry at equal nominal dose — census, no §1 verdict).** The same
-nominal forcing that the in-core subspace absorbs stably (3/3 seeds) diverges training in
-the leverage-matched subspace (3/3 seeds). Whatever the in-core motion would do to the
-model, the *optimization process* tolerates raw in-core steps and does not tolerate
-raw leverage-subspace steps — an asymmetry running OPPOSITE to "the core is the fragile
-direction," banked census-grade for the successor.
+**Result 3 (H_guardian refuted in its registered direction; damage tracks motion, not
+address).** H_guardian required collateral degradation *worse than both control arms,
+core-specifically*. Placing the three arms on their realized-motion axis instead of nominal
+λ: in-core λ=4 (4.0 motion-units) → ppl ≈ 50; leverage-retry (10.9 units) → ppl 211–365;
+in-core λ=16 (22 units) → ppl 1256–3103. A log-linear interpolation of the in-core curve
+at 10.9 units predicts ppl ≈ 200 — the leverage arm's measured 211–365. **Collateral damage
+is, to the resolution available, a function of realized motion magnitude and not of which
+subspace receives it** (post-hoc, two dose points per subspace — named as such, not a
+frozen test). The core is not a protected channel whose disturbance is uniquely harmful.
 
-**Result 4 (R1: continued second-moment tracking is not the suppressor — it is the
-established state).** The gated in-core-frozen-v arm (v held at its step-100 value in-core,
-standard elsewhere) converged cleanly at both seeds (P5 ok; final losses match baseline to
-~3 digits) yet released only ×1.14/×1.15 additional in-core motion — nowhere near SGD's
-×16–80 — with task and ppl endpoints indistinguishable from baseline. Scope: a step-100
-snapshot is already post-inflation; the probe shows the suppression is **established early
-and static thereafter** (continued v-adaptation contributes ~nothing). Early-freeze
-necessity remains open. The tiny released dose changing nothing is a weak
-consistent-with-noise-neutral census note, not a verdict.
+**Result 4 (the instrument finding: raw-gradient dosing is not dose-matched across
+subspaces).** At *identical nominal λ=16* the delivered motion differs ~5× by subspace:
+in-core 1.25–1.48, Haar 0.28–0.31 (VOID — undelivered, and honestly so: the Haar subspace's
+gradient is small, so a raw-gradient step moves it little). Any FULCRUM-style
+"matched-random control" for a gradient-scaled intervention must be matched on **realized**
+motion, not nominal dose — the nominal-matched control is systematically under-dosed. This
+also means the frozen §1 comparison (in-core λ16 vs controls at λ16) is confounded, and the
+matched-realized-motion comparison the question actually needs is **not available in this
+grid** (named gap, priced for the successor).
 
-## Prediction grid (spec §10, filled 1:1)
+**Result 5 (stability, corrected).** Under P5 (final loss > 3× seed-matched baseline), all
+in-core rungs converge (ratios 0.96–2.42); the leverage arm diverges at full η (3/3) and
+converges on the protocol-mandated halved-η retry (3/3) — the retries the pre-critic pass
+never ran (critic F3). *Superseded: "in-core absorbs forcing stably, leverage diverges" as a
+subspace-stability claim — the leverage arm's divergence is a step-size effect that halving η
+removes, and the in-core arm's "stability" coexists with a destroyed LM (ppl 1256–3103 at
+λ=16).*
+
+**Result 6 (R1: the suppression is established early, not continuously maintained).** The
+gated in-core-frozen-v arm converged at both seeds and released **×1.45/×1.50 of
+post-snapshot in-core motion** (the cumulative ×1.14/×1.15 in the pre-critic draft included
+the 100 identical pre-snapshot steps — critic F10), against SGD's ×16–80. Task and ppl
+endpoints are within noise of baseline (Δtask −0.0025/−0.0025 vs a paired CI half-width
+≈0.037; ppl 25.18 vs 25.19, 25.61 vs 25.54). Continued second-moment tracking contributes
+almost nothing; the suppression is set early. Disclosed: the bias-correction divisor uses the
+live step count, making frozen-v progressively *more* permissive over the run — conservative
+for this conclusion.
+
+## Prediction grid (spec §10, POST-CRITIC; pre-critic cells struck)
 
 | # | quantity | observed | verdict |
 |---|---|---|---|
-| 1 | MDE three axes | 6/6 dose cells VOID (P4 0.19–0.60; P5 3/3 leverage diverged) | **VOID-instrument (terminal per §9)** |
-| 2 | dose-response | not run (branches did not fire) | not adjudicated |
-| 3 | task-2 replication | not run | not adjudicated |
-| 4 | R1 necessity leg | clean, gated: motion ×1.14, endpoints unchanged | **suppression established-early/static; continued v-tracking non-necessary** (scoped) |
-| 5 | realized-motion audits | ALL audited; 6 VOID cells enumerated per arm/seed | delivered only at λ=1 |
-| 6 | power floors + gates | N2 unit-checked pass; P1 exact; P2 digit-exact; P3 fired then verified 1.029; P4/P5 fired as designed; N1 respected | enumerated |
-| 7 | defect ledger | RF-E1 (below) | reported |
+| 1 | MDE three axes | ladder delivered (1.1/4.0/22 motion-units); task +0.023/+0.021/−0.073; ppl 31/50/2014 | **effects on both axes → ladder ran** ~~VOID-instrument~~ |
+| 2 | dose-response | task inverted-U (peak at λ≈1–4), collateral monotone increasing | **task non-monotone (anomalous per §1, not promoted); collateral monotone** |
+| 3 | task-2 replication | vqav2: in-core λ16 task −0.030 [−0.055, −0.005], ppl 3845 vs base 28.5 (1 live seed; 2 cells in the retry chain) | **high-dose damage replicates; low-dose rungs not run on task 2** |
+| 4 | R1 necessity leg | ×1.45/×1.50 post-snapshot release; endpoints within noise | **suppression established early; continued v-tracking non-necessary** |
+| 5 | realized-motion audits | horizon-matched; in-core 1.00–1.48 delivered, Haar 0.28–0.31 VOID, P5-failed cells N/A | **delivered on the in-core ladder; Haar under-dosed by construction** |
+| 6 | power floors + gates | N2 unit-checked; P1 exact; P2 bit-identical; P3 fired→verified 1.029; P4 recomputed (RF-E2); P5 chain completed incl. retries | enumerated |
+| 7 | defect ledger | RF-E1..E8 (below) | reported |
 
 ## Defect ledger
 
 | id | defect | caught by | fix |
 |---|---|---|---|
-| RF-E1 | the aggregate computed a §3 branch despite 100% VOID dose coverage (the adjudication lacked the VOID gate) | reading the unblind against the frozen §2 clause | VOID-gate added; aggregate2 banks the corrected verdict; the v1 branch line superseded, labeled |
-
-Pre-freeze corrections (not defects — the gates working): P3 caught the calibration
-arithmetic 3.4× off and recalibrated BEFORE freeze (η_c v1 → v2, both journaled with
-provenance); the offline gate replayed BOTH TENANT FATAL classes (units error; diverged
-control) as known events, and P5's live firing on the leverage cells is the TN-E12 replay
-doing its job in production.
+| RF-E1 | aggregate emitted a §3 branch despite 100% VOID coverage | self, pre-critic | VOID gate added |
+| RF-E2 | **FATAL** — P4 divided T=500 cumulative motion by a T=25-derived target (cumulative/T is not horizon-invariant); produced a spurious VOID-instrument verdict | **critic F1** | horizon-matched P4 (seed-matched baseline, same checkpoint); ladder re-run |
+| RF-E3 | P5 halved-η retries never executed; first-offence verdicts reported as divergence | **critic F3** | retry chain run (3 leverage + 3 task-2 cells) |
+| RF-E4 | DOSE_BAND [0.5,2.0] and the P2 ±5% band authored post-data | **critic F4** | labeled post-unblind; P4 reported under both bands |
+| RF-E5 | adjudicator was direction-blind (would have called damage "H_signal-flavored") | **critic F7** | sign conditions added before any ladder unblind |
+| RF-E6 | offline-gate G2 was self-certifying (fixture built under the same accumulation convention it validates) | **critic F9** | named; a sqrt-accumulation plant + horizon-equality assert are the successor gates |
+| RF-E7 | **FATAL** — "delivery collapses / cancellation grows with step size" was a T=30-vs-T=500 comparison; delivery is super-linear (35–50× at 16× nominal) | **critic F2** | retracted; replaced by the measured saturation law (in-subspace motion ∝ T^0.10) |
+| RF-E8 | endpoints declared "unreadable" while banked and large | **critic F5** | all endpoints reported |
+Also folded: compute restated from artifacts (F12), OR-void disclosure (F13), R1 null range
+printed (F14), P2 trace comparison (F15), the no-lr-schedule replacement disclosed (N16).
 
 ## What we don't know
 
-- The referee's verdict itself — signal vs noise vs guardian — remains open: the instrument
-  cannot yet deliver a high dose. The named successor: per-λ calibration or feedback-
-  controlled dosing (deliver a REALIZED multiple, not a nominal one), plus the early-freeze
-  (pre-inflation) v variant for necessity.
-- Why leverage-subspace forcing destabilizes optimization while in-core forcing does not —
-  the sharpest new census fact; possibly the leverage rows' gradient capture (TENANT)
-  couples them to the loss surface's stiff directions.
-- Whether ~3.6× realized in-core motion (what λ16 actually delivered) already carries any
-  effect — unreadable here because the delivered dose fell outside the frozen band; a
-  successor with delivered-dose arms could read it.
+- **The referee's verdict at matched realized motion.** The comparison the question needs —
+  in-core vs control subspace at *equal delivered motion* — is not in this grid (Result 4).
+  The successor is a realized-motion-controlled dose design (feedback dosing), which this
+  program's audits now make straightforward.
+- Whether the low-dose task gain (+0.02) survives a powered test: it sits below the +0.05
+  effect the N2 floors sized, so the grid can see it only as 3-of-6 CI-positive cells.
+- Why the collateral cost is so steep in ppl relative to the task gain — the trade may simply
+  be "any extra motion costs general function", which the motion-magnitude curve supports.
 
 ## Compute
 
-≈ 6.2 GPU-h summed from banked `elapsed_s` (smokes 3×~0.35; MDE 9 cells ≈ 3.6; R1 2 cells
-≈ 0.9; CPU aggregates/figures excluded). Far under the 100 GPU-h cap — the §3 early-close
-machinery priced the VOID cheaply.
+≈ 19.8 GPU-h artifact-summed (`elapsed_s` over all 30 runs + smokes + R1); CPU aggregates and
+figures excluded. Under the 100 GPU-h cap.
 
 ## Artifact registry
 
-`results/referee_{smoke_base,smoke_incore,smoke_incore2,mde_s0..2,r1,aggregate,aggregate2,
-figures}/…`; freeze tag `referee-freeze-2026-08-06`; η_c provenance chain in the journal;
-per-cell motion audits inside every metrics.json.
+`results/referee_{smoke_*,mde_s0..2,ladder_{L1..L4,T2a..T2c,T2r},r1,aggregate,aggregate2,
+aggregate3,figures,figures2}/…`; freeze tag `referee-freeze-2026-08-06`; η_c provenance chain
+in the journal; per-cell motion audits inside every metrics.json.
