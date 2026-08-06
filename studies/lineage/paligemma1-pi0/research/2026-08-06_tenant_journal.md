@@ -40,3 +40,15 @@ Open pre-freeze items: coverage enumeration · consume-at-freeze recomputes (M5 
 core bases sha, anchor-gate re-run, q/k-paired core object binding for X-paired) · literature
 gate (web + claim-level) · offline gate (4 NEW instruments, each replaying a planted known
 event) · N2-power floors · freeze commit + tag.
+
+## 2026-08-06 — offline gate GREEN (laptop mirror, numpy core)
+
+`tenant_core.py` (numpy-only, all four NEW instruments) + `tenant_offline.py` gate: **4/4
+green with planted events** — G1 leverage sampler (profile err ≤ 0.02 on a 57×-spiky target;
+draw-vs-standin ≡ draw-vs-draw overlap → Haar-conditional; the PLANTED cheating sampler
+(core+noise) IS flagged at +0.10 above the pairwise band); G2 confinement (confined 0 vs
+planted leak > 0.05); G3 q/k product algebra (planted exact rank-1 pairing-cancel index
+< 0.05 vs random > 0.5; head-sliced convention bound: both factors (head_dim, d_in));
+G4 lag-autocorr (planted take-revert lag-1 < −0.9 vs iid ≈ 0). Each check carries its
+FAIL_IF sentence in the artifact. Next: consume-at-freeze recomputes + N2-power floors +
+literature gate → freeze.
