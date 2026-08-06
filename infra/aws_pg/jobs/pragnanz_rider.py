@@ -15,7 +15,7 @@ import subprocess
 import time
 
 BASIS_S3 = "s3://pg-lineage-769063704696/results/erlangen_m_textvqa/out/erlangen_core_basis.npz"
-ATLAS_S3 = "s3://pg-lineage-769063704696/results/gestalt_arm_s8/out/atlas_pg1/site9/full_s0.npz"
+ATLAS_S3 = "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pg1/site9/full_s0.npz"
 SITE = 9
 N_ITEMS = 256
 N_PERM = 5000
