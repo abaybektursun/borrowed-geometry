@@ -39,3 +39,28 @@
 Open pre-freeze: offline gate (hook algebra, calibration arithmetic, THE TENANT UNITS-ERROR
 REPLAY, divergence logic) · anchor re-verification · N2 floors (same-units, unit-checked) ·
 calibration constant frozen · P1–P3 smokes · coverage enumeration · freeze commit + tag.
+
+## 2026-08-06 — offline gate GREEN; η_c FROZEN; N2 floors (unit-checked) printed
+
+**Offline gate 4/4 first run** (`referee_offline`, laptop mirror): G1 hook algebra exact
+(out-of-core untouched < 1e-12; in-core ≡ −η_c λ g_in < 1e-12; planted non-orthonormal hook
+FLAGGED) · G2 calibration arithmetic recovers a planted ratio exactly · **G3 = the TENANT
+units-error replay: the unit-checked power function REFUSES the S-vs-raw mismatched call and
+lands the corrected value in the known 0.20–0.45 band** · G4 divergence protocol reproduces
+retry→VOID on the TENANT diverged-arm fixture and 'ok' on the converged one.
+
+**η_c = 0.008641497971432297, FROZEN** — provenance `tenant_x4/out/adamw_s0/metrics.json`:
+target per-step out-of-core AdamW displacement 5.179e-3 (median over 18 matrices,
+step-25 checkpoint, linear-accumulation convention disclosed) ÷ median in-core gradient norm
+0.5993 (9000 samples). λ=1 ⇒ the in-core raw step moves at exactly Adam's own out-of-core
+scale; λ=16 ⇒ 16× that. P3 audits realized motion on the smoke; mismatch → recalibrate
+BEFORE freeze.
+
+**N2 floors (same-units, computed through the unit-checked function):**
+- task/battery axes (item-paired, n=400, achieved-paired SE 0.0101 raw — TENANT's
+  conservative end): registered effect **+0.05 raw acc** → power 1.000 (α .05) / 0.996
+  (BH m=5); even +0.03 → 0.91/0.74. PASS.
+- ppl axis (seed-level, n=3/arm): registered effect **+5.0 ppl** (≈10% of invcore-FUNC's
+  +49 full-ablation damage — the guardian-scale unit) → power 0.92 at σ=2, 0.65 at σ=3
+  (TENANT's worst arm spread 3.0). PASS above 50% at both.
+All primaries legal. λ=0-is-unhooked resolution journaled in the core's docstring and here.
