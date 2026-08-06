@@ -124,3 +124,27 @@ full n=400 run in flight decides).
 | TN-E2 | q_proj module map built pre-attach lacked `.B` | P smoke crash | rebuild map post-attach |
 | TN-E3 | full-matrix qk product violated the head-sliced contract (MQA k 256 vs q 2048) | X smoke crash | 8-head slice vs shared k; mean+min logged |
 | TN-E4 | unscorable fc items crashed instead of the plenum NaN-in-place contract | anchor full crash at n=400 | NaN-in-place + both-scorable pairing, counts banked |
+
+## 2026-08-06 — anchor gate 4/4 PASS; A-TENANT-1 (P3 assert → census, a finding not a bug)
+
+**Anchor gate (full, n=400, item-paired): ALL FOUR tasks PASS** — textvqa d=+0.3075
+[+0.2625,+0.3525] · vqav2 +0.0675 [+0.0425,+0.0950] · cococap +0.1266 [+0.0785,+0.1747]
+(5 unscorable, NaN-in-place) · **refcoco +0.4775 [+0.4225,+0.5325] — the spec's "unless the
+gate now passes it" branch FIRES: on the fc readout the seg checkpoint's anchor is VALID.**
+The pre-journaled trio {textvqa, cococap, vqav2} stands (chosen before the gate for banked
+support); refcoco is recorded as the anchor-valid alternate/cut-order reserve.
+
+**A-TENANT-1 (pre-freeze amendment; discovered by the new P3 gate, TN-E5-class but a
+FINDING):** P smoke2 fired P3 at the first post-training checkpoint — max leakage 0.90 after
+10 Adam steps. Cause is structural, not a bug: **Adam's elementwise preconditioner does not
+preserve subspaces** (the CLEAVE A-6 lesson verbatim) — a projected GRADIENT is not a
+projected UPDATE. Consequence: **PRAGNANZ M5's placement arms were never parameter-confined**
+(M5 had no confinement check; TENANT's P2 reproduced its cells bit-exactly, so the banked
+anomaly was produced by GRADIENT-confined adapters whose B drifts off-span). The spec's
+P3-as-assert was written on a false assumption and would VOID the very recipe under test.
+Amendment, decided + documented before freeze: (a) P3 becomes a per-checkpoint confinement
+CENSUS (max+median leakage banked, reported, figure-plotted); (b) the estimand relabels every
+placement arm "gradient-subspace-confined"; (c) all arms share the construction, so contrasts
+remain apples-to-apples; (d) the leakage trajectory itself is a new reported quantity (how
+far Adam carries a subspace-seeded adapter off-span — relevant to Wing X's H_adam-suppression
+reading). The parent-program scope note (M5 arms were grad-confined) goes in the result doc.

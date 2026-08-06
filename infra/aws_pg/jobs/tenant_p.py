@@ -211,13 +211,18 @@ def main():
         pi = fc_eval(evals[a.task], traj_n)
         row = {"step": step, "acc": float(np.nanmean(pi)), "t_s": round(time.time() - t0)}
         if bases:
+            # A-TENANT-1 (pre-freeze amendment): Adam's elementwise preconditioner does NOT
+            # preserve subspaces (CLEAVE A-6) — a projected gradient is not a projected update,
+            # so the parent anomaly's recipe (grad-confined, P2 bit-exact) LEAKS parameter
+            # span by construction. P3 is therefore a CENSUS, not an assert: per-checkpoint
+            # leakage is banked and reported; the arms are gradient-subspace-confined.
             leaks = []
             for pn2, Q in bases.items():
                 B = params_by_name[pn2].detach().float().cpu().numpy()
                 leaks.append(TC.confinement_frac(B, Q.numpy()))
             row["confinement_max"] = float(max(leaks))
-            rep["confinement"].append({"step": step, "max_leak": float(max(leaks))})
-            assert max(leaks) < 1e-6, f"P3 FAIL: adapter leaked span ({max(leaks):.2e})"
+            rep["confinement"].append({"step": step, "max_leak": float(max(leaks)),
+                                       "median_leak": float(np.median(leaks))})
         rep["trajectory"].append(row)
         _w()
         print(f"[P] {cell_id} step {step}: acc={row['acc']:.4f}", flush=True)
