@@ -364,3 +364,60 @@ on both seeds and endpoint on one — core-projection is SAFE but not FASTER.
 **M5 (categorical):** s1337 ordering incore 750 < rand 1000 < perp 1250 (OPPOSITE of
 registered); s1338 perp 1000 < rand 1500 = incore 1500 (partial). Seed-unstable both ways →
 **CLAIM: False — no placement ordering beyond seed noise.**
+
+## 2026-08-06 — CRITIC FOLD (different-model audit: 28 findings, 2 FATAL; all folded)
+
+The critic reproduced every number from the artifacts. Dispositions (verdict-changing first):
+
+**#1 FATAL (folded — row 2 FLIPS).** The frozen corroboration criterion was SIGN AGREEMENT;
+every matched pairing is ≥ 0 (ladder: all 8 K32 pairings +, all matched-seed K16 pairings +;
+BSF: +0.34/+0.32). The disagreement branch NEVER FIRED. My Wing-R entry ("the two instruments
+DISAGREE") substituted non-significance for sign disagreement AFTER unblinding — a
+post-unblind rule reinterpretation, the exact house failure mode. **SUPERSEDED, labeled:** the
+Wing-R completion entry's "instrument-DEPENDENT / no pooled claim" reading is retracted; the
+frozen output is "signs agree on both instruments and every matched pairing."
+**#2 FATAL (folded — row 1 → VOID).** The K=32 primary member has ≤26%/29% max one-sided
+power (above-floor range 0.022 ≈ 1 paired SE): a null without range, the §0.1 disqualifier.
+Row 1 verdict becomes **VOID at K=32 (no range)**; the only ranged rung is K=16 (ft-max all-4
+significant).
+**#3 MAJOR (disclosed).** P1 passes by 3–4 item flips under mean-of-seeds and VOIDS under
+worst-of-seeds — convention inconsistency disclosed in the result doc; not re-adjudicated
+post-hoc.
+**#4 MAJOR (remediated).** P3 was never implemented → **PZ-D4**; the shuffle-operator plant
+test now runs in `pragnanz_r2 --followup` (in flight).
+**#5 MAJOR (remediated).** The shuf arm confounds co-occurrence destruction with
+cross-candidate mixing; the joint-permutation control (co-occurrence-preserving) is in the
+same follow-up job.
+**#6 MAJOR (folded — row 7 → no-resolution).** All 14 crossings sit in {750..1500} at
+250-step granularity; baseline's own seed spread is 750; S*_hi REVERSES the core-vs-random
+sign (frozen sensitivity, now reported). "of 6000" normalization dropped.
+**#7 MAJOR (folded → PZ-D5).** The random arms have ONE basis realization each (seed0
+constants, not seed-dependent) with index-shifted collisions across arms — the collateral
+asymmetry is a single-draw observation, relabeled.
+**#8 MAJOR (folded).** Result 7 now prints all arms' ppl (dome s1338 fails by 0.08) and the
+core arm's negative endpoint point estimates (−0.0091/−0.0060, CIs straddling 0).
+**#9 MAJOR (folded).** The banked M5 endpoint result is now reported as exploratory: in-core
+placement endpoint S 0.939/0.918 vs perp 0.803/0.798 and rand 0.803/0.810 on both seeds —
++0.11..0.14, beating the r512 baseline once. f7 gains the baseline curve + CI band.
+**#10 MAJOR (remediated + relabeled).** The M2 null is isotropic-only; row 5 relabels to
+"anisotropic alignment"; the structured comparator (core vs activation-PCA top-32 from banked
+shards) is in flight (`pragnanz_actpca`).
+**#11 MAJOR (folded).** M3's 0.8% is a VLM/multimodal census; M4/M5 ran the swap-back shell
+on MMLU — the "priced" language is scoped; no in-core share was measured on the SAV recipe.
+**#12–20 MINOR (all folded).** 1/18 not 0/18 below 1 (textvqa); null-branch recording; K16
+p's marked off-aggregate (ft-max 0.0019 recomputed); compute restated as 22.5 GPU-h summed
+elapsed (45 was billed-hours guesswork); f4 x-label "basis column index" (QR order, unsorted);
+f1 r3 seed band; transport significantly WORSE than none (d +0.0875, p 0.0027 — strengthens
+the void-band reading); M5 "opposite" → "no stable ordering" (criterion-dependent, tie at
+granularity); n=760 not ~932; M3 textvqa drifts −38% across segments.
+**#21–28 NOTE (disclosed in doc).** Repro-gate tolerance = MC spread and the unblind
+computation was uncommitted; shared bootstrap index matrix (worst-of-4 less conservative);
+cross-seed pairings break the P2 matched-noise contract (only matched-seed pairings are the
+designed contrast); F-deadlock m relaxed 4→2 by amendment (direction disclosed); restore σ
+uses all 32 pairs including 3 cap-failures; f3/f5 gain comparator lines (isotropic share
+≈ 4e-4 → 0.8% is ~20× isotropic); byte-identical S_end coincidence noted (S_end is a count
+statistic); FR-2..4 docstring refs point at GESTALT's journal (naming collision noted).
+
+Ledger adds: **PZ-D4** (P3 control never realized — caught by critic) · **PZ-D5** (random
+arms single-basis — caught by critic). Post-critic regeneration: figures f1/f3/f4/f5/f7
+updated + re-run; result doc rewritten POST-CRITIC; grid rows 1/2/5/7/9/10 changed.
