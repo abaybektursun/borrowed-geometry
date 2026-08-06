@@ -134,6 +134,22 @@ def main():
     _w()
 
     # ---- §1 mechanical adjudication + §3 branch ---------------------------------------------
+    # RF-E1 fix: the adjudication is GATED on dose delivery — if every dose cell is VOID the
+    # §3 branches (which presuppose delivered doses) may not fire; the MDE outcome is
+    # VOID-instrument, terminal and clean per §9.
+    dose_cells = [f"{arm}_s{s}" for arm in ("incore16", "leverage16") for s in SEEDS]
+    if all(c in voided for c in dose_cells):
+        rep["adjudication"] = {
+            "BRANCH": "VOID-instrument: no dose cell delivered its dose (P4) and/or "
+                      "survived P5 — the section-3 branches may not fire; terminal per "
+                      "section 9",
+            "task_separates_both": None, "collateral_separates_both": None,
+            "generic_pattern": None}
+        _w()
+        print("REFEREE_AGGREGATE_OK", json.dumps(
+            {"branch": "VOID-instrument", "n_void": rep["n_void"],
+             "p2": rep["p2_continuity"]["pass"]}), flush=True)
+        return
     task_sep = axes["task"]["incore_vs_baseline"]["separates_all_seeds"] and \
         axes["task"]["incore_vs_leverage16"]["separates_all_seeds"]
     coll_sep = (axes["battery"]["incore_vs_baseline"]["separates_all_seeds"]

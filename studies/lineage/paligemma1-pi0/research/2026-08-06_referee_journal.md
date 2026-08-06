@@ -101,3 +101,30 @@ seed-level (ppl) contrasts of incore-λ16 vs EACH of {baseline, leverage-λ16}; 
 CI excluding 0 in the worst pairing across seeds; the §1 adjudication applied mechanically;
 P4 motion audits checked BEFORE any endpoint is read (undelivered dose → cell VOID);
 P5 divergence verdicts computed from banked final losses vs the seed-matched baseline.
+
+## 2026-08-06 — MDE UNBLIND: VOID-INSTRUMENT (terminal per §9); RF-E1 folded
+
+**P2 continuity: PERFECT** — baseline s0 final loss ≡ the banked `tenant_x4/adamw_s0` value
+to every digit (rel_diff 0.0; the harness is the TENANT harness exactly).
+
+**The MDE is VOID-instrument — 6/6 dose cells VOID under the frozen audits, read BEFORE any
+endpoint:** P4 delivered-dose ratios at nominal λ=16: incore 0.227/0.194/0.224, leverage
+0.295–0.597 (band [0.5, 2.0]); P5: all three leverage cells DIVERGED (final loss > 3×
+baseline) while all three incore cells trained stably. Per the frozen §2 clause ("no verdict
+may be read from an undelivered dose") and §9 ("instrument VOIDs terminal and clean"), the
+§3 branches may not fire. The frozen P3 clause forbids post-freeze recalibration — the
+program does not iterate η_c after freeze; the VOID is the outcome.
+
+**RF-E1 (defect, folded):** the aggregate computed a §3 branch ("H_noise-neutral") despite
+100% VOID coverage — the adjudication lacked the VOID gate. Fixed (branch now
+VOID-instrument when all dose cells are void); aggregate v2 rerun banks the corrected
+verdict; the v1 branch line is SUPERSEDED, labeled here.
+
+**Census observations banked with the VOID (no §1 verdicts read):**
+- The dose-delivery physics is itself a finding: realized in-core motion is strongly
+  SUB-LINEAR in λ (1.03× delivery at λ=1 → 0.21× at λ=16 ≈ 3.6× Adam-scale realized at 16×
+  nominal): large raw steps in the fluctuating in-core gradient field cancel harder — the
+  deadlock resists calibrated forcing too.
+- A stability asymmetry at equal nominal dose: leverage-subspace forcing DIVERGES training
+  (3/3), in-core forcing does not (3/3 stable) — the P5 channel separates the subspaces
+  even though the endpoint channel is not readable. Census-grade, successor-relevant.
