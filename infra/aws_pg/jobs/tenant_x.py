@@ -202,9 +202,12 @@ def main():
 
     if a.optimizer == "sgd":
         assert a.adam_pilot_s3, "sgd arm needs --adam-pilot-s3 (loss-progress matching)"
-        ap_local = out / "adam_pilot.json"
-        subprocess.run(["aws", "s3", "cp", a.adam_pilot_s3, str(ap_local),
-                        "--region", "us-east-1"], check=True)
+        if a.adam_pilot_s3.startswith("s3://"):
+            ap_local = out / "adam_pilot.json"
+            subprocess.run(["aws", "s3", "cp", a.adam_pilot_s3, str(ap_local),
+                            "--region", "us-east-1"], check=True)
+        else:                                   # same-pipeline local path (steps share disk)
+            ap_local = pathlib.Path(a.adam_pilot_s3)
         adam_ref = json.loads(ap_local.read_text())["pilot_loss_at_end"]
         pilots = {}
         for lr in PILOT_LRS:

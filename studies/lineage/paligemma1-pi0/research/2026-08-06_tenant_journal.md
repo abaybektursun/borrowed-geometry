@@ -148,3 +148,27 @@ placement arm "gradient-subspace-confined"; (c) all arms share the construction,
 remain apples-to-apples; (d) the leakage trajectory itself is a new reported quantity (how
 far Adam carries a subspace-seeded adapter off-span — relevant to Wing X's H_adam-suppression
 reading). The parent-program scope note (M5 arms were grad-confined) goes in the result doc.
+
+## 2026-08-06 — FREEZE
+
+**Sha-compare:** director and executor spec copies both `574b1ea3…` — MATCH. All validation
+green: offline gate 4/4 (planted events) · P2 bit-exact both arms · anchor gate 4/4 PASS at
+n=400 · X smoke (deadlock alive: 16.20×/0.276×) · P smoke3 full pipeline (census live: Adam
+leak 0.90 banked per A-TENANT-1) · N2 floors printed (item-paired SE ≈ 0.0245 at n=400 →
+power ≈ 0.99 (α .05) / 0.95 (BH m=7) at the registered +0.11-scale effect; detectable-effect
+floor ≈ +0.06; seed-level saturated). One amendment (A-TENANT-1), four execution defects
+(TN-E1..E4), all pre-freeze.
+
+**Coverage enumeration (the frozen run manifest):**
+- MDE: cococap × {incore, leverage, random} × seeds {1337, 1338}, r512 (6 runs, 2 pipelines).
+- P-grid on MDE-survival: primary textvqa 6 arms × 3 seeds (1337/1338/1339) r512 (18);
+  tasks 2–3 {cococap, vqav2} × {incore, leverage, random} × 3 seeds (18; cococap reuses the
+  6 MDE cells at matched config, 12 fresh); rank sweep {8, 32, 128} × {incore, leverage,
+  random} × 2 seeds on textvqa (18); collateral evals in-cell (battery + ppl census).
+- Wing X: pipeline [adamw_s0 → sgd_s0 → adamw_s1 → sgd_s1] (pilot-referenced in-pipeline).
+- Aggregate → figures → different-model critic → registries + memory.
+**Cut order (spec §12):** rank sweep → otherlayer arm → task 3 → X seed density; the MDE,
+the leverage arm, and N2 are never cut.
+**MDE pre-registered outcomes (verbatim §3):** in-core wins → full grid · leverage ties →
+H_leverage (Wing P closes as a structure finding) · all tie → task-specificity (Wing P
+closes). Registered prior remains the WEAK lean; every outcome is a full win.
