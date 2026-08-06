@@ -421,3 +421,24 @@ statistic); FR-2..4 docstring refs point at GESTALT's journal (naming collision 
 Ledger adds: **PZ-D4** (P3 control never realized — caught by critic) · **PZ-D5** (random
 arms single-basis — caught by critic). Post-critic regeneration: figures f1/f3/f4/f5/f7
 updated + re-run; result doc rewritten POST-CRITIC; grid rows 1/2/5/7/9/10 changed.
+
+## 2026-08-06 — Post-critic follow-ups UNBLIND (both exit=0)
+
+**P3 (PZ-D4 remediated, `pragnanz_r2_followup`):** plant φ = 1.0 → shuffle −0.019 with
+per-feature marginals EXACT; joint permutation preserves φ to 1e-7. The shuffle operator does
+what the spec claimed; the corroboration instrument is now gated.
+
+**Joint-permutation control (critic #5) — the confound was real and dominant:** pg1|rt 0.7375
+vs jointperm 0.4288/0.4437 vs shuf 0.3975/0.4188. Destroying ONLY position/candidate-row
+binding (co-occurrence intact) accounts for ≈0.30 of the 0.33 BSF contrast; the
+co-occurrence-SPECIFIC cost is Δ(jointperm − shuf) ≈ +0.02–0.03 — the same magnitude and sign
+as the ladder's r2−r1 deltas (+0.005..+0.035). **The two instruments tell ONE story: signs
+agree everywhere; the arrangement/co-occurrence-specific effect is small-positive at both;
+the BSF member's p=1e-4 was carried by cross-row mixing.** Row 2's post-critic verdict
+(signs agree) stands with the magnitude now bounded.
+
+**actPCA comparator (critic #10, `pragnanz_actpca`):** top-32 activation PCs hold 90.1% of
+site-9 variance, yet the L9 core's overlap with them is only 0.0725 (isotropic null
+0.013–0.018, p≈0.005). The core is anisotropically placed but NOT the top-activation
+subspace — so the M2 DOME-core overlap (0.51–0.72) is not explained by shared top-activation
+structure. Scope: L9 only; adjacent-stream offset; the backward-signal channel untested.
