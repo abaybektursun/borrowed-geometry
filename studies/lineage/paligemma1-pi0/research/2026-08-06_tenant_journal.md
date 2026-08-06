@@ -1,0 +1,42 @@
+# TENANT — research journal (live)
+
+## 2026-08-06 — setup + governance (pre-freeze)
+
+**FR-1 (branch base, resolved IN WRITING):** `science/tenant` branched from `science/pragnanz`
+tip `5b5b3a94` (PRAGNANZ close). The spec says "from current `main`"; `main` is an ANCESTOR of
+`science/pragnanz` (verified `git merge-base --is-ancestor`), and the §11 reuse ledger requires
+PRAGNANZ's placement code, cores, and banks which live on that branch — branching from bare
+`main` would force an immediate merge of the same content. Documented, not silent.
+
+**Spec copies:** director `…/ntm-frozen-gemma/studies/…/2026-08-06_tenant_program_spec.md` and
+executor copy sha256 both `574b1ea3538a6259…` — MATCH at setup; re-compare at freeze (HALT on
+mismatch). `.pgvenv` symlinked (numpy 2.5.0 resolves).
+
+**Priors registered NOW, before any implementation or data (spec §1.1 verbatim):**
+- **H_tenant: WEAK lean only** — the anomaly is 2 seeds × 1 task with no structured controls;
+  the boring outcomes (H_leverage: coordinate spikiness; H_any-structure; task-specificity)
+  are written first and each would be a full win.
+- **Wing X: NO favorite** among {H_adam-suppression, H_qk-cancel, H_take-revert};
+  "mechanism open" is a legal terminal verdict.
+- **Collateral: genuinely two-sided** (H_low vs H_high), no favorite — invcore-FUNC
+  (load-bearing, +49 ppl on ablation) pulls one way; ERLANGEN's avoidance pulls the other.
+
+**N2-power plan (the new standing clause; floors printed BEFORE freeze):** variance sources =
+PRAGNANZ banked per-item endpoint arrays (`pragnanz_m5arms_*/out/*/metrics.json` endpoint
+per_item, 7453 items → item-paired SE of endpoint contrasts) + the banked seed spreads (M4/M5
+arm pairs). Registered effect size for H_tenant = the anomaly's +0.11 (the smaller of the two
+banked seeds' in-core-vs-⊥ endpoint gaps). Every §1 kill-condition gets a printed max-power
+row; any primary below 50% is redesigned before freeze — the PRAGNANZ K=32 lesson is the
+reason this clause exists.
+
+**Known data-resolution fact bound early (spec §2 X-orbit fallback):** PRAGNANZ M1 banked
+STREAMING aggregates (fp64 sums + 5 per-segment fp32 sums), NOT raw per-step vectors — the
+banked logs cannot support lag-autocorrelation at step resolution. The §2 pre-planned fallback
+therefore fires at design time: the X-replay instrumented runs (2 optimizers × 2 seeds,
+500 steps) log RAW per-step in-core components and serve X-orbit and X-paired too. No silent
+downgrade; this is the spec's own branch, taken in writing before freeze.
+
+Open pre-freeze items: coverage enumeration · consume-at-freeze recomputes (M5 anomaly cells,
+core bases sha, anchor-gate re-run, q/k-paired core object binding for X-paired) · literature
+gate (web + claim-level) · offline gate (4 NEW instruments, each replaying a planted known
+event) · N2-power floors · freeze commit + tag.
