@@ -92,6 +92,21 @@ def main():
         assert repro, f"ladder reproduction FAIL {unit}: {member_p} vs {LADDER_REPRO[unit]}"
         fread.append({"name": f"ladder_{unit}_K32", "p": member_p, "pairs": pairs,
                       "reproduces_journal": repro})
+    # K16 sensitivity rung (critic #14: previously computed off-aggregate) — NOT a family
+    # member; reported beside per the frozen micro-rule ("K=16 is the sensitivity rung").
+    sens = {}
+    for unit in ("pg1", "ft-aokvqa-da"):
+        ps, pairs = [], []
+        for s1 in (0, 1):
+            for s2 in (0, 1):
+                st = boot_p_greater(lb[f"{unit}|K16|r1|s{s1}"]["per_item"],
+                                    lb[f"{unit}|K16|r2|s{s2}"]["per_item"],
+                                    np.random.default_rng(BOOT_SEED))
+                pairs.append({"s_r1": s1, "s_r2": s2, **st})
+                ps.append(st["p"])
+        sens[unit] = {"member_p_worst4": max(ps), "pairs": pairs}
+    rep["sensitivity_k16"] = sens
+
     r2b = _pull("pragnanz_r2/out/r2_banks.json", out / "in/r2_banks.json")
     ps, det = [], []
     for s in (0, 1):
@@ -140,6 +155,7 @@ def main():
             # obs inside/below ⇒ VOID (band cannot resolve it) — disclosed rather than guessed.
             p = (1.0 / (null["n"] + 1)) if obs > null["hi"] else float("nan")
         det.append({"dst": dst, "obs_weighted": obs, "null_band": [null["lo"], null["hi"]],
+                    "null_branch": "draws" if draws is not None else "band_only",
                     "p": float(p)})
         ps.append(float(p))
     member = {"name": "same_object_L9", "dsts": det}

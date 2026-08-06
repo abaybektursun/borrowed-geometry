@@ -80,8 +80,10 @@ def main():
         ax.axhline(m0, color=CB["green"], lw=1.2, label=f"r0 baseline {m0:.3f}")
         ax.axhspan(lo0, hi0, color=CB["green"], alpha=0.12)
         f3 = [boot_ci(lb[f"{unit}|r3|s{s}"]["per_item"], rng) for s in (0, 1)]
-        ax.axhline(np.mean([f[0] for f in f3]), color=CB["red"], lw=1.2, ls="--",
-                   label=f"r3 floor {np.mean([f[0] for f in f3]):.3f}")
+        ax.axhspan(min(f[1] for f in f3), max(f[2] for f in f3), color=CB["red"], alpha=0.12,
+                   label=f"r3 floor per-seed CIs [{f3[0][0]:.3f},{f3[1][0]:.3f}]")
+        for f3s in f3:
+            ax.axhline(f3s[0], color=CB["red"], lw=0.9, ls="--")
         ax.axhline(0.25, color=CB["grey"], lw=1.0, ls=":", label="chance 0.25")
         ax.set_xticks(xs)
         ax.set_xticklabels(labels, rotation=60, fontsize=6)
@@ -154,7 +156,7 @@ def main():
             ax.plot(range(1, 33), v["dome_core_fracs"], "o-", ms=3, color=col,
                     label=f"L{lay} (null [{v['null']['lo']:.3f},{v['null']['hi']:.3f}])")
             ax.axhspan(v["null"]["lo"], v["null"]["hi"], color=CB["grey"], alpha=0.25)
-        ax.set_xlabel("DOME eigenvector rank (by λ)")
+        ax.set_xlabel("DOME basis column index (QR order, unsorted — not eigenvalue rank)")
         ax.set_title(dst, fontsize=9)
         ax.legend(fontsize=6)
     axes[0].set_ylabel("fraction inside the inherited core")
@@ -173,7 +175,9 @@ def main():
     ax.set_ylim(0, 0.015)
     ax.set_xlabel("training segment (100 steps each)")
     ax.set_ylabel("in-core q_proj energy / total grad energy")
-    ax.set_title("M3 — the deadlocked-energy ceiling ≈ 0.8% (prices M4/M5)", fontsize=9)
+    ax.set_title("M3 — in-core energy share ≈ 0.8% on the VLM fine-tunes\n"
+                 "(~20× an isotropic 32-dim share; scope: NOT measured on the M4/M5 recipe)",
+                 fontsize=9)
     ax.legend(fontsize=7)
     save(fig, "f5_m3_ceiling", "results/pragnanz_m1_*/out/metrics.json")
 
@@ -183,7 +187,9 @@ def main():
                             ("f7_m5_trajectories", M5_ARMS, "M5 placement arms (rank-32)")):
         fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
         for ax, seed in zip(axes, SEEDS):
-            for arm, col in arms:
+            plot_arms = arms if name == "f6_m4_trajectories" else \
+                [("baseline", "black")] + arms          # critic #9: f7 needs the baseline
+            for arm, col in plot_arms:
                 key = f"{arm}_s{seed}"
                 cell = agg["m4_cells"].get(key)
                 if cell is None:
@@ -191,11 +197,10 @@ def main():
                 tr = cell["trajectory"]
                 ax.plot([t["step"] for t in tr], [t["S"] for t in tr], "-", lw=1.4,
                         color=CB[col], label=f"{arm} (S_end {cell['S_end']:.3f})")
-            if name == "f6_m4_trajectories":
-                b = agg["m4_cells"][f"baseline_s{seed}"].get("p4")
-                if b:
-                    ax.axhspan(b["banked_ci"][0], b["banked_ci"][1], color=CB["green"],
-                               alpha=0.12, label="banked SAV CI (P4)")
+            b = agg["m4_cells"][f"baseline_s{seed}"].get("p4")
+            if b:
+                ax.axhspan(b["banked_ci"][0], b["banked_ci"][1], color=CB["green"],
+                           alpha=0.12, label="banked SAV CI (P4)")
             ax.axhline(crit["S_star_lo"], color="black", ls="--", lw=1,
                        label=f"S*_lo {crit['S_star_lo']:.3f} (primary)")
             ax.axhline(crit["S_star_hi"], color="black", ls=":", lw=1,
