@@ -17,10 +17,14 @@ import numpy as np
 # 1. Leverage-matched subspace sampler (P1)
 # ===========================================================================
 def leverage_profile(Q):
-    """Row leverages of an orthonormal basis Q (d, k): l_i = ||Q[i, :]||^2, sum = k."""
+    """Row leverages of an orthonormal basis Q (d, k): l_i = ||Q[i, :]||^2, sum = k.
+    atol 1e-5: banked bases are stored fp32 (Q^T Q deviates ~1e-7 at d=2048); the profile is
+    computed on the re-orthonormalized copy so the target still sums to k exactly."""
     Q = np.asarray(Q, dtype=np.float64)
     QtQ = Q.T @ Q
-    assert np.allclose(QtQ, np.eye(Q.shape[1]), atol=1e-8), "Q not orthonormal"
+    assert np.allclose(QtQ, np.eye(Q.shape[1]), atol=1e-5), "Q not orthonormal"
+    Q, R = np.linalg.qr(Q)
+    Q = Q * np.sign(np.diagonal(R))[None, :]
     return (Q ** 2).sum(axis=1)
 
 
