@@ -30,9 +30,12 @@ CELLS = {  # name -> (prefix template, arm-tag inside)
     "levretry": "referee_ladder_L4/out/levretry_s{s}",
     "t2base": "referee_ladder_T2a/out/t2base_s{s}",
     "t2incore": "referee_ladder_T2b/out/t2incore_s{s}",
-    "t2lev": "referee_ladder_T2c/out/t2lev_s{s}"}
+    "t2lev": "referee_ladder_T2c/out/t2lev_s{s}",
+    "t2incore_r": "referee_ladder_T2r/out/t2incore_r_s{s}",
+    "t2lev_r": "referee_ladder_T2r/out/t2lev_r_s{s}"}
+ONLY_SEEDS = {"t2incore_r": (0,), "t2lev_r": (0, 1)}   # the retry chain's actual cells
 LAM = {"incore16": 16, "leverage16": 16, "incore1": 1, "incore4": 4, "haar16": 16,
-       "levretry": 16, "t2incore": 16, "t2lev": 16}
+       "levretry": 16, "t2incore": 16, "t2lev": 16, "t2incore_r": 16, "t2lev_r": 16}
 
 
 def _pull(rel, dest):
@@ -60,9 +63,12 @@ def main():
 
     C = {}
     for name, tpl in CELLS.items():
-        for s in SEEDS:
+        for s in ONLY_SEEDS.get(name, SEEDS):
             C[(name, s)] = _pull(f"{tpl.format(s=s)}/metrics.json",
                                  out / f"in/{name}_s{s}.json")
+
+    def seeds_of(name):
+        return ONLY_SEEDS.get(name, SEEDS)
 
     def base_of(name):
         return "t2base" if name.startswith("t2") else "baseline"
@@ -82,7 +88,7 @@ def main():
 
     # ---- P5 chain first (F8: P4 meaningless post-divergence) --------------------------------
     for name in [n for n in CELLS if n not in ("baseline", "t2base")]:
-        for s in SEEDS:
+        for s in seeds_of(name):
             ref = C[(base_of(name), s)]["final_loss_mean5"]
             fl = C[(name, s)]["final_loss_mean5"]
             retried = C[(name, s)]["eta_scale"] < 1.0
@@ -101,7 +107,7 @@ def main():
 
     # ---- P4 horizon-matched (F1), N/A for P5-failed -----------------------------------------
     for name in [n for n in CELLS if n in LAM]:
-        for s in SEEDS:
+        for s in seeds_of(name):
             cell = f"{name}_s{s}"
             if cell in voided:
                 rep["cells"][cell] = {"p4": "N/A (P5-failed; post-divergence weights)"}
@@ -133,11 +139,11 @@ def main():
                 "hi95": float(np.percentile(boots, 97.5))}
 
     def live(name):
-        return [s for s in SEEDS if f"{name}_s{s}" not in voided]
+        return [s for s in seeds_of(name) if f"{name}_s{s}" not in voided]
 
     con = {}
     for name in ("incore1", "incore4", "incore16", "leverage16", "levretry", "haar16",
-                 "t2incore", "t2lev"):
+                 "t2incore", "t2lev", "t2incore_r", "t2lev_r"):
         b = base_of(name)
         con[name] = {"live_seeds": live(name)}
         for key, axis in (("task_per_item", "task"), ("battery_per_item", "battery")):
@@ -194,6 +200,29 @@ def main():
     else:
         reading = "see flags; mixed/partial — reported as measured"
     rep["adjudication"]["reading"] = reading
+    _w()
+
+    # ---- motion-vs-damage census (post-hoc, labeled; the Result-3 artifact) ----------------
+    census = []
+    for name in ("incore1", "incore4", "incore16", "levretry", "t2incore", "t2incore_r",
+                 "t2lev", "t2lev_r"):
+        for s in live(name):
+            cellrec = rep["cells"].get(f"{name}_s{s}", {})
+            ratio = cellrec.get("p4_ratio_horizon_matched")
+            if not isinstance(ratio, float):
+                continue
+            b = base_of(name)
+            census.append({
+                "cell": f"{name}_s{s}", "task": C[(name, s)]["task"],
+                "subspace": ("core" if "incore" in name else "leverage"),
+                "motion_units": ratio * LAM[name],
+                "ppl": C[(name, s)]["evals"]["end"]["ppl"],
+                "ppl_base": C[(b, s)]["evals"]["end"]["ppl"]})
+    rep["motion_damage_census"] = {
+        "rows": sorted(census, key=lambda r_: r_["motion_units"]),
+        "note": "post-hoc, labeled: is collateral a function of realized motion alone, or "
+                "does the subspace matter at matched motion? Pairs at comparable motion "
+                "adjudicate; n is small and the two tasks are reported separately."}
     _w()
 
     # ---- SAP F-referee m=5 ------------------------------------------------------------------
