@@ -72,7 +72,7 @@ def main():
     prepared = {}
     for et_name, fc_name, repo in TASKS:
         task_obj = tasks[fc_name]
-        rows, hashes = IP.load_items(task_obj, 4000)
+        rows, hashes = IP.load_items(task_obj, 1900 if et_name == "refcoco" else 4000)
         disc, _ = LC.parity_split(hashes)
         c_rows = [r for r, m_ in zip(rows, disc) if not m_][:n_items]
         choices = PC_fc.choices_for_task(fc_name, c_rows, CHOICE_SEED)
