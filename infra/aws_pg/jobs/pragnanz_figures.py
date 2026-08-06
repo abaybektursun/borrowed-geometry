@@ -60,7 +60,7 @@ def main():
 
     # ---- F1: the ladder (MDE headline) -------------------------------------------------------
     lb = _pull("pragnanz_ladder/out/ladder_banks.json", out / "in/ladder_banks.json")
-    agg = _pull("pragnanz_aggregate/out/metrics.json", out / "in/aggregate.json")
+    agg = _pull("pragnanz_aggregate2/out/metrics.json", out / "in/aggregate.json")
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     for ax, unit in zip(axes, ("pg1", "ft-aokvqa-da")):
         xs, labels = [], []
