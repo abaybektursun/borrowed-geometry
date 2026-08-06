@@ -43,7 +43,7 @@ def sub_seed(seed, arm, idx):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--arm", choices=["baseline", "incore", "leverage", "haar"],
+    ap.add_argument("--arm", choices=["baseline", "incore", "leverage", "haar", "vfreeze"],
                     required=True)
     ap.add_argument("--lam", type=float, default=0.0)
     ap.add_argument("--seed", type=int, required=True)
@@ -53,7 +53,8 @@ def main():
     ap.add_argument("--eta-scale", type=float, default=1.0)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
-    assert (a.arm == "baseline") == (a.lam == 0.0), "lambda>0 iff dose arm (spec §2)"
+    assert (a.arm in ("baseline", "vfreeze")) == (a.lam == 0.0), \
+        "lambda>0 iff dose arm (spec §2; vfreeze is the R1 rider, no dose)"
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
@@ -154,7 +155,11 @@ def main():
                 qmods[key] = m
     assert len(qmods) == 18
     Qs = {}
-    if a.arm != "baseline":
+    if a.arm == "vfreeze":
+        for k in qkeys:
+            Qs[k] = torch.from_numpy(np.ascontiguousarray(
+                z[k].astype(np.float64))).float().to(device)
+    elif a.arm != "baseline":
         for i, k in enumerate(qkeys):
             Qc = z[k].astype(np.float64)
             if a.arm == "incore":
@@ -194,14 +199,30 @@ def main():
         if Qs:
             Wpre = {k: qmods[k].weight.detach().clone() for k in qkeys}
         opt.step()
+        if a.arm == "vfreeze" and step == 100:
+            v_snap = {k: opt.state[qmods[k].weight]["exp_avg_sq"].detach().clone()
+                      for k in qkeys}
+            rep["vfreeze_snapshot_step"] = 101
         if Qs:
             with torch.no_grad():
                 for k in qkeys:
                     W = qmods[k].weight
                     u = W.detach() - Wpre[k]
-                    gr = qmods[k].weight.grad.float()
                     Q = Qs[k]
-                    corr = ((-eta_c * a.lam) * gr - u.float()) @ Q @ Q.T
+                    if a.arm == "vfreeze":
+                        if step <= 100:
+                            continue                     # standard Adam until the snapshot
+                        st = opt.state[W]
+                        t_ = st["step"] if isinstance(st["step"], (int, float)) \
+                            else float(st["step"].item())
+                        mh = st["exp_avg"].float() / (1 - 0.9 ** t_)
+                        vh = v_snap[k].float() / (1 - 0.999 ** t_)
+                        lr_t = opt.param_groups[0]["lr"]
+                        u_alt = -lr_t * mh / (vh.sqrt() + 1e-8)
+                        corr = (u_alt - u.float()) @ Q @ Q.T
+                    else:
+                        gr = W.grad.float()
+                        corr = ((-eta_c * a.lam) * gr - u.float()) @ Q @ Q.T
                     W.add_(corr.to(W.dtype))
         sched.step()
         losses.append(float(loss.item()))
