@@ -179,8 +179,11 @@ def main():
                                 dWq_np[sl], dWk_np, Wq0_np[sl], Wk0_np, Qq_np, Qk_np)
                             if r["index"] == r["index"]:
                                 idxs.append(r["index"])
-                        qk_row[k] = {"mean": float(np.mean(idxs)), "min": float(np.min(idxs)),
-                                     "n_heads": len(idxs)}
+                        # warmup step 0 has lr=0 -> zero dW -> every head index NaN; logged
+                        # as None rather than crashing (the analysis skips None rows)
+                        qk_row[k] = ({"mean": float(np.mean(idxs)), "min": float(np.min(idxs)),
+                                      "n_heads": len(idxs)} if idxs
+                                     else {"mean": None, "min": None, "n_heads": 0})
                         Wprev[k].copy_(qmods[k].weight.detach())
                         Wprev_k[kk].copy_(kmods[kk].weight.detach())
                     rep["qk_index"].append(qk_row)
