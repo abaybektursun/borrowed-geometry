@@ -128,3 +128,43 @@ verdict; the v1 branch line is SUPERSEDED, labeled here.
 - A stability asymmetry at equal nominal dose: leverage-subspace forcing DIVERGES training
   (3/3), in-core forcing does not (3/3 stable) — the P5 channel separates the subspaces
   even though the endpoint channel is not readable. Census-grade, successor-relevant.
+
+## 2026-08-06 — CRITIC FOLD (15 findings + 4 notes; 2 FATAL — the VOID was an ARTIFACT)
+
+**F1 FATAL (folded → RF-E2, the units-class recurrence):** P4 divided T=500 cumulative
+motion by a T=25-derived per-step target — cumulative/T is not horizon-invariant (the
+target itself decays 6.5× across the run). Horizon-matched (T=500 target from the banked
+tenant run OR the referee's own seed-matched baselines — they agree to 3 digits), the
+in-core delivered-dose ratios are **1.483/1.266/1.463 — IN BAND. The in-core dose WAS
+delivered; the VOID-instrument verdict is retracted.** Aggregate v3 recomputes P4
+horizon-matched. The offline gate's G2 was self-certifying (fixture built under the same
+convention — RF-E6); a sqrt-accumulation plant is the named successor gate.
+**F2 FATAL (folded → RF-E7):** Result 2 inverted — comparing λ=1@T=30 to λ=16@T=500 made
+super-linear delivery (35–50× realized at 16× nominal, T=25-matched) look sub-linear.
+The true banked phenomenon: **in-core cumulative displacement saturates in ~25–50 steps at
+every dose** (∝T^0.10). Result 2 retracted as written; the saturation claim replaces it.
+**F3 MAJOR (folded → RF-E3):** the P5 halved-η retries were never run — "diverged 3/3" was
+a first-offence verdict, not the protocol's output. **The three retries dispatch now.**
+**F4 MAJOR (folded → RF-E4):** DOSE_BAND [0.5, 2.0] and the P2 ±5% band were authored
+post-data (commit 3fd3b425, 12:06, after s0/s1 banked). Labeled post-unblind-authored in
+place; P4 reported under BOTH bands (the only frozen numeric band is P3's [0.7, 1.4], under
+which incore_s0's 1.483/1.463 pass and s0's horizon-matched 1.716 comparator exceeds —
+disclosed, both shown).
+**F5 MAJOR (folded → RF-E8):** the endpoints were banked and declared "unreadable":
+in-core λ16 ppl +1230..+3078 (25–63× the +49 guardian unit), task −6..−10 pts, battery
+−11..−17 — and in-core is FAR less damaged than leverage on every axis. **Under the frozen
+§3 text ("any in-core separation from BOTH arms → the full ladder runs") the branch FIRES:
+the full ladder + task-2 replication dispatch now.** The delivered magnitude (~20–27×
+Adam's out-of-core step) is outside the designed regime — a scope caveat on any reading.
+**F6/F7 (folded → RF-E5):** the adjudicator was direction-blind (would have called
+damage "H_signal-flavored"); sign conditions added before any ladder unblind. Result 3
+restated as a training-loss-gate statement with collateral attached.
+**F8 (folded):** P4 = N/A for P5-failed cells (post-divergence weights).
+**F10/F11 (folded):** R1 increment ×1.45/×1.50 (not ×1.14 cumulative); the live
+bias-correction divisor makes frozen-v progressively permissive (conservative direction,
+disclosed). **F12:** compute restated 3.97 GPU-h artifact-summed. **F13/F14/F15:** OR-void
+disclosure; R1 null range printed (CI half-width ≈0.037 vs registered +0.05); P2 genuine
+(bit-identical last-5 losses, distinct jobs) but narrower than promised — trace comparison
+in aggregate v3. **N16:** the replacement carries no lr schedule (formula-literal,
+disclosed, §8-relevant). **N17:** partial-VOID NaN path noted. **N18:** all four figures
+regenerate post-fold. Ledger now RF-E1..E8.
