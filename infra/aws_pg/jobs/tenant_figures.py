@@ -132,8 +132,8 @@ def main():
     fig, ax = plt.subplots(figsize=(7, 4.2))
     fm = agg["families"]["F-mechanism"]["adam_suppression"]
     labels = ["Adam s0", "Adam s1", "SGD s0", "SGD s1"]
-    grads = fm["adam_grad"] + agg["census"]["sgd_grad_ratio_drop_exploratory"]["sgd"]
-    disps = fm["adam_disp"] + fm["sgd_disp"]
+    grads = fm["adam_grad_range"] + fm["sgd_grad_range"]
+    disps = fm["adam_disp_range"] + fm["sgd_disp_range"]
     xs = np.arange(4)
     ax.bar(xs - 0.18, grads, width=0.36, color=CB["blue"], label="in-core gradient ratio")
     ax.bar(xs + 0.18, disps, width=0.36, color=CB["red"], label="in-core displacement ratio")
