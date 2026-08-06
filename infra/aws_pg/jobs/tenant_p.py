@@ -158,12 +158,19 @@ def main():
     info = R.attach_adapters(lm, rank=a.rank, seed=a.seed, alpha=float(a.rank))
     model.to(device)
     rep["adapter"] = {k: info[k] for k in ("n_modules", "trainable_params", "rank", "alpha")}
+    amods = {}                                  # post-attach wrappers (qmods holds the frozen
+    for n, m in lm.named_modules():             # pre-attach Linears for topsigma weight reads)
+        if n.endswith("self_attn.q_proj") and hasattr(m, "B"):
+            key = canon(f"language_model.{n}.weight").replace(".", "__")
+            if key in set(qkeys):
+                amods[key] = m
+    assert len(amods) == 18, f"adapter wrapper map incomplete ({len(amods)})"
     pname_by_id = {id(p): n for n, p in lm.named_parameters()}
     bases, prov = {}, {}
     if a.arm != "unconstrained":
         for i, key in enumerate(qkeys):
             Q, meta = arm_basis(i, key)
-            m = qmods[key]
+            m = amods[key]
             assert Q.shape == (m.B.shape[1], K_SUB)
             bases[pname_by_id[id(m.B)]] = torch.from_numpy(np.ascontiguousarray(Q)).float()
             prov[key] = meta
