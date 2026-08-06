@@ -22,7 +22,10 @@ import subprocess
 import time
 
 BASIS_S3 = "s3://pg-lineage-769063704696/results/erlangen_m_textvqa/out/erlangen_core_basis.npz"
-ETA_C = 0.008641497971432297          # frozen; provenance tenant_x4/out/adamw_s0 (journal)
+ETA_C = 0.029191349983711333          # v2, P3-recalibrated: v1 (0.0086415, banked-log
+                                      # arithmetic) delivered 0.30x realized in-sub motion
+                                      # on the smoke (raw in-core steps accumulate
+                                      # sub-linearly); factor 3.378 measured, journal
 CHOICE_SEED = 20260728
 FC_NAME = {"textvqa": "textvqa", "vqav2": "vqav2", "cococap": "coco_captions"}
 N_STEPS = 500
