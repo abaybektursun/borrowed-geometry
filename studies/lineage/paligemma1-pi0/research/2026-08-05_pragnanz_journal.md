@@ -340,3 +340,27 @@ pure treatment effects). Criterion range verified: S*_lo crossings at step 750 (
 cost (532s vs core 550s) after the device-resident estimator fix. Dispatching 4 server-side
 pipelines (NEVER-MISS pattern): m4arms_s{1337,1338} = {core, random, dome},
 m5arms_s{1337,1338} = {incore, perp, rand}; ~1.4 h/run.
+
+## 2026-08-06 — AGGREGATE (results/pragnanz_aggregate, exit=0): the frozen SAP applied once
+
+**F-read (m=4, BH q=0.05):** ladder PG1 p=0.4237 / ft-max p=0.5118 (both REPRODUCE the
+journaled unblind within the 0.02 MC gate) — H_directions-suffice at K=32 stands ·
+**bsf_corroboration p=0.0001 → BH-significant** · restore_vs_random p=0.7426 (registered
+NULL stands). Grid row 2 verdict: **instrument-DEPENDENT** — the BSF co-occurrence effect is
+large and real while the splat-ladder contrast is null; the frozen no-pooling branch holds.
+
+**F-deadlock (m=2):** mean_cancel_sign p=1.0 (registered direction ABSENT — H_mean-cancel
+dead; mechanism-open) · same_object_L9 p=0.04 at the 24-draw resolution floor, cannot clear
+the BH k=1 threshold 0.025 (disclosed pre-computation); the census (every eigenvector 3–6×
+null, both destinations) stands beside as descriptive.
+
+**M4 (categorical, frozen rule):** no VOID fired. Savings at S*_lo: core {0, +250} steps,
+random {0, 0}, dome {0, 0}. core-beats-random on both seeds = FALSE → **CLAIM: False — the
+core filter does not pay beyond the FULCRUM random arm** (the 0.8% M3 ceiling priced this).
+Notable asymmetry banked for the result doc: the core arm kept clean collateral (endpoint
+not-worse + ppl within spread on BOTH seeds) while the rank-matched random arm violated ppl
+on both seeds and endpoint on one — core-projection is SAFE but not FASTER.
+
+**M5 (categorical):** s1337 ordering incore 750 < rand 1000 < perp 1250 (OPPOSITE of
+registered); s1338 perp 1000 < rand 1500 = incore 1500 (partial). Seed-unstable both ways →
+**CLAIM: False — no placement ordering beyond seed noise.**
