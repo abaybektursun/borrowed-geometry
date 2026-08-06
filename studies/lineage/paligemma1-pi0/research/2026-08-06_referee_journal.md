@@ -64,3 +64,14 @@ BEFORE freeze.
   +49 full-ablation damage — the guardian-scale unit) → power 0.92 at σ=2, 0.65 at σ=3
   (TENANT's worst arm spread 3.0). PASS above 50% at both.
 All primaries legal. λ=0-is-unhooked resolution journaled in the core's docstring and here.
+
+## 2026-08-06 — P3 fired: η_c recalibrated (v2) BEFORE freeze
+
+Smoke (`referee_smoke_incore`, λ=1): training stable (loss 1.36, evals sane, audit banked)
+but realized per-step in-sub displacement = 0.00153 vs target 0.00518 — **0.30×**. Cause is
+physical, not a bug: raw in-core gradient steps partially CANCEL step-to-step (the
+deadlock's own fluctuation signature), so cumulative motion is sub-linear vs the banked-log
+arithmetic. Per the frozen P3 clause: recalibrated BEFORE freeze —
+**η_c v2 = 0.029192947184804106** (v1 × measured factor 3.3782; provenance = the v1
+derivation ∘ the smoke's realized-motion audit). Verification smoke (incore2) queued: PASS
+= realized/target ∈ [0.7, 1.4]; outside → iterate before freeze (never after).
