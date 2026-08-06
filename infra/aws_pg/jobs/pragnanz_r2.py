@@ -74,6 +74,16 @@ class FeatHook:
                 idx = torch.stack([torch.randperm(n, generator=self.g)
                                    for _ in range(f.shape[1])], dim=1).to(f.device)
                 f = torch.gather(f, 0, idx)
+        elif self.mode == "jointperm":
+            # post-critic control (critic #5): ONE shared permutation over the flattened pool —
+            # every token keeps its full feature vector (co-occurrence intact); only
+            # position/candidate-row binding is destroyed. Separates the shuf arm's
+            # co-occurrence cost from its cross-row mixing cost.
+            n = f.shape[0]
+            if self.identity_perm:
+                _ = torch.randperm(n, generator=self.g)
+            else:
+                f = f[torch.randperm(n, generator=self.g).to(f.device)]
         new = self.ae.decode(f).to(hs.dtype).reshape(hs.shape)
         if isinstance(output, tuple):
             return (new,) + tuple(output[1:])
@@ -120,6 +130,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--smoke", action="store_true", help="24 items, 1 shuf seed, short SAE")
+    ap.add_argument("--followup", action="store_true",
+                    help="post-critic pass: P3 shuffler plant test + jointperm arm only")
     a = ap.parse_args()
     t0 = time.time()
     out = pathlib.Path(a.out)
@@ -240,6 +252,64 @@ def main():
     assert torch.equal(cap["rt"], cap["shufid"]), "P-live FAIL: identity shuf != rt"
     rep["p_live_corr"] = "bit-exact"
     _w()
+
+    if a.followup:
+        # ---- P3 (PZ-D4 remediation): the shuffle-OPERATOR plant test, fail-loud, N1-printed --
+        gsyn = torch.Generator().manual_seed(7)
+        n_t, n_f = 5000, 64
+        gate_v = (torch.rand(n_t, generator=gsyn) < 0.3).float()
+        f_syn = torch.rand(n_t, n_f, generator=gsyn) * 0.1
+        f_syn[:, 0] = gate_v * (0.5 + torch.rand(n_t, generator=gsyn))   # planted co-active pair
+        f_syn[:, 1] = gate_v * (0.5 + torch.rand(n_t, generator=gsyn))
+
+        def phi(u, v):
+            u, v = (u > 0.25).float(), (v > 0.25).float()
+            return float(((u - u.mean()) * (v - v.mean())).mean()
+                         / (u.std(unbiased=False) * v.std(unbiased=False) + 1e-12))
+
+        phi0 = phi(f_syn[:, 0], f_syn[:, 1])
+        gp = torch.Generator().manual_seed(11)
+        idx = torch.stack([torch.randperm(n_t, generator=gp) for _ in range(n_f)], dim=1)
+        f_sh = torch.gather(f_syn, 0, idx)
+        marg_ok = all(torch.equal(f_sh[:, j].sort().values, f_syn[:, j].sort().values)
+                      for j in range(n_f))
+        phi_sh = phi(f_sh[:, 0], f_sh[:, 1])
+        f_jp = f_syn[torch.randperm(n_t, generator=gp)]
+        phi_jp = phi(f_jp[:, 0], f_jp[:, 1])
+        print(f"[R2-FU] P3: phi0={phi0:.4f} shuf={phi_sh:.4f} joint={phi_jp:.4f} "
+              f"marginals_exact={marg_ok}", flush=True)
+        assert phi0 > 0.9, f"P3 plant too weak ({phi0})"
+        assert marg_ok, "P3 FAIL: shuffle does not preserve per-feature marginals"
+        assert abs(phi_sh) < 0.05, f"P3 FAIL: plant survives the shuffle ({phi_sh})"
+        assert abs(phi_jp - phi0) < 1e-6, f"P3 FAIL: joint perm altered co-occurrence ({phi_jp})"
+        rep["p3"] = {"phi_plant": phi0, "phi_shuf": phi_sh, "phi_joint": phi_jp,
+                     "marginals_exact": marg_ok}
+
+        # P-live for the jointperm path
+        cap2 = {}
+        for tag, ident in (("rt", None), ("jpid", True)):
+            h = FeatHook(site_layer, ae, "rt" if ident is None else "jointperm", seed=66)
+            if ident:
+                h.identity_perm = True
+            ch = layers[SITE + 1].register_forward_pre_hook(
+                lambda m, args, _t=tag: cap2.__setitem__(_t, args[0].detach().clone()))
+            with h, torch.inference_mode():
+                model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
+                      pixel_values=inp["pixel_values"])
+            ch.remove()
+        assert torch.equal(cap2["rt"], cap2["jpid"]), "P-live FAIL: identity jointperm != rt"
+        rep["p_live_jointperm"] = "bit-exact"
+        _w()
+
+        run_eval("pg1|rt", FeatHook(site_layer, ae, "rt", seed=100), rows_a, choices_a)
+        for s in shuf_seeds:
+            run_eval(f"pg1|jointperm|s{s}", FeatHook(site_layer, ae, "jointperm", seed=200 + s),
+                     rows_a, choices_a)
+        rep["elapsed_s"] = time.time() - t0
+        _w()
+        print("PRAGNANZ_R2_FOLLOWUP_OK",
+              json.dumps({c["key"]: c["acc"] for c in cells}), flush=True)
+        return
 
     run_eval("pg1|rt", FeatHook(site_layer, ae, "rt", seed=100), rows_a, choices_a)
     for s in shuf_seeds:
