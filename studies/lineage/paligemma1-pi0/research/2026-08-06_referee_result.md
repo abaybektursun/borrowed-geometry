@@ -60,15 +60,20 @@ orders every live cell by realized in-subspace motion:
 | 19.9–23.7 | in-core λ16 (textvqa) | 49×, 66×, 123× |
 | 24.6 | in-core λ16 (vqav2) | 135× |
 
-The in-core textvqa cells fit a power law with exponent **≈2.0** (log-log), and the
-leverage arm lands **on that curve**: at 10.95 motion units the core-fitted curve predicts
-14.6× and the leverage cell measures 14.5×. **Collateral damage is governed by how much the
-weights move, not by which subspace the motion is placed in** — H_guardian's core-specific
-harm is refuted, and H_generic is the best-supported reading on the collateral axis. Caveat
-carried: the single vqav2 leverage cell (10.20 units, 43×) sits ~3.6× above its task's
-core-fitted curve, so a second-order subspace effect is not excluded at this n. *Superseded
-pre-critic reading (labeled): "in-core forcing is the least damaging place to put raw
-motion" — that comparison was made at unmatched delivered dose.*
+The nine in-core textvqa cells fit a log-log power law of exponent **1.418**
+(`figures/referee/f8`), spanning a ~100× range of damage over a ~20× range of motion. The
+four leverage cells **bracket that curve** rather than departing from it in a consistent
+direction: on textvqa they sit at **0.50×, 0.59×, 0.76×** of the core-fitted prediction
+(i.e. slightly *less* damaging than the core at matched motion), and the single vqav2 cell
+sits at **2.50×** above it. **Collateral damage is governed to first order by how much the
+weights move — subspace identity is a second-order effect of magnitude ≤2.5× with no
+consistent sign across the two tasks.** H_guardian's registered prediction (collateral
+degradation *worse than both controls, core-specifically*) is refuted: the core is never
+consistently the worse address. *Superseded pre-critic reading (labeled): "in-core forcing is
+the least damaging place to put raw motion" — that comparison was made at unmatched delivered
+dose. Also corrected in this document before publication: an earlier draft of this paragraph
+quoted an exponent of ≈2.0 and a 14.6-vs-14.5 agreement, both hand-derived from two endpoints
+rather than from the least-squares fit; the artifact values are the ones above.*
 
 **Result 4 (the instrument finding: raw-gradient dosing is not dose-matched across
 subspaces).** At *identical nominal λ=16* the delivered motion differs ~5× by subspace:
@@ -133,11 +138,12 @@ printed (F14), P2 trace comparison (F15), the no-lr-schedule replacement disclos
   program's audits now make straightforward.
 - Whether the low-dose task gain (+0.02) survives a powered test: it sits below the +0.05
   effect the N2 floors sized, so the grid can see it only as 3-of-6 CI-positive cells.
-- Why the collateral cost is so steep relative to the task gain — the measured ppl ∝ motion²
-  law says "any extra motion costs general function, quadratically", which the low-dose rungs
+- Why the collateral cost is so steep relative to the task gain — the measured ppl ∝ motion^1.42
+  law (exponent 1.42) says "any extra motion costs general function, super-linearly", which the low-dose rungs
   exploit (1.2× ppl cost buys +0.02 task) and the high-dose rungs destroy.
-- Whether the vqav2 leverage cell's 3.6× excess over its core-fitted curve is a real
-  second-order subspace effect or single-cell noise — one more vqav2 leverage seed decides it.
+- Whether the subspace's second-order effect has a real sign: leverage sits *below* the
+  core-fitted curve on textvqa (0.50–0.76×, 3 cells) and *above* it on vqav2 (2.50×, 1 cell).
+  Two more vqav2 leverage seeds would decide whether that is task-dependence or noise.
 
 ## Compute
 
