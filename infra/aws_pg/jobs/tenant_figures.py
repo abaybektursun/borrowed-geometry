@@ -38,7 +38,7 @@ def main():
     import matplotlib.pyplot as plt
     import numpy as np
 
-    agg = _pull("tenant_aggregate/out/metrics.json", out / "in/agg.json")
+    agg = _pull("tenant_aggregate2/out/metrics.json", out / "in/agg.json")
     cells = {}
     for arm, _ in ARMS:
         for s in SEEDS:
@@ -66,8 +66,8 @@ def main():
         m = x[idx].mean(axis=1)
         return float(x.mean()), float(np.percentile(m, 2.5)), float(np.percentile(m, 97.5))
 
-    # ---- f1: MDE endpoints -------------------------------------------------------------------
-    fig, ax = plt.subplots(figsize=(7, 4))
+    # ---- f1: MDE endpoints + PAIRED contrasts (critic m22) -----------------------------------
+    fig, (ax, axd) = plt.subplots(1, 2, figsize=(11, 4))
     for i, (arm, col) in enumerate(ARMS):
         for j, s in enumerate(SEEDS):
             m, lo, hi = ci(cells[(arm, s)]["endpoint"]["per_item"])
@@ -77,13 +77,33 @@ def main():
             ax.annotate(f"s{s}", (x, lo - 0.012), fontsize=6, ha="center")
     ax.set_xticks(range(3))
     ax.set_xticklabels([a0 for a0, _ in ARMS])
-    ax.set_ylabel("endpoint forced-choice accuracy (n=400, conf half)")
+    ax.set_ylabel("endpoint fc accuracy (n=395 scorable; UNPAIRED per-arm CIs)")
     ps = {m["name"]: m["p"] for m in agg["families"]["F-placement"]["members"]}
     ax.set_title("MDE (cococap, r512): ALL TIE — task-specificity branch fired\n"
                  f"p(in>lev)={ps['incore_vs_leverage_cococap']:.3f}, "
                  f"p(in>rand)={ps['incore_vs_random_cococap']:.3f} "
                  "(one-sided, worst-of-seeds; detectable-effect floor ≈ +0.06)", fontsize=9)
     ax.legend(fontsize=7)
+    pos = 0
+    for ctrl in ("leverage", "random"):
+        for s in SEEDS:
+            A = np.asarray(cells[("incore", s)]["endpoint"]["per_item"], float)
+            B = np.asarray(cells[(ctrl, s)]["endpoint"]["per_item"], float)
+            msk = ~(np.isnan(A) | np.isnan(B))
+            d = A[msk] - B[msk]
+            idx = rngb.integers(0, d.size, size=(4000, d.size))
+            bs = d[idx].mean(axis=1)
+            lo, hi = np.percentile(bs, 2.5), np.percentile(bs, 97.5)
+            axd.errorbar(pos, d.mean(), yerr=[[d.mean() - lo], [hi - d.mean()]], fmt="o",
+                         ms=6, capsize=4, color=CB["blue" if ctrl == "leverage" else "green"])
+            axd.annotate(f"s{s}", (pos, lo - 0.004), fontsize=6, ha="center")
+            pos += 1
+    axd.axhline(0, color=CB["grey"], lw=1, ls=":")
+    axd.set_xticks(range(4))
+    axd.set_xticklabels(["in-lev s1337", "in-lev s1338", "in-rand s1337", "in-rand s1338"],
+                        rotation=20, fontsize=7)
+    axd.set_ylabel("ITEM-PAIRED contrast (in-core - control), 95% CI")
+    axd.set_title("paired contrasts (the tested quantity)", fontsize=9)
     save(fig, "f1_mde_endpoints", "tenant_mde*/out/*/metrics.json")
 
     # ---- f2: capture vs conversion -----------------------------------------------------------
@@ -99,8 +119,9 @@ def main():
     ax.axhline(0, color=CB["grey"], lw=1, ls=":")
     ax.set_xlabel("Q5: captured gradient share in the arm's subspace")
     ax.set_ylabel("endpoint advantage vs the random arm")
-    ax.set_title("Capture ≠ conversion: the core holds 16× a random subspace's gradient\n"
-                 "share and converts none of it (cococap)", fontsize=9)
+    ax.set_title("Capture != conversion - and capture is LEVERAGE-driven, not core-specific:\n"
+                 "leverage 0.40 > core 0.26 >> random 0.016 = Haar; none converts (cococap)",
+                 fontsize=9)
     ax.legend(fontsize=7)
     save(fig, "f2_capture_conversion", "tenant_mde*/out/*/metrics.json")
 
@@ -118,9 +139,9 @@ def main():
     ax.set_xticks(xs)
     ax.set_xticklabels(labels)
     ax.set_ylabel("in-core / matched-random (median over 18 q_proj)")
-    ax.set_title("The deadlock is the OPTIMIZER: Adam takes 16× gradient and moves 0.2×;\n"
-                 "loss-matched SGD moves the same core 13–14× — H_adam-suppression",
-                 fontsize=9)
+    ax.set_title("Adam takes 16x gradient and moves the core 0.2x.\n"
+                 "SGD/adamfrozen contrasts: v4 re-run values (the v1 SGD arm DIVERGED, "
+                 "critic F1)", fontsize=9)
     ax.legend(fontsize=7)
     save(fig, "f3_mechanism", "tenant_x_full3/out/*/metrics.json")
 
@@ -153,7 +174,10 @@ def main():
                 steps.append(row["step"])
                 means.append(float(np.mean(vals)))
         ax.plot(steps, means, "-", lw=1, color=colors[st], label=st)
-    ax.axhline(1.0, color=CB["grey"], lw=1, ls=":", label="no cancellation")
+    ni = agg["families"]["F-mechanism"]["qk_cancel"].get("no_interaction_value")
+    if ni is not None and ni == ni:
+        ax.axhline(ni, color=CB["grey"], lw=1.2, ls=":",
+                   label=f"no-interaction value {ni:.3f} (measured norms; NOT 1.0)")
     ax.axhline(0.05, color="black", lw=1, ls="--", label="pairing-cancel signature (≈0)")
     ax.set_ylim(0, 1.1)
     ax.set_xlabel("step")
@@ -177,6 +201,24 @@ def main():
                  fontsize=9)
     ax.legend(fontsize=7)
     save(fig, "f6_confinement", "tenant_mde*/out/*/metrics.json")
+
+    anch = _pull("tenant_anchor2/out/metrics.json", out / "in/anchor.json")["tasks"]["cococap"]
+    fig, ax = plt.subplots(figsize=(7, 4))
+    for arm, col in ARMS:
+        for s in SEEDS:
+            tr = cells[(arm, s)]["trajectory"]
+            ax.plot([r["step"] for r in tr], [r["acc"] for r in tr], "-", lw=1.2,
+                    color=CB[col], alpha=0.8, label=arm if s == SEEDS[0] else None)
+    ax.axhline(anch["base_acc"], color="black", lw=1, ls=":",
+               label=f"anchor base {anch['base_acc']:.3f}")
+    ax.axhline(anch["ft_acc"], color="black", lw=1, ls="--",
+               label=f"anchor FT {anch['ft_acc']:.3f}")
+    ax.set_xlabel("step")
+    ax.set_ylabel("trajectory fc accuracy (first-100 sub-pool)")
+    ax.set_title("All arms operate ABOVE the anchor-validated range (critic M6);\n"
+                 "the trajectory pool is ~0.15 harder than the endpoint pool", fontsize=9)
+    ax.legend(fontsize=7)
+    save(fig, "f7_trajectories", "tenant_mde*/out/*/metrics.json")
 
     (out / "manifest.json").write_text(json.dumps({"figures": made, "sha": a.sha}, indent=1))
     print("TENANT_FIGURES_OK", json.dumps(made), flush=True)
