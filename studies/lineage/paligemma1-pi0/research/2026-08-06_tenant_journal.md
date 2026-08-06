@@ -52,3 +52,23 @@ planted leak > 0.05); G3 q/k product algebra (planted exact rank-1 pairing-cance
 G4 lag-autocorr (planted take-revert lag-1 < −0.9 vs iid ≈ 0). Each check carries its
 FAIL_IF sentence in the artifact. Next: consume-at-freeze recomputes + N2-power floors +
 literature gate → freeze.
+
+## 2026-08-06 — N2-power floors (the new standing clause, applied pre-freeze)
+
+From banked variance sources (PRAGNANZ m5 endpoint per-item arrays n=7453; banked arm seed
+spreads; SAV three-seed ppl):
+- **H_tenant per-task item-paired contrast** (S-scale SE 0.0378; denom base−floor 0.1578):
+  power at the registered +0.11 effect = **0.896** (α=.05) / **0.676** (BH m=7 worst α=.0071)
+  → ABOVE the 50% floor, freezes legally. Detectable-effect floor printed: effects ≤ +0.05
+  have power ≤ 0.37/0.13 — wins smaller than ~0.08 are undetectable at BH-corrected α;
+  disclosed as the instrument's resolution.
+- **Seed-stability clause** (3 seeds, banked σ_seed ≈ 0.021–0.025): power ≈ 1.0 at +0.11.
+- **Collateral ppl (seed-level, n=3): power 0.19** at the banked random-arm excursion (+5;
+  σ_seed 7.87) — **BELOW 50% → may not freeze as a tested member. REDESIGN (pre-freeze,
+  clause-mandated):** the F-placement collateral member becomes the ITEM-PAIRED battery
+  contrast (arm vs unconstrained; same power class as the primary); scalar wikitext ppl is
+  demoted to a band-check census vs the banked three-seed spread (descriptive, N1
+  range-printed, no family membership). The two-sided H_low/H_high verdict adjudicates on
+  the battery member. m stays 7.
+- MDE power row: provisional at the SAV-scale SE; RE-PRINTED at freeze with the bound task's
+  actual eval n (flagged so freeze cannot skip it).
