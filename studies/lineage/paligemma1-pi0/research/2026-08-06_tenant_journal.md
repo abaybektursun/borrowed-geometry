@@ -172,3 +172,17 @@ the leverage arm, and N2 are never cut.
 **MDE pre-registered outcomes (verbatim §3):** in-core wins → full grid · leverage ties →
 H_leverage (Wing P closes as a structure finding) · all tie → task-specificity (Wing P
 closes). Registered prior remains the WEAK lean; every outcome is a full win.
+
+## 2026-08-06 — wave-1 defects folded (TN-E5..E7); wave-2 dispatched
+
+Post-freeze execution defects, all caught by fail-loud gates on the first full-scale wave,
+none touching a frozen rule:
+| id | defect | caught by | fix |
+|---|---|---|---|
+| TN-E5 | cosine warmup gives lr=0 at step 0 → zero dW → empty qk-index reduction (smoke's warmup rounded to 0 steps and masked it) | X full crash at step 0 | None-log zero-dW steps |
+| TN-E6 | `leverage_profile` orthonormality atol 1e-8 rejects the BANKED fp32 basis (Q^T Q dev ~1e-7; offline gate used fp64 synthetics — a smoke-coverage gap) | both MDE pipelines at the leverage step | atol 1e-5 + reorthonormalize; sampler verified on the REAL core profile (spike 0.773, err 0.017) |
+| TN-E7 | SGD pilot path relative but pipeline steps run with absolute --out | X v2 sgd step | absolute /work path in the manifest |
+Banked and intact from wave 1: MDE in-core cells BOTH seeds (results/tenant_mde_s{1337,1338}/
+out/incore — full 3000-step trajectories + endpoints) and X adamw_s0 (500 steps, P4 band
+implicitly green at rc=0). Wave 2 = {leverage, random} × both seeds + the X pipeline v3;
+aggregate reads the split prefixes (bound here, not silently).
