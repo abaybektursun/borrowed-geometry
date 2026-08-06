@@ -6,7 +6,7 @@ Status: POST-CRITIC. A different-model adversarial audit returned 15 findings + 
 labeled in place. Prereg: `2026-08-06_referee_program_spec.md` (sha 7c43fb50, tag
 `referee-freeze-2026-08-06`); journal `2026-08-06_referee_journal.md`; formal numbers
 `results/referee_aggregate4/out/metrics.json` (v1/v2 pre-critic snapshots; v3 pre-retry); figures
-`results/referee_figures2/out/` (f1–f7).
+`results/referee_figures3/out/` (f1–f8; f8 is the adjudicating panel).
 
 ## Question
 
