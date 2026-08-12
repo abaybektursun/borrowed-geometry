@@ -293,15 +293,21 @@ def main():
             gates.require(f"G_corpus_alignment_vqav2__{mid}", not bad, n_items=len(r_meta),
                           n_mismatched=len(bad), mismatched=bad[:5],
                           criterion="real and gray-128 twins are token-identical per item")
-        f_meta = json.loads((out / f"meta__{mid}__flores.json").read_text())
+        # the parallel corpus is named `parallel`, not `flores` — FLORES-200 is gated on the Hub
+        # and the slot resolved to a different source (journal, corpus probe entry).
+        pmeta_path = out / f"meta__{mid}__parallel.json"
+        assert pmeta_path.exists(), f"parallel-corpus metadata missing at {pmeta_path}"
+        f_meta = json.loads(pmeta_path.read_text())
         by_lang = {}
         for iid, cl in zip(f_meta["item_id"], f_meta["token_class"]):
             by_lang.setdefault(cl, set()).add(iid)
         sets = list(by_lang.values())
-        gates.require(f"G_corpus_alignment_flores__{mid}",
-                      all(s == sets[0] for s in sets), n_langs=len(sets),
+        gates.require(f"G_corpus_alignment_parallel__{mid}",
+                      bool(sets) and all(s == sets[0] for s in sets), n_langs=len(sets),
                       n_ids=len(sets[0]) if sets else 0,
-                      criterion="every FLORES language covers the same sentence-id set")
+                      source=resolved["parallel"]["id"],
+                      criterion="every language of the parallel corpus covers the same sentence-id "
+                                "set")
 
         # G4 on the activation side: the real bank's e_U must separate from its Haar twin.
         # Gate scoped to pg1-pt224 — the model the object is DEFINED on. On any other model the same
