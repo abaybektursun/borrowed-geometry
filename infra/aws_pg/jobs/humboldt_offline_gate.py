@@ -165,28 +165,50 @@ def main():
     # ---------------- 3. B3 prompt construction + exact token-block location.
     from infra.aws_pg.jobs.humboldt_b3 import SHOTS, TASKS, _build_items
     from infra.aws_pg.jobs.invariant_core_func import _locate_text_block
+    # BOTH paths B3 actually uses are exercised: the plain tokenizer (gemma-2b) and the PaliGemma
+    # PROCESSOR with a blank image (256 image tokens prepended AND a trailing newline appended —
+    # the gotcha `_locate_text_block` exists for). A processor needs no model weights, so this
+    # costs nothing and is the only place the multimodal locate is checked before the GPU.
+    from infra.aws_pg.jobs.invariant_core_func import _blank_image
     b3 = {}
     pg1_sha = api.model_info(A.PG1_REPO).sha
-    tok_pg1 = AutoProcessor.from_pretrained(A.PG1_REPO, revision=pg1_sha).tokenizer
+    proc_pg1 = AutoProcessor.from_pretrained(A.PG1_REPO, revision=pg1_sha)
+    tok_pg1 = proc_pg1.tokenizer
+    g1_sha = api.model_info(A.GEMMA1_REPO).sha
+    tok_g1 = AutoTokenizer.from_pretrained(A.GEMMA1_REPO, revision=g1_sha)
+    blank = _blank_image(128)
     for task in TASKS:
         items = _build_items(task, 4, max(SHOTS))
         assert items, f"{task}: no items"
-        hashes = {}
-        for it in items:
-            for k in SHOTS:
-                prompt = it["header"] + "".join(it["shots"][:k]) + it["query"]
-                full = tok_pg1(prompt, return_tensors="pt", add_special_tokens=True).input_ids[0]
-                q = tok_pg1(it["query"], return_tensors="pt",
-                            add_special_tokens=False).input_ids[0]
-                pos = _locate_text_block(full, q)
-                hashes.setdefault(it["item_id"], set()).add(
-                    A.alignment_hash(full[pos:pos + q.shape[0]].tolist()))
-        b3[task] = {"n_items": len(items),
-                    "all_aligned": all(len(v) == 1 for v in hashes.values())}
+        per_path = {}
+        for path in ("text_only_gemma2b", "processor_pg1_blank_image"):
+            hashes, spans = {}, []
+            for it in items:
+                for k in SHOTS:
+                    prompt = it["header"] + "".join(it["shots"][:k]) + it["query"]
+                    if path == "text_only_gemma2b":
+                        full = tok_g1(prompt, return_tensors="pt",
+                                      add_special_tokens=True).input_ids[0]
+                        q = tok_g1(it["query"], return_tensors="pt",
+                                   add_special_tokens=False).input_ids[0]
+                    else:
+                        full = proc_pg1(text=[prompt], images=[blank], return_tensors="pt",
+                                        padding=False)["input_ids"][0]
+                        q = tok_pg1(it["query"], return_tensors="pt",
+                                    add_special_tokens=False).input_ids[0]
+                    pos = _locate_text_block(full, q)
+                    spans.append(int(q.shape[0]))
+                    hashes.setdefault(it["item_id"], set()).add(
+                        A.alignment_hash(full[pos:pos + q.shape[0]].tolist()))
+            per_path[path] = {"all_aligned": all(len(v) == 1 for v in hashes.values()),
+                              "query_block_tokens": sorted(set(spans))[:5]}
+        b3[task] = {"n_items": len(items), **per_path,
+                    "all_aligned": all(v["all_aligned"] for v in per_path.values())}
     gates.require("OFFLINE_b3_query_block_alignment",
                   all(v["all_aligned"] for v in b3.values()), per_task=b3,
-                  criterion="the query block is token-identical across 0/1/4/16 shots on the real "
-                            "tokenizer")
+                  criterion="the query block is token-identical across 0/1/4/16 shots on BOTH the "
+                            "plain tokenizer and the PaliGemma processor (image tokens + trailing "
+                            "newline)")
 
     # ---------------- 4. B4 ε calibration arithmetic.
     from infra.aws_pg.jobs.humboldt_b4 import EPS_FRACS
