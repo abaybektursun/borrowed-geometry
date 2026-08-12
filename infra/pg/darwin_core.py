@@ -56,7 +56,12 @@ MIN_DOSES = 4
 # GPU arms run on g6e L40S ONLY. H100 is inaccessible as of 2026-08-12, and the research director
 # ruled p5 out of every --type list because it only adds retry latency before the inevitable g6e
 # fallback. Single-GPU nodes under the 32-vCPU G quota => 4 concurrent.
-GPU_TYPES = ("g6e.2xlarge", "g6e.4xlarge", "g6e.8xlarge")
+# Ordered smallest-first: the G quota is 32 vCPU, so 4x g6e.2xlarge (8 vCPU) is the 4-concurrent
+# fleet shape §0.2.7 describes, while g6e.8xlarge consumes the whole bucket. Capacity decides in
+# practice — the launcher tries each type across every AZ and takes the first that launches — so
+# this is a preference ladder, not a promise.
+GPU_TYPES = ("g6e.xlarge", "g6e.2xlarge", "g6e.4xlarge", "g6e.8xlarge", "g6e.12xlarge")
+GPU_TYPE_LADDER = "g6e.2xlarge,g6e.4xlarge,g6e.8xlarge,g6e.xlarge"
 CPU_TYPE = "r7i.2xlarge"
 FORBIDDEN_INSTANCE_PREFIXES = ("p5", "p4", "p3")
 
