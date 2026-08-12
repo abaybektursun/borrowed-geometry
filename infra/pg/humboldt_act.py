@@ -241,38 +241,6 @@ class BankInject:
         return False
 
 
-class AttnCapture:
-    """B4's attention-map readout: capture per-layer attention probabilities. Requires eager
-    attention (the only implementation that materialises the map)."""
-
-    def __init__(self, layers):
-        self.layers = layers
-        self.maps = {}
-        self._handles = []
-
-    def _mk(self, L):
-        def hook(_m, _args, output):
-            # eager GemmaAttention returns (attn_output, attn_weights, ...) — index 1 is the map.
-            assert isinstance(output, tuple) and len(output) >= 2, \
-                f"attention output is not a tuple with weights at L{L} — eager required"
-            w = output[1]
-            assert w is not None, f"attn_weights is None at L{L} — eager + output_attentions needed"
-            self.maps[L] = w.detach().float().cpu()
-        return hook
-
-    def __enter__(self):
-        self.maps = {}
-        for L, layer in enumerate(self.layers):
-            self._handles.append(layer.self_attn.register_forward_hook(self._mk(L)))
-        return self
-
-    def __exit__(self, *exc):
-        for h in self._handles:
-            h.remove()
-        self._handles = []
-        return False
-
-
 def js_divergence(p, q, eps: float = 1e-12):
     """Mean Jensen-Shannon divergence between two attention maps over the last axis (nats)."""
     import numpy as np
@@ -377,6 +345,20 @@ def build_text_corpora(tokenizer, resolved, n_tokens=50_000, window=512, long_do
     common = sorted(set.intersection(*[set(v) for v in ids_by_lang.values()]))
     assert len(common) >= 100, f"parallel-corpus shared-id set too small: {len(common)}"
     pos = {lang: {sid: j for j, sid in enumerate(ids_by_lang[lang])} for lang in langs}
+    # Some parallel corpora repeat a sentence across rows (XNLI carries each premise three times,
+    # once per hypothesis). Keep the FIRST id per distinct reference-language sentence: the pairing
+    # is by id, so filtering ids preserves alignment in every language, and repeated sentences would
+    # otherwise weight a handful of texts three-fold in every per-language mean.
+    ref = langs[0]
+    seen, dedup = set(), []
+    for sid in common:
+        txt = per_lang[ref][pos[ref][sid]]
+        if txt in seen:
+            continue
+        seen.add(txt)
+        dedup.append(sid)
+    common = dedup
+    assert len(common) >= 100, f"parallel corpus has only {len(common)} distinct sentences"
     rows, budget = [], {lang: 0 for lang in langs}
     for sid in common:
         if min(budget.values()) >= n_tokens // len(langs):

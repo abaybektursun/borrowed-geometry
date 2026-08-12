@@ -186,6 +186,10 @@ def main():
             if t == "q_proj":
                 eig_by[L] = lam
             fl = H.type_flags(t)
+            # G1 (§1 kill-table row 1) — ONE residual per matrix, computed by splitting the REAL
+            # eigenbasis into U and U⊥. It is the key-alignment / basis-completeness check.
+            g1_resid.append({"type": t, "layer": int(L),
+                             "resid": H.reconstruction_residual(base.numpy(), V, H.BANK_K)})
 
             atlas.add("gram_spectrum", vector_ref=atlas.vector(f"A1__gram_spectrum__{t}__L{L}", lam),
                       layer=L, type=t, model_id=W.PG1_REPO, model_sha=base_sha, n=int(lam.size),
@@ -203,10 +207,15 @@ def main():
                           bank_id="anti32" if k == H.BANK_K else None, model_id=W.PG1_REPO,
                           model_sha=base_sha, flags=fl)
 
+            atlas.add("reconstruction_residual", value=g1_resid[-1]["resid"], layer=L, type=t,
+                      model_id=W.PG1_REPO, model_sha=base_sha,
+                      flags={**fl, "split": f"V[:, :{H.BANK_K}] | V[:, {H.BANK_K}:]"})
             for bid, U in banks.items():
                 lev = H.leverage(U)
-                resid = H.reconstruction_residual(base.numpy(), U)
-                g1_resid.append({"type": t, "layer": int(L), "bank_id": bid, "resid": resid})
+                atlas.add("bank_energy_fraction_of_W",
+                          value=H.bank_energy_fraction(base.numpy(), U), layer=L, type=t,
+                          bank_id=bid, model_id=W.PG1_REPO, model_sha=base_sha,
+                          flags={**fl, "haar_expectation": H.BANK_K / H.IN_DIM[t]})
                 atlas.add("leverage_profile",
                           vector_ref=atlas.vector(f"A1__leverage__{t}__L{L}__{bid}", lev),
                           layer=L, type=t, bank_id=bid, model_id=W.PG1_REPO, model_sha=base_sha,
@@ -217,8 +226,6 @@ def main():
                 atlas.add("participation_ratio", value=H.participation_ratio(lev), layer=L, type=t,
                           bank_id=bid, model_id=W.PG1_REPO, model_sha=base_sha,
                           flags={**fl, "n_coords": int(lev.size)})
-                atlas.add("reconstruction_residual", value=resid, layer=L, type=t, bank_id=bid,
-                          model_id=W.PG1_REPO, model_sha=base_sha, flags=fl)
             del V, lam, banks
         print(f"[A1] {t}: {len(layers)} layers recorded ({atlas.n_rows} rows)", flush=True)
         H.s3_sync(out, f"humboldt/{a.run_id}")

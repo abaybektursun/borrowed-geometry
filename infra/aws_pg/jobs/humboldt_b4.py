@@ -43,22 +43,33 @@ def _windows(tok, n_tokens, window):
             for i in range(0, len(ids) - window + 1, window)]
 
 
-def _run(model, proc, device, texts, blank, want_attn_on_first):
-    """One pass over the slice. Returns (nll_sum, n_tok, first-window text logits, attentions)."""
+def _prepare(proc, device, texts, blank):
+    """Tokenise + pack the slice ONCE. B4 runs thousands of interventions over the SAME windows, so
+    re-invoking the processor per cell would spend more wall-clock on tokenisation than on forwards
+    — and any per-call variation would be an uncontrolled difference between arms."""
     import torch
-    tok = proc.tokenizer
     from infra.aws_pg.jobs.invariant_core_func import _locate_text_block
-    nll, ntok, logits0, attn0 = 0.0, 0, None, None
-    for i, t in enumerate(texts):
+    tok = proc.tokenizer
+    out = []
+    for t in texts:
         win = tok(t, return_tensors="pt", add_special_tokens=False).input_ids[0]
         inp = proc(text=[t], images=[blank], return_tensors="pt", padding=False).to(device)
+        inp["pixel_values"] = inp["pixel_values"].to(torch.bfloat16)
         pos = _locate_text_block(inp["input_ids"][0].cpu(), win)
-        n_text = int(win.shape[0])
+        out.append({"inp": inp, "win": win, "pos": int(pos), "n_text": int(win.shape[0])})
+    return out
+
+
+def _run(model, prepared, device, want_attn_on_first):
+    """One pass over the prepared slice. Returns (nll_sum, n_tok, first-window logits, attentions)."""
+    import torch
+    nll, ntok, logits0, attn0 = 0.0, 0, None, None
+    for i, pr in enumerate(prepared):
+        inp, win, pos, n_text = pr["inp"], pr["win"], pr["pos"], pr["n_text"]
         want = want_attn_on_first and i == 0
         with torch.inference_mode():
             o = model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
-                      pixel_values=inp["pixel_values"].to(torch.bfloat16),
-                      output_attentions=want)
+                      pixel_values=inp["pixel_values"], output_attentions=want)
         lg = o.logits[0, pos:pos + n_text - 1, :].float()
         tgt = win[1:].to(device)
         nll += float(torch.nn.functional.cross_entropy(lg, tgt, reduction="sum").item())
@@ -85,12 +96,17 @@ def _js(a, b, eps=1e-12):
     return tot / n
 
 
-def _kl(pl, ql):
-    """Mean KL(clean ‖ perturbed) over next-token distributions (nats)."""
+def _kl(pl, ql, chunk: int = 64):
+    """Mean KL(clean ‖ perturbed) over next-token distributions (nats), chunked over positions: the
+    vocabulary is 257k wide, so a whole-tensor formulation would hold several 0.5 GB copies at once."""
     import torch
-    p = torch.log_softmax(pl, -1)
-    q = torch.log_softmax(ql, -1)
-    return float((p.exp() * (p - q)).sum(-1).mean().item())
+    tot, n = 0.0, 0
+    for i in range(0, pl.shape[0], chunk):
+        p = torch.log_softmax(pl[i:i + chunk], -1)
+        q = torch.log_softmax(ql[i:i + chunk], -1)
+        tot += float((p.exp() * (p - q)).sum(-1).sum().item())
+        n += int(p.shape[0])
+    return tot / n
 
 
 def main():
@@ -143,7 +159,8 @@ def main():
             norms[L] = float(np.linalg.norm(h, axis=1).mean())
     eps_grid = {L: [f * norms[L] for f in EPS_FRACS] for L in layer_idx}   # FROZEN before the sweep
 
-    nll_c, ntok_c, logits_c, attn_c = _run(model, proc, device, texts, blank, True)
+    prepared = _prepare(proc, device, texts, blank)
+    nll_c, ntok_c, logits_c, attn_c = _run(model, prepared, device, True)
     ppl_c = float(np.exp(nll_c / ntok_c))
     print(f"[B4] clean ppl={ppl_c:.4f} over {ntok_c} tokens; ‖h‖ by layer: "
           f"{ {k: round(v, 2) for k, v in norms.items()} }", flush=True)
@@ -153,7 +170,7 @@ def main():
     U0 = W.load_bank(bank_dir, t0, L0, b0)
     z0 = np.zeros(H.BANK_K); z0[0] = 1.0
     with A.BankInject(layers[L0], SITE, U0, z0, 0.0, device):
-        n0, k0, lg0, at0 = _run(model, proc, device, texts, blank, True)
+        n0, k0, lg0, at0 = _run(model, prepared, device, True)
     zero_ppl_delta = abs(float(np.exp(n0 / k0)) - ppl_c)
     zero_js = _js(attn_c, at0)
     zero_kl = _kl(logits_c, lg0)
@@ -167,7 +184,7 @@ def main():
     rng = np.random.default_rng(H.cell_seed(a.seed, "q_proj", L0, "haar32_s0", 0))
     zh = rng.standard_normal(H.BANK_K); zh /= np.linalg.norm(zh)
     with A.BankInject(layers[L0], SITE, Uh, zh, eps_grid[L0][-1], device):
-        nh, kh, lgh, ath = _run(model, proc, device, texts, blank, True)
+        nh, kh, lgh, ath = _run(model, prepared, device, True)
     live = {"js": _js(attn_c, ath), "kl": _kl(logits_c, lgh),
             "dppl": float(np.exp(nh / kh)) - ppl_c}
     gates.require("G5_B4_live_readout", live["js"] > 0 and live["kl"] > 0,
@@ -178,7 +195,7 @@ def main():
     # uniform across layers. Nothing is capped silently.
     t_cell = time.time()
     with A.BankInject(layers[L0], SITE, U0, zh, eps_grid[L0][0], device):
-        _run(model, proc, device, texts, blank, True)
+        _run(model, prepared, device, True)
     per_cell = time.time() - t_cell + 0.15                    # + the JS/KL reduction
     seeds, eps_idx = list(SEEDS), list(range(len(EPS_FRACS)))
     drops = []
@@ -219,7 +236,7 @@ def main():
                 for ei in eps_idx:
                     eps = eps_grid[L][ei]
                     with A.BankInject(layers[L], SITE, U, z, eps, device):
-                        nll, ntok, lg, at = _run(model, proc, device, texts, blank, True)
+                        nll, ntok, lg, at = _run(model, prepared, device, True)
                     fl = {**H.type_flags(t), "site": SITE, "eps_frac": EPS_FRACS[ei],
                           "eps_abs": eps, "z_seed": si, "residual_norm": norms[L],
                           "clean_ppl": ppl_c}

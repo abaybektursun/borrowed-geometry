@@ -1,25 +1,19 @@
 {
-  "commit_sha": "25e6cf5af33f2e03a2c10913569c3a8671e9c6ee",
+  "commit_sha": "d5f0ba8d1b60378f3fd8f54d19049173f76e6c2c",
   "branch": "science/humboldt",
   "tags_at_head": [],
   "dirty": true,
   "dirty_files": [
-    "infra/pg/lacuna_core.py",
-    "infra/pg/lacuna_shell.py",
-    "infra/aws_pg/jobs/humboldt_a1.py",
-    "infra/aws_pg/jobs/humboldt_a2.py",
-    "infra/aws_pg/jobs/humboldt_a3.py",
-    "infra/aws_pg/jobs/humboldt_a4.py",
+    "nfra/aws_pg/jobs/humboldt_a1.py",
     "infra/aws_pg/jobs/humboldt_corpus_probe.py",
     "infra/pg/humboldt_act.py",
     "infra/pg/humboldt_core.py",
-    "infra/pg/humboldt_smoke.py",
-    "infra/pg/humboldt_weights.py",
-    "scripts/humboldt_launch.sh",
-    "scripts/humboldt_stamp.py",
-    "studies/lineage/paligemma1-pi0/research/2026-08-09_humboldt_journal.md",
-    "studies/lineage/paligemma1-pi0/research/2026-08-09_humboldt_program_spec.md"
+    "infra/pg/humboldt_provenance.json",
+    "infra/aws_pg/jobs/humboldt_b1.py",
+    "infra/aws_pg/jobs/humboldt_b2.py",
+    "infra/aws_pg/jobs/humboldt_b3.py",
+    "infra/aws_pg/jobs/humboldt_b4.py"
   ],
-  "stamped_utc": "2026-08-12T04:16:06Z",
+  "stamped_utc": "2026-08-12T04:25:37Z",
   "source": "scripts/humboldt_stamp.py"
 }

@@ -223,17 +223,33 @@ def cell_seed(run_seed: int, *parts) -> int:
 # ---------------------------------------------------------------------------
 # G1 — bank loading / key alignment (§1 kill-table row 1).
 # ---------------------------------------------------------------------------
-def reconstruction_residual(W, U) -> float:
-    """‖W − (WU)Uᵀ − (WU⊥)U⊥ᵀ‖_F / ‖W‖_F for the orthogonal split induced by U.
-    U⊥ is never materialised: W = (WU)Uᵀ + W(I − UUᵀ), so the residual is exactly 0 up to fp
-    roundoff whenever U is orthonormal and the key alignment is right. > 1e-5 ⇒ the bank does not
-    live in W's input space (wrong key, wrong transpose, wrong layer)."""
+def reconstruction_residual(W, V_full, k: int = BANK_K) -> float:
+    """‖W − (WU)Uᵀ − (WU⊥)U⊥ᵀ‖_F / ‖W‖_F where U = V_full[:, :k] and U⊥ = V_full[:, k:] are the two
+    halves of the SAME eigenbasis (§1 kill-table row 1).
+
+    U⊥ must be materialised from the eigenbasis, NOT defined as W(I − UUᵀ): with that definition
+    the expression collapses to W − WUUᵀ − (W − WUUᵀ) ≡ 0 identically, and the gate can only ever
+    report 0 — a check that cannot fail is not a check. Splitting the real eigenbasis instead tests
+    what the gate is for: that V_full is a COMPLETE orthonormal basis of the space W's rows live in,
+    i.e. that the bank was keyed to the right matrix, at the right layer, in the right orientation.
+    A wrong key, a transposed matrix, or a truncated eigenbasis all show up here as a large residual.
+    """
     import numpy as np
     A = np.asarray(W, dtype=np.float64)
-    P = A @ U                                     # m×k
-    perp = A - P @ U.T                            # = W(I − UUᵀ)
-    resid = A - (P @ U.T) - perp
+    Vf = np.asarray(V_full, dtype=np.float64)
+    assert A.shape[1] == Vf.shape[0], \
+        f"key misalignment: W input dim {A.shape[1]} vs eigenbasis ambient {Vf.shape[0]}"
+    U, Up = Vf[:, :k], Vf[:, k:]
+    resid = A - (A @ U) @ U.T - (A @ Up) @ Up.T
     return float(np.linalg.norm(resid) / np.linalg.norm(A))
+
+
+def bank_energy_fraction(W, U) -> float:
+    """‖W U‖²_F / ‖W‖²_F — how much of the base matrix's action is carried on the bank. A recorded
+    statistic (not a gate); the Haar reference is k/n."""
+    import numpy as np
+    A = np.asarray(W, dtype=np.float64)
+    return float(np.linalg.norm(A @ U) ** 2 / np.linalg.norm(A) ** 2)
 
 
 # ---------------------------------------------------------------------------

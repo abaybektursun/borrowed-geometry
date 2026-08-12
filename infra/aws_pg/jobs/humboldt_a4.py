@@ -103,7 +103,11 @@ def _select(api, out, n_accept):
         cfg = AutoConfig.from_pretrained(c["id"])
         ok, why = _cfg_prefilter(cfg)
         rec = {**c, "model_type": cfg.model_type, "is_adapter": False,
-               "is_merge": "merge" in c["tag_form"]}
+               "is_merge": "merge" in c["tag_form"],
+               # the checkpoint's storage dtype rides as a flag: a bf16-saved external model carries
+               # bf16 rounding into ΔW relative to the fp32 base, which is a property of the
+               # checkpoint, not of the projection (§8 "flag columns, never prose-only footnotes").
+               "ckpt_dtype": str(getattr(cfg, "torch_dtype", None))}
         if not ok:
             log.append({**rec, "decision": "reject", "reason": why})
             continue
@@ -223,7 +227,8 @@ def main():
                 fro2 = float((dW ** 2).sum())
                 fl = {**H.type_flags(t), "ext_base": base_tag, "is_merge": rec["is_merge"],
                       "is_adapter": rec["is_adapter"], "model_type": rec["model_type"],
-                      "downloads": rec["downloads"], "dW_fro2": fro2}
+                      "downloads": rec["downloads"], "dW_fro2": fro2,
+                      "ckpt_dtype": rec.get("ckpt_dtype")}
                 if fro2 == 0.0:
                     atlas.add("ext_dW_fro2", value=0.0, layer=L, type=t, model_id=rid,
                               model_sha=sha, flags={**fl, "identical_to_base": True})

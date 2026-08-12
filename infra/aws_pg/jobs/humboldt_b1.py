@@ -33,13 +33,22 @@ def _func_anchor():
     assert p.exists(), f"FUNC artifact missing at {p}"
     d = json.loads(p.read_text())
     vb = d["verdict_basis"]
+    # The ppl protocol is DERIVED from the artifact, never assumed: n_windows is recorded on the
+    # paired bootstrap, and the window length follows from the token count (each window loses one
+    # token to the next-token shift). Both are asserted, so a protocol change fails loud here
+    # instead of silently making G3 compare two different measurements.
+    n_win = int(vb["ci_unt_minus_rand"]["n_windows"])
+    n_tok = int(d["capability_baseline"]["ppl_n_tokens"])
+    window = round(n_tok / n_win) + 1
+    assert n_win > 0 and window in (256, 512, 1024, 2048), \
+        f"unexpected FUNC ppl protocol: {n_win} windows, {n_tok} tokens → window {window}"
     return {"k": int(vb["k"]), "dppl_unt": float(vb["dppl_unt"]),
             "base_ppl": float(d["capability_baseline"]["ppl"]),
-            "n_ppl_seq": 120, "ppl_window": 512,
-            "artifact": FUNC_ARTIFACT, "artifact_sha_note": "tracked in git at this commit"}
+            "n_ppl_seq": n_win, "ppl_window": window, "n_tokens": n_tok,
+            "artifact": FUNC_ARTIFACT, "derivation": "n_windows + ppl_n_tokens read from artifact"}
 
 
-def _g3(out, gates, model, processor, layers, bank_dir, device, anchor, n_ppl_seq):
+def _g3(out, gates, model, processor, layers, bank_dir, device, anchor, smoke=False):
     """G3 — identify the activation projector with the weight-space object. Rebuild the FUNC band
     (bottom-128 eigvecs of the q_proj consensus Gram) FROM THE SHIPPED A1 EIGENBASIS, ablate it at
     the q_proj/k_proj inputs of every layer exactly as FUNC did, and require the Δppl to reproduce
@@ -54,13 +63,14 @@ def _g3(out, gates, model, processor, layers, bank_dir, device, anchor, n_ppl_se
         V = np.load(pathlib.Path(bank_dir) / f"q_proj__L{L}__gramV_bottom{k}.npy")
         assert V.shape == (2048, k), f"G3 band L{L} shape {V.shape}"
         Q[L] = V
-    clean = _ppl_blankimg(model, processor, device, n_seq=n_ppl_seq, window=anchor["ppl_window"])
+    n_seq = 8 if smoke else anchor["n_ppl_seq"]          # the protocol comes from the artifact
+    clean = _ppl_blankimg(model, processor, device, n_seq=n_seq, window=anchor["ppl_window"])
     d_base = abs(clean["ppl"] - anchor["base_ppl"]) / anchor["base_ppl"]
     gates.require("G3a_base_ppl_anchor", d_base <= BASE_PPL_REL_TOL, measured_ppl=clean["ppl"],
                   anchor_ppl=anchor["base_ppl"], rel_delta=d_base, tol=BASE_PPL_REL_TOL,
                   n_tokens=clean["n_tokens"], source=anchor["artifact"])
     with _InputProject(layers, Q, device, torch.bfloat16):
-        abl = _ppl_blankimg(model, processor, device, n_seq=n_ppl_seq, window=anchor["ppl_window"])
+        abl = _ppl_blankimg(model, processor, device, n_seq=n_seq, window=anchor["ppl_window"])
     dppl = abl["ppl"] - clean["ppl"]
     rel = abs(dppl - anchor["dppl_unt"]) / abs(anchor["dppl_unt"])
     gates.require("G3_activation_projector_identification", rel <= G3_REL_TOL,
@@ -94,8 +104,14 @@ def _forward_rows(model, proc, rows, is_mm, device, image_token_id, gray=128):
         with torch.inference_mode():
             model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"], **kw)
         idc = ids.cpu().numpy()
-        cls = np.where(idc == image_token_id, "image_patch", r["token_class"]) if is_mm \
-            else np.full(idc.shape, r["token_class"], dtype=object)
+        if is_mm:
+            n_img = int((idc == image_token_id).sum())
+            assert n_img > 0, (f"no image tokens found at id {image_token_id} — the config field "
+                               f"holding the placeholder id has moved; every image token would be "
+                               f"mislabelled as text")
+            cls = np.where(idc == image_token_id, "image_patch", r["token_class"])
+        else:
+            cls = np.full(idc.shape, r["token_class"], dtype=object)
         meta["token_id"] += idc.tolist()
         meta["position"] += list(range(len(idc)))
         meta["window_idx"] += [wi] * len(idc)
@@ -114,7 +130,6 @@ def main():
     ap.add_argument("--window", type=int, default=512)
     ap.add_argument("--long-doc-tokens", type=int, default=4096)
     ap.add_argument("--n-vqa", type=int, default=64)
-    ap.add_argument("--n-ppl-seq", type=int, default=120)
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--run-id", default="humboldt_b1")
     ap.add_argument("--probe-s3", default="s3://pg-lineage-769063704696/humboldt/humboldt_probe/corpus_resolution.json")
@@ -126,7 +141,7 @@ def main():
     want_models = [m.strip() for m in a.models.split(",") if m.strip()]
     if a.smoke:
         want_models = want_models[:2]
-        a.n_tokens, a.n_vqa, a.n_ppl_seq, a.long_doc_tokens = 3000, 4, 8, 1024
+        a.n_tokens, a.n_vqa, a.long_doc_tokens = 3000, 4, 1024
 
     H.hf_setup()                       # FIRST — XET off + gated-repo auth (§0.2.7)
     import subprocess
@@ -164,11 +179,17 @@ def main():
         print(f"[B1] === {mid} ({repo}, {kind}) ===", flush=True)
         model, proc, layers, sha, is_mm = A.load_model(mid, repo, kind, device=device)
         tok = proc.tokenizer if is_mm else proc
-        image_token_id = int(getattr(model.config, "image_token_index", -1)) if is_mm else -1
+        image_token_id = -1
+        if is_mm:
+            tid = getattr(model.config, "image_token_index", None)
+            if tid is None:
+                tid = getattr(model.config, "image_token_id", None)
+            assert tid is not None, "PaliGemma config exposes no image-token id under either name"
+            image_token_id = int(tid)
         energy = A.SiteEnergy(layers, bank_dir, device)
 
         if mid == "pg1-pt224":
-            g3 = _g3(out, gates, model, proc, layers, bank_dir, device, anchor, a.n_ppl_seq)
+            g3 = _g3(out, gates, model, proc, layers, bank_dir, device, anchor, smoke=a.smoke)
             (out / "g3_detail.json").write_text(json.dumps(g3, indent=2))
 
         corpora = A.build_text_corpora(tok, resolved, n_tokens=a.n_tokens, window=a.window,
@@ -224,8 +245,14 @@ def main():
                     "haar32_s0": [float(series[(L, "q_proj_in")]
                                         [:, energy.order["q_proj_in"].index(("q_proj", "haar32_s0"))].mean())
                                   for L in range(len(layers))]}
+            # §8 storage row: the budget line estimated ~200 MB for the whole atlas at ~12 banks;
+            # the site fix (C2) makes it 42 banks per layer, so the real figure is recorded per cell
+            # rather than assumed. Nothing is capped — this is accounting, not truncation.
+            n_bytes = sum(int(v.nbytes) for v in series.values())
             coverage.append({"model": mid, "corpus": cid, "n_tokens": T,
-                             "n_series": len(series), "status": "recorded"})
+                             "n_series": len(series), "n_bank_columns": sum(
+                                 energy.n_banks(s2) for s2 in H.SITES_PHASE_B) * len(layers),
+                             "series_bytes_fp32": n_bytes, "status": "recorded"})
             (out / "coverage_b1.json").write_text(json.dumps(coverage, indent=2))
             print(f"[B1] {mid}/{cid}: {T} tokens, {len(series)} series ({atlas.n_rows} rows)",
                   flush=True)
@@ -271,8 +298,13 @@ def main():
 
     atlas.close()
     rep = atlas.to_parquet()
+    total_bytes = sum(c.get("series_bytes_fp32", 0) for c in coverage)
     (out / "b1_summary.json").write_text(json.dumps(
-        {"manifest": manifest, "atlas": rep, "gates": gates.gates, "coverage": coverage},
+        {"manifest": manifest, "atlas": rep, "gates": gates.gates, "coverage": coverage,
+         "series_bytes_total_fp32": total_bytes,
+         "series_gib": round(total_bytes / 2 ** 30, 3),
+         "storage_note": ("§8 budgeted ~200 MB assuming ~12 banks; the C2 site fix records 42 banks "
+                          "per layer, so the realised size is larger. Recorded, never capped.")},
         indent=2, default=str))
     H.s3_sync(out, f"humboldt/{a.run_id}")
     print("=" * 78)
