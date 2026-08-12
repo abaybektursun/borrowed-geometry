@@ -245,7 +245,13 @@ def main():
                 assert arr.shape[0] == T, f"{mid}/{cid} L{L} {site}: {arr.shape[0]} rows vs {T} tokens"
                 ref = atlas.vector(f"B1__eU__{mid}__{cid}__L{L}__{site}", arr, dtype="float32")
                 for col, (t, bid) in enumerate(energy.order[site]):
-                    fl = {**H.type_flags(t), "model_kind": kind, "corpus": cid, "col": col}
+                    # §2.3's alignment key: a per-token row must be joinable across models. The
+                    # series is a column of a block; the token axis is described by the metadata
+                    # files, named EXPLICITLY here rather than left to a naming convention.
+                    fl = {**H.type_flags(t), "model_kind": kind, "corpus": cid, "col": col,
+                          "meta_ref": f"meta__{mid}__{cid}.npz",
+                          "meta_labels_ref": f"meta__{mid}__{cid}.json",
+                          "align_key": "(model_sha, layer, type, bank_id, corpus_id, token_index)"}
                     atlas.add("e_U_series", vector_ref=f"{ref}#{col}", layer=L, type=t,
                               bank_id=bid, model_id=mid, model_sha=sha, n=int(T), corpus_id=cid,
                               flags=fl)
