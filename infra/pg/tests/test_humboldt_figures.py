@@ -79,7 +79,7 @@ def _build(root):
     def a3(at):
         for t in TYPES:
             for L in LAYERS:
-                for rb in ("core32", "anti32", "haar32_s0", "complement32"):
+                for rb in H.BANK_IDS:
                     at.add_ci("bank_vs_base_sigma_angle_mean", np.full(32, 1.2), layer=L, type=t,
                               bank_id=f"{rb}|base_bottomsigma32", flags=H.type_flags(t))
                     at.add_ci("bank_vs_init_sigma_angle_mean", np.full(32, 1.3), layer=L, type=t,

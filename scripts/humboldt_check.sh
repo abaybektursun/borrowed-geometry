@@ -14,7 +14,8 @@ MODS="infra/pg/humboldt_core.py infra/pg/humboldt_weights.py infra/pg/humboldt_s
       infra/aws_pg/jobs/humboldt_b2.py infra/aws_pg/jobs/humboldt_b3.py
       infra/aws_pg/jobs/humboldt_b4.py infra/aws_pg/jobs/humboldt_figures.py
       infra/aws_pg/jobs/humboldt_offline_gate.py infra/aws_pg/jobs/humboldt_corpus_probe.py
-      infra/pg/tests/test_humboldt_core.py infra/pg/tests/test_humboldt_figures.py"
+      infra/pg/tests/test_humboldt_core.py infra/pg/tests/test_humboldt_figures.py
+      scripts/humboldt_verify.py scripts/humboldt_synth_atlas.py"
 
 python3 -m py_compile $MODS
 echo "[check] py_compile ok"
@@ -34,6 +35,13 @@ echo "[check] core unit tests ok"
 if python3 -c "import pandas, matplotlib, pyarrow" 2>/dev/null; then
   PYTHONPATH=. python3 infra/pg/tests/test_humboldt_figures.py >/dev/null
   echo "[check] figures assembly test ok"
+  # the validity self-audit must pass on a schema-faithful synthetic atlas, or it cannot be
+  # trusted to audit the real one.
+  T=$(mktemp -d)
+  PYTHONPATH=. python3 scripts/humboldt_synth_atlas.py "$T/arms" >/dev/null
+  PYTHONPATH=. python3 scripts/humboldt_verify.py --src "$T/arms" >/dev/null
+  echo "[check] validity self-audit ok"
+  rm -rf "$T"
 else
   echo "[check] pandas/matplotlib absent locally — figures test skipped" >&2
 fi
