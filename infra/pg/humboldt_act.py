@@ -439,5 +439,11 @@ def build_vqav2_items(resolved, n_items=64, seed=1337):
                       "image": row[v["image_field"]]})
         if len(items) >= n_items:
             break
-    assert len(items) == n_items, f"VQAv2 yielded {len(items)} of {n_items}"
+    # The item count is a sample size, not a scientific threshold: if the chosen VQAv2 mirror is
+    # smaller than requested, record what it yielded rather than losing the arm. Below 8 the paired
+    # real/gray contrast has no usable n, so that IS fatal.
+    assert len(items) >= 8, f"VQAv2 yielded only {len(items)} items — too few for a paired contrast"
+    if len(items) < n_items:
+        print(f"[hum] VQAv2 yielded {len(items)} of {n_items} requested items — recording {len(items)}",
+              flush=True)
     return items
