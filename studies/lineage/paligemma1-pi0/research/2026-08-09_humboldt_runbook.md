@@ -42,6 +42,11 @@ $L infra.aws_pg.jobs.pipeline humboldt_pB       g6e.8xlarge,p5.4xlarge 660 --ste
 # --- B2 (CPU, no new forwards) and the assembly
 $L infra.aws_pg.jobs.humboldt_b2      humboldt_b2   r7i.2xlarge 240 --run-id humboldt_b2
 $L infra.aws_pg.jobs.humboldt_figures humboldt_figs r7i.2xlarge 180 --run-id humboldt_figs
+
+
+# --- validity self-audit (run before the critic pass, and by the critic)
+aws s3 sync $B/humboldt /tmp/hum_arms --exclude "banks/*" --region us-east-1
+PYTHONPATH=. python3 scripts/humboldt_verify.py --src /tmp/hum_arms --json out/verify.json
 ```
 
 Artifacts land under `s3://pg-lineage-769063704696/humboldt/<run-id>/`; the bank library is
