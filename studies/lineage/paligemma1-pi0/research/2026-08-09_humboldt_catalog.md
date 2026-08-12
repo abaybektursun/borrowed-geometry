@@ -98,12 +98,13 @@ ships gemma-2b hyper-parameters within the 4h cap; the reach evidence is recorde
 | gate | fails when |
 |---|---|
 | `G1_bank_loading_key_alignment` | `‖W − (WU)Uᵀ − (WU⊥)U⊥ᵀ‖_F/‖W‖_F > 1e-5`, U/U⊥ = the two halves of the real eigenbasis |
-| `G2a_consensus_gram_pipeline` | fp16-scratch recompute is neither bit-identical to the cached artifact nor within 1e-12 relative |
+| `G2a_consensus_gram_pipeline` | fp16-scratch recompute is neither bit-identical to the cached artifact nor inside the accumulation-order noise floor measured in the same job (the identical Gram summed in reversed fine-tune order) × 10 |
 | `G2b_fp16_vs_fp64_precision_audit` | never (evidence only — the C3 precision audit) |
 | `G3_activation_projector_identification` | ablating the shipped core through the activation projector misses the FUNC Δppl anchor by >10% rel |
 | `G3a_base_ppl_anchor` | clean blank-image ppl differs from the FUNC artifact by >2% rel |
 | `G4_twin_plumbing` / `G4_twin_plumbing_activation` | q_proj core32 does not separate from its Haar twin on leverage max / mean e_U |
-| `G5_*` (6 offline + A4 held-out + B3 contrast + B4 zero-ε and live-readout) | a planted structure fails to move the statistic by ≥10× |
+| `G5_*` (6 offline + A4 held-out + B3 contrast + B4 live-readout) | a planted structure fails to move the statistic by ≥10× |
+| `G5_B4_zero_eps_identity` | ε=0 differs from the clean run by more than the readout's own rerun-to-rerun floor |
 | `G_corpus_alignment_*`, `G_shot_alignment_*` | paired conditions are not token-aligned |
 | `OFFLINE_*` | the Phase-B pipeline minus the forward disagrees with a direct computation |
 
