@@ -84,15 +84,25 @@ def main():
         tclass = np.asarray(m["token_class"], dtype=object)
         item = np.asarray(m["item_id"], dtype=object)
         pos = np.asarray(m["position"])
-        for col, r in sorted(cols):
+        # One block per (model, corpus, layer, site) rather than one file per bank: the naive
+        # layout would put ~30 000 two-kilobyte .npy files on S3 for the ACFs alone, and syncing
+        # them costs more than computing them.
+        site = json.loads(sorted(cols)[0][1]["flags"]).get("site", "site")
+        acf_block = np.stack([H.autocorr(arr[:, c].astype(np.float64), MAX_LAG)
+                              for c, _ in sorted(cols)], axis=1)
+        acf_ref = atlas.vector(f"B2__acf__{mid}__{cid}__L{L}__{site}", acf_block)
+        pos_block = None
+        if cid == "longdoc":
+            bins = np.array_split(np.argsort(pos), N_POSITION_BINS)
+            pos_block = np.stack([[float(arr[b, c].mean()) for b in bins]
+                                  for c, _ in sorted(cols)], axis=1)
+            pos_ref = atlas.vector(f"B2__poscurve__{mid}__L{L}__{site}", pos_block)
+        for j, (col, r) in enumerate(sorted(cols)):
             x = arr[:, col].astype(np.float64)
             base = dict(layer=L, type=r["type"], bank_id=r["bank_id"], model_id=mid,
                         model_sha=r["model_sha"], corpus_id=cid, flags=json.loads(r["flags"]))
             # --- series shape (every corpus).
-            atlas.add("e_U_autocorr",
-                      vector_ref=atlas.vector(f"B2__acf__{mid}__{cid}__L{L}__{r['type']}__{r['bank_id']}",
-                                              H.autocorr(x, MAX_LAG)),
-                      n=MAX_LAG, seed=a.seed, **base)
+            atlas.add("e_U_autocorr", vector_ref=f"{acf_ref}#{j}", n=MAX_LAG, seed=a.seed, **base)
             pk = H.spectral_peaks(x, top=5)
             if pk["period"]:
                 atlas.add("e_U_spectral_top_period", value=pk["period"][0], seed=a.seed,
@@ -129,11 +139,7 @@ def main():
                               **{**base, "flags": {**base["flags"], "n_image": int(img.size),
                                                    "n_text": int(txt.size)}})
             if cid == "longdoc":
-                bins = np.array_split(np.argsort(pos), N_POSITION_BINS)
-                curve = [float(x[b].mean()) for b in bins]
-                atlas.add("longdoc_position_curve",
-                          vector_ref=atlas.vector(
-                              f"B2__poscurve__{mid}__L{L}__{r['type']}__{r['bank_id']}", curve),
+                atlas.add("longdoc_position_curve", vector_ref=f"{pos_ref}#{j}",
                           n=N_POSITION_BINS, seed=a.seed,
                           **{**base, "flags": {**base["flags"], "n_bins": N_POSITION_BINS,
                                                "max_position": int(pos.max())}})
