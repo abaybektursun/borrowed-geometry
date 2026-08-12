@@ -1,19 +1,12 @@
 {
-  "commit_sha": "d5f0ba8d1b60378f3fd8f54d19049173f76e6c2c",
+  "commit_sha": "e88a0f457c12eb1727ff1b2a3fb158a235ea1117",
   "branch": "science/humboldt",
   "tags_at_head": [],
   "dirty": true,
   "dirty_files": [
-    "nfra/aws_pg/jobs/humboldt_a1.py",
-    "infra/aws_pg/jobs/humboldt_corpus_probe.py",
-    "infra/pg/humboldt_act.py",
-    "infra/pg/humboldt_core.py",
-    "infra/pg/humboldt_provenance.json",
-    "infra/aws_pg/jobs/humboldt_b1.py",
-    "infra/aws_pg/jobs/humboldt_b2.py",
-    "infra/aws_pg/jobs/humboldt_b3.py",
-    "infra/aws_pg/jobs/humboldt_b4.py"
+    "nfra/pg/humboldt_core.py",
+    "studies/lineage/paligemma1-pi0/research/2026-08-09_humboldt_journal.md"
   ],
-  "stamped_utc": "2026-08-12T04:25:37Z",
+  "stamped_utc": "2026-08-12T04:37:26Z",
   "source": "scripts/humboldt_stamp.py"
 }

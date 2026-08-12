@@ -96,3 +96,63 @@ extended from `k_proj` to `v_proj` (identical 256×2048 MQA shape — the ERLANG
 applies verbatim) and `down_proj` gets `rank_deficient=true`.
 
 Open: implementation, weight-free dry-runs, freeze.
+
+## 2026-08-12T04:40Z · weight-free dry-runs (§9 step 2) · ALL PASS
+
+`infra/pg/humboldt_smoke.py` — the six planted-structure smokes, pure numpy, run on the control
+plane AND inside every job (a smoke that only exists offline proves nothing about the job that
+shipped). Separations against the §1 G5 requirement of ≥10×:
+
+| smoke | statistic | separation |
+|---|---|---|
+| `G5_A1_planted_shared_null` | max ∠(core32, planted null) | 4.5e7 |
+| `G5_A2_rope_band` | coupling(band 0) planted-in-0 vs planted-in-1 | 1e12 |
+| `G5_A3_haar_angle_band` | fraction of angles inside the recomputed Haar band | 0.969 (≥0.90) |
+| `G5_A4_projection` | ‖ΔW U‖²/‖ΔW‖² avoiding vs Haar-rotated | 1.2e14 |
+| `G5_B1_activation_projector` | e_U in-bank vs isotropic | 16.1 |
+| `G5_B2_series` | \|ACF at the planted lag\| vs white noise | 121 |
+
+**Bug caught and fixed before the freeze — G1 could not fail.** The first implementation of
+`reconstruction_residual` defined U⊥ implicitly as `W(I − UUᵀ)`, which makes
+`W − (WU)Uᵀ − (WU⊥)U⊥ᵀ ≡ 0` algebraically: the gate could only ever report ~1e-16, for any bank,
+any matrix, any key. That is the house's `feedback_signals_that_cannot_fail` failure mode. Fixed by
+splitting the REAL eigenbasis: `U = V[:, :32]`, `U⊥ = V[:, 32:]`. Verified it can now fail —
+correct basis 7.7e-16, truncated basis 0.93, basis missing 3 directions 0.24.
+
+## 2026-08-12T04:35Z · pre-freeze corpus + roster probe · RESOLVED (1 pivot)
+
+`infra.aws_pg.jobs.humboldt_corpus_probe` on r7i.2xlarge, exit=0. §3/B1's corpus manifest is frozen
+at `humboldt-freeze`, so it had to be RESOLVED before the freeze — freezing a dataset id that does
+not load would freeze an unexecutable plan. It surfaced one:
+
+| slot | resolved | rejects and why |
+|---|---|---|
+| wikitext | `Salesforce/wikitext` / wikitext-2-raw-v1 / test | — |
+| **parallel** | **`facebook/xnli`** (en, zh, ar, sw, ru; validation; 2490 rows each, row-aligned) | `openlanguagedata/flores_plus` GATED; `facebook/flores` GATED; `Muennighoff/flores200` is script-based and datasets 4.x dropped script datasets |
+| code | `codeparrot/codeparrot-clean-valid` / train / `content` | `bigcode/the-stack-smol` GATED |
+| vqav2 | `merve/vqav2-small` / validation | `merve/vqav2-small` train split absent; `HuggingFaceM4/VQAv2` script-based |
+
+**PIVOT (parallel corpus).** §3/B1 names FLORES-200. Both of its Hub homes are gated to this
+account and the one ungated mirror is script-based. The pivot preserves the DESIGN — five languages
+{eng, zho, arb, swh, rus} ↔ {en, zh, ar, sw, ru}, sentence-aligned by id, identical content across
+languages — with a different source. Every row carries `source_dataset` and the corpus is named
+`parallel`, not `flores`, so no later reader can mistake it. XNLI repeats each premise three times
+(once per hypothesis), so the builder keeps only the first id per distinct reference sentence;
+filtering ids preserves alignment in every language.
+
+Also verified in the same job: PG1↔gemma-2b tokenizer parity `match=True` (the cross-model token
+alignment key); π0 re-shell reachable with the LACUNA §4.1 key counts exact (vision 437, projector
+2, language_model 163) from safetensors HEADERS only, no weights downloaded; and a full corpus build
+on the real PG1 tokenizer.
+
+Also resolved: `pg1 sha 35e4f464`, `gemma-2b sha 9cf48e52`.
+
+## 2026-08-12T04:45Z · A2 gradient sub-arm reach test · PIVOT-SKIP (evidence recorded)
+
+§3/A2's optional sub-arm asks for the same RoPE decomposition on "ERLANGEN's banked gradient
+direction banks if reachable on S3". Listed every ERLANGEN result prefix: the only array artifacts
+anywhere are `erlangen_core_basis.npz` / `erlangen_top_basis.npz` under `erlangen_basis2` and
+`erlangen_coreprov2`, whose own `erlangen_basis.json` states the estimand as "bottom-k eigvecs of
+Σ_i ΔWᵀΔW/‖ΔW‖²_F" over a 5-fine-tune cloud — a ΔW-consensus eigenbasis, **not** a gradient bank.
+No gradient-direction array exists on S3. Executing the pre-specified pivot: sub-arm SKIPPED, not
+substituted. A different object recorded under the sub-arm's name would be worse than a hole.

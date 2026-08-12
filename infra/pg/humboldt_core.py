@@ -385,6 +385,23 @@ def commit_sha() -> str:
     return provenance()["commit_sha"]
 
 
+def _jsonable(v):
+    """Flags land in a JSON column. numpy scalars/arrays are not JSON-serialisable, and finding that
+    out three hours into an arm — after the rows that mattered — is the wrong time. Convert them
+    here, and raise on anything genuinely unserialisable rather than coercing it silently."""
+    if isinstance(v, dict):
+        return {str(k): _jsonable(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_jsonable(x) for x in v]
+    if isinstance(v, (str, bool, int, float)) or v is None:
+        return v
+    if hasattr(v, "item") and getattr(v, "ndim", 0) == 0:
+        return v.item()
+    if hasattr(v, "tolist"):
+        return v.tolist()
+    raise TypeError(f"flag value of type {type(v).__name__} is not JSON-serialisable: {v!r}")
+
+
 class Atlas:
     """Append-only atlas writer. Rows land in out/atlas.jsonl as they are produced (crash-proof);
     `to_parquet()` renders out/atlas.parquet at the end of a job. Vector-valued statistics go to
@@ -428,6 +445,7 @@ class Atlas:
         if value is not None:
             value = float(value)
             assert value == value, f"{statistic}: NaN value (record it as a flag, not a silent NaN)"
+        flags = _jsonable(flags or {})
         row = {"arm": self.arm, "model_id": model_id, "model_sha": model_sha,
                "layer": None if layer is None else int(layer), "type": type, "bank_id": bank_id,
                "statistic": statistic, "value": value, "vector_ref": vector_ref,
