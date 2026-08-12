@@ -135,9 +135,12 @@ def _sweep_figure(d, x, series, title, xlabel, ylabel, path, provenance, logx=Fa
         sub = d if fv is None else d[d[facet] == fv]
         for name, g in sub.groupby(series):
             g = g.sort_values(x)
-            style = dict(lw=1.8, marker="o", ms=3) if name in REAL_BANKS else dict(lw=1.0, ms=2,
-                                                                                   marker=".",
-                                                                                   alpha=0.75)
+            # the REAL bank is drawn heavy and its twins light, whatever composite the series label
+            # is built from (`core32`, `core32|core32`, `core32 · 16shot`) — a reader must be able
+            # to tell the object from its chance column at a glance.
+            head = str(name).split(" · ")[0].split("|")[0]
+            style = (dict(lw=1.8, marker="o", ms=3) if head in REAL_BANKS
+                     else dict(lw=1.0, ms=2, marker=".", alpha=0.75))
             ln, = ax.plot(g[x], g["value"], label=str(name), **style)
             if g["ci_lo"].notna().any():
                 ax.fill_between(g[x], g["ci_lo"], g["ci_hi"], alpha=0.15, color=ln.get_color(),
