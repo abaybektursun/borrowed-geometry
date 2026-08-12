@@ -175,3 +175,41 @@ Spec-fork diff re-run against the director's copy at freeze: identical.
 Next: A1 plumbing smoke (3 fine-tunes, 2 layers, no down_proj, `--skip-g2`) → full A1 with G1+G2.
 The smoke's output goes to `results/humboldt_a1_smoke` and is NEVER merged into the atlas — the
 figures job's arm list does not include it.
+
+## 2026-08-12T05:15Z · A1 plumbing smoke · 3 IMPLEMENTATION BUGS CAUGHT AND FIXED
+
+A cheap smoke (3 fine-tunes, 2 layers, no `down_proj`, `--skip-g2`, output to
+`results/humboldt_a1_smoke` and NEVER merged into the atlas) before committing the ~5 h full A1.
+It earned its cost three times over. These are implementation defects, not plan changes; the frozen
+recording plan is untouched.
+
+1. **`Gates.require()` got `ok` twice.** `run_all_offline` passed each smoke's evidence dict — which
+   contains its own `ok` — through as `**kwargs` alongside the positional verdict. Every arm would
+   have died in its first second. Fixed by stripping `ok` from the evidence.
+2. **`NameError: torch` inside `stream_consensus_grams`.** An earlier edit removed the function-local
+   `import torch` while the body still used `torch.float64`. `py_compile` cannot see this; the job
+   died ~10 min in, after downloading the base model. Fixed, and the class of defect is now gated:
+   `scripts/humboldt_check.sh` runs py_compile + **pyflakes** + the unit tests + a step-manifest
+   check, and `scripts/humboldt_launch.sh` refuses to launch if it fails.
+3. **`Atlas.to_parquet()` flushed an already-closed handle.** Every arm calls `close()` then
+   `to_parquet()`; this would have raised at the LAST line of every multi-hour job, after all the
+   science was computed. Caught by the new weight-free test suite
+   (`infra/pg/tests/test_humboldt_core.py`, 13 tests), not by a run.
+
+Also fixed while reviewing, before any of them could cost a run:
+- **`mean_ci` was quadratic in the wrong place.** The percentile bootstrap allocated an
+  `n_boot × n` index array — 1.2 GB per call at B1's n ≈ 75 000, with ~750 such calls per
+  (model, corpus). Now two regimes, and the one used is recorded in every row's `ci_method` flag:
+  the resampling bootstrap at n ≤ 5000, the mean's exact bootstrap SE (closed form) above it. Their
+  intervals agree to the fifth decimal at the boundary.
+- **B1 recomputed `set()` over 75 k token-class strings once per bank column** (~750×). Hoisted.
+- **§9's single-model pivot was not implemented.** The spec says "any single-model failure in B1
+  drops that model with a journaled coverage-table hole, never the whole arm"; B1 would have died
+  instead. Implemented for B1 (model construction) and for A4 (which walks up to 60 arbitrary
+  community repos, any one of which can have an unreadable config).
+- **The anomaly log silently skipped every angle statistic**, because their `bank_id` is a composite
+  `A|B` not in `BANK_IDS`. Diagonal families (A1 cross-type) and fixed-reference families (A3
+  bank-vs-σ) now compare correctly; genuinely off-diagonal pairs are left alone rather than given a
+  manufactured twin.
+- **The A1 smoke must not publish its banks** to the shared library — same filenames, 3-fine-tune
+  object. Suppressed under `--smoke`.
