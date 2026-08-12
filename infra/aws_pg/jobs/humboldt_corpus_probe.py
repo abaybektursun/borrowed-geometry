@@ -72,8 +72,9 @@ def _probe_parallel_langs(chosen):
 
 
 def _probe_pi0():
-    """π0 re-shell reachability WITHOUT weight download: repo listing + the safetensors headers'
-    key counts against the LACUNA §4.1 gate."""
+    """π0 re-shell reachability: repo listing + the safetensors HEADER key counts against the
+    LACUNA §4.1 gate. `hf_hub_download` fetches whole files (there is no header-range API in
+    huggingface_hub), so the weights DO land in the HF cache; only their headers are parsed here."""
     import json as _json
     import struct
     from huggingface_hub import HfApi, hf_hub_download, list_repo_files
@@ -101,7 +102,10 @@ def _probe_pi0():
     return {"repo": repo, "sha": HfApi().model_info(repo).sha, "counts": counts,
             "expected": {"vision": LS.N_VISION_KEYS, "projector": LS.N_PROJ_KEYS,
                          "language_model": LS.N_LM_KEYS},
-            "key_gate_ok": bool(ok), "note": "headers only; no weight tensors downloaded"}
+            "key_gate_ok": bool(ok),
+            "note": ("safetensors headers parsed for the key counts; the files themselves are "
+                     "downloaded to the HF cache by hf_hub_download — no tensor is loaded into "
+                     "memory and no model is constructed")}
 
 
 def main():

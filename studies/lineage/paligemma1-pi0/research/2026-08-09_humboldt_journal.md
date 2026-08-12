@@ -238,3 +238,18 @@ Operational note for later diagnosis: `/var/log/pg-job.log` on the instance appe
 by the host during long runs, so `pg logs` is not a reliable full record. It does not matter here —
 every arm writes its own durable progress to `out/` (`gates.json` after every gate, `atlas.jsonl`
 per row, `manifest.json`, `coverage_*.json`), and run_job.sh syncs `out/` to S3 every 30 s.
+
+## 2026-08-12T05:35Z · CORRECTION to a recorded artifact — the π0 probe note was wrong
+
+`humboldt/humboldt_probe/corpus_resolution.json` records, under `pi0`, the note
+`"headers only; no weight tensors downloaded"`. **That statement is false.**
+`huggingface_hub.hf_hub_download` has no header-range API: it fetches the whole safetensors file
+and the probe then parses only its header. The weights therefore DID land in the instance's HF
+cache; what is true is the weaker claim that no tensor was loaded into memory and no model was
+constructed.
+
+Everything the probe *concluded* is unaffected — the key counts (vision 437, projector 2,
+language_model 163) come from the headers and match the LACUNA §4.1 gate, and π0 is reachable.
+Only the note's characterisation of the method was wrong. The code is corrected so future runs
+record the accurate description; the artifact already on S3 is left as written (artifacts are never
+edited after the fact) and is superseded by this entry.
