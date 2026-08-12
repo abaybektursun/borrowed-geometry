@@ -230,8 +230,29 @@ def main():
     rep = atlas.to_parquet()
     gates.require("OFFLINE_atlas_roundtrip", rep["n_rows"] == 3 and rep["n_vectors"] == 1, **rep)
 
+    # §4 — THE DATA MANIFEST. "All corpora / model shas / content hashes enumerated in
+    # out/manifest.json BEFORE Phase B launches." This job is the last thing that runs before the
+    # GPU arms, and it is the only place every corpus is built on every tokenizer, so the manifest
+    # belongs here rather than inside an arm that would write it after the fact.
+    manifest = {"arm": "OFFLINE_GATE (§4 data manifest)", "run_id": a.run_id,
+                "commit_sha": H.commit_sha(), "seed": a.seed,
+                "resolved_corpora": resolved,
+                "corpus_probe_run": resolution["run_id"],
+                "n_tokens_per_corpus": a.n_tokens, "window": a.window,
+                "long_doc_tokens": a.long_doc_tokens,
+                "model_shas": {mid: api.model_info(repo).sha for mid, repo, kind in A.ROSTER
+                               if kind != "policy_reshell"},
+                "content_hashes": {mid: {cid: v["content_hash"]
+                                         for cid, v in rep.items() if isinstance(v, dict)}
+                                   for mid, rep in corpora_report.items()},
+                "paired_conditions": {
+                    "parallel": {"pairing": "sentence id", "langs": resolved["parallel"]["langs"],
+                                 "source": resolved["parallel"]["id"]},
+                    "vqav2": {"pairing": "question id", "arms": ["vqav2_real", "vqav2_gray"]},
+                    "shots": {"pairing": "identical query token block", "shots": [0, 1, 4, 16]}}}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str))
     (out / "offline_summary.json").write_text(json.dumps(
-        {"gates": gates.gates, "corpora": corpora_report, "b3": b3,
+        {"gates": gates.gates, "corpora": corpora_report, "b3": b3, "manifest": manifest,
          "commit_sha": H.commit_sha()}, indent=2, default=str))
     H.s3_sync(out, f"humboldt/{a.run_id}")
     print("=" * 78)
