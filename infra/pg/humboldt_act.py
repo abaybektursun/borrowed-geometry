@@ -452,9 +452,12 @@ def build_vqav2_items(resolved, n_items=64, seed=1337):
         if len(items) >= n_items:
             break
     # The item count is a sample size, not a scientific threshold: if the chosen VQAv2 mirror is
-    # smaller than requested, record what it yielded rather than losing the arm. Below 8 the paired
-    # real/gray contrast has no usable n, so that IS fatal.
-    assert len(items) >= 8, f"VQAv2 yielded only {len(items)} items — too few for a paired contrast"
+    # smaller than REQUESTED, record what it yielded rather than losing the arm. The floor is
+    # min(n_items, 8) — a shortfall against a real request of 64 is fatal for the paired contrast,
+    # but a smoke that deliberately asks for 4 is not a shortfall at all.
+    floor = min(n_items, 8)
+    assert len(items) >= floor, \
+        f"VQAv2 yielded {len(items)} items, below the floor {floor} for a request of {n_items}"
     if len(items) < n_items:
         print(f"[hum] VQAv2 yielded {len(items)} of {n_items} requested items — recording {len(items)}",
               flush=True)
