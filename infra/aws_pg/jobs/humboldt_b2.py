@@ -60,10 +60,14 @@ def main():
     langs, ref_lang, par_src = par["langs"], par["langs"][0], par["id"]
 
     # group the e_U_series rows by the block they reference (one .npy per model/corpus/layer/site).
+    # The SITE belongs in the block key: there is one block per (model, corpus, layer, SITE), so a
+    # key without it makes the vqav2 real/gray lookup ambiguous three ways.
     blocks = {}
     for r in series_rows:
         ref, col = r["vector_ref"].split("#")
-        blocks.setdefault((r["model_id"], r["corpus_id"], r["layer"], ref), []).append((int(col), r))
+        site = json.loads(r["flags"]).get("site", "site")
+        blocks.setdefault((r["model_id"], r["corpus_id"], r["layer"], site, ref),
+                          []).append((int(col), r))
     print(f"[B2] {len(series_rows)} series rows in {len(blocks)} blocks", flush=True)
 
     manifest = {"arm": "B2", "run_id": a.run_id, "commit_sha": H.commit_sha(),
@@ -75,7 +79,7 @@ def main():
 
     meta_cache = {}
     done = 0
-    for (mid, cid, L, ref), cols in sorted(blocks.items()):
+    for (mid, cid, L, site, ref), cols in sorted(blocks.items()):
         arr = np.load(src / ref)        # ref is "vectors/<name>.npy", relative to the B1 out/
         if (mid, cid) not in meta_cache:
             meta_cache[(mid, cid)] = _meta(src, mid, cid)
@@ -86,7 +90,6 @@ def main():
         # One block per (model, corpus, layer, site) rather than one file per bank: the naive
         # layout would put ~30 000 two-kilobyte .npy files on S3 for the ACFs alone, and syncing
         # them costs more than computing them.
-        site = json.loads(sorted(cols)[0][1]["flags"]).get("site", "site")
         acf_block = np.stack([H.autocorr(arr[:, c].astype(np.float64), MAX_LAG)
                               for c, _ in sorted(cols)], axis=1)
         acf_ref = atlas.vector(f"B2__acf__{mid}__{cid}__L{L}__{site}", acf_block)
@@ -163,13 +166,15 @@ def main():
 
     # --- the real-vs-gray paired delta needs BOTH vqav2 blocks, so it runs after the block pass.
     pairs = 0
-    for (mid, cid, L, ref), cols in sorted(blocks.items()):
+    for (mid, cid, L, site, ref), cols in sorted(blocks.items()):
         if cid != "vqav2_real":
             continue
-        gkey = [k for k in blocks if k[0] == mid and k[1] == "vqav2_gray" and k[2] == L]
-        assert len(gkey) == 1, f"no gray twin block for {mid} L{L}"
+        gkey = [k for k in blocks
+                if k[0] == mid and k[1] == "vqav2_gray" and k[2] == L and k[3] == site]
+        assert len(gkey) == 1, \
+            f"expected exactly one vqav2_gray block for {mid} L{L} site={site}, found {len(gkey)}"
         greal = np.load(src / ref)
-        ggray = np.load(src / gkey[0][3])
+        ggray = np.load(src / gkey[0][4])
         mr, mg = meta_cache[(mid, "vqav2_real")], meta_cache[(mid, "vqav2_gray")]
         ir = np.asarray(mr["item_id"], dtype=object)
         ig = np.asarray(mg["item_id"], dtype=object)
