@@ -85,6 +85,28 @@ def test_rope_coupling_normalises_and_localises():
     assert c.size == nb and abs(float(c.sum()) - 1.0) < 1e-12 and int(np.argmax(c)) == 3
 
 
+def test_rope_bands_accepts_default_rope_and_rejects_rescaled():
+    """transformers reports plain RoPE as None, {}, or {"rope_type": "default"} depending on the
+    version; a rescaled rope must fail loud rather than be silently mis-binned."""
+    class Cfg:
+        head_dim = 256
+        num_attention_heads = 8
+        num_key_value_heads = 1
+        rope_theta = 10000.0
+        rope_scaling = None
+    for rs in (None, {}, {"rope_type": "default"}, {"type": "default"}):
+        Cfg.rope_scaling = rs
+        b = H.rope_bands(Cfg)
+        assert b["n_bands"] == 128 and len(b["inv_freq"]) == 128
+    for rs in ({"rope_type": "linear", "factor": 2.0}, {"type": "yarn"}):
+        Cfg.rope_scaling = rs
+        try:
+            H.rope_bands(Cfg)
+        except AssertionError:
+            continue
+        raise AssertionError(f"rope_bands accepted a rescaled rope: {rs}")
+
+
 def test_energy_fraction_bounds_and_chance():
     rng = np.random.default_rng(5)
     n, k = 256, 16

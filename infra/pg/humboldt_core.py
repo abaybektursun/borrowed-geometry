@@ -291,8 +291,15 @@ def rope_bands(cfg) -> dict:
     n_kv = int(getattr(cfg, "num_key_value_heads"))
     prf = float(getattr(cfg, "partial_rotary_factor", 1.0))
     assert prf == 1.0, f"partial rotary factor {prf} != 1 — rotate_half layout assumption invalid"
-    assert getattr(cfg, "rope_scaling", None) in (None, {}), \
-        f"rope_scaling={getattr(cfg, 'rope_scaling', None)} — band layout not verified for scaling"
+    # transformers normalises rope config: a model on plain RoPE may carry rope_scaling=None, {},
+    # or {"rope_type": "default"} depending on the version. Only "default" preserves the band
+    # layout this decomposition assumes; anything else (linear, dynamic, yarn, llama3) rescales the
+    # frequencies and must fail loud rather than be silently mis-binned.
+    rs = getattr(cfg, "rope_scaling", None)
+    rs_type = None if not rs else (rs.get("rope_type") or rs.get("type") if isinstance(rs, dict)
+                                   else str(rs))
+    assert rs_type in (None, "default"), \
+        f"rope_scaling={rs} (type {rs_type!r}) — band layout is only verified for plain RoPE"
     assert head_dim % 2 == 0, f"odd head_dim {head_dim}"
     n_band = head_dim // 2
     base = float(getattr(cfg, "rope_theta"))
