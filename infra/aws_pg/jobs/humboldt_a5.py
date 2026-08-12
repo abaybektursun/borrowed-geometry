@@ -198,6 +198,11 @@ def main():
     import torch
     from transformers import AutoModelForCausalLM
     from easyeditor import BaseEditor, ROMEHyperParams          # noqa: F401 — reach-gated import
+    # The SKIP path is pure HTTP + pip and runs anywhere, so this arm rides the CPU pipeline. The
+    # RECORDED path applies closed-form edits and must not silently crawl on a CPU box.
+    assert torch.cuda.is_available(), \
+        ("A5 became reachable but is running without CUDA — closed-form editing needs a GPU. "
+         "Relaunch on g6e.8xlarge,p5.4xlarge.")
 
     bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
     hp_path = reach["chosen"]["gemma_hparams"][0]
