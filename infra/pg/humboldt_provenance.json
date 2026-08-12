@@ -1,11 +1,9 @@
 {
-  "commit_sha": "55a7f032b0b8cbfc9233a51ef4148abd6999097e",
+  "commit_sha": "b73c2a798ba9e70796ced30f92d7f2d1977150e6",
   "branch": "science/humboldt",
   "tags_at_head": [],
-  "dirty": true,
-  "dirty_files": [
-    "nfra/pg/humboldt_provenance.json"
-  ],
-  "stamped_utc": "2026-08-12T18:51:58Z",
+  "dirty": false,
+  "dirty_files": [],
+  "stamped_utc": "2026-08-12T19:03:24Z",
   "source": "scripts/humboldt_stamp.py"
 }

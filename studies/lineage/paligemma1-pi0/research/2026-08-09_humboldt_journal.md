@@ -529,3 +529,30 @@ anomaly-log mechanics including the composite-bank-id fix holding in the artifac
 were spot-checked against the code and the artifacts and match.
 
 A2 and A3 are re-running on the fixes; assembly and the audit follow.
+
+## 2026-08-12T19:15Z · **DONE** — critic folded, final audit clean, report written
+
+A2 and A3 re-recorded identically on the critic's fixes (1 008 / 21 907 rows). Folding C-1 and C-2
+surfaced one more instance of the same class in my own reporting: the coverage table labelled A2 and
+B3 `RECORDED_WITH_GATE_FAIL` when both are pivots the spec asks for. It now distinguishes
+`RECORDED_WITH_REQUIRED_GATE_FAIL` from `RECORDED_WITH_FLAGGED_OBSERVATION`, and the delivered
+`coverage.md` reads the latter for both.
+
+**Final state.** `humboldt_figs`: 335 774 atlas rows · 12 206 anomaly rows · 81 figures · 9 arms.
+**76 required gates across 8 arms, all pass**; the only two recorded-only falses are
+`A2_erlangen_gradient_reach` (sub-arm unreachable, pivot fired) and
+`G5_B3_contrast__gemma-2b__wmdp-cyber` (ratio 1.167, rows flagged `contrast_weak`).
+Validity self-audit re-run against the delivered artifacts: **0 failures over 335 774 rows**, twin
+completeness over 45 396 real-bank cells, 67 412 vector refs resolving; `verify.json` published
+alongside the atlas.
+
+Completion report: `2026-08-09_humboldt_result.md`. Zero interpretation, per §0.1 and §6 — the
+pattern-mining is the director's, and every anomaly row is a hypothesis-to-kill needing a successor
+confirmatory spec on fresh data (§7).
+
+**Defect ledger: 21, of which exactly one would have produced wrong numbers** (B3 item-id collision
+on WMDP-cyber, merging two items' Δh) — caught by an offline gate costing minutes. Three were checks
+that silently covered less than they claimed; three were gates or labels that could not fail or said
+more than was measured; two were false statements in recorded artifacts, both corrected in code and
+superseded in this journal rather than edited away. One class recurred three times before being
+closed structurally.

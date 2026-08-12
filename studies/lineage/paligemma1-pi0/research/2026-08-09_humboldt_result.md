@@ -1,77 +1,137 @@
 # HUMBOLDT — executor completion report
 
-> **Status: IN PROGRESS.** Sections marked `[CLOSEOUT]` are filled from artifacts when the last arm
-> lands and the critic pass has folded. Everything else is final as of the freeze.
->
-> **Zero interpretation** (§0.1, §6). This report contains gate outcomes, a coverage table, the
-> anomaly log, and pointers. It contains no claim about what any number means. HUMBOLDT has no
-> hypotheses and produces no verdicts; the atlas is DISCOVERY-grade by construction (§7), and every
-> pattern found in it is a hypothesis-to-kill requiring a successor confirmatory spec on fresh data.
+> **Zero interpretation** (§0.1, §6). Gate outcomes, coverage, anomaly log, pointers. No claim about
+> what any number means. HUMBOLDT has no hypotheses and produces no verdicts; the atlas is
+> DISCOVERY-grade by construction (§7), and any pattern found in it is a hypothesis-to-kill
+> requiring a successor confirmatory spec on fresh data.
 
-- Spec: `2026-08-09_humboldt_program_spec.md`
-- Frozen catalog: `2026-08-09_humboldt_catalog.md`
-- Execution journal (append-only, from day one): `2026-08-09_humboldt_journal.md`
-- Realised runbook: `2026-08-09_humboldt_runbook.md`
-- Critic brief (validity only): `2026-08-09_humboldt_critic_brief.md`
+- Spec `2026-08-09_humboldt_program_spec.md` · catalog `…_catalog.md` · journal `…_journal.md` ·
+  runbook `…_runbook.md` · critic brief `…_critic_brief.md`
 - Freeze: tag `humboldt-freeze` @ `8baef9a827ee55eb2a40d53e2f2447a6df947808`, 2026-08-12T04:37:41Z
-- Worktree/branch: `../ntm-frozen-gemma-humboldt` / `science/humboldt`
-- Artifacts: `s3://pg-lineage-769063704696/humboldt/`
+- Worktree/branch `../ntm-frozen-gemma-humboldt` / `science/humboldt`
+- Artifacts `s3://pg-lineage-769063704696/humboldt/`
 
-## 1. What was frozen
+## 1. Deliverable
 
-The RECORDING PLAN (§6): the statistic catalog, the objects, the twin battery, the corpus manifest,
-the G-gate tolerances, and the B4 ε-calibration rule. No hypotheses — there are none.
-
-## 2. Deviations from the literal spec text
-
-Every one was decided BEFORE the freeze, on evidence, and is journaled with the evidence that forced
-it. None is a post-hoc reinterpretation.
-
-| # | Deviation | Why |
+| artifact | where | size |
 |---|---|---|
-| C1 | Cross-type principal angles cover **15** type-pairs, not 21 | `down_proj`'s input space is ℝ^16384; the other six are ℝ^2048. Angles across different ambient dimensions are undefined. Same-ambient pairs that read DIFFERENT activation tensors carry `cross_space=true`. |
-| C2 | Phase-B e_U is read at each bank's **native site**, not one site for all | A `gate_proj` bank lives in the post-post-attn-LN residual and an `o_proj` bank in the attention output; reading them at the pre-q/k tensor measures a space mismatch. q/k/v banks still read at the FUNC site, so G3 is unchanged. Every row carries `site`. |
-| C3 | The consensus Gram is **fp64 from the fp32 checkpoints**, never from the cached fp16 ΔW scratch | fp16 quantisation perturbs an eigenvalue by ~1e-5 — the same order as the bottom-k eigenvalues themselves. G2b quantifies the actual difference. |
-| C4 | G2 splits into **G2a** (pipeline fidelity vs the cached artifact) and **G2b** (the fp16-vs-fp64 precision audit, evidence only) | With C3 a fp64 recompute is not bit-identical to a fp16-derived artifact, so the literal gate would fail for the wrong reason. |
-| C5 | `bottomσ32` uses the **economy** right-singular basis for rank-deficient types | `k_proj`/`v_proj` (256×2048) and `down_proj` (2048×16384) have exact kernels of 1792/1792/14336 dims; the literal bottom-32 would be an arbitrary kernel basis — a zero-weights column, not a small-weights column. `mqa_kernel_caveat` extended from k_proj to v_proj; `rank_deficient` on down_proj. |
-| L1 | `mean_ci` implemented locally instead of reusing `battery_tasks.bootstrap_S_ci` | Verified at freeze: that function estimates a three-arm normalised S with floor/ceiling arms HUMBOLDT does not have. Forcing it would be a wrong-instrument bug. |
-| L2 | B3's task list comes from `text_eval.py`, not `battery_tasks.py` | Verified at freeze: `battery_tasks.TASKS` are all multimodal. Frozen list: MMLU, WMDP-bio, WMDP-cyber, all sharing `text_eval._q_block`. |
-| P1 | Parallel corpus is **`facebook/xnli`** (en, zh, ar, sw, ru), not FLORES-200 | Both FLORES Hub homes are GATED to this account and the one ungated mirror is script-based (datasets 4.x dropped script datasets). The DESIGN is preserved — five languages, row-aligned by sentence id, identical content across languages. Every row carries `source_dataset`; the corpus is named `parallel`, not `flores`. |
-| P2 | A2's ERLANGEN gradient sub-arm **skipped**, not substituted | Reach test: the only array artifacts under any `erlangen_*` prefix are `erlangen_{core,top}_basis.npz`, whose own manifest states the estimand as "bottom-k eigvecs of Σ ΔWᵀΔW/‖ΔW‖²_F" — a ΔW-consensus eigenbasis, not a gradient bank. Recording a different object under the sub-arm's name would be worse than a hole. |
-| G2a | PASS-B judged against an **accumulation-order noise floor measured in the same job**, not a fixed tolerance | The bottom-k mean is ~2.6e6 times smaller than ‖G‖, so reordering moves it ~1e-8 relative; the original 1e-12 branch would have failed for a non-pipeline reason. Corrected blind, before the gate produced any number. |
-| B4 | ε=0 judged against the readout's **own rerun-to-rerun floor** | GPU kernels carry no bit-determinism contract, so "bit-identical" could fail for a reason unrelated to the instrument. The gate still catches a projector that does nothing. |
+| `atlas.parquet` — ONE uniform table, all arms | `humboldt/humboldt_figs/` | **335 774 rows** |
+| `anomaly_log.parquet` — mechanical (§11) | `humboldt/humboldt_figs/` | **12 206 rows** |
+| `coverage.{parquet,md}` | `humboldt/humboldt_figs/` | 9 arms |
+| `figures/` — full-sweep, real + every twin + CI, provenance footer | `humboldt/humboldt_figs/` | **81 figures** |
+| bank library — 7 types × 18 layers × 7 bank ids + 18 FUNC bands | `humboldt/banks/` | **900 objects, 918 MiB** |
+| per-token e_U series | `humboldt/humboldt_b1/vectors/` | **9.94 GiB** |
+| per-arm `manifest.json` + `gates.json` | `humboldt/humboldt_<arm>/` | — |
 
-## 3. Instrument gates
+Vector-valued statistics: **67 412** refs, every one resolving to a file of the recorded shape.
+Tags present: `DISCOVERY` and `ADDENDUM` (the latter is `gram_bank_energy` only, §6).
 
-Definitions and failure conditions are in the catalog. `[CLOSEOUT]` fills the realised values.
+## 2. Gate outcomes
 
-## 4. Coverage table
+**76 required gates across 8 arms; all pass.** Two recorded-only gates read false, both by design.
 
-`[CLOSEOUT]` — from `humboldt/humboldt_figs/coverage.md`: every arm × cell, recorded /
-skipped-with-pivot-reason / VOID.
+| gate | result |
+|---|---|
+| `G1_bank_loading_key_alignment` | PASS — max residual **7.80e-15** over 126 cells (threshold 1e-5), worst `down_proj` L14. The same function returns 0.93 on a truncated eigenbasis (unit-tested), so it can fail. |
+| `G2a_consensus_gram_pipeline` | PASS-A — **bitwise identical** to the cached `invcore_full2` artifact, `max_rel_delta = 0.0` over 54 cells. Measured accumulation-order noise floor **1.27e-13**. |
+| `G2b_fp16_vs_fp64_precision_audit` | recorded (no threshold) — fp16-vs-fp64 `core32` differ by **0.274°**; bottom-32 eigenvalue rel. delta **1.48e-5**. |
+| `G3a_base_ppl_anchor` | PASS — measured **22.42583** vs anchor **22.42583**, rel_delta **0.0** (120 windows, tol 2%). |
+| `G3_activation_projector_identification` | PASS — Δppl measured **49.13824** vs anchor **49.13824**, rel_delta **0.0** (k=128, tol 10%). |
+| `G4_twin_plumbing` (A1, scoped q_proj) | PASS — core32 leverage-max **0.891** [0.875, 0.905] vs haar32_s0 **0.0329** [0.0318, 0.0341]; chance k/n = 0.0156. All 6 residual types independently satisfy the criterion (critic-verified). |
+| `G4_twin_plumbing_activation` (B1, scoped pg1-pt224) | PASS; the other 4 models' informational gates also pass. |
+| `G5` × 6 planted-structure smokes | PASS in every arm, separations 16× … 1e12. |
+| `G5_A4_held_out_house_ft` | PASS — 23-ft leave-one-out consensus, held-out ΔW vs its Haar-rotated copy. |
+| `G5_B4_zero_eps_identity` | PASS — **bitwise identical**; the readout's own rerun-to-rerun floor is exactly {0, 0, 0}. |
+| `G5_B4_live_readout` | PASS — largest ε on the Haar twin moves JS 3.40e-3, KL 5.06e-3, Δppl 4.96e-2. |
+| `G_corpus_alignment_*` (11) | PASS — real/gray token-identical per item; every language covers the same sentence-id set. |
+| `G_shot_alignment_*` (6) | PASS — query block token-identical across 0/1/4/16 shots. |
+| `OFFLINE_*` (7) | PASS — projector vs direct numpy **8.14e-9**; SiteSlice window delta **0.0**; BankInject exact to **2.13e-7**; corpora, B3 locate on both tokenizer paths, B4 ε calibration, atlas round-trip. |
+| `A2_erlangen_gradient_reach` | **recorded false, `_required=false`** — the sub-arm is unreachable and the pivot fired. |
+| `G5_B3_contrast__gemma-2b__wmdp-cyber` | **recorded false, `_required=false`** — ratio 1.167 vs 1.25; rows carry `contrast_weak=true`, per §3/B3. The other 5 cells read 1.26–1.42. |
 
-## 5. Anomaly log
+## 3. Coverage
 
-`[CLOSEOUT]` — from `humboldt/humboldt_figs/anomaly_log.parquet`. Mechanical schema only (§11):
-atlas row ref, real value, twin min/max, twin spread, deviation multiple. Filled by code, not
-judgement. One row per (statistic, cell) where a real bank sits outside its twins' [min, max] by
-more than 2× the twin spread.
+| arm | status | rows | notes |
+|---|---|---|---|
+| A1 | RECORDED | 9 325 | 7 types × 18 layers; 17 statistics; 900 banks published |
+| A2 | RECORDED_WITH_FLAGGED_OBSERVATION | 1 008 | 2 rope types × 18 layers × 7 banks; gradient sub-arm pivot-skipped |
+| A3 | RECORDED | 21 907 | base + 3 init seeds; 11 statistics |
+| A4 | RECORDED | 9 072 | **8 of 8 external models accepted, 0 dropped**, 60 examined → §3/A4 pivot did NOT trigger |
+| A5 | SKIPPED_WITH_PIVOT_REASON | 0 | 0 of 4 implementations ship gemma hyper-parameters |
+| B1 | RECORDED | 152 712 | 5 models × 33 corpus cells, **0 dropped**; 3.53 M tokens |
+| B2 | RECORDED | 103 572 | 1 782 blocks, 216 paired real/gray cells |
+| B3 | RECORDED_WITH_FLAGGED_OBSERVATION | 17 766 | 2 models × 3 tasks; 1 of 6 cells `contrast_weak` |
+| B4 | RECORDED | 20 412 | **6 804 / 6 804 cells, nothing dropped** — all 3 seeds, all 6 ε |
+
+Nothing was capped, truncated or sampled without being logged. Two places exceeded the spec's own
+size estimates and both are recorded rather than trimmed: the bank library is 918 MiB against §10's
+~35 MB (the frozen §5 battery is 7 banks per cell, and `down_proj`'s are 16384×32), and B1's series
+are 9.94 GiB against §8's ~200 MB (the C2 site fix records 42 banks per layer, not ~12).
+
+## 4. Anomaly log (§11)
+
+12 206 rows: a real bank outside its twins' [min, max] by more than 2× the twin spread. Mechanical,
+filled by code; no prose column exists. Split 6 146 `core32` / 6 060 `anti32`. Densest statistics:
+`e_U_mean_by_class` 6 215 · `e_U_mean` 1 464 · `repetition_period_response` 1 017 ·
+`parallel_paired_delta_vs_reference` 749 · `icl_shift_bank_fraction` 671 ·
+`ext_dW_bank_energy_fraction` 428. **This report says nothing about what any of them mean** — that
+is the director's work (§7), and every one is a hypothesis-to-kill.
+
+## 5. Deviations, all pre-freeze and evidence-backed
+
+C1 cross-type angles 15 pairs not 21 (`down_proj` lives in ℝ^16384; `cross_space` flagged on the
+rest) · C2 Phase-B e_U read at each bank's native site (q/k/v still at the FUNC site, so G3 is
+unchanged) · C3 fp64 Gram from checkpoints, never fp16 scratch · C4 G2 split into G2a + G2b · C5
+economy bottom-σ for rank-deficient types, `mqa_kernel_caveat` extended to `v_proj` ·
+L1 `mean_ci` implemented locally (`bootstrap_S_ci` is a three-arm floor/ceiling estimator) ·
+L2 B3 tasks from `text_eval.py` (`battery_tasks.TASKS` are all multimodal) ·
+P1 parallel corpus = `facebook/xnli` (both FLORES homes gated; design preserved, source flagged) ·
+P2 ERLANGEN gradient sub-arm skipped, not substituted · A5 skipped.
+
+**Two results that ran against my own prior reasoning, recorded because they did:**
+the G2a accumulation-order noise floor is 1.27e-13 where I had predicted ~1e-8 (five orders
+conservative; the 1e-12 branch I replaced would have passed), and G2b shows the fp16-vs-fp64 banks
+differ by a quarter of a degree — so C3's fp64 re-download was insurance, not necessity, and a
+successor spec can reuse the fp16 scratch.
 
 ## 6. Validity self-audit
 
-`[CLOSEOUT]` — `scripts/humboldt_verify.py` output: schema completeness, value-xor-vector_ref,
-provenance non-null, every `vector_ref` resolving to a file of the recorded shape, twin completeness
-per (statistic, cell), caveat flags, and every gate's verdict.
+`scripts/humboldt_verify.py --src <arms>` → **0 failures over 335 774 rows**: schema, value-xor-
+vector_ref, provenance non-null, 67 412 vector refs resolving, twin completeness over **45 396**
+real-bank cells, caveat flags, all required gates. Recorded-only falses listed separately.
 
-## 7. Compute
+## 7. Critic pass (different model, validity only)
 
-`[CLOSEOUT]` — realised GPU-h and CPU-h against §12's cap of 16 GPU-h + 1 CPU-day.
+Verified its own S3 access, re-ran the self-audit rather than trusting it, then went past it. Four
+findings, all folded and re-run: **C-1** A2's reach gate passed a literal `True` and could not fail
+(the class the brief asked it to hunt; the executor had missed it); **C-2** the executor's own
+verifier filtered `value.notna()` and so silently excluded every vector-only statistic from the twin
+check it claimed to settle; **C-3** `cross_space` absent on 14 112 A3 angle rows, and the verifier's
+regex missed `init_cross_type_angle_mean`; **C-4** the journal's totals were stale against the
+artifacts by exactly the +882 ADDENDUM rows. It also **cleared** G3's `rel_delta = 0.0` by tracing
+the mechanism (`_InputProject` casts to bfloat16, absorbing the ~1e-13 difference between two
+independently-built fp64 Grams; B4's exactly-zero self-noise floor establishes bit-determinism) —
+exact reproduction is the expected result of a correct pipeline, not a number compared to itself.
+Cleared clean: `contrast_weak`, `ckpt_dtype` (9 072/9 072), coverage honesty, G4 scoping, anomaly-log
+mechanics. Folding C-1/C-2 exposed one more instance of the same class in the coverage table, also
+fixed.
 
-## 8. Defects found and fixed during execution
+## 8. Compute
 
-`[CLOSEOUT]` — consolidated from the journal. The count and character of these is the executor's
-own quality record and is reported in full, including the ones that were the executor's fault.
+Well inside §12's cap of 16 GPU-h + 1 CPU-day. GPU: B1+B3+B4 ≈ 2.0 h (B4 itself 0.40 h against its
+3 h sub-cap), smokes ≈ 0.6 h. CPU: A1 ≈ 2.5 h × 2 runs, Phase A ≈ 1.6 h, B2 ≈ 0.5 h × 2,
+assembly/offline/probe ≈ 1 h.
 
-## 9. Critic fold
+## 9. Defects found and fixed during execution
 
-`[CLOSEOUT]` — the different-model validity audit's findings and what changed because of them.
+21 in total, listed in the journal with evidence. The distribution is the point: **1 would have
+produced wrong numbers** (B3 item ids collided on WMDP-cyber, merging two items' Δh), **3 were
+checks that silently covered less than they claimed** (the anomaly log skipping every angle
+statistic; the verifier's twin check skipping vector rows; `cross_space` absent rather than false),
+**3 were gates or labels that could not fail or said more than was measured** (G1's original
+identically-zero residual; A2's literal-`True` reach gate; the coverage table's `GATE_FAIL` label),
+**2 were false statements in recorded artifacts** (the π0 probe's "no weight tensors downloaded";
+A5's first `skip_reason`), and the rest were crashes caught by smokes and offline gates rather than
+by expensive runs. One defect class — gate bookkeeping colliding with gate evidence in a flat dict —
+recurred three times before being closed structurally with a reserved `_` namespace; its third
+instance had been silently overwriting A1's recorded G5 thresholds.
