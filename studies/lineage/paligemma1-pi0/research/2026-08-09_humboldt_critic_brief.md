@@ -62,6 +62,35 @@ cannot settle — whether the checks are the RIGHT checks, and whether any gate 
    judgement, that the deviation multiple is computed as specified (>2× twin spread outside the
    twin [min, max]), and that its inputs are the rows they claim to be.
 
+## What the executor already found and fixed (attack these hardest)
+
+Every one of these is in the journal with its evidence. They are listed because a defect the
+executor found is exactly where a second pair of eyes should look for the one it missed.
+
+| # | defect | class |
+|---|---|---|
+| 1 | G1's residual was algebraically identically zero — a gate that could not fail | unfalsifiable gate |
+| 2 | `Atlas.to_parquet()` flushed a closed handle: every arm would raise at its LAST line | crash, late |
+| 3 | `Gates.require(name, ok, **ev)` received `ok` twice | bookkeeping/evidence collision |
+| 4 | missing `import torch` inside a function body (invisible to py_compile) | crash |
+| 5 | `mean_ci` allocated 1.2 GB per call at B1's token counts | performance, would have wedged an arm |
+| 6 | the anomaly log silently skipped EVERY angle statistic (composite `A\|B` bank ids) | silent under-reporting |
+| 7 | §9's single-model pivot was unimplemented in B1 and A4 | spec non-compliance |
+| 8 | G2a's PASS branch was 4 orders too tight for the conditioning of the quantity it judged | wrong threshold |
+| 9 | B1 read a corpus file under its pre-pivot name (`flores` vs `parallel`) | crash, late |
+| 10 | B2 stripped the `vectors/` prefix from every ref | crash |
+| 11 | A3 shipped 2 of 4 twin classes on its σ-angle statistics | §5 violation |
+| 12 | `rope_bands` rejected the rope config transformers actually emits | crash, killed A2 outright |
+| 13 | the long-document corpus was empty by construction (subheadings read as article boundaries) | silent empty arm |
+| 14 | **B3 item ids collided on WMDP-cyber — two items' Δh would have MERGED** | wrong numbers |
+| 15 | `gram_bottom32_mean` wore a `bank_id` it had no twins for | mislabelled row |
+| 16 | gate bookkeeping vs evidence collided a third time, silently overwriting A1's recorded G5 thresholds | the class, now closed structurally |
+| 17 | a false claim in a recorded artifact (π0 probe "no weight tensors downloaded"); and A5's first `skip_reason` asserted a ground it had not measured | artifact says more than it observed |
+
+Items 14, 6 and 17 are the shapes worth hunting: a defect that produces WRONG NUMBERS rather than a
+crash, a check that silently covers less than it claims, and an artifact that asserts more than it
+measured. Find the next one.
+
 ## Out of scope — do not report
 
 Anything about what the numbers MEAN, which patterns are interesting, whether a finding is
