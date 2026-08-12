@@ -60,15 +60,16 @@ def main():
         g = src / arm / "gates.json"
         gates = json.loads(g.read_text()) if g.exists() else {}
         # A gate that was RECORDED rather than REQUIRED reading false is a flagged observation, not
-        # a validity failure — §3/B3's `contrast_weak` is the designed example. Older gates.json
-        # files predate the `required` field; absent, treat it as required (the conservative read).
+        # a validity failure — §3/B3's `contrast_weak` is the designed example. The flag is
+        # `_required`: several gates use a plain `required` key for their own THRESHOLD, so the
+        # bookkeeping name is underscore-reserved. Absent, treat the gate as required (conservative).
         report["arms"][arm] = {
             "present": True, "n_rows": int(len(df)),
             "gates": {k: bool(v.get("ok")) for k, v in gates.items()},
             "required_failed": [k for k, v in gates.items()
-                                if not v.get("ok") and v.get("required", True)],
+                                if not v.get("ok") and v.get("_required", True)],
             "recorded_false": [k for k, v in gates.items()
-                               if not v.get("ok") and not v.get("required", True)]}
+                               if not v.get("ok") and not v.get("_required", True)]}
     assert frames, f"no atlas.jsonl under {src}"
     atlas = pd.concat(frames, ignore_index=True)
     report["n_rows"] = int(len(atlas))
