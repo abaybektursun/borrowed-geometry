@@ -20,18 +20,29 @@ from infra.pg import humboldt_core as H
 from infra.pg import humboldt_smoke as S
 from infra.pg import humboldt_weights as W
 
-FUNC_ARTIFACT = "studies/lineage/paligemma1-pi0/results/invcore_func/invariant_core_func.json"
+# `pg run` packages ONLY infra/, so the repo copy of the FUNC artifact is not on the instance. Read
+# the canonical one from S3 — which is the run's own output and the better provenance source anyway
+# (the repo copy is a convenience mirror). The repo path stays as a local fallback.
+FUNC_ARTIFACT_S3 = "s3://pg-lineage-769063704696/results/invcore_func/out/invariant_core_func.json"
+FUNC_ARTIFACT_REPO = "studies/lineage/paligemma1-pi0/results/invcore_func/invariant_core_func.json"
 G3_REL_TOL = 0.10          # §1 kill-table row 3
 BASE_PPL_REL_TOL = 0.02    # §3/Phase B base_ppl anchor
 
 
-def _func_anchor():
+def _func_anchor(out):
     """Recompute the G3 anchors FROM THE FUNC ARTIFACT (never from prose, §0.12). Returns the
     k=128 all-layer q/k ablation Δppl and the clean blank-image base ppl."""
-    root = pathlib.Path(__file__).resolve().parents[3]
-    p = root / FUNC_ARTIFACT
-    assert p.exists(), f"FUNC artifact missing at {p}"
-    d = json.loads(p.read_text())
+    import subprocess
+    local = pathlib.Path(out) / "invariant_core_func.json"
+    repo = pathlib.Path(__file__).resolve().parents[3] / FUNC_ARTIFACT_REPO
+    if repo.exists():
+        src, text = FUNC_ARTIFACT_REPO, repo.read_text()
+    else:
+        subprocess.run(["aws", "s3", "cp", FUNC_ARTIFACT_S3, str(local), "--region", "us-east-1"],
+                       check=True)
+        src, text = FUNC_ARTIFACT_S3, local.read_text()
+    local.write_text(text)                       # the anchor's source rides along in out/
+    d = json.loads(text)
     vb = d["verdict_basis"]
     # The ppl protocol is DERIVED from the artifact, never assumed: n_windows is recorded on the
     # paired bootstrap, and the window length follows from the token count (each window loses one
@@ -45,7 +56,7 @@ def _func_anchor():
     return {"k": int(vb["k"]), "dppl_unt": float(vb["dppl_unt"]),
             "base_ppl": float(d["capability_baseline"]["ppl"]),
             "n_ppl_seq": n_win, "ppl_window": window, "n_tokens": n_tok,
-            "artifact": FUNC_ARTIFACT, "derivation": "n_windows + ppl_n_tokens read from artifact"}
+            "artifact": src, "derivation": "n_windows + ppl_n_tokens read from artifact"}
 
 
 def _g3(out, gates, model, processor, layers, bank_dir, device, anchor, smoke=False):
@@ -163,7 +174,7 @@ def main():
     resolution = json.loads((out / "corpus_resolution.json").read_text())
     resolved = {k: v["chosen"] for k, v in resolution["slots"].items()}
     bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
-    anchor = _func_anchor()
+    anchor = _func_anchor(out)
 
     manifest = {"arm": "B1", "run_id": a.run_id, "commit_sha": H.commit_sha(),
                 "models": want_models, "resolved_corpora": resolved, "seed": a.seed,
