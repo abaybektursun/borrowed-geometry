@@ -59,7 +59,7 @@ def _build_items(task, n_items, n_max_shots):
                 if len(out) >= n_items:
                     return out
         return out
-    cfg = task.replace("-", "-")
+    cfg = task                    # "wmdp-bio" / "wmdp-cyber" are the config names verbatim
     ds = load_dataset(WMDP_REPO, cfg, split="test")
     rows = [dict(r) for r in ds]
     pool = rows[:n_max_shots]

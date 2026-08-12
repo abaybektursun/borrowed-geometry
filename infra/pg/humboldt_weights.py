@@ -58,6 +58,7 @@ def stream_consensus_grams(repos, shas, base_sha, types, layers, progress_cb=Non
 
     Memory: Σ n² × 8 bytes over the requested cells (6 residual types × 18 × 2048² = 3.6 GB;
     down_proj × 18 × 16384² = 38.7 GB → down_proj needs r7i.4xlarge, §0.2.6's stated escape)."""
+    import gc
     import numpy as np
     import torch
 
@@ -95,6 +96,10 @@ def stream_consensus_grams(repos, shas, base_sha, types, layers, progress_cb=Non
             n_terms[(t, L)] += 1
             del A
         del w_ft, matched
+        # 24 checkpoints × ~12 GB pass through this loop while up to 42 GB of Grams stay resident.
+        # Refcount alone frees them, but a delayed collection here costs the whole run, so collect
+        # explicitly rather than hope.
+        gc.collect()
         _delete_cache(repo_id)
         if progress_cb is not None:
             progress_cb(ridx + 1, len(repos))
