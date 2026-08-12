@@ -498,13 +498,17 @@ class Atlas:
         return s
 
     def close(self):
-        self._fh.close()
+        if not self._fh.closed:
+            self._fh.close()
 
     def to_parquet(self):
         """Render out/atlas.parquet from the jsonl. Fails loud if pyarrow is absent — the parquet is
-        a named deliverable (§10), not an optional nicety."""
+        a named deliverable (§10), not an optional nicety.
+
+        Every arm calls close() then to_parquet(); flushing an already-closed handle here would
+        raise at the LAST step of a multi-hour job, after all the science was already computed."""
         import pandas as pd
-        self._fh.flush()
+        self.close()
         df = pd.read_json(self.path, lines=True)
         assert list(df.columns) == list(ATLAS_COLUMNS), \
             f"parquet column order drift: {list(df.columns)}"
