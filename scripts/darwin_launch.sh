@@ -15,6 +15,12 @@ MODULE="$1"; NAME="$2"; TYPES="$3"; BUDGET="$4"; shift 4
 ARGS="$*"
 
 bash scripts/darwin_check.sh
+# §0.2.7: H100 is inaccessible and p5 only adds retry latency before the inevitable g6e
+# fallback, so a forbidden family in --type is refused at the launcher, not discovered later.
+PYTHONPATH=. python3 -c "
+import sys
+from infra.pg import darwin_core as D
+D.check_instance_types(sys.argv[1])" "$TYPES"
 python3 scripts/darwin_stamp.py >/dev/null
 echo "[launch] stamped: $(python3 -c "import json;d=json.load(open('infra/pg/darwin_provenance.json'));print(d['commit_sha'][:12], 'dirty' if d['dirty'] else 'clean', d['tags_at_head'])")"
 

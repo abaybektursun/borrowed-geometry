@@ -1,0 +1,268 @@
+"""DARWIN Wave-0 re-analysis arms (§4). CPU. Pure joins over rows other arms already wrote.
+
+  W0-1c  The overlap join (§4/W0-1). Bank-side leverage spikes (W0-1a) x activation outliers
+         (W0-1b): Jaccard + hypergeometric enrichment per (type, layer, bank, model), with every
+         twin in the same table so the REFUTER — "twin overlap bands indistinguishable" — is
+         decidable from the artifact. This is the arm §8 says scopes the program: if core
+         coordinates ARE the outlier dimensions, affected claims carry an `outlier_overlap` flag.
+  W0-7   OOD ROC from the existing atlas (§4/W0-7, §7.4). Band-deviation of the per-token e_U
+         series against a wikitext normal band, used as a classifier: wikitext vs repetition vs
+         code vs parallel, per model. REFUTER: AUC <= 0.6 everywhere.
+
+Both arms read `humboldt/humboldt_b1` and the DARWIN W0-1a/W0-1b prefixes from S3 and never take
+a number from prose (§0.18).
+
+  pg run infra.aws_pg.jobs.darwin_w0_reanalysis --args "--arm W0-7" --type r7i.2xlarge ...
+"""
+import argparse
+import json
+import pathlib
+
+from infra.pg import darwin_core as D
+from infra.pg import darwin_w0 as DW
+from infra.pg import humboldt_core as H
+
+B1_PREFIX = "humboldt/humboldt_b1"
+W0_1A_PREFIX = "darwin/darwin_w0_1a"
+W0_1B_PREFIX = "darwin/darwin_w0_1b"
+
+# §4/W0-7's frozen band + split rules.
+BAND_LO_PCT, BAND_HI_PCT = 2.5, 97.5
+AUC_REFUTER = 0.6
+# The band is FIT on the first half of the wikitext tokens and EVALUATED on the second half.
+# Without the split the negatives are the very tokens the band was built from, so ~95% of them sit
+# inside it by construction and the AUC is inflated for every model — an instrument that cannot
+# report a low number. The split makes the in-distribution class an honest held-out sample.
+FIT_FRACTION = 0.5
+
+SPEC_EXPECTATIONS = {
+    "W0-1c": ("twin overlap bands indistinguishable",
+              "core32's overlap with the massive-activation coordinate set exceeds every twin's "
+              "overlap band"),
+    "W0-7": ("AUC <= 0.6 everywhere",
+             "band-deviation of the core32 e_U series separates repetition and code from "
+             "wikitext above AUC 0.6 in at least some layers"),
+}
+
+
+# ---------------------------------------------------------------------------
+# W0-1c — the overlap join.
+# ---------------------------------------------------------------------------
+def run_w0_1c(out, atlas, gates, surprises, args):
+    import numpy as np
+
+    a_dir = D.fetch_prior_arm(H.cache_dir(out, "w0_1a"), args.w0_1a_prefix)
+    b_dir = D.fetch_prior_arm(H.cache_dir(out, "w0_1b"), args.w0_1b_prefix)
+    da, db = D.load_atlas(a_dir), D.load_atlas(b_dir)
+
+    spikes = da[da["statistic"] == "leverage_spike_coords"]
+    outl = db[db["statistic"] == "outlier_coords"]
+    assert len(spikes) and len(outl), f"empty join inputs: {len(spikes)} spike rows, {len(outl)} outlier rows"
+
+    n_rows, skipped, by_bank = 0, [], {}
+    for _, orow in outl.iterrows():
+        flags_o = json.loads(orow["flags"])
+        site, corpus, L = flags_o["site"], orow["corpus_id"], int(orow["layer"])
+        if corpus != args.criterion_corpus:
+            continue
+        o_coords = D.vector_of(b_dir, orow)
+        types_here = [t for t in H.TYPES if H.SITE[t] == site]
+        for t in types_here:
+            n_amb = H.IN_DIM[t]
+            for bid in D.bank_ids_for(t):
+                sel = spikes[(spikes["type"] == t) & (spikes["layer"] == L)
+                             & (spikes["bank_id"] == bid)]
+                if not len(sel):
+                    skipped.append({"type": t, "layer": L, "bank_id": bid,
+                                    "reason": "no W0-1a row"})
+                    continue
+                s_coords = D.vector_of(a_dir, sel.iloc[0])
+                st = DW.overlap_stats(s_coords, o_coords, n_amb)
+                fl = {**H.type_flags(t), "site": site, "corpus": corpus,
+                      "model": orow["model_id"], "rule_bank": f"{DW.LEVERAGE_MULT}x median lev",
+                      "rule_act": f"{DW.OUTLIER_MULT}x median |h_i|", **st}
+                atlas.add("outlier_overlap_jaccard", value=st["jaccard"], layer=L, type=t,
+                          bank_id=bid, model_id=orow["model_id"], corpus_id=corpus, flags=fl)
+                atlas.add("outlier_overlap_enrichment", value=st["enrichment"], layer=L, type=t,
+                          bank_id=bid, model_id=orow["model_id"], corpus_id=corpus, flags=fl)
+                atlas.add("outlier_overlap_log_p", value=st["log_p_hypergeom"], layer=L, type=t,
+                          bank_id=bid, model_id=orow["model_id"], corpus_id=corpus, flags=fl)
+                by_bank.setdefault((orow["model_id"], t, bid), []).append(st["jaccard"])
+                n_rows += 3
+
+    # The REFUTER is decided against the TWIN BAND, in the same table (§3 structured controls).
+    twin_ids = list(D.TWIN_IDS)
+    verdicts = {}
+    for (model, t), _ in {(k[0], k[1]): None for k in by_bank}.items():
+        core = by_bank.get((model, t, "core32"))
+        twins = [np.mean(by_bank[(model, t, b)]) for b in twin_ids
+                 if (model, t, b) in by_bank]
+        if not core or len(twins) < 2:
+            continue
+        cm, tb = float(np.mean(core)), np.asarray(twins, dtype=np.float64)
+        s = D.surprise(observed=cm, expected=float(tb.mean()), control_values=tb)
+        surprises.add(arm="W0-1c", expected_ref=atlas.expected_ref, cell=f"{model}/{t}",
+                      statistic="outlier_overlap_jaccard", s=s)
+        verdicts[f"{model}/{t}"] = {"core_mean_jaccard": cm, "twin_mean": float(tb.mean()),
+                                    "twin_sd": float(tb.std(ddof=1)),
+                                    "outside_twin_band": s["is_surprise"]}
+        atlas.add("outlier_overlap_core_vs_twin_band", value=cm, type=t, model_id=model,
+                  bank_id="core32", flags={**H.type_flags(t), **verdicts[f"{model}/{t}"],
+                                           "twin_ids": twin_ids})
+    D.s3_sync(out, args.s3_prefix)
+
+    n_out = sum(1 for v in verdicts.values() if v["outside_twin_band"])
+    gates.record("W0_1c_outlier_overlap_scope", True,
+                 n_cells=len(verdicts), n_core_outside_twin_band=n_out,
+                 scope_flag_required=bool(n_out),
+                 note=("cells where core32's overlap with the massive-activation set exceeds its "
+                       "own twin band; every affected downstream claim carries outlier_overlap"))
+    D.write_json(out, "w0_1c_verdicts.json", verdicts)
+    return {"n_rows": n_rows, "n_cells": len(verdicts), "n_outside_twin_band": n_out,
+            "skipped": skipped[:50], "n_skipped": len(skipped),
+            "coverage_gap_down_proj": "down_proj_in is not a Phase-B site (§2.1 cost exclusion), "
+                                      "so down_proj banks have no activation counterpart"}
+
+
+# ---------------------------------------------------------------------------
+# W0-7 — OOD ROC from the B1 series.
+# ---------------------------------------------------------------------------
+def run_w0_7(out, atlas, gates, surprises, args):
+    import numpy as np
+
+    b1 = D.fetch_prior_arm(H.cache_dir(out, "b1"), args.b1_prefix)
+    df = D.load_atlas(b1)
+    ser = df[df["statistic"] == "e_U_series"]
+    assert len(ser), "no e_U_series rows in the B1 atlas"
+
+    models = sorted(ser["model_id"].dropna().unique())
+    if args.models:
+        models = [m for m in models if m in args.models]
+    aucs, n_rows = {}, 0
+
+    for model in models:
+        sm = ser[ser["model_id"] == model]
+        ood_corpora = sorted(set(sm["corpus_id"].dropna()) - {"wikitext"})
+        if args.smoke:
+            ood_corpora = ood_corpora[:1]
+        for t in sorted(sm["type"].dropna().unique()):
+            for L in sorted(sm["layer"].dropna().unique()):
+                for bid in sorted(sm["bank_id"].dropna().unique()):
+                    base = sm[(sm["type"] == t) & (sm["layer"] == L) & (sm["bank_id"] == bid)]
+                    wk = base[base["corpus_id"] == "wikitext"]
+                    if not len(wk):
+                        continue
+                    x = D.vector_of(b1, wk.iloc[0]).astype(np.float64)
+                    cut = int(len(x) * FIT_FRACTION)
+                    assert cut > 10 and len(x) - cut > 10, \
+                        f"wikitext series too short to split at {model}/{t}/L{L}/{bid}: {len(x)}"
+                    fit, held = x[:cut], x[cut:]
+                    lo = float(np.percentile(fit, BAND_LO_PCT))
+                    hi = float(np.percentile(fit, BAND_HI_PCT))
+                    neg = DW.band_deviation(held, lo, hi)
+                    for corpus in ood_corpora:
+                        cr = base[base["corpus_id"] == corpus]
+                        if not len(cr):
+                            continue
+                        pos = DW.band_deviation(D.vector_of(b1, cr.iloc[0]).astype(np.float64),
+                                                lo, hi)
+                        r = DW.roc_auc(pos, neg)
+                        fl = {**H.type_flags(t), "band_lo": lo, "band_hi": hi,
+                              "band_pct": [BAND_LO_PCT, BAND_HI_PCT],
+                              "fit_fraction": FIT_FRACTION, "n_fit": cut,
+                              "tie_fraction": r["tie_fraction"], "site": H.SITE[t],
+                              "refuter_threshold": AUC_REFUTER}
+                        atlas.add("ood_band_deviation_auc", value=r["auc"], layer=int(L), type=t,
+                                  bank_id=bid, model_id=model, corpus_id=corpus,
+                                  n=r["n_pos"] + r["n_neg"], flags=fl)
+                        aucs.setdefault((model, corpus, bid), []).append(r["auc"])
+                        n_rows += 1
+        print(f"[W0-7] {model}: {n_rows} rows so far", flush=True)
+        D.s3_sync(out, args.s3_prefix)
+
+    # Summary + the REFUTER's decision, per (model, corpus), core against its own twin band.
+    best = 0.0
+    for (model, corpus, bid), v in sorted(aucs.items()):
+        s = atlas.add_ci("ood_band_deviation_auc_summary", v, model_id=model, corpus_id=corpus,
+                         bank_id=bid, flags={"n_cells": len(v),
+                                             "refuter_threshold": AUC_REFUTER})
+        best = max(best, s["mean"])
+    for (model, corpus) in sorted({(m, c) for m, c, _ in aucs}):
+        core = aucs.get((model, corpus, "core32"))
+        twins = [float(np.mean(aucs[(model, corpus, b)])) for b in D.TWIN_IDS
+                 if (model, corpus, b) in aucs]
+        if not core or len(twins) < 2:
+            continue
+        s = D.surprise(observed=float(np.mean(core)), expected=float(np.mean(twins)),
+                       control_values=np.asarray(twins, dtype=np.float64))
+        surprises.add(arm="W0-7", expected_ref=atlas.expected_ref, cell=f"{model}/{corpus}",
+                      statistic="ood_band_deviation_auc", s=s)
+
+    gates.record("W0_7_auc_above_refuter", bool(best > AUC_REFUTER),
+                 best_mean_auc=best, threshold=AUC_REFUTER, n_summaries=len(aucs),
+                 note="RECORDED, not blocking: AUC <= 0.6 everywhere is W0-7's named REFUTER and "
+                      "a legitimate recorded outcome, not a validity failure")
+    return {"n_rows": n_rows, "best_mean_auc": best, "n_summaries": len(aucs),
+            "refuted": bool(best <= AUC_REFUTER)}
+
+
+RUNNERS = {"W0-1c": run_w0_1c, "W0-7": run_w0_7}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--arm", required=True, choices=sorted(RUNNERS))
+    ap.add_argument("--run-id", default=None)
+    ap.add_argument("--s3-prefix", default=None)
+    ap.add_argument("--b1-prefix", default=B1_PREFIX)
+    ap.add_argument("--w0-1a-prefix", default=W0_1A_PREFIX)
+    ap.add_argument("--w0-1b-prefix", default=W0_1B_PREFIX)
+    ap.add_argument("--criterion-corpus", default="wikitext")
+    ap.add_argument("--models", default="")
+    ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--smoke", action="store_true")
+    a = ap.parse_args()
+    a.run_id = a.run_id or f"darwin_{a.arm.lower().replace('-', '_')}"
+    a.s3_prefix = a.s3_prefix or f"{D.PROGRAM}/{a.run_id}"
+    a.models = [m.strip() for m in a.models.split(",") if m.strip()]
+
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    utc = D.utc_now()
+    exp = D.Expectations(out.parent / "expectations.jsonl")
+    if not exp.by_arm(a.arm):
+        refuter, direction = SPEC_EXPECTATIONS[a.arm]
+        exp.log(a.arm, refuter=refuter, direction=direction, utc=utc)
+    ref = exp.require(a.arm)
+
+    gates = H.Gates(out)
+    atlas = D.Atlas(out, arm=a.arm, run_id=a.run_id, register="ATLAS", wave="W0",
+                    expected_ref=ref)
+    surprises = D.SurpriseLog(out)
+    manifest = {"program": D.PROGRAM, "arm": a.arm, "run_id": a.run_id, "register": "ATLAS",
+                "wave": "W0", "commit_sha": D.commit_sha(), "provenance": D.provenance(),
+                "inputs": {"b1": a.b1_prefix, "w0_1a": a.w0_1a_prefix, "w0_1b": a.w0_1b_prefix},
+                "rules": {"BAND_PCT": [BAND_LO_PCT, BAND_HI_PCT], "FIT_FRACTION": FIT_FRACTION,
+                          "AUC_REFUTER": AUC_REFUTER, "OUTLIER_MULT": DW.OUTLIER_MULT,
+                          "LEVERAGE_MULT": DW.LEVERAGE_MULT},
+                "expected_ref": ref, "started_utc": utc, "seed": a.seed}
+    D.write_json(out, "manifest.json", manifest)
+
+    result = RUNNERS[a.arm](out, atlas, gates, surprises, a)
+
+    atlas.close()
+    rep = atlas.to_parquet()
+    srep = surprises.to_parquet()
+    D.write_json(out, f"{a.arm.lower().replace('-', '_')}_summary.json",
+                 {"manifest": manifest, "atlas": rep, "surprises": srep, "gates": gates.gates,
+                  "result": result, "finished_utc": D.utc_now()})
+    D.s3_sync(out, a.s3_prefix)
+    print("=" * 78)
+    print(f"DARWIN_{a.arm.replace('-', '_')}_OK rows={rep['n_rows']} "
+          f"surprises={srep['n_rows']} {json.dumps(result, default=str)[:300]}")
+
+
+if __name__ == "__main__":
+    main()

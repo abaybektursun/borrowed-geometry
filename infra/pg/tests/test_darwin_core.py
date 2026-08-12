@@ -330,6 +330,42 @@ def test_bank_battery_includes_topsigma_for_every_type():
         assert "core32" in D.bank_ids_for(t) and "anti32" in D.bank_ids_for(t)
 
 
+# ---------------------------------------------------------------------------
+# §0.2.7 compute policy (spec revised 2026-08-12).
+# ---------------------------------------------------------------------------
+def test_forbidden_instance_families_are_refused():
+    assert D.check_instance_types("g6e.2xlarge") == ["g6e.2xlarge"]
+    assert D.check_instance_types(["g6e.8xlarge", "g6e.4xlarge"]) == ["g6e.8xlarge", "g6e.4xlarge"]
+    for bad in ("p5.4xlarge", "g6e.2xlarge,p5.4xlarge", "p4de.24xlarge"):
+        try:
+            D.check_instance_types(bad)
+            raise SystemExit(f"{bad} must be refused")
+        except AssertionError as ex:
+            assert "excluded by" in str(ex)
+
+
+def test_approximate_adam_is_prohibited_on_optimizer_mechanics_arms():
+    """The second-moment representation is the object under study on these arms."""
+    for arm in ("W1-Q", "W1-S", "W1-T", "W1-U", "W2-A", "W2-B", "S2-A", "S2-B"):
+        assert arm in D.OPTIMIZER_MECHANICS_ARMS
+        try:
+            D.check_optimizer(arm, "adamw8bit", offload_exact_fp32=True)
+            raise SystemExit(f"{arm} must refuse 8-bit Adam")
+        except AssertionError as ex:
+            assert "PROHIBITS" in str(ex)
+        # Exact Adam is allowed, but the offload configuration must be stated, not defaulted.
+        try:
+            D.check_optimizer(arm, "adamw_torch")
+            raise SystemExit(f"{arm} must require an explicit offload_exact_fp32")
+        except AssertionError as ex:
+            assert "offload_exact_fp32" in str(ex)
+        ok = D.check_optimizer(arm, "adamw_torch", offload_exact_fp32=True)
+        assert not ok["is_approximate"] and ok["optimizer_mechanics_arm"]
+    # An arm whose science does NOT touch optimizer mechanics may use an approximate optimizer.
+    r = D.check_optimizer("W1-D", "adamw8bit")
+    assert r["is_approximate"] and not r["optimizer_mechanics_arm"]
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

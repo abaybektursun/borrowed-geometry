@@ -54,8 +54,14 @@ conclusion in your prose. Specifically:
 5. **Incremental save**: results container bound before every loop; partial output per
    unit of work; S3 sync per arm, never at end.
 6. **Never poll `job.log`**; poll `out/metrics.json` / `out/atlas_partial.*`.
-7. **Compute**: CPU arms `pg run --type r7i.2xlarge --no-weights`; GPU arms p5 H100
-   first, g6e L40S fallback, never wait on a dry pool; zero idle; self-terminating.
+7. **Compute**: CPU arms `pg run --type r7i.2xlarge --no-weights`; GPU arms **g6e L40S
+   (H100 inaccessible as of 2026-08-12; single-GPU nodes under the 32-vCPU G quota, 4
+   concurrent)**; never wait on a dry pool; zero idle; self-terminating. Memory rule for
+   3.3B-class full FT on 48GB: CPU-offloaded optimizer states with EXACT fp32 Adam math
+   (gradient checkpointing + bf16 params). **8-bit/approximate Adam is PROHIBITED on any
+   arm whose science touches optimizer mechanics** (W1-Q/S/T/U, W2-A/B, S2-A/B) — the
+   second-moment representation is the object under study; an approximation there is a
+   confound, not an optimization.
 8. **Env**: `HF_HUB_DISABLE_XET=1` everywhere; `hf_online_setup()` before transformers;
    latest stable torch per house pin; PG1-class forwards eager-attention only; gemma-2b
    text forwards prepend BOS; π0 re-shell via the LACUNA recipe (embed-size trap).
@@ -185,7 +191,7 @@ W0-13 **Core-relative frame (4.6).** Express a frozen sample of published Gemma 
   coordinates vs twin frames. REFUTER: core frame no more stable than raw. CPU + cached
   SAE weights only.
 
-### Wave 1 — single-GPU-scale (each ≤3 GPU-h unless stated; cap 40 GPU-h total)
+### Wave 1 — single-GPU-scale (each ≤6 L40S-h unless stated; cap 80 L40S-h total; ≤2B arms run natively on one L40S)
 
 Adaptation/inference cluster:
 W1-A **Context burning (3.3).** gemma-2b + 3 B3 tasks: per-layer core-confined bias
@@ -247,7 +253,7 @@ W1-Q **Gauge experiments (file 06).** (i) γ-fold + orthogonal rotation of gemma
   bit-level function-preservation gate (logit max-abs-diff < 1e-4 fp32 on a fixed batch —
   the QuaRot check, frozen). (ii) Fine-tune rotated-so-core-is-axes vs rotated-Hadamard
   (core smeared) vs unrotated, same recipe/seed set: core realized-motion ratio +
-  task/battery outcomes. THE causal Adam-basis test. 6 GPU-h cap. REFUTER of the TENANT
+  task/battery outcomes. THE causal Adam-basis test. 12 L40S-h cap. REFUTER of the TENANT
   reading: smeared arm moves the core no more than unrotated.
 W1-R depends on W0-2: if cross-layer agreement is weak, per-layer reader/writer
   absorption variant (documented in the arm, chosen mechanically by a frozen angle
@@ -269,12 +275,12 @@ W1-U **Geometric replay (3.1).** The refcoco-seg catastrophic recipe re-run ×
 W1-V **Data conflict scores (7.5b).** Per-example gradient-core projection during W1-U's
   naive arm; retrain without top-decile core-attackers; retention delta.
 W1-W **Distillation-32 (2.5).** Small student distilled on core-activation matching vs
-  hidden-state matching vs logits at equal budget (small scale, 4 GPU-h cap).
+  hidden-state matching vs logits at equal budget (small scale, 8 L40S-h cap).
 W1-X **Telemetry harness (7.6).** Package the B1 projector as a streaming callback
   (32 floats/layer/token); overhead measurement + a demo log on the battery. Engineering
   arm: its deliverable is the tool + overhead number.
 
-### Wave 2 — small pretrains + regime probes (cap 60 GPU-h)
+### Wave 2 — small pretrains + regime probes (cap 120 L40S-h)
 
 W2-A **Failure envelope (S1-B).** FT the same task under {long SGD, Muon, LR ×{1,4,16},
   QAT} measuring core motion + spikiness drift: map what breaks the invariant. Power
@@ -298,7 +304,7 @@ W2-F **Interaction matrix (S1-E).** Pairwise then triple: {anchor × restriction
   breathing dose} and {quantization codebook × highway delta × burned vector}: full
   factorial at one dose each, interaction terms reported with CIs.
 
-### Wave P — the bridge pilot (cap 12 GPU-h)
+### Wave P — the bridge pilot (cap 30 L40S-h; measures the realized offload-config per-run cost that §12 re-anchors stage 2 with)
 
 WP-1 **LIBERO pilot.** One suite, pi05-lerobot policy: {naive FT, retention stack (best
   W1-U dose + W1-T restriction if graduated at interim, else anchor alone),
@@ -341,11 +347,15 @@ S2-A **Forgetting-free robot (flagship).** LIBERO (≥2 suites), pi05-lerobot po
   checkpoint: task success + trunk battery. PRE-REGISTERED SUCCESS (Register B): stack
   within δ_task of naive AND retention above naive by ≥ m_retain. REFUTER: no dose
   satisfies both. Scale rung: repeat the headline arm once at a second policy scale
-  (smolVLA-class) — external-validity bound, DISCOVERY register. Cap 80 GPU-h.
+  (smolVLA-class — fits a single L40S natively, no offload) — external-validity bound,
+  DISCOVERY register. Cap 280 L40S-h (re-anchored at G0 per §12); training config per
+  §0.2.7 (exact-Adam CPU offload). Degradation order if the re-anchored cap binds:
+  drop co-training arm → drop suite 2 → halve checkpoint density — in that order,
+  journaled.
 S2-B **Continual robot (second bet).** LIBERO sequential (≥5 tasks): highway-partition +
   reset-button adapters + burned task vectors vs EWC vs replay vs naive-sequential;
   forgetting matrix + storage cost. Success: retention above EWC at matched memory by
-  ≥ its CI. Cap 30 GPU-h.
+  ≥ its CI. Cap 100 L40S-h (re-anchored at G0 per §12).
 S2-C **Sidecars.** (i) Repair-at-large: W1-G's reader recipe on 2–3 wild HF models with
   documented lost faculties (mechanical roster). (ii) Serving-stack demo: one base,
   ≥8 tasks: quantized base + highway deltas + burned vectors; memory/quality vs 8 LoRAs.
@@ -414,13 +424,18 @@ direction (from this spec, not invented) into the journal with a timestamp; the 
 log is computed against these. The director's mining happens strictly after rows land.
 No expectation may be edited after its arm runs (supersession = new row + reason).
 
-## 12. Compute budget
+## 12. Compute budget (units: L40S-hours — the accessible platform; see §0.2.7)
 
-Wave 0 ≤ 4 CPU-days · Wave 1 ≤ 40 GPU-h · Wave 2 ≤ 60 GPU-h · Wave P ≤ 12 GPU-h ·
-Stage 2 ≤ 130 GPU-h + CPU · **Curiosity reserve: 15 GPU-h**, spendable ONLY on curiosity-
-wing extensions or surprise follow-ups (never to rescue a Register-B arm). Caps bind per
-arm as stated; when a cap binds, the arm's named degradation order applies (journaled),
-never silent shrinkage.
+Wave 0 ≤ 4 CPU-days · Wave 1 ≤ 80 L40S-h · Wave 2 ≤ 120 L40S-h · Wave P ≤ 30 L40S-h ·
+Stage 2 ≤ 450 L40S-h + CPU · **Curiosity reserve: 30 L40S-h**, spendable ONLY on
+curiosity-wing extensions or surprise follow-ups (never to rescue a Register-B arm).
+Small-model arms (≤2B, inference, readers, probes) fit a single L40S natively; 3.3B-class
+full-FT arms carry the CPU-offload configuration (§0.2.7) and its ~1.3–1.8× throughput
+tax — WP-1 measures the realized per-run cost and **stage-2 caps are re-anchored at G0
+from WP-1's measured cost by frozen rule: cap = 1.25 × (measured per-run cost × planned
+run count)**, journaled. Wall-clock planning: 4 concurrent single-GPU jobs is the fleet
+shape. Caps bind per arm as stated; when a cap binds, the arm's named degradation order
+applies (journaled), never silent shrinkage.
 
 ## 13. Reuse ledger (verify every line against tree/S3 AT FREEZE — grep, don't trust)
 

@@ -49,6 +49,59 @@ VERDICTS = (GRADUATED, NOT_GRADUATED, VOID_UNDERPOWERED)
 # inverted-U is the standing reason). Enforced by `check_dose_grid`, not by convention.
 MIN_DOSES = 4
 
+# ---------------------------------------------------------------------------
+# §0.2.7 compute policy (spec revised 2026-08-12). Encoded as code, not convention: both of these
+# are constraints a job could violate silently and only a reader of the config would notice.
+# ---------------------------------------------------------------------------
+# GPU arms run on g6e L40S ONLY. H100 is inaccessible as of 2026-08-12, and the research director
+# ruled p5 out of every --type list because it only adds retry latency before the inevitable g6e
+# fallback. Single-GPU nodes under the 32-vCPU G quota => 4 concurrent.
+GPU_TYPES = ("g6e.2xlarge", "g6e.4xlarge", "g6e.8xlarge")
+CPU_TYPE = "r7i.2xlarge"
+FORBIDDEN_INSTANCE_PREFIXES = ("p5", "p4", "p3")
+
+
+def check_instance_types(types) -> list:
+    """Refuse an instance-type list that names a forbidden family (§0.2.7)."""
+    got = [t.strip() for t in (types.split(",") if isinstance(types, str) else types) if t.strip()]
+    assert got, "empty instance-type list"
+    bad = [t for t in got if t.startswith(FORBIDDEN_INSTANCE_PREFIXES)]
+    assert not bad, (
+        f"instance types {bad} are excluded by §0.2.7: H100 is inaccessible and p5 only adds "
+        f"retry latency before the inevitable g6e fallback. Use one of {GPU_TYPES} or {CPU_TYPE}")
+    return got
+
+
+# §0.2.7: 8-bit / approximate Adam is PROHIBITED on any arm whose science touches optimizer
+# mechanics — the second-moment representation is the object under study, so an approximation
+# there is a confound, not an optimization. 3.3B-class full FT on 48 GB therefore uses
+# CPU-offloaded optimizer states with EXACT fp32 Adam math (gradient checkpointing + bf16 params).
+OPTIMIZER_MECHANICS_ARMS = frozenset({"W1-Q", "W1-S", "W1-T", "W1-U", "W2-A", "W2-B",
+                                      "S2-A", "S2-B"})
+APPROXIMATE_OPTIMIZERS = ("adamw8bit", "adam8bit", "adamw_bnb_8bit", "paged_adamw_8bit",
+                          "lion8bit", "adafactor", "adamw_anyprecision")
+
+
+def check_optimizer(arm: str, optimizer_name: str, *, offload_exact_fp32: bool = None) -> dict:
+    """Refuse an approximate optimizer on an optimizer-mechanics arm (§0.2.7).
+
+    `offload_exact_fp32` must be stated explicitly (True/False) for those arms, so the artifact
+    records that the exact-math configuration was a decision rather than a default.
+    """
+    name = str(optimizer_name).lower().replace("-", "").replace(" ", "")
+    approx = any(k.replace("_", "") in name.replace("_", "") for k in APPROXIMATE_OPTIMIZERS)
+    if arm in OPTIMIZER_MECHANICS_ARMS:
+        assert not approx, (
+            f"{arm}: optimizer {optimizer_name!r} is approximate, and §0.2.7 PROHIBITS 8-bit or "
+            f"approximate Adam on optimizer-mechanics arms {sorted(OPTIMIZER_MECHANICS_ARMS)} — "
+            f"the second-moment representation is the object under study")
+        assert offload_exact_fp32 is not None, (
+            f"{arm}: state offload_exact_fp32 explicitly — §0.2.7's memory rule for 3.3B-class "
+            f"full FT on 48GB is CPU-offloaded optimizer states with EXACT fp32 Adam math")
+    return {"arm": arm, "optimizer": optimizer_name, "is_approximate": approx,
+            "optimizer_mechanics_arm": arm in OPTIMIZER_MECHANICS_ARMS,
+            "offload_exact_fp32": offload_exact_fp32}
+
 # §7 standing control battery. `topsigma32` is DARWIN-derived (journal 2026-08-12 amendment A1).
 TWIN_IDS = H.TWIN_IDS + ("topsigma32",)
 BANK_IDS = H.BANK_IDS + ("topsigma32",)
@@ -520,6 +573,42 @@ def publish_banks(out_dir):
     """Sync out/banks/ to the DARWIN bank prefix."""
     subprocess.run(["aws", "s3", "sync", str(pathlib.Path(out_dir) / "banks"), BANKS_S3,
                     "--region", "us-east-1"], check=True)
+
+
+def fetch_prior_arm(dest, s3_prefix: str):
+    """Pull a completed arm's artifacts so a re-analysis arm can join against them.
+
+    Re-analysis arms (W0-1c, W0-7, W0-8) consume other arms' ROWS, and §0.18 forbids taking a
+    number from prose — so they take it from the parquet. Fails loud if the prefix has no atlas:
+    a join that silently found nothing would report "no overlap" as a finding.
+    """
+    d = pathlib.Path(dest)
+    d.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["aws", "s3", "sync", f"s3://{BUCKET}/{s3_prefix}", str(d),
+                    "--region", "us-east-1"], check=True)
+    assert (d / "atlas.parquet").exists(), (
+        f"no atlas.parquet under s3://{BUCKET}/{s3_prefix} — the upstream arm has not completed, "
+        f"and a join against a missing table would report 'no overlap' as if it were a result")
+    return d
+
+
+def load_atlas(arm_dir):
+    """Read a fetched arm's atlas.parquet, with its vectors resolvable via `vector_of`."""
+    import pandas as pd
+    d = pathlib.Path(arm_dir)
+    df = pd.read_parquet(d / "atlas.parquet")
+    assert len(df), f"{d}/atlas.parquet is empty"
+    return df
+
+
+def vector_of(arm_dir, row):
+    """Load the .npy a row's `vector_ref` points at. Handles the '<name>.npy#<col>' column form."""
+    import numpy as np
+    ref = row["vector_ref"] if not hasattr(row, "vector_ref") else row.vector_ref
+    assert ref, "row has no vector_ref"
+    path, _, col = str(ref).partition("#")
+    arr = np.load(pathlib.Path(arm_dir) / path)
+    return arr[:, int(col)] if col else arr
 
 
 # ---------------------------------------------------------------------------

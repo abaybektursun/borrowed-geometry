@@ -73,3 +73,75 @@ scientific intent, never in the direction that makes the arm cheaper.
 
 **What's open.** `darwin_core` + instruments (Phase 1); the remaining §13 NEW-instrument
 dry-runs; π0.5 re-shell build; the spec-fork diff (runs at freeze, §0.2.2).
+
+---
+
+## 2026-08-12 · Phase 1 — core library, Wave-0 instruments, three defects caught
+
+**What changed.** `infra/pg/darwin_core.py` (two-register atlas, §11 expectation protocol, §5
+graduation calculus, §10 surprise log, §3/§7 enforcement), `infra/pg/darwin_w0.py` (Wave-0
+instruments), `infra/pg/darwin_program.py` (the arm registry — one machine-readable source for
+§3's coverage enumeration), `infra/aws_pg/jobs/darwin_w0.py` (W0-0/1a/2),
+`infra/aws_pg/jobs/darwin_w0_outliers.py` (W0-1b), `infra/aws_pg/jobs/darwin_w0_reanalysis.py`
+(W0-1c/W0-7), plus `scripts/darwin_{stamp.py,check.sh,launch.sh}`. **48 weight-free tests across
+four files, all green**, wired into the pre-launch gate so no launch can ship code that fails them.
+
+**Defects caught before they could reach an artifact.**
+- **D1 — stale provenance.** `infra/pg/humboldt_provenance.json` is COMMITTED in the tree, so
+  `humboldt_core.commit_sha()` resolves it on the instance and would have stamped **HUMBOLDT's**
+  sha onto every DARWIN atlas row — precisely the failure §0.18 exists to prevent. Fixed:
+  DARWIN carries its own `darwin_provenance.json`, `darwin_core.provenance()` asserts
+  `program == "darwin"` so a missing stamp fails loud instead of silently inheriting, and
+  `Atlas.__init__` re-stamps `self.sha`. Verified live: the W0-0 smoke manifest carries
+  `bc2d0efd0856` / `provenance.program = darwin`.
+- **D2 — a G-gate that would have failed on correct inputs.** §9 step 4 words G1 as bank
+  re-derivation **bit-identity**. Bit-identity of a *basis* is not well posed: within a
+  degenerate singular subspace any rotation is an equally correct answer, and LAPACK's choice
+  depends on BLAS thread count. Worse, the obvious numerical reading (max principal angle < 1e-8)
+  is **below the arccos noise floor** — cos θ = 1 − O(2⁻⁵²) there, so arccos loses half the
+  mantissa and two bit-equivalent subspaces still report ~1.5e-8 rad. Fixed: the gate is on the
+  SUBSPACE (`max principal angle < SUBSPACE_ANGLE_TOL = 1e-6`, >10× headroom measured), and
+  element-level agreement plus literal bit-identity are RECORDED alongside.
+  **The W0-0 smoke vindicated this empirically**: G1a passed at worst angle 5.77e-8 with
+  `max_abs_diff_sign_aligned = 4.4e-13`, and `bit_identical` was **false for 4 of 4 correct
+  cells**. Both the literal bit-identity gate and a 1e-8 angle gate would have halted the program
+  on correct arithmetic.
+- **D3 — dead code in W0-1c** (`if False else`, an unused placeholder constant) and an unused
+  local in W0-2, both caught by the pyflakes stage of `darwin_check.sh` before launch.
+
+**Executed.** W0-0 smoke (4 cells, r7i.2xlarge, exit 0, 333 s) → full W0-0 in flight, 72/126
+topsigma32 banks derived and synced at time of writing.
+
+---
+
+## 2026-08-12 · Spec revised by the research director — L40S-only compute, exact-Adam rule
+
+**What changed.** The director revised §0.2.7, §4 wave headers, §6 caps and §12 while Phase 1 was
+in flight, and separately directed: *"p5 should be dropped from --type lists entirely, since it
+only adds retry latency before the inevitable g6e fallback."*
+
+Substantive deltas absorbed:
+1. **GPU = g6e L40S only.** H100 inaccessible as of 2026-08-12; single-GPU nodes under the
+   32-vCPU G quota → 4 concurrent. p5 removed from every launch path.
+2. **8-bit / approximate Adam is PROHIBITED** on any arm whose science touches optimizer
+   mechanics (W1-Q/S/T/U, W2-A/B, S2-A/B): the second-moment representation is the object under
+   study, so approximating it is a confound. 3.3B-class full FT on 48 GB instead uses
+   CPU-offloaded optimizer states with exact fp32 Adam math (gradient checkpointing + bf16 params).
+3. **Budgets re-denominated in L40S-hours**: W1 ≤ 80, W2 ≤ 120, WP ≤ 30, stage 2 ≤ 450,
+   curiosity reserve 30. Stage-2 caps are **re-anchored at G0** by frozen rule
+   `cap = 1.25 × (measured per-run cost × planned run count)`, from WP-1's measured cost.
+4. S2-A gains an explicit degradation order: drop co-training arm → drop suite 2 → halve
+   checkpoint density.
+
+**Actions taken.** Worktree spec copy re-synced and **§0.2.2 fork check run early and clean**
+(`diff` vs the director's copy → identical). Both new constraints are encoded as CODE rather than
+convention, because each is a constraint a job could violate silently:
+`darwin_core.check_instance_types` refuses any `p5*`/`p4*`/`p3*` type and is invoked by
+`scripts/darwin_launch.sh` before the stamp; `darwin_core.check_optimizer` refuses an approximate
+optimizer on any arm in `OPTIMIZER_MECHANICS_ARMS` and forces the offload configuration to be
+stated explicitly rather than defaulted. Both are unit-tested in both directions. Arm-registry
+caps re-denominated to L40S-h. House memory `feedback_aws_gpu_preference` updated — it previously
+recorded the now-superseded "p5 H100 first" rule.
+
+**What's open.** Freeze (coverage enumeration + Wave-0 expectation rows + tag); Wave-0 execution;
+Wave-1 instruments.
