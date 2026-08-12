@@ -554,7 +554,11 @@ class Gates:
         self.gates = json.loads(self.path.read_text()) if self.path.exists() else {}
 
     def record(self, name: str, ok: bool, **evidence):
-        self.gates[name] = {"ok": bool(ok), **evidence}
+        """Record a gate WITHOUT blocking on it. `required=False` is part of the evidence: a
+        recorded-only gate reading false is a flagged observation (§3/B3's `contrast_weak` is the
+        designed example), not a validity failure, and an auditor must be able to tell them apart
+        from the artifact alone."""
+        self.gates[name] = {"ok": bool(ok), "required": False, **evidence}
         self.path.write_text(json.dumps(self.gates, indent=2, sort_keys=True))
         print(f"[gate] {name}: {'PASS' if ok else 'FAIL'}  {json.dumps(evidence, sort_keys=True)[:400]}",
               flush=True)
@@ -563,6 +567,8 @@ class Gates:
     def require(self, name: str, ok: bool, **evidence):
         """G-gates are the ONLY place 'stop and debug' overrides 'pivot and continue' (§1)."""
         self.record(name, ok, **evidence)
+        self.gates[name]["required"] = True
+        self.path.write_text(json.dumps(self.gates, indent=2, sort_keys=True))
         assert ok, f"G-GATE FAIL {name}: {json.dumps(evidence, sort_keys=True)[:800]}"
 
 

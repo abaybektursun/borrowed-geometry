@@ -194,7 +194,8 @@ def main():
     for t in types:
         for L in layers:
             key = (t, L)
-            lam, V = W.eig_ascending(G.pop(key))
+            Gm = G.pop(key)
+            lam, V = W.eig_ascending(Gm)
             base = W0[key]
             banks = H.build_banks(V, base.numpy(), k=H.BANK_K,
                                   seed_base=H.cell_seed(a.seed, t, L))
@@ -224,17 +225,29 @@ def main():
                       layer=L, type=t, model_id=W.PG1_REPO, model_sha=base_sha, n=len(repos),
                       flags={**fl, "order": "manifest.cloud_repos"})
             for k in K_GRID:
+                # These are properties of the GRAM's spectrum, not of a bank. Labelling them with a
+                # bank_id made them look like bank statistics missing their twins; the twin-complete
+                # object is `gram_bank_energy` below.
                 atlas.add(f"gram_bottom{k}_mean", value=float(lam[:k].mean()), layer=L, type=t,
-                          bank_id="core32" if k == H.BANK_K else None, model_id=W.PG1_REPO,
-                          model_sha=base_sha, flags=fl)
+                          model_id=W.PG1_REPO, model_sha=base_sha, flags=fl)
                 atlas.add(f"gram_top{k}_mean", value=float(lam[-k:].mean()), layer=L, type=t,
-                          bank_id="anti32" if k == H.BANK_K else None, model_id=W.PG1_REPO,
-                          model_sha=base_sha, flags=fl)
+                          model_id=W.PG1_REPO, model_sha=base_sha, flags=fl)
 
             atlas.add("reconstruction_residual", value=g1_resid[-1]["resid"], layer=L, type=t,
                       model_id=W.PG1_REPO, model_sha=base_sha,
                       flags={**fl, "split": f"V[:, :{H.BANK_K}] | V[:, {H.BANK_K}:]"})
             for bid, U in banks.items():
+                # ADDENDUM (§6, post-freeze addition, tagged as such): mean consensus write-energy
+                # per direction of the bank, tr(UᵀGU)/k. For core32 this equals the bottom-k
+                # eigenvalue mean and for anti32 the top-k mean BY CONSTRUCTION — which is exactly
+                # why it is the right twin-comparable form: the same number the spectrum statistics
+                # report for the real banks, now defined identically for every twin, so "how much do
+                # the fine-tunes write here" can be read against its own chance column.
+                atlas.add("gram_bank_energy",
+                          value=float(np.trace(U.T @ (Gm @ U)) / U.shape[1]), layer=L, type=t,
+                          bank_id=bid, model_id=W.PG1_REPO, model_sha=base_sha, tag=H.ADDENDUM,
+                          flags={**fl, "flat_reference": float(lam.sum() / lam.size),
+                                 "definition": "tr(UᵀGU)/k"})
                 lev = H.leverage(U)
                 atlas.add("bank_energy_fraction_of_W",
                           value=H.bank_energy_fraction(base.numpy(), U), layer=L, type=t,
@@ -250,7 +263,7 @@ def main():
                 atlas.add("participation_ratio", value=H.participation_ratio(lev), layer=L, type=t,
                           bank_id=bid, model_id=W.PG1_REPO, model_sha=base_sha,
                           flags={**fl, "n_coords": int(lev.size)})
-            del V, lam, banks
+            del V, lam, banks, Gm
         print(f"[A1] {t}: {len(layers)} layers recorded ({atlas.n_rows} rows)", flush=True)
         H.s3_sync(out, f"humboldt/{a.run_id}")
         if not a.smoke:

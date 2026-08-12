@@ -59,9 +59,16 @@ def main():
         frames.append(df)
         g = src / arm / "gates.json"
         gates = json.loads(g.read_text()) if g.exists() else {}
-        report["arms"][arm] = {"present": True, "n_rows": int(len(df)),
-                               "gates": {k: bool(v.get("ok")) for k, v in gates.items()},
-                               "gates_failed": [k for k, v in gates.items() if not v.get("ok")]}
+        # A gate that was RECORDED rather than REQUIRED reading false is a flagged observation, not
+        # a validity failure — §3/B3's `contrast_weak` is the designed example. Older gates.json
+        # files predate the `required` field; absent, treat it as required (the conservative read).
+        report["arms"][arm] = {
+            "present": True, "n_rows": int(len(df)),
+            "gates": {k: bool(v.get("ok")) for k, v in gates.items()},
+            "required_failed": [k for k, v in gates.items()
+                                if not v.get("ok") and v.get("required", True)],
+            "recorded_false": [k for k, v in gates.items()
+                               if not v.get("ok") and not v.get("required", True)]}
     assert frames, f"no atlas.jsonl under {src}"
     atlas = pd.concat(frames, ignore_index=True)
     report["n_rows"] = int(len(atlas))
@@ -160,11 +167,13 @@ def main():
         fail("caveat_flags", flag_fail)
 
     # --- 5/6. gates + coverage --------------------------------------------
-    all_failed = {arm: v["gates_failed"] for arm, v in report["arms"].items()
-                  if v.get("present") and v.get("gates_failed")}
-    report["checks"]["all_gates_pass"] = not all_failed
+    all_failed = {arm: v["required_failed"] for arm, v in report["arms"].items()
+                  if v.get("present") and v.get("required_failed")}
+    report["checks"]["all_required_gates_pass"] = not all_failed
+    report["recorded_gates_false"] = {arm: v["recorded_false"] for arm, v in report["arms"].items()
+                                      if v.get("present") and v.get("recorded_false")}
     if all_failed:
-        fail("all_gates_pass", all_failed)
+        fail("all_required_gates_pass", all_failed)
     report["checks"]["arms_present"] = sorted(
         arm for arm, v in report["arms"].items() if v.get("present"))
 
