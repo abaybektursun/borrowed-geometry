@@ -35,15 +35,20 @@ def _erlangen_reach(out) -> dict:
     there so the pivot decision is evidence-backed, not asserted."""
     found = []
     for p in ERLANGEN_PREFIXES:
+        # `aws s3 ls` exits 1 on an empty/absent prefix. An absent prefix is EVIDENCE for the reach
+        # test, not an error — recording it is the point.
         r = subprocess.run(["aws", "s3", "ls", f"s3://{BUCKET}/{p}", "--region", "us-east-1"],
-                           check=True, capture_output=True, text=True)
+                           check=False, capture_output=True, text=True)
+        if r.returncode != 0:
+            found.append({"prefix": p, "file": None, "size": 0, "listing_rc": r.returncode})
+            continue
         for line in r.stdout.splitlines():
             parts = line.split()
             if len(parts) >= 4 and parts[3].endswith((".npz", ".npy")):
                 found.append({"prefix": p, "file": parts[3], "size": int(parts[2])})
     # A gradient-direction bank would be named/derived from gradients. Everything ERLANGEN banked is
     # a ΔW-consensus eigenbasis (erlangen_{core,top}_basis.npz, "bottom-k eigvecs of Σ ΔWᵀΔW").
-    grad = [f for f in found if "grad" in f["file"].lower()]
+    grad = [f for f in found if f["file"] and "grad" in f["file"].lower()]
     ev = {"arrays_found": found, "gradient_arrays_found": grad,
           "reachable": bool(grad),
           "note": ("ERLANGEN banked only ΔW-consensus eigenbases (erlangen_core_basis.npz / "
