@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 MODULE="$1"; NAME="$2"; TYPES="$3"; BUDGET="$4"; shift 4
 ARGS="$*"
 
+bash scripts/humboldt_check.sh
 python3 scripts/humboldt_stamp.py >/dev/null
 echo "[launch] stamped: $(python3 -c "import json;d=json.load(open('infra/pg/humboldt_provenance.json'));print(d['commit_sha'][:12], 'dirty' if d['dirty'] else 'clean', d['tags_at_head'])")"
 

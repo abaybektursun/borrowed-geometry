@@ -138,13 +138,12 @@ def main():
     gates.record("A5_reach", True, chosen=reach["chosen"]["name"],
                  gemma_hparams=reach["chosen"]["gemma_hparams"])
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoModelForCausalLM
     from easyeditor import BaseEditor, ROMEHyperParams          # noqa: F401 — reach-gated import
 
     bank_dir = W.fetch_banks(out / "banks_in")
     hp_path = reach["chosen"]["gemma_hparams"][0]
     hparams = ROMEHyperParams.from_hparams(hp_path)
-    tok = AutoTokenizer.from_pretrained(H.GEMMA1_REPO)
     before = AutoModelForCausalLM.from_pretrained(H.GEMMA1_REPO, torch_dtype=torch.float32,
                                                   device_map="cpu")
     W0 = {(t, L): before.model.state_dict()[W.matrix_key(t, L)].clone()

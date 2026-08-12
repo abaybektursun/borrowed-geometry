@@ -215,7 +215,6 @@ def main():
     for pref in ARM_PREFIXES:
         arm = pref.split("_")[-1].upper()
         if not present[pref]:
-            summary = list((src / pref).glob("*_summary.json")) if (src / pref).exists() else []
             cov.append({"arm": arm, "planned": PLANNED.get(arm, ""), "status": "ABSENT",
                         "n_rows": 0, "n_cells": 0, "detail": "no atlas.jsonl under humboldt/" + pref})
             continue

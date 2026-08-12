@@ -285,6 +285,7 @@ def load_model(model_id, repo, kind, device="cuda", sha=None):
             PG1_REPO, revision=pg1_sha, torch_dtype=torch.bfloat16, device_map=device,
             attn_implementation="eager").eval()
         info = LS.build_row_policy(m, "pi0", embed="own")     # LACUNA recipe; embed-size trap inside
+        print(f"[hum] pi0 re-shell installed: {json.dumps(info, default=str)}", flush=True)
         s = api.model_info(repo).sha
         proc = AutoProcessor.from_pretrained(PG1_REPO, revision=pg1_sha)
         return m, proc, _decoder_layers(m), f"{s}+shell@{pg1_sha[:8]}", True

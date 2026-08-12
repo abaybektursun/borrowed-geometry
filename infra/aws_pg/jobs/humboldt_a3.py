@@ -62,7 +62,6 @@ def main():
         layers, types, init_seeds = layers[:2], tuple(t for t in types if t != "down_proj"), (0,)
 
     H.hf_setup()                       # FIRST — XET off + gated-repo auth (§0.2.7)
-    import numpy as np
     from huggingface_hub import HfApi
     from transformers import AutoConfig
 

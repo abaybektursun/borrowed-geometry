@@ -15,9 +15,9 @@ import pathlib
 import subprocess
 
 from infra.aws_pg.jobs.invariant_core import (       # REUSED verbatim (§13 ledger row 1)
-    PG1_REPO, N_LAYERS, _load_decoder, _decoder_matrices, _ftype, _delete_cache,
+    PG1_REPO, _load_decoder, _decoder_matrices, _ftype, _delete_cache,
 )
-from infra.pg.humboldt_core import TYPES, IN_DIM
+from infra.pg.humboldt_core import IN_DIM
 
 BUCKET = os.environ.get("PG_BUCKET", "pg-lineage-769063704696")
 BANKS_S3 = f"s3://{BUCKET}/humboldt/banks"
@@ -59,6 +59,7 @@ def stream_consensus_grams(repos, shas, base_sha, types, layers, progress_cb=Non
     Memory: Σ n² × 8 bytes over the requested cells (6 residual types × 18 × 2048² = 3.6 GB;
     down_proj × 18 × 16384² = 38.7 GB → down_proj needs r7i.4xlarge, §0.2.6's stated escape)."""
     import numpy as np
+    import torch
 
     types = tuple(types)
     layers = [int(L) for L in layers]

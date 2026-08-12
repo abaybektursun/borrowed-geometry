@@ -82,7 +82,6 @@ def _run(model, prepared, device, want_attn_on_first):
 
 def _js(a, b, eps=1e-12):
     """Mean Jensen-Shannon divergence over attention rows, on GPU (nats)."""
-    import torch
     tot, n = 0.0, 0
     for x, y in zip(a, b):
         p = x.clamp_min(eps)
@@ -148,7 +147,6 @@ def main():
     energy_probe = A.SiteSlice(layers, device)
     norms = {}
     with energy_probe:
-        win = proc.tokenizer(texts[0], return_tensors="pt", add_special_tokens=False).input_ids[0]
         inp = proc(text=[texts[0]], images=[blank], return_tensors="pt", padding=False).to(device)
         energy_probe.set_window(0, int(inp["input_ids"].shape[1]))
         with torch.inference_mode():
