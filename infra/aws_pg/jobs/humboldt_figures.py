@@ -47,17 +47,45 @@ def _sync(dest, prefix):
     return r.returncode == 0 and (dest / prefix / "atlas.jsonl").exists()
 
 
+def _bank_identity(bid):
+    """(identity, subfamily) for a bank_id.
+
+    Plain ids compare directly. COMPOSITE ids — `A|B`, used by every angle statistic — must not be
+    thrown away: A1's cross-type angles and A3's bank-vs-σ angles carry their twins in exactly that
+    column. Two shapes occur and they group differently:
+      * symmetric `A|A` (A1's cross-type diagonal): the family is the diagonal, identity A.
+      * `A|R` against a fixed reference R (A3's `core32|base_bottomsigma32`): the family is R,
+        identity A.
+    Off-diagonal pairs such as `core32|anti32` land alone in their family and therefore produce no
+    comparison — which is correct: they are cross-object readings with no twin analogue, and
+    inventing one would manufacture anomalies.
+    """
+    if bid in H.BANK_IDS:
+        return bid, ""
+    if isinstance(bid, str) and "|" in bid:
+        a, b = bid.split("|", 1)
+        if a in H.BANK_IDS:
+            return a, ("DIAG" if a == b else b)
+    return None, None
+
+
 def _anomaly_log(df):
     """§11's mechanical schema. Scalar-valued rows only (a vector has no scalar deviation)."""
     import numpy as np
     import pandas as pd
-    d = df[df["value"].notna() & df["bank_id"].isin(H.BANK_IDS)].copy()
-    keys = ["arm", "statistic", "model_id", "layer", "type", "corpus_id", "token_class", "seed"]
+    d = df[df["value"].notna() & df["bank_id"].notna()].copy()
+    ident = d["bank_id"].map(lambda b: _bank_identity(b))
+    d["_ident"] = [x[0] for x in ident]
+    d["_subfam"] = [x[1] for x in ident]
+    d = d[d["_ident"].notna()].copy()
+    keys = ["arm", "statistic", "model_id", "layer", "type", "corpus_id", "token_class", "seed",
+            "_subfam"]
     for k in keys:
         d[k] = d[k].astype("object").where(d[k].notna(), "")
     rows = []
     for key, g in d.groupby(keys, dropna=False):
-        vals = dict(zip(g["bank_id"], g["value"]))
+        vals = dict(zip(g["_ident"], g["value"]))
+        raw = dict(zip(g["_ident"], g["bank_id"]))
         for real in REAL_BANKS:
             if real not in vals:
                 continue
@@ -70,15 +98,16 @@ def _anomaly_log(df):
             out = (v - hi) if v > hi else ((lo - v) if v < lo else 0.0)
             mult = float(out / spread) if spread > 0 else (np.inf if out > 0 else 0.0)
             if mult > DEVIATION_K:
-                rows.append({**dict(zip(keys, key)), "bank_id": real, "real_value": float(v),
+                rows.append({**dict(zip(keys, key)), "bank_id": real,
+                             "bank_id_raw": raw[real], "real_value": float(v),
                              "twin_min": float(lo), "twin_max": float(hi),
                              "twin_spread": float(spread), "deviation_multiple": mult,
                              "n_twins": len(twins),
                              "twins": json.dumps({k2: float(v2) for k2, v2 in twins.items()},
                                                  sort_keys=True)})
-    return pd.DataFrame(rows, columns=(keys + ["bank_id", "real_value", "twin_min", "twin_max",
-                                               "twin_spread", "deviation_multiple", "n_twins",
-                                               "twins"]))
+    return pd.DataFrame(rows, columns=(keys + ["bank_id", "bank_id_raw", "real_value", "twin_min",
+                                               "twin_max", "twin_spread", "deviation_multiple",
+                                               "n_twins", "twins"]))
 
 
 def _footer(fig, provenance):
