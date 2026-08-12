@@ -41,6 +41,13 @@ CACHED_SCRATCH_S3 = "s3://pg-lineage-769063704696/results/invcore_full2/out/scra
 def _cfg_prefilter(cfg):
     """Cheap architecture check from the config alone — avoids downloading multi-GB junk. Returns
     (ok, reason)."""
+    # A quantised checkpoint has the right config geometry but stores `qweight`/scales instead of
+    # dense matrices, so it would be accepted, downloaded, and then dropped at load. Reject on the
+    # config, which is free.
+    if getattr(cfg, "quantization_config", None):
+        q = getattr(cfg, "quantization_config", None)
+        method = q.get("quant_method") if isinstance(q, dict) else getattr(q, "quant_method", "?")
+        return False, f"quantised checkpoint (quant_method={method}) — no dense ΔW to project"
     tc = getattr(cfg, "text_config", cfg)
     want = {"hidden_size": 2048, "num_hidden_layers": H.N_LAYERS, "intermediate_size": 16384,
             "head_dim": 256, "num_key_value_heads": 1, "num_attention_heads": 8}
