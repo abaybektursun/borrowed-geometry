@@ -390,14 +390,18 @@ class Atlas:
         self.n_rows = 0
         self._fh = open(self.path, "a", buffering=1)          # line-buffered: durable per row
 
-    def vector(self, name: str, arr) -> str:
+    def vector(self, name: str, arr, dtype="float64") -> str:
         """Bank a vector-valued statistic. `name` must already be cell-unique; collisions fail loud
-        (a silently overwritten vector is an unrecoverable data loss)."""
+        (a silently overwritten vector is an unrecoverable data loss).
+
+        2-D arrays are allowed: a per-token × per-bank block is stored ONCE and each bank's row
+        references its column as `vectors/<name>.npy#<col>`. Storing one file per bank would mean
+        ~23k tiny files for B1 alone. `dtype="float32"` halves the per-token blocks."""
         import numpy as np
         safe = name.replace("/", "_")
         p = self.vec / f"{safe}.npy"
         assert not p.exists(), f"vector ref collision: {p.name}"
-        np.save(p, np.asarray(arr, dtype=np.float64))
+        np.save(p, np.asarray(arr, dtype=dtype))
         return f"vectors/{p.name}"
 
     def add(self, statistic: str, *, value=None, vector_ref=None, layer=None, type=None,

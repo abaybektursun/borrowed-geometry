@@ -175,6 +175,12 @@ def main():
             banks = H.build_banks(V, base.numpy(), k=H.BANK_K,
                                   seed_base=H.cell_seed(a.seed, t, L))
             W.save_banks(out, t, L, banks)
+            if t == "q_proj":
+                # G3 (in B1) ablates the FUNC band — the bottom-128 eigvecs of THIS Gram — so the
+                # 128-wide block ships alongside the 32-wide banks. Publishing it here is what makes
+                # G3 an identification of the SHIPPED object rather than of a re-derivation.
+                np.save(pathlib.Path(out) / "banks" / W.bank_name(t, L, "gramV_bottom128"),
+                        np.ascontiguousarray(V[:, :128]))
             if t in H.TYPES_RESID:
                 V_by[key] = {bid: U for bid, U in banks.items()}
             if t == "q_proj":

@@ -46,22 +46,39 @@ ROSTER = (
 CORPUS_CANDIDATES = {
     "wikitext": [{"id": "Salesforce/wikitext", "config": "wikitext-2-raw-v1", "split": "test",
                   "field": "text"}],
-    "flores": [{"id": "openlanguagedata/flores_plus", "config": "{lang}", "split": "dev",
-                "field": "text", "id_field": "id"},
-               {"id": "facebook/flores", "config": "{lang}", "split": "dev",
-                "field": "sentence", "id_field": None}],
+    # 5-way PARALLEL sentences (§3/B1). FLORES-200 is the spec's source and stays first in the
+    # ladder; both of its Hub homes are GATED, so the ungated fallbacks preserve the DESIGN
+    # (five languages, row-aligned by sentence id, same content across languages) with a different
+    # source. Whichever resolves is recorded in the manifest and flagged on every row.
+    "parallel": [{"id": "openlanguagedata/flores_plus", "config": "{lang}", "split": "dev",
+                  "langs": ["eng_Latn", "zho_Hans", "arb_Arab", "swh_Latn", "rus_Cyrl"],
+                  "field": "text", "id_field": "id"},
+                 {"id": "facebook/flores", "config": "{lang}", "split": "dev",
+                  "langs": ["eng_Latn", "zho_Hans", "arb_Arab", "swh_Latn", "rus_Cyrl"],
+                  "field": "sentence", "id_field": None},
+                 {"id": "Muennighoff/flores200", "config": "{lang}", "split": "dev",
+                  "langs": ["eng_Latn", "zho_Hans", "arb_Arab", "swh_Latn", "rus_Cyrl"],
+                  "field": "sentence", "id_field": None},
+                 {"id": "facebook/xnli", "config": "{lang}", "split": "validation",
+                  "langs": ["en", "zh", "ar", "sw", "ru"],
+                  "field": "premise", "id_field": None}],
     "code": [{"id": "codeparrot/codeparrot-clean-valid", "config": None, "split": "train",
               "field": "content"},
              {"id": "bigcode/the-stack-smol", "config": "data/python", "split": "train",
               "field": "content"},
-             {"id": "code_search_net", "config": "python", "split": "test",
-              "field": "whole_func_string"}],
-    "vqav2": [{"id": "lmms-lab/VQAv2", "config": None, "split": "validation",
+             {"id": "google/code_x_glue_ct_code_to_text", "config": "python", "split": "test",
+              "field": "code"}],
+    "vqav2": [{"id": "merve/vqav2-small", "config": None, "split": "validation",
+               "field": "question", "image_field": "image", "id_field": "question_id"},
+              {"id": "merve/vqav2-small", "config": None, "split": "train",
+               "field": "question", "image_field": "image", "id_field": "question_id"},
+              {"id": "lmms-lab/VQAv2", "config": None, "split": "validation",
                "field": "question", "image_field": "image", "id_field": "question_id"},
               {"id": "HuggingFaceM4/VQAv2", "config": None, "split": "validation",
                "field": "question", "image_field": "image", "id_field": "question_id"}],
 }
-FLORES_LANGS = ("eng_Latn", "zho_Hans", "arb_Arab", "swh_Latn", "rus_Cyrl")
+# Text-field aliases the probe will accept, in order, when a candidate's declared field is absent.
+FIELD_ALIASES = ("text", "sentence", "premise", "content", "code", "question", "func_code_string")
 REPETITION_PERIODS = (2, 4, 16, 64)
 
 
@@ -147,6 +164,46 @@ class SiteEnergy:
             assert chunks, f"no activations captured at {k}"
             out[k] = np.concatenate(chunks, axis=0)
         return out
+
+
+class SiteSlice:
+    """B3's capture: the RAW residual over a token slice, per layer per site, batch 1.
+    `set_window(start, length)` must be called before each forward; the slice is the query block
+    located by exact token-block match, so Δh across shot counts is elementwise well-defined."""
+
+    def __init__(self, layers, device, sites=H.SITES_PHASE_B):
+        self.layers = layers
+        self.sites = tuple(sites)
+        self.buf = {}
+        self._win = None
+        self._handles = []
+
+    def set_window(self, start: int, length: int):
+        self._win = (int(start), int(length))
+        self.buf = {}
+
+    def _mk(self, L, site):
+        def pre_hook(_m, args):
+            x = args[0]
+            assert x.shape[0] == 1, f"SiteSlice requires batch 1, got {x.shape[0]}"
+            s, n = self._win
+            assert s + n <= x.shape[1], f"window [{s},{s + n}) outside sequence {x.shape[1]}"
+            self.buf[(L, site)] = x[0, s:s + n, :].float().detach().cpu().numpy()
+        return pre_hook
+
+    def __enter__(self):
+        for L, layer in enumerate(self.layers):
+            for site in self.sites:
+                mod = getattr(layer.self_attn if site in ("q_proj_in", "o_proj_in") else layer.mlp,
+                              SITE_MODULE[site])
+                self._handles.append(mod.register_forward_pre_hook(self._mk(L, site)))
+        return self
+
+    def __exit__(self, *exc):
+        for h in self._handles:
+            h.remove()
+        self._handles = []
+        return False
 
 
 class BankInject:
@@ -307,27 +364,29 @@ def build_text_corpora(tokenizer, resolved, n_tokens=50_000, window=512, long_do
     out["longdoc"] = [{"corpus_id": "longdoc", "item_id": "doc0", "token_class": "longdoc",
                        "text": tokenizer.decode(doc_ids.tolist())}]
 
-    # --- FLORES parallel sentences, paired by sentence id across five languages.
-    fl = resolved["flores"]
+    # --- 5-way parallel sentences, paired by sentence id across languages.
+    fl = resolved["parallel"]
+    langs = fl["langs"]
+    field = fl.get("resolved_field", fl["field"])
     per_lang, ids_by_lang = {}, {}
-    for lang in FLORES_LANGS:
+    for lang in langs:
         d = load_dataset(fl["id"], fl["config"].format(lang=lang), split=fl["split"])
-        sids = list(range(len(d))) if not fl["id_field"] else list(d[fl["id_field"]])
-        per_lang[lang] = list(d[fl["field"]])
-        ids_by_lang[lang] = sids
+        sids = list(range(len(d))) if not fl["id_field"] else [str(x) for x in d[fl["id_field"]]]
+        per_lang[lang] = [str(x) for x in d[field]]
+        ids_by_lang[lang] = [str(x) for x in sids]
     common = sorted(set.intersection(*[set(v) for v in ids_by_lang.values()]))
-    assert len(common) >= 100, f"FLORES shared-id set too small: {len(common)}"
-    rows, budget = [], {lang: 0 for lang in FLORES_LANGS}
+    assert len(common) >= 100, f"parallel-corpus shared-id set too small: {len(common)}"
+    pos = {lang: {sid: j for j, sid in enumerate(ids_by_lang[lang])} for lang in langs}
+    rows, budget = [], {lang: 0 for lang in langs}
     for sid in common:
-        if min(budget.values()) >= n_tokens // len(FLORES_LANGS):
+        if min(budget.values()) >= n_tokens // len(langs):
             break
-        for lang in FLORES_LANGS:
-            j = ids_by_lang[lang].index(sid)
-            s = per_lang[lang][j]
-            budget[lang] += len(_tok_ids(tokenizer, s))
-            rows.append({"corpus_id": "flores", "item_id": f"s{sid}", "token_class": lang,
-                         "text": s})
-    out["flores"] = rows
+        for lang in langs:
+            sent = per_lang[lang][pos[lang][sid]]
+            budget[lang] += len(_tok_ids(tokenizer, sent))
+            rows.append({"corpus_id": "parallel", "item_id": f"s{sid}", "token_class": lang,
+                         "text": sent})
+    out["parallel"] = rows
 
     # --- python code slice.
     cd = resolved["code"]
@@ -376,9 +435,11 @@ def build_vqav2_items(resolved, n_items=64, seed=1337):
     from datasets import load_dataset
     v = resolved["vqav2"]
     ds = load_dataset(v["id"], split=v["split"], streaming=True)
+    field = v.get("resolved_field", v["field"])
     items = []
-    for row in ds:
-        items.append({"item_id": str(row[v["id_field"]]), "question": str(row[v["field"]]),
+    for i, row in enumerate(ds):
+        iid = str(row[v["id_field"]]) if v.get("id_field") and v["id_field"] in row else f"row{i}"
+        items.append({"item_id": iid, "question": str(row[field]),
                       "image": row[v["image_field"]]})
         if len(items) >= n_items:
             break

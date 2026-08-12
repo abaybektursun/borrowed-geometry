@@ -25,28 +25,28 @@ from infra.pg import humboldt_core as H
 
 
 def _probe_slot(slot, cands):
+    """Survey every candidate; the FIRST usable one wins. Enumeration is reported, never hidden
+    (the house battery_tasks._survey_candidates pattern). Never raises — main() asserts once, after
+    every slot has been surveyed, so one gated dataset does not hide the state of the others."""
     from datasets import load_dataset
     report, chosen = [], None
     for c in cands:
         entry = dict(c)
         try:
-            cfgs = ([c["config"].format(lang=A.FLORES_LANGS[0])] if slot == "flores"
-                    else [c["config"]])
-            row = next(iter(load_dataset(c["id"], cfgs[0], split=c["split"], streaming=True)
-                            if cfgs[0] else
-                            load_dataset(c["id"], split=c["split"], streaming=True)))
+            cfg = c["config"].format(lang=c["langs"][0]) if slot == "parallel" else c["config"]
+            ds = (load_dataset(c["id"], cfg, split=c["split"], streaming=True) if cfg
+                  else load_dataset(c["id"], split=c["split"], streaming=True))
+            row = next(iter(ds))
             entry["row_keys"] = sorted(row.keys())
-            entry["field_present"] = c["field"] in row
+            field = c["field"] if c["field"] in row else next(
+                (f for f in A.FIELD_ALIASES if f in row), None)
+            entry["resolved_field"] = field
+            usable = field is not None
             if slot == "vqav2":
                 img = row.get(c["image_field"])
                 entry["image_inline"] = bool(img is not None and hasattr(img, "size"))
-                entry["id_present"] = c["id_field"] in row
-                usable = entry["field_present"] and entry["image_inline"] and entry["id_present"]
-            elif slot == "flores":
-                entry["id_present"] = (c["id_field"] is None) or (c["id_field"] in row)
-                usable = entry["field_present"] and entry["id_present"]
-            else:
-                usable = entry["field_present"]
+                entry["id_present"] = bool(c.get("id_field") and c["id_field"] in row)
+                usable = usable and entry["image_inline"]     # a missing id falls back to row index
             entry["sample"] = {k: str(v)[:100] for k, v in row.items() if k != "image"}
             entry["usable"] = bool(usable)
             if usable and chosen is None:
@@ -55,19 +55,19 @@ def _probe_slot(slot, cands):
             entry["usable"] = False
             entry["error"] = f"{type(e).__name__}: {str(e)[:300]}"
         report.append(entry)
-    assert chosen is not None, f"corpus slot {slot!r} has NO usable candidate: {report}"
     return {"chosen": chosen, "candidates": report}
 
 
-def _probe_flores_langs(chosen):
-    """All five FLORES languages must load with the chosen candidate, or the paired design is dead."""
+def _probe_parallel_langs(chosen):
+    """Every language of the chosen parallel corpus must load, and all must have the same length or
+    the row-index pairing is not a pairing."""
     from datasets import load_dataset
     per = {}
-    for lang in A.FLORES_LANGS:
+    for lang in chosen["langs"]:
         d = load_dataset(chosen["id"], chosen["config"].format(lang=lang), split=chosen["split"])
         per[lang] = {"n": len(d), "keys": sorted(d.column_names)}
     ns = {k: v["n"] for k, v in per.items()}
-    assert len(set(ns.values())) == 1, f"FLORES languages have different lengths: {ns}"
+    assert len(set(ns.values())) == 1, f"parallel languages have different lengths: {ns}"
     return per
 
 
@@ -123,7 +123,11 @@ def main():
         print(f"[probe] {slot} …", flush=True)
         res["slots"][slot] = _probe_slot(slot, cands)
         (out / "corpus_resolution.json").write_text(json.dumps(res, indent=2, default=str))
-    res["flores_languages"] = _probe_flores_langs(res["slots"]["flores"]["chosen"])
+    unresolved = [k for k, v in res["slots"].items() if v["chosen"] is None]
+    assert not unresolved, (f"corpus slots with NO usable candidate: {unresolved}\n"
+                            + json.dumps({k: res["slots"][k]["candidates"] for k in unresolved},
+                                         indent=2, default=str))
+    res["parallel_languages"] = _probe_parallel_langs(res["slots"]["parallel"]["chosen"])
 
     pg1_sha = api.model_info(A.PG1_REPO).sha
     g1_sha = api.model_info(A.GEMMA1_REPO).sha
