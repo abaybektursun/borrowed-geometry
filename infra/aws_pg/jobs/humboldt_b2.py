@@ -76,7 +76,7 @@ def main():
     meta_cache = {}
     done = 0
     for (mid, cid, L, ref), cols in sorted(blocks.items()):
-        arr = np.load(src / ref.split("/", 1)[1])
+        arr = np.load(src / ref)        # ref is "vectors/<name>.npy", relative to the B1 out/
         if (mid, cid) not in meta_cache:
             meta_cache[(mid, cid)] = _meta(src, mid, cid)
         m = meta_cache[(mid, cid)]
@@ -168,8 +168,8 @@ def main():
             continue
         gkey = [k for k in blocks if k[0] == mid and k[1] == "vqav2_gray" and k[2] == L]
         assert len(gkey) == 1, f"no gray twin block for {mid} L{L}"
-        greal = np.load(src / ref.split("/", 1)[1])
-        ggray = np.load(src / gkey[0][3].split("/", 1)[1])
+        greal = np.load(src / ref)
+        ggray = np.load(src / gkey[0][3])
         mr, mg = meta_cache[(mid, "vqav2_real")], meta_cache[(mid, "vqav2_gray")]
         ir = np.asarray(mr["item_id"], dtype=object)
         ig = np.asarray(mg["item_id"], dtype=object)
