@@ -156,3 +156,22 @@ anywhere are `erlangen_core_basis.npz` / `erlangen_top_basis.npz` under `erlange
 Σ_i ΔWᵀΔW/‖ΔW‖²_F" over a 5-fine-tune cloud — a ΔW-consensus eigenbasis, **not** a gradient bank.
 No gradient-direction array exists on S3. Executing the pre-specified pivot: sub-arm SKIPPED, not
 substituted. A different object recorded under the sub-arm's name would be worse than a hole.
+
+## 2026-08-12T04:37:41Z · **FREEZE** — tag `humboldt-freeze` @ `a0733925ba89ae8d18a8536c52748f84db4bf404`
+
+Frozen: the RECORDING PLAN (§6) — the statistic catalog, the objects, the twin battery, the corpus
+manifest, the G-gate tolerances, and the B4 ε-calibration rule. Not hypotheses; there are none.
+
+- Statistic catalog: `2026-08-09_humboldt_catalog.md` (this commit).
+- Corpus manifest: resolved by `humboldt_probe` (above), pinned in every arm's `manifest.json`.
+- Model shas: pg1 `35e4f464`, gemma-2b `9cf48e52`; the 24-fine-tune cloud enumerated by the same
+  mechanical rule `invariant_core.py` uses, shas pinned per run.
+- Deviations frozen in: C1–C5 and reuse-ledger corrections 1–2, all above.
+- Post-freeze additions are allowed (this is discovery) but land as `ADDENDUM`-tagged rows with
+  their own journal entry. Implementation fixes are NOT plan changes and are journaled as such.
+
+Spec-fork diff re-run against the director's copy at freeze: identical.
+
+Next: A1 plumbing smoke (3 fine-tunes, 2 layers, no down_proj, `--skip-g2`) → full A1 with G1+G2.
+The smoke's output goes to `results/humboldt_a1_smoke` and is NEVER merged into the atlas — the
+figures job's arm list does not include it.
