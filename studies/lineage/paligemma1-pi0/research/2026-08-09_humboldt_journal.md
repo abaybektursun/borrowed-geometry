@@ -253,3 +253,32 @@ language_model 163) come from the headers and match the LACUNA §4.1 gate, and �
 Only the note's characterisation of the method was wrong. The code is corrected so future runs
 record the accurate description; the artifact already on S3 is left as written (artifacts are never
 edited after the fact) and is superseded by this entry.
+
+## 2026-08-12T05:45Z · G2a's tolerance was numerically wrong — fixed BEFORE the gate ever ran
+
+A1 was killed 5 minutes in (nothing recorded, nothing lost) to correct this. The change is made on
+**a-priori numerical analysis, before any G2a result exists** — not after seeing an outcome. That
+distinction matters: `feedback_no_post_unblind_rule_swap` bans reinterpreting a frozen rule to flip
+a verdict, and this is the opposite case, a rule that was mis-derived and is corrected while still
+blind.
+
+**The error.** C4's PASS-B branch used a fixed relative tolerance of 1e-12. But the object being
+compared is the *bottom-k mean eigenvalue* of G, and G is badly scaled for that purpose: trace(G) =
+24 while the q_proj bottom-8 mean is ~9.2e-6 (read from the cached artifact), a ratio of ~2.6e6. A
+single fp64 rounding at the scale of G therefore moves the bottom-k mean by ~6e-10 *relative*, and
+accumulation over a 2048-length dot product and 24 summed terms puts realistic reordering noise near
+1e-8 — four orders of magnitude ABOVE the 1e-12 branch. The gate would have failed for a reason that
+has nothing to do with the pipeline, at the very end of a ~6 h run.
+
+**The fix.** No fixed constant; measure the quantity the branch is trying to excuse. The same Gram
+is re-accumulated over the fine-tunes in REVERSED order inside the same job, and the resulting
+bottom-k deviation is the accumulation-order noise floor. Branches, pre-registered:
+
+- **PASS-A** — bitwise identical to the cached artifact ⇒ the pipeline is bit-deterministic.
+- **PASS-B** — not bitwise, but |Δ vs artifact| ≤ 10 × the measured reversed-order deviation
+  ⇒ summation ordering, recorded as `bitwise_nondeterminism=true` with both numbers in `gates.json`.
+- **FAIL** — anything larger. A genuine pipeline error is O(1), not O(1e-8).
+
+The same self-referencing principle was applied to B4's ε=0 gate in the same pass: "ε=0 must be
+bit-identical" is judged against the readout's own rerun-to-rerun floor, because GPU kernels carry
+no bit-determinism contract either.

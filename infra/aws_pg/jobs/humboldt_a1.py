@@ -34,9 +34,21 @@ ANGLE_BANK_PAIRS = (("core32", "core32"), ("anti32", "anti32"), ("core32", "anti
                     ("haar32_s0", "haar32_s0"), ("bottomsigma32", "bottomsigma32"),
                     ("complement32", "complement32"), ("core32", "haar32_s0"))
 # G2a branches, pre-registered BEFORE the run (one-sided-threshold discipline: name the fail
-# observation in advance). Bitwise-identical → PASS. Not bitwise but max rel delta ≤ G2A_NUMERIC_TOL
-# → PASS with bitwise_nondeterminism=true (BLAS thread-count dependence, journaled). Above → FAIL.
-G2A_NUMERIC_TOL = 1e-12
+# observation in advance).
+#   PASS-A  bitwise identical to the cached artifact  → the pipeline is bit-deterministic.
+#   PASS-B  not bitwise, but the deviation is inside the accumulation-order noise floor MEASURED in
+#           the same job (the identical Gram re-accumulated in REVERSED fine-tune order), times
+#           G2A_FLOOR_SLACK  → the difference is BLAS/summation ordering, not the pipeline.
+#   FAIL    anything larger.
+#
+# Why a measured floor rather than a fixed tolerance: the bottom-k eigenvalues are ~2.6e6 times
+# smaller than ‖G‖ (trace 24 vs a bottom-8 mean of ~9.2e-6), so a single fp64 rounding at the scale
+# of G moves them by ~6e-10 RELATIVE, and accumulation over a 2048-length dot product and 24 terms
+# puts the realistic ordering noise near 1e-8. Any fixed constant is either too tight (fails for a
+# reason that is not the pipeline) or arbitrary. Re-accumulating in reversed order measures exactly
+# the quantity the branch is trying to excuse. A genuine pipeline error is O(1), not O(1e-8).
+G2A_FLOOR_SLACK = 10.0
+G2A_FLOOR_MIN = 1e-12
 
 
 def _same_site(ta, tb):
@@ -61,26 +73,35 @@ def _g2(out, gates, repos, core32_fp64_q, eig_fp64_q, layers, seed):
     subprocess.run(["aws", "s3", "sync", CACHED_SCRATCH_S3, str(scratch), "--region", "us-east-1",
                     "--exclude", "*", "--include", "q_proj__*"], check=True)
 
-    by_layer = {(r["type"], r["layer"]): r for r in cached["per_matrix"]}
-    bitwise, rel_deltas, angle_rows = {}, [], []
-    for L in layers:
-        ref = by_layer.get(("q_proj", L))
-        assert ref is not None, f"cached artifact has no q_proj L{L} row"
-        G16 = None
-        for ridx in range(len(repos)):                       # SAME order as invariant_core PASS 2
+    def _accumulate(L, order):
+        """invariant_core's PASS-2 accumulation, verbatim, over the fine-tune indices in `order`."""
+        G = None
+        for ridx in order:
             f = scratch / f"q_proj__L{L}__{ridx}.npy"
             assert f.exists(), f"cached fp16 scratch missing {f.name}"
             A = np.load(f).astype(np.float64)
             fro2 = (A ** 2).sum()
             term = (A.T @ A) / fro2
-            G16 = term if G16 is None else G16 + term
+            G = term if G is None else G + term
+        return G
+
+    by_layer = {(r["type"], r["layer"]): r for r in cached["per_matrix"]}
+    bitwise, rel_deltas, floor_deltas, angle_rows = {}, [], [], []
+    for L in layers:
+        ref = by_layer.get(("q_proj", L))
+        assert ref is not None, f"cached artifact has no q_proj L{L} row"
+        fwd = list(range(len(repos)))                        # SAME order as invariant_core PASS 2
+        G16 = _accumulate(L, fwd)
         eigs16, bot16, _top16 = _bottom_topk_eigs(G16, list(K_GRID))
+        # the noise floor: the identical computation, summed in the opposite order.
+        _e_r, bot_rev, _t_r = _bottom_topk_eigs(_accumulate(L, fwd[::-1]), list(K_GRID))
         for k in K_GRID:
             ks = str(k)
             same = bot16[ks] == ref["real_bottom_k"][ks]
             bitwise[f"L{L}_k{k}"] = bool(same)
             denom = abs(ref["real_bottom_k"][ks])
             rel_deltas.append(abs(bot16[ks] - ref["real_bottom_k"][ks]) / denom if denom else 0.0)
+            floor_deltas.append(abs(bot16[ks] - bot_rev[ks]) / denom if denom else 0.0)
         # G2b: the same layer's fp16-derived core32 vs the fp64-derived core32 shipped in the atlas.
         V16 = np.linalg.eigh(G16)[1]
         ang = H.principal_angles(V16[:, :H.BANK_K], core32_fp64_q[L])
@@ -93,15 +114,19 @@ def _g2(out, gates, repos, core32_fp64_q, eig_fp64_q, layers, seed):
 
     all_bitwise = all(bitwise.values())
     max_rel = float(max(rel_deltas))
-    ok = all_bitwise or max_rel <= G2A_NUMERIC_TOL
+    floor = max(float(max(floor_deltas)) * G2A_FLOOR_SLACK, G2A_FLOOR_MIN)
+    ok = all_bitwise or max_rel <= floor
     gates.require("G2a_consensus_gram_pipeline", ok,
                   bitwise_identical=all_bitwise, n_cells=len(bitwise),
                   n_bitwise_mismatch=int(sum(1 for v in bitwise.values() if not v)),
-                  max_rel_delta=max_rel, numeric_tol=G2A_NUMERIC_TOL,
+                  max_rel_delta=max_rel,
+                  measured_order_noise=float(max(floor_deltas)), slack=G2A_FLOOR_SLACK,
+                  effective_tolerance=floor,
                   bitwise_nondeterminism=bool(not all_bitwise),
                   cached_artifact=CACHED_INVCORE_S3,
-                  note=("PASS branch: bitwise identical, or non-bitwise with max rel delta <= "
-                        "1e-12 (BLAS thread-count reduction order). Pre-registered before the run."))
+                  note=("PASS-A bitwise identical; PASS-B deviation inside the measured "
+                        "accumulation-order noise floor (same Gram, reversed fine-tune order) × 10. "
+                        "Both branches pre-registered before the run."))
     gates.record("G2b_fp16_vs_fp64_precision_audit", True,
                  threshold="none — evidence only (journal C3)",
                  per_layer=angle_rows,
