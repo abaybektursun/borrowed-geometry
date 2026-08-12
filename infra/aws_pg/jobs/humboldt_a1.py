@@ -288,7 +288,12 @@ def main():
                  eig_by, layers, a.seed)
         (out / "g2_detail.json").write_text(json.dumps(g2, indent=2))
 
-    W.publish_banks(out)
+    if a.smoke:
+        # a smoke's banks come from a 3-fine-tune cloud: same filenames, different object. Never let
+        # them into the canonical library that every downstream arm loads.
+        print("[A1][smoke] banks NOT published to the shared library", flush=True)
+    else:
+        W.publish_banks(out)
     atlas.close()
     rep = atlas.to_parquet()
     (out / "a1_summary.json").write_text(json.dumps(

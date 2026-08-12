@@ -1,12 +1,11 @@
 {
-  "commit_sha": "e88a0f457c12eb1727ff1b2a3fb158a235ea1117",
+  "commit_sha": "7a6113ee49c408be530f8f969e945e1b7522e81b",
   "branch": "science/humboldt",
-  "tags_at_head": [],
-  "dirty": true,
-  "dirty_files": [
-    "nfra/pg/humboldt_core.py",
-    "studies/lineage/paligemma1-pi0/research/2026-08-09_humboldt_journal.md"
+  "tags_at_head": [
+    "humboldt-freeze"
   ],
-  "stamped_utc": "2026-08-12T04:37:26Z",
+  "dirty": false,
+  "dirty_files": [],
+  "stamped_utc": "2026-08-12T04:37:48Z",
   "source": "scripts/humboldt_stamp.py"
 }
