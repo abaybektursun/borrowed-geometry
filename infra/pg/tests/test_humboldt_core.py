@@ -6,6 +6,7 @@ Run: PYTHONPATH=. python3 -m pytest infra/pg/tests/test_humboldt_core.py -q
 Each test states the property the statistic must have and the observation that would falsify it.
 """
 import json
+import pathlib
 import tempfile
 
 import numpy as np
