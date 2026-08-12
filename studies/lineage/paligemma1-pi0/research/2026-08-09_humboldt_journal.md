@@ -433,3 +433,37 @@ protocol it is 0.0. `G4_twin_plumbing_activation__gemma-2b` and
    `min(n_items, 8)`: a shortfall against a real request of 64 is fatal, a smoke asking for 4 is not.
 7. A5 passed `n_candidates` twice — once inside the `**reach` expansion and once explicitly. Same
    defect class as the earlier `require(name, ok, **ev)` collision.
+
+## 2026-08-12T12:20Z · **ALL NINE ARMS RECORDED** · assembly · validity self-audit
+
+Phase B (`humboldt_pB`) 3/3, plus B2 and the assembly:
+
+| arm | rows | notes |
+|---|---|---|
+| B1 | 152 712 | 5 models × 33 corpus cells, **0 dropped**; 9.94 GiB of per-token e_U; 3.53 M tokens (837 k per PG-class model, 181 k for gemma-2b). All 16 gates PASS, including every model's corpus-alignment and activation-side twin plumbing. The π0 re-shell installed 602/604 shell keys with **0 untouched** and exact LACUNA §4.1 compartment counts. |
+| B3 | 17 766 | 2 models × 3 tasks; 5 of 6 contrast cells clear the 1.25 ratio (1.26–1.42), `gemma-2b/wmdp-cyber` reads 1.167 → recorded with `contrast_weak=true`, exactly the §3/B3 instruction. |
+| B4 | 20 412 | **6 804 / 6 804 cells, nothing dropped**, 0.40 GPU-h against a 3 h cap — all 3 seeds and all 6 ε survive. |
+| B2 | 103 572 | 1 782 blocks, 216 paired real/gray cells. |
+| assembly | — | **334 892 atlas rows**, 12 080 anomaly-log rows, **81 figures**, 8 recording arms present (A5 absent by its pivot, with the reason surfaced in the coverage table). |
+
+**The validity self-audit (`scripts/humboldt_verify.py`) found two things, both real, both mine.**
+
+1. **A recorded-only gate was being counted as a validity failure.** `G5_B3_contrast__gemma-2b__wmdp-cyber`
+   is false BY DESIGN — §3/B3 says a weak contrast is flagged and recorded, not blocked. Gates now
+   carry `_required` so an auditor can tell a blocking gate from a flagged observation *from the
+   artifact alone*.
+2. **`gram_bottom32_mean` / `gram_top32_mean` wore a `bank_id`.** They are properties of the Gram's
+   SPECTRUM, not of a bank, so the twin check correctly demanded twins they cannot have. The label
+   is dropped. The twin-comparable object it was reaching for is added as an **ADDENDUM**-tagged
+   statistic (§6): `gram_bank_energy` = tr(UᵀGU)/k for EVERY bank — equal to the bottom-k eigenvalue
+   mean for core32 and the top-k mean for anti32 by construction, and now defined identically for
+   every twin, so "how much do the fine-tunes write here" can be read against its own chance column.
+
+**A defect class, not three defects.** Fixing (1) produced a THIRD collision between gate
+bookkeeping and gate evidence in one flat dict — after `require(name, ok, **ev)` receiving `ok`
+twice, and A5 receiving `n_candidates` twice, B3's evidence key `required` (its 1.25 threshold)
+overwrote the new flag. Worse, the same shadowing was silently corrupting A1's G5 evidence:
+`require()` overwrote each smoke's recorded threshold (10.0) with `True`. Bookkeeping keys are now
+underscore-prefixed and evidence keys starting with `_` are REJECTED, so the class is structurally
+impossible rather than patched site by site. A1 and B3 are re-running on the fixed code (both
+deterministic; identical banks and values, so nothing downstream is invalidated).
