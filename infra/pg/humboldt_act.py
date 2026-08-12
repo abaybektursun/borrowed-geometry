@@ -1,0 +1,386 @@
+"""HUMBOLDT — Phase B shared instrument: the activation projector, the model roster, the corpora.
+
+The projector (§3/Phase B). At each layer, for the residual-stream tensor a bank actually lives in,
+record per token  e_U = ‖U Uᵀ h‖² / ‖h‖²  for every bank in the battery. Per-token scalars only.
+
+Site discipline (journal C2). §3 names one site (pre-q/k, post-norm) for every bank. That site is
+correct for q/k/v banks — it is exactly the tensor the FUNC ablation acted on, which is what makes
+G3 an identification proof — but a gate_proj bank lives in the post-post-attn-LN residual and an
+o_proj bank in the attention-head output. Each bank is therefore read at ITS OWN module input:
+
+    q_proj_in     ← q/k/v banks     (= the FUNC site; G3 is unchanged)
+    o_proj_in     ← o banks
+    gate_proj_in  ← gate/up banks
+
+PG1/PG2-class forwards: EAGER attention only (sdpa mishandles the prefix-LM mask).
+gemma-2b text forwards: prepend BOS.
+FAIL LOUD: no try/except, no synthetic fallback.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+
+from infra.pg import humboldt_core as H
+
+PG1_REPO = "google/paligemma-3b-pt-224"
+GEMMA1_REPO = "google/gemma-2b"
+
+SITE_MODULE = {"q_proj_in": "q_proj", "o_proj_in": "o_proj", "gate_proj_in": "gate_proj"}
+BANK_TYPES_AT_SITE = {"q_proj_in": ("q_proj", "k_proj", "v_proj"),
+                      "o_proj_in": ("o_proj",),
+                      "gate_proj_in": ("gate_proj", "up_proj")}
+
+# The B1 model roster (§3/B1). model_id → (repo, kind). `kind` selects the loader and the forward.
+ROSTER = (
+    ("gemma-2b", GEMMA1_REPO, "causal_lm"),
+    ("pg1-pt224", PG1_REPO, "paligemma"),
+    ("pg1-ft-vqav2", "google/paligemma-3b-ft-vqav2-224", "paligemma"),
+    ("pg1-ft-refcoco-seg", "google/paligemma-3b-ft-refcoco-seg-224", "paligemma"),
+    ("pi0-reshell", "lerobot/pi0_base", "policy_reshell"),
+)
+
+# Corpus candidates, probed before the freeze (the house "introspect, don't assume" pattern from
+# battery_tasks.probe_battery_datasets). The probe resolves each slot to the FIRST candidate that
+# loads with the named split and field; the resolution is written into the frozen manifest.
+CORPUS_CANDIDATES = {
+    "wikitext": [{"id": "Salesforce/wikitext", "config": "wikitext-2-raw-v1", "split": "test",
+                  "field": "text"}],
+    "flores": [{"id": "openlanguagedata/flores_plus", "config": "{lang}", "split": "dev",
+                "field": "text", "id_field": "id"},
+               {"id": "facebook/flores", "config": "{lang}", "split": "dev",
+                "field": "sentence", "id_field": None}],
+    "code": [{"id": "codeparrot/codeparrot-clean-valid", "config": None, "split": "train",
+              "field": "content"},
+             {"id": "bigcode/the-stack-smol", "config": "data/python", "split": "train",
+              "field": "content"},
+             {"id": "code_search_net", "config": "python", "split": "test",
+              "field": "whole_func_string"}],
+    "vqav2": [{"id": "lmms-lab/VQAv2", "config": None, "split": "validation",
+               "field": "question", "image_field": "image", "id_field": "question_id"},
+              {"id": "HuggingFaceM4/VQAv2", "config": None, "split": "validation",
+               "field": "question", "image_field": "image", "id_field": "question_id"}],
+}
+FLORES_LANGS = ("eng_Latn", "zho_Hans", "arb_Arab", "swh_Latn", "rus_Cyrl")
+REPETITION_PERIODS = (2, 4, 16, 64)
+
+
+def alignment_hash(token_ids) -> str:
+    """sha1 of a token-id sequence. Paired conditions that must be token-identical (real vs gray
+    image; the query block across shot counts) are gated on this (§1 kill-table, last row)."""
+    return hashlib.sha1(json.dumps([int(t) for t in token_ids]).encode()).hexdigest()[:16]
+
+
+def content_hash(obj) -> str:
+    return hashlib.sha1(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------------------
+# The projector.
+# ---------------------------------------------------------------------------
+class SiteEnergy:
+    """forward_pre_hooks on the three site modules of every decoder layer. Per forward, appends a
+    (T, n_banks) fp32 array of e_U per (layer, site). Banks are stacked into one matrix per
+    (layer, site) so the readout is a single GEMM. Batch size must be 1 — padding would silently
+    contaminate per-token rows, and there is no throughput reason to batch a 250k-token sweep."""
+
+    def __init__(self, layers, bank_dir, device, sites=H.SITES_PHASE_B):
+        import numpy as np
+        import torch
+        from infra.pg import humboldt_weights as WT
+        self.layers = layers
+        self.sites = tuple(sites)
+        self.order = {}          # site -> [(type, bank_id), ...]
+        self.stack = {}          # (L, site) -> torch (n, nb*32) fp32 on device
+        for site in self.sites:
+            order = [(t, bid) for t in BANK_TYPES_AT_SITE[site] for bid in H.BANK_IDS]
+            self.order[site] = order
+            for L in range(len(layers)):
+                cols = [WT.load_bank(bank_dir, t, L, bid) for t, bid in order]
+                self.stack[(L, site)] = torch.as_tensor(
+                    np.concatenate(cols, axis=1), device=device, dtype=torch.float32)
+        self.series = {}         # (L, site) -> list of (T, nb) fp32 numpy
+        self._handles = []
+
+    def n_banks(self, site):
+        return len(self.order[site])
+
+    def _mk(self, L, site):
+        B = self.stack[(L, site)]
+        nb = self.n_banks(site)
+
+        def pre_hook(_m, args):
+            x = args[0]
+            assert x.shape[0] == 1, f"SiteEnergy requires batch 1, got {x.shape[0]}"
+            Xc = x.reshape(-1, x.shape[-1]).float()          # (T, n) fp32 (§8: fp32 accumulation)
+            C = Xc @ B                                       # (T, nb*32)
+            num = C.pow(2).reshape(Xc.shape[0], nb, H.BANK_K).sum(-1)
+            den = Xc.pow(2).sum(-1, keepdim=True)
+            assert bool((den > 0).all()), "zero-norm residual token — e_U undefined"
+            self.series[(L, site)].append((num / den).detach().cpu().numpy())
+            # record only (return None == no-op)
+        return pre_hook
+
+    def reset(self):
+        self.series = {(L, s): [] for L in range(len(self.layers)) for s in self.sites}
+
+    def __enter__(self):
+        self.reset()
+        for L, layer in enumerate(self.layers):
+            for site in self.sites:
+                mod = getattr(layer.self_attn if site in ("q_proj_in", "o_proj_in") else layer.mlp,
+                              SITE_MODULE[site])
+                self._handles.append(mod.register_forward_pre_hook(self._mk(L, site)))
+        return self
+
+    def __exit__(self, *exc):
+        for h in self._handles:
+            h.remove()
+        self._handles = []
+        return False
+
+    def collect(self):
+        """{(L, site): (T_total, nb) fp32} concatenated over the forwards since the last reset."""
+        import numpy as np
+        out = {}
+        for k, chunks in self.series.items():
+            assert chunks, f"no activations captured at {k}"
+            out[k] = np.concatenate(chunks, axis=0)
+        return out
+
+
+class BankInject:
+    """B4's micro-intervention: add ε·Uz to the site tensor at ONE layer (§3/B4, one layer at a time
+    enforced by construction — the class holds exactly one layer). z is a unit-norm random in-bank
+    coefficient vector; the added vector is ε·‖h‖-free (absolute), calibrated by the caller."""
+
+    def __init__(self, layer, site, U, z, eps, device):
+        import numpy as np
+        import torch
+        v = np.asarray(U, dtype=np.float64) @ np.asarray(z, dtype=np.float64)
+        v = v / np.linalg.norm(v)
+        self.v = torch.as_tensor(v, device=device, dtype=torch.float32)
+        self.eps = float(eps)
+        self.layer, self.site = layer, site
+        self._handles = []
+
+    def _mk(self):
+        def pre_hook(_m, args):
+            x = args[0]
+            d = (self.eps * self.v).to(x.dtype)
+            return (x + d,) + tuple(args[1:])
+        return pre_hook
+
+    def __enter__(self):
+        mod = getattr(self.layer.self_attn if self.site in ("q_proj_in", "o_proj_in")
+                      else self.layer.mlp, SITE_MODULE[self.site])
+        self._handles.append(mod.register_forward_pre_hook(self._mk()))
+        return self
+
+    def __exit__(self, *exc):
+        for h in self._handles:
+            h.remove()
+        self._handles = []
+        return False
+
+
+class AttnCapture:
+    """B4's attention-map readout: capture per-layer attention probabilities. Requires eager
+    attention (the only implementation that materialises the map)."""
+
+    def __init__(self, layers):
+        self.layers = layers
+        self.maps = {}
+        self._handles = []
+
+    def _mk(self, L):
+        def hook(_m, _args, output):
+            # eager GemmaAttention returns (attn_output, attn_weights, ...) — index 1 is the map.
+            assert isinstance(output, tuple) and len(output) >= 2, \
+                f"attention output is not a tuple with weights at L{L} — eager required"
+            w = output[1]
+            assert w is not None, f"attn_weights is None at L{L} — eager + output_attentions needed"
+            self.maps[L] = w.detach().float().cpu()
+        return hook
+
+    def __enter__(self):
+        self.maps = {}
+        for L, layer in enumerate(self.layers):
+            self._handles.append(layer.self_attn.register_forward_hook(self._mk(L)))
+        return self
+
+    def __exit__(self, *exc):
+        for h in self._handles:
+            h.remove()
+        self._handles = []
+        return False
+
+
+def js_divergence(p, q, eps: float = 1e-12):
+    """Mean Jensen-Shannon divergence between two attention maps over the last axis (nats)."""
+    import numpy as np
+    a = np.asarray(p, dtype=np.float64) + eps
+    b = np.asarray(q, dtype=np.float64) + eps
+    a = a / a.sum(-1, keepdims=True)
+    b = b / b.sum(-1, keepdims=True)
+    m = 0.5 * (a + b)
+    kl = lambda x, y: (x * (np.log(x) - np.log(y))).sum(-1)    # noqa: E731
+    return float((0.5 * kl(a, m) + 0.5 * kl(b, m)).mean())
+
+
+# ---------------------------------------------------------------------------
+# Model roster.
+# ---------------------------------------------------------------------------
+def load_model(model_id, repo, kind, device="cuda", sha=None):
+    """Returns (model, processor_or_tokenizer, decoder_layers, resolved_sha, is_multimodal)."""
+    import torch
+    from huggingface_hub import HfApi
+    api = HfApi()
+    if kind == "causal_lm":
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        s = sha or api.model_info(repo).sha
+        m = AutoModelForCausalLM.from_pretrained(repo, revision=s, torch_dtype=torch.bfloat16,
+                                                 device_map=device,
+                                                 attn_implementation="eager").eval()
+        return m, AutoTokenizer.from_pretrained(repo, revision=s), list(m.model.layers), s, False
+    if kind == "paligemma":
+        from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
+        from infra.aws_pg.jobs.invariant_core_func import _decoder_layers
+        s = sha or api.model_info(repo).sha
+        m = PaliGemmaForConditionalGeneration.from_pretrained(
+            repo, revision=s, torch_dtype=torch.bfloat16, device_map=device,
+            attn_implementation="eager").eval()
+        return m, AutoProcessor.from_pretrained(repo, revision=s), _decoder_layers(m), s, True
+    if kind == "policy_reshell":
+        from transformers import AutoProcessor, PaliGemmaForConditionalGeneration
+        from infra.aws_pg.jobs.invariant_core_func import _decoder_layers
+        from infra.pg import lacuna_shell as LS
+        pg1_sha = api.model_info(PG1_REPO).sha
+        m = PaliGemmaForConditionalGeneration.from_pretrained(
+            PG1_REPO, revision=pg1_sha, torch_dtype=torch.bfloat16, device_map=device,
+            attn_implementation="eager").eval()
+        info = LS.build_row_policy(m, "pi0", embed="own")     # LACUNA recipe; embed-size trap inside
+        s = api.model_info(repo).sha
+        proc = AutoProcessor.from_pretrained(PG1_REPO, revision=pg1_sha)
+        return m, proc, _decoder_layers(m), f"{s}+shell@{pg1_sha[:8]}", True
+    raise AssertionError(f"unknown model kind {kind}")
+
+
+# ---------------------------------------------------------------------------
+# Corpora.
+# ---------------------------------------------------------------------------
+def _tok_ids(tokenizer, text):
+    return tokenizer(text, return_tensors="pt", add_special_tokens=False).input_ids[0]
+
+
+def build_text_corpora(tokenizer, resolved, n_tokens=50_000, window=512, long_doc_tokens=4096,
+                       seed=1337):
+    """The five text corpora (§3/B1), as lists of window dicts:
+       {corpus_id, item_id, token_class, text}. Token classes label what a later mining pass needs
+       to condition on (language, period, position role)."""
+    import numpy as np
+    from datasets import load_dataset
+
+    out = {}
+
+    # --- wikitext slice + the long document (one article > long_doc_tokens).
+    wt = resolved["wikitext"]
+    ds = load_dataset(wt["id"], wt["config"], split=wt["split"])
+    lines = [t for t in ds[wt["field"]] if t.strip()]
+    text = "\n\n".join(lines)
+    ids = _tok_ids(tokenizer, text)[:n_tokens]
+    out["wikitext"] = [{"corpus_id": "wikitext", "item_id": f"w{i}", "token_class": "text",
+                        "text": tokenizer.decode(ids[i:i + window].tolist())}
+                       for i in range(0, len(ids) - window + 1, window)]
+    # the long document: the first article whose own tokenisation exceeds long_doc_tokens.
+    doc, cur = None, []
+    for ln in lines:
+        if ln.strip().startswith("=") and ln.strip().endswith("=") and cur:
+            joined = "\n".join(cur)
+            if len(_tok_ids(tokenizer, joined)) > long_doc_tokens:
+                doc = joined
+                break
+            cur = []
+        cur.append(ln)
+    assert doc is not None, "no wikitext article exceeded the long-document threshold"
+    doc_ids = _tok_ids(tokenizer, doc)[:long_doc_tokens]
+    out["longdoc"] = [{"corpus_id": "longdoc", "item_id": "doc0", "token_class": "longdoc",
+                       "text": tokenizer.decode(doc_ids.tolist())}]
+
+    # --- FLORES parallel sentences, paired by sentence id across five languages.
+    fl = resolved["flores"]
+    per_lang, ids_by_lang = {}, {}
+    for lang in FLORES_LANGS:
+        d = load_dataset(fl["id"], fl["config"].format(lang=lang), split=fl["split"])
+        sids = list(range(len(d))) if not fl["id_field"] else list(d[fl["id_field"]])
+        per_lang[lang] = list(d[fl["field"]])
+        ids_by_lang[lang] = sids
+    common = sorted(set.intersection(*[set(v) for v in ids_by_lang.values()]))
+    assert len(common) >= 100, f"FLORES shared-id set too small: {len(common)}"
+    rows, budget = [], {lang: 0 for lang in FLORES_LANGS}
+    for sid in common:
+        if min(budget.values()) >= n_tokens // len(FLORES_LANGS):
+            break
+        for lang in FLORES_LANGS:
+            j = ids_by_lang[lang].index(sid)
+            s = per_lang[lang][j]
+            budget[lang] += len(_tok_ids(tokenizer, s))
+            rows.append({"corpus_id": "flores", "item_id": f"s{sid}", "token_class": lang,
+                         "text": s})
+    out["flores"] = rows
+
+    # --- python code slice.
+    cd = resolved["code"]
+    dsc = load_dataset(cd["id"], cd["config"], split=cd["split"]) if cd["config"] \
+        else load_dataset(cd["id"], split=cd["split"])
+    ctext = "\n\n".join(str(x) for x in dsc[cd["field"]][:2000])
+    cids = _tok_ids(tokenizer, ctext)[:n_tokens]
+    out["code"] = [{"corpus_id": "code", "item_id": f"c{i}", "token_class": "code",
+                    "text": tokenizer.decode(cids[i:i + window].tolist())}
+                   for i in range(0, len(cids) - window + 1, window)]
+
+    # --- pathological repetition suite (constructed; no dataset). Alphabet = the token ids of a
+    # fixed set of common ASCII words, so every model's tokenizer produces the same STRUCTURE.
+    rng = np.random.default_rng(seed)
+    words = ["the", "cat", "run", "blue", "seven", "table", "quick", "stone", "river", "green",
+             "north", "paper", "silver", "window", "orange", "planet", "yellow", "candle",
+             "mountain", "printer", "diamond", "kitchen", "elephant", "notebook", "telescope",
+             "umbrella", "carpenter", "helicopter", "strawberry", "microscope", "thunderstorm",
+             "encyclopedia", "refrigerator", "constellation", "photosynthesis", "bibliography",
+             "characteristic", "responsibility", "internationally", "extraordinarily",
+             "misunderstanding", "incomprehensible", "counterproductive", "indistinguishable",
+             "electroencephalogram", "disproportionately", "uncharacteristically",
+             "compartmentalisation", "interdisciplinary", "hyperventilating", "circumnavigate",
+             "phosphorescence", "juxtaposition", "onomatopoeia", "kaleidoscope", "labyrinthine",
+             "metamorphosis", "nomenclature", "obfuscation", "palindrome", "quintessential",
+             "reverberation", "serendipity", "transcendental"]
+    rep = []
+    for p in REPETITION_PERIODS:
+        cycle = words[:p]
+        seq = (cycle * (window // p + 1))[:window]
+        rep.append({"corpus_id": "repetition", "item_id": f"period{p}",
+                    "token_class": f"period{p}", "text": " ".join(seq)})
+        shuf = list(seq)
+        rng.shuffle(shuf)
+        rep.append({"corpus_id": "repetition", "item_id": f"shuffled_period{p}",
+                    "token_class": f"shuffled_period{p}", "text": " ".join(shuf)})
+    mono = " ".join(words[:window] * (window // len(words) + 1)).split()[:window]
+    rep.append({"corpus_id": "repetition", "item_id": "monotone", "token_class": "monotone",
+                "text": " ".join(sorted(mono, key=len))})
+    out["repetition"] = rep
+    return out
+
+
+def build_vqav2_items(resolved, n_items=64, seed=1337):
+    """VQAv2 image+question items with their gray-128 twin, paired by question id (§3/B1)."""
+    from datasets import load_dataset
+    v = resolved["vqav2"]
+    ds = load_dataset(v["id"], split=v["split"], streaming=True)
+    items = []
+    for row in ds:
+        items.append({"item_id": str(row[v["id_field"]]), "question": str(row[v["field"]]),
+                      "image": row[v["image_field"]]})
+        if len(items) >= n_items:
+            break
+    assert len(items) == n_items, f"VQAv2 yielded {len(items)} of {n_items}"
+    return items
