@@ -270,12 +270,17 @@ def main():
         cells = d.groupby(["statistic"]).size().to_dict()
         gates_p = src / pref / "gates.json"
         gates = json.loads(gates_p.read_text()) if gates_p.exists() else {}
-        failed = [k for k, v in gates.items() if not v.get("ok")]
-        cov.append({"arm": arm, "planned": PLANNED.get(arm, ""),
-                    "status": "RECORDED" if not failed else "RECORDED_WITH_GATE_FAIL",
+        # A gate that was RECORDED rather than REQUIRED reading false is a flagged observation the
+        # spec asks for (A2's unreachable sub-arm, B3's weak contrast), not a failure. Calling both
+        # "GATE_FAIL" says something stronger than the evidence supports.
+        failed = [k for k, v in gates.items() if not v.get("ok") and v.get("_required", True)]
+        flagged = [k for k, v in gates.items() if not v.get("ok") and not v.get("_required", True)]
+        status = ("RECORDED_WITH_REQUIRED_GATE_FAIL" if failed
+                  else "RECORDED_WITH_FLAGGED_OBSERVATION" if flagged else "RECORDED")
+        cov.append({"arm": arm, "planned": PLANNED.get(arm, ""), "status": status,
                     "n_rows": int(len(d)), "n_cells": int(len(cells)),
-                    "detail": json.dumps({"statistics": cells, "gates_failed": failed},
-                                         sort_keys=True)})
+                    "detail": json.dumps({"statistics": cells, "required_gates_failed": failed,
+                                          "flagged_observations": flagged}, sort_keys=True)})
     covdf = pd.DataFrame(cov)
     covdf.to_parquet(out / "coverage.parquet", index=False)
     (out / "coverage.md").write_text(
