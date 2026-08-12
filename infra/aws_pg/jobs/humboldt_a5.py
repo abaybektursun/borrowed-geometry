@@ -183,8 +183,10 @@ def main():
                 f"('no adaptation heroics'). Per candidate — {det}")
         else:
             manifest["skip_reason"] = "CounterFact unreachable"
+        # `reach` already carries n_candidates / n_shipping_gemma_hparams; passing either again
+        # explicitly collides with the ** expansion (the same defect class as the earlier
+        # require(name, ok, **ev) collision).
         gates.record("A5_reach", False, **{k: v for k, v in reach.items() if k != "candidates"},
-                     n_candidates=len(reach["candidates"]),
                      executed_pivot=True, skip_reason=manifest["skip_reason"])
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2, default=str))
         H.s3_sync(out, f"humboldt/{a.run_id}")
