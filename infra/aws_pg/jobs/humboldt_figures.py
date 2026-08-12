@@ -196,6 +196,18 @@ def main():
             print(f"[figs] {pref}: ABSENT", flush=True)
     assert frames, "no arm produced an atlas — nothing to assemble"
     atlas = pd.concat(frames, ignore_index=True)
+    # Concatenating arms leaves mixed dtypes: a column that is all-null in one arm and integer in
+    # another lands as `object`, which pyarrow refuses to infer. Coerce to the frozen schema's
+    # types explicitly — nullable Int64 for the integer columns, float64 for the numeric ones,
+    # str for the rest — so the combined parquet is written with the same types every arm used.
+    for c in ("layer", "n", "seed"):
+        atlas[c] = pd.to_numeric(atlas[c], errors="coerce").astype("Int64")
+    for c in ("value", "ci_lo", "ci_hi"):
+        atlas[c] = pd.to_numeric(atlas[c], errors="coerce").astype("float64")
+    for c in ("arm", "model_id", "model_sha", "type", "bank_id", "statistic", "vector_ref",
+              "corpus_id", "item_id", "token_class", "flags", "run_id", "commit_sha", "tag",
+              "_source"):
+        atlas[c] = atlas[c].astype("object").where(atlas[c].notna(), None)
     atlas.to_parquet(out / "atlas.parquet", index=False)
 
     # ---- flags → columns the figures can facet/annotate on, without touching the frozen schema.
