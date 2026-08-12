@@ -77,7 +77,7 @@ def main():
 
     gates = H.Gates(out)
     S.run_all_offline(gates)
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
     subprocess.run(["aws", "s3", "cp", a.probe_s3, str(out / "corpus_resolution.json"),
                     "--region", "us-east-1"], check=True)
     resolution = json.loads((out / "corpus_resolution.json").read_text())

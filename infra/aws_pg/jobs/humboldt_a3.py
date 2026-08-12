@@ -71,7 +71,7 @@ def main():
     api = HfApi()
     base_sha = api.model_info(W.PG1_REPO).sha
     text_cfg = AutoConfig.from_pretrained(W.PG1_REPO, revision=base_sha).text_config
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
     w_base = W._load_decoder(W.PG1_REPO, base_sha)
 
     manifest = {"arm": "A3", "run_id": a.run_id, "commit_sha": H.commit_sha(),

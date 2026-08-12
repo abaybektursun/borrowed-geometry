@@ -118,7 +118,7 @@ def main():
 
     gates = H.Gates(out)
     S.run_all_offline(gates)
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
 
     manifest = {"arm": "B3", "run_id": a.run_id, "commit_sha": H.commit_sha(),
                 "models": want_models, "tasks": tasks, "shots": list(SHOTS),

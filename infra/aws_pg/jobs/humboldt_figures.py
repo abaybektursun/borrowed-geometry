@@ -179,8 +179,7 @@ def main():
     import numpy as np
     import pandas as pd
 
-    src = out / "arms"
-    src.mkdir(parents=True, exist_ok=True)
+    src = H.cache_dir(out, "arms")
     present, frames = {}, []
     for pref in ARM_PREFIXES:
         ok = _sync(src, pref)

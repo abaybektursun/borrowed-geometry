@@ -141,7 +141,7 @@ def main():
     from transformers import AutoModelForCausalLM
     from easyeditor import BaseEditor, ROMEHyperParams          # noqa: F401 — reach-gated import
 
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
     hp_path = reach["chosen"]["gemma_hparams"][0]
     hparams = ROMEHyperParams.from_hparams(hp_path)
     before = AutoModelForCausalLM.from_pretrained(H.GEMMA1_REPO, torch_dtype=torch.float32,

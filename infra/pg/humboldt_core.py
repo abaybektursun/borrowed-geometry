@@ -545,6 +545,18 @@ class Gates:
         assert ok, f"G-GATE FAIL {name}: {json.dumps(evidence, sort_keys=True)[:800]}"
 
 
+def cache_dir(out_dir, name: str):
+    """A scratch directory for FETCHED inputs, SIBLING to out/ — never inside it.
+
+    run_job.sh syncs the whole of out/ to S3 every 30 s, and every arm also syncs it per unit of
+    work. Anything downloaded into out/ is therefore re-uploaded: the ~1 GB bank library in every
+    arm, 3.6 GB of cached fp16 scratch in A1, several GB of B1 series in B2. That is pure waste and
+    it would dominate the wall-clock of the short arms."""
+    d = pathlib.Path(out_dir).resolve().parent / f"hum_cache_{name}"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def s3_sync(out_dir, s3_prefix: str):
     """Incremental per-arm sync to S3 (§10). run_job.sh also syncs, but arms that run long must not
     wait for teardown to become durable."""

@@ -53,8 +53,7 @@ def main():
     gates = H.Gates(out)
     S.run_all_offline(gates)
 
-    src = out / "b1_in"
-    src.mkdir(parents=True, exist_ok=True)
+    src = H.cache_dir(out, "b1_in")
     _rows, series_rows = _load_b1(src, a.b1_s3)
     b1_manifest = json.loads((src / "manifest.json").read_text())
     par = b1_manifest["resolved_corpora"]["parallel"]

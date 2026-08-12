@@ -85,7 +85,7 @@ def main():
     print(f"[A2] rope layout: {json.dumps({k: v for k, v in bands.items() if k != 'inv_freq' and k != 'pairs'})}",
           flush=True)
 
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
     w_base = W._load_decoder(W.PG1_REPO, base_sha)
 
     manifest = {"arm": "A2", "run_id": a.run_id, "commit_sha": H.commit_sha(),

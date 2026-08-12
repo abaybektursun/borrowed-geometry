@@ -162,7 +162,7 @@ def main():
                     "--region", "us-east-1"], check=True)
     resolution = json.loads((out / "corpus_resolution.json").read_text())
     resolved = {k: v["chosen"] for k, v in resolution["slots"].items()}
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
     anchor = _func_anchor()
 
     manifest = {"arm": "B1", "run_id": a.run_id, "commit_sha": H.commit_sha(),

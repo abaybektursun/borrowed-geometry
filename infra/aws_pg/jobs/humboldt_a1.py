@@ -50,8 +50,7 @@ def _g2(out, gates, repos, core32_fp64_q, eig_fp64_q, layers, seed):
     import numpy as np
     from infra.aws_pg.jobs.invariant_core import _bottom_topk_eigs
 
-    cache = pathlib.Path(out) / "invcore_cached"
-    cache.mkdir(parents=True, exist_ok=True)
+    cache = H.cache_dir(out, "invcore")
     subprocess.run(["aws", "s3", "cp", CACHED_INVCORE_S3, str(cache / "invariant_core.json"),
                     "--region", "us-east-1"], check=True)
     cached = json.loads((cache / "invariant_core.json").read_text())

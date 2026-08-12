@@ -133,8 +133,7 @@ def _select(api, out, n_accept):
 def _held_out_smoke(out, gates, api, repos, seed):
     """Leave-one-out held-out-fine-tune smoke on q_proj from the cached fp16 scratch."""
     import numpy as np
-    cache = pathlib.Path(out) / "loo_scratch"
-    cache.mkdir(parents=True, exist_ok=True)
+    cache = H.cache_dir(out, "loo_scratch")
     subprocess.run(["aws", "s3", "sync", CACHED_SCRATCH_S3, str(cache), "--region", "us-east-1",
                     "--exclude", "*", "--include", "q_proj__L0__*"], check=True)
     held = 0                                    # leave out ft index 0 (deterministic, logged)
@@ -200,7 +199,7 @@ def main():
     print(f"[A4] selected {len(accepted)}/{len(log)} examined: {[r['id'] for r in accepted]}",
           flush=True)
 
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
     base_cache = {}
     manifest = {"arm": "A4", "run_id": a.run_id, "commit_sha": H.commit_sha(),
                 "types": list(types), "layers": layers, "seed": a.seed,

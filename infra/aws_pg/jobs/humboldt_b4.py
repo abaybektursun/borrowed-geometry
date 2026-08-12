@@ -132,7 +132,7 @@ def main():
 
     gates = H.Gates(out)
     S.run_all_offline(gates)
-    bank_dir = W.fetch_banks(out / "banks_in")
+    bank_dir = W.fetch_banks(H.cache_dir(out, "banks"))
 
     model, proc, layers, sha, _mm = A.load_model("pg1-pt224", A.PG1_REPO, "paligemma", device=device)
     layer_idx = ([int(x) for x in a.layers.split(",") if x.strip()] if a.layers.strip()
