@@ -14,7 +14,7 @@ MODS="infra/pg/humboldt_core.py infra/pg/humboldt_weights.py infra/pg/humboldt_s
       infra/aws_pg/jobs/humboldt_b2.py infra/aws_pg/jobs/humboldt_b3.py
       infra/aws_pg/jobs/humboldt_b4.py infra/aws_pg/jobs/humboldt_figures.py
       infra/aws_pg/jobs/humboldt_offline_gate.py infra/aws_pg/jobs/humboldt_corpus_probe.py
-      infra/pg/tests/test_humboldt_core.py"
+      infra/pg/tests/test_humboldt_core.py infra/pg/tests/test_humboldt_figures.py"
 
 python3 -m py_compile $MODS
 echo "[check] py_compile ok"
@@ -30,7 +30,13 @@ else
 fi
 
 PYTHONPATH=. python3 infra/pg/tests/test_humboldt_core.py >/dev/null
-echo "[check] unit tests ok"
+echo "[check] core unit tests ok"
+if python3 -c "import pandas, matplotlib, pyarrow" 2>/dev/null; then
+  PYTHONPATH=. python3 infra/pg/tests/test_humboldt_figures.py >/dev/null
+  echo "[check] figures assembly test ok"
+else
+  echo "[check] pandas/matplotlib absent locally — figures test skipped" >&2
+fi
 
 # every step manifest must parse and name a module that exists
 python3 - <<'EOF'
