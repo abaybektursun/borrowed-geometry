@@ -24,6 +24,15 @@ If that fails, stop and report — an audit that cannot read the artifacts is no
 | `s3://…/humboldt/banks/` | the bank library (7 types × 18 layers × 7 bank ids) |
 | repo `studies/lineage/paligemma1-pi0/research/2026-08-09_humboldt_{spec,journal,catalog}.md` | plan, execution record, frozen catalog |
 
+## The self-audit that already ran
+
+`scripts/humboldt_verify.py --src <dir of per-arm outputs>` settles, mechanically, every item below
+that a machine can settle: schema completeness, value-xor-vector_ref, provenance non-null, every
+`vector_ref` resolving to a file of the recorded length/width, twin completeness per (statistic,
+cell), the caveat flags, and every gate's verdict. Its report is in the executor's completion
+report. **Re-run it yourself** rather than trusting the recorded output, and then attack what it
+cannot settle — whether the checks are the RIGHT checks, and whether any gate is unfalsifiable.
+
 ## The questions to attack
 
 1. **Gate integrity.** For each gate in `gates.json`: does the recorded evidence actually establish

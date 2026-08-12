@@ -46,10 +46,10 @@ Exactly one of `value` / `vector_ref` is set per row. `vector_ref` is `vectors/<
 | statistic | value/vector | keys |
 |---|---|---|
 | `base_singular_spectrum`, `init_singular_spectrum` | vector | type, layer (+ init seed) |
-| `bank_vs_base_sigma_angles`, `bank_vs_init_sigma_angles` | vector (32) | type, layer, real-bank × σ-reference |
-| `bank_vs_base_sigma_angle_mean`, `bank_vs_init_sigma_angle_mean` | value + CI | same |
+| `bank_vs_base_sigma_angles`, `bank_vs_init_sigma_angles` | vector (32) | type, layer, **every bank in the battery** × σ-reference |
+| `bank_vs_base_sigma_angle_mean`, `bank_vs_init_sigma_angle_mean` | value + CI | same (`bottomsigma32 \| base_bottomsigma32` is degenerately zero by construction — that IS the scale calibration a twin column exists to give) |
 | `init_cross_type_angle_mean` | value + CI | layer, type-pair, σ-bank |
-| `leverage_profile`, `leverage_max`, `participation_ratio` | on the init twin's σ-subspaces | type, layer, seed |
+| `leverage_profile`, `leverage_max`, `participation_ratio` | the init twin's own σ-subspaces + a Haar chance column (`bank_is_model_independent`) | type, layer, seed |
 
 ### A4 — external-relative projection (weights, CPU)
 | statistic | value/vector | keys |
