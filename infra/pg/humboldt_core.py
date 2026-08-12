@@ -82,20 +82,45 @@ def type_flags(t: str) -> dict:
 # Summary measure (§2.3). Ledger correction 1: battery_tasks.bootstrap_S_ci is a three-arm
 # floor/ceiling S-estimator and does NOT fit "mean + bootstrap 95% CI". This is that estimator.
 # ---------------------------------------------------------------------------
+RESAMPLE_MAX_N = 5000        # above this, the resampling bootstrap is replaced by its exact SE
+Z95 = 1.959963984540054
+
+
 def mean_ci(values, n_boot: int = 2000, seed: int = 1337) -> dict:
-    """Mean + percentile bootstrap 95% CI + n. The house summary measure for sampled quantities."""
+    """Mean + bootstrap 95% CI + n. The house summary measure for sampled quantities.
+
+    Two regimes, and the one used is RECORDED in `ci_method`:
+      * n ≤ RESAMPLE_MAX_N — the percentile bootstrap, resampled in memory-bounded chunks.
+      * n > RESAMPLE_MAX_N — the mean's bootstrap SE has a closed form, sqrt(Σ(xᵢ−x̄)²/n²), and at
+        n in the tens of thousands the percentile interval is indistinguishable from x̄ ± 1.96·SE.
+        A per-token B1 series has n ≈ 75 000 and there are ~750 of them per (model, corpus);
+        resampling those would allocate a 1.2 GB index array per call and turn a minutes-long arm
+        into an hours-long one, to move the interval by less than its last printed digit.
+    """
     import numpy as np
     a = np.asarray(values, dtype=np.float64).ravel()
     assert a.size > 0, "mean_ci on an empty sample"
     assert np.isfinite(a).all(), "mean_ci saw non-finite values"
+    m = float(a.mean())
     if a.size == 1:
-        v = float(a[0])
-        return {"mean": v, "ci_lo": v, "ci_hi": v, "n": 1, "n_boot": 0, "seed": seed}
+        return {"mean": m, "ci_lo": m, "ci_hi": m, "n": 1, "n_boot": 0, "seed": seed,
+                "ci_method": "degenerate"}
+    if a.size > RESAMPLE_MAX_N:
+        se = float(np.sqrt(((a - m) ** 2).sum() / a.size ** 2))
+        return {"mean": m, "ci_lo": m - Z95 * se, "ci_hi": m + Z95 * se, "n": int(a.size),
+                "n_boot": 0, "seed": int(seed), "ci_method": "exact_bootstrap_se"}
     rng = np.random.default_rng(seed)
-    boots = a[rng.integers(0, a.size, (n_boot, a.size))].mean(axis=1)
-    return {"mean": float(a.mean()), "ci_lo": float(np.percentile(boots, 2.5)),
+    per = max(1, int(2_000_000 // a.size))          # bound the index array to ~16 MB
+    chunks = []
+    drawn = 0
+    while drawn < n_boot:
+        k = min(per, n_boot - drawn)
+        chunks.append(a[rng.integers(0, a.size, (k, a.size))].mean(axis=1))
+        drawn += k
+    boots = np.concatenate(chunks)
+    return {"mean": m, "ci_lo": float(np.percentile(boots, 2.5)),
             "ci_hi": float(np.percentile(boots, 97.5)), "n": int(a.size),
-            "n_boot": int(n_boot), "seed": int(seed)}
+            "n_boot": int(n_boot), "seed": int(seed), "ci_method": "percentile_bootstrap"}
 
 
 # ---------------------------------------------------------------------------
@@ -462,11 +487,14 @@ class Atlas:
         self.n_rows += 1
 
     def add_ci(self, statistic: str, values, **kw):
-        """Sampled statistic: mean + bootstrap CI + n, per §2.3."""
+        """Sampled statistic: mean + bootstrap CI + n, per §2.3. The CI regime rides in the flags —
+        which interval a row carries is part of its provenance, not an implementation detail."""
         seed = kw.pop("seed", 1337)
         s = mean_ci(values, seed=seed)
+        flags = {**(kw.pop("flags", None) or {}), "ci_method": s["ci_method"],
+                 "n_boot": s["n_boot"]}
         self.add(statistic, value=s["mean"], n=s["n"], ci_lo=s["ci_lo"], ci_hi=s["ci_hi"],
-                 seed=seed, **kw)
+                 seed=seed, flags=flags, **kw)
         return s
 
     def close(self):

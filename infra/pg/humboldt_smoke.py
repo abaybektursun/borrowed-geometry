@@ -185,7 +185,9 @@ def run_all_offline(gates=None) -> dict:
         ev = fn()
         out[name] = ev
         if gates is not None:
-            gates.require(name, ev["ok"], **ev)
+            # `ev` carries its own "ok"; passing it through as evidence would collide with the
+            # positional argument. Strip it — the gate's verdict IS that value.
+            gates.require(name, ev["ok"], **{k: v for k, v in ev.items() if k != "ok"})
         else:
             assert ev["ok"], f"{name} FAILED: {ev}"
     return out

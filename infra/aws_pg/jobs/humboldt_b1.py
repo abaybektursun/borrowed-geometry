@@ -217,7 +217,13 @@ def main():
                 {"token_class": meta["token_class"], "item_id": meta["item_id"],
                  "align_hash": meta["align_hash"], "n_tokens": T,
                  "content_hash": A.content_hash([r["text"][:64] for r in rows])}))
+            # Hoisted out of the bank loop: the class list and its boolean masks are the SAME for
+            # every one of the ~750 (layer, bank) columns. Recomputing set() over 75k strings per
+            # column costs more than the forwards did.
             tclass = np.asarray(meta["token_class"], dtype=object)
+            classes = sorted(set(meta["token_class"]))
+            masks = {cl: (tclass == cl) for cl in classes}
+            masks = {cl: m2 for cl, m2 in masks.items() if m2.any()}
             for (L, site), arr in series.items():
                 assert arr.shape[0] == T, f"{mid}/{cid} L{L} {site}: {arr.shape[0]} rows vs {T} tokens"
                 ref = atlas.vector(f"B1__eU__{mid}__{cid}__L{L}__{site}", arr, dtype="float32")
@@ -229,10 +235,7 @@ def main():
                     atlas.add_ci("e_U_mean", arr[:, col], layer=L, type=t, bank_id=bid,
                                  model_id=mid, model_sha=sha, corpus_id=cid, seed=a.seed,
                                  flags={**fl, "chance": H.BANK_K / H.IN_DIM[t]})
-                    for cl in sorted(set(meta["token_class"])):
-                        sel = tclass == cl
-                        if not sel.any():
-                            continue
+                    for cl, sel in masks.items():
                         atlas.add_ci("e_U_mean_by_class", arr[sel, col], layer=L, type=t,
                                      bank_id=bid, model_id=mid, model_sha=sha, corpus_id=cid,
                                      token_class=cl, seed=a.seed,
