@@ -100,13 +100,13 @@ def test_rope_bands_accepts_default_rope_and_rejects_rescaled():
 
     for rs in (None, {}, {"rope_type": "default"}, {"type": "default"}):
         Cfg.rope_scaling = rs
-        b = H.rope_bands(Cfg)
+        b = H.rope_bands(Cfg())
         assert b["n_bands"] == 128 and len(b["inv_freq"]) == 128
         assert b["rope_theta"] == 10000.0 and b["rope_theta_source"] == "cfg.rope_theta"
     for rs in ({"rope_type": "linear", "factor": 2.0}, {"type": "yarn"}):
         Cfg.rope_scaling = rs
         try:
-            H.rope_bands(Cfg)
+            H.rope_bands(Cfg())
         except AssertionError:
             continue
         raise AssertionError(f"rope_bands accepted a rescaled rope: {rs}")
@@ -116,7 +116,7 @@ def test_rope_bands_accepts_default_rope_and_rejects_rescaled():
         rope_theta = None
         rope_scaling = None
         rope_parameters = {"rope_type": "default", "rope_theta": 10000.0}
-    b = H.rope_bands(Cfg2)
+    b = H.rope_bands(Cfg2())
     assert b["rope_theta"] == 10000.0 and "rope_parameters" in b["rope_theta_source"]
 
     # and if it is nowhere, fail loud rather than assume a default
@@ -125,7 +125,7 @@ def test_rope_bands_accepts_default_rope_and_rejects_rescaled():
         rope_scaling = None
         rope_parameters = None
     try:
-        H.rope_bands(Cfg3)
+        H.rope_bands(Cfg3())
     except AssertionError as e:
         assert "no rope base" in str(e)
     else:
