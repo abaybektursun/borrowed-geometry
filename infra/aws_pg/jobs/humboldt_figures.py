@@ -41,11 +41,20 @@ PLANNED = {
 }
 
 
+# B1's vectors are the per-token e_U blocks — ~10 GB that no figure reads (the figure suite plots
+# scalars plus A2's 128-band coupling curves). Skip them here; `scripts/humboldt_verify.py` does a
+# full sync when it checks that every vector_ref resolves.
+HEAVY_VECTOR_ARMS = ("humboldt_b1",)
+
+
 def _sync(dest, prefix):
     """Pull an arm's output. Returns True only if it produced atlas rows; a skipped arm still leaves
     its manifest and gates behind, which the coverage table reads."""
-    subprocess.run(["aws", "s3", "sync", f"s3://{BUCKET}/humboldt/{prefix}", str(dest / prefix),
-                    "--region", "us-east-1"], capture_output=True, text=True)
+    cmd = ["aws", "s3", "sync", f"s3://{BUCKET}/humboldt/{prefix}", str(dest / prefix),
+           "--region", "us-east-1"]
+    if prefix in HEAVY_VECTOR_ARMS:
+        cmd += ["--exclude", "vectors/*"]
+    subprocess.run(cmd, capture_output=True, text=True)
     f = dest / prefix / "atlas.jsonl"
     return f.exists() and f.stat().st_size > 0
 
@@ -108,9 +117,18 @@ def _anomaly_log(df):
                              "n_twins": len(twins),
                              "twins": json.dumps({k2: float(v2) for k2, v2 in twins.items()},
                                                  sort_keys=True)})
-    return pd.DataFrame(rows, columns=(keys + ["bank_id", "bank_id_raw", "real_value", "twin_min",
-                                               "twin_max", "twin_spread", "deviation_multiple",
-                                               "n_twins", "twins"]))
+    df = pd.DataFrame(rows, columns=(keys + ["bank_id", "bank_id_raw", "real_value", "twin_min",
+                                             "twin_max", "twin_spread", "deviation_multiple",
+                                             "n_twins", "twins"]))
+    # The grouping keys are IDENTIFIERS in this log, and they were filled with "" where null, so a
+    # column like `seed` or `layer` holds both "" and ints — object dtype that pyarrow refuses.
+    # Cast every key to str: lossless for a log whose purpose is to point at atlas rows.
+    for k in keys + ["bank_id", "bank_id_raw", "twins"]:
+        df[k] = df[k].astype(str)
+    for k in ("real_value", "twin_min", "twin_max", "twin_spread", "deviation_multiple"):
+        df[k] = pd.to_numeric(df[k], errors="coerce").astype("float64")
+    df["n_twins"] = pd.to_numeric(df["n_twins"], errors="coerce").astype("Int64")
+    return df
 
 
 def _footer(fig, provenance):
