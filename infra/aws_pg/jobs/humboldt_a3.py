@@ -97,11 +97,16 @@ def main():
                       vector_ref=atlas.vector(f"A3__base_sigma__{t}__L{L}", sig),
                       layer=L, type=t, model_id=W.PG1_REPO, model_sha=base_sha, n=int(sig.size),
                       flags=fl)
-            for rb in REAL_BANKS:
+            # §5: the statistic is recorded for the WHOLE battery against each σ reference, not
+            # for the real banks with a couple of twins bolted on. `bottomsigma32 | base_bottomsigma32`
+            # is degenerately zero by construction — that is exactly what a twin column is for: it
+            # calibrates the scale of the comparison the real banks are read against.
+            for rb in H.BANK_IDS:
                 U = W.load_bank(bank_dir, t, L, rb)
                 for sb in SIGMA_BANKS:
                     ang = H.principal_angles(U, base_sig[(t, L)][sb])
-                    f2 = {**fl, "real_bank": rb, "reference": f"base_{sb}", "model_role": "base"}
+                    f2 = {**fl, "real_bank": rb, "reference": f"base_{sb}", "model_role": "base",
+                          "is_real_bank": rb in REAL_BANKS}
                     atlas.add("bank_vs_base_sigma_angles",
                               vector_ref=atlas.vector(f"A3__ang_base__{t}__L{L}__{rb}__{sb}", ang),
                               layer=L, type=t, bank_id=f"{rb}|base_{sb}", model_id=W.PG1_REPO,
@@ -109,15 +114,6 @@ def main():
                     atlas.add_ci("bank_vs_base_sigma_angle_mean", ang, layer=L, type=t,
                                  bank_id=f"{rb}|base_{sb}", model_id=W.PG1_REPO,
                                  model_sha=base_sha, seed=a.seed, flags=f2)
-            # the twin columns for the same statistic (§5): every bank in the battery, not only real.
-            for tw in ("haar32_s0", "complement32"):
-                U = W.load_bank(bank_dir, t, L, tw)
-                ang = H.principal_angles(U, base_sig[(t, L)]["bottomsigma32"])
-                atlas.add_ci("bank_vs_base_sigma_angle_mean", ang, layer=L, type=t,
-                             bank_id=f"{tw}|base_bottomsigma32", model_id=W.PG1_REPO,
-                             model_sha=base_sha, seed=a.seed,
-                             flags={**fl, "real_bank": tw, "reference": "base_bottomsigma32",
-                                    "model_role": "base", "twin_column": True})
             del Wm
         print(f"[A3] base σ table: {t} done ({atlas.n_rows} rows)", flush=True)
     H.s3_sync(out, f"humboldt/{a.run_id}")
@@ -142,27 +138,40 @@ def main():
                           vector_ref=atlas.vector(f"A3__init{s}_sigma__{t}__L{L}", sig),
                           layer=L, type=t, model_id=mid, model_sha=f"seed{s}", n=int(sig.size),
                           seed=s, flags=fl)
-                # A1's per-bank statistic set, on the init twin's own subspaces.
-                for sb in SIGMA_BANKS:
-                    Ub = init_sig[(t, L)][sb]
+                # A1's per-bank statistic set, on the init twin's own subspaces. At init there is
+                # no fine-tune cloud, so bottomsigma32 stands in for the real bank and topsigma32
+                # for its structured opposite; haar/complement supply the chance and generic
+                # columns so the init sub-arm carries a battery too (§5).
+                # The chance column is the Haar bank, which depends only on (n, k, seed) and is
+                # therefore the SAME object for every model. core32/anti32/complement32/bottomsigma32
+                # from the library are PG1 objects; recording them under an init model_id would
+                # imply an init-dependence they do not have, so they are deliberately absent here.
+                init_battery = dict(init_sig[(t, L)])
+                for si2 in H.HAAR_SEEDS:
+                    init_battery[f"haar32_s{si2}"] = W.load_bank(bank_dir, t, L, f"haar32_s{si2}")
+                for sb, Ub in init_battery.items():
+                    bfl = {**fl, "bank_is_model_independent": sb.startswith("haar32_s"),
+                           "bank_source": ("haar (model-independent chance column)"
+                                           if sb.startswith("haar32_s")
+                                           else "the init twin's own economy σ subspace")}
                     lev = H.leverage(Ub)
                     atlas.add("leverage_profile",
                               vector_ref=atlas.vector(f"A3__init{s}_lev__{t}__L{L}__{sb}", lev),
                               layer=L, type=t, bank_id=sb, model_id=mid, model_sha=f"seed{s}",
-                              n=int(lev.size), seed=s, flags=fl)
+                              n=int(lev.size), seed=s, flags=bfl)
                     atlas.add("leverage_max", value=float(lev.max()), layer=L, type=t, bank_id=sb,
                               model_id=mid, model_sha=f"seed{s}", seed=s,
-                              flags={**fl, "haar_expectation": H.BANK_K / H.IN_DIM[t]})
+                              flags={**bfl, "haar_expectation": H.BANK_K / H.IN_DIM[t]})
                     atlas.add("participation_ratio", value=H.participation_ratio(lev), layer=L,
                               type=t, bank_id=sb, model_id=mid, model_sha=f"seed{s}", seed=s,
-                              flags={**fl, "n_coords": int(lev.size)})
+                              flags={**bfl, "n_coords": int(lev.size)})
                 # (a) real banks vs the init twin's singular subspaces.
-                for rb in REAL_BANKS:
+                for rb in H.BANK_IDS:
                     U = W.load_bank(bank_dir, t, L, rb)
                     for sb in SIGMA_BANKS:
                         ang = H.principal_angles(U, init_sig[(t, L)][sb])
                         f2 = {**fl, "real_bank": rb, "reference": f"init_{sb}",
-                              "model_role": "init"}
+                              "model_role": "init", "is_real_bank": rb in REAL_BANKS}
                         atlas.add("bank_vs_init_sigma_angles",
                                   vector_ref=atlas.vector(
                                       f"A3__ang_init{s}__{t}__L{L}__{rb}__{sb}", ang),
@@ -171,15 +180,6 @@ def main():
                         atlas.add_ci("bank_vs_init_sigma_angle_mean", ang, layer=L, type=t,
                                      bank_id=f"{rb}|init_{sb}", model_id=mid,
                                      model_sha=f"seed{s}", seed=a.seed, flags=f2)
-                    # twin column: a Haar bank against the same init reference (the chance row).
-                    Uh = W.load_bank(bank_dir, t, L, "haar32_s0")
-                    angh = H.principal_angles(Uh, init_sig[(t, L)]["bottomsigma32"])
-                    atlas.add_ci("bank_vs_init_sigma_angle_mean", angh, layer=L, type=t,
-                                 bank_id="haar32_s0|init_bottomsigma32", model_id=mid,
-                                 model_sha=f"seed{s}", seed=a.seed,
-                                 flags={**fl, "real_bank": "haar32_s0",
-                                        "reference": "init_bottomsigma32", "model_role": "init",
-                                        "twin_column": True})
                 del Wi
             print(f"[A3] init seed {s}: {t} done ({atlas.n_rows} rows)", flush=True)
         # cross-type angles among the init twin's own subspaces (A1's cross-type statistic, on init).
