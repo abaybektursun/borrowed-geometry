@@ -81,14 +81,33 @@ def run_w0_1c(out, atlas, gates, surprises, args):
                 fl = {**H.type_flags(t), "site": site, "corpus": corpus,
                       "model": orow["model_id"], "rule_bank": f"{DW.LEVERAGE_MULT}x median lev",
                       "rule_act": f"{DW.OUTLIER_MULT}x median |h_i|", **st}
-                atlas.add("outlier_overlap_jaccard", value=st["jaccard"], layer=L, type=t,
-                          bank_id=bid, model_id=orow["model_id"], corpus_id=corpus, flags=fl)
-                atlas.add("outlier_overlap_enrichment", value=st["enrichment"], layer=L, type=t,
-                          bank_id=bid, model_id=orow["model_id"], corpus_id=corpus, flags=fl)
-                atlas.add("outlier_overlap_log_p", value=st["log_p_hypergeom"], layer=L, type=t,
-                          bank_id=bid, model_id=orow["model_id"], corpus_id=corpus, flags=fl)
-                by_bank.setdefault((orow["model_id"], t, bid), []).append(st["jaccard"])
-                n_rows += 3
+                # A bank with NO spiky coordinates (W0-1a records exactly that for the haar and
+                # complement twins) has a well-defined Jaccard of 0 but an UNDEFINED enrichment
+                # (its expected intersection is 0, so the ratio divides by zero) and an undefined
+                # hypergeometric tail. Record each statistic where it is defined and record an
+                # explicit undefined-row where it is not; writing NaN into `value` is refused by
+                # the atlas, and dropping the cell would silently delete the twin band that the
+                # REFUTER is decided against.
+                if st["n_a"] == 0 or st["n_b"] == 0:
+                    atlas.add("outlier_overlap_undefined", value=1.0, layer=L, type=t,
+                              bank_id=bid, model_id=orow["model_id"], corpus_id=corpus,
+                              flags={**fl, "reason": ("bank has no spiky coordinates"
+                                                      if st["n_a"] == 0
+                                                      else "no massive-activation coordinates")})
+                    n_rows += 1
+                if st["jaccard"] == st["jaccard"]:          # defined unless BOTH sets are empty
+                    atlas.add("outlier_overlap_jaccard", value=st["jaccard"], layer=L, type=t,
+                              bank_id=bid, model_id=orow["model_id"], corpus_id=corpus, flags=fl)
+                    by_bank.setdefault((orow["model_id"], t, bid), []).append(st["jaccard"])
+                    n_rows += 1
+                if st["expected_intersection"] > 0:
+                    atlas.add("outlier_overlap_enrichment", value=st["enrichment"], layer=L,
+                              type=t, bank_id=bid, model_id=orow["model_id"], corpus_id=corpus,
+                              flags=fl)
+                    atlas.add("outlier_overlap_log_p", value=st["log_p_hypergeom"], layer=L,
+                              type=t, bank_id=bid, model_id=orow["model_id"], corpus_id=corpus,
+                              flags=fl)
+                    n_rows += 2
 
     # The REFUTER is decided against the TWIN BAND, in the same table (§3 structured controls).
     twin_ids = list(D.TWIN_IDS)
@@ -103,22 +122,35 @@ def run_w0_1c(out, atlas, gates, surprises, args):
         s = D.surprise(observed=cm, expected=float(tb.mean()), control_values=tb)
         surprises.add(arm="W0-1c", expected_ref=atlas.expected_ref, cell=f"{model}/{t}",
                       statistic="outlier_overlap_jaccard", s=s)
+        # A twin band of exactly zero width makes the 2-sigma test degenerate: it can never fire,
+        # however large the core's overlap is. That is a one-sided threshold, so it is recorded as
+        # its OWN outcome (feedback_one_sided_thresholds) rather than being allowed to read as a
+        # quiet "not a surprise". The absolute gap is recorded alongside so the cell stays
+        # decidable by the director without re-running the arm.
+        degenerate = bool(s["control_spread"] == 0.0)
         verdicts[f"{model}/{t}"] = {"core_mean_jaccard": cm, "twin_mean": float(tb.mean()),
                                     "twin_sd": float(tb.std(ddof=1)),
-                                    "outside_twin_band": s["is_surprise"]}
+                                    "twin_max": float(tb.max()),
+                                    "core_minus_twin_max": cm - float(tb.max()),
+                                    "twin_band_degenerate": degenerate,
+                                    "outside_twin_band": (None if degenerate
+                                                          else s["is_surprise"])}
         atlas.add("outlier_overlap_core_vs_twin_band", value=cm, type=t, model_id=model,
                   bank_id="core32", flags={**H.type_flags(t), **verdicts[f"{model}/{t}"],
                                            "twin_ids": twin_ids})
     D.s3_sync(out, args.s3_prefix)
 
-    n_out = sum(1 for v in verdicts.values() if v["outside_twin_band"])
+    n_out = sum(1 for v in verdicts.values() if v["outside_twin_band"] is True)
+    n_degen = sum(1 for v in verdicts.values() if v["twin_band_degenerate"])
     gates.record("W0_1c_outlier_overlap_scope", True,
                  n_cells=len(verdicts), n_core_outside_twin_band=n_out,
+                 n_twin_band_degenerate=n_degen,
                  scope_flag_required=bool(n_out),
                  note=("cells where core32's overlap with the massive-activation set exceeds its "
                        "own twin band; every affected downstream claim carries outlier_overlap"))
     D.write_json(out, "w0_1c_verdicts.json", verdicts)
     return {"n_rows": n_rows, "n_cells": len(verdicts), "n_outside_twin_band": n_out,
+            "n_twin_band_degenerate": n_degen,
             "skipped": skipped[:50], "n_skipped": len(skipped),
             "coverage_gap_down_proj": "down_proj_in is not a Phase-B site (§2.1 cost exclusion), "
                                       "so down_proj banks have no activation counterpart"}

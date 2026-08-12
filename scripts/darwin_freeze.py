@@ -62,19 +62,24 @@ def render_coverage(rows) -> str:
            f"WP {t['WP']} · S2 {t['S2']}. Registers: ATLAS {t['ATLAS']} (no confirmatory weight) · "
            f"GRAD {t['GRAD']} · STAGE2 {t['STAGE2']}. "
            f"{t['n_with_incumbent']} arms name an incumbent; {t['n_with_dose']} carry a dose knob.",
+           "",
+           f"**{t['n_addendum_arms']} arm(s) enter by post-freeze ADDENDUM**, not by the frozen "
+           f"spec: {', '.join(P.addendum_arms()) or '—'}. The frozen spec is never edited "
+           f"(§0.2.2 fork check); a dated addendum file is the sanctioned channel.",
            ""]
     for w in P.WAVE_ORDER:
         wr = [r for r in rows if r["wave"] == w]
         if not wr:
             continue
         out += [f"## {w} ({len(wr)} arms)", "",
-                "| arm | register | title | incumbent | dose knob | cap | status | REFUTER |",
-                "|---|---|---|---|---|---|---|---|"]
+                "| arm | register | title | incumbent | dose knob | cap | status | source | REFUTER |",
+                "|---|---|---|---|---|---|---|---|---|"]
         for r in wr:
             out.append(
                 f"| {r['arm']} | {r['register']} | {r['title']} | {r['incumbent'] or '—'} | "
                 f"{r['dose_knob'] or '—'} | {r['cap']} | {r['status']}"
-                f"{(' (' + r['reason'] + ')') if r['reason'] else ''} | {r['refuter']} |")
+                f"{(' (' + r['reason'] + ')') if r['reason'] else ''} | "
+                f"{'spec' if r['source'] == P.SPEC_SOURCE else 'ADDENDUM'} | {r['refuter']} |")
         out.append("")
     out += ["## Expected directions (§11)", "",
             "One per arm, copied from the spec, logged BEFORE the arm runs. The surprise log is",
@@ -124,8 +129,20 @@ def main():
 
     (out / "2026-08-12_darwin_coverage.md").write_text(render_coverage(rows))
 
-    stamp = {"program": D.PROGRAM, "tag": FREEZE_TAG, "commit_sha": _git("rev-parse", "HEAD"),
-             "branch": _git("rev-parse", "--abbrev-ref", "HEAD"), "frozen_utc": utc,
+    # A re-run must NOT restamp the freeze: the freeze is a moment, and an addendum that moved
+    # it would erase the very ordering §11's blind protocol depends on. The original timestamp
+    # and sha are carried forward; the re-run is recorded as an addendum event.
+    prior = json.loads(STAMP.read_text()) if STAMP.exists() else {}
+    events = list(prior.get("addendum_events", []))
+    if prior and logged:
+        events.append({"utc": utc, "arms_added": [r["arm"] for r in rows
+                                                  if r["source"] != P.SPEC_SOURCE],
+                       "commit_sha": _git("rev-parse", "HEAD")})
+    stamp = {"program": D.PROGRAM, "tag": FREEZE_TAG,
+             "commit_sha": prior.get("commit_sha", _git("rev-parse", "HEAD")),
+             "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
+             "frozen_utc": prior.get("frozen_utc", utc),
+             "addendum_events": events, "addendum_arms": P.addendum_arms(),
              "spec": a.spec, "fork_check": fork, "totals": P.totals(),
              "n_expectations": len(exp.rows), "n_expectations_logged_now": logged,
              "compute_policy": {"gpu_types": list(D.GPU_TYPES), "cpu_type": D.CPU_TYPE,

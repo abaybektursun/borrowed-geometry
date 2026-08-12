@@ -229,10 +229,31 @@ _ARMS = [
      "8 separate LoRAs (serving demo)", None, "40 L40S-h"),
 ]
 
+# ---------------------------------------------------------------------------
+# POST-FREEZE ADDENDA. The frozen spec is NEVER edited — §0.2.2's fork check diffs the
+# executor's copy against the director's, and a retrofit would trip it (the TESSERA incident is
+# why that rule exists). A dated addendum file is the sanctioned side channel; its arms enter
+# here tagged with their source so every row they emit is attributable to the addendum rather
+# than to the frozen spec.
+# ---------------------------------------------------------------------------
+SPEC_SOURCE = "spec 2026-08-12_darwin_program_spec.md"
+CEQ_ADDENDUM = "ADDENDUM 2026-08-12_darwin_addendum_ceq.md"
+
+_ADDENDUM_ARMS = [
+    ("W1-N4", "W1", "GRAD", "Core-exact quantization (CEQ): vault + projector-routed bulk",
+     "arm b (INT4 + fp16 outlier-column list) >= CEQ everywhere AND the leak-law prediction "
+     "misses by >2x",
+     "d/e are EXPECTED to land close to b on ppl-at-matched-bits; the decisive novelty rides on "
+     "f (vault reuse, predicted by the leak law) and the KV variant (the T7 mechanism)",
+     "INT4 + fp16 outlier-column list (arm b, the standard trick); uniform INT4 (arm a)",
+     "bit budget / list size k", "6 L40S-h", CEQ_ADDENDUM),
+]
+
 ARMS = {a[0]: {"arm": a[0], "wave": a[1], "register": a[2], "title": a[3], "refuter": a[4],
                "direction": a[5], "incumbent": a[6], "dose_knob": a[7], "cap": a[8],
+               "source": (a[9] if len(a) > 9 else SPEC_SOURCE),
                "status": "planned", "reason": None}
-        for a in _ARMS}
+        for a in _ARMS + _ADDENDUM_ARMS}
 
 WAVE_ORDER = ("W0", "W1", "W2", "WP", "S2")
 STATUSES = ("planned", "pivot-skipped", "VOID-expected")
@@ -260,8 +281,12 @@ def coverage_table() -> list:
     return rows
 
 
+def addendum_arms() -> list:
+    return sorted(a["arm"] for a in ARMS.values() if a["source"] != SPEC_SOURCE)
+
+
 def totals() -> dict:
-    out = {"n_arms": len(ARMS)}
+    out = {"n_arms": len(ARMS), "n_addendum_arms": len(addendum_arms())}
     for w in WAVE_ORDER:
         out[w] = len(by_wave(w))
     for r in ("ATLAS", "GRAD", "STAGE2"):

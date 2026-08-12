@@ -214,3 +214,74 @@ gate.
 **What's open.** G1 + W0-1b in flight. Not yet implemented: W0-3/4/5/6/9/10/11/12/13 (external
 rosters — each needs its own mechanical selection log), W0-8's eval half, all of Wave 1, Wave 2,
 Wave P, and stage 2.
+
+---
+
+## 2026-08-12 · W0-1b + W0-1c landed; defect D5; POST-FREEZE ADDENDUM W1-N4 (CEQ) received
+
+**W0-1b (GPU, g6e.2xlarge) — complete.** 5400 rows, 2700 vectors. All 5 B1 models
+(gemma-2b, pg1-pt224, pg1-ft-vqav2, pg1-ft-refcoco-seg, pi0-reshell) x 5 text corpora, windows
+replayed from B1's own frozen `meta__*.npz` token ids (97 wikitext / 97 code / 2215 parallel /
+12 repetition / 1 longdoc per model). Amendment A2's missing object now exists.
+
+**Defect D5 — the NaN guard caught an undefined statistic, and behind it a one-sided threshold.**
+W0-1c's first run exited 1: `outlier_overlap_enrichment: NaN value`. Cause is scientific, not
+mechanical — W0-1a records **zero** >5x-median leverage coordinates for the haar and complement
+twins, so for those banks the expected intersection is 0 and enrichment divides by zero. The
+atlas correctly refused to write NaN into `value`.
+*Fix, in the direction that preserves the comparison:* Jaccard is still well defined when one set
+is empty (0), so it is recorded for every bank; enrichment and the hypergeometric tail are
+recorded only where defined, and an explicit `outlier_overlap_undefined` row is written where
+they are not. Dropping those cells would have silently deleted the very twin band the REFUTER is
+decided against.
+*Second, deeper issue found while fixing the first:* if every twin's Jaccard were exactly 0 the
+twin spread would be 0 and the 2-sigma surprise test **could never fire, however large the core's
+overlap** — a one-sided threshold (feedback_one_sided_thresholds). Now `twin_band_degenerate` is
+recorded as its own outcome, `outside_twin_band` is `None` rather than a quiet `False` in that
+case, and `twin_max` + `core_minus_twin_max` ride along so the cell stays decidable without
+re-running the arm. In the event the branch did not fire (0/30 degenerate), but a null that can
+only ever read one way is not a null.
+
+**W0-1c — complete.** 9914 rows, 30 surprise rows. **30 cells (model x type); core32's mean
+Jaccard against the massive-activation set exceeds its own twin band in 13; 0 degenerate.**
+Examples, recorded without interpretation: `gemma-2b/k_proj` core 0.385 vs twin-max 0.022
+(gap +0.364); `gemma-2b/q_proj` core 0.252 vs twin-max 0.297 (gap −0.046). The
+`outlier_overlap` scope flag of §8 therefore applies per-cell, not globally — the artifact
+supports that resolution and the director's mining will decide what it means.
+`down_proj` carries a recorded coverage gap: `down_proj_in` is not a Phase-B site (§2.1 cost
+exclusion), so its banks have no activation counterpart.
+
+**Assembly ran.** `darwin/darwin_figs/`: one `atlas.parquet` (39638 rows at the time, 5 arms),
+`coverage.md` joined against what actually landed, `surprise_log.parquet` (9 surprises),
+`graduation.parquet` written empty and labelled, and **67 figures** with all control curves, CI
+bands and provenance footers.
+
+**POST-FREEZE ADDENDUM RECEIVED — W1-N4, core-exact quantization (CEQ).**
+`2026-08-12_darwin_addendum_ceq.md` + `2026-08-12_darwin_ideation_record/09_ceq_dryruns/`
+appeared in the worktree, dated after `darwin-freeze`. Handling per the addendum rule:
+- **The frozen spec is NOT edited.** §0.2.2's fork check diffs my copy against the director's,
+  and a retrofit would trip it (the mechanism installed after the TESSERA spec-fork incident).
+  Re-verified after folding the addendum: **fork check still PASS, byte-identical.**
+- **Dry-run gate re-run in this worktree as the addendum instructs: 8/8 PASS.** Reproduced
+  T1 routing exactness 5.33e-15 · T2 fold+rotation 1.67e-15 · T3 block≡routing 8.88e-15 ·
+  T4 per-layer exact 0.0 vs 1.33 unprotected, end-to-end only 1.48x · T5 union rank 12/24 ·
+  T6 leak law deviates from linearity by 1.4e-12 over four decades · T7 routed-bulk error
+  ratio 3.9x · T8 Adam basis-dependent 0.979 vs SGD 7.8e-16.
+- **The corrected claim register is binding on this arm's rows**: per-matrix core action and
+  single-layer lane writes are exact and may be recorded as such; **end-to-end core-lane purity
+  is NOT claimable** (first-order in bulk noise) and no row may assert it; vault-reuse error is
+  recorded as predicted-vs-realized against the leak law.
+- **Arm e is LICENSED.** Its precondition is W0-2's frozen threshold (mean shared-coordinate
+  fraction ≥ 0.5); W0-2 measured **0.574**, so the global rotation variant is in scope. That
+  precondition was decided by a gate recorded before this addendum existed.
+- **Registry + coverage updated**: W1-N4 enters `infra/pg/darwin_program.py` carrying
+  `source = ADDENDUM 2026-08-12_darwin_addendum_ceq.md`, so every row it emits is attributable to
+  the addendum rather than to the frozen spec, and the coverage table renders a `source` column.
+  Totals now **51 arms** (W1 25; GRAD 18). One new expectation row logged (51 total).
+- **The freeze moment is preserved.** `darwin_freeze.py` no longer restamps on re-run: it carries
+  `frozen_utc = 2026-08-12T22:47:34Z` and the original sha forward and appends an
+  `addendum_events` entry instead. Moving the freeze timestamp would erase the ordering §11's
+  blind protocol depends on.
+
+**What's open.** G1 in flight. Not yet implemented: W0-3/4/5/6/9/10/11/12/13, W0-8's eval half,
+Wave 1 (now 25 arms incl. W1-N4), Wave 2, Wave P, stage 2.
