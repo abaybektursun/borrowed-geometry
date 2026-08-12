@@ -318,19 +318,31 @@ def build_text_corpora(tokenizer, resolved, n_tokens=50_000, window=512, long_do
     out["wikitext"] = [{"corpus_id": "wikitext", "item_id": f"w{i}", "token_class": "text",
                         "text": tokenizer.decode(ids[i:i + window].tolist())}
                        for i in range(0, len(ids) - window + 1, window)]
-    # the long document: the first article whose own tokenisation exceeds long_doc_tokens.
-    doc, cur = None, []
+    # The long document (§3/B1: one document, >4k tokens, for the position sweep). wikitext-2-raw
+    # marks TOP-LEVEL articles as " = Title = " and SUBsections as " = = Section = = "; splitting on
+    # any heading cuts articles into sections, none of which reaches 4k tokens. Split on top-level
+    # headings only, then take the LONGEST article — deterministic, and it does not depend on the
+    # first long-enough article happening to exist early in the file.
+    def _is_article_heading(ln):
+        t = ln.strip()
+        return t.startswith("=") and t.endswith("=") and not t.startswith("= =")
+
+    articles, cur = [], []
     for ln in lines:
-        if ln.strip().startswith("=") and ln.strip().endswith("=") and cur:
-            joined = "\n".join(cur)
-            if len(_tok_ids(tokenizer, joined)) > long_doc_tokens:
-                doc = joined
-                break
+        if _is_article_heading(ln) and cur:
+            articles.append("\n".join(cur))
             cur = []
         cur.append(ln)
-    assert doc is not None, "no wikitext article exceeded the long-document threshold"
-    doc_ids = _tok_ids(tokenizer, doc)[:long_doc_tokens]
-    out["longdoc"] = [{"corpus_id": "longdoc", "item_id": "doc0", "token_class": "longdoc",
+    if cur:
+        articles.append("\n".join(cur))
+    assert articles, "wikitext yielded no articles"
+    lens = [len(_tok_ids(tokenizer, art)) for art in articles]
+    best = int(max(range(len(articles)), key=lambda i: lens[i]))
+    assert lens[best] >= 1024, (
+        f"longest wikitext article is only {lens[best]} tokens — too short for a position sweep "
+        f"(n_articles={len(articles)}, top lengths={sorted(lens)[-5:]})")
+    doc_ids = _tok_ids(tokenizer, articles[best])[:long_doc_tokens]
+    out["longdoc"] = [{"corpus_id": "longdoc", "item_id": f"doc{best}", "token_class": "longdoc",
                        "text": tokenizer.decode(doc_ids.tolist())}]
 
     # --- 5-way parallel sentences, paired by sentence id across languages.

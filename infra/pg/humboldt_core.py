@@ -295,17 +295,31 @@ def rope_bands(cfg) -> dict:
     # or {"rope_type": "default"} depending on the version. Only "default" preserves the band
     # layout this decomposition assumes; anything else (linear, dynamic, yarn, llama3) rescales the
     # frequencies and must fail loud rather than be silently mis-binned.
-    rs = getattr(cfg, "rope_scaling", None)
+    rs = getattr(cfg, "rope_scaling", None) or getattr(cfg, "rope_parameters", None)
     rs_type = None if not rs else (rs.get("rope_type") or rs.get("type") if isinstance(rs, dict)
                                    else str(rs))
     assert rs_type in (None, "default"), \
         f"rope_scaling={rs} (type {rs_type!r}) — band layout is only verified for plain RoPE"
     assert head_dim % 2 == 0, f"odd head_dim {head_dim}"
     n_band = head_dim // 2
-    base = float(getattr(cfg, "rope_theta"))
+    # transformers has moved the rope base around between versions (top-level `rope_theta`, then a
+    # `rope_parameters` dict). Read it from wherever it is and RECORD which name supplied it; fail
+    # loud with the available keys rather than assuming a default — §3/A2 says read the config.
+    base, base_src = None, None
+    if getattr(cfg, "rope_theta", None) is not None:
+        base, base_src = float(cfg.rope_theta), "cfg.rope_theta"
+    else:
+        for attr in ("rope_parameters", "rope_scaling"):
+            d = getattr(cfg, attr, None)
+            if isinstance(d, dict) and d.get("rope_theta") is not None:
+                base, base_src = float(d["rope_theta"]), f"cfg.{attr}['rope_theta']"
+                break
+    assert base is not None, (
+        "no rope base on the config under rope_theta / rope_parameters / rope_scaling; "
+        f"available keys: {sorted(cfg.to_dict())[:40]}")
     b = np.arange(n_band, dtype=np.float64)
     return {"head_dim": head_dim, "num_attention_heads": n_heads, "num_key_value_heads": n_kv,
-            "n_bands": n_band, "rope_theta": base,
+            "n_bands": n_band, "rope_theta": base, "rope_theta_source": base_src,
             "inv_freq": (1.0 / (base ** (2.0 * b / head_dim))).tolist(),
             "pairs": np.stack([b, b + n_band], axis=1).astype(np.int64).tolist(),
             "convention": "rotate_half(dim j ↔ j+head_dim/2)"}
