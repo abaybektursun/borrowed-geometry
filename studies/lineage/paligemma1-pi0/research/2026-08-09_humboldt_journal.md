@@ -359,3 +359,41 @@ gate 0.950 · up 0.949 · q 0.891 · v 0.849 · k 0.744 · o 0.720. (`k_proj`/`v
 `mqa_kernel_caveat`; `down_proj` carries `rank_deficient`.)
 
 **G5** — the six planted-structure smokes ran in-job and passed, separations 16× … 1e12.
+
+## 2026-08-12T08:00Z · Phase-A smoke + offline gate · 4 MORE DEFECTS, all caught pre-GPU
+
+Both cheap jobs earned their cost again. A2 and A3 smokes PASS; the offline gate's whole projector
+battery PASSES against the real A1 banks.
+
+**Passing, and worth recording because it is the Phase-B instrument itself:**
+- `OFFLINE_projector_matches_numpy` — the hooked per-token e_U equals a direct numpy computation
+  with the same banks to **8.1e-9** (tol 1e-5), across all three sites.
+- `OFFLINE_siteslice_window` — the captured window is byte-exact, max delta **0.0**.
+- `OFFLINE_bankinject_exact` — B4's injection adds exactly ε·(Uz)/‖Uz‖, max delta **2.1e-7**.
+- `OFFLINE_corpora_build` — every corpus builds on every tokenizer (wikitext 49 664 tokens, code
+  49 664, longdoc, repetition, parallel) and the parallel corpus covers the same sentence-id set in
+  all five languages.
+
+**Defects found:**
+
+1. **A2 was dead on arrival — `GemmaConfig` has no `rope_theta`** in the installed transformers.
+   `rope_bands` now reads the base from `rope_theta`, `rope_parameters`, or `rope_scaling`, RECORDS
+   which name supplied it (`rope_theta_source`, on every A2 row), and fails loud listing the
+   available config keys rather than assuming 10000. Pinned by a test covering all three layouts
+   plus the "nowhere" case.
+2. **The long document was empty by construction.** wikitext-2-raw marks articles as `= Title =`
+   and subsections as `= = Section = =`; my splitter cut on both, so every "article" was a section
+   and none reached 4k tokens. Now splits on top-level headings only and takes the LONGEST article,
+   with a 1024-token floor and the realised length recorded.
+3. **B3 item ids collided.** `f"{cfg}::{question[:32]}"` is not unique on WMDP-cyber, whose
+   questions share long boilerplate prefixes: two distinct items collapsed onto one id. The offline
+   gate surfaced it as an alignment mismatch (`wmdp-cyber all_aligned=false`, query blocks of
+   54/373/533/1872 tokens under one id), but the alignment logic was fine — the id was not. Left
+   alone this would have MERGED two items' Δh inside B3's per-item accumulator, i.e. silently
+   corrupted the recorded statistic rather than crashing. Ids are now `task::index::sha1(question)`.
+4. **A4 used `HfApi.list_models(direction=...)`**, dropped in huggingface_hub 1.x. Removed; the
+   frozen selection rule's ordering already came from an explicit client-side sort, so it never
+   depended on the API default.
+
+Item 3 is the one that matters: it is the only defect so far that would have produced wrong NUMBERS
+rather than a crash, and it was caught by a CPU job that costs minutes.

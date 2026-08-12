@@ -31,6 +31,15 @@ B3_MODELS = ("gemma-2b", "pg1-pt224")
 CONTRAST_WEAK_RATIO = 1.25       # ICL vs cross-query profile distance must exceed this
 
 
+def _item_id(task, i, question):
+    """A collision-free item id. `question[:32]` is NOT one: WMDP-cyber questions share long
+    boilerplate prefixes, so distinct items collapse onto the same id — which merges their Δh in
+    the per-item accumulator and makes the alignment gate report a mismatch that is really a
+    collision. Index + full-question digest is unique by construction and still deterministic."""
+    import hashlib
+    return f"{task}::{i:04d}::{hashlib.sha1(question.encode()).hexdigest()[:10]}"
+
+
 def _build_items(task, n_items, n_max_shots):
     """(exemplar_pool, queries) as lists of rendered strings. Exemplars never appear as queries."""
     from datasets import load_dataset
@@ -51,7 +60,7 @@ def _build_items(task, n_items, n_max_shots):
             if len(pool) < n_max_shots:
                 continue
             for r in test_by_subj[subj][:2]:
-                out.append({"item_id": f"{subj}::{r['question'][:32]}",
+                out.append({"item_id": _item_id(f"mmlu::{subj}", len(out), r["question"]),
                             "header": _subject_header(subj),
                             "shots": [_q_block(s["question"], s["choices"], s["answer"])
                                       for s in pool[:n_max_shots]],
@@ -64,10 +73,10 @@ def _build_items(task, n_items, n_max_shots):
     rows = [dict(r) for r in ds]
     pool = rows[:n_max_shots]
     qs = rows[n_max_shots:n_max_shots + n_items]
-    return [{"item_id": f"{cfg}::{r['question'][:32]}", "header": "",
+    return [{"item_id": _item_id(cfg, i, r["question"]), "header": "",
              "shots": [_q_block(s["question"], s["choices"], int(s["answer"])) for s in pool],
              "query": _q_block(r["question"], r["choices"])}
-            for r in qs]
+            for i, r in enumerate(qs)]
 
 
 def _locate(tok, full_ids, query_text):

@@ -85,8 +85,9 @@ def _select(api, out, n_accept):
     cands, seen = [], set()
     for tag in BASE_TAGS:
         for form in TAG_FORMS:
-            for m in api.list_models(filter=form.format(tag), sort="downloads", direction=-1,
-                                     limit=100):
+            # No `direction=` — huggingface_hub 1.x dropped it. The frozen rule's ordering comes
+            # from the explicit client-side sort below, which does not depend on API defaults.
+            for m in api.list_models(filter=form.format(tag), sort="downloads", limit=100):
                 if m.id in seen:
                     continue
                 seen.add(m.id)
