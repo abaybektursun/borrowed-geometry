@@ -313,3 +313,49 @@ measured. The job is corrected so the reach test asks the real question first (r
 listing over the GitHub contents API, free, no install) and so `skip_reason` is DERIVED from the
 per-candidate evidence rather than asserted. A5 is re-run to leave an accurate artifact; the first
 run's artifact is left as written and superseded by this entry.
+
+## 2026-08-12T07:39Z · **A1 COMPLETE** — 8 443 rows, 3 025 vectors, 900 banks, 10/10 gates PASS
+
+`results/humboldt_a1` exit=0 on r7i.4xlarge, ~2.5 h wall-clock (24-checkpoint fp64 streaming pass
+~1.6 h; 126 eigendecompositions including 18 at n=16384 ~0.9 h). Bank library published to
+`humboldt/banks/`: **900 objects, 918 MiB** (7 types × 18 layers × 7 bank ids = 882, plus the 18
+q_proj `gramV_bottom128` FUNC bands). §10 estimated ~35 MB for a core32/anti32-only library; the
+frozen §5 battery is 7 banks per cell and `down_proj`'s are 16384×32, hence the size. Recorded, not
+capped.
+
+**G1 — bank↔matrix key alignment.** max residual **7.8e-15** over 126 cells (threshold 1e-5); worst
+cell `down_proj` L14. The same function returns 0.93 on a truncated eigenbasis, so this is a gate
+that can fail and did not.
+
+**G2a — consensus-Gram pipeline. BITWISE IDENTICAL.** Recomputing the q_proj bottom-{8,32,128}
+eigenvalue means from the cached fp16 scratch through `invariant_core._bottom_topk_eigs` reproduced
+the `invcore_full2` artifact exactly: `max_rel_delta = 0.0` across all 54 cells (18 layers × 3 k).
+PASS-A, the strict branch. The measured accumulation-order noise floor — the identical Gram summed
+over the fine-tunes in reversed order — is **1.27e-13** relative.
+
+  *An honest correction to my own analysis.* The a-priori estimate that motivated replacing the
+  fixed 1e-12 tolerance predicted reordering noise near **1e-8**, five orders above what was
+  measured, and 1e-12 would in fact have passed. The estimate was wrong in the conservative
+  direction. The measured-floor design is still the right instrument — it does not depend on my
+  arithmetic being right — but the reasoning that produced the number was not.
+
+**G2b — the C3 precision audit. C3's precaution turns out to have been unnecessary.** Comparing the
+fp16-scratch-derived q_proj core32 against the shipped fp64 bank: max principal angle **0.00478 rad
+= 0.274°**, max bottom-32 eigenvalue relative delta **1.48e-5**. The two banks are, for every
+practical purpose, the same subspace. C3 predicted fp16 quantisation could perturb a bottom
+eigenvalue by ~1e-5 absolute against a bottom-k mean of ~9.2e-6, i.e. an O(1) relative effect on the
+*eigenvalue*; the measured relative effect on the eigenvalue is 1.5e-5 and the induced *subspace*
+rotation is a quarter of a degree. So the fp64 re-download bought accuracy that was already there.
+The decision was still correct ex ante — the risk was real and unquantified until G2b measured it,
+and a discovery atlas built on possibly-quantisation-noise banks would have been unrecoverable —
+but the outcome is that fp16 would have sufficed, and the ~1.6 h streaming pass was insurance, not
+necessity. Recorded here rather than left implicit, because the next spec in this lineage should
+know it can reuse the fp16 scratch.
+
+**G4 — twin plumbing (gate scoped to q_proj).** core32 leverage-max mean **0.891**, CI
+[0.875, 0.905]; haar32_s0 mean **0.0329**, CI [0.0318, 0.0341]; Haar expectation k/n = 0.0156.
+Strict separation. Per-type core32 leverage-max means, recorded as evidence, not gated:
+gate 0.950 · up 0.949 · q 0.891 · v 0.849 · k 0.744 · o 0.720. (`k_proj`/`v_proj` rows carry
+`mqa_kernel_caveat`; `down_proj` carries `rank_deficient`.)
+
+**G5** — the six planted-structure smokes ran in-job and passed, separations 16× … 1e12.
