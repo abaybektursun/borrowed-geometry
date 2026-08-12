@@ -312,7 +312,7 @@ def build_text_corpora(tokenizer, resolved, n_tokens=50_000, window=512, long_do
     # --- wikitext slice + the long document (one article > long_doc_tokens).
     wt = resolved["wikitext"]
     ds = load_dataset(wt["id"], wt["config"], split=wt["split"])
-    lines = [t for t in ds[wt["field"]] if t.strip()]
+    lines = [t for t in ds[wt.get("resolved_field", wt["field"])] if t.strip()]
     text = "\n\n".join(lines)
     ids = _tok_ids(tokenizer, text)[:n_tokens]
     out["wikitext"] = [{"corpus_id": "wikitext", "item_id": f"w{i}", "token_class": "text",
@@ -375,7 +375,11 @@ def build_text_corpora(tokenizer, resolved, n_tokens=50_000, window=512, long_do
     cd = resolved["code"]
     dsc = load_dataset(cd["id"], cd["config"], split=cd["split"]) if cd["config"] \
         else load_dataset(cd["id"], split=cd["split"])
-    ctext = "\n\n".join(str(x) for x in dsc[cd["field"]][:2000])
+    # select() BEFORE indexing the column: `dsc[field][:2000]` materialises the WHOLE column first,
+    # which for a code corpus is hundreds of megabytes of strings for 2000 rows of use.
+    n_take = min(2000, len(dsc))
+    ctext = "\n\n".join(str(x) for x in dsc.select(range(n_take))[cd.get("resolved_field",
+                                                                         cd["field"])])
     cids = _tok_ids(tokenizer, ctext)[:n_tokens]
     out["code"] = [{"corpus_id": "code", "item_id": f"c{i}", "token_class": "code",
                     "text": tokenizer.decode(cids[i:i + window].tolist())}
