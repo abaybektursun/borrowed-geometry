@@ -102,7 +102,12 @@ def main():
 
     atlas = H.Atlas(out, arm="A2", run_id=a.run_id)      # bound BEFORE any loop (§0.2.4)
     reach = _erlangen_reach(out)
-    gates.record("A2_erlangen_gradient_reach", True, executed_pivot=not reach["reachable"], **reach)
+    # `ok` is the MEASURED reachability, not a literal True. Passing True here made the gate
+    # incapable of failing and forced a reader of gates.json to consult `executed_pivot` to learn
+    # what actually happened — the same unfalsifiable-gate defect as G1's original form.
+    # It stays non-blocking (`record`): an unreachable sub-arm is a legitimate pivot, not an error.
+    gates.record("A2_erlangen_gradient_reach", reach["reachable"],
+                 executed_pivot=not reach["reachable"], **reach)
 
     hd = bands["head_dim"]
     for t in ROPE_TYPES:

@@ -467,3 +467,65 @@ overwrote the new flag. Worse, the same shadowing was silently corrupting A1's G
 underscore-prefixed and evidence keys starting with `_` are REJECTED, so the class is structurally
 impossible rather than patched site by site. A1 and B3 are re-running on the fixed code (both
 deterministic; identical banks and values, so nothing downstream is invalidated).
+
+## 2026-08-12T18:00Z · CRITIC PASS (different model, validity only) · 4 findings folded
+
+Brief: `2026-08-09_humboldt_critic_brief.md`. The critic verified its own S3 access, **re-ran**
+`scripts/humboldt_verify.py` rather than trusting the recorded output (`OK rows=335774 failures=0`),
+and then went past what that script checks. Four findings, all real, plus one investigation that
+CLEARED the most suspicious number in the run.
+
+**C-1 — a gate that could not fail (the class I asked it to hunt, and it found one).**
+`humboldt_a2.py` recorded `gates.record("A2_erlangen_gradient_reach", True, …)` — a LITERAL True,
+not the measured `reach["reachable"]`. The gate therefore read `ok=true` whatever the reach test
+found, and a reader of `gates.json` had to consult `executed_pivot` to learn what happened. This is
+the same defect as G1's original form and I did not catch it. Fixed: `ok` is now the measured
+reachability. It stays non-blocking — an unreachable sub-arm is a legitimate pivot, not an error —
+so it will now correctly read `ok=false, _required=false, executed_pivot=true`.
+
+**C-2 — my own audit tool claimed more coverage than it delivered.** `humboldt_verify.py` filtered
+`value.notna()` before the twin check, silently excluding every VECTOR-only statistic
+(`leverage_profile`, the angle vectors, `e_U_series`, `rope_band_coupling`, the σ spectra, …) from a
+check whose docstring said "per (statistic, cell)". The critic re-ran the same logic without the
+filter: **0 incomplete cells over 45 396 real-bank cells** — the atlas is fine, the TOOL's claim was
+overbroad. Fixed to audit every row carrying a bank.
+
+**C-3 — `cross_space` absent on 14 112 angle rows.** A3's `bank_vs_{base,init}_sigma_angle{s,_mean}`
+carried no `cross_space` key at all, while A1's cross-type angles did. Both subspaces there live in
+the same type's input space, so the value is False — but absent is not the same as False, and a
+reader cannot tell "same space" from "nobody checked". Compounding it, the verifier's own regex
+(`cross_type_principal_angle`) did not match `init_cross_type_angle_mean`, so that statistic was
+unchecked too. Both fixed; the stricter check immediately reproduced the defect in the synthetic
+test fixture, which is now updated to model the corrected arm.
+
+**C-4 — the journal's own totals were stale against the artifacts.** Entries at 07:39Z and 12:20Z
+quote A1 = 8 443 rows and the assembly = 334 892 rows / 12 080 anomalies. The delivered artifacts
+read **A1 = 9 325**, **assembly = 335 774 rows / 12 206 anomalies**. Both deltas are exactly +882 =
+the `gram_bank_energy` ADDENDUM (7 types × 18 layers × 7 banks) added in the fix pass that triggered
+the A1 re-run; the entries were written before that re-run landed and never corrected. This is
+precisely the prose-disagrees-with-artifact failure the house baseline rule exists to prevent, and
+it happened in my own journal. **The correct figures are the artifact figures above**; the earlier
+entries stand as written and are superseded by this one.
+
+**C-5 — INVESTIGATED AND CLEARED: G3's `rel_delta` of exactly 0.0.** Reproducing a perplexity delta
+to 15 significant digits across two jobs is suspicious on its face, and the critic traced the
+mechanism instead of accepting it: FUNC and B1 ran on the same GPU architecture (L40S, from both
+`job.log`s); B1 calls FUNC's literal `_ppl_blankimg` rather than reimplementing it; and decisively,
+`_InputProject` casts the projector to **bfloat16**, whose ~3-decimal precision absorbs the ~1e-13
+difference between A1's independently-recomputed fp64 Gram and FUNC's — so two independently-built
+projectors round to the identical bf16 tensor. B4's `self_noise_floor` of exactly {0,0,0} over two
+consecutive forwards independently establishes the stack is bit-deterministic here. Exact
+reproduction is therefore the EXPECTED result of a correct pipeline, not a number compared to
+itself. Worth recording because the next reader will have the same suspicion.
+
+**Clean categories the critic checked and cleared:** `contrast_weak` (exactly the one B3 cell,
+matching `gates.json`), `ckpt_dtype` (9 072/9 072 A4 rows: bf16 5 670, fp16 2 268, fp32 1 134),
+coverage honesty (per-arm counts match each `atlas.jsonl`; A5 recorded as
+`SKIPPED_WITH_PIVOT_REASON` with per-candidate evidence), **G4 scoping is not hiding a failure**
+(all 6 residual types independently satisfy A1's criterion; all 5 models satisfy B1's), and the
+anomaly-log mechanics including the composite-bank-id fix holding in the artifact
+(`cross_type_principal_angle_mean` 55 rows, `bank_vs_base_sigma_angle_mean` 12,
+`bank_vs_init_sigma_angle_mean` 2). Deviations C1–C5, both ledger corrections and all three pivots
+were spot-checked against the code and the artifacts and match.
+
+A2 and A3 are re-running on the fixes; assembly and the audit follow.

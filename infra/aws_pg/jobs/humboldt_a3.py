@@ -105,8 +105,12 @@ def main():
                 U = W.load_bank(bank_dir, t, L, rb)
                 for sb in SIGMA_BANKS:
                     ang = H.principal_angles(U, base_sig[(t, L)][sb])
+                    # Both subspaces live in the SAME type's input space, so the comparison is
+                    # never cross-space — but the flag must SAY so rather than be absent, or a
+                    # reader cannot distinguish "same space" from "nobody checked".
                     f2 = {**fl, "real_bank": rb, "reference": f"base_{sb}", "model_role": "base",
-                          "is_real_bank": rb in REAL_BANKS}
+                          "is_real_bank": rb in REAL_BANKS, "cross_space": False,
+                          "site_a": H.SITE[t], "site_b": H.SITE[t]}
                     atlas.add("bank_vs_base_sigma_angles",
                               vector_ref=atlas.vector(f"A3__ang_base__{t}__L{L}__{rb}__{sb}", ang),
                               layer=L, type=t, bank_id=f"{rb}|base_{sb}", model_id=W.PG1_REPO,
@@ -171,7 +175,8 @@ def main():
                     for sb in SIGMA_BANKS:
                         ang = H.principal_angles(U, init_sig[(t, L)][sb])
                         f2 = {**fl, "real_bank": rb, "reference": f"init_{sb}",
-                              "model_role": "init", "is_real_bank": rb in REAL_BANKS}
+                              "model_role": "init", "is_real_bank": rb in REAL_BANKS,
+                              "cross_space": False, "site_a": H.SITE[t], "site_b": H.SITE[t]}
                         atlas.add("bank_vs_init_sigma_angles",
                                   vector_ref=atlas.vector(
                                       f"A3__ang_init{s}__{t}__L{L}__{rb}__{sb}", ang),

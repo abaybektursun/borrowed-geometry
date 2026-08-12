@@ -8,7 +8,8 @@ Checks:
      provenance (run_id, commit_sha);
   2. vector refs — every `vectors/<f>.npy[#col]` resolves to a file whose length/width matches `n`;
   3. twin completeness — for every (statistic, cell) that has a REAL bank, all four twin classes
-     are present (§5: a missing twin row is a validity failure, not a rounding issue);
+     are present (§5: a missing twin row is a validity failure, not a rounding issue). Covers
+     VECTOR-valued statistics as well as scalars;
   4. caveat flags — k_proj/v_proj carry mqa_kernel_caveat, down_proj carries rank_deficient, angle
      rows carry cross_space, activation rows carry site;
   5. gates — every gate in every arm's gates.json, with its ok flag;
@@ -121,7 +122,10 @@ def main():
         fail("vector_refs_resolve", bad_refs[:a.max_report])
 
     # --- 3. twin completeness (§5) ----------------------------------------
-    d = atlas[atlas["bank_id"].notna() & atlas["value"].notna()].copy()
+    # Vector-valued rows carry banks too (leverage_profile, the angle vectors, e_U_series...), and
+    # filtering on `value` silently narrowed this check to scalars while the docstring claimed to
+    # settle twin completeness per (statistic, cell). Audit every row that carries a bank.
+    d = atlas[atlas["bank_id"].notna()].copy()
     d["_cls"] = d["bank_id"].map(_twin_class)
     keys = ["arm", "statistic", "model_id", "layer", "type", "corpus_id", "token_class", "seed"]
     for k in keys:
@@ -151,7 +155,10 @@ def main():
         bad = sub[~sub["_fl"].apply(lambda d, k=key: bool(d.get(k)))]
         if len(bad):
             flag_fail.append({"type": t, "flag": key, "n_rows_missing_it": int(len(bad))})
-    ang = atlas[atlas["statistic"].astype(str).str.contains("cross_type_principal_angle")]
+    # Match every angle-family statistic, not just A1's: `init_cross_type_angle_mean` and A3's
+    # bank-vs-σ angles are angle rows too and must declare cross_space.
+    ang = atlas[atlas["statistic"].astype(str).str.contains(
+        "cross_type_principal_angle|cross_type_angle|_sigma_angle")]
     if len(ang):
         bad = ang[~ang["_fl"].apply(lambda d: "cross_space" in d)]
         if len(bad):

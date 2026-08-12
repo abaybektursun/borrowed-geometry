@@ -79,12 +79,14 @@ def _build(root):
     def a3(at):
         for t in TYPES:
             for L in LAYERS:
+                # angle rows must declare cross_space — the critic found A3 omitting it on 14 112
+                # real rows, so the fixture models the corrected arm.
+                afl = {**H.type_flags(t), "cross_space": False}
                 for rb in H.BANK_IDS:
                     at.add_ci("bank_vs_base_sigma_angle_mean", np.full(32, 1.2), layer=L, type=t,
-                              bank_id=f"{rb}|base_bottomsigma32", flags=H.type_flags(t))
+                              bank_id=f"{rb}|base_bottomsigma32", flags=afl)
                     at.add_ci("bank_vs_init_sigma_angle_mean", np.full(32, 1.3), layer=L, type=t,
-                              bank_id=f"{rb}|init_bottomsigma32", model_id="init_seed0",
-                              flags=H.type_flags(t))
+                              bank_id=f"{rb}|init_bottomsigma32", model_id="init_seed0", flags=afl)
 
     def a4(at):
         for mid in ("org/ext-one", "org/ext-two"):
