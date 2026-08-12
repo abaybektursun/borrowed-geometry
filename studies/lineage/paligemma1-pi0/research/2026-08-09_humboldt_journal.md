@@ -397,3 +397,39 @@ battery PASSES against the real A1 banks.
 
 Item 3 is the one that matters: it is the only defect so far that would have produced wrong NUMBERS
 rather than a crash, and it was caught by a CPU job that costs minutes.
+
+## 2026-08-12T10:14Z · Phase A COMPLETE · **G3 reproduces the FUNC anchor EXACTLY**
+
+**Phase A (`humboldt_pA`), 4/4 steps:**
+
+| arm | result |
+|---|---|
+| A2 | 1 008 rows, 252 coupling vectors. Gradient sub-arm **PIVOT-SKIPPED** (evidence recorded). |
+| A3 | 21 907 rows, 9 451 vectors, init seeds [0, 1, 2]. |
+| A4 | 9 072 rows. **8 of 8 external models accepted, 0 dropped**, 60 examined → the §3/A4 pivot did NOT trigger. Selected: Navarasa-2.0, FaceScanPaliGemma_Race, Octopus-v2, gemma-2b-aps-it, shiva-alpha-base-surgery-v2, gemma-2b-tamil, gemma-2b-ultrachat-sft, +1. Mixed gemma-2b and PaliGemma bases, each row flagged with `ext_base` and `ckpt_dtype`. |
+| A5 | **SKIPPED**, artifact now accurate: *"0 of 4 candidate implementations ship gemma hyper-parameters"* — derived from the per-candidate evidence, not asserted. |
+
+**G3 — the gate §8 says decides whether all of Phase B is aimed at the right object.**
+
+    G3a base ppl   measured 22.42583   anchor 22.42583   rel_delta 0.0   (120 windows, tol 2%)
+    G3   Δppl      measured 49.13824   anchor 49.13824   rel_delta 0.0   (k=128,      tol 10%)
+
+Exact to the last recorded digit. The activation-side projector, driven by the fp64 `core128` bank
+that A1 recomputed independently from the 24 checkpoints, reproduces the FUNC ablation result
+identically. That simultaneously confirms three things: the fp64 consensus-Gram construction matches
+FUNC's, the bottom-128 eigen-SUBSPACE is the same subspace (a projection is basis-independent, so
+this holds regardless of any rotation within it), and the GPU forward is deterministic.
+
+The Phase-B smoke had recorded a 27.6% Δppl deviation on 8 windows against the 120-window anchor.
+That was flagged at the time as probable sampling and explicitly not prejudged; at the anchor's own
+protocol it is 0.0. `G4_twin_plumbing_activation__gemma-2b` and
+`G_corpus_alignment_parallel__gemma-2b` also PASS.
+
+**Defects fixed in this stretch** (all caught by cheap gates, none by an expensive run):
+5. `pg run` packages only `infra/`, so G3's FUNC artifact was absent on the instance. It now comes
+   from S3 — the FUNC run's own output, a better provenance source than the repo mirror — with the
+   source URI recorded and the file copied into `out/`.
+6. The VQAv2 item floor (`>= 8`) fired in smoke mode, which deliberately requests 4. Floor is now
+   `min(n_items, 8)`: a shortfall against a real request of 64 is fatal, a smoke asking for 4 is not.
+7. A5 passed `n_candidates` twice — once inside the `**reach` expansion and once explicitly. Same
+   defect class as the earlier `require(name, ok, **ev)` collision.
