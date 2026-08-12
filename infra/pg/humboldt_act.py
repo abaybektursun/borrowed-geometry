@@ -405,9 +405,18 @@ def build_text_corpora(tokenizer, resolved, n_tokens=50_000, window=512, long_do
         rng.shuffle(shuf)
         rep.append({"corpus_id": "repetition", "item_id": f"shuffled_period{p}",
                     "token_class": f"shuffled_period{p}", "text": " ".join(shuf)})
-    mono = " ".join(words[:window] * (window // len(words) + 1)).split()[:window]
-    rep.append({"corpus_id": "repetition", "item_id": "monotone", "token_class": "monotone",
-                "text": " ".join(sorted(mono, key=len))})
+    # monotone runs (§3/B1) — two kinds, each with its shuffled control:
+    #   numeric   an ascending integer count, the classic monotone token sequence
+    #   length    the word list ordered by increasing length (monotone in surface form)
+    num = [str(i) for i in range(1, window + 1)]
+    lng = sorted((words * (window // len(words) + 1))[:window], key=len)
+    for name, seq in (("monotone_numeric", num), ("monotone_length", lng)):
+        rep.append({"corpus_id": "repetition", "item_id": name, "token_class": name,
+                    "text": " ".join(seq)})
+        sh = list(seq)
+        rng.shuffle(sh)
+        rep.append({"corpus_id": "repetition", "item_id": f"shuffled_{name}",
+                    "token_class": f"shuffled_{name}", "text": " ".join(sh)})
     out["repetition"] = rep
     return out
 

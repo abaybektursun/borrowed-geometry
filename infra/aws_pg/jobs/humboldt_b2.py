@@ -138,16 +138,18 @@ def main():
                           **{**base, "flags": {**base["flags"], "n_bins": N_POSITION_BINS,
                                                "max_position": int(pos.max())}})
             if cid == "repetition":
-                for p in A.REPETITION_PERIODS:
-                    sel = x[tclass == f"period{p}"]
-                    ctl = x[tclass == f"shuffled_period{p}"]
+                arms = ([(f"period{p}", p) for p in A.REPETITION_PERIODS]
+                        + [("monotone_numeric", None), ("monotone_length", None)])
+                for cls_name, period in arms:
+                    sel = x[tclass == cls_name]
+                    ctl = x[tclass == f"shuffled_{cls_name}"]
                     if sel.size and ctl.size:
                         atlas.add("repetition_period_response",
                                   value=float(sel.mean() - ctl.mean()), n=int(sel.size),
-                                  token_class=f"period{p}", seed=a.seed,
-                                  **{**base, "flags": {**base["flags"], "period": p,
-                                                       "control": f"shuffled_period{p}",
-                                                       "mean_periodic": float(sel.mean()),
+                                  token_class=cls_name, seed=a.seed,
+                                  **{**base, "flags": {**base["flags"], "period": period,
+                                                       "control": f"shuffled_{cls_name}",
+                                                       "mean_structured": float(sel.mean()),
                                                        "mean_shuffled": float(ctl.mean())}})
         done += 1
         if done % 25 == 0:
