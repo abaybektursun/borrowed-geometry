@@ -92,15 +92,23 @@ def _select(api, out, n_accept):
             log.append({**c, "decision": "not_examined",
                         "reason": f"quota of {n_accept} already filled"})
             continue
-        files = {s.rfilename for s in api.model_info(c["id"], files_metadata=False).siblings}
-        if "adapter_config.json" in files:
-            log.append({**c, "decision": "reject", "reason": "adapter-only repo (no full weights)",
-                        "is_adapter": True})
+        # Candidate INSPECTION is enumeration over arbitrary community repos, so an unreadable
+        # config is a rejection reason, not an arm-ending error (the same sanctioned pattern as
+        # battery_tasks._survey_candidates). The projection code below is still fail-loud.
+        try:
+            files = {x.rfilename for x in api.model_info(c["id"], files_metadata=False).siblings}
+            if "adapter_config.json" in files:
+                log.append({**c, "decision": "reject",
+                            "reason": "adapter-only repo (no full weights)", "is_adapter": True})
+                continue
+            if not any(f.endswith((".safetensors", ".bin")) for f in files):
+                log.append({**c, "decision": "reject", "reason": "no weight files"})
+                continue
+            cfg = AutoConfig.from_pretrained(c["id"])
+        except Exception as e:      # noqa: BLE001 — candidate enumeration: report unreadability
+            log.append({**c, "decision": "reject",
+                        "reason": f"unreadable repo: {type(e).__name__}: {str(e)[:200]}"})
             continue
-        if not any(f.endswith((".safetensors", ".bin")) for f in files):
-            log.append({**c, "decision": "reject", "reason": "no weight files"})
-            continue
-        cfg = AutoConfig.from_pretrained(c["id"])
         ok, why = _cfg_prefilter(cfg)
         rec = {**c, "model_type": cfg.model_type, "is_adapter": False,
                "is_merge": "merge" in c["tag_form"],
@@ -208,18 +216,26 @@ def main():
 
     atlas = H.Atlas(out, arm="A4", run_id=a.run_id)      # bound BEFORE any loop (§0.2.4)
 
+    dropped = []                                         # bound BEFORE any loop (§0.2.4)
     for rec in accepted:
         rid = rec["id"]
-        sha = api.model_info(rid).sha
         base_tag = rec["base_tag"]
-        if base_tag not in base_cache:
-            base_sha = api.model_info(base_tag).sha
-            base_cache[base_tag] = (_load_any_decoder(
-                base_tag, base_sha,
-                "paligemma" if "paligemma" in base_tag else "gemma"), base_sha)
-        base_w, base_sha = base_cache[base_tag]
-        print(f"[A4] {rid}@{sha[:8]} (base {base_tag})", flush=True)
-        ext = _load_any_decoder(rid, sha, rec["model_type"])
+        try:
+            sha = api.model_info(rid).sha
+            if base_tag not in base_cache:
+                b_sha = api.model_info(base_tag).sha
+                base_cache[base_tag] = (_load_any_decoder(
+                    base_tag, b_sha,
+                    "paligemma" if "paligemma" in base_tag else "gemma"), b_sha)
+            base_w, base_sha = base_cache[base_tag]
+            print(f"[A4] {rid}@{sha[:8]} (base {base_tag})", flush=True)
+            ext = _load_any_decoder(rid, sha, rec["model_type"])
+        except Exception as e:      # noqa: BLE001 — §9 pivot: a single model drops with a
+            # journaled coverage hole, never the whole arm.
+            dropped.append({"id": rid, "reason": f"{type(e).__name__}: {str(e)[:300]}"})
+            print(f"[A4][DROP] {rid}: {type(e).__name__}: {str(e)[:200]}", flush=True)
+            (out / "a4_dropped.json").write_text(json.dumps(dropped, indent=2))
+            continue
         for t in types:
             for L in layers:
                 dW = (ext[(t, L)].numpy().astype(np.float64)
@@ -256,11 +272,12 @@ def main():
     rep = atlas.to_parquet()
     (out / "a4_summary.json").write_text(json.dumps(
         {"manifest": manifest, "atlas": rep, "gates": gates.gates,
-         "selection_log_len": len(log)}, indent=2, default=str))
+         "selection_log_len": len(log), "dropped_models": dropped,
+         "n_recorded": len(accepted) - len(dropped)}, indent=2, default=str))
     H.s3_sync(out, f"humboldt/{a.run_id}")
     print("=" * 78)
-    print(f"HUMBOLDT_A4_OK rows={rep['n_rows']} accepted={len(accepted)} examined={len(log)} "
-          f"pivot={manifest['pivot_triggered']}")
+    print(f"HUMBOLDT_A4_OK rows={rep['n_rows']} accepted={len(accepted)} "
+          f"dropped={len(dropped)} examined={len(log)} pivot={manifest['pivot_triggered']}")
 
 
 if __name__ == "__main__":

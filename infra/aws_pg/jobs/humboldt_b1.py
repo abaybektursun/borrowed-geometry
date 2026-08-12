@@ -182,7 +182,19 @@ def main():
         if mid not in want_models:
             continue
         print(f"[B1] === {mid} ({repo}, {kind}) ===", flush=True)
-        model, proc, layers, sha, is_mm = A.load_model(mid, repo, kind, device=device)
+        # §9 pre-mortem pivot, verbatim: "any single-model failure in B1 drops that model with a
+        # journaled coverage-table hole, never the whole arm". The pivot covers model CONSTRUCTION
+        # (a re-shell key mismatch, an unavailable checkpoint); everything after it is fail-loud,
+        # because a broken recording must not be written as if it were data.
+        try:
+            model, proc, layers, sha, is_mm = A.load_model(mid, repo, kind, device=device)
+        except Exception as e:      # noqa: BLE001 — see the §9 pivot above
+            coverage.append({"model": mid, "corpus": None, "status": "DROPPED",
+                             "reason": f"{type(e).__name__}: {str(e)[:300]}"})
+            (out / "coverage_b1.json").write_text(json.dumps(coverage, indent=2))
+            print(f"[B1][DROP] {mid}: {type(e).__name__}: {str(e)[:200]}", flush=True)
+            torch.cuda.empty_cache()
+            continue
         tok = proc.tokenizer if is_mm else proc
         image_token_id = -1
         if is_mm:
