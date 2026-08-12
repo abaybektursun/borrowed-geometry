@@ -213,3 +213,28 @@ Also fixed while reviewing, before any of them could cost a run:
   manufactured twin.
 - **The A1 smoke must not publish its banks** to the shared library — same filenames, 3-fine-tune
   object. Suppressed under `--smoke`.
+
+## 2026-08-12T05:05Z · A1 smoke GREEN · full A1 launched
+
+`results/humboldt_a1_smoke` exit=0. 865 atlas rows, 319 vectors, 86 banks, 12 cells (6 residual
+types × 2 layers, 3-fine-tune cloud). Every gate PASS, and the two instrument gates carry real
+evidence rather than a tautology:
+
+- **G1** (bank↔matrix key alignment): max residual **3.6e-15** over 12 cells, threshold 1e-5. The
+  same function returns 0.93 on a truncated eigenbasis and 0.24 on one missing three directions
+  (unit-tested), so this is a gate that can fail and did not.
+- **G4** (twin plumbing, scoped to q_proj): core32 leverage-max mean **0.795**, CI [0.692, 0.898];
+  haar32_s0 mean **0.0356**, CI [0.0326, 0.0386]; Haar expectation k/n = 0.0156. Strict separation.
+  Recorded, not quoted — both sides recomputed in the job.
+- The six offline G5 planted-structure smokes ran IN-JOB and passed with separations 16× … 1e12.
+
+Banks were NOT published from the smoke (3-fine-tune object, same filenames).
+
+Full A1 launched: `r7i.4xlarge`, 720 min budget, 24 fine-tunes × 7 types × 18 layers, fp64 Grams,
+G1 + G2a + G2b + G4. The 4xlarge is §0.2.6's stated escape: `down_proj`'s 18 Grams are 38.7 GB in
+fp64 and cannot share a 2xlarge with two 10 GB checkpoints.
+
+Operational note for later diagnosis: `/var/log/pg-job.log` on the instance appears to be truncated
+by the host during long runs, so `pg logs` is not a reliable full record. It does not matter here —
+every arm writes its own durable progress to `out/` (`gates.json` after every gate, `atlas.jsonl`
+per row, `manifest.json`, `coverage_*.json`), and run_job.sh syncs `out/` to S3 every 30 s.
