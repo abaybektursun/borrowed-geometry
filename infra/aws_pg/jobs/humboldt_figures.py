@@ -42,9 +42,12 @@ PLANNED = {
 
 
 def _sync(dest, prefix):
-    r = subprocess.run(["aws", "s3", "sync", f"s3://{BUCKET}/humboldt/{prefix}", str(dest / prefix),
-                        "--region", "us-east-1"], capture_output=True, text=True)
-    return r.returncode == 0 and (dest / prefix / "atlas.jsonl").exists()
+    """Pull an arm's output. Returns True only if it produced atlas rows; a skipped arm still leaves
+    its manifest and gates behind, which the coverage table reads."""
+    subprocess.run(["aws", "s3", "sync", f"s3://{BUCKET}/humboldt/{prefix}", str(dest / prefix),
+                    "--region", "us-east-1"], capture_output=True, text=True)
+    f = dest / prefix / "atlas.jsonl"
+    return f.exists() and f.stat().st_size > 0
 
 
 def _bank_identity(bid):
@@ -214,8 +217,24 @@ def main():
     for pref in ARM_PREFIXES:
         arm = pref.split("_")[-1].upper()
         if not present[pref]:
-            cov.append({"arm": arm, "planned": PLANNED.get(arm, ""), "status": "ABSENT",
-                        "n_rows": 0, "n_cells": 0, "detail": "no atlas.jsonl under humboldt/" + pref})
+            # §6 requires "skipped-with-pivot-reason", not just a hole. An arm that executed its
+            # pre-specified pivot writes a manifest saying so even though it wrote no atlas rows.
+            mf = src / pref / "manifest.json"
+            detail = {"note": "no atlas.jsonl under humboldt/" + pref}
+            status = "ABSENT"
+            if mf.exists():
+                m = json.loads(mf.read_text())
+                status = m.get("status", "ABSENT")
+                detail = {k: m[k] for k in ("status", "skip_reason", "pivot_triggered", "reach")
+                          if k in m}
+                if status == "SKIPPED":
+                    status = "SKIPPED_WITH_PIVOT_REASON"
+            gp = src / pref / "gates.json"
+            gj = json.loads(gp.read_text()) if gp.exists() else {}
+            cov.append({"arm": arm, "planned": PLANNED.get(arm, ""), "status": status,
+                        "n_rows": 0, "n_cells": 0,
+                        "detail": json.dumps({**detail, "gates": {k: v.get("ok") for k, v in gj.items()}},
+                                             sort_keys=True, default=str)})
             continue
         d = atlas[atlas["_source"] == pref]
         cells = d.groupby(["statistic"]).size().to_dict()
