@@ -136,6 +136,24 @@ def test_atlas_schema_and_roundtrip():
             assert (r["value"] is None) != (r["vector_ref"] is None)
 
 
+def test_vector_ref_resolves_relative_to_the_out_dir():
+    """The ref convention is `out_dir / ref` with the `vectors/` prefix INCLUDED. Every consumer
+    (B2, the figures job, the validity audit) joins it that way; stripping the prefix is the bug
+    this test exists to catch."""
+    with tempfile.TemporaryDirectory() as d:
+        at = H.Atlas(d, arm="T", run_id="t2")
+        ref = at.vector("v", np.arange(6, dtype=float))
+        at.close()
+        assert ref.startswith("vectors/") and ref.endswith(".npy")
+        assert (pathlib.Path(d) / ref).exists(), f"{ref} does not resolve under {d}"
+        assert np.load(pathlib.Path(d) / ref).size == 6
+        block = at.vector("w", np.zeros((3, 4)))
+        col_ref = f"{block}#2"
+        path, _, col = col_ref.partition("#")
+        arr = np.load(pathlib.Path(d) / path)
+        assert arr.ndim == 2 and int(col) < arr.shape[1]
+
+
 def test_atlas_rejects_bad_rows():
     with tempfile.TemporaryDirectory() as d:
         at = H.Atlas(d, arm="T", run_id="t1")
