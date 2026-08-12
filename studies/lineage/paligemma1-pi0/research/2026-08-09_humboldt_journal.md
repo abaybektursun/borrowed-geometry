@@ -282,3 +282,34 @@ bottom-k deviation is the accumulation-order noise floor. Branches, pre-register
 The same self-referencing principle was applied to B4's ε=0 gate in the same pass: "ε=0 must be
 bit-identical" is judged against the readout's own rerun-to-rerun floor, because GPU kernels carry
 no bit-determinism contract either.
+
+## 2026-08-12T05:26Z · A5 · SKIPPED, with the evidence that settles the spec's conditional
+
+`results/humboldt_a5` exit=0, status SKIPPED. §3/A5's conditional is "if a maintained ROME/MEMIT
+implementation supports gemma-2b within the cap". The answer is **no**, and it is settled directly
+rather than inferred:
+
+| implementation | ROME hyper-parameters shipped | gemma? |
+|---|---|---|
+| `zjunlp/EasyEdit` | 15 files: gpt2-xl, gpt-j-6B, llama-7b, baichuan-7b, chatglm2-6b, chatglm4-9b, internlm-7b, … | **none** |
+| `kmeng01/rome` | 4 files: gpt2-{medium,large,xl}, gpt-j-6B | **none** |
+| `kmeng01/memit` | 5 files: gpt2-{medium,large,xl}, gpt-j-6B, gpt-neox-20b | **none** |
+
+Making any of them edit gemma-2b would mean authoring a hyper-parameter file AND computing the
+layer covariance statistics ROME needs — precisely the "adaptation heroics" §3/A5 forbids. Pivot
+executed: arm SKIPPED, one line, evidence recorded.
+
+The first run's installability evidence points the same way and is recorded too (`a5_reach.json`):
+`git+…/EasyEdit` and `git+…/rome` are not pip-installable at all ("neither 'setup.py' nor
+'pyproject.toml' found" — they are clone-and-run research repos), and the abandoned `easyeditor`
+PyPI package fails to build because its pinned numpy uses `pkgutil.ImpImporter`, removed in
+Python 3.12.
+
+**Correction to the first run's artifact.** Its `skip_reason` asserted "no maintained
+implementation ships gemma-2b hyper-parameters", but what that run actually observed was that none
+of them INSTALLED — the hyper-parameter question never arose. The conclusion is right and is now
+independently established (table above), but the artifact's stated ground was not what was
+measured. The job is corrected so the reach test asks the real question first (repository hparams
+listing over the GitHub contents API, free, no install) and so `skip_reason` is DERIVED from the
+per-candidate evidence rather than asserted. A5 is re-run to leave an accurate artifact; the first
+run's artifact is left as written and superseded by this entry.

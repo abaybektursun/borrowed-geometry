@@ -24,13 +24,21 @@ from infra.pg import humboldt_core as H
 from infra.pg import humboldt_smoke as S
 from infra.pg import humboldt_weights as W
 
+# The spec's conditional is "does a maintained ROME/MEMIT implementation SUPPORT gemma-2b". That is
+# settled by whether the implementation ships gemma hyper-parameters, which its repository answers
+# directly and for free — no install required, and no inference from an install failure. Each
+# candidate names the repo paths that would hold them.
 EDITOR_CANDIDATES = (
-    {"name": "EasyEdit", "pip": "git+https://github.com/zjunlp/EasyEdit.git", "module": "easyeditor",
-     "hparam_glob": "hparams/ROME/*.yaml"},
-    {"name": "easyeditor-pypi", "pip": "easyeditor", "module": "easyeditor",
-     "hparam_glob": "hparams/ROME/*.yaml"},
-    {"name": "rome-kmeng01", "pip": "git+https://github.com/kmeng01/rome.git", "module": "rome",
-     "hparam_glob": "hparams/ROME/*.json"},
+    {"name": "EasyEdit", "repo": "zjunlp/EasyEdit",
+     "hparam_paths": ("hparams/ROME", "hparams/MEMIT"),
+     "pip": "git+https://github.com/zjunlp/EasyEdit.git", "module": "easyeditor"},
+    {"name": "rome-kmeng01", "repo": "kmeng01/rome", "hparam_paths": ("hparams/ROME",),
+     "pip": "git+https://github.com/kmeng01/rome.git", "module": "rome"},
+    {"name": "memit-kmeng01", "repo": "kmeng01/memit",
+     "hparam_paths": ("hparams/ROME", "hparams/MEMIT"),
+     "pip": "git+https://github.com/kmeng01/memit.git", "module": "memit"},
+    {"name": "easyeditor-pypi", "repo": None, "hparam_paths": (),
+     "pip": "easyeditor", "module": "easyeditor"},
 )
 COUNTERFACT_CANDIDATES = ("azhx/counterfact", "NeelNanda/counterfact-tracing")
 N_EDITS = 10
@@ -45,39 +53,84 @@ def _pip(spec, timeout):
             "stderr_tail": r.stderr[-400:]}
 
 
+def _list_repo_dir(repo, path):
+    """File names under a GitHub repo directory, via the contents API. Returns None if absent."""
+    import json as _json
+    import urllib.request
+    url = f"https://api.github.com/repos/{repo}/contents/{path}"
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
+                                               "User-Agent": "humboldt-a5-reach"})
+    with urllib.request.urlopen(req, timeout=30) as r:      # noqa: S310 — fixed api.github.com URL
+        d = _json.loads(r.read())
+    return None if isinstance(d, dict) else [x["name"] for x in d]
+
+
 def _reach(out, deadline):
-    """Bounded reach test. Never raises on a candidate failure — enumeration, like the corpus probe;
-    the decision it feeds (run vs skip) is the spec's own conditional."""
+    """Bounded reach test (§3/A5). Two stages, cheapest-decisive first:
+
+      1. Does ANY maintained implementation ship gemma hyper-parameters? Answered from each repo's
+         hparams directory over the GitHub contents API — free, and it settles the spec's actual
+         conditional rather than inferring it from whether pip happened to succeed.
+      2. Only if one does, attempt the install.
+
+    Never raises on a candidate failure — enumeration, like the corpus probe; the decision it feeds
+    (run vs skip) is the spec's own conditional."""
     import importlib
     import glob
     log = []
     chosen = None
     for c in EDITOR_CANDIDATES:
-        if time.time() > deadline:
-            log.append({**c, "decision": "not_attempted", "reason": "reach cap reached"})
-            continue
         rec = dict(c)
+        if time.time() > deadline:
+            log.append({**rec, "decision": "not_attempted", "usable": False,
+                        "reason": "reach cap reached"})
+            continue
+        # --- stage 1: does the repo ship gemma hyper-parameters at all?
+        listings, gemma = {}, []
+        if c["repo"]:
+            for hp in c["hparam_paths"]:
+                try:
+                    names = _list_repo_dir(c["repo"], hp)
+                except Exception as e:      # noqa: BLE001 — reach enumeration: report availability
+                    listings[hp] = f"unreadable: {type(e).__name__}: {str(e)[:120]}"
+                    continue
+                listings[hp] = names
+                gemma += [n for n in (names or []) if "gemma" in n.lower()]
+        rec["hparam_listings"] = listings
+        rec["gemma_hparams"] = sorted(set(gemma))
+        if c["repo"] and not gemma:
+            rec["usable"] = False
+            rec["reason"] = ("the repository ships NO gemma hyper-parameters (see hparam_listings); "
+                             "authoring them plus the layer covariance statistics is adaptation, "
+                             "which §3/A5 forbids")
+            log.append(rec)
+            continue
+        # --- stage 2: it claims gemma support (or has no inspectable repo) — try to install it.
         try:
             rec["pip"] = _pip(c["pip"], timeout=max(60, int(deadline - time.time())))
             mod = importlib.import_module(c["module"])
             root = pathlib.Path(mod.__file__).resolve().parent
-            hp = sorted(glob.glob(str(root / c["hparam_glob"]))
-                        + glob.glob(str(root.parent / c["hparam_glob"])))
-            rec["hparams_found"] = [pathlib.Path(x).name for x in hp]
-            rec["gemma_hparams"] = [pathlib.Path(x).name for x in hp
-                                    if "gemma" in pathlib.Path(x).name.lower()]
+            hpf = sorted(glob.glob(str(root / "hparams/*/*.yaml"))
+                         + glob.glob(str(root.parent / "hparams/*/*.yaml"))
+                         + glob.glob(str(root / "hparams/*/*.json"))
+                         + glob.glob(str(root.parent / "hparams/*/*.json")))
+            rec["hparams_installed"] = [pathlib.Path(x).name for x in hpf]
+            rec["gemma_hparams"] = [x for x in hpf if "gemma" in pathlib.Path(x).name.lower()]
             rec["usable"] = bool(rec["gemma_hparams"])
-            rec["reason"] = ("ships gemma hyper-parameters" if rec["usable"] else
-                             "installs, but ships NO gemma hyper-parameters; authoring them + the "
-                             "layer covariance statistics is adaptation, which §3/A5 forbids")
+            rec["reason"] = ("installs AND ships gemma hyper-parameters" if rec["usable"] else
+                             "installs, but no gemma hyper-parameters are present after install")
             if rec["usable"] and chosen is None:
                 chosen = rec
         except Exception as e:      # noqa: BLE001 — reach enumeration: report availability
             rec["usable"] = False
-            rec["reason"] = f"{type(e).__name__}: {str(e)[:300]}"
+            rec["reason"] = f"not installable: {type(e).__name__}: {str(e)[:300]}"
         log.append(rec)
+    n_with_gemma = sum(1 for r in log if r.get("gemma_hparams"))
     ev = {"candidates": log, "chosen": chosen, "reachable": chosen is not None,
-          "cap_s": REACH_CAP_S}
+          "cap_s": REACH_CAP_S, "n_candidates": len(log),
+          "n_shipping_gemma_hparams": n_with_gemma,
+          "question": ("§3/A5: does a maintained ROME/MEMIT implementation support gemma-2b? "
+                       "Settled by whether it ships gemma hyper-parameters.")}
     (pathlib.Path(out) / "a5_reach.json").write_text(json.dumps(ev, indent=2, default=str))
     return ev
 
@@ -121,10 +174,15 @@ def main():
 
     if not reach["reachable"] or cf_rows is None:
         manifest["status"] = "SKIPPED"
-        manifest["skip_reason"] = ("no maintained ROME/MEMIT implementation ships gemma-2b "
-                                   "hyper-parameters within the cap; §3/A5 forbids authoring them "
-                                   "('no adaptation heroics')" if not reach["reachable"]
-                                   else "CounterFact unreachable")
+        # Derived from the evidence, not asserted: say exactly what was observed.
+        if not reach["reachable"]:
+            det = "; ".join(f"{r['name']}: {r.get('reason', '?')}" for r in reach["candidates"])
+            manifest["skip_reason"] = (
+                f"{reach['n_shipping_gemma_hparams']} of {reach['n_candidates']} candidate "
+                f"implementations ship gemma hyper-parameters. §3/A5 forbids authoring them "
+                f"('no adaptation heroics'). Per candidate — {det}")
+        else:
+            manifest["skip_reason"] = "CounterFact unreachable"
         gates.record("A5_reach", False, **{k: v for k, v in reach.items() if k != "candidates"},
                      n_candidates=len(reach["candidates"]),
                      executed_pivot=True, skip_reason=manifest["skip_reason"])
