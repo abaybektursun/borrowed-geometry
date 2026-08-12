@@ -64,21 +64,26 @@ def _g3(out, gates, model, processor, layers, bank_dir, device, anchor, smoke=Fa
         assert V.shape == (2048, k), f"G3 band L{L} shape {V.shape}"
         Q[L] = V
     n_seq = 8 if smoke else anchor["n_ppl_seq"]          # the protocol comes from the artifact
+    # In smoke mode the ppl is measured on 8 windows instead of the anchor's 120, so the ±10%
+    # comparison would fail for a sampling reason rather than an instrument reason. Record the
+    # numbers, do not gate on them: a smoke proves the PLUMBING, and gating it here would make the
+    # smoke fail for the one reason it is not testing.
+    gate = gates.record if smoke else gates.require
     clean = _ppl_blankimg(model, processor, device, n_seq=n_seq, window=anchor["ppl_window"])
     d_base = abs(clean["ppl"] - anchor["base_ppl"]) / anchor["base_ppl"]
-    gates.require("G3a_base_ppl_anchor", d_base <= BASE_PPL_REL_TOL, measured_ppl=clean["ppl"],
-                  anchor_ppl=anchor["base_ppl"], rel_delta=d_base, tol=BASE_PPL_REL_TOL,
-                  n_tokens=clean["n_tokens"], source=anchor["artifact"])
+    gate("G3a_base_ppl_anchor", d_base <= BASE_PPL_REL_TOL, measured_ppl=clean["ppl"],
+         anchor_ppl=anchor["base_ppl"], rel_delta=d_base, tol=BASE_PPL_REL_TOL,
+         n_tokens=clean["n_tokens"], n_windows=n_seq, smoke=smoke, source=anchor["artifact"])
     with _InputProject(layers, Q, device, torch.bfloat16):
         abl = _ppl_blankimg(model, processor, device, n_seq=n_seq, window=anchor["ppl_window"])
     dppl = abl["ppl"] - clean["ppl"]
     rel = abs(dppl - anchor["dppl_unt"]) / abs(anchor["dppl_unt"])
-    gates.require("G3_activation_projector_identification", rel <= G3_REL_TOL,
-                  measured_dppl=dppl, anchor_dppl=anchor["dppl_unt"], rel_delta=rel,
-                  tol=G3_REL_TOL, k=k, clean_ppl=clean["ppl"], ablated_ppl=abl["ppl"],
-                  source=anchor["artifact"],
-                  criterion="weight-space core ablated through the activation-side projector "
-                            "reproduces the FUNC anchor")
+    gate("G3_activation_projector_identification", rel <= G3_REL_TOL,
+         measured_dppl=dppl, anchor_dppl=anchor["dppl_unt"], rel_delta=rel, tol=G3_REL_TOL, k=k,
+         clean_ppl=clean["ppl"], ablated_ppl=abl["ppl"], n_windows=n_seq, smoke=smoke,
+         source=anchor["artifact"],
+         criterion="weight-space core ablated through the activation-side projector reproduces "
+                   "the FUNC anchor")
     return {"clean_ppl": clean["ppl"], "ablated_ppl": abl["ppl"], "dppl": dppl, "rel": rel}
 
 
