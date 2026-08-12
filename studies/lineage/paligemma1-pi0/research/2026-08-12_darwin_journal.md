@@ -145,3 +145,72 @@ recorded the now-superseded "p5 H100 first" rule.
 
 **What's open.** Freeze (coverage enumeration + Wave-0 expectation rows + tag); Wave-0 execution;
 Wave-1 instruments.
+
+---
+
+## 2026-08-12 · FREEZE — tag `darwin-freeze` @ `ef2c0f73`, 2026-08-12T22:47:34Z
+
+**What changed.** `scripts/darwin_freeze.py` rendered the §3 coverage enumeration and the §11
+expectation store from `infra/pg/darwin_program.py`, then the tag was applied as one explicit
+command (the script deliberately does not tag as a side effect).
+
+- **50 arms** enumerated: W0 16 · W1 24 · W2 6 · WP 1 · S2 3.
+  Registers: **ATLAS 30** (no confirmatory weight) · **GRAD 17** · **STAGE2 3**.
+  20 arms name an incumbent; 20 carry a dose knob.
+  (The count exceeds the spec's "~45" because §4/W0-1 is executed as W0-1a/1b/1c per amendment
+  A2, and W0-0 is the new bank-derivation preflight per amendment A1.)
+- **50 expectation rows** pre-logged, one per arm, content-addressed as `<arm>::<sha1[:10]>` so an
+  edited expectation cannot reuse its predecessor's id. Written to
+  `2026-08-12_darwin_expectations.jsonl` BEFORE any Register-B contrast runs.
+- **§0.2.2 fork check: PASS** (worktree spec byte-identical to the director's copy).
+- Coverage table: `2026-08-12_darwin_coverage.md`. Freeze stamp: `infra/pg/darwin_freeze.json`.
+
+---
+
+## 2026-08-12 · Wave 0 execution — five arms landed, one defect caught by its own gate
+
+**Executed (all `r7i.2xlarge --no-weights` unless noted).**
+
+| arm | rows | result (RECORDED — no interpretation, §0.1) |
+|---|---|---|
+| W0-0 | 378 | 126/126 cells; **G1a PASS**, worst subspace angle 6.83e-8 (tol 1e-6); 126 topsigma32 banks published to `darwin/banks/` |
+| W0-1a | 7056 | mean >5x-median leverage-spike count per bank: core32 **225.8**, topsigma32 66.9, bottomsigma32 53.2, anti32 0.73, complement32 0, haar32_s{0,1,2} 0 |
+| W0-2 | 8680 | mean cross-layer shared spiky-coordinate fraction **0.574** over 1071 core32 layer-pairs → **W1-R routes `global`** by the frozen ≥0.5 rule, recorded as a gate before W1-R runs |
+| W0-7 | 21364 | best mean band-deviation AUC **0.690** over 196 (model, corpus, bank) summaries; 28 surprise rows. Named REFUTER (AUC ≤ 0.6 everywhere) did not fire |
+| W0-1b | in flight | g6e.2xlarge; 1080 vectors banked at time of writing |
+
+**G1a's empirical vindication of amendment D2.** Across all 126 cells the re-derived
+bottomsigma32 was **bit-identical in only 36**, while every cell agreed to a max principal angle
+of ≤6.83e-8 and element diffs ~1e-13. The spec's literal "bit-identity" gate would have halted
+the program on 90 correct cells; a 1e-8 angle gate would have halted on essentially all of them.
+
+**Defect D4 — a smoke that made its own gate meaningless (caught by the gate, on the instance).**
+The first G1 run exited 1 with `G1_gram_rederivation_subspace_identity` FAIL at max principal
+angle **1.5705 rad ≈ π/2** (mean cos² 0.385). Diagnosis: `--smoke` truncated the fine-tune cloud
+to 3 checkpoints, and **the consensus Gram is defined by the cloud it is summed over** — the
+bottom-32 eigenspace of a 3-fine-tune Gram is simply not the object HUMBOLDT's core32 was derived
+from, so the comparison was between two different matrices. The instrument was right; the smoke
+configuration was invalid. Blast radius: one ~10-minute r7i run; **no recorded science row is
+affected** (smoke prefixes are excluded from assembly by `SKIP_SUFFIXES`).
+*Fix:* `--smoke` now truncates types/layers only (cells are independent); cloud truncation moved
+to an explicit `--max-fts`, and when the cloud is incomplete the identity comparison is
+`gates.record(...)` rather than `gates.require(...)`, because a gate on incomparable objects
+cannot mean anything. `cloud_complete` is carried in the manifest and in the gate evidence.
+The real G1 (24 fine-tunes × 6 residual types × 18 layers) is in flight.
+`down_proj` is recorded as a **coverage gap with its reason** (its Gram is 38.7 GB over 18 layers,
+past r7i.2xlarge; §0.2.7 names r7i.4xlarge as the escape) rather than silently dropped.
+
+**Also built.** `infra/pg/darwin_figures.py` — complete-sweep plotting per the house rule (all
+points, all control curves, CI bands, provenance footers) with `assert_controls_drawn` so a
+Haar-only figure fails loud on the FIGURE, not merely in the table; and
+`infra/aws_pg/jobs/darwin_assemble.py`, which concatenates every arm into one `atlas.parquet`,
+renders `coverage.md` joined against what actually landed (a silently-shrunk arm shows as
+`n_rows = 0` rather than as an absence), plus `surprise_log.parquet` and a `graduation.parquet`
+that is written **empty and labelled** rather than omitted.
+
+**Test count: 57 weight-free tests across five files**, all green and wired into the pre-launch
+gate.
+
+**What's open.** G1 + W0-1b in flight. Not yet implemented: W0-3/4/5/6/9/10/11/12/13 (external
+rosters — each needs its own mechanical selection log), W0-8's eval half, all of Wave 1, Wave 2,
+Wave P, and stage 2.
