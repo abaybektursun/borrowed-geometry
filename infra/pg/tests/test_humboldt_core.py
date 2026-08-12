@@ -153,6 +153,17 @@ def test_atlas_rejects_bad_rows():
         raise AssertionError("Atlas.vector silently overwrote an existing vector")
 
 
+def test_cache_dir_is_outside_the_synced_tree():
+    """Fetched inputs must never land inside out/ — run_job.sh re-uploads everything under it, and
+    the pipeline runner hands each step out/<step>, so a sibling-of-out rule would fail."""
+    for out in ("/work/out", "/work/out/a2", "/tmp/whatever/out"):
+        d = H.cache_dir(out, "banks")
+        assert "hum_cache_banks" in str(d)
+        assert not str(d).startswith(str(pathlib.Path(out).resolve()) + "/"), (out, d)
+    # the same name resolves to the same directory from every step → fetched once per instance
+    assert H.cache_dir("/work/out/a2", "banks") == H.cache_dir("/work/out/a3", "banks")
+
+
 def test_type_flags_carry_the_caveats():
     assert H.type_flags("k_proj")["mqa_kernel_caveat"] is True
     assert H.type_flags("v_proj")["mqa_kernel_caveat"] is True

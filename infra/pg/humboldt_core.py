@@ -545,14 +545,27 @@ class Gates:
         assert ok, f"G-GATE FAIL {name}: {json.dumps(evidence, sort_keys=True)[:800]}"
 
 
+CACHE_ROOT = "/work"       # run_job.sh's working volume; out/ is /work/out beneath it
+
+
 def cache_dir(out_dir, name: str):
-    """A scratch directory for FETCHED inputs, SIBLING to out/ — never inside it.
+    """A scratch directory for FETCHED inputs, OUTSIDE the synced out/ tree.
 
     run_job.sh syncs the whole of out/ to S3 every 30 s, and every arm also syncs it per unit of
     work. Anything downloaded into out/ is therefore re-uploaded: the ~1 GB bank library in every
     arm, 3.6 GB of cached fp16 scratch in A1, several GB of B1 series in B2. That is pure waste and
-    it would dominate the wall-clock of the short arms."""
-    d = pathlib.Path(out_dir).resolve().parent / f"hum_cache_{name}"
+    it would dominate the wall-clock of the short arms.
+
+    Anchored at CACHE_ROOT rather than `out/..` because the pipeline runner gives each step
+    `--out /work/out/<step>`, so a sibling-of-out rule would land the cache back inside /work/out.
+    A fixed root also means the bank library is fetched ONCE per instance and reused by every step.
+    `out_dir` is unused except to document the call site."""
+    import os
+    import tempfile
+    root = pathlib.Path(CACHE_ROOT)
+    if not (root.is_dir() and os.access(root, os.W_OK)):
+        root = pathlib.Path(tempfile.gettempdir())          # control plane / tests
+    d = root / f"hum_cache_{name}"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
