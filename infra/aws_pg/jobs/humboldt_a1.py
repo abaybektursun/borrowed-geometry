@@ -228,6 +228,12 @@ def main():
             del V, lam, banks
         print(f"[A1] {t}: {len(layers)} layers recorded ({atlas.n_rows} rows)", flush=True)
         H.s3_sync(out, f"humboldt/{a.run_id}")
+        if not a.smoke:
+            # Publish per TYPE, not once at the end. down_proj's 18 × 16384² eigendecompositions are
+            # the only part of this arm that could plausibly hit the wall-clock cap; if it does, the
+            # six residual types are already a usable bank library and the run resumes with
+            # `--types down_proj --layers <missing>`.
+            W.publish_banks(out)
 
     # ---- G1 (§1 kill-table row 1): the bank↔matrix key alignment, over every cell recorded.
     max_resid = max(r["resid"] for r in g1_resid)
@@ -292,7 +298,7 @@ def main():
         # them into the canonical library that every downstream arm loads.
         print("[A1][smoke] banks NOT published to the shared library", flush=True)
     else:
-        W.publish_banks(out)
+        W.publish_banks(out)                            # final catch-all (idempotent)
     atlas.close()
     rep = atlas.to_parquet()
     (out / "a1_summary.json").write_text(json.dumps(
