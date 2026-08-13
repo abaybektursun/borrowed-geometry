@@ -48,6 +48,9 @@ SPEC_EXPECTATIONS = {
     "W1-U": ("anchor's retention <= EWC-lite control at matched task score",
              "a core-activation anchor retains more LM ability than EWC-lite and replay at "
              "matched task score"),
+    "W1-K": ("recovery <= twin recovery after FT, or battery harm above CI at all amplitudes",
+             "an in-core rank-1 stamp is recoverable after a full fine-tune at an amplitude that "
+             "does not harm the battery"),
     "W1-T": ("dominated by LoRA at every point of the data ladder",
              "highway-projected training matches or beats LoRA-r32 at matched optimizer memory "
              "in the low-data regime"),
@@ -137,7 +140,8 @@ def eval_task_loss(model, batches):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--arm", default="W1-U", choices=("W1-U", "W1-T"))
+    ap.add_argument("--arm", default="W1-U", choices=("W1-U", "W1-T", "W1-K"))
+    ap.add_argument("--amplitudes", default="0.001,0.01,0.1,1.0")
     ap.add_argument("--lora-rank", type=int, default=32)
     ap.add_argument("--lora-alpha", type=float, default=64.0)
     ap.add_argument("--run-id", default=None)
@@ -231,7 +235,16 @@ def main():
     # branch would silently run as `naive` under another name, which is a fabricated control.
     # naive runs FIRST: it carries the damage gate, and a treatment measured against a recipe
     # that does no damage is not worth the GPU time.
-    if a.arm == "W1-U":
+    if a.arm == "W1-K":
+        # W1-K rebuilt to actually TRAIN (defect D21). The earlier version added a fine-tune's
+        # delta arithmetically and measured recovery on (W - W0 - dW), which is identically the
+        # stamp: recovery came out 1.0 for every bank including all three Haar twins. Only
+        # gradient steps can move a stamp, so recovery is only a question after real training.
+        amps = [float(x) for x in a.amplitudes.split(",") if x.strip()]
+        D.check_dose_grid(amps, arm="W1-K", min_doses=2 if a.smoke else 4)
+        arms = [(f"stamp_{bid}", amp) for bid in ("core32", "anti32", "haar32_s0",
+                                                  "complement32") for amp in amps]
+    elif a.arm == "W1-U":
         arms = ([("naive", None)]
                 + [("anchor", lam) for lam in lams]
                 + [("ewc_lite", lam) for lam in lams]
@@ -265,6 +278,23 @@ def main():
         ewc = T.EwcLiteCore(mods, banks, "cuda", dose) if arm_id == "ewc_lite" else None
         anchor = T.CoreActivationAnchor(mods, banks, "cuda", dose) if arm_id == "anchor" else None
 
+        # W1-K: plant the rank-1 stamp BEFORE training, and keep the planted directions so the
+        # post-training residual can be projected back onto them.
+        stamp = None
+        if arm_id.startswith("stamp_"):
+            bid = arm_id[len("stamp_"):]
+            stamp = {}
+            with torch.no_grad():
+                for key, mod in mods.items():
+                    U = W.load_bank(bank_dir, key[0], key[1], bid)
+                    rg = np.random.default_rng(H.cell_seed(a.seed, bid, key[0], key[1]))
+                    z = rg.standard_normal(U.shape[1]); z /= np.linalg.norm(z)
+                    u = U @ z
+                    v = rg.standard_normal(mod.weight.shape[0]); v /= np.linalg.norm(v)
+                    stamp[key] = (u, v, mod.weight.detach().to(torch.float64).cpu().numpy().copy())
+                    mod.weight.data.add_(torch.as_tensor(dose * np.outer(v, u),
+                                                         dtype=mod.weight.dtype,
+                                                         device=mod.weight.device))
         base_ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
         rng = np.random.default_rng(H.cell_seed(a.seed, arm_id, str(dose)))
         ctx = anchor if anchor is not None else (lora if lora is not None else _NullCtx())
@@ -319,6 +349,23 @@ def main():
                     print(f"[{a.arm}] {arm_id} dose={dose} step={step+1}: ppl={ppl:.4f} "
                           f"(base {base_ppl:.4f}, +{ppl-base_ppl:.4f}) task_loss={tl:.4f}",
                           flush=True)
+        if stamp is not None:
+            # Recovery AFTER training: project the realized weight change onto the planted
+            # direction, normalised by the planted amplitude. 1.0 = the stamp survived intact,
+            # 0.0 = training erased it. Now a real question, because training moved the weights.
+            recs = []
+            with torch.no_grad():
+                for key, (u, v, w0) in stamp.items():
+                    Wn = mods[key].weight.detach().to(torch.float64).cpu().numpy()
+                    recs.append(float(v @ (Wn - w0) @ u / (dose * (v @ v) * (u @ u) + 1e-30)))
+            atlas.add_ci("watermark_recovery_after_training", recs, bank_id=arm_id.split("_", 1)[1],
+                         dose=float(dose), incumbent_id="twin_band", model_id=PG1_REPO,
+                         model_sha=base_sha,
+                         flags={"amplitude": dose, "steps": a.steps, "lr": a.lr,
+                                "battery_harm_ppl": ppl - base_ppl, "n_cells": len(recs),
+                                "trained": True, "supersedes": "W1-K D21 tautological version"})
+            print(f"[W1-K] {arm_id} amp={dose}: recovery_after_training="
+                  f"{float(np.mean(recs)):.4f} harm={ppl - base_ppl:+.4f}", flush=True)
         results.append({"arm_id": arm_id, "dose": dose, "base_ppl": base_ppl,
                         "final_ppl": ppl, "final_task_loss": tl,
                         "retention_loss": ppl - base_ppl})
