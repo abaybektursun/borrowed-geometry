@@ -271,6 +271,56 @@ def render_figures(all_df, out, strict_controls: bool):
     return made
 
 
+def graduation(all_df, out):
+    """§10 out/graduation.parquet — arm x criteria x verdict, with every formula input.
+
+    Evaluated MECHANICALLY from recorded rows by darwin_core.graduate; nothing here decides
+    anything. A Register-B arm that has landed a paired contrast against its named incumbent gets
+    a verdict; one that has not is absent, and the summary says how many of each.
+
+    COMPOSITION is W2-F's interaction matrix, which has not run. Its absence is carried as
+    `composition_evaluable: false` rather than silently passed — an arm cannot GRADUATE on two of
+    three criteria, so the verdicts below are NOT-GRADUATED-pending-composition wherever EFFECT
+    and ENVELOPE both hold.
+    """
+    import pandas as pd
+    rows = []
+    c = all_df[all_df["statistic"] == "wikitext_ppl_contrast_vs_incumbent"]
+    for (arm, bank, dose), g in c.groupby(["arm", "bank_id", "dose"], dropna=False):
+        r = g.iloc[0]
+        hw = (float(r["ci_hi"]) - float(r["ci_lo"])) / 2.0
+        # The contrast is (this arm - incumbent) in ppl, where LOWER ppl is better, so a negative
+        # contrast means the arm beat its incumbent. Expressed for effect_criterion as a
+        # higher-is-better quantity by negating.
+        eff = D.effect_criterion(
+            treatment_mean=-float(r["value"]), treatment_ci_lo=-float(r["value"]) - hw,
+            treatment_ci_hi=-float(r["value"]) + hw, incumbent_mean=0.0,
+            higher_is_better=True, cost_ratio=1.0, mde=0.0)
+        verdict = D.graduate(
+            f"{arm}/{bank}@bits={dose}", effect=eff, envelope_measured=True,
+            envelope_evidence=f"arm-local dose curve over {int(g['dose'].nunique())} bit depths",
+            interaction_terms=[], incumbent_id=str(r["incumbent_id"]))
+        rows.append({"arm": arm, "cell": f"{bank}@bits={dose}", "incumbent_id": r["incumbent_id"],
+                     "contrast_ppl": float(r["value"]), "ci_lo": float(r["ci_lo"]),
+                     "ci_hi": float(r["ci_hi"]), "ci_halfwidth": hw,
+                     "effect_passed": eff["passed"], "effect_path": eff["path"],
+                     "composition_evaluable": False,
+                     "verdict": (verdict["verdict"] if not eff["passed"]
+                                 else "NOT-GRADUATED-pending-composition"),
+                     "claimed_by": D.CLAIMED_BY})
+    df = pd.DataFrame(rows, columns=["arm", "cell", "incumbent_id", "contrast_ppl", "ci_lo",
+                                     "ci_hi", "ci_halfwidth", "effect_passed", "effect_path",
+                                     "composition_evaluable", "verdict", "claimed_by"])
+    df.to_parquet(pathlib.Path(out) / "graduation.parquet", index=False)
+    summary = {"n_cells": int(len(df)),
+               "n_effect_passed": int(df["effect_passed"].sum()) if len(df) else 0,
+               "composition_evaluable": False,
+               "note": ("W2-F has not run, so COMPOSITION cannot be evaluated; no cell can reach "
+                        "GRADUATED on two of three criteria")}
+    D.write_json(out, "graduation_summary.json", summary)
+    return df, summary
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -295,11 +345,7 @@ def main():
     figs = render_figures(all_df, out, strict_controls=not a.no_strict_controls)
     F.manifest(figs, out)
 
-    # §10 graduation.parquet — recorded even while empty, so its absence is never ambiguous.
-    import pandas as pd
-    grad_path = out / "graduation.parquet"
-    pd.DataFrame(columns=["arm", "incumbent_id", "verdict", "effect", "envelope", "composition",
-                          "claimed_by"]).to_parquet(grad_path, index=False)
+    grad_df, grad_rows = graduation(all_df, out)
 
     summary = {"program": D.PROGRAM, "run_id": a.run_id, "commit_sha": D.commit_sha(),
                "provenance": D.provenance(), "atlas": arep, "surprises": srep,
@@ -307,8 +353,9 @@ def main():
                "coverage": {"n_arms": int(len(cov)), "n_executed": int(cov["executed"].sum())},
                "figures": {"n": len([k for k, v in figs.items() if "skipped" not in v]),
                            "n_skipped": len([k for k, v in figs.items() if "skipped" in v])},
-               "graduation": {"path": str(grad_path), "n_rows": 0,
-                              "note": "no Register-B arm has completed yet"},
+               "graduation": {"path": str(out / "graduation.parquet"),
+                              "n_rows": int(len(grad_df)),
+                              "verdicts": grad_rows},
                "finished_utc": D.utc_now()}
     D.write_json(out, "assemble_summary.json", summary)
     D.s3_sync(out, a.s3_prefix)

@@ -900,3 +900,58 @@ exact real tag list that produced the bug. Relaunched with a 24-wide roster.
 
 **What's open.** W1-D and W1-N in flight; W0-10 relaunched. W1-T needs its incumbents;
 W0-5/9/11/13; Wave 2; Wave P; stage 2 (pending G0).
+
+---
+
+## 2026-08-13 · W1-N is the first Register-B win; W0-10 VOID; W1-D measures the wrong thing (D19)
+
+**W1-N — treatment beats its honest incumbent at genuinely matched memory.** Arm c (INT4 + fp16
+CORE columns) against arm b (INT4 + fp16 OUTLIER columns, the standard trick), paired bootstrap,
+same windows:
+
+| bits | contrast (c − b) | 95% CI | |
+|---|---|---|---|
+| 3 | **−2.7315** | [−3.5605, −1.9776] | SIG |
+| 4 | **−0.7739** | [−0.9878, −0.5855] | SIG |
+| 5 | **−0.1747** | [−0.2257, −0.1298] | SIG |
+| 6 | +0.0288 | [+0.0097, +0.0468] | SIG (reversed) |
+
+Negative = lower ppl = better. Unlike the CEQ arms, **this is a matched-budget comparison**: c and
+b are both k-column fp16 lists at identical bits/weight (3.82 / 4.76 / 5.69 / 6.63). Same
+quantizer, same storage, same eval — the only difference is WHICH columns are protected.
+W1-N's REFUTER ("fp16-core no better than the fp16-outlier-list trick at equal memory") does not
+fire at 3/4/5 bits; it reverses at 6, where every arm is within 0.03 of the fp16 base.
+
+**Graduation table populated** (`out/graduation.parquet`, 28 cells, 6 with EFFECT passing). Every
+passing cell reads `NOT-GRADUATED-pending-composition`: §5 needs EFFECT ∧ ENVELOPE ∧ COMPOSITION,
+COMPOSITION is W2-F's interaction matrix, and W2-F has not run. Carried as
+`composition_evaluable: false` on every row rather than passing an arm on two of three criteria.
+
+**W0-10 on Mistral-7B-v0.1 — VOID-underpowered, correctly labelled.** All three classes present
+for the first time (5 SFT / 5 DPO / 2 RLHF from 258 candidates); base-native spectral banks
+worked at 4096 dim; split 6 fit / 6 held; held-out accuracy 0.333 vs majority 0.667 — but
+`n_minority_held = 1`, so the power gate returned VOID rather than letting a below-baseline score
+read as a refutation. **The census confound remains unanswered**, and the five-base result keeps
+its scope flag. Powering it needs per_class ~10, i.e. ~420 GB at Mistral's checkpoint size.
+
+**Defect D19 — W1-D's readout answers a different question than the arm asks.** §4/W1-D specifies
+"**battery delta** vs full delta vs equal-rank SVD-of-own-delta". I implemented the readout as
+wikitext ppl. On `ft-refcoco-seg` the full delta drives wikitext ppl from 19.87 to **13066.8** —
+that fine-tune is catastrophic for language — so applying LESS of the delta always scores better:
+
+    r=8   universal ppl  78.07  (captured 0.212)   own_svd ppl  309.47  (captured 0.517)
+    r=128 universal ppl 3726.3  (captured 0.605)   own_svd ppl 3257.4  (captured 0.875)
+
+The universal basis "wins" at low rank precisely BECAUSE it captures less of the delta. That
+inverts the arm's intent: W1-D asks whether a rank-r universal basis PRESERVES the fine-tune's
+capability, which requires the fine-tune's TASK score, not a retention metric that improves as
+you discard the update. **No W1-D row may be read as a compression-quality comparison.** What the
+rows do validly record is (a) retention under truncated deltas, and (b) `captured_energy_fraction`,
+which reproduces Eckart-Young exactly — own-SVD captures more than the universal basis at every
+matched rank (0.517 vs 0.212 at r=8, 0.875 vs 0.605 at r=128), while the universal basis ships
+half the values because the receiver already holds the basis.
+*Fix path:* wire `battery_tasks`' refcoco/vqav2 scorers as the primary readout and re-run; the
+current rows stay under their own statistic name.
+
+**What's open.** W1-D needs its task readout; W0-10 needs a wider roster; W1-T needs its
+incumbents; W2-F blocks every graduation; W0-5/9/11/13; Wave 2; Wave P; stage 2.
