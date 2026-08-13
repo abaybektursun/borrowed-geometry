@@ -270,6 +270,65 @@ def run_w0_6(out, atlas, gates, args):
 # ---------------------------------------------------------------------------
 # W0-10 — recipe forensics.
 # ---------------------------------------------------------------------------
+def select_stratified(api, base_repo, geom, per_class, n_examine, out):
+    """Walk the frozen download ordering and accept up to `per_class` derivatives OF EACH RECIPE
+    CLASS.
+
+    A single global quota does not work here: the ordering is by downloads, the popular prefix is
+    overwhelmingly SFT, and a 40-wide global quota on gemma-2b returned 13 SFT / 2 DPO / 1 RLHF —
+    a roster too unbalanced for a held-out claim, and unbalanced for a reason that has nothing to
+    do with the science. Stratifying keeps the ordering frozen and the rule mechanical while
+    letting the minority classes fill.
+    """
+    from transformers import AutoConfig
+    cands, seen = [], set()
+    for form in CEN.TAG_FORMS:
+        for m in api.list_models(filter=form.format(base_repo), sort="downloads", limit=100):
+            if m.id in seen:
+                continue
+            seen.add(m.id)
+            cands.append({"id": m.id, "downloads": int(m.downloads or 0),
+                          "tag_form": form.format(base_repo),
+                          "recipe": recipe_class(m.id, getattr(m, "tags", []))})
+    cands.sort(key=lambda c: -c["downloads"])
+
+    log, accepted, per = [], [], {c: 0 for c, _ in RECIPE_KEYWORDS}
+    for c in cands[:n_examine]:
+        cls = c["recipe"]
+        if cls == "unknown":
+            log.append({**c, "decision": "reject", "reason": "no recipe keyword in id or tags"})
+            continue
+        if per[cls] >= per_class:
+            log.append({**c, "decision": "not_examined",
+                        "reason": f"class quota of {per_class} already filled for {cls}"})
+            continue
+        try:
+            files = {x.rfilename for x in api.model_info(c["id"], files_metadata=False).siblings}
+            if "adapter_config.json" in files:
+                log.append({**c, "decision": "reject", "reason": "adapter-only repo"})
+                continue
+            if not CEN.loadable_entrypoint(files):
+                log.append({**c, "decision": "reject", "reason": "no safetensors data"})
+                continue
+            cfg = AutoConfig.from_pretrained(c["id"])
+        except Exception as e:      # noqa: BLE001 — enumeration boundary
+            log.append({**c, "decision": "reject",
+                        "reason": f"unreadable: {type(e).__name__}: {str(e)[:120]}"})
+            continue
+        ok, why = CEN.cfg_prefilter(cfg, geom)
+        if not ok:
+            log.append({**c, "decision": "reject", "reason": why})
+            continue
+        log.append({**c, "decision": "accept", "reason": why})
+        accepted.append(c)
+        per[cls] += 1
+    D.write_json(out, f"w0_10_selection__{base_repo.replace('/', '_')}.json",
+                 {"rule": {"per_class": per_class, "n_examine": n_examine,
+                           "sort": "downloads desc", "stratified": True},
+                  "n_candidates": len(cands), "accepted_per_class": per, "log": log})
+    return accepted, per, len(cands)
+
+
 def run_w0_10(out, atlas, gates, args):
     """Can a frozen simple classifier tell SFT from DPO from RLHF by bank signature alone?
 
@@ -289,25 +348,17 @@ def run_w0_10(out, atlas, gates, args):
     from infra.aws_pg.jobs.invariant_core import _delete_cache
 
     api = HfApi()
-    base_sha = api.model_info(GEMMA2B).sha
-    geom = CEN.base_geometry(AutoConfig.from_pretrained(GEMMA2B, revision=base_sha))
-    accepted, log = CEN.select_derivatives(api, GEMMA2B, geom, n_accept=args.n_accept,
-                                           n_examine=args.n_examine, out=out)
-
-    labelled, rejected = [], []
-    for rec in accepted:
-        info = api.model_info(rec["id"])
-        cls = recipe_class(rec["id"], getattr(info, "tags", []))
-        (labelled if cls != "unknown" else rejected).append({**rec, "recipe": cls})
-    D.write_json(out, "w0_10_labels.json",
-                 {"labelled": [{"id": r["id"], "recipe": r["recipe"]} for r in labelled],
-                  "unlabelled_rejected": [r["id"] for r in rejected],
-                  "rule": {c: list(k) for c, k in RECIPE_KEYWORDS}})
-    counts = {c: sum(1 for r in labelled if r["recipe"] == c) for c, _ in RECIPE_KEYWORDS}
-    print(f"[W0-10] labelled {len(labelled)} ({counts}), rejected {len(rejected)} unknown",
+    base_repo = args.base
+    base_sha = api.model_info(base_repo).sha
+    geom = CEN.base_geometry(AutoConfig.from_pretrained(base_repo, revision=base_sha))
+    labelled, counts, n_cands = select_stratified(api, base_repo, geom, args.per_class,
+                                                  args.n_examine, out)
+    print(f"[W0-10] base {base_repo}: labelled {len(labelled)} of {n_cands} candidates {counts}",
           flush=True)
-    atlas.add("recipe_roster_size", value=float(len(labelled)), model_id=GEMMA2B,
-              model_sha=base_sha, flags={"counts": counts, "n_unknown": len(rejected)})
+    atlas.add("recipe_roster_size", value=float(len(labelled)), model_id=base_repo,
+              model_sha=base_sha, flags={"counts": counts, "n_candidates": n_cands,
+                                         "per_class_quota": args.per_class,
+                                         "base_selection": args.base_selection})
     # MIN_PER_CLASS is 4, not 2, and the first run is why. With 2 minority examples the roster
     # passed a ">=2 each" gate, and the classifier then scored held-out accuracy 0.8333 against a
     # majority baseline of 0.8333 — EXACTLY equal. That outcome is indistinguishable between "the
@@ -332,7 +383,7 @@ def run_w0_10(out, atlas, gates, args):
     layers = list(range(geom["num_hidden_layers"]))[:args.max_layers]
     bank_ids = ["core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
                 "haar32_s0", "haar32_s1", "haar32_s2"]
-    base = CEN.load_decoder_matrices(GEMMA2B, base_sha, types, layers)
+    base = CEN.load_decoder_matrices(base_repo, base_sha, types, layers)
 
     X, y, ids = [], [], []
     for rec in labelled:
@@ -374,7 +425,7 @@ def run_w0_10(out, atlas, gates, args):
     acc = float((pred[held] == y[held]).mean())
     vals, cnts = np.unique(y[held], return_counts=True)
     majority = float(cnts.max() / cnts.sum())
-    atlas.add("recipe_classifier_heldout_accuracy", value=acc, model_id=GEMMA2B,
+    atlas.add("recipe_classifier_heldout_accuracy", value=acc, model_id=base_repo,
               model_sha=base_sha, n=int(held.sum()),
               flags={"majority_baseline": majority, "classes": classes,
                      "n_fit": int((~held).sum()), "n_held": int(held.sum()),
@@ -396,7 +447,7 @@ def run_w0_10(out, atlas, gates, args):
                       "ONLY when the held-out half has enough minority examples to have shown "
                       "otherwise; below that it is VOID-underpowered, which is a different "
                       "outcome and is labelled as one")
-    atlas.add("recipe_classifier_verdict", value=float(acc - majority), model_id=GEMMA2B,
+    atlas.add("recipe_classifier_verdict", value=float(acc - majority), model_id=base_repo,
               model_sha=base_sha,
               flags={"verdict": verdict, "heldout_accuracy": acc, "majority_baseline": majority,
                      "n_minority_held": n_minority_held, "powered": powered})
@@ -417,6 +468,15 @@ def main():
     ap.add_argument("--b1-prefix", default=B1_PREFIX)
     ap.add_argument("--types", default="")
     ap.add_argument("--n-accept", type=int, default=16)
+    ap.add_argument("--base", default="mistralai/Mistral-7B-v0.1",
+                    help="W0-10's base. Chosen mechanically by recipe-class depth; see "
+                         "--base-selection for the evidence.")
+    ap.add_argument("--base-selection", default=(
+        "metadata probe over 6 candidate bases (no downloads): Mistral-7B-v0.1 sft=102 dpo=37 "
+        "rlhf=9 is the only base with all three classes >= MIN_PER_CLASS. gemma-2b sft=42 dpo=4 "
+        "rlhf=2; Llama-3.2-3B sft=50 dpo=16 rlhf=1; Qwen2.5-3B sft=49 dpo=1 rlhf=1; "
+        "Llama-3.1-8B sft=102 dpo=1 rlhf=0; Mistral-7B-v0.3 sft=51 dpo=12 rlhf=2."))
+    ap.add_argument("--per-class", type=int, default=5)
     ap.add_argument("--n-examine", type=int, default=CEN.N_EXAMINE_DEFAULT)
     ap.add_argument("--max-layers", type=int, default=6)
     ap.add_argument("--layer-stride", type=int, default=6)
@@ -446,7 +506,12 @@ def main():
                     expected_ref=ref)
     manifest = {"program": D.PROGRAM, "arm": a.arm, "run_id": a.run_id, "register": "ATLAS",
                 "wave": "W0", "commit_sha": D.commit_sha(), "provenance": D.provenance(),
-                "base": GEMMA2B, "n_accept": a.n_accept, "max_layers": a.max_layers,
+                "base": (a.base if a.arm == "W0-10" else GEMMA2B),
+                "base_selection": (a.base_selection if a.arm == "W0-10" else
+                                   "W0-6/W0-12 are gemma-2b arms by definition"),
+                "per_class": a.per_class, "min_per_class": MIN_PER_CLASS,
+                "min_minority_held": MIN_MINORITY_HELD,
+                "n_accept": a.n_accept, "max_layers": a.max_layers,
                 "duplicate_r": DUPLICATE_R, "expected_ref": ref, "started_utc": utc,
                 "seed": a.seed}
     D.write_json(out, "manifest.json", manifest)
