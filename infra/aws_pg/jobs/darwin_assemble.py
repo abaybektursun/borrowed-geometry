@@ -285,6 +285,18 @@ def graduation(all_df, out):
     """
     import pandas as pd
     rows = []
+    # W2-F's interaction, converted to the EFFECT scale graduate() expects. The recorded value is
+    # on the ppl scale where lower is better, so worse-than-additive is POSITIVE; graduate()'s
+    # ">= -CI" rule is written for higher-is-better, so the sign is flipped here exactly once
+    # (defect D20 — the first version compared the raw ppl-scale value and would have passed a
+    # stack that is significantly worse than additive).
+    inter = all_df[all_df["statistic"] == "interaction_AxB"]
+    inter_terms = []
+    for _, ir in inter.iterrows():
+        ihw = (float(ir["ci_hi"]) - float(ir["ci_lo"])) / 2.0
+        inter_terms.append({"name": f"W2-F {ir['bank_id']}", "estimate": -float(ir["value"]),
+                            "ci_lo": -float(ir["value"]) - ihw,
+                            "ci_hi": -float(ir["value"]) + ihw})
     c = all_df[all_df["statistic"] == "wikitext_ppl_contrast_vs_incumbent"]
     for (arm, bank, dose), g in c.groupby(["arm", "bank_id", "dose"], dropna=False):
         r = g.iloc[0]
@@ -299,24 +311,29 @@ def graduation(all_df, out):
         verdict = D.graduate(
             f"{arm}/{bank}@bits={dose}", effect=eff, envelope_measured=True,
             envelope_evidence=f"arm-local dose curve over {int(g['dose'].nunique())} bit depths",
-            interaction_terms=[], incumbent_id=str(r["incumbent_id"]))
+            interaction_terms=inter_terms, incumbent_id=str(r["incumbent_id"]))
         rows.append({"arm": arm, "cell": f"{bank}@bits={dose}", "incumbent_id": r["incumbent_id"],
                      "contrast_ppl": float(r["value"]), "ci_lo": float(r["ci_lo"]),
                      "ci_hi": float(r["ci_hi"]), "ci_halfwidth": hw,
                      "effect_passed": eff["passed"], "effect_path": eff["path"],
-                     "composition_evaluable": False,
-                     "verdict": (verdict["verdict"] if not eff["passed"]
-                                 else "NOT-GRADUATED-pending-composition"),
+                     "composition_evaluable": bool(inter_terms),
+                     "composition_passed": verdict["composition"]["passed"],
+                     "verdict": (verdict["verdict"] if inter_terms
+                                 else ("NOT-GRADUATED-pending-composition" if eff["passed"]
+                                       else verdict["verdict"])),
                      "claimed_by": D.CLAIMED_BY})
     df = pd.DataFrame(rows, columns=["arm", "cell", "incumbent_id", "contrast_ppl", "ci_lo",
                                      "ci_hi", "ci_halfwidth", "effect_passed", "effect_path",
-                                     "composition_evaluable", "verdict", "claimed_by"])
+                                     "composition_evaluable", "composition_passed",
+                                     "verdict", "claimed_by"])
     df.to_parquet(pathlib.Path(out) / "graduation.parquet", index=False)
     summary = {"n_cells": int(len(df)),
                "n_effect_passed": int(df["effect_passed"].sum()) if len(df) else 0,
-               "composition_evaluable": False,
-               "note": ("W2-F has not run, so COMPOSITION cannot be evaluated; no cell can reach "
-                        "GRADUATED on two of three criteria")}
+               "composition_evaluable": bool(inter_terms),
+               "n_graduated": int((df["verdict"] == D.GRADUATED).sum()) if len(df) else 0,
+               "interaction_terms": inter_terms,
+               "note": ("COMPOSITION from W2-F, sign-converted to the effect scale; "
+                        "worse-than-additive on ppl is positive and fails the criterion")}
     D.write_json(out, "graduation_summary.json", summary)
     return df, summary
 

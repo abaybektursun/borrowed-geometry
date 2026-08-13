@@ -189,13 +189,22 @@ def main():
               model_id=PG1_REPO, model_sha=base_sha,
               flags={"cells": dict(ppl), "ci_halfwidth": hw,
                      "worse_than_additive": bool(point > 0),
-                     "composition_passes": bool(point >= -hw),
+                     # SIGN (defect D20). §5 reads "no interaction term worse than -1 CI", which
+                     # is written for a HIGHER-IS-BETTER effect scale. This interaction is on the
+                     # PPL scale, where lower is better, so "worse" is POSITIVE. The check is
+                     # therefore I <= +hw, not I >= -hw. The first version had it backwards and
+                     # passed a stack that is significantly worse than additive.
+                     "composition_passes": bool(point <= hw),
+                     "scale": "ppl (lower is better); worse-than-additive is POSITIVE",
+                     "effect_scale_equivalent": -float(point),
                      "factors_unavailable": unavailable,
                      "note": "ppl scale, lower better; I>0 means the stack is worse than "
                              "the sum of its parts"})
     gates.record("W2F_interaction_measured", True, interaction=float(point), ci_lo=lo, ci_hi=hi,
                  ci_halfwidth=hw, cells=dict(ppl),
-                 composition_passes=bool(point >= -hw), factors_unavailable=unavailable)
+                 composition_passes=bool(point <= hw),
+                 scale="ppl (lower better); worse-than-additive is positive",
+                 factors_unavailable=unavailable)
     print(f"[W2-F] interaction AxB = {point:+.5f}  CI[{lo:+.5f},{hi:+.5f}]", flush=True)
 
     atlas.close()
