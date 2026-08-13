@@ -40,6 +40,55 @@ SPEC_EXPECTATIONS = {
 }
 
 
+def vqa_task_nll(model, processor, items, device="cuda"):
+    """Teacher-forced NLL of the fine-tune's OWN task outputs — W1-D's correct readout (D19).
+
+    W1-D asks whether a rank-r basis PRESERVES a fine-tune's capability. Scoring that with
+    wikitext perplexity measures the opposite thing: on a catastrophic fine-tune, applying LESS
+    of the delta improves wikitext, so the universal basis "wins" at low rank precisely because it
+    captures less. Task NLL moves the right way — lower means the truncated delta still produces
+    the fine-tune's answers.
+
+    Teacher-forced rather than generated: generation adds decoding-policy variance that has
+    nothing to do with the basis under test, and the arm compares bases.
+    """
+    import torch
+    tot, ntok = 0.0, 0
+    model.eval()
+    with torch.no_grad():
+        for it in items:
+            enc = processor(text=it["prompt"], images=it["image"], suffix=it["answer"],
+                            return_tensors="pt").to(device)
+            out = model(**enc)
+            lab = enc.get("labels")
+            assert lab is not None, "processor did not build labels from suffix"
+            n = int((lab != -100).sum())
+            if n == 0:
+                continue
+            tot += float(out.loss.item()) * n
+            ntok += n
+    assert ntok > 0, "task NLL saw no supervised tokens"
+    return tot / ntok
+
+
+def load_vqa_items(n_items: int, seed: int = 1337):
+    """VQAv2 items for the task readout, streamed (reference_paligemma_suffix_target_space:
+    never prepend a space to a suffix target)."""
+    from datasets import load_dataset
+    ds = load_dataset("merve/vqav2-small", split="validation", streaming=True)
+    items = []
+    for row in ds:
+        a = str(row.get("multiple_choice_answer") or "").strip()
+        if not a:
+            continue
+        items.append({"prompt": f"answer en {row['question']}", "answer": a,
+                      "image": row["image"]})
+        if len(items) >= n_items:
+            break
+    assert len(items) >= max(4, n_items // 4), f"only {len(items)} VQA items"
+    return items
+
+
 def truncate_to_basis(dW, U_r):
     """dW projected onto a fixed r-dim INPUT subspace: dW U_r U_rᵀ.
 
@@ -131,6 +180,8 @@ def main():
     ap.add_argument("--sparsities", default=",".join(str(s) for s in SPARSITY_LADDER))
     ap.add_argument("--ft-repos", default=",".join(FT_REPOS))
     ap.add_argument("--n-seq", type=int, default=40)
+    ap.add_argument("--n-task", type=int, default=48,
+                    help="VQAv2 items for W1-D's task readout (the D19 fix)")
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
@@ -196,8 +247,16 @@ def main():
             mods[(t, L)] = getattr(parent, t)
     originals = {k: m.weight.detach().clone() for k, m in mods.items()}
 
+    # W1-D's task readout (defect D19): the arm asks whether a rank-r basis PRESERVES the
+    # fine-tune's capability, so it must be scored on the fine-tune's TASK, not on retention.
+    task_items = load_vqa_items(a.n_task, a.seed) if a.arm == "W1-D" else []
+    base_task = vqa_task_nll(model, processor, task_items) if task_items else float("nan")
     base_res = _ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)
     base_ppl = float(base_res["ppl"])
+    if task_items:
+        atlas.add("base_task_nll", value=base_task, model_id=PG1_REPO, model_sha=base_sha,
+                  flags={"n_items": len(task_items),
+                         "readout": "VQAv2 teacher-forced NLL (the D19-correct readout)"})
     atlas.add("base_ppl", value=base_ppl, model_id=PG1_REPO, model_sha=base_sha,
               flags={"n_tokens": base_res["n_tokens"], "n_seq": a.n_seq})
     print(f"[{a.arm}] base ppl {base_ppl:.5f}", flush=True)
@@ -224,9 +283,15 @@ def main():
             # The FULL delta: the ceiling every truncation is measured against.
             swap(lambda t, L: originals[(t, L)].to(torch.float64).cpu().numpy() + dW[(t, L)])
             full = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+            full_task = vqa_task_nll(model, processor, task_items)
             atlas.add("wikitext_ppl", value=full, bank_id="full_delta", model_id=ft_repo,
                       model_sha=ft_sha, flags={"scheme": "full_delta", "base_ppl": base_ppl,
                                                "delta_ppl": full - base_ppl})
+            atlas.add("task_nll", value=full_task, bank_id="full_delta", model_id=ft_repo,
+                      model_sha=ft_sha,
+                      flags={"scheme": "full_delta", "base_task_nll": base_task,
+                             "readout": "VQAv2 teacher-forced NLL — the D19-correct readout",
+                             "n_items": len(task_items)})
             restore()
             for r in ranks:
                 for scheme in ("universal_highway", "own_svd"):
@@ -237,6 +302,7 @@ def main():
                         return W0 + d
                     swap(eff)
                     ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+                    task = vqa_task_nll(model, processor, task_items)
                     restore()
                     m0, n0 = originals[(types[0], layers[0])].shape
                     cost = ship_cost_values(int(m0), int(n0), r,
@@ -248,6 +314,14 @@ def main():
                                        else truncate_own_svd(dW[(t, L)], r))
                         / max(1e-30, np.linalg.norm(dW[(t, L)]))
                         for t in types for L in layers]))
+                    atlas.add("task_nll", value=task, bank_id=scheme, dose=float(r),
+                              incumbent_id="own_svd", model_id=ft_repo, model_sha=ft_sha,
+                              flags={"scheme": scheme, "rank": r, "base_task_nll": base_task,
+                                     "full_delta_task_nll": full_task,
+                                     "task_recovered_frac": ((base_task - task)
+                                                             / max(1e-9, base_task - full_task)),
+                                     "ship_values_per_matrix": cost,
+                                     "readout": "VQAv2 teacher-forced NLL — the D19-correct readout"})
                     atlas.add("wikitext_ppl", value=ppl, bank_id=scheme, dose=float(r),
                               incumbent_id="own_svd", model_id=ft_repo, model_sha=ft_sha,
                               flags={"scheme": scheme, "rank": r, "base_ppl": base_ppl,
