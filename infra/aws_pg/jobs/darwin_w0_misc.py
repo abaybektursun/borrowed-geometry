@@ -270,6 +270,44 @@ def run_w0_6(out, atlas, gates, args):
 # ---------------------------------------------------------------------------
 # W0-10 — recipe forensics.
 # ---------------------------------------------------------------------------
+def base_sigma_banks(base_matrices, k=32, seed=1337):
+    """Per-cell BASE-NATIVE spectral banks: the base matrix's own top-k and bottom-k right
+    singular subspaces, plus matched Haar twins.
+
+    W0-10 must be portable across bases, and the published core32/anti32 banks are not: they live
+    in PG1's 2048-dim input space, so projecting a Mistral delta (4096) onto them is a shape error
+    (defect D18) — and would be meaningless even if the shapes matched, since they encode a
+    different model's consensus. §4/W0-10 asks for "bank/SPECTRAL signatures", and a base's own
+    singular subspaces are exactly that: defined by the base alone, computed once per base, and
+    cheap per derivative thereafter (matmuls, no further SVD).
+    """
+    from infra.pg import humboldt_core as _H
+    banks = {}
+    for key, W0 in base_matrices.items():
+        A = W0.numpy().astype("float64") if hasattr(W0, "numpy") else W0
+        bot, top, _s = _H.sigma_subspaces(A, k)
+        n = A.shape[1]
+        b = {"base_topsigma": top, "base_bottomsigma": bot}
+        for sd in _H.HAAR_SEEDS:
+            b[f"haar32_s{sd}"] = _H.haar_subspace(n, k, _H.cell_seed(seed, str(key), sd))
+        banks[key] = b
+    return banks
+
+
+def spectral_profile(dW_by_cell, banks_by_cell):
+    """dW energy FRACTION on each base-native spectral bank, flattened over cells."""
+    import numpy as np
+    vals, keys = [], []
+    for key in sorted(dW_by_cell, key=lambda k: (str(k[0]), int(k[1]))):
+        A = dW_by_cell[key]
+        den = float(np.linalg.norm(A) ** 2)
+        for bid in sorted(banks_by_cell[key]):
+            U = banks_by_cell[key][bid]
+            vals.append(float(np.linalg.norm(A @ U) ** 2 / den) if den > 0 else 0.0)
+            keys.append(f"{key[0]}/L{key[1]}/{bid}")
+    return np.asarray(vals, dtype=np.float64), keys
+
+
 def select_stratified(api, base_repo, geom, per_class, n_examine, out):
     """Walk the frozen download ordering and accept up to `per_class` derivatives OF EACH RECIPE
     CLASS.
@@ -378,12 +416,14 @@ def run_w0_10(out, atlas, gates, args):
     gates.record("W0_10_roster_sufficient", True, n_labelled=len(labelled), counts=counts,
                  min_per_class=MIN_PER_CLASS)
 
-    bank_dir = D.fetch_all_banks(H.cache_dir(out, "banks"))
     types = list(args.types or ("q_proj", "o_proj", "gate_proj"))
     layers = list(range(geom["num_hidden_layers"]))[:args.max_layers]
-    bank_ids = ["core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
-                "haar32_s0", "haar32_s1", "haar32_s2"]
     base = CEN.load_decoder_matrices(base_repo, base_sha, types, layers)
+    # Base-NATIVE spectral banks, computed once. The published core32/anti32 are PG1-shaped and
+    # cannot be applied to a foreign base (defect D18).
+    sig_banks = base_sigma_banks(base, k=H.BANK_K, seed=args.seed)
+    bank_ids = sorted(next(iter(sig_banks.values())))
+    print(f"[W0-10] base-native spectral banks: {bank_ids}", flush=True)
 
     X, y, ids = [], [], []
     for rec in labelled:
@@ -395,7 +435,7 @@ def run_w0_10(out, atlas, gates, args):
             continue
         ft = CEN.load_decoder_matrices(rec["id"], sha, types, layers)
         dW = {k: (ft[k].double() - base[k].double()).numpy() for k in base}
-        prof, keys = profile_vector(dW, bank_dir, types, layers, bank_ids)
+        prof, keys = spectral_profile(dW, sig_banks)
         X.append(prof)
         y.append(rec["recipe"])
         ids.append(rec["id"])
