@@ -1,10 +1,21 @@
 """DARWIN W1-K / W1-P — watermarking and highway-aware merging. GPU.
 
-  W1-K  Watermark (§4/W1-K). A rank-1 in-core stamp at four amplitudes, then ONE of the 24
-        official fine-tunes applied on top; recover the stamp and measure battery harm.
-        REFUTER: recovery <= twin recovery after FT, or battery harm above CI at all amplitudes.
-        The stamp must be both RECOVERABLE and HARMLESS — an amplitude that survives by being
-        large enough to damage the model is not a watermark, so both readouts ride on every row.
+  W1-K  Watermark (§4/W1-K). *** VOID-TAUTOLOGICAL AS IMPLEMENTED — DO NOT READ ITS ROWS AS A
+        RESULT (defect D21). *** The arm stamps the base with a rank-1 in-core perturbation and
+        then ADDS a fine-tune's delta arithmetically:
+
+            W_eff = W0 + amp*outer(v,u) + dW,     recovery measured on  W_eff - W0 - dW
+
+        which is identically amp*outer(v,u). Recovery is therefore EXACTLY 1.0 for every bank at
+        every amplitude — measured: 0.9958-1.0004 across all 8 banks x 4 amplitudes, twins
+        included. The statistic cannot distinguish core from Haar because it cannot distinguish
+        anything; it is arithmetic, not an experiment.
+
+        §4/W1-K says "one full FT recipe from the 24 on top", i.e. actually TRAIN on the stamped
+        model. Only gradient steps can move the stamp, which is what makes recovery a question.
+        The fix is to route this arm through darwin_train (stamp -> ExactAdam fine-tune -> recover),
+        and until then its rows stay under their own statistic name with this flag and are not a
+        watermark result.
 
   W1-P  Merging (§4/W1-P). 2/3/4-way merges of the official fine-tunes: highway-aware merging
         (collisions resolved in the <=32-dim highway coordinates) against naive averaging and
@@ -193,10 +204,14 @@ def main():
                     recs.append(float(v @ resid @ u / (amp * (np.linalg.norm(v) ** 2)
                                                        * (np.linalg.norm(u) ** 2) + 1e-30)))
                 restore()
-                atlas.add_ci("watermark_recovery", recs, bank_id=bid, dose=float(amp),
-                             incumbent_id="twin_band", model_id=ft, model_sha=shas[ft],
+                atlas.add_ci("watermark_recovery_TAUTOLOGICAL", recs, bank_id=bid,
+                             dose=float(amp), incumbent_id="twin_band", model_id=ft,
+                             model_sha=shas[ft],
                              flags={"amplitude": amp, "ppl": ppl, "base_ppl": base_ppl,
-                                    "battery_harm_ppl": ppl - base_ppl, "n_cells": len(recs)})
+                                    "battery_harm_ppl": ppl - base_ppl, "n_cells": len(recs),
+                                    "VOID": "recovery is 1.0 by construction (defect D21): the "
+                                            "delta is ADDED arithmetically, never trained, so the "
+                                            "residual IS the stamp. Not a watermark result."})
                 atlas.add("watermark_battery_harm", value=ppl - base_ppl, bank_id=bid,
                           dose=float(amp), incumbent_id="twin_band", model_id=ft,
                           model_sha=shas[ft], flags={"amplitude": amp, "ppl": ppl})
