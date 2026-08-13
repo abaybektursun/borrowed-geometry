@@ -425,3 +425,63 @@ instance self-terminating.
 
 **What's open.** W0-6/W0-12 queued behind the CPU quota; W0-5/8/9/10/11/13 not implemented;
 Wave 1 beyond W1-N4; Wave 2; Wave P; stage 2.
+
+---
+
+## 2026-08-12 · Defect D8; the gemma-2b positive control lands; W1-D/W1-O built
+
+**Defect D8 — a selection filter that admitted an unloadable checkpoint.** Census B exited 1 on
+its second base:
+
+    OSError: aws-neuron/Mistral-7B-Instruct-v0.3-seqlen-2048-bs-1-cores-2 does not appear to
+             have a file named pytorch_model.bin or model.safetensors
+
+Cause: `select_derivatives` tested `any(f.endswith((".safetensors", ".bin")))`. A Neuron-COMPILED
+repo ships compiled graphs *as* `.safetensors`, so it passed the suffix test, was selected, and
+only failed once the download began — i.e. after the roster was already fixed. The same class
+covers TensorRT / OpenVINO / GGUF exports and ONNX-only mirrors.
+*Fix:* the check now requires an actual transformers entrypoint — one of `model.safetensors`,
+`model.safetensors.index.json`, `pytorch_model.bin`, `pytorch_model.bin.index.json` — so an
+unloadable repo is rejected at SELECTION, where rejection is free and gets logged with its
+reason, rather than crashing a job mid-cloud. Eight tests added, including the exact shape that
+burned the launch (a file set that passes a suffix test and fails the entrypoint test).
+*Blast radius:* one r7i run. **No rows lost** — the gemma-2b census in the same job had already
+completed and its 545 rows were durable on S3 as `atlas.jsonl` before the crash. §0.2.5's
+incremental-save rule did exactly what it exists for.
+
+**W0-3 positive control (gemma-2b) — RECORDED.** The census pipeline was pointed at gemma-2b's
+OWN derivative cloud discovered on the Hub, independently of PG1's 24 official fine-tunes, and
+recovered the structure the program was developed on:
+
+| bank | >5x-median leverage spikes (mean/cell) | leverage participation ratio |
+|---|---|---|
+| core32 | 39.06 | 1080.0 |
+| anti32 | 5.72 | 1322.3 |
+| haar32_s0/s1/s2 | 0.00 / 0.00 / 0.00 | 1929.6 / 1928.8 / 1929.6 |
+
+bottom-32 eigenvalue fraction: **0.000844** against a uniform reference of 0.015625.
+This is the control §4/W0-3 needs: the instrument recovers known structure on a known family, so
+a null on a foreign base will be interpretable rather than ambiguous. The foreign bases
+(Llama-3.2-3B, Qwen2.5-3B in flight; Mistral-7B-v0.3 relaunched with the D8 fix) are the actual
+question and are not yet in.
+
+**W1-D + W1-O implemented** (`darwin_w1_surgery.py`) on the same swap-and-evaluate ppl path as
+W1-N, so their numbers are commensurable with the quantization arms and with each other.
+- W1-D's incumbent is equal-rank SVD of the model's OWN delta. That is the honest choice:
+  Eckart-Young makes it the best rank-r fit by construction, so the universal highway basis can
+  only win on SHIP COST (65 536 vs 131 072 values per matrix at r=32, because the receiver
+  already holds the basis), never on fit. Both numbers ride on every row.
+- W1-O's doubly-cold score rank-normalises magnitude and hotness to [0,1] before summing.
+  Without that the magnitude term's wider numeric range dominates outright and the arm silently
+  becomes magnitude pruning under a different name — i.e. an arm that cannot fail against its own
+  incumbent.
+- W0-8 now banks `highway_top256` / `core_bottom256`, so W1-D's rank ladder to 256 does not
+  re-stream the 24-checkpoint cloud that job already holds.
+
+**Defect D7 follow-up — the gate now loads every job module.** `darwin_check.sh` runs
+`python3 -m <mod> --help` across all 10 job modules, exercising top-level imports and the whole
+argparse block. Both G2 defects were of exactly that class: invisible to `py_compile` and
+`pyflakes`, fatal on the instance.
+
+**What's open.** Llama/Qwen census in flight; Mistral relaunched; W1-N4 and W1-O on GPU.
+Unimplemented: W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
