@@ -537,3 +537,49 @@ cells and are in flight; the director's mining happens after all four land.
 
 **What's open.** Qwen + Mistral censuses in flight; W1-N4 and W1-O on GPU. Unimplemented:
 W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
+
+---
+
+## 2026-08-12 · Defect D11; W1-N4 first full-model dose lands
+
+**Defect D11 — an MLX-quantised checkpoint aborted a census.**
+`mlx-community/Qwen2.5-3B-Instruct-4bit` declares its quantisation under the key `quantization`
+(MLX's convention) rather than `quantization_config` (transformers / BnB / GPTQ), so the config
+prefilter passed it; its **bit-packed** `q_proj` — (2048, 256), eight 4-bit values per uint32 —
+then hit the shape assert and killed the run.
+*Two changes.* `quantization_marker` now checks both keys. And a load-time shape mismatch DROPS
+that derivative with a recorded reason instead of aborting: aborting discards every derivative
+already streamed, while including it would corrupt the Gram. The surviving count is re-checked
+against `MIN_FTS_FOR_CENSUS`, so a roster thinned at load becomes a recorded
+`census-impossible-after-load` with its count — not a quiet small-n census.
+
+**W1-N4 (ADDENDUM) — first full-model dose. RECORDED, no interpretation (§0.1).**
+6 types x 18 layers, bits = 3 (the 4/5/6 doses are still running):
+
+| arm | ppl | Δ vs fp16 base | bits/weight |
+|---|---|---|---|
+| a uniform INT4 | 136.30 | +116.43 | 3.00 |
+| **b INT4 + fp16 outlier cols** (the honest incumbent) | **33.67** | +13.80 | 3.82 |
+| c INT4 + fp16 core cols | 30.94 | +11.07 | 3.82 |
+| d CEQ projector-routed | 83.29 | +63.42 | 4.01 |
+| e CEQ rotated-block | 41.40 | +21.53 | 3.65 |
+| f vault reuse (ft bulk + base vault) | 84.20 | +64.33 | 4.01 |
+
+At this dose the addendum's arms d and f sit well ABOVE incumbent b while spending MORE bits
+(4.01 vs 3.82), and e is above b at slightly fewer. The addendum's own pre-logged expectation was
+that d/e would land *close* to b; at 3 bits they do not. Three doses remain and the arm's frozen
+graduation clause reads the ppl comparison jointly with the leak law, so this is one row of the
+table, not the arm's verdict.
+
+**The two mechanism claims the addendum DOES license both hold on the real model.**
+- `core_action_error` **max 4.96e-14 across 216 cells** — T1's per-matrix exactness, on PG1's
+  actual weights under 3-bit bulk quantisation, not on a toy.
+- Leak law: realized / predicted vault-reuse error = **1.000000 across all 108 cells**
+  (min = max = 1.000000). T6's linear law is exact on real fine-tune deltas, which is the input
+  the addendum's tie-branch graduation clause consumes.
+
+So the mechanism is doing exactly what the dry-run said it would; whether that buys perplexity at
+matched bits is the open question, and at 3 bits the answer recorded so far is no.
+
+**What's open.** W1-N4 doses 4/5/6; W1-O; Qwen + Mistral censuses. Unimplemented:
+W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
