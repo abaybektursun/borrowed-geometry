@@ -48,6 +48,9 @@ SPEC_EXPECTATIONS = {
     "W1-U": ("anchor's retention <= EWC-lite control at matched task score",
              "a core-activation anchor retains more LM ability than EWC-lite and replay at "
              "matched task score"),
+    "W1-T": ("dominated by LoRA at every point of the data ladder",
+             "highway-projected training matches or beats LoRA-r32 at matched optimizer memory "
+             "in the low-data regime"),
 }
 # W1-T is NOT in this module. Its named incumbents are LoRA-r32 and GaLore, and neither is
 # implemented here; running a "highway_restricted vs naive" pair and calling it W1-T would be a
@@ -134,7 +137,9 @@ def eval_task_loss(model, batches):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--arm", default="W1-U", choices=("W1-U",))
+    ap.add_argument("--arm", default="W1-U", choices=("W1-U", "W1-T"))
+    ap.add_argument("--lora-rank", type=int, default=32)
+    ap.add_argument("--lora-alpha", type=float, default=64.0)
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--s3-prefix", default=None)
     ap.add_argument("--layers", default="")
@@ -226,10 +231,16 @@ def main():
     # branch would silently run as `naive` under another name, which is a fabricated control.
     # naive runs FIRST: it carries the damage gate, and a treatment measured against a recipe
     # that does no damage is not worth the GPU time.
-    arms = ([("naive", None)]
-            + [("anchor", lam) for lam in lams]
-            + [("ewc_lite", lam) for lam in lams]
-            + [("replay", a.replay_frac)])
+    if a.arm == "W1-U":
+        arms = ([("naive", None)]
+                + [("anchor", lam) for lam in lams]
+                + [("ewc_lite", lam) for lam in lams]
+                + [("replay", a.replay_frac)])
+    else:
+        # W1-T: highway-restricted training against its now-IMPLEMENTED incumbent (LoRA-r32) and
+        # the unrestricted full-Adam reference, at matched step budget. Optimizer-state bytes are
+        # recorded per arm so "matched optimizer memory" is an audited number, not a claim.
+        arms = [("naive", None), ("highway_restricted", None), ("lora_r32", float(a.lora_rank))]
 
     results = []
     for arm_id, dose in arms:
@@ -240,7 +251,14 @@ def main():
         eval_b = build_batches(processor, eval_rows, "cuda")
         replay_b = (build_batches(processor, replay_rows, "cuda")
                     if arm_id == "replay" else None)
-        opt = T.ExactAdam([m.weight for m in mods.values()], lr=a.lr)
+        lora = (T.LoRAAdapter(mods, rank=a.lora_rank, alpha=a.lora_alpha, device="cuda",
+                              seed=H.cell_seed(a.seed, "lora")) if arm_id == "lora_r32" else None)
+        if lora is not None:
+            for mod in mods.values():
+                mod.weight.requires_grad_(False)          # only the adapter trains
+            opt = T.ExactAdam(lora.parameters(), lr=a.lr)
+        else:
+            opt = T.ExactAdam([m.weight for m in mods.values()], lr=a.lr)
         projector = (T.SubspaceProjector({k: W.load_bank(bank_dir, k[0], k[1], "anti32")
                                           for k in mods}, "cuda")
                      if arm_id == "highway_restricted" else None)
@@ -249,7 +267,7 @@ def main():
 
         base_ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
         rng = np.random.default_rng(H.cell_seed(a.seed, arm_id, str(dose)))
-        ctx = anchor if anchor is not None else _NullCtx()
+        ctx = anchor if anchor is not None else (lora if lora is not None else _NullCtx())
         with ctx:
             for step in range(a.steps):
                 # The replay incumbent draws a base-distribution batch with probability
@@ -282,14 +300,17 @@ def main():
                     fl = {"arm_id": arm_id, "dose": dose, "step": step + 1,
                           "base_ppl": base_ppl, "retention_loss": ppl - base_ppl,
                           "optimizer": "ExactAdam fp32",
+                          "optimizer_state_bytes": opt.state_bytes,
+                          "n_trainable": (lora.n_params if lora is not None
+                                          else sum(m.weight.numel() for m in mods.values())),
                           "recipe": "narrow-grammar code completion (substitution recorded)"}
                     atlas.add("retention_ppl", value=ppl, bank_id=arm_id,
                               dose=float(dose) if dose is not None else None,
-                              incumbent_id="ewc_lite",
+                              incumbent_id=("ewc_lite" if a.arm == "W1-U" else "lora_r32"),
                               model_id=PG1_REPO, model_sha=base_sha, flags=fl)
                     atlas.add("task_loss", value=tl, bank_id=arm_id,
                               dose=float(dose) if dose is not None else None,
-                              incumbent_id="ewc_lite",
+                              incumbent_id=("ewc_lite" if a.arm == "W1-U" else "lora_r32"),
                               model_id=PG1_REPO, model_sha=base_sha, flags=fl)
                     atlas.add_ci("core_energy_gauge", list(gauge.values()), bank_id=arm_id,
                                  dose=float(dose) if dose is not None else None,
@@ -314,7 +335,7 @@ def main():
                       model_id=PG1_REPO, model_sha=base_sha,
                       flags={"required": need, "passed": damaged, "base_ppl": base_ppl,
                              "rel_threshold": DAMAGE_MIN_REL})
-            if not damaged and not a.allow_no_damage:
+            if a.arm == "W1-U" and not damaged and not a.allow_no_damage:
                 D.write_json(out, "w1_u_void.json",
                              {"verdict": "VOID-no-damage", "naive_retention_loss": dmg,
                               "required": need, "steps": a.steps, "lr": a.lr,
@@ -322,7 +343,7 @@ def main():
                 print(f"[W1-U] VOID-no-damage: naive raised ppl by {dmg:+.4f}, "
                       f"below the required {need:.4f}. Treatment arms NOT run.", flush=True)
                 break
-        del model, mods, opt, ewc, anchor, projector
+        del model, mods, opt, ewc, anchor, projector, lora
         torch.cuda.empty_cache()
         D.s3_sync(out, a.s3_prefix)
 

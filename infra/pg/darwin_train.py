@@ -81,6 +81,64 @@ class ExactAdam:
                 p.copy_(w.to(p.dtype))
 
 
+class LoRAAdapter:
+    """W1-T's named incumbent: rank-r low-rank adapters, W_eff = W0 + (B A) * (alpha / r).
+
+    Only A and B train; W0 is frozen. The scale is alpha/r, the house convention
+    (reference_adapter_alpha_scale_convention) — passing alpha explicitly matters because a rank
+    sweep at fixed alpha silently changes the effective learning rate per rank.
+
+    B is zero-initialised so the adapter starts as an exact no-op: at step 0 the model IS the
+    base, which is what makes the comparison against a full fine-tune fair from the first step.
+
+    The point of implementing this rather than naming it: §3's matched-incumbent rule means a
+    Register-B arm with an unimplemented incumbent is not a contrast at all. W1-T sat unexecuted
+    for exactly that reason.
+    """
+
+    def __init__(self, modules, rank: int, alpha: float, device, seed: int = 1337):
+        import torch
+        g = torch.Generator(device="cpu").manual_seed(seed)
+        self.rank, self.alpha = int(rank), float(alpha)
+        self.scale = float(alpha) / float(rank)
+        self.mods = modules
+        self.A, self.B = {}, {}
+        self._handles = []
+        for key, mod in modules.items():
+            out_f, in_f = mod.weight.shape
+            a = torch.randn(int(rank), in_f, generator=g) * (1.0 / max(1, in_f) ** 0.5)
+            self.A[key] = a.to(device=device, dtype=torch.float32).requires_grad_(True)
+            self.B[key] = torch.zeros(out_f, int(rank), device=device,
+                                      dtype=torch.float32).requires_grad_(True)
+
+    def parameters(self):
+        return list(self.A.values()) + list(self.B.values())
+
+    @property
+    def n_params(self) -> int:
+        return sum(t.numel() for t in self.parameters())
+
+    def _mk(self, key):
+        import torch          # module convention: heavy imports inside the function that uses them
+
+        def hook(_m, _args, output):
+            x = _args[0]
+            d = (x.to(torch.float32) @ self.A[key].T) @ self.B[key].T
+            return output + (d * self.scale).to(output.dtype)
+        return hook
+
+    def __enter__(self):
+        for key, mod in self.mods.items():
+            self._handles.append(mod.register_forward_hook(self._mk(key)))
+        return self
+
+    def __exit__(self, *exc):
+        for h in self._handles:
+            h.remove()
+        self._handles = []
+        return False
+
+
 class SubspaceProjector:
     """Project each parameter's GRADIENT onto a fixed input subspace: g <- g U Uᵀ.
 

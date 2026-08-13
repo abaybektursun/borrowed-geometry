@@ -226,6 +226,50 @@ def test_core_energy_gauge_is_a_readout_not_a_side_effect():
     assert abs(g[key] - 4 / 16) < 0.25                            # Haar reference is k/n
 
 
+# ---------------------------------------------------------------------------
+# LoRA — W1-T's incumbent.
+# ---------------------------------------------------------------------------
+def test_lora_starts_as_an_exact_noop():
+    """B is zero-init, so at step 0 the model must be bit-identical to the base — otherwise the
+    comparison against a full fine-tune is unfair from the first step."""
+    key = ("q_proj", 0)
+    m = _lin(16, 8).to(torch.float32)
+    x = torch.randn(4, 16)
+    before = m(x).clone()
+    lora = T.LoRAAdapter({key: m}, rank=4, alpha=8.0, device="cpu")
+    with lora:
+        assert torch.allclose(before, m(x), atol=1e-7)
+        # ...and once B moves, the output changes.
+        with torch.no_grad():
+            lora.B[key].add_(torch.randn_like(lora.B[key]))
+        assert not torch.allclose(before, m(x), atol=1e-5)
+    assert torch.allclose(before, m(x), atol=1e-7)          # hook removed on exit
+
+
+def test_lora_scale_is_alpha_over_rank():
+    key = ("q_proj", 0)
+    m = _lin(16, 8).to(torch.float32)
+    for r, alpha in ((4, 8.0), (8, 8.0), (32, 64.0)):
+        lora = T.LoRAAdapter({key: m}, rank=r, alpha=alpha, device="cpu")
+        assert abs(lora.scale - alpha / r) < 1e-12
+    # Parameter count is r*(in+out) per matrix — the number the matched-memory rule compares.
+    lora = T.LoRAAdapter({key: m}, rank=4, alpha=8.0, device="cpu")
+    assert lora.n_params == 4 * (16 + 8)
+
+
+def test_lora_gradients_reach_only_the_adapter():
+    key = ("q_proj", 0)
+    m = _lin(16, 8).to(torch.float32)
+    m.weight.requires_grad_(False)
+    lora = T.LoRAAdapter({key: m}, rank=4, alpha=8.0, device="cpu")
+    with lora:
+        loss = m(torch.randn(4, 16)).pow(2).sum()
+        loss.backward()
+    assert m.weight.grad is None                              # the base stays frozen
+    assert lora.A[key].grad is not None and lora.B[key].grad is not None
+    assert float(lora.B[key].grad.abs().sum()) > 0
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
