@@ -1,0 +1,278 @@
+"""DARWIN W0-6 / W0-12 — the family tree and the sonification (§4 Wave 0). CPU.
+
+  W0-6   The gemma-2b family tree. Per accepted derivative, the A4-style bank-projection PROFILE
+         (dW energy on core32/anti32/twins, per type x layer), then a profile-correlation matrix
+         over derivatives and duplicate-checkpoint candidates (r > 0.999).
+  W0-12  Sonification (curiosity wing, §4 Wave C). Per-layer core energy over B1 documents mapped
+         to audio and banked as artifacts. "No statistics are claimed by this arm" is its own
+         REFUTER line — so it emits WAV files and the rows needed to locate them, and nothing
+         that looks like a measurement. §1.2 still requires it to emit atlas rows.
+
+COST HONESTY (§12: "never silent shrinkage"). §4/W0-6 caps the tree at "top-400 by downloads, log
+the cutoff". 400 derivatives is ~2 TB of checkpoint traffic, which does not fit this arm's CPU
+budget. The arm therefore walks the SAME frozen ordering and stops at `--n-accept`, recording
+`cutoff_rank`, `n_examined` and `n_candidates_total` on every row and in the manifest, so the
+tree's depth is a stated parameter rather than an unexplained number.
+
+  pg run infra.aws_pg.jobs.darwin_w0_misc --args "--arm W0-12" --type r7i.2xlarge ...
+"""
+import argparse
+import json
+import pathlib
+import struct
+import wave
+
+from infra.pg import darwin_census as CEN
+from infra.pg import darwin_core as D
+from infra.pg import humboldt_core as H
+from infra.pg import humboldt_weights as W
+
+GEMMA2B = "google/gemma-2b"
+B1_PREFIX = "humboldt/humboldt_b1"
+DUPLICATE_R = 0.999                 # §4/W0-6's duplicate-checkpoint criterion
+SAMPLE_RATE = 22050
+NOTE_SECONDS = 0.08                 # one token -> one short tone
+
+SPEC_EXPECTATIONS = {
+    "W0-6": ("profile correlation carries no family structure (dendrogram indistinguishable from "
+             "noise)",
+             "derivative profiles cluster by lineage, and profile drift grows with training-time "
+             "gap"),
+    "W0-12": ("no statistics are claimed by this arm (joy arm)",
+              "audio artifacts are banked for every B1 document"),
+}
+
+
+# ---------------------------------------------------------------------------
+# W0-12 — sonification.
+# ---------------------------------------------------------------------------
+def write_wav(path, samples, rate: int = SAMPLE_RATE):
+    """16-bit mono PCM, via the stdlib `wave` module so the arm has no audio dependency."""
+    import numpy as np
+    a = np.asarray(samples, dtype=np.float64)
+    peak = float(np.abs(a).max())
+    a = a / peak if peak > 0 else a
+    pcm = (a * 32767.0).astype("<i2")
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(rate)
+        f.writeframes(struct.pack(f"<{pcm.size}h", *pcm.tolist()))
+    return path
+
+
+def sonify(series, *, f_lo: float = 180.0, f_hi: float = 1800.0, rate: int = SAMPLE_RATE,
+           note_seconds: float = NOTE_SECONDS):
+    """Map a per-token series to a tone sequence: value -> log-spaced pitch, fixed duration.
+
+    Log-spaced because pitch perception is logarithmic; a linear map would compress the whole
+    interesting range of e_U into a few semitones. Each note is envelope-shaped so the sequence
+    does not click at every boundary.
+    """
+    import numpy as np
+    v = np.asarray(series, dtype=np.float64).ravel()
+    assert v.size > 0, "sonify on an empty series"
+    lo, hi = float(v.min()), float(v.max())
+    norm = np.zeros_like(v) if hi <= lo else (v - lo) / (hi - lo)
+    freqs = f_lo * (f_hi / f_lo) ** norm
+    n = max(2, int(rate * note_seconds))
+    t = np.arange(n) / rate
+    ramp = max(1, int(0.005 * rate))
+    env = np.ones(n)
+    env[:ramp] = np.linspace(0.0, 1.0, ramp)
+    env[-ramp:] = np.linspace(1.0, 0.0, ramp)
+    out = np.concatenate([np.sin(2 * np.pi * f * t) * env for f in freqs])
+    return out, {"n_notes": int(v.size), "f_lo": f_lo, "f_hi": f_hi, "value_min": lo,
+                 "value_max": hi, "note_seconds": note_seconds, "sample_rate": rate,
+                 "duration_s": float(out.size / rate)}
+
+
+def run_w0_12(out, atlas, gates, args):
+    """Bank one WAV per (model, corpus, layer) from B1's core32 e_U series."""
+    b1 = D.fetch_prior_arm(H.cache_dir(out, "b1"), args.b1_prefix)
+    df = D.load_atlas(b1)
+    ser = df[(df["statistic"] == "e_U_series") & (df["bank_id"] == "core32")
+             & (df["type"] == "q_proj")]
+    assert len(ser), "no core32 q_proj e_U series in the B1 atlas"
+    audio_dir = pathlib.Path(out) / "audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+
+    made = 0
+    models = sorted(ser["model_id"].dropna().unique())
+    for model in models:
+        sm = ser[ser["model_id"] == model]
+        for corpus in sorted(sm["corpus_id"].dropna().unique()):
+            sc = sm[sm["corpus_id"] == corpus]
+            for L in sorted(sc["layer"].dropna().unique())[::args.layer_stride]:
+                row = sc[sc["layer"] == L].iloc[0]
+                v = D.vector_of(b1, row)[:args.max_notes]
+                wavs, meta = sonify(v)
+                name = f"W0-12__{model}__{corpus}__L{int(L)}.wav".replace("/", "-")
+                write_wav(audio_dir / name, wavs)
+                atlas.add("sonification_artifact", value=float(meta["duration_s"]),
+                          layer=int(L), type="q_proj", bank_id="core32", model_id=model,
+                          corpus_id=corpus,
+                          flags={**meta, "artifact": f"audio/{name}",
+                                 "note": "curiosity-wing artifact; no statistic is claimed"})
+                made += 1
+            D.s3_sync(out, args.s3_prefix)
+        print(f"[W0-12] {model}: {made} audio artifacts so far", flush=True)
+    gates.record("W0_12_audio_banked", made > 0, n_artifacts=made, n_models=len(models),
+                 note="joy arm: the deliverable is the artifact set, not a statistic")
+    return {"n_artifacts": made, "n_models": len(models), "audio_dir": "audio/"}
+
+
+# ---------------------------------------------------------------------------
+# W0-6 — the family tree.
+# ---------------------------------------------------------------------------
+def profile_vector(dW_by_cell, bank_dir, types, layers, bank_ids):
+    """The derivative's PROFILE: dW energy FRACTION on each bank, flattened over cells.
+
+    Fraction, not raw energy: ‖dW U‖ scales with how hard the derivative was trained, so a
+    correlation over raw values would cluster by training intensity rather than by lineage.
+    """
+    import numpy as np
+    vals, keys = [], []
+    for t in types:
+        for L in layers:
+            A = dW_by_cell[(t, L)]
+            den = float(np.linalg.norm(A) ** 2)
+            for bid in bank_ids:
+                U = W.load_bank(bank_dir, t, L, bid)
+                vals.append(float(np.linalg.norm(A @ U) ** 2 / den) if den > 0 else 0.0)
+                keys.append(f"{t}/L{L}/{bid}")
+    return np.asarray(vals, dtype=np.float64), keys
+
+
+def run_w0_6(out, atlas, gates, args):
+    import numpy as np
+    from huggingface_hub import HfApi
+    from transformers import AutoConfig
+    from infra.aws_pg.jobs.invariant_core import _delete_cache
+
+    api = HfApi()
+    base_sha = api.model_info(GEMMA2B).sha
+    cfg = AutoConfig.from_pretrained(GEMMA2B, revision=base_sha)
+    geom = CEN.base_geometry(cfg)
+    accepted, log = CEN.select_derivatives(api, GEMMA2B, geom, n_accept=args.n_accept,
+                                           n_examine=args.n_examine, out=out)
+    cutoff = {"cutoff_rank": args.n_accept, "n_examined": args.n_examine,
+              "n_candidates_total": log["n_candidates"], "n_accepted": len(accepted),
+              "spec_cap": 400,
+              "reason": "400 derivatives is ~2 TB of checkpoint traffic, past this arm's CPU "
+                        "budget; the frozen ordering is unchanged and the cutoff is recorded"}
+    D.write_json(out, "w0_6_cutoff.json", cutoff)
+    gates.record("W0_6_tree_depth", True, **cutoff)
+    assert len(accepted) >= 3, f"family tree needs >=3 derivatives, got {len(accepted)}"
+
+    bank_dir = D.fetch_all_banks(H.cache_dir(out, "banks"))
+    types = list(args.types or ("q_proj", "o_proj", "gate_proj"))
+    layers = list(range(geom["num_hidden_layers"]))[:args.max_layers]
+    bank_ids = ["core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
+                "haar32_s0", "haar32_s1", "haar32_s2"]
+
+    base = CEN.load_decoder_matrices(GEMMA2B, base_sha, types, layers)
+    profiles, names = [], []
+    for rec in accepted:
+        repo = rec["id"]
+        sha = api.model_info(repo).sha
+        ft = CEN.load_decoder_matrices(repo, sha, types, layers)
+        dW = {k: (ft[k].double() - base[k].double()).numpy() for k in base}
+        p, keys = profile_vector(dW, bank_dir, types, layers, bank_ids)
+        profiles.append(p)
+        names.append(repo)
+        atlas.add("family_profile",
+                  vector_ref=atlas.vector(f"W0-6__profile__{repo.replace('/', '_')}", p),
+                  model_id=repo, model_sha=sha, n=int(p.size),
+                  flags={**cutoff, "downloads": rec["downloads"], "is_merge": rec["is_merge"],
+                         "profile_keys": keys[:8], "n_cells": len(keys),
+                         "ckpt_dtype": rec["ckpt_dtype"]})
+        del ft, dW
+        _delete_cache(repo)
+        D.s3_sync(out, args.s3_prefix)
+        print(f"[W0-6] profiled {repo} ({len(profiles)}/{len(accepted)})", flush=True)
+
+    P = np.vstack(profiles)
+    Cm = np.corrcoef(P)
+    atlas.add("family_profile_correlation",
+              vector_ref=atlas.vector("W0-6__corr", Cm), n=int(Cm.size),
+              flags={"models": names, "shape": list(Cm.shape), **cutoff})
+    dupes = [{"a": names[i], "b": names[j], "r": float(Cm[i, j])}
+             for i in range(len(names)) for j in range(i + 1, len(names))
+             if Cm[i, j] > DUPLICATE_R]
+    for d in dupes:
+        atlas.add("duplicate_checkpoint_candidate", value=d["r"], model_id=d["a"],
+                  flags={**d, "criterion": f"profile r > {DUPLICATE_R}"})
+    off = Cm[np.triu_indices_from(Cm, k=1)]
+    atlas.add_ci("family_profile_correlation_offdiag", off.tolist(),
+                 flags={"n_pairs": int(off.size), "n_models": len(names), **cutoff})
+    gates.record("W0_6_duplicates_found", True, n_duplicate_pairs=len(dupes),
+                 criterion=DUPLICATE_R, pairs=dupes[:20])
+    D.write_json(out, "w0_6_tree.json",
+                 {"models": names, "correlation": Cm.tolist(), "duplicates": dupes,
+                  "cutoff": cutoff})
+    return {"n_models": len(names), "n_duplicate_pairs": len(dupes),
+            "mean_offdiag_r": float(off.mean()), "cutoff": cutoff}
+
+
+RUNNERS = {"W0-6": run_w0_6, "W0-12": run_w0_12}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--arm", required=True, choices=sorted(RUNNERS))
+    ap.add_argument("--run-id", default=None)
+    ap.add_argument("--s3-prefix", default=None)
+    ap.add_argument("--b1-prefix", default=B1_PREFIX)
+    ap.add_argument("--types", default="")
+    ap.add_argument("--n-accept", type=int, default=16)
+    ap.add_argument("--n-examine", type=int, default=CEN.N_EXAMINE_DEFAULT)
+    ap.add_argument("--max-layers", type=int, default=6)
+    ap.add_argument("--layer-stride", type=int, default=6)
+    ap.add_argument("--max-notes", type=int, default=400)
+    ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--smoke", action="store_true")
+    a = ap.parse_args()
+    a.run_id = a.run_id or f"darwin_{a.arm.lower().replace('-', '_')}"
+    a.s3_prefix = a.s3_prefix or f"{D.PROGRAM}/{a.run_id}"
+    a.types = [t.strip() for t in a.types.split(",") if t.strip()] or None
+    if a.smoke:
+        a.n_accept, a.max_layers, a.max_notes, a.layer_stride = 3, 2, 60, 12
+
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    H.hf_setup()
+
+    utc = D.utc_now()
+    exp = D.Expectations(out.parent / "expectations.jsonl")
+    if not exp.by_arm(a.arm):
+        refuter, direction = SPEC_EXPECTATIONS[a.arm]
+        exp.log(a.arm, refuter=refuter, direction=direction, utc=utc)
+    ref = exp.require(a.arm)
+
+    gates = H.Gates(out)
+    atlas = D.Atlas(out, arm=a.arm, run_id=a.run_id, register="ATLAS", wave="W0",
+                    expected_ref=ref)
+    manifest = {"program": D.PROGRAM, "arm": a.arm, "run_id": a.run_id, "register": "ATLAS",
+                "wave": "W0", "commit_sha": D.commit_sha(), "provenance": D.provenance(),
+                "base": GEMMA2B, "n_accept": a.n_accept, "max_layers": a.max_layers,
+                "duplicate_r": DUPLICATE_R, "expected_ref": ref, "started_utc": utc,
+                "seed": a.seed}
+    D.write_json(out, "manifest.json", manifest)
+
+    result = RUNNERS[a.arm](out, atlas, gates, a)
+
+    atlas.close()
+    rep = atlas.to_parquet()
+    D.write_json(out, f"{a.arm.lower().replace('-', '_')}_summary.json",
+                 {"manifest": manifest, "atlas": rep, "gates": gates.gates, "result": result,
+                  "finished_utc": D.utc_now()})
+    D.s3_sync(out, a.s3_prefix)
+    print("=" * 78)
+    print(f"DARWIN_{a.arm.replace('-', '_')}_OK rows={rep['n_rows']} "
+          f"{json.dumps(result, default=str)[:300]}")
+
+
+if __name__ == "__main__":
+    main()
