@@ -23,6 +23,7 @@ from infra.pg import darwin_w0 as DW
 from infra.pg import humboldt_core as H
 
 B1_PREFIX = "humboldt/humboldt_b1"
+W0_8_PREFIX = "darwin/darwin_w0_8"
 W0_1A_PREFIX = "darwin/darwin_w0_1a"
 W0_1B_PREFIX = "darwin/darwin_w0_1b"
 
@@ -36,6 +37,9 @@ AUC_REFUTER = 0.6
 FIT_FRACTION = 0.5
 
 SPEC_EXPECTATIONS = {
+    "W0-8": ("the universal basis captures no more delta energy than a matched-rank random basis",
+             "the highway basis captures delta energy well above the k/n Haar reference at every "
+             "rank"),
     "W0-1c": ("twin overlap bands indistinguishable",
               "core32's overlap with the massive-activation coordinate set exceeds every twin's "
               "overlap band"),
@@ -238,7 +242,63 @@ def run_w0_7(out, atlas, gates, surprises, args):
             "refuted": bool(best <= AUC_REFUTER)}
 
 
-RUNNERS = {"W0-1c": run_w0_1c, "W0-7": run_w0_7}
+
+# ---------------------------------------------------------------------------
+# W0-8 — the delta-compression frontier, derived exactly from the banked Gram spectrum.
+# ---------------------------------------------------------------------------
+def run_w0_8(out, atlas, gates, surprises, args):
+    """Mean relative DELTA energy captured vs basis rank (§4/W0-8).
+
+    The first W0-8 pass recorded the BASE matrix's energy on each basis — the wrong object; the
+    spec asks what fraction of the FINE-TUNES' updates a rank-r basis captures (defect D15).
+
+    No re-stream is needed, because the consensus Gram already IS that quantity:
+
+        mean_i ‖dW_i U‖²_F / ‖dW_i‖²_F  =  trace(Uᵀ G U) / N,     G = Σ dW_iᵀ dW_i / ‖dW_i‖²_F
+
+    and for the eigenbasis of G that trace is just a sum of eigenvalues. So the highway (top-r)
+    and core (bottom-r) curves are partial sums of the spectrum this arm already banked, and the
+    Haar reference is analytic: E[trace(UᵀGU)]/N = r/n. Exact, not approximate — re-downloading
+    144 GB of checkpoints would recompute the same numbers.
+    """
+    import numpy as np
+    d = D.fetch_prior_arm(H.cache_dir(out, "w0_8"), args.w0_8_prefix)
+    df = D.load_atlas(d)
+    spec = df[df["statistic"] == "gram_eigenvalue_spectrum"]
+    assert len(spec), "no gram_eigenvalue_spectrum rows — run darwin_w0_gram --arm W0-8 first"
+
+    n_rows = 0
+    for _, row in spec.iterrows():
+        lam = np.sort(np.asarray(D.vector_of(d, row), dtype=np.float64))   # ascending
+        tot = float(lam.sum())
+        assert tot > 0, f"degenerate spectrum at {row['type']} L{row['layer']}"
+        n = int(lam.size)
+        t, L = row["type"], int(row["layer"])
+        fl = {**H.type_flags(t), "n_ambient": n, "trace_G": tot,
+              "identity": "mean_i ||dW_i U||^2_F / ||dW_i||^2_F = trace(U^T G U) / N"}
+        for r in DW.rank_ladder():
+            if r > n:
+                continue
+            for bid, frac in (("highway_topr", float(lam[-r:].sum() / tot)),
+                              ("core_bottomr", float(lam[:r].sum() / tot)),
+                              ("haar_r", r / n)):
+                atlas.add("delta_energy_captured", value=frac, layer=L, type=t, bank_id=bid,
+                          dose=float(r), model_id=row["model_id"], model_sha=row["model_sha"],
+                          flags={**fl, "rank": r, "haar_reference": r / n,
+                                 "vs_haar": frac / (r / n)})
+                n_rows += 1
+        D.s3_sync(out, args.s3_prefix)
+
+    # The REFUTER is decided against the matched-rank random basis (haar_r), which rides in the
+    # same table at every rank, so the comparison needs no separate artifact.
+    gates.record("W0_8_frontier_recorded", True, n_rows=n_rows, n_cells=len(spec),
+                 ladder=DW.rank_ladder(),
+                 note="delta-energy frontier derived from the banked Gram spectrum; the identity "
+                      "is exact, so this is not an approximation of a re-stream")
+    return {"n_rows": n_rows, "n_cells": int(len(spec)), "ladder": DW.rank_ladder()}
+
+
+RUNNERS = {"W0-1c": run_w0_1c, "W0-7": run_w0_7, "W0-8": run_w0_8}
 
 
 def main():
@@ -250,6 +310,7 @@ def main():
     ap.add_argument("--b1-prefix", default=B1_PREFIX)
     ap.add_argument("--w0-1a-prefix", default=W0_1A_PREFIX)
     ap.add_argument("--w0-1b-prefix", default=W0_1B_PREFIX)
+    ap.add_argument("--w0-8-prefix", default=W0_8_PREFIX)
     ap.add_argument("--criterion-corpus", default="wikitext")
     ap.add_argument("--models", default="")
     ap.add_argument("--seed", type=int, default=1337)

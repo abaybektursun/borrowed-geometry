@@ -795,3 +795,54 @@ and WP-1 share, and the hard half of the critical path to G0.
 
 **What's open.** The W1-U job module (wiring this harness to refcoco-seg, four arms, λ ladder,
 retention readouts) and W1-T; W0-5/9/10/11/13; Wave 2; Wave P; stage 2.
+
+---
+
+## 2026-08-13 · Defect D15 — W0-8 measured the wrong object; corrected, and the answer moves 8x
+
+**D15.** §4/W0-8 asks for the compression frontier "from A4 + house-24 **deltas**" — what
+fraction of the FINE-TUNES' updates a rank-r basis captures. My first pass recorded
+`base_energy_captured`: the BASE matrix's energy on each basis. Wrong object, and not a small
+distinction — the base's action and the fine-tunes' updates live very differently in these bases.
+The arm ran clean and produced a plausible-looking table, which is what makes this class of
+defect dangerous: nothing failed.
+
+**The fix needed no re-stream, because the consensus Gram already is the quantity:**
+
+    mean_i ‖dW_i U‖²_F / ‖dW_i‖²_F  =  trace(Uᵀ G U) / N ,   G = Σ dW_iᵀ dW_i / ‖dW_i‖²_F
+
+For G's own eigenbasis that trace is a partial sum of eigenvalues, so the highway (top-r) and
+core (bottom-r) curves are partial sums of the spectrum W0-8 already banked, and the Haar
+reference is analytic (E[trace(UᵀGU)]/N = r/n). Exact, not an approximation — re-downloading
+144 GB of checkpoints would recompute the same numbers. Corrected pass ran in 121 s.
+
+**W0-8 delta-compression frontier (mean over 6 types x 18 layers, 108 cells, 2268 rows):**
+
+| rank r | core (bottom-r) | Haar (r/n) | highway (top-r) | highway / Haar | core / Haar |
+|---|---|---|---|---|---|
+| 4 | 0.0000 | 0.0020 | 0.1088 | **55.7x** | 0.022x |
+| 8 | 0.0001 | 0.0039 | 0.1517 | 38.8x | 0.034x |
+| 16 | 0.0004 | 0.0078 | 0.2065 | 26.4x | 0.047x |
+| 32 | 0.0010 | 0.0156 | 0.2760 | **17.7x** | 0.061x |
+| 64 | 0.0024 | 0.0312 | 0.3649 | 11.7x | 0.077x |
+| 128 | 0.0059 | 0.0625 | 0.4766 | 7.6x | 0.094x |
+| 256 | 0.0142 | 0.1250 | 0.6095 | 4.9x | 0.114x |
+
+W0-8's REFUTER — "the universal basis captures no more delta energy than a matched-rank random
+basis" — **did not fire**, and not marginally: a rank-32 universal basis holds 27.6% of the
+24 fine-tunes' write energy against a 1.6% random reference.
+
+**How much the wrong object mattered:** the base-energy version put highway/Haar at ~2.3x. The
+delta version puts it at 17.7x at the same rank. Same code path, same banks, ~8x different
+answer, and only one of them is the frontier the arm exists to measure. Recorded here rather
+than quietly superseded; the base-energy rows stay in the atlas under their own statistic name,
+which is a different and still-true measurement.
+
+This also hands W1-D its prior: rank-32 universal capture is 27.6%, so W1-D's eval is asking
+whether that fraction is the part that matters behaviourally.
+
+**W0-8 also published 216 wide banks** (108 `highway_top256` + 108 `core_bottom256`), which is
+what unblocks W1-D's rank ladder without re-streaming the cloud.
+
+**What's open.** W1-D (now unblocked); the W1-U/W1-T job modules; W0-5/9/10/11/13; Wave 2;
+Wave P; stage 2.
