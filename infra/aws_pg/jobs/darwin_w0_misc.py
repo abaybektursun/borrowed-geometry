@@ -52,6 +52,9 @@ NOTE_SECONDS = 0.08                 # one token -> one short tone
 # last path component only.
 import re as _re
 
+MIN_PER_CLASS = 4          # see the roster gate in run_w0_10 for why this is not 2
+MIN_MINORITY_HELD = 3      # held-out minority examples needed before a null is claimable
+
 RECIPE_KEYWORDS = (
     ("rlhf", ("rlhf", "ppo", "rloo")),
     ("dpo", ("dpo", "orpo", "simpo", "kto", "ipo")),
@@ -305,11 +308,24 @@ def run_w0_10(out, atlas, gates, args):
           flush=True)
     atlas.add("recipe_roster_size", value=float(len(labelled)), model_id=GEMMA2B,
               model_sha=base_sha, flags={"counts": counts, "n_unknown": len(rejected)})
-    if len(labelled) < 6 or sum(1 for v in counts.values() if v >= 2) < 2:
+    # MIN_PER_CLASS is 4, not 2, and the first run is why. With 2 minority examples the roster
+    # passed a ">=2 each" gate, and the classifier then scored held-out accuracy 0.8333 against a
+    # majority baseline of 0.8333 — EXACTLY equal. That outcome is indistinguishable between "the
+    # bank signature carries no recipe information" and "one or two held-out minority examples is
+    # not enough to show that it does", so the arm could not have reported a null honestly. Four
+    # per class is still small; the arm therefore also records an explicit power verdict below
+    # rather than letting accuracy-at-baseline read as a refutation.
+    n_classes_ok = sum(1 for v in counts.values() if v >= MIN_PER_CLASS)
+    if len(labelled) < 2 * MIN_PER_CLASS or n_classes_ok < 2:
         gates.record("W0_10_roster_sufficient", False, n_labelled=len(labelled), counts=counts,
-                     note="need >=6 labelled derivatives spanning >=2 classes with >=2 each")
-        return {"status": "roster-insufficient", "counts": counts, "n_labelled": len(labelled)}
-    gates.record("W0_10_roster_sufficient", True, n_labelled=len(labelled), counts=counts)
+                     min_per_class=MIN_PER_CLASS,
+                     note=f"need >={2 * MIN_PER_CLASS} labelled spanning >=2 classes with "
+                          f">={MIN_PER_CLASS} each; a thinner roster cannot separate 'no signal' "
+                          f"from 'no power'")
+        return {"status": "VOID-underpowered-roster", "counts": counts,
+                "n_labelled": len(labelled), "min_per_class": MIN_PER_CLASS}
+    gates.record("W0_10_roster_sufficient", True, n_labelled=len(labelled), counts=counts,
+                 min_per_class=MIN_PER_CLASS)
 
     bank_dir = D.fetch_all_banks(H.cache_dir(out, "banks"))
     types = list(args.types or ("q_proj", "o_proj", "gate_proj"))
@@ -364,12 +380,29 @@ def run_w0_10(out, atlas, gates, args):
                      "n_fit": int((~held).sum()), "n_held": int(held.sum()),
                      "classifier": "nearest centroid on standardised bank profile",
                      "held_ids": [i for i, h in zip(ids, held) if h]})
+    # §3 power branch. A held-out half whose minority class is tiny cannot distinguish "no recipe
+    # signal" from "no power to see one", so the arm says which it is instead of implying the
+    # former. n_minority is the count in the HELD-OUT half, since that is what the accuracy is
+    # computed on.
+    n_minority_held = int(cnts.min())
+    powered = bool(n_minority_held >= MIN_MINORITY_HELD)
+    verdict = ("above-majority" if (powered and acc > majority)
+               else "REFUTER-fires" if powered else "VOID-underpowered")
     gates.record("W0_10_above_majority", bool(acc > majority), heldout_accuracy=acc,
                  majority_baseline=majority, n_held=int(held.sum()),
-                 note="RECORDED, not blocking: accuracy <= majority is W0-10's named REFUTER and "
-                      "a legitimate outcome")
+                 n_minority_held=n_minority_held, powered=powered, verdict=verdict,
+                 min_minority_held=MIN_MINORITY_HELD,
+                 note="RECORDED, not blocking. accuracy <= majority is W0-10's named REFUTER, but "
+                      "ONLY when the held-out half has enough minority examples to have shown "
+                      "otherwise; below that it is VOID-underpowered, which is a different "
+                      "outcome and is labelled as one")
+    atlas.add("recipe_classifier_verdict", value=float(acc - majority), model_id=GEMMA2B,
+              model_sha=base_sha,
+              flags={"verdict": verdict, "heldout_accuracy": acc, "majority_baseline": majority,
+                     "n_minority_held": n_minority_held, "powered": powered})
     return {"n_models": len(ids), "heldout_accuracy": acc, "majority_baseline": majority,
-            "classes": classes, "counts": counts}
+            "classes": classes, "counts": counts, "verdict": verdict,
+            "n_minority_held": n_minority_held}
 
 
 RUNNERS = {"W0-6": run_w0_6, "W0-10": run_w0_10, "W0-12": run_w0_12}
