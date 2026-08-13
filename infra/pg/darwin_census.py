@@ -157,24 +157,56 @@ def matrix_key(t: str, layer: int) -> str:
     return f"layers.{int(layer)}.{sub}.{t}.weight"
 
 
+def resolve_key(available, t: str, layer: int) -> str:
+    """Find the checkpoint key holding one decoder matrix.
+
+    Checkpoints disagree on the prefix (`model.layers.…`, `language_model.model.layers.…`, bare
+    `layers.…`), so the key is located by SUFFIX match on the unambiguous tail. Fails loud on
+    zero or multiple matches rather than guessing — a wrong key here would silently census the
+    wrong matrix.
+    """
+    tail = matrix_key(t, layer)
+    hits = [k for k in available if k.endswith(tail)]
+    assert len(hits) == 1, (
+        f"expected exactly 1 key ending in {tail!r}, found {len(hits)}: {hits[:4]}")
+    return hits[0]
+
+
 def load_decoder_matrices(repo: str, sha: str, types, layers) -> dict:
-    """{(type, layer): fp32 tensor} for a plain causal LM, keyed like HUMBOLDT's PG1 loader.
+    """{(type, layer): fp32 tensor}, read STRAIGHT FROM THE SAFETENSORS SHARDS.
+
+    Deliberately not `AutoModelForCausalLM.from_pretrained`. Instantiating the model pulls in the
+    embedding and lm_head, and a fine-tune that resized its vocabulary — routine, and invisible to
+    a decoder-geometry prefilter — then aborts the whole census with
+
+        RuntimeError: You set `ignore_mismatched_sizes` to `False`, thus raising an error
+
+    even though every decoder matrix this arm reads is perfectly well-formed (journal defect D10).
+    Reading the shards directly also skips constructing ~3B parameters of tensors the arm never
+    touches, so it is both more robust and considerably faster.
 
     Fails loud on a missing key: a silently skipped matrix would shrink the census's coverage
     without shrinking its reported cell count.
     """
     import torch
-    from transformers import AutoModelForCausalLM
-    m = AutoModelForCausalLM.from_pretrained(repo, revision=sha, torch_dtype=torch.float32,
-                                             device_map="cpu", attn_implementation="eager")
-    sd = m.model.state_dict()
+    from huggingface_hub import snapshot_download
+    from safetensors import safe_open
+
+    d = snapshot_download(repo, revision=sha,
+                          allow_patterns=["*.safetensors", "*.safetensors.index.json"])
+    shards = sorted(pathlib.Path(d).glob("*.safetensors"))
+    assert shards, f"{repo}: no safetensors shards under {d}"
+    index = {}
+    for shard in shards:
+        with safe_open(str(shard), framework="pt") as f:
+            for k in f.keys():
+                index[k] = shard
     out = {}
     for t in types:
         for L in layers:
-            k = matrix_key(t, L)
-            assert k in sd, f"{repo}: missing {k} (available sample: {sorted(sd)[:3]})"
-            out[(t, L)] = sd[k].detach().to(torch.float32)
-    del m
+            key = resolve_key(index, t, L)
+            with safe_open(str(index[key]), framework="pt") as f:
+                out[(t, L)] = f.get_tensor(key).to(torch.float32)
     return out
 
 

@@ -129,6 +129,34 @@ def test_highway_basis_takes_the_LARGEST_eigenvalue_columns():
             assert "exceeds available basis width" in str(ex)
 
 
+def test_resolve_key_matches_by_suffix_across_prefix_conventions():
+    """journal D10: checkpoints disagree on the prefix, so the key is found by suffix."""
+    for prefix in ("model.", "language_model.model.", ""):
+        keys = {f"{prefix}layers.{L}.self_attn.q_proj.weight" for L in range(4)}
+        keys |= {f"{prefix}layers.{L}.mlp.gate_proj.weight" for L in range(4)}
+        assert CEN.resolve_key(keys, "q_proj", 2) == f"{prefix}layers.2.self_attn.q_proj.weight"
+        assert CEN.resolve_key(keys, "gate_proj", 0) == f"{prefix}layers.0.mlp.gate_proj.weight"
+
+
+def test_resolve_key_fails_loud_on_zero_or_ambiguous_matches():
+    try:
+        CEN.resolve_key({"model.layers.0.self_attn.k_proj.weight"}, "q_proj", 0)
+        raise SystemExit("a missing key must fail loud")
+    except AssertionError as ex:
+        assert "found 0" in str(ex)
+    ambiguous = {"model.layers.1.self_attn.q_proj.weight",
+                 "ema.model.layers.1.self_attn.q_proj.weight"}
+    try:
+        CEN.resolve_key(ambiguous, "q_proj", 1)
+        raise SystemExit("an ambiguous key must fail loud rather than guess")
+    except AssertionError as ex:
+        assert "found 2" in str(ex)
+    # Layer 1 must not match layer 11 -- the tail includes the dot-delimited index.
+    assert CEN.resolve_key({"model.layers.1.self_attn.q_proj.weight",
+                            "model.layers.11.self_attn.q_proj.weight"}, "q_proj", 11) \
+        == "model.layers.11.self_attn.q_proj.weight"
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
