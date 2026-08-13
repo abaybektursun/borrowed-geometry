@@ -363,3 +363,65 @@ harness rather than to the science.
 
 **What's open.** G2 battery preflight; the offline gate; the W1-N job module (arms a-f on
 gemma-2b); W0-3/4/5/6/9/10/11/12/13; Waves 1/2/P; stage 2.
+
+---
+
+## 2026-08-12 · G2 PASSED (exact); censuses launched; W1-N4 executing
+
+**G2 — battery preflight (§9 step 6). PASS, exactly.**
+
+    anchor      ppl 22.42582860877315 over 61320 tokens
+                (s3://…/humboldt/humboldt_b1/invariant_core_func.json, PG1 @ 35e4f464)
+    reproduced  ppl 22.42582860877315 over 61320 tokens
+    relative error 0.0   (tol 0.02)
+
+The anchor is FETCHED from the artifact at runtime and never written into the job file, so the
+gate cannot pass against a stale pasted constant. Exact agreement means the DARWIN process
+re-entered the same code path (`invariant_core_func._ppl_blankimg`, eager attention, blank image)
+on the same revision and the same window budget — which is precisely what this gate is for: sdpa
+on a PG1-class forward and a missing BOS on gemma-2b are both SILENT failures that leave a finite
+loss and a quietly wrong battery.
+
+*Two defects caught by reading the callee signatures before launch, not after:* `_load_full_pg1`
+returns the MODEL only (I had written a tuple unpack), and its result key is `n_tokens`, not
+`n_tok`. Both would have crashed on the instance.
+
+**Preflight is now complete except the offline gate.** 1 fork PASS · 2 dry-runs PASS · 3 freeze ·
+**4 G1 PASS** · **6 G2 PASS**. Step 7's "full GPU pipelines minus forward" is discharged in
+substance by `test_darwin_w0_job.py`, which runs the REAL arm bodies against a synthetic bank
+library with S3 and the Hub stubbed — but it does not yet cover the Wave-1 job bodies, and that
+gap is stated rather than papered over.
+
+**W0-3 roster probe (selection only, no downloads).** All four bases clear the frozen ≥12
+threshold, so the census-impossible pivot did NOT fire for any of them:
+Llama-3.2-3B 12 · Qwen2.5-3B 12 · Mistral-7B-v0.3 12 · gemma-2b 12 (the positive control — the
+pipeline must recover known structure on the family it was developed on, or a null on a foreign
+base is uninterpretable). Probing before downloading is deliberate: discovering a 4-model roster
+after a 200 GB pull is avoidable, and the probe's output is itself the pivot's evidence.
+
+**`darwin_census` — the generic census.** HUMBOLDT's A4 prefilter asserts gemma-2b's exact
+geometry, so it cannot census a foreign base at all. The DARWIN version reads the expected
+geometry off the BASE's own config, so a derivative is rejected for disagreeing with ITS base
+rather than with Gemma. Selection stays mechanical and logged with rejects and
+`is_adapter`/`is_merge` flags (§8's PEFT/merge confound row).
+
+**W1-N4 (ADDENDUM) executing.** Smoke first, then the full arm. All six arms reduce to ONE
+effective matrix — the routed form materialises as `A Uᵀ + Q(W_bulk)(I − U Uᵀ)` — so every arm is
+measured by the same swap-and-evaluate path with no bespoke evaluator. Arm b's outlier columns are
+read from W0-1b's RECORDED medians rather than re-derived. Smoke results (1 type, 2 layers, so
+not the arm's answer): **core_action_error 2.9e-15 on real PG1 weights**, confirming T1's
+per-matrix exactness outside the toy; leak-law rows and KV-ratio rows all present.
+
+**W0-6 + W0-12 implemented.** W0-6 records its cutoff explicitly: §4's "top-400 by downloads" is
+~2 TB of checkpoint traffic, past this arm's CPU budget, so the arm walks the same frozen ordering
+and stops at `--n-accept` with `cutoff_rank` / `n_examined` / `n_candidates_total` on every row —
+a stated parameter, never silent shrinkage. W0-12 emits WAV artifacts plus the rows needed to
+locate them and nothing that resembles a measurement, because "no statistics are claimed by this
+arm" is its own REFUTER line. Sonification validated locally: 50 notes → 88200 frames at 22050 Hz,
+and a constant series does not divide by zero.
+
+**Fleet.** 2 CPU (censuses, quota-saturated at 16 vCPU) + 1 GPU (W1-N4). Zero idle; every
+instance self-terminating.
+
+**What's open.** W0-6/W0-12 queued behind the CPU quota; W0-5/8/9/10/11/13 not implemented;
+Wave 1 beyond W1-N4; Wave 2; Wave P; stage 2.
