@@ -658,3 +658,43 @@ per-window NLL blocks and contrasting against the incumbent with HUMBOLDT's alre
 
 **What's open.** W1-N4 re-run with CIs; W0-4 (gemma-7b scale census). Unimplemented:
 W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
+
+---
+
+## 2026-08-12 · W0-4 COMPLETE — and it kills the monotonicity flag raised one entry above
+
+**W0-4 (scale census, gemma-7b).** Roster 12 of 147 candidates, header preflight 12/12.
+
+| bank | spikes/cell | |
+|---|---|---|
+| core32 | 213.66 | |
+| anti32 | 4.44 | |
+| haar32_s0/s1/s2 | 0.00 / 0.00 / 0.00 | |
+
+hidden 3072; bottom-32 written fraction **0.000788** vs uniform 0.010417 → **13.2x less**.
+W0-4's REFUTER ("the gemma-7b zoo shows no consensus-avoided spiky subspace") did not fire.
+
+**Correction — the hidden-size pattern does NOT hold.** The entry above flagged, as a
+DISCOVERY row explicitly labelled "a pattern to test, not a result", that spike count and
+avoidance factor both rose monotonically with hidden size across four bases. Adding gemma-7b
+breaks it in both coordinates:
+
+| base | hidden | core32 spikes | avoidance |
+|---|---|---|---|
+| gemma-2b | 2048 | 39.06 | 18.5x |
+| Qwen2.5-3B | 2048 | 45.59 | 16.4x |
+| **gemma-7b** | **3072** | **213.66** | **13.2x  ← lowest avoidance of all five** |
+| Llama-3.2-3B | 3072 | 107.88 | 22.8x |
+| Mistral-7B-v0.3 | 4096 | 399.91 | 27.9x |
+
+Two bases at the SAME hidden size (3072) differ by 2x in spike count (213.66 vs 107.88) and sit
+at opposite ends of the avoidance range (13.2x vs 22.8x). Whatever sets these magnitudes, it is
+not hidden size. The flag is withdrawn; it survived about one hour, which is what a
+hypothesis-to-kill labelled as such is supposed to do (CLAUDE.md Epistemics §1).
+
+**What survives across all five bases** is the qualitative row, unchanged: a consensus-avoided
+subspace exists, it is coordinate-spiky, and all fifteen Haar controls are flat at exactly 0.00.
+The shared-training-practice confound (W0-10, W2-B) remains unexcluded.
+
+**What's open.** W1-N4 re-run with CIs. Unimplemented: W0-5/9/10/11/13, W1 arms other than
+N4/D/O, Wave 2, Wave P, stage 2.
