@@ -746,3 +746,52 @@ predicts, and no quantizer setting buys it back.
 
 **What's open.** Unimplemented: W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P,
 stage 2.
+
+---
+
+## 2026-08-13 · W0-12 + W0-6 land; the retention training harness is built and tested
+
+**W0-12 (sonification, curiosity wing).** 99 WAV artifacts across all 5 B1 models, 99 atlas rows
+locating them. No statistic is claimed and none is computed — "no statistics are claimed by this
+arm" is its own REFUTER line, and §1.2 requires only that it still emit rows, which it does.
+
+**W0-6 (gemma-2b family tree).** 16 derivatives profiled of 158 candidates (cutoff recorded:
+`cutoff_rank=16`, `n_examined=80`, `spec_cap=400`, with the ~2 TB reason on every row).
+Off-diagonal profile correlation: min −0.229, median 0.659, max 1.000.
+
+**Four duplicate-checkpoint candidates (profile r > 0.999):**
+
+| r | pair |
+|---|---|
+| **1.000000** | `Telugu-LLM-Labs/Indic-gemma-2b-finetuned-sft-Navarasa-2.0` ↔ `pmking27/PrathameshLLM-2B` |
+| 0.999997 | `NexaAI/Octopus-v2` ↔ `mervegundogdu/fraud-detection-gemma2b-fp16` |
+| 0.999970 | `NexaAI/Octopus-v2` ↔ `google/gemma-2b-aps-it` |
+| 0.999955 | `google/gemma-2b-aps-it` ↔ `mervegundogdu/fraud-detection-gemma2b-fp16` |
+
+The last three form a mutually near-identical 3-clique. **These are CANDIDATES, and the word is
+load-bearing:** the statistic is a correlation between bank-projection PROFILES, so r = 1.000000
+says the two deltas are indistinguishable in this 8-bank × cell coordinate system — not that the
+weights are bit-identical. Confirming an actual duplicate needs a weight-space check, which this
+arm does not do. Recorded for the director and for the §6/S2-C(iii) provenance-atlas product.
+
+**Retention training harness (`infra/pg/darwin_train.py`, 12 tests).** The machinery W1-U, W1-T
+and WP-1 share, and the hard half of the critical path to G0.
+- `ExactAdam` — fp32 master weights and fp32 moments behind bf16 parameters, **tested to match
+  `torch.optim.AdamW` to 1e-6**. Written out rather than delegated with `fused=False`, because
+  these are exactly the arms §0.2.7 forbids approximate optimizers on and a flag is a weaker
+  guarantee than readable arithmetic. Trainable scope = q_proj + o_proj (~151M params) → ~1.8 GB
+  of exact fp32 state, native on a 48 GB L40S with **no CPU-offload throughput tax**, and the
+  scope is identical across arms so the contrast between update rules is unaffected.
+- `SubspaceProjector` projects the GRADIENT, so the restriction survives momentum; projecting the
+  weight after the fact would not.
+- `CoreActivationAnchor` (activation drift at module inputs) vs `EwcLiteCore` (weight-coordinate
+  drift), same subspace, same λ ladder. A test pins that the two are genuinely different objects,
+  because §4/W1-U's REFUTER is precisely "the anchor is no better than EWC-lite ⇒ generic
+  regularisation, not core-specific".
+- Design point the tests forced rather than assumed: the anchor hooks module INPUTS, since `U_l`
+  is an input-space basis (HUMBOLDT's site discipline). A weight change therefore reaches the
+  anchor only through what it feeds downstream — on a single module the penalty is identically
+  zero, which is correct. The test exercises a two-layer stack, the real case.
+
+**What's open.** The W1-U job module (wiring this harness to refcoco-seg, four arms, λ ladder,
+retention readouts) and W1-T; W0-5/9/10/11/13; Wave 2; Wave P; stage 2.
