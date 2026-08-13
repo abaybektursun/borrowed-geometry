@@ -846,3 +846,57 @@ what unblocks W1-D's rank ladder without re-streaming the cloud.
 
 **What's open.** W1-D (now unblocked); the W1-U/W1-T job modules; W0-5/9/10/11/13; Wave 2;
 Wave P; stage 2.
+
+---
+
+## 2026-08-13 · W1-U EXECUTED — the mission-central arm's REFUTER FIRES. Defects D16, D17.
+
+**Damage positive control: PASS.** naive raised wikitext ppl by **+1.619** against a required
+1.049 (5% of base 20.987), at 400 steps / lr 5e-5. The recipe genuinely damages the base, so
+every retention number below is measured against real damage rather than against nothing — which
+is what the 8-step smoke could not say.
+
+**W1-U results** (400 steps, 4 update rules, λ ladder {0.01, 0.1, 1, 10}, 241 rows):
+
+| arm | dose | retention ppl | Δ vs base | task loss |
+|---|---|---|---|---|
+| naive | — | 22.606 | +1.619 | 1.983 |
+| **anchor** (treatment) | 0.1 (best) | 22.051 | **+1.064** | 2.062 |
+| **ewc_lite** (control) | 0.01 (best) | 21.943 | **+0.957** | 2.081 |
+| replay (incumbent) | 0.25 | 19.507 | −1.480 | 2.073 |
+
+**§4/W1-U's REFUTER — "anchor's retention ≤ EWC-lite control at matched task score" — FIRES.**
+At comparable task loss (2.062 vs 2.081) the core-ACTIVATION anchor retains **less** than the
+core-WEIGHT EWC-lite control (+1.064 vs +0.957). Both beat naive; neither beats the other in the
+anchor's favour. On this recipe, at this scale, the anchor's benefit is not distinguishable from
+generic regularisation in the same subspace — which is precisely what the refuter was written to
+detect. Per §0.1 this is a complete result, not a failure.
+
+**Defect D17 — the replay incumbent is scored on the distribution it replays.** replay reaches
+**−1.480**, i.e. wikitext ppl BELOW base. It is not retaining; it is training on wikitext while
+the retention metric IS wikitext. Disjoint splits (replay draws the train split, the readout
+scores the blank-image test harness) make the samples disjoint but the DISTRIBUTION identical, so
+400 steps of it improve the metric outright. The anchor-vs-EWC comparison is untouched — neither
+sees wikitext — but **replay's number is not comparable to the others and must not be read as a
+retention win.** The fix for any rerun is a third corpus: replay from one base-distribution
+source and score retention on a different one, so no arm can train on its own readout. Recorded
+rather than quietly dropped, because the incumbent's apparent dominance is the kind of number
+that would otherwise propagate.
+
+**Consequence for G0.** §5 opens stage 2 only if WP-1 completes AND at least one of
+{W1-U anchor, W1-T restriction} GRADUATES. W1-U's refuter has fired, so the anchor does not
+graduate. W1-T is not executed (its LoRA/GaLore incumbents are unimplemented — see the W1-U
+module note). Unless that changes, **G0 fails and stage 2's flagships do not launch**, which §5
+and §0.1 both define as a complete, successful stage-1 outcome rather than a shortfall.
+
+**Defect D16 — recipe labelling matched substrings.** `endpoints_compatible` contains "dpo"
+(en-**dpo**-ints_compatible) and sits on nearly every HF repo, so W0-10 labelled **14 of 14**
+derivatives DPO, zero SFT, zero RLHF. The roster-sufficiency gate refused to fit a classifier on
+a single-class roster and returned `roster-insufficient` — it caught the consequence, but the
+labels were wrong regardless. Now matched on WHOLE TOKENS (split on non-alphanumerics); "it" is
+deliberately excluded as a keyword because it is the Italian language tag, and the "-it" instruct
+suffix is checked against the model id's last path component only. The regression test uses the
+exact real tag list that produced the bug. Relaunched with a 24-wide roster.
+
+**What's open.** W1-D and W1-N in flight; W0-10 relaunched. W1-T needs its incumbents;
+W0-5/9/11/13; Wave 2; Wave P; stage 2 (pending G0).
