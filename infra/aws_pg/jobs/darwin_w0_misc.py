@@ -1,5 +1,10 @@
-"""DARWIN W0-6 / W0-12 — the family tree and the sonification (§4 Wave 0). CPU.
+"""DARWIN W0-6 / W0-10 / W0-12 — family tree, recipe forensics, sonification (§4 Wave 0). CPU.
 
+  W0-10  Recipe forensics. Label gemma-2b derivatives SFT / DPO / RLHF by a frozen metadata rule,
+         then ask whether a simple classifier on their BANK SIGNATURES separates the classes on a
+         held-out half. REFUTER: held-out accuracy <= the majority-class baseline. This arm is
+         what distinguishes "the core is an architecture-independent property" from "the core is
+         an artifact of how people fine-tune" — the confound the W0-3 census cannot exclude.
   W0-6   The gemma-2b family tree. Per accepted derivative, the A4-style bank-projection PROFILE
          (dW energy on core32/anti32/twins, per type x layer), then a profile-correlation matrix
          over derivatives and duplicate-checkpoint candidates (r > 0.999).
@@ -33,7 +38,30 @@ DUPLICATE_R = 0.999                 # §4/W0-6's duplicate-checkpoint criterion
 SAMPLE_RATE = 22050
 NOTE_SECONDS = 0.08                 # one token -> one short tone
 
+# §4/W0-10's mechanical recipe-class rule. A derivative's class is read from its HF tags and its
+# id, in this priority order — the first family whose keyword appears wins, so a repo tagged both
+# "sft" and "dpo" is DPO (the later stage in the standard pipeline). Repos matching none are
+# rejected from the arm and counted, never silently binned as SFT.
+RECIPE_KEYWORDS = (
+    ("rlhf", ("rlhf", "ppo", "rloo")),
+    ("dpo", ("dpo", "orpo", "simpo", "kto", "ipo")),
+    ("sft", ("sft", "instruct", "-it", "chat", "alpaca", "tulu")),
+)
+
+
+def recipe_class(model_id: str, tags) -> str:
+    """The frozen classifier from metadata alone. Returns a class or "unknown"."""
+    hay = " ".join([model_id.lower()] + [str(t).lower() for t in (tags or [])])
+    for cls, keys in RECIPE_KEYWORDS:
+        if any(k in hay for k in keys):
+            return cls
+    return "unknown"
+
+
 SPEC_EXPECTATIONS = {
+    "W0-10": ("held-out accuracy <= chance + CI",
+              "a frozen simple classifier on bank/spectral signatures separates recipe classes "
+              "above chance on held-out checkpoints"),
     "W0-6": ("profile correlation carries no family structure (dendrogram indistinguishable from "
              "noise)",
              "derivative profiles cluster by lineage, and profile drift grows with training-time "
@@ -215,7 +243,116 @@ def run_w0_6(out, atlas, gates, args):
             "mean_offdiag_r": float(off.mean()), "cutoff": cutoff}
 
 
-RUNNERS = {"W0-6": run_w0_6, "W0-12": run_w0_12}
+
+# ---------------------------------------------------------------------------
+# W0-10 — recipe forensics.
+# ---------------------------------------------------------------------------
+def run_w0_10(out, atlas, gates, args):
+    """Can a frozen simple classifier tell SFT from DPO from RLHF by bank signature alone?
+
+    Fit on half, test on the other half, with the split made BEFORE any fitting and by a hash of
+    the model id so it cannot drift with roster order. The classifier is a nearest-centroid rule
+    on the standardised profile — deliberately the simplest thing that could work, because the
+    question is whether the SIGNATURE carries recipe information, not how good a classifier can
+    be built.
+
+    Chance is not 1/n_classes here: the classes are unbalanced, so the honest baseline is the
+    MAJORITY-CLASS rate on the held-out half, and that is what the REFUTER is scored against.
+    """
+    import hashlib
+    import numpy as np
+    from huggingface_hub import HfApi
+    from transformers import AutoConfig
+    from infra.aws_pg.jobs.invariant_core import _delete_cache
+
+    api = HfApi()
+    base_sha = api.model_info(GEMMA2B).sha
+    geom = CEN.base_geometry(AutoConfig.from_pretrained(GEMMA2B, revision=base_sha))
+    accepted, log = CEN.select_derivatives(api, GEMMA2B, geom, n_accept=args.n_accept,
+                                           n_examine=args.n_examine, out=out)
+
+    labelled, rejected = [], []
+    for rec in accepted:
+        info = api.model_info(rec["id"])
+        cls = recipe_class(rec["id"], getattr(info, "tags", []))
+        (labelled if cls != "unknown" else rejected).append({**rec, "recipe": cls})
+    D.write_json(out, "w0_10_labels.json",
+                 {"labelled": [{"id": r["id"], "recipe": r["recipe"]} for r in labelled],
+                  "unlabelled_rejected": [r["id"] for r in rejected],
+                  "rule": {c: list(k) for c, k in RECIPE_KEYWORDS}})
+    counts = {c: sum(1 for r in labelled if r["recipe"] == c) for c, _ in RECIPE_KEYWORDS}
+    print(f"[W0-10] labelled {len(labelled)} ({counts}), rejected {len(rejected)} unknown",
+          flush=True)
+    atlas.add("recipe_roster_size", value=float(len(labelled)), model_id=GEMMA2B,
+              model_sha=base_sha, flags={"counts": counts, "n_unknown": len(rejected)})
+    if len(labelled) < 6 or sum(1 for v in counts.values() if v >= 2) < 2:
+        gates.record("W0_10_roster_sufficient", False, n_labelled=len(labelled), counts=counts,
+                     note="need >=6 labelled derivatives spanning >=2 classes with >=2 each")
+        return {"status": "roster-insufficient", "counts": counts, "n_labelled": len(labelled)}
+    gates.record("W0_10_roster_sufficient", True, n_labelled=len(labelled), counts=counts)
+
+    bank_dir = D.fetch_all_banks(H.cache_dir(out, "banks"))
+    types = list(args.types or ("q_proj", "o_proj", "gate_proj"))
+    layers = list(range(geom["num_hidden_layers"]))[:args.max_layers]
+    bank_ids = ["core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
+                "haar32_s0", "haar32_s1", "haar32_s2"]
+    base = CEN.load_decoder_matrices(GEMMA2B, base_sha, types, layers)
+
+    X, y, ids = [], [], []
+    for rec in labelled:
+        sha = api.model_info(rec["id"]).sha
+        ok, why = CEN.validate_candidate(rec["id"], sha, {k: tuple(v.shape) for k, v in base.items()},
+                                         types, layers)
+        if not ok:
+            print(f"[W0-10] DROP {rec['id']}: {why[:90]}", flush=True)
+            continue
+        ft = CEN.load_decoder_matrices(rec["id"], sha, types, layers)
+        dW = {k: (ft[k].double() - base[k].double()).numpy() for k in base}
+        prof, keys = profile_vector(dW, bank_dir, types, layers, bank_ids)
+        X.append(prof)
+        y.append(rec["recipe"])
+        ids.append(rec["id"])
+        atlas.add("recipe_profile",
+                  vector_ref=atlas.vector(f"W0-10__profile__{rec['id'].replace('/', '_')}", prof),
+                  model_id=rec["id"], model_sha=sha, n=int(prof.size),
+                  flags={"recipe": rec["recipe"], "n_cells": len(keys)})
+        del ft, dW
+        _delete_cache(rec["id"])
+        D.s3_sync(out, args.s3_prefix)
+
+    X = np.vstack(X)
+    y = np.asarray(y)
+    # Split BEFORE fitting, by a hash of the id: reproducible and independent of roster order.
+    held = np.array([int(hashlib.sha1(i.encode()).hexdigest(), 16) % 2 == 0 for i in ids])
+    if held.all() or (~held).all() or len(set(y[~held])) < 2:
+        gates.record("W0_10_split_usable", False, n_fit=int((~held).sum()), n_held=int(held.sum()),
+                     note="hash split left a degenerate half; no held-out claim is possible")
+        return {"status": "split-degenerate", "n": len(ids)}
+    gates.record("W0_10_split_usable", True, n_fit=int((~held).sum()), n_held=int(held.sum()))
+
+    mu, sd = X[~held].mean(0), X[~held].std(0) + 1e-12       # standardise on the FIT half only
+    Z = (X - mu) / sd
+    classes = sorted(set(y[~held]))
+    cent = {c: Z[~held][y[~held] == c].mean(0) for c in classes}
+    pred = np.array([min(classes, key=lambda c: float(np.linalg.norm(z - cent[c]))) for z in Z])
+    acc = float((pred[held] == y[held]).mean())
+    vals, cnts = np.unique(y[held], return_counts=True)
+    majority = float(cnts.max() / cnts.sum())
+    atlas.add("recipe_classifier_heldout_accuracy", value=acc, model_id=GEMMA2B,
+              model_sha=base_sha, n=int(held.sum()),
+              flags={"majority_baseline": majority, "classes": classes,
+                     "n_fit": int((~held).sum()), "n_held": int(held.sum()),
+                     "classifier": "nearest centroid on standardised bank profile",
+                     "held_ids": [i for i, h in zip(ids, held) if h]})
+    gates.record("W0_10_above_majority", bool(acc > majority), heldout_accuracy=acc,
+                 majority_baseline=majority, n_held=int(held.sum()),
+                 note="RECORDED, not blocking: accuracy <= majority is W0-10's named REFUTER and "
+                      "a legitimate outcome")
+    return {"n_models": len(ids), "heldout_accuracy": acc, "majority_baseline": majority,
+            "classes": classes, "counts": counts}
+
+
+RUNNERS = {"W0-6": run_w0_6, "W0-10": run_w0_10, "W0-12": run_w0_12}
 
 
 def main():
