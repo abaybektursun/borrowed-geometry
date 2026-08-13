@@ -39,22 +39,42 @@ SAMPLE_RATE = 22050
 NOTE_SECONDS = 0.08                 # one token -> one short tone
 
 # §4/W0-10's mechanical recipe-class rule. A derivative's class is read from its HF tags and its
-# id, in this priority order — the first family whose keyword appears wins, so a repo tagged both
-# "sft" and "dpo" is DPO (the later stage in the standard pipeline). Repos matching none are
+# id, in this priority order — the first family whose keyword appears wins, so a repo carrying
+# both "sft" and "dpo" is DPO (the later stage in the standard pipeline). Repos matching none are
 # rejected from the arm and counted, never silently binned as SFT.
+#
+# MATCHING IS ON WHOLE TOKENS, and that is not a stylistic preference (defect D16). A raw
+# substring test labelled 14 of 14 derivatives DPO, because the near-universal HF tag
+# `endpoints_compatible` contains "dpo" — en-DPO-ints_compatible. Splitting on non-alphanumerics
+# and comparing whole tokens makes that impossible. Keywords are chosen to be safe as tokens:
+# "it" is deliberately NOT one, since it is also the ISO code for Italian and appears as a
+# language tag; the "-it" instruct-suffix convention is handled separately against the model id's
+# last path component only.
+import re as _re
+
 RECIPE_KEYWORDS = (
     ("rlhf", ("rlhf", "ppo", "rloo")),
     ("dpo", ("dpo", "orpo", "simpo", "kto", "ipo")),
-    ("sft", ("sft", "instruct", "-it", "chat", "alpaca", "tulu")),
+    ("sft", ("sft", "instruct", "chat", "alpaca", "tulu", "zephyr")),
 )
+
+
+def metadata_tokens(model_id: str, tags) -> set:
+    """Whole-token vocabulary of a repo's id and tags, lowercased."""
+    hay = " ".join([str(model_id).lower()] + [str(t).lower() for t in (tags or [])])
+    return {t for t in _re.split(r"[^a-z0-9]+", hay) if t}
 
 
 def recipe_class(model_id: str, tags) -> str:
     """The frozen classifier from metadata alone. Returns a class or "unknown"."""
-    hay = " ".join([model_id.lower()] + [str(t).lower() for t in (tags or [])])
+    toks = metadata_tokens(model_id, tags)
     for cls, keys in RECIPE_KEYWORDS:
-        if any(k in hay for k in keys):
+        if toks & set(keys):
             return cls
+    # The "-it" instruct suffix, checked ONLY against the id's last path component, because the
+    # bare token "it" is the Italian language tag and would fire on unrelated multilingual repos.
+    if str(model_id).lower().rsplit("/", 1)[-1].endswith("-it"):
+        return "sft"
     return "unknown"
 
 

@@ -186,6 +186,26 @@ def test_quantization_marker_catches_mlx_as_well_as_transformers():
     assert not ok and "quantised" in why
 
 
+def test_recipe_class_matches_whole_tokens_not_substrings():
+    """journal D16: `endpoints_compatible` contains 'dpo' (en-DPO-ints_compatible) and is on
+    nearly every HF repo, so a substring rule labelled 14 of 14 derivatives DPO."""
+    from infra.aws_pg.jobs.darwin_w0_misc import recipe_class
+    # The exact tag list that caused the bug.
+    real = ['transformers', 'safetensors', 'gemma', 'text-generation', 'conversational',
+            'dataset:HuggingFaceH4/ultrachat_200k', 'base_model:google/gemma-2b',
+            'base_model:finetune:google/gemma-2b', 'license:other', 'model-index',
+            'text-generation-inference', 'endpoints_compatible', 'region:us']
+    assert recipe_class("wandb/gemma-2b-zephyr-sft", real) == "sft"
+    assert recipe_class("abhinand/gemma-2b-tamil", real) == "unknown"
+    # Priority: a repo carrying both is the later pipeline stage.
+    assert recipe_class("x/model-sft-dpo", []) == "dpo"
+    assert recipe_class("x/model-ppo", []) == "rlhf"
+    # The -it suffix fires on the id's last component only, never on the Italian language tag.
+    assert recipe_class("google/gemma-2b-it", []) == "sft"
+    assert recipe_class("someone/multilingual-model", ["it", "fr", "de"]) == "unknown"
+    assert recipe_class("someone/it-is-a-model", []) == "unknown"
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
