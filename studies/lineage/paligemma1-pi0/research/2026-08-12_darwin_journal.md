@@ -955,3 +955,56 @@ current rows stay under their own statistic name.
 
 **What's open.** W1-D needs its task readout; W0-10 needs a wider roster; W1-T needs its
 incumbents; W2-F blocks every graduation; W0-5/9/11/13; Wave 2; Wave P; stage 2.
+
+---
+
+## 2026-08-13 · Stage-1 interim tally — G0 FAILS, five refuters fire, one un-composable win
+
+**G0 evaluated mechanically: `passed = false`, on both conditions independently.**
+`qualifying_graduations: []` (neither W1-U nor W1-T graduated) and `pilot_ci_widths_finite:
+false` (WP-1 has 0 rows). §5's consequence, verbatim: *"stage 2 flagships do not launch; stage 1
+ships as the full deliverable."* §5 and §0.1 both define this as a complete successful outcome,
+so S2-A/B/C are NOT-RUN-BY-RULE, not omitted.
+
+**Register-B results, all against honest incumbents at stated budgets:**
+
+| arm | incumbent | outcome |
+|---|---|---|
+| W1-U anchor | EWC-lite | **REFUTER FIRES** — anchor +1.064 vs EWC-lite +0.957 at matched task loss |
+| W1-T restriction | LoRA-r32 | **REFUTER FIRES** — LoRA −0.062 vs restriction +3.070, at 1/32 the optimizer memory |
+| W1-O doubly-cold | magnitude pruning | **REFUTER FIRES** — magnitude wins at every usable sparsity |
+| W1-H core perturbation | twin band | **REFUTER FIRES** — core32 js/kl 0.0210, tied with haar32_s2, below bottomsigma32 |
+| W1-P highway-aware merge | TIES | **REFUTER FIRES** — worse at every arity, gap WIDENS with arity (+0.74/+2.08/+2.54) |
+| W1-N core-column fp16 | fp16-outlier-list | **EFFECT PASSES** −2.73/−0.77/−0.17 ppl at 3/4/5 bits, matched bits/weight; **COMPOSITION FAILS** (W2-F interaction +2.503 [+2.154, +2.884]) |
+| W1-N4 CEQ d/e/f | arm b | tie-branch only; d/f spend MORE bits/weight; f flat at +8.5 ppl (the leak-law floor) |
+| W0-10 recipe forensics | majority baseline | **VOID-underpowered** (n_minority_held = 1) |
+
+**The shape of it, recorded without interpretation:** the measured structure reproduces across
+five model families (W0-3/W0-4: all five bases show a consensus-avoided, coordinate-spiky
+subspace, fifteen Haar controls flat at 0.00), and the weights-side frontier is large (W0-8: a
+rank-32 highway holds 27.6% of write energy vs a 1.6% random reference, 17.7x). Six attempts to
+convert that structure into an advantage over an existing method have produced five refutations
+and one win that does not compose. Whether those are the same fact seen twice is the director's
+question, not the executor's.
+
+**W1-P's refuter is worth one extra line** because the failure runs opposite to its design. The
+highway-aware merge SUMS highway components precisely because collisions should worsen with
+arity; the measured gap to TIES widens with arity instead (+0.74 → +2.08 → +2.54). Summing
+over-applies more than averaging's n-fold shrinkage costs. Naive averaging also beat TIES at
+arities 2 and 3.
+
+**W1-X delivered its engineering number:** the streaming projector costs **+32.79%** wall-clock
+(ratio 1.3279 over 5 ALTERNATING paired hooked/unhooked forwards — a block design would have
+folded thermal ramp into it), producing 2.33M telemetry floats on a 4-window capture. The
+pre-logged expectation said "small overhead"; 33% is recorded as measured, not relabelled.
+
+**Two infrastructure transients, neither a code defect**, recorded so a later reader does not
+hunt for a cause: g6e capacity exhaustion across all sizes and AZs on W1-U's first launch (retry
+landed); and `pg watch` reporting "instance not found" for a running instance on W1-X, which is
+EC2 describe-instances eventual consistency right after RunInstances.
+
+**Coverage: 26 of 53 arms.** The remainder splits three ways and the kinds are not equivalent:
+NOT-RUN-BY-RULE (S2-A/B/C, per G0); RUN-BUT-NOT-YET-VALID (W1-D's D19 readout, W0-10's power);
+and GENUINELY UNRUN (W0-5/9/11/13, ~11 Wave-1 arms, W2-A–E, WP-1), each of which is a distinct
+instrument — small pretrains, LIBERO rollouts, SAE feature transport — against a frozen budget of
+~700 L40S-h.
