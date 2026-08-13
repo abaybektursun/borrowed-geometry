@@ -72,6 +72,18 @@ def outlier_columns_from_w0_1b(b_dir, model_id, layer, site, k):
     return np.asarray(DW.top_k_coords(v, min(k, v.size)), dtype=np.int64)
 
 
+def _ppl_of(per_window):
+    """Perplexity from a per-window [[nll_sum, n_tok], ...] block — exp of the token-weighted
+    mean NLL, which is how _ppl_blankimg defines it. Recomputed from the same blocks the paired
+    bootstrap resamples, so the point estimate and its interval cannot come from different
+    objects."""
+    import math
+    nll = sum(w[0] for w in per_window)
+    tok = sum(w[1] for w in per_window)
+    assert tok > 0, "per-window block has no tokens"
+    return math.exp(nll / tok)
+
+
 def build_variants(W_mat, U, outlier_cols, bits, k, *, W_ft=None):
     """Every arm's effective matrix for one (type, layer). Returns {arm_id: (W_eff, storage)}."""
     import numpy as np
@@ -136,7 +148,8 @@ def main():
     import torch
     from huggingface_hub import HfApi
     from transformers import AutoProcessor
-    from infra.aws_pg.jobs.invariant_core_func import PG1_REPO, _load_full_pg1, _ppl_blankimg
+    from infra.aws_pg.jobs.invariant_core_func import (PG1_REPO, _load_full_pg1, _paired_contrast_ci,
+                                                       _ppl_blankimg)
 
     # §3: the intensity knob sweeps >=4 doses. Bit-depth is linear, not log-spaced.
     D.check_dose_grid(bits_grid, arm=a.arm, min_doses=2 if a.smoke else 4, log_spaced=False)
@@ -194,7 +207,14 @@ def main():
     originals = {k: m.weight.detach().clone() for k, m in layer_mods.items()}
     leak_rows = []
 
+    INCUMBENT = "b_int4_fp16_outlier_cols"
     for bits in bits_grid:
+        # Per-window NLL for every arm at this dose, so the comparison against the incumbent
+        # carries a PAIRED bootstrap CI. The addendum's graduation clause is stated in units of
+        # 'more than the bootstrap 95% CI half-width', so an arm that reports only a point ppl
+        # cannot evaluate its own rule -- it would be VOID-underpowered by construction while the
+        # data to compute the interval sat in _ppl_blankimg's discarded per_window (defect D14).
+        per_window = {}
         # Swap EVERY targeted matrix to the arm's variant, measure ppl once, restore. Per-matrix
         # ppl would answer a different question (one quantized layer in an fp16 model).
         variant_ids = None
@@ -236,6 +256,7 @@ def main():
                               model_sha=ft_sha, flags={**lk, "arm_id": arm_id})
             res = _ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)
             ppl = float(res["ppl"])
+            per_window[arm_id] = res["per_window"]
             atlas.add("wikitext_ppl", value=ppl, bank_id=arm_id, dose=float(bits),
                       incumbent_id="b_int4_fp16_outlier_cols", model_id=PG1_REPO,
                       model_sha=base_sha,
@@ -247,6 +268,30 @@ def main():
                   f"{np.mean(storages):.3f} bits/wt)", flush=True)
             for (t, L), mod in layer_mods.items():
                 mod.weight.data.copy_(originals[(t, L)])
+
+        # Paired contrast against the honest incumbent, same windows, same order.
+        if INCUMBENT in per_window:
+            for arm_id, pw in sorted(per_window.items()):
+                if arm_id == INCUMBENT:
+                    continue
+                ci = _paired_contrast_ci(pw, per_window[INCUMBENT])
+                hw = (ci["hi"] - ci["lo"]) / 2.0
+                atlas.add("wikitext_ppl_contrast_vs_incumbent", value=ci["contrast"],
+                          bank_id=arm_id, dose=float(bits), incumbent_id=INCUMBENT,
+                          ci_lo=ci["lo"], ci_hi=ci["hi"], n=ci["n_windows"],
+                          model_id=PG1_REPO, model_sha=base_sha,
+                          flags={**ci, "bits": bits, "ci_halfwidth": hw,
+                                 "note": "positive contrast = this arm is WORSE (higher ppl)"})
+                if arm_id in ("d_ceq_routed", "e_ceq_rotated_block"):
+                    ppl_arm, ppl_b = _ppl_of(pw), _ppl_of(per_window[INCUMBENT])
+                    g = C.ceq_graduates(ppl_ceq=ppl_arm, ppl_ceq_ci_lo=ppl_arm - hw,
+                                        ppl_ceq_ci_hi=ppl_arm + hw, ppl_incumbent_b=ppl_b,
+                                        leak_within_2x=bool(leak_rows) and all(leak_rows))
+                    atlas.add("ceq_graduation_clause", value=float(g["graduates"]),
+                              bank_id=arm_id, dose=float(bits), incumbent_id=INCUMBENT,
+                              model_id=PG1_REPO, model_sha=base_sha, flags=g)
+                    print(f"[W1-N4] bits={bits} {arm_id} vs b: contrast {ci['contrast']:+.4f} "
+                          f"CI[{ci['lo']:+.4f},{ci['hi']:+.4f}] -> {g['path']}", flush=True)
         D.s3_sync(out, a.s3_prefix)
         gates.record(f"W1N_variants_built_bits{bits}", True, variants=variant_ids)
 
