@@ -34,6 +34,16 @@ from infra.pg import darwin_train as T
 from infra.pg import humboldt_core as H
 from infra.pg import humboldt_weights as W
 
+# The arm's POSITIVE CONTROL, frozen here. W1-U measures how much of the base's language ability
+# each update rule KEEPS while learning a damaging task. If the naive arm does not actually damage
+# the base, there is nothing to keep: every rule ties at zero and the arm reports a comparison it
+# never made. The 8-step smoke showed exactly that shape (naive retention_loss = -0.009), which is
+# the failure mode feedback_signals_that_cannot_fail names.
+#
+# Rule: naive's final retention loss must exceed DAMAGE_MIN_REL x base ppl, or the arm records
+# VOID-no-damage and makes no anchor-vs-control claim at all.
+DAMAGE_MIN_REL = 0.05
+
 SPEC_EXPECTATIONS = {
     "W1-U": ("anchor's retention <= EWC-lite control at matched task score",
              "a core-activation anchor retains more LM ability than EWC-lite and replay at "
@@ -128,14 +138,17 @@ def main():
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--s3-prefix", default=None)
     ap.add_argument("--layers", default="")
-    ap.add_argument("--steps", type=int, default=120)
-    ap.add_argument("--eval-every", type=int, default=40)
-    ap.add_argument("--lr", type=float, default=1e-5)
+    ap.add_argument("--steps", type=int, default=400)
+    ap.add_argument("--eval-every", type=int, default=50)
+    ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--n-train", type=int, default=400)
     ap.add_argument("--n-eval", type=int, default=48)
     ap.add_argument("--n-seq", type=int, default=24)
     ap.add_argument("--replay-frac", type=float, default=0.25)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--allow-no-damage", action="store_true",
+                    help="run the treatment arms even if the damage positive control fails "
+                         "(smoke only; the rows are then not a retention comparison)")
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
     a.run_id = a.run_id or f"darwin_{a.arm.lower().replace('-', '_')}"
@@ -211,6 +224,8 @@ def main():
     # Four update rules, one of them dosed on the frozen lambda ladder. Every entry here is
     # IMPLEMENTED in the loop below; an arm that appears in this list without a corresponding
     # branch would silently run as `naive` under another name, which is a fabricated control.
+    # naive runs FIRST: it carries the damage gate, and a treatment measured against a recipe
+    # that does no damage is not worth the GPU time.
     arms = ([("naive", None)]
             + [("anchor", lam) for lam in lams]
             + [("ewc_lite", lam) for lam in lams]
@@ -284,7 +299,29 @@ def main():
                           f"(base {base_ppl:.4f}, +{ppl-base_ppl:.4f}) task_loss={tl:.4f}",
                           flush=True)
         results.append({"arm_id": arm_id, "dose": dose, "base_ppl": base_ppl,
-                        "final_ppl": ppl, "final_task_loss": tl})
+                        "final_ppl": ppl, "final_task_loss": tl,
+                        "retention_loss": ppl - base_ppl})
+        if arm_id == "naive":
+            dmg = ppl - base_ppl
+            need = DAMAGE_MIN_REL * base_ppl
+            damaged = bool(dmg > need)
+            gates.record("W1U_damage_positive_control", damaged,
+                         naive_retention_loss=dmg, required=need, base_ppl=base_ppl,
+                         rel_threshold=DAMAGE_MIN_REL, steps=a.steps, lr=a.lr,
+                         note=("the recipe must actually damage the base, or every update rule "
+                               "ties at zero and the anchor-vs-control comparison is vacuous"))
+            atlas.add("damage_positive_control", value=dmg, bank_id="naive",
+                      model_id=PG1_REPO, model_sha=base_sha,
+                      flags={"required": need, "passed": damaged, "base_ppl": base_ppl,
+                             "rel_threshold": DAMAGE_MIN_REL})
+            if not damaged and not a.allow_no_damage:
+                D.write_json(out, "w1_u_void.json",
+                             {"verdict": "VOID-no-damage", "naive_retention_loss": dmg,
+                              "required": need, "steps": a.steps, "lr": a.lr,
+                              "note": "no treatment arm was run; see W1U_damage_positive_control"})
+                print(f"[W1-U] VOID-no-damage: naive raised ppl by {dmg:+.4f}, "
+                      f"below the required {need:.4f}. Treatment arms NOT run.", flush=True)
+                break
         del model, mods, opt, ewc, anchor, projector
         torch.cuda.empty_cache()
         D.s3_sync(out, a.s3_prefix)
