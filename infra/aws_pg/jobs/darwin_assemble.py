@@ -134,29 +134,53 @@ def coverage(all_df, out):
     return df
 
 
-# (arm, statistic, kind, group_cols, x, reference_fn, title) — the figure plan, data-driven so a
-# new arm adds a row here rather than a new code path.
+# (arm, statistic, kind, group_cols, x, reference_fn, title, ctrl) — the figure plan, data-driven
+# so a new arm adds a row here rather than a new code path. `ctrl` says whether `bank_id` holds
+# the BANK BATTERY (so control-completeness applies) or arms/schemes (so it does not): asserting
+# the twin set on a quantization-arm figure would demand curves that have no meaning there.
 FIGURE_PLAN = [
     ("W0-0", "bank_derivation_max_principal_angle_rad", "heatmap", (), None, None,
-     "W0-0 bank re-derivation: max principal angle vs HUMBOLDT's banked bottomsigma32"),
+     "W0-0 bank re-derivation: max principal angle vs HUMBOLDT's banked bottomsigma32", True),
     ("W0-0", "bank_energy_fraction", "sweep", ("type",), "layer", "haar",
-     "W0-0 base-matrix energy on topsigma32"),
+     "W0-0 base-matrix energy on topsigma32", True),
     ("W0-1a", "leverage_spike_count", "sweep", ("type",), "layer", None,
-     "W0-1a leverage spikes (> 5x median) per bank"),
+     "W0-1a leverage spikes (> 5x median) per bank", True),
     ("W0-1a", "leverage_participation_ratio", "sweep", ("type",), "layer", None,
-     "W0-1a leverage participation ratio per bank"),
+     "W0-1a leverage participation ratio per bank", True),
     ("W0-2", "cross_layer_mean_cos2_summary", "bars", ("type",), None, "haar",
-     "W0-2 cross-layer subspace agreement (mean cos^2)"),
+     "W0-2 cross-layer subspace agreement (mean cos^2)", True),
     ("W0-2", "cross_layer_shared_coordinate_fraction", "bars", ("type",), None, None,
-     "W0-2 cross-layer shared spiky-coordinate fraction"),
+     "W0-2 cross-layer shared spiky-coordinate fraction", True),
     ("W0-1b", "outlier_coord_count", "sweep_nobank", ("model_id",), "layer", None,
-     "W0-1b massive-activation coordinates (> 5x median |h_i|) per layer"),
+     "W0-1b massive-activation coordinates (> 5x median |h_i|) per layer", False),
     ("W0-1c", "outlier_overlap_jaccard", "bars", ("model_id",), None, None,
-     "W0-1c bank-spike vs activation-outlier overlap (Jaccard)"),
+     "W0-1c bank-spike vs activation-outlier overlap (Jaccard)", True),
     ("W0-1c", "outlier_overlap_enrichment", "bars", ("model_id",), None, 1.0,
-     "W0-1c overlap enrichment over the hypergeometric expectation"),
+     "W0-1c overlap enrichment over the hypergeometric expectation", True),
     ("W0-7", "ood_band_deviation_auc", "sweep", ("model_id", "corpus_id"), "layer", 0.5,
-     "W0-7 OOD band-deviation AUC vs wikitext"),
+     "W0-7 OOD band-deviation AUC vs wikitext", True),
+    # --- census arms: bank_id is the bank battery, but only core/anti/haar are built per base.
+    ("W0-3", "census_leverage_spike_count", "bars", ("model_id",), None, None,
+     "W0-3 census: >5x-median leverage spikes per bank", False),
+    ("W0-3", "census_leverage_participation_ratio", "bars", ("model_id",), None, None,
+     "W0-3 census: leverage participation ratio (lower = spikier)", False),
+    ("W0-3", "census_bottom_eigenvalue_fraction", "bars", ("model_id",), None, None,
+     "W0-3 census: bottom-32 share of consensus write energy", False),
+    ("W0-4", "census_leverage_spike_count", "bars", ("model_id",), None, None,
+     "W0-4 scale census (gemma-7b): leverage spikes per bank", False),
+    ("W0-4", "census_bottom_eigenvalue_fraction", "bars", ("model_id",), None, None,
+     "W0-4 scale census: bottom-32 share of consensus write energy", False),
+    # --- quantization / surgery arms: bank_id holds the ARM id.
+    ("W1-N4", "wikitext_ppl", "sweep", (), "dose", None,
+     "W1-N4 wikitext ppl vs quantizer bit-depth, per arm", False),
+    ("W1-N4", "wikitext_ppl_contrast_vs_incumbent", "sweep", (), "dose", 0.0,
+     "W1-N4 paired contrast vs incumbent b (positive = worse), 95% CI", False),
+    ("W1-N4", "core_action_error", "sweep", ("type",), "layer", None,
+     "W1-N4 core action error under bulk quantization (T1 exactness)", False),
+    ("W1-N4", "kv_routed_activation_error_ratio", "bars", ("dose",), None, 1.0,
+     "W1-N4 KV routed-vs-ambient activation error ratio (T7)", False),
+    ("W1-O", "wikitext_ppl", "sweep", (), "dose", None,
+     "W1-O wikitext ppl vs sparsity: doubly-cold vs magnitude", False),
 ]
 
 
@@ -168,7 +192,7 @@ def render_figures(all_df, out, strict_controls: bool):
     import numpy as np
     F.use_agg()
     made = {}
-    for arm, stat, kind, group_cols, x, ref, title in FIGURE_PLAN:
+    for arm, stat, kind, group_cols, x, ref, title, ctrl in FIGURE_PLAN:
         sub = all_df[(all_df["arm"] == arm) & (all_df["statistic"] == stat)]
         if not len(sub):
             made[_slug(arm, stat)] = {"skipped": "no rows", "arm": arm, "statistic": stat}
@@ -187,7 +211,7 @@ def render_figures(all_df, out, strict_controls: bool):
                     reference, rlabel = H.BANK_K / H.IN_DIM[ty], f"Haar k/n = 32/{H.IN_DIM[ty]}"
             elif isinstance(ref, float):
                 reference, rlabel = ref, f"reference {ref}"
-            try_ctrl = kind in ("sweep", "bars")
+            try_ctrl = ctrl and kind in ("sweep", "bars")
             if kind == "heatmap":
                 info = F.layer_type_heatmap(
                     g[g["bank_id"] == "bottomsigma32"] if (g["bank_id"] == "bottomsigma32").any()
