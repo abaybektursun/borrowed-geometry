@@ -66,12 +66,32 @@ def loadable_entrypoint(files) -> bool:
     return any(f in set(files) for f in LOADABLE_ENTRYPOINTS)
 
 
+# Config keys that mark a quantised checkpoint. `quantization_config` is the transformers/BnB/GPTQ
+# convention; `quantization` is MLX's. Checking only the former let
+# `mlx-community/Qwen2.5-3B-Instruct-4bit` through selection, and its bit-PACKED q_proj —
+# (2048, 256) instead of (2048, 2048), 8 values per uint32 — then aborted a census (defect D11).
+QUANT_CONFIG_KEYS = ("quantization_config", "quantization")
+
+
+def quantization_marker(cfg):
+    """(is_quantised, description) from the config alone."""
+    for key in QUANT_CONFIG_KEYS:
+        q = getattr(cfg, key, None)
+        if not q:
+            continue
+        if isinstance(q, dict):
+            method = q.get("quant_method") or q.get("bits") or sorted(q)[:3]
+        else:
+            method = getattr(q, "quant_method", "?")
+        return True, f"{key}={method}"
+    return False, ""
+
+
 def cfg_prefilter(cfg, geom: dict):
     """(ok, reason) from the config alone — free, and avoids downloading multi-GB mismatches."""
-    q = getattr(cfg, "quantization_config", None)
-    if q:
-        method = q.get("quant_method") if isinstance(q, dict) else getattr(q, "quant_method", "?")
-        return False, f"quantised checkpoint (quant_method={method}) — no dense dW to project"
+    is_q, desc = quantization_marker(cfg)
+    if is_q:
+        return False, f"quantised checkpoint ({desc}) — no dense dW to project"
     tc = getattr(cfg, "text_config", cfg)
     for k, want in geom.items():
         if k == "model_type":
@@ -227,13 +247,31 @@ def census_grams(base_repo, base_sha, accepted, shas, types, layers, delete_cach
     fro2_by = {k: {} for k in keys}
     n_terms = {k: 0 for k in keys}
 
+    dropped = []
     for i, rec in enumerate(accepted):
         repo = rec["id"]
         print(f"[census] {repo} ({i + 1}/{len(accepted)})", flush=True)
         ft = load_decoder_matrices(repo, shas[repo], types, layers)
+        # A shape mismatch here means the config prefilter could not see what the tensors are —
+        # a bit-packed quantisation the config did not declare, or a reshaped head. Dropping the
+        # DERIVATIVE and recording why is the honest response: aborting throws away every other
+        # derivative already streamed, while silently including it would corrupt the Gram. The
+        # surviving count is re-checked against MIN_FTS_FOR_CENSUS by the caller, so a roster
+        # thinned below the threshold becomes a recorded census-impossible rather than a quiet
+        # small-n result (defect D11).
+        bad = [k for k in keys if tuple(ft[k].shape) != tuple(base[k].shape)]
+        if bad:
+            why = (f"tensor shape disagrees with base at {bad[0]}: "
+                   f"{tuple(ft[bad[0]].shape)} != {tuple(base[bad[0]].shape)} "
+                   f"(undeclared packing/quantisation; {len(bad)}/{len(keys)} cells affected)")
+            print(f"[census] DROP {repo}: {why}", flush=True)
+            dropped.append({"id": repo, "reason": why})
+            del ft
+            gc.collect()
+            if delete_cache is not None:
+                delete_cache(repo)
+            continue
         for k in keys:
-            assert ft[k].shape == base[k].shape, \
-                f"{repo}: {k} shape {tuple(ft[k].shape)} != base {tuple(base[k].shape)}"
             A = (ft[k].to(torch.float64) - base[k].to(torch.float64)).numpy()
             fro2 = float((A ** 2).sum())
             if fro2 == 0:
@@ -247,7 +285,7 @@ def census_grams(base_repo, base_sha, accepted, shas, types, layers, delete_cach
         gc.collect()
         if delete_cache is not None:
             delete_cache(repo)
-    return G, base, fro2_by, n_terms
+    return G, base, fro2_by, n_terms, dropped
 
 
 def spikiness(U) -> dict:

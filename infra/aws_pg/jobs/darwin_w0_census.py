@@ -86,8 +86,23 @@ def census_one(base_repo, api, out, atlas, gates, args):
     layers = list(range(geom["num_hidden_layers"]))[:args.max_layers] or [0]
     types = list(args.types or CEN.ATTN_TYPES)
     shas = {r["id"]: api.model_info(r["id"]).sha for r in accepted}
-    G, base, fro2_by, n_terms = CEN.census_grams(base_repo, base_sha, accepted, shas, types,
-                                                 layers, delete_cache=_delete_cache)
+    G, base, fro2_by, n_terms, dropped = CEN.census_grams(
+        base_repo, base_sha, accepted, shas, types, layers, delete_cache=_delete_cache)
+    n_used = len(accepted) - len(dropped)
+    # A roster thinned at LOAD time (undeclared packing the config prefilter could not see) is
+    # re-checked against the frozen threshold here, so it becomes a recorded census-impossible
+    # rather than a quiet small-n census (defect D11).
+    atlas.add("census_roster_used", value=float(n_used), model_id=base_repo, model_sha=base_sha,
+              flags={"n_accepted": len(accepted), "n_dropped_at_load": len(dropped),
+                     "dropped": dropped, "min_for_census": CEN.MIN_FTS_FOR_CENSUS})
+    if n_used < CEN.MIN_FTS_FOR_CENSUS:
+        gates.record(f"W0_census_possible__{base_repo.replace('/', '_')}", False,
+                     n_full_ft=n_used, required=CEN.MIN_FTS_FOR_CENSUS,
+                     n_dropped_at_load=len(dropped), dropped=dropped,
+                     note="pivot fired AFTER load: roster thinned below the threshold by "
+                          "derivatives whose tensors disagreed with the base")
+        return {"base": base_repo, "status": "census-impossible-after-load",
+                "n_full_ft": n_used, "dropped": dropped}
 
     seed = args.seed
     for t in types:
@@ -98,6 +113,7 @@ def census_one(base_repo, api, out, atlas, gates, args):
             core = np.ascontiguousarray(V[:, :H.BANK_K])
             anti = np.ascontiguousarray(V[:, -H.BANK_K:])
             fl = {"base": base_repo, "n_full_ft": n_terms[(t, L)], "geometry": geom,
+                  "n_dropped_at_load": len(dropped),
                   "n_ambient": int(n), "trace_G": float(lam.sum())}
             atlas.add("census_gram_spectrum",
                       vector_ref=atlas.vector(f"{args.arm}__lam__{base_repo.replace('/','_')}__{t}__L{L}",
@@ -128,7 +144,8 @@ def census_one(base_repo, api, out, atlas, gates, args):
                       bank_id="core32", model_id=base_repo, model_sha=base_sha,
                       flags={**fl, "uniform_reference": H.BANK_K / n})
         D.s3_sync(out, args.s3_prefix)
-    return {"base": base_repo, "status": "censused", "n_full_ft": n_full,
+    return {"base": base_repo, "status": "censused", "n_full_ft": n_used,
+            "n_accepted": len(accepted), "n_dropped_at_load": len(dropped), "dropped": dropped,
             "n_types": len(types), "n_layers": len(layers)}
 
 

@@ -157,6 +157,22 @@ def test_resolve_key_fails_loud_on_zero_or_ambiguous_matches():
         == "model.layers.11.self_attn.q_proj.weight"
 
 
+def test_quantization_marker_catches_mlx_as_well_as_transformers():
+    """journal D11: MLX writes `quantization`, not `quantization_config`; checking only the
+    latter let a 4-bit bit-packed checkpoint through selection and it aborted a census."""
+    assert CEN.quantization_marker(_cfg(quantization_config={"quant_method": "gptq"}))[0]
+    assert CEN.quantization_marker(_cfg(quantization_config={"quant_method": "bitsandbytes"}))[0]
+    is_q, desc = CEN.quantization_marker(_cfg(quantization={"group_size": 64, "bits": 4}))
+    assert is_q and "quantization=" in desc
+    assert not CEN.quantization_marker(_cfg(hidden_size=2048))[0]
+    assert not CEN.quantization_marker(_cfg(quantization_config=None, quantization=None))[0]
+    # ...and the prefilter must act on it.
+    geom = {"hidden_size": 2048, "num_hidden_layers": 18}
+    ok, why = CEN.cfg_prefilter(_cfg(hidden_size=2048, num_hidden_layers=18,
+                                     quantization={"bits": 4}), geom)
+    assert not ok and "quantised" in why
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
