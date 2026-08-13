@@ -23,6 +23,13 @@ from __future__ import annotations
 # (arm, wave, register, title, refuter, expected_direction, incumbent, dose_knob, cap)
 _ARMS = [
     # ---------------- Wave 0 (§4) — free/CPU, cap 4 CPU-days ----------------
+    # G1 is the §9 step-4 preflight GATE, not a science arm, but it writes atlas rows and so must
+    # appear in the coverage enumeration — otherwise the atlas carries an arm the table cannot
+    # account for, which is the silent-coverage failure §0.1 names.
+    ("G1", "W0", "ATLAS", "Consensus-Gram re-derivation gate (§9 step 4)",
+     "re-derived core32/anti32 do not match HUMBOLDT's banked subspaces",
+     "the re-derived consensus eigenbasis reproduces the banked core32 and anti32 to float "
+     "tolerance", None, None, "cpu"),
     ("W0-0", "W0", "ATLAS", "Derive + publish the topsigma32 structured control",
      "re-derived bottomsigma32 does not match HUMBOLDT's banked bottomsigma32 subspace",
      "the co-derived bottomsigma32 reproduces the banked one to float tolerance, so topsigma32 "

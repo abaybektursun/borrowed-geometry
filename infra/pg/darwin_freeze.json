@@ -9,6 +9,13 @@
       ],
       "commit_sha": "573382636a7a23f74f0ce35883d81a72746e08f3",
       "utc": "2026-08-12T23:41:20Z"
+    },
+    {
+      "arms_added": [
+        "W1-N4"
+      ],
+      "commit_sha": "77b9432c99fb413e6ddad38999366ba9eab41202",
+      "utc": "2026-08-13T00:16:09Z"
     }
   ],
   "branch": "science/darwin",
@@ -46,23 +53,23 @@
     "worktree_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-darwin/studies/lineage/paligemma1-pi0/research/2026-08-12_darwin_program_spec.md"
   },
   "frozen_utc": "2026-08-12T22:47:34Z",
-  "n_expectations": 51,
+  "n_expectations": 52,
   "n_expectations_logged_now": 1,
   "program": "darwin",
   "source": "scripts/darwin_freeze.py",
   "spec": "2026-08-12_darwin_program_spec.md",
   "tag": "darwin-freeze",
   "totals": {
-    "ATLAS": 30,
+    "ATLAS": 31,
     "GRAD": 18,
     "S2": 3,
     "STAGE2": 3,
-    "W0": 16,
+    "W0": 17,
     "W1": 25,
     "W2": 6,
     "WP": 1,
     "n_addendum_arms": 1,
-    "n_arms": 51,
+    "n_arms": 52,
     "n_with_dose": 21,
     "n_with_incumbent": 21
   }

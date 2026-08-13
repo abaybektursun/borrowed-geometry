@@ -102,6 +102,13 @@ def concat_surprises(dest, prefixes, out):
 def coverage(all_df, out):
     """§3's enumeration, joined against what actually landed."""
     import pandas as pd
+    # Every arm value in the atlas must be enumerated. An atlas arm the coverage table does not
+    # know about is coverage that silently does not exist (§0.1) — it was G1, which writes rows
+    # but is a preflight gate, and the row-count mismatch is how it surfaced.
+    unregistered = sorted(set(all_df["arm"].dropna()) - set(P.ARMS))
+    assert not unregistered, (
+        f"atlas contains arms absent from the registry: {unregistered}. Add them to "
+        f"infra/pg/darwin_program.py so the coverage enumeration accounts for their rows")
     seen = all_df.groupby("arm").agg(n_rows=("statistic", "size"),
                                      n_statistics=("statistic", "nunique"),
                                      n_banks=("bank_id", "nunique")).to_dict("index")
