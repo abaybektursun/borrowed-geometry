@@ -71,21 +71,49 @@ def vqa_task_nll(model, processor, items, device="cuda"):
     return tot / ntok
 
 
-def load_vqa_items(n_items: int, seed: int = 1337):
-    """VQAv2 items for the task readout, streamed (reference_paligemma_suffix_target_space:
-    never prepend a space to a suffix target)."""
+# Each fine-tune must be scored on ITS OWN task (defect D22). The first D19 fix scored BOTH
+# fine-tunes on VQAv2, and ft-refcoco-seg is a SEGMENTATION model: its full-delta VQA NLL (7.14)
+# is WORSE than base (1.70), so the `base - full` normaliser went negative and
+# task_recovered_frac read ~1e9. Scoring a segmentation model on VQA measures nothing about its
+# capability, and a number that large is a tell, not a result.
+TASK_BY_FT = {
+    "google/paligemma-3b-ft-vqav2-224": "vqav2",
+    "google/paligemma-3b-ft-refcoco-seg-224": "refcoco",
+}
+
+
+def load_task_items(ft_repo: str, n_items: int, seed: int = 1337):
+    """Teacher-forcing items for the fine-tune's OWN task, via battery_tasks' frozen TaskSpecs
+    where they exist, so the prompt/target conventions are the house ones rather than re-invented
+    (reference_paligemma_suffix_target_space: never prepend a space to a suffix target)."""
     from datasets import load_dataset
-    ds = load_dataset("merve/vqav2-small", split="validation", streaming=True)
-    items = []
-    for row in ds:
-        a = str(row.get("multiple_choice_answer") or "").strip()
-        if not a:
-            continue
-        items.append({"prompt": f"answer en {row['question']}", "answer": a,
-                      "image": row["image"]})
-        if len(items) >= n_items:
-            break
-    assert len(items) >= max(4, n_items // 4), f"only {len(items)} VQA items"
+    kind = TASK_BY_FT.get(ft_repo)
+    assert kind, f"no task readout defined for {ft_repo} — refusing to score it on a foreign task"
+    if kind == "vqav2":
+        ds = load_dataset("merve/vqav2-small", split="validation", streaming=True)
+        items = []
+        for row in ds:
+            a = str(row.get("multiple_choice_answer") or "").strip()
+            if not a:
+                continue
+            items.append({"prompt": f"answer en {row['question']}", "answer": a,
+                          "image": row["image"]})
+            if len(items) >= n_items:
+                break
+    else:
+        from infra.pg.battery_tasks import TASKS
+        spec = TASKS["refcoco"]
+        ds = load_dataset(spec.dataset, split=spec.eval_split, streaming=True)
+        items = []
+        for row in ds:
+            tgt = str(spec.target_fn(row)).strip()
+            if not tgt:
+                continue
+            items.append({"prompt": spec.prompt_fn(row), "answer": tgt,
+                          "image": spec.image_fn(row)})
+            if len(items) >= n_items:
+                break
+    assert len(items) >= max(4, n_items // 4), f"only {len(items)} {kind} items"
     return items
 
 
@@ -249,14 +277,12 @@ def main():
 
     # W1-D's task readout (defect D19): the arm asks whether a rank-r basis PRESERVES the
     # fine-tune's capability, so it must be scored on the fine-tune's TASK, not on retention.
-    task_items = load_vqa_items(a.n_task, a.seed) if a.arm == "W1-D" else []
-    base_task = vqa_task_nll(model, processor, task_items) if task_items else float("nan")
+    # Per-fine-tune task items, loaded inside the fine-tune loop so each is scored on its own
+    # task (D22). Base NLL is likewise per-task, since it is the normaliser.
+    task_items, base_task = [], float("nan")
     base_res = _ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)
     base_ppl = float(base_res["ppl"])
-    if task_items:
-        atlas.add("base_task_nll", value=base_task, model_id=PG1_REPO, model_sha=base_sha,
-                  flags={"n_items": len(task_items),
-                         "readout": "VQAv2 teacher-forced NLL (the D19-correct readout)"})
+
     atlas.add("base_ppl", value=base_ppl, model_id=PG1_REPO, model_sha=base_sha,
               flags={"n_tokens": base_res["n_tokens"], "n_seq": a.n_seq})
     print(f"[{a.arm}] base ppl {base_ppl:.5f}", flush=True)
@@ -276,6 +302,13 @@ def main():
     if a.arm == "W1-D":
         for ft_repo in ft_repos:
             ft_sha = api.model_info(ft_repo).sha
+            task_items = load_task_items(ft_repo, a.n_task, a.seed)
+            base_task = vqa_task_nll(model, processor, task_items)
+            atlas.add("base_task_nll", value=base_task, model_id=ft_repo, model_sha=ft_sha,
+                      flags={"n_items": len(task_items), "task": TASK_BY_FT[ft_repo],
+                             "readout": "teacher-forced NLL on the fine-tune's OWN task (D22)"})
+            print(f"[W1-D] {ft_repo.split('/')[-1]} task={TASK_BY_FT[ft_repo]} "
+                  f"base_task_nll={base_task:.4f}", flush=True)
             w_ft = W._load_decoder(ft_repo, ft_sha)
             dW = {(t, L): (w_ft[W.matrix_key(t, L)].to(torch.float64).numpy()
                            - originals[(t, L)].to(torch.float64).cpu().numpy())
