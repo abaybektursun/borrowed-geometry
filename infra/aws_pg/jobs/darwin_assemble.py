@@ -142,7 +142,9 @@ FIGURE_PLAN = [
     ("W0-0", "bank_derivation_max_principal_angle_rad", "heatmap", (), None, None,
      "W0-0 bank re-derivation: max principal angle vs HUMBOLDT's banked bottomsigma32", True),
     ("W0-0", "bank_energy_fraction", "sweep", ("type",), "layer", "haar",
-     "W0-0 base-matrix energy on topsigma32", True),
+     # ctrl=False: this statistic exists only for topsigma32 — W0-0 is the arm that DERIVES it,
+     # so a one-curve figure is the honest content, not a missing control set.
+     "W0-0 base-matrix energy on topsigma32", False),
     ("W0-1a", "leverage_spike_count", "sweep", ("type",), "layer", None,
      "W0-1a leverage spikes (> 5x median) per bank", True),
     ("W0-1a", "leverage_participation_ratio", "sweep", ("type",), "layer", None,
@@ -158,7 +160,11 @@ FIGURE_PLAN = [
     ("W0-1c", "outlier_overlap_enrichment", "bars", ("model_id",), None, 1.0,
      "W0-1c overlap enrichment over the hypergeometric expectation", True),
     ("W0-7", "ood_band_deviation_auc", "sweep", ("model_id", "corpus_id"), "layer", 0.5,
-     "W0-7 OOD band-deviation AUC vs wikitext", True),
+     # ctrl=False, and this one is a RECORDED COVERAGE GAP rather than a convenience: W0-7
+     # re-analyses HUMBOLDT's B1 series, which was computed before topsigma32 existed, so its twin
+     # set is B1's seven banks. The structured top-k control is genuinely absent from this arm and
+     # asserting it would only hide that.
+     "W0-7 OOD band-deviation AUC vs wikitext", False),
     # --- census arms: bank_id is the bank battery, but only core/anti/haar are built per base.
     ("W0-3", "census_leverage_spike_count", "bars", ("model_id",), None, None,
      "W0-3 census: >5x-median leverage spikes per bank", False),
