@@ -39,6 +39,22 @@ echo "[check] darwin unit tests ok ($NTEST files)"
 PYTHONPATH=. python3 infra/pg/tests/test_humboldt_core.py >/dev/null
 echo "[check] humboldt substrate tests ok"
 
+# Every job module must IMPORT and build its parser. `python3 -m <mod> --help` exercises the
+# top-level imports and the whole argparse block — the two things py_compile and pyflakes both
+# pass over, and the two that fail after the instance has already booted.
+NJOB=0
+for J in infra/aws_pg/jobs/darwin_*.py; do
+  [ -e "$J" ] || continue
+  MOD=$(echo "${J%.py}" | tr '/' '.')
+  if ! PYTHONPATH=. python3 -m "$MOD" --help >/dev/null 2>&1; then
+    echo "[check] JOB MODULE FAILS TO LOAD: $MOD"
+    PYTHONPATH=. python3 -m "$MOD" --help 2>&1 | tail -15
+    exit 1
+  fi
+  NJOB=$((NJOB + 1))
+done
+echo "[check] job modules import + build their parsers ok ($NJOB)"
+
 # every step manifest must parse and name a module that exists
 python3 - <<'EOF'
 import json, pathlib

@@ -56,6 +56,9 @@ def main():
     ap.add_argument("--types", default="")
     ap.add_argument("--layers", default="")
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--bank-rank", type=int, default=256,
+                    help="W0-8 banks the top/bottom this-many eigenvectors so the rank-ladder "
+                         "arms (W1-D) need not re-stream the 24-checkpoint cloud")
     ap.add_argument("--max-fts", type=int, default=0,
                     help="truncate the fine-tune cloud (0 = all). A truncated cloud makes the "
                          "G1 identity comparison RECORDED, not REQUIRED — see the note in main().")
@@ -140,7 +143,14 @@ def main():
                       bank_id="core32", model_id=W.PG1_REPO, model_sha=base_sha, n=int(lam.size),
                       flags=fl)
 
-            # --- W0-8: energy captured vs rank, per fine-tune, with the structured + Haar controls.
+            # --- W0-8 also BANKS the wide eigenbasis. W1-D's rank ladder runs to 256 and the
+            # published banks stop at 32, so without this every downstream rank-ladder arm would
+            # have to re-stream all 24 checkpoints to recover a basis this job already holds.
+            if a.arm == "W0-8":
+                wide = min(a.bank_rank, V.shape[1])
+                W.save_banks(out, t, L, {
+                    f"highway_top{wide}": np.ascontiguousarray(V[:, -wide:]),
+                    f"core_bottom{wide}": np.ascontiguousarray(V[:, :wide])})
             if a.arm == "W0-8":
                 w_base = W0[(t, L)].numpy().astype(np.float64)
                 for r in ladder:
@@ -159,6 +169,8 @@ def main():
                   f"{identities[-1]['max_principal_angle_rad']:.2e})", flush=True)
         D.s3_sync(out, a.s3_prefix)
 
+    if a.arm == "W0-8":
+        D.publish_banks(out)
     worst = max(i["max_principal_angle_rad"] for i in identities)
     n_bit = sum(1 for i in identities if i["bit_identical"])
     ev = dict(worst_max_principal_angle_rad=worst, tol=DW.SUBSPACE_ANGLE_TOL,
