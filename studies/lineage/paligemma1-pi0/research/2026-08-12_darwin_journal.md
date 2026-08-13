@@ -485,3 +485,55 @@ argparse block. Both G2 defects were of exactly that class: invisible to `py_com
 
 **What's open.** Llama/Qwen census in flight; Mistral relaunched; W1-N4 and W1-O on GPU.
 Unimplemented: W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
+
+---
+
+## 2026-08-12 · W0-3 first FOREIGN base lands; defects D9, D10
+
+**Defect D9 — `highway_basis` took the wrong end of the spectrum.** The banks are stored in
+ASCENDING eigenvalue order, so the highway top-r is the LAST r columns. The fallback path sliced
+`anti32[:, :r]` — the r LEAST-written directions inside the most-written 32, close to the
+opposite of what W1-D ships — and would have understated the universal basis at every rank below
+32. Extracted to a module-level `highway_basis()` with a width guard and a test that pins the
+actual column identities. **W1-O is unaffected** (it uses r = 32 exactly, where the two slices are
+the same 32 columns) and W1-D had not run, so no recorded row is contaminated.
+
+**Defect D10 — model construction aborted a census over tensors the arm never reads.** Census A
+exited 1 on a Qwen derivative with
+
+    RuntimeError: You set `ignore_mismatched_sizes` to `False`, thus raising an error
+
+A fine-tune that resized its vocabulary is routine and is INVISIBLE to a decoder-geometry
+prefilter — its decoder is perfectly well-formed — but `AutoModelForCausalLM.from_pretrained`
+instantiates the embedding and lm_head too and refuses. *Fix:* `load_decoder_matrices` now opens
+the safetensors shards directly and pulls only the decoder matrices, locating each by SUFFIX
+match so the prefix convention (`model.` / `language_model.model.` / bare) is irrelevant, with
+zero-or-ambiguous matches failing loud rather than guessing. It also skips constructing ~3B
+parameters the arm never touches, so it is both more robust and much faster. Llama-3.2-3B's
+census had already completed; its 545 rows were durable before the crash.
+
+*Also observed (infrastructure, not code):* one relaunch failed at the code-upload step with
+`S3UploadFailedError … IncompleteBody` when two launches ran concurrently. Transient; the retry
+succeeded. Recorded so a future reader does not hunt for a code cause.
+
+**W0-3 — Llama-3.2-3B, the first genuinely FOREIGN base. RECORDED.**
+Roster 12 full fine-tunes; geometry read off the base
+(hidden 3072, 28 layers, intermediate 8192, head_dim 128, 24 heads, 8 KV heads — nothing like
+Gemma's).
+
+| bank | >5x-median leverage spikes (mean/cell) | leverage participation ratio |
+|---|---|---|
+| core32 | 107.88 | 870.1 |
+| anti32 | 2.19 | 2637.7 |
+| haar32_s0/s1/s2 | 0.00 / 0.00 / 0.00 | 2893.6 / 2892.7 / 2893.3 |
+
+bottom-32 eigenvalue fraction **0.000456** against a uniform reference of 0.010417 (n = 3072).
+
+Alongside the gemma-2b positive control (39.06 spikes, PR 1080.0, fraction 0.000844 vs 0.015625),
+these are two rows of the same shape on two unrelated architectures. **This is the observation
+§8's "Gemma-only phenomenon" threat is adjudicated against, and it is a Register-A row: measured
+X = v with its controls, nothing asserted.** Qwen2.5-3B and Mistral-7B-v0.3 are the remaining
+cells and are in flight; the director's mining happens after all four land.
+
+**What's open.** Qwen + Mistral censuses in flight; W1-N4 and W1-O on GPU. Unimplemented:
+W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
