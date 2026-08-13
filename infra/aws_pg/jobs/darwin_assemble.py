@@ -152,13 +152,22 @@ FIGURE_PLAN = [
     ("W0-2", "cross_layer_mean_cos2_summary", "bars", ("type",), None, "haar",
      "W0-2 cross-layer subspace agreement (mean cos^2)", True),
     ("W0-2", "cross_layer_shared_coordinate_fraction", "bars", ("type",), None, None,
-     "W0-2 cross-layer shared spiky-coordinate fraction", True),
+     # ctrl=False for a SUBSTANTIVE reason, recorded rather than waived: this statistic is
+     # undefined for a bank with no spiky coordinates, and W0-1a measured exactly 0.00 spikes for
+     # haar32_s{0,1,2} and complement32. Their absence from the curve set is the finding; the
+     # companion `cross_layer_shared_coordinate_fraction_undefined` rows carry their status.
+     "W0-2 cross-layer shared spiky-coordinate fraction", False),
     ("W0-1b", "outlier_coord_count", "sweep_nobank", ("model_id",), "layer", None,
      "W0-1b massive-activation coordinates (> 5x median |h_i|) per layer", False),
     ("W0-1c", "outlier_overlap_jaccard", "bars", ("model_id",), None, None,
      "W0-1c bank-spike vs activation-outlier overlap (Jaccard)", True),
     ("W0-1c", "outlier_overlap_enrichment", "bars", ("model_id",), None, 1.0,
-     "W0-1c overlap enrichment over the hypergeometric expectation", True),
+     # ctrl=False for the same reason as W0-2's shared fraction (defect D5): enrichment divides
+     # by the expected intersection, which is 0 for a bank with no spiky coordinates, so it is
+     # recorded only where defined. `outlier_overlap_jaccard` above KEEPS ctrl=True — Jaccard is
+     # defined for every bank, which is precisely why D5 made it the statistic the twin band and
+     # the arm's REFUTER are decided on.
+     "W0-1c overlap enrichment over the hypergeometric expectation", False),
     ("W0-7", "ood_band_deviation_auc", "sweep", ("model_id", "corpus_id"), "layer", 0.5,
      # ctrl=False, and this one is a RECORDED COVERAGE GAP rather than a convenience: W0-7
      # re-analyses HUMBOLDT's B1 series, which was computed before topsigma32 existed, so its twin
