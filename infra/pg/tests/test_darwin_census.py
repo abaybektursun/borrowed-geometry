@@ -59,11 +59,18 @@ def test_prefilter_rejects_quantised_checkpoints():
 
 
 def test_loadable_entrypoint_rejects_compiled_exports():
-    """journal D8: a Neuron/TensorRT export ships .safetensors that transformers cannot open."""
+    """journal D8: a Neuron/TensorRT export ships .safetensors that transformers cannot open.
+    journal D12: the filter must match THIS ARM'S reader, which opens safetensors only."""
     assert CEN.loadable_entrypoint({"model.safetensors", "config.json"})
     assert CEN.loadable_entrypoint({"model.safetensors.index.json", "model-00001-of-2.safetensors"})
-    assert CEN.loadable_entrypoint({"pytorch_model.bin"})
-    assert CEN.loadable_entrypoint({"pytorch_model.bin.index.json"})
+    # .bin-only repos are rejected -- the reader downloads *.safetensors and would find no shards.
+    assert not CEN.loadable_entrypoint({"pytorch_model.bin"})
+    assert CEN.legacy_bin_only({"pytorch_model.bin", "config.json"})
+    assert CEN.legacy_bin_only({"pytorch_model.bin.index.json"})
+    # ...and a repo with BOTH is fine, and is not classed as legacy.
+    assert CEN.loadable_entrypoint({"pytorch_model.bin", "model.safetensors"})
+    assert not CEN.legacy_bin_only({"pytorch_model.bin", "model.safetensors"})
+    assert not CEN.legacy_bin_only({"config.json"})
     # The exact shape that burned a launch: sharded compiled graphs, no loadable entrypoint.
     neuron = {"config.json", "compiled/graph_0.safetensors", "compiled/graph_1.safetensors"}
     assert not CEN.loadable_entrypoint(neuron)

@@ -51,19 +51,31 @@ def base_geometry(cfg) -> dict:
     return g
 
 
-# The exact filenames `transformers.from_pretrained` will look for. Testing for "any .safetensors
-# file" is NOT equivalent and cost a launch: `aws-neuron/Mistral-...-cores-2` ships compiled
-# Neuron graphs as .safetensors, passes a suffix test, and then raises
-#   "does not appear to have a file named pytorch_model.bin or model.safetensors"
-# after the candidate has already been selected (journal defect D8). Other repos in the same class
-# are TensorRT / OpenVINO / GGUF exports and ONNX-only mirrors.
-LOADABLE_ENTRYPOINTS = ("model.safetensors", "model.safetensors.index.json",
-                        "pytorch_model.bin", "pytorch_model.bin.index.json")
+# The exact filenames THIS ARM'S READER can open — not the wider set transformers accepts.
+# Two launches were lost to getting this wrong in opposite directions:
+#   D8  a suffix test ("any file ends with .safetensors") admitted
+#       `aws-neuron/Mistral-...-cores-2`, whose .safetensors are compiled Neuron graphs. Same
+#       class: TensorRT / OpenVINO / GGUF exports and ONNX-only mirrors.
+#   D12 the filter then accepted `pytorch_model.bin` while `load_decoder_matrices` — rewritten in
+#       D10 to read shards directly, so a vocab-resized derivative cannot abort a census —
+#       downloads only `*.safetensors`. `SipsaLabs/mistral-7b-v0.3-uc-v3-bpw3` passed selection
+#       and then found no shards to open.
+# The invariant both defects violate: THE FILTER MUST ACCEPT EXACTLY WHAT THE LOADER READS.
+# `.bin`-only repos are rejected with that stated reason rather than accepted and then failed.
+LOADABLE_ENTRYPOINTS = ("model.safetensors", "model.safetensors.index.json")
+LEGACY_BIN_ENTRYPOINTS = ("pytorch_model.bin", "pytorch_model.bin.index.json")
 
 
 def loadable_entrypoint(files) -> bool:
-    """True iff the repo carries a file transformers can actually open as a dense checkpoint."""
+    """True iff the repo carries safetensors this arm's reader can open."""
     return any(f in set(files) for f in LOADABLE_ENTRYPOINTS)
+
+
+def legacy_bin_only(files) -> bool:
+    """True iff the repo has torch .bin weights but no safetensors — a recorded rejection class,
+    distinct from 'no weights at all', so the selection log says which it was."""
+    s = set(files)
+    return any(f in s for f in LEGACY_BIN_ENTRYPOINTS) and not loadable_entrypoint(s)
 
 
 # Config keys that mark a quantised checkpoint. `quantization_config` is the transformers/BnB/GPTQ
@@ -143,9 +155,12 @@ def select_derivatives(api, base_repo: str, geom: dict, *, n_accept: int,
                             "reason": "adapter-only repo (no full weights) — §8 PEFT confound"})
                 continue
             if not loadable_entrypoint(files):
-                log.append({**c, "decision": "reject",
-                            "reason": f"no transformers-loadable entrypoint "
-                                      f"(has {sorted(f for f in files if f.endswith(('.safetensors', '.bin')))[:4]})"})
+                why = ("legacy torch .bin weights only; this arm's reader opens safetensors"
+                       if legacy_bin_only(files) else
+                       f"no safetensors entrypoint "
+                       f"(has {sorted(f for f in files if f.endswith(('.safetensors', '.bin')))[:4]})")
+                log.append({**c, "decision": "reject", "reason": why,
+                            "legacy_bin_only": legacy_bin_only(files)})
                 continue
             cfg = AutoConfig.from_pretrained(c["id"])
         except Exception as e:      # noqa: BLE001 — enumeration boundary; see module docstring
