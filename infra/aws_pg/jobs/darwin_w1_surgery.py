@@ -1,0 +1,276 @@
+"""DARWIN W1-D / W1-O — weight-surgery arms on the shared ppl harness. GPU.
+
+  W1-D  Delta compression (§4/W1-D). A fine-tune's dW truncated to the universal HIGHWAY basis at
+        rank r, against the arm's named incumbent: an equal-rank SVD OF THE MODEL'S OWN DELTA.
+        That incumbent is the honest one — it is the best rank-r approximation of this particular
+        delta by construction (Eckart-Young), so the universal basis can only win by being
+        cheaper to ship, never by being a better fit. REFUTER: universal basis strictly dominated
+        at all ranks.
+  W1-O  Prune-by-conservedness (§4/W1-O). Rank weights by a doubly-cold score (small magnitude
+        AND low consensus-write energy) against magnitude pruning at a matched sparsity ladder.
+
+Both reduce to swapping one effective matrix and running the SAME ppl path W1-N uses and G2
+anchored, so their numbers are commensurable with each other and with the quantization arms.
+
+The highway basis at rank up to 256 comes from W0-8's banked `highway_top256` / `core_bottom256`
+(that job holds the full eigenbasis anyway); this arm never re-streams the 24-checkpoint cloud.
+
+  pg run infra.aws_pg.jobs.darwin_w1_surgery --args "--arm W1-D" \
+      --type g6e.2xlarge,g6e.4xlarge,g6e.8xlarge,g6e.xlarge --no-weights ...
+"""
+import argparse
+import json
+import pathlib
+
+from infra.pg import darwin_core as D
+from infra.pg import humboldt_core as H
+from infra.pg import humboldt_weights as W
+
+FT_REPOS = ("google/paligemma-3b-ft-vqav2-224", "google/paligemma-3b-ft-refcoco-seg-224")
+RANK_LADDER = (8, 16, 32, 64, 128)          # >=4 doses, log-spaced (§3)
+SPARSITY_LADDER = (0.1, 0.2, 0.4, 0.8)      # >=4 doses, log-spaced ratio 2
+WIDE_BANK = "highway_top256"
+
+SPEC_EXPECTATIONS = {
+    "W1-D": ("universal basis strictly dominated at all ranks",
+             "the universal highway basis matches or beats equal-rank SVD-of-own-delta at some "
+             "rank"),
+    "W1-O": ("doubly-cold ranking no better than magnitude pruning at equal sparsity",
+             "pruning by conservedness beats magnitude pruning at matched sparsity"),
+}
+
+
+def truncate_to_basis(dW, U_r):
+    """dW projected onto a fixed r-dim INPUT subspace: dW U_r U_rᵀ.
+
+    This is what "shipping the delta in the universal basis" means — the receiver already holds
+    U_r, so only the m x r coefficient block travels.
+    """
+    import numpy as np
+    A = np.asarray(dW, dtype=np.float64)
+    U = np.asarray(U_r, dtype=np.float64)
+    return (A @ U) @ U.T
+
+
+def truncate_own_svd(dW, r: int):
+    """The incumbent: the best rank-r approximation of THIS delta (Eckart-Young)."""
+    import numpy as np
+    A = np.asarray(dW, dtype=np.float64)
+    Uu, s, Vt = np.linalg.svd(A, full_matrices=False)
+    r = min(r, s.size)
+    return (Uu[:, :r] * s[:r]) @ Vt[:r]
+
+
+def ship_cost_values(m: int, n: int, r: int, scheme: str) -> int:
+    """Values that must travel per matrix. The universal basis ships only the coefficient block
+    because the receiver already has U_r; own-SVD must ship both factors."""
+    if scheme == "universal":
+        return m * r
+    if scheme == "own_svd":
+        return r * (m + n)
+    raise AssertionError(scheme)
+
+
+def doubly_cold_score(W_mat, U_hot):
+    """Low |w| AND low consensus-write involvement. Per-weight score, larger = colder = prunable.
+
+    `U_hot` is the highway (consensus-WRITTEN) basis, so a column's hotness is its leverage there;
+    a weight is doubly cold when it is small and sits in a column the fine-tune cloud avoids.
+    Both factors are rank-normalised to [0,1] so neither silently dominates by having a wider
+    numeric range — without that the magnitude term alone decides everything and the arm becomes
+    magnitude pruning wearing a different name.
+    """
+    import numpy as np
+    A = np.abs(np.asarray(W_mat, dtype=np.float64))
+    hot = H.leverage(U_hot)                       # per-input-coordinate, length n
+    def rank01(x):
+        order = x.argsort(axis=None).argsort(axis=None).astype(np.float64)
+        return (order / max(1, x.size - 1)).reshape(x.shape)
+    return (1.0 - rank01(A)) + (1.0 - rank01(np.broadcast_to(hot, A.shape).copy()))
+
+
+def prune_by_score(W_mat, score, sparsity: float):
+    """Zero the `sparsity` fraction of weights with the HIGHEST score (coldest)."""
+    import numpy as np
+    A = np.asarray(W_mat, dtype=np.float64).copy()
+    k = int(round(sparsity * A.size))
+    if k <= 0:
+        return A
+    idx = np.argpartition(score, A.size - k, axis=None)[A.size - k:]
+    A.flat[idx] = 0.0
+    return A
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--arm", required=True, choices=sorted(SPEC_EXPECTATIONS))
+    ap.add_argument("--run-id", default=None)
+    ap.add_argument("--s3-prefix", default=None)
+    ap.add_argument("--types", default="q_proj,o_proj,gate_proj,up_proj,v_proj,k_proj")
+    ap.add_argument("--layers", default="")
+    ap.add_argument("--ranks", default=",".join(str(r) for r in RANK_LADDER))
+    ap.add_argument("--sparsities", default=",".join(str(s) for s in SPARSITY_LADDER))
+    ap.add_argument("--ft-repos", default=",".join(FT_REPOS))
+    ap.add_argument("--n-seq", type=int, default=40)
+    ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--smoke", action="store_true")
+    a = ap.parse_args()
+    a.run_id = a.run_id or f"darwin_{a.arm.lower().replace('-', '_')}"
+    a.s3_prefix = a.s3_prefix or f"{D.PROGRAM}/{a.run_id}"
+    types = [t.strip() for t in a.types.split(",") if t.strip()]
+    layers = [int(x) for x in a.layers.split(",") if x.strip()] or list(range(H.N_LAYERS))
+    ranks = [int(r) for r in a.ranks.split(",") if r.strip()]
+    spars = [float(s) for s in a.sparsities.split(",") if s.strip()]
+    ft_repos = [r.strip() for r in a.ft_repos.split(",") if r.strip()]
+    if a.smoke:
+        types, layers, ranks, spars, ft_repos = (types[:1], layers[:2], ranks[:2], spars[:2],
+                                                 ft_repos[:1])
+        a.n_seq = 4
+
+    D.check_dose_grid(ranks, arm=a.arm, min_doses=2 if a.smoke else 4)
+    D.check_dose_grid(spars, arm=a.arm, min_doses=2 if a.smoke else 4)
+
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    H.hf_setup()
+
+    import numpy as np
+    import torch
+    from huggingface_hub import HfApi
+    from transformers import AutoProcessor
+    from infra.aws_pg.jobs.invariant_core_func import (PG1_REPO, _decoder_layers,
+                                                       _load_full_pg1, _ppl_blankimg)
+
+    utc = D.utc_now()
+    exp = D.Expectations(out.parent / "expectations.jsonl")
+    if not exp.by_arm(a.arm):
+        refuter, direction = SPEC_EXPECTATIONS[a.arm]
+        exp.log(a.arm, refuter=refuter, direction=direction, utc=utc)
+    ref = exp.require(a.arm)
+
+    api = HfApi()
+    base_sha = api.model_info(PG1_REPO).sha
+    bank_dir = D.fetch_all_banks(H.cache_dir(out, "banks"))
+    have_wide = len(list(pathlib.Path(bank_dir).glob(f"*__{WIDE_BANK}.npy"))) > 0
+    assert have_wide or a.arm != "W1-D" or max(ranks) <= H.BANK_K, (
+        f"W1-D needs the {WIDE_BANK} bank for rank>{H.BANK_K}; run W0-8 first "
+        f"(darwin_w0_gram --arm W0-8), which banks it")
+
+    gates = H.Gates(out)
+    atlas = D.Atlas(out, arm=a.arm, run_id=a.run_id, register="GRAD", wave="W1",
+                    expected_ref=ref)
+    manifest = {"program": D.PROGRAM, "arm": a.arm, "run_id": a.run_id, "register": "GRAD",
+                "wave": "W1", "commit_sha": D.commit_sha(), "provenance": D.provenance(),
+                "base_repo": PG1_REPO, "base_sha": base_sha, "ft_repos": ft_repos,
+                "types": types, "layers": layers, "ranks": ranks, "sparsities": spars,
+                "n_seq": a.n_seq, "wide_bank": WIDE_BANK, "wide_bank_available": have_wide,
+                "expected_ref": ref, "started_utc": utc, "seed": a.seed}
+    D.write_json(out, "manifest.json", manifest)
+
+    model = _load_full_pg1(base_sha, "cuda")
+    processor = AutoProcessor.from_pretrained(PG1_REPO, revision=base_sha)
+    dl = _decoder_layers(model)
+    mods = {}
+    for t in types:
+        for L in layers:
+            parent = dl[L].self_attn if t.startswith(("q", "k", "v", "o")) else dl[L].mlp
+            mods[(t, L)] = getattr(parent, t)
+    originals = {k: m.weight.detach().clone() for k, m in mods.items()}
+
+    base_res = _ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)
+    base_ppl = float(base_res["ppl"])
+    atlas.add("base_ppl", value=base_ppl, model_id=PG1_REPO, model_sha=base_sha,
+              flags={"n_tokens": base_res["n_tokens"], "n_seq": a.n_seq})
+    print(f"[{a.arm}] base ppl {base_ppl:.5f}", flush=True)
+
+    def swap(fn):
+        for (t, L), mod in mods.items():
+            mod.weight.data.copy_(torch.as_tensor(fn(t, L), dtype=mod.weight.dtype,
+                                                  device=mod.weight.device))
+
+    def restore():
+        for k, mod in mods.items():
+            mod.weight.data.copy_(originals[k])
+
+    def wide_basis(t, L, r):
+        if r <= H.BANK_K and not have_wide:
+            return W.load_bank(bank_dir, t, L, "anti32")[:, :r]
+        U = np.load(pathlib.Path(bank_dir) / W.bank_name(t, L, WIDE_BANK))
+        return np.ascontiguousarray(U[:, -r:])      # top-r of the highway, eigenvalue-ordered
+
+    if a.arm == "W1-D":
+        for ft_repo in ft_repos:
+            ft_sha = api.model_info(ft_repo).sha
+            w_ft = W._load_decoder(ft_repo, ft_sha)
+            dW = {(t, L): (w_ft[W.matrix_key(t, L)].to(torch.float64).numpy()
+                           - originals[(t, L)].to(torch.float64).cpu().numpy())
+                  for t in types for L in layers}
+            # The FULL delta: the ceiling every truncation is measured against.
+            swap(lambda t, L: originals[(t, L)].to(torch.float64).cpu().numpy() + dW[(t, L)])
+            full = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+            atlas.add("wikitext_ppl", value=full, bank_id="full_delta", model_id=ft_repo,
+                      model_sha=ft_sha, flags={"scheme": "full_delta", "base_ppl": base_ppl,
+                                               "delta_ppl": full - base_ppl})
+            restore()
+            for r in ranks:
+                for scheme in ("universal_highway", "own_svd"):
+                    def eff(t, L, _r=r, _s=scheme):
+                        W0 = originals[(t, L)].to(torch.float64).cpu().numpy()
+                        d = (truncate_to_basis(dW[(t, L)], wide_basis(t, L, _r))
+                             if _s == "universal_highway" else truncate_own_svd(dW[(t, L)], _r))
+                        return W0 + d
+                    swap(eff)
+                    ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+                    restore()
+                    m0, n0 = originals[(types[0], layers[0])].shape
+                    cost = ship_cost_values(int(m0), int(n0), r,
+                                            "universal" if scheme == "universal_highway"
+                                            else "own_svd")
+                    energy = float(np.mean([
+                        np.linalg.norm(truncate_to_basis(dW[(t, L)], wide_basis(t, L, r))
+                                       if scheme == "universal_highway"
+                                       else truncate_own_svd(dW[(t, L)], r))
+                        / max(1e-30, np.linalg.norm(dW[(t, L)]))
+                        for t in types for L in layers]))
+                    atlas.add("wikitext_ppl", value=ppl, bank_id=scheme, dose=float(r),
+                              incumbent_id="own_svd", model_id=ft_repo, model_sha=ft_sha,
+                              flags={"scheme": scheme, "rank": r, "base_ppl": base_ppl,
+                                     "full_delta_ppl": full, "delta_ppl": ppl - base_ppl,
+                                     "ship_values_per_matrix": cost,
+                                     "captured_energy_fraction": energy})
+                    print(f"[W1-D] {ft_repo.split('/')[-1]} r={r} {scheme}: ppl={ppl:.5f} "
+                          f"(full {full:.5f}, base {base_ppl:.5f}, ship {cost})", flush=True)
+                D.s3_sync(out, a.s3_prefix)
+            del w_ft, dW
+    else:
+        hot = {(t, L): wide_basis(t, L, min(H.BANK_K, 32)) for t in types for L in layers}
+        scores = {k: doubly_cold_score(originals[k].to(torch.float64).cpu().numpy(), hot[k])
+                  for k in mods}
+        mags = {k: -np.abs(originals[k].to(torch.float64).cpu().numpy()) for k in mods}
+        for sp in spars:
+            for scheme, sc in (("doubly_cold", scores), ("magnitude", mags)):
+                swap(lambda t, L, _sc=sc, _sp=sp: prune_by_score(
+                    originals[(t, L)].to(torch.float64).cpu().numpy(), _sc[(t, L)], _sp))
+                ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+                restore()
+                atlas.add("wikitext_ppl", value=ppl, bank_id=scheme, dose=float(sp),
+                          incumbent_id="magnitude", model_id=PG1_REPO, model_sha=base_sha,
+                          flags={"scheme": scheme, "sparsity": sp, "base_ppl": base_ppl,
+                                 "delta_ppl": ppl - base_ppl})
+                print(f"[W1-O] sparsity={sp} {scheme}: ppl={ppl:.5f}", flush=True)
+            D.s3_sync(out, a.s3_prefix)
+
+    gates.record(f"{a.arm}_completed", True, n_rows=atlas.n_rows)
+    atlas.close()
+    rep = atlas.to_parquet()
+    D.write_json(out, f"{a.arm.lower().replace('-', '_')}_summary.json",
+                 {"manifest": manifest, "atlas": rep, "gates": gates.gates,
+                  "base_ppl": base_ppl, "finished_utc": D.utc_now()})
+    D.s3_sync(out, a.s3_prefix)
+    print("=" * 78)
+    print(f"DARWIN_{a.arm.replace('-', '_')}_OK rows={rep['n_rows']} base_ppl={base_ppl:.5f}")
+
+
+if __name__ == "__main__":
+    main()
