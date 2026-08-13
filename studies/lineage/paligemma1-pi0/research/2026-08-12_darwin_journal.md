@@ -285,3 +285,81 @@ appeared in the worktree, dated after `darwin-freeze`. Handling per the addendum
 
 **What's open.** G1 in flight. Not yet implemented: W0-3/4/5/6/9/10/11/12/13, W0-8's eval half,
 Wave 1 (now 25 arms incl. W1-N4), Wave 2, Wave P, stage 2.
+
+---
+
+## 2026-08-12 · G1 PASSED — the consensus-Gram re-derivation gate (§9 step 4)
+
+**Result.** 432 atlas rows, 108 spectra. **216 cells** (6 residual types x 18 layers x
+{core32, anti32}), re-derived from the **complete 24-fine-tune cloud** (`cloud_complete = true`),
+each ΔW differenced against the base in fp64 and accumulated into G = Σ ΔWᵀΔW/‖ΔW‖²_F.
+
+    G1_gram_rederivation_subspace_identity : PASS (required)
+    worst max principal angle  6.495e-08   (tol 1e-06)
+    worst cell                 q_proj L0 core32, mean cos² 0.9999999999999993,
+                               max element diff after sign alignment 3.26e-11
+    bit-identical cells        0 / 216
+
+core32 and anti32 are therefore the objects the spec says they are: the bottom-32 and top-32
+eigenspaces of the 24-fine-tune consensus Gram, reproduced independently by DARWIN's own code
+path from the same checkpoints.
+
+**Amendment D2 is now settled by measurement, not argument.** Across the 216 cells of the actual
+G1, **not one was bit-identical** — while every one agreed to ≤6.50e-8 rad with element diffs at
+the 1e-11 level. The spec's literal "bit-identity" wording, read as written, would have failed
+100% of correct cells and halted the program at runbook step 4; the intermediate reading
+(max principal angle < 1e-8) would have failed essentially all of them too, being below the
+arccos noise floor. Combined with W0-0's 36/126, the two gates give 252 independently derived
+correct cells of which 36 (14%) happen to be bit-identical — the fraction is an artifact of
+LAPACK's basis choice, which is exactly why the gate is on the subspace.
+
+**Coverage gap recorded, not dropped.** `down_proj` was excluded from G1: its Gram is
+16384² x 8 bytes = 2.1 GB per cell, 38.7 GB over 18 layers, past r7i.2xlarge. §0.2.7 names
+r7i.4xlarge as the escape and the arm accepts `--types down_proj --layers <subset>` to run it
+there. The reason rides in the manifest as `coverage_gap_down_proj`.
+
+**Preflight status (§9).** 1 worktree + fork diff PASS · 2 weight-free dry-runs PASS (5 test
+files, 71 tests) · 3 freeze DONE · **4 G1 PASS** · 5 Wave 0 in progress · 6 G2 battery preflight
+NOT YET RUN · 7 offline gate for the GPU arms NOT YET RUN.
+
+---
+
+## 2026-08-12 · ADDENDUM arm W1-N4 implemented (`infra/pg/darwin_ceq.py`, 14 tests)
+
+**What changed.** The CEQ instruments, with the addendum's corrected claim register enforced in
+code rather than recorded as advice:
+- `core_action_error` — exact under 3-bit bulk quantization (measured <1e-12 here, against a
+  naive-reconstruction leak of ~1.2). MAY be asserted (T1/T3).
+- `leak_law_check` — predicted ‖ΔW·U‖ vs realized vault-reuse error, exact to 1e-9 over four
+  decades. The addendum's graduation clause turns on this ratio, so it is computed once and
+  recorded, never re-derived in prose.
+- `routed_activation_error` — the T7 readout, recorded as a ratio.
+- **No function computes end-to-end core-lane purity, and a test asserts no such symbol exists
+  in the module.** That claim was refuted by T4b and must never re-enter through a later edit.
+
+**Two things the addendum implies but does not spell out, made explicit.**
+1. *Matched bit budget.* A rank-k vault stores `m·k + n·k` fp16 values (the vault A **and** the
+   basis U); a k-column list stores only `m·k`. Arm b must therefore be given the WIDER list —
+   `matched_k_for_vault` returns 64 for a k=32 vault at 2048x2048 — or CEQ would win on budget
+   rather than on mechanism. `storage_bits` enumerates every scheme's cost, including that arm
+   e's n x n rotation amortises across the matrices sharing it.
+2. *The routing projection is load-bearing.* `W_bulk·U = 0` exactly, but `Q(W_bulk)·U` does not,
+   so the bulk branch is fed `x − U(Uᵀx)`, not raw `x`. A test shows that dropping the
+   projection destroys both the exactness claim and the T7 property.
+
+**Defect D6 — `union_basis` returned a basis that did not contain its inputs.** T5's union
+construction used un-pivoted QR with a `|diag(R)|` mask. Un-pivoted QR is not rank-revealing: on
+a stack of overlapping orthonormal blocks the near-zero diagonals land in the MIDDLE of the
+sequence (measured: zeros at positions 8-10 of 14), and every later column of Q is then built by
+projecting off the arbitrary unit vectors QR inserted there. The returned basis missed one of its
+own inputs by residual **0.51** where the true residual is 0. Replaced with SVD plus an explicit
+containment assert. Caught by its own test before any GPU spend.
+
+**Defect D7 — the pre-launch gate had silently narrowed.** `darwin_check.sh` listed two test
+files by name and had stopped covering `test_darwin_{figures,ceq,w0_job}.py` as they were added.
+It now discovers `infra/pg/tests/test_darwin_*.py` and reports the file count, so the gate cannot
+quietly shrink again. This is the §0.1 "silent coverage shrinkage" failure mode applied to the
+harness rather than to the science.
+
+**What's open.** G2 battery preflight; the offline gate; the W1-N job module (arms a-f on
+gemma-2b); W0-3/4/5/6/9/10/11/12/13; Waves 1/2/P; stage 2.
