@@ -71,6 +71,24 @@ def ship_cost_values(m: int, n: int, r: int, scheme: str) -> int:
     raise AssertionError(scheme)
 
 
+def highway_basis(bank_dir, t, layer, r: int, *, have_wide: bool):
+    """The top-r HIGHWAY subspace: the r consensus-MOST-written input directions.
+
+    Both banks are stored in ASCENDING eigenvalue order, so the top-r is the LAST r columns in
+    each case. Slicing `[:, :r]` off anti32 would return the r SMALLEST eigenvalues inside the
+    top-32 block — the least-written directions of the most-written 32, close to the opposite of
+    what this arm ships, and it would have quietly understated the universal basis at every rank
+    below 32. (At r = 32 exactly the two slices coincide, which is why W1-O was unaffected.)
+    """
+    import numpy as np
+    if r <= H.BANK_K and not have_wide:
+        U = W.load_bank(bank_dir, t, layer, "anti32")
+    else:
+        U = np.load(pathlib.Path(bank_dir) / W.bank_name(t, layer, WIDE_BANK))
+    assert r <= U.shape[1], f"rank {r} exceeds available basis width {U.shape[1]}"
+    return np.ascontiguousarray(U[:, -r:])
+
+
 def doubly_cold_score(W_mat, U_hot):
     """Low |w| AND low consensus-write involvement. Per-weight score, larger = colder = prunable.
 
@@ -194,10 +212,7 @@ def main():
             mod.weight.data.copy_(originals[k])
 
     def wide_basis(t, L, r):
-        if r <= H.BANK_K and not have_wide:
-            return W.load_bank(bank_dir, t, L, "anti32")[:, :r]
-        U = np.load(pathlib.Path(bank_dir) / W.bank_name(t, L, WIDE_BANK))
-        return np.ascontiguousarray(U[:, -r:])      # top-r of the highway, eigenvalue-ordered
+        return highway_basis(bank_dir, t, L, r, have_wide=have_wide)
 
     if a.arm == "W1-D":
         for ft_repo in ft_repos:

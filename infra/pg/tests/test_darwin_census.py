@@ -97,6 +97,38 @@ def test_min_for_census_is_the_spec_threshold():
     assert CEN.MIN_FTS_FOR_CENSUS == 12          # §4/W0-3
 
 
+def test_highway_basis_takes_the_LARGEST_eigenvalue_columns():
+    """journal D9: banks are stored ascending, so the highway top-r is the LAST r columns.
+    Taking [:, :r] would ship the least-written directions of the most-written block."""
+    import pathlib as _p, tempfile
+    from infra.aws_pg.jobs.darwin_w1_surgery import highway_basis
+    from infra.pg import humboldt_weights as _W
+    with tempfile.TemporaryDirectory() as td:
+        d = _p.Path(td)
+        # Real ambient dim: humboldt_weights.load_bank asserts (IN_DIM[t], 32).
+        # Columns tagged by row index so the slice actually taken is identifiable.
+        U = np.zeros((H.IN_DIM["q_proj"], 32))
+        for j in range(32):
+            U[j, j] = 1.0
+        np.save(d / _W.bank_name("q_proj", 0, "anti32"), U)
+        got = highway_basis(d, "q_proj", 0, 8, have_wide=False)
+        assert got.shape == (H.IN_DIM["q_proj"], 8)
+        # The LAST 8 columns are the ones whose 1.0 sits at rows 24..31.
+        assert [int(np.argmax(got[:, j])) for j in range(8)] == list(range(24, 32))
+        # r == 32 is the degenerate case where both slices agree.
+        assert np.allclose(highway_basis(d, "q_proj", 0, 32, have_wide=False), U)
+        # The wide-bank path, and its width guard: ask for more rank than the basis carries.
+        from infra.aws_pg.jobs.darwin_w1_surgery import WIDE_BANK
+        np.save(d / _W.bank_name("q_proj", 0, WIDE_BANK), U[:, :16])
+        wide = highway_basis(d, "q_proj", 0, 8, have_wide=True)
+        assert [int(np.argmax(wide[:, j])) for j in range(8)] == list(range(8, 16))
+        try:
+            highway_basis(d, "q_proj", 0, 32, have_wide=True)
+            raise SystemExit("a rank wider than the basis must fail loud")
+        except AssertionError as ex:
+            assert "exceeds available basis width" in str(ex)
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
