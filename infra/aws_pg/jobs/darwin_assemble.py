@@ -364,12 +364,24 @@ def main():
 
     grad_df, grad_rows = graduation(all_df, out)
 
+    # §5 G0 — evaluated MECHANICALLY from the graduation table and WP-1's presence. This is the
+    # gate that decides whether stage 2 launches at all; §5 and §0.1 both define a G0 failure as a
+    # complete stage-1 deliverable, not a shortfall, so it is recorded plainly either way.
+    graduated = sorted(set(grad_df[grad_df["verdict"] == D.GRADUATED]["arm"])) if len(grad_df) else []
+    wp1_rows = int((all_df["arm"] == "WP-1").sum())
+    g0 = D.gate_g0(pilot_ci_widths_finite=bool(wp1_rows), graduated_arms=graduated)
+    g0["wp1_atlas_rows"] = wp1_rows
+    g0["arms_executed"] = sorted(set(all_df["arm"].dropna()))
+    D.write_json(out, "g0.json", g0)
+    print(f"[assemble] G0: passed={g0['passed']} — {g0['consequence']}", flush=True)
+
     summary = {"program": D.PROGRAM, "run_id": a.run_id, "commit_sha": D.commit_sha(),
                "provenance": D.provenance(), "atlas": arep, "surprises": srep,
                "arms_discovered": prefixes, "arms_with_rows": got,
                "coverage": {"n_arms": int(len(cov)), "n_executed": int(cov["executed"].sum())},
                "figures": {"n": len([k for k, v in figs.items() if "skipped" not in v]),
                            "n_skipped": len([k for k, v in figs.items() if "skipped" in v])},
+               "g0": g0,
                "graduation": {"path": str(out / "graduation.parquet"),
                               "n_rows": int(len(grad_df)),
                               "verdicts": grad_rows},
