@@ -15,6 +15,7 @@ Pure-matplotlib, Agg backend, no seaborn. Heavy imports live inside functions.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import pathlib
 
@@ -37,6 +38,16 @@ STYLE = {
 }
 FALLBACK = {"color": "#111827", "lw": 1.2, "z": 1, "marker": "x", "ms": 3}
 
+# Series that are NOT bank ids — quantization arms, pruning schemes, census bases — still need to
+# be told apart. A single fallback colour renders every one of them in the same dark line, which
+# is how the first W1-N4 contrast figure came out: six curves, one colour, unreadable. Distinct
+# hue AND distinct marker, because a reader may be colour-blind or printing in grey.
+FALLBACK_PALETTE = (
+    ("#C2410C", "o"), ("#1D4ED8", "s"), ("#047857", "^"), ("#7C3AED", "v"),
+    ("#B45309", "D"), ("#0E7490", "P"), ("#BE185D", "X"), ("#4D7C0F", "*"),
+    ("#334155", "h"), ("#9333EA", "8"),
+)
+
 
 def use_agg():
     import matplotlib
@@ -52,7 +63,28 @@ def provenance_footer(fig, df, extra: str = ""):
     fig.text(0.005, 0.004, txt, fontsize=5.2, color="#6B7280", ha="left", va="bottom")
 
 
+def style_map(ids) -> dict:
+    """{id: style} for one figure's whole series set.
+
+    Bank ids keep their fixed role-based style. Everything else is assigned a palette slot by
+    SORTED POSITION within this figure, which guarantees the curves are distinguishable — hashing
+    each name independently does not: six arms into ten slots collide about 78% of the time, and
+    the first attempt at this duly produced two identical colours. Sorted position is also
+    deterministic, so a given statistic's arms keep their colours across runs.
+    """
+    unknown = sorted(str(i) for i in ids if i not in STYLE)
+    assert len(unknown) <= len(FALLBACK_PALETTE), (
+        f"{len(unknown)} non-bank series exceeds the {len(FALLBACK_PALETTE)}-colour palette; "
+        f"extend FALLBACK_PALETTE rather than let two curves share a colour")
+    out = {i: STYLE[i] for i in ids if i in STYLE}
+    for slot, name in enumerate(unknown):
+        color, marker = FALLBACK_PALETTE[slot]
+        out[name] = {"color": color, "lw": 1.6, "z": 3, "marker": marker, "ms": 4}
+    return out
+
+
 def _style(bid):
+    """Single-series style, for callers with no set context. Prefer `style_map`."""
     return STYLE.get(bid, FALLBACK)
 
 
@@ -72,10 +104,11 @@ def bank_sweep(df, *, x: str, y: str, title: str, xlabel: str, ylabel: str, out_
 
     assert len(df), f"bank_sweep: empty frame for {title}"
     fig, ax = plt.subplots(figsize=(7.2, 4.0), dpi=170)
+    smap = style_map(sorted(set(df["bank_id"].dropna())))
     drawn = set()
     for bid, g in df.groupby("bank_id", dropna=True):
         g = g.sort_values(x)
-        st = _style(bid)
+        st = smap[bid]
         xv = g[x].to_numpy(dtype=float)
         yv = g[y].to_numpy(dtype=float)
         ax.plot(xv, yv, label=bid, color=st["color"], lw=st["lw"], zorder=st["z"],
@@ -120,13 +153,14 @@ def bank_bars(df, *, y: str, title: str, ylabel: str, out_path, group: str = "ba
     order = [b for b in (REAL_BANKS + STRUCTURED + COMPLEMENT + HAAR)
              if b in set(df[group].dropna())]
     order += sorted(set(df[group].dropna()) - set(order))
+    smap = style_map(order)
     fig, ax = plt.subplots(figsize=(7.2, 3.6), dpi=170)
     for i, bid in enumerate(order):
         v = df[df[group] == bid][y].to_numpy(dtype=float)
         v = v[np.isfinite(v)]
         if not v.size:
             continue
-        st = _style(bid)
+        st = smap[bid]
         ax.bar(i, v.mean(), color=st["color"], alpha=0.85, zorder=3,
                yerr=(v.std(ddof=1) if v.size > 1 else 0.0), capsize=3,
                error_kw={"lw": 0.8, "ecolor": "#374151"})

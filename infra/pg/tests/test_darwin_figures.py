@@ -129,6 +129,28 @@ def test_manifest_round_trips():
         assert json.loads(pathlib.Path(p).read_text())["a.png"]["kind"] == "sweep"
 
 
+def test_non_bank_series_get_distinct_stable_colours():
+    """The first W1-N4 contrast figure rendered six arms in one dark colour, because none of them
+    is a bank id and every fallback was identical."""
+    arms = ["a_uniform_int4", "b_int4_fp16_outlier_cols", "c_int4_fp16_core_cols",
+            "d_ceq_routed", "e_ceq_rotated_block", "f_vault_reuse"]
+    smap = F.style_map(arms)
+    styles = [smap[a] for a in arms]
+    assert len({s["color"] for s in styles}) == len(arms), "arm colours collide"
+    assert len({s["marker"] for s in styles}) == len(arms), "arm markers collide"
+    assert all(s["color"] != F.FALLBACK["color"] for s in styles)
+    # Stable across calls, so the same arm keeps its colour across figures and runs.
+    assert [F.style_map(arms)[a]["color"] for a in arms] == [s["color"] for s in styles]
+    # Real bank ids still take their fixed role-based style.
+    assert F.style_map(["core32", "d_ceq_routed"])["core32"] is F.STYLE["core32"]
+    # Overflowing the palette must fail loud rather than silently reuse a colour.
+    try:
+        F.style_map([f"arm{i}" for i in range(len(F.FALLBACK_PALETTE) + 1)])
+        raise SystemExit("palette overflow must fail loud")
+    except AssertionError as ex:
+        assert "exceeds the" in str(ex)
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
