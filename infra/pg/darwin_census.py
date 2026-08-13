@@ -51,6 +51,21 @@ def base_geometry(cfg) -> dict:
     return g
 
 
+# The exact filenames `transformers.from_pretrained` will look for. Testing for "any .safetensors
+# file" is NOT equivalent and cost a launch: `aws-neuron/Mistral-...-cores-2` ships compiled
+# Neuron graphs as .safetensors, passes a suffix test, and then raises
+#   "does not appear to have a file named pytorch_model.bin or model.safetensors"
+# after the candidate has already been selected (journal defect D8). Other repos in the same class
+# are TensorRT / OpenVINO / GGUF exports and ONNX-only mirrors.
+LOADABLE_ENTRYPOINTS = ("model.safetensors", "model.safetensors.index.json",
+                        "pytorch_model.bin", "pytorch_model.bin.index.json")
+
+
+def loadable_entrypoint(files) -> bool:
+    """True iff the repo carries a file transformers can actually open as a dense checkpoint."""
+    return any(f in set(files) for f in LOADABLE_ENTRYPOINTS)
+
+
 def cfg_prefilter(cfg, geom: dict):
     """(ok, reason) from the config alone — free, and avoids downloading multi-GB mismatches."""
     q = getattr(cfg, "quantization_config", None)
@@ -107,8 +122,10 @@ def select_derivatives(api, base_repo: str, geom: dict, *, n_accept: int,
                 log.append({**c, "decision": "reject", "is_adapter": True,
                             "reason": "adapter-only repo (no full weights) — §8 PEFT confound"})
                 continue
-            if not any(f.endswith((".safetensors", ".bin")) for f in files):
-                log.append({**c, "decision": "reject", "reason": "no weight files"})
+            if not loadable_entrypoint(files):
+                log.append({**c, "decision": "reject",
+                            "reason": f"no transformers-loadable entrypoint "
+                                      f"(has {sorted(f for f in files if f.endswith(('.safetensors', '.bin')))[:4]})"})
                 continue
             cfg = AutoConfig.from_pretrained(c["id"])
         except Exception as e:      # noqa: BLE001 — enumeration boundary; see module docstring
