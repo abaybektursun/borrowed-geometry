@@ -67,8 +67,19 @@ LEGACY_BIN_ENTRYPOINTS = ("pytorch_model.bin", "pytorch_model.bin.index.json")
 
 
 def loadable_entrypoint(files) -> bool:
-    """True iff the repo carries safetensors this arm's reader can open."""
-    return any(f in set(files) for f in LOADABLE_ENTRYPOINTS)
+    """True iff the repo carries safetensors DATA this arm's reader can open.
+
+    An index is a POINTER, not data, and the two must not be conflated (defect D13).
+    `SipsaLabs/mistral-7b-v0.3-uc-v3-bpw3` ships `model.safetensors.index.json` with no
+    `.safetensors` file anywhere — its weights are in `model.uc.bin`, a third-party "ultracompress"
+    format — so accepting the index alone selected a repo with nothing to download. The rule is
+    therefore: a single-file checkpoint, or an index BACKED BY at least one real shard.
+    """
+    s = set(files)
+    shards = [f for f in s if f.endswith(".safetensors")]
+    if "model.safetensors" in s:
+        return True
+    return "model.safetensors.index.json" in s and bool(shards)
 
 
 def legacy_bin_only(files) -> bool:
@@ -190,6 +201,67 @@ def select_derivatives(api, base_repo: str, geom: dict, *, n_accept: int,
 def matrix_key(t: str, layer: int) -> str:
     sub = "self_attn" if t in ATTN_TYPES else "mlp"
     return f"layers.{int(layer)}.{sub}.{t}.weight"
+
+
+def decoder_shapes(repo: str, sha: str, types, layers) -> dict:
+    """{(type, layer): shape} from the safetensors HEADERS — no weights downloaded.
+
+    Used for the base's reference shapes: the preflight only needs geometry, and pulling a 14 GB
+    checkpoint to read six tuples would defeat the point of a header-only preflight.
+    """
+    from huggingface_hub import get_safetensors_metadata
+    meta = get_safetensors_metadata(repo, revision=sha)
+    shapes = {}
+    for fm in meta.files_metadata.values():
+        for name, info in fm.tensors.items():
+            shapes[name] = tuple(info.shape)
+    assert shapes, f"{repo}: no tensors in safetensors metadata"
+    out = {}
+    for t in types:
+        for L in layers:
+            out[(t, L)] = shapes[resolve_key(shapes, t, L)]
+    return out
+
+
+def validate_candidate(repo: str, sha: str, base_shapes: dict, types, layers):
+    """Verify a candidate's tensors from the SAFETENSORS HEADERS ALONE, before any download.
+
+    `huggingface_hub.get_safetensors_metadata` fetches only the shard headers (kilobytes) and
+    returns every tensor's name, shape and dtype. Checking there converts an entire class of
+    expensive runtime failures into cheap recorded rejections:
+
+      D8   compiled exports (Neuron/TensorRT/OpenVINO)  -> required key absent
+      D11  bit-packed quantisation (MLX 4-bit)          -> shape disagrees with the base
+      D12  legacy .bin-only weights                     -> no safetensors metadata at all
+      D13  dangling index with no shard                 -> no tensors
+
+    Three consecutive launches were lost to patching those one at a time on the file LISTING,
+    which only ever says what a repo is named, never what it contains. This asks the shards.
+
+    Returns (ok, reason).
+    """
+    from huggingface_hub import get_safetensors_metadata
+    try:
+        meta = get_safetensors_metadata(repo, revision=sha)
+    except Exception as e:      # noqa: BLE001 — enumeration boundary; see module docstring
+        return False, f"safetensors metadata unreadable: {type(e).__name__}: {str(e)[:160]}"
+    shapes = {}
+    for fm in meta.files_metadata.values():
+        for name, info in fm.tensors.items():
+            shapes[name] = tuple(info.shape)
+    if not shapes:
+        return False, "no tensors in safetensors metadata (dangling index or non-safetensors weights)"
+    for t in types:
+        for L in layers:
+            tail = matrix_key(t, L)
+            hits = [k for k in shapes if k.endswith(tail)]
+            if len(hits) != 1:
+                return False, f"expected exactly 1 key ending {tail!r}, found {len(hits)}"
+            got, want = shapes[hits[0]], tuple(base_shapes[(t, L)])
+            if got != want:
+                return False, (f"{tail}: shape {got} != base {want} "
+                               f"(undeclared packing/quantisation or reshaped head)")
+    return True, f"all {len(types) * len(layers)} decoder matrices present at base shapes"
 
 
 def resolve_key(available, t: str, layer: int) -> str:

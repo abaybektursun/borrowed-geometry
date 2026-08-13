@@ -86,6 +86,33 @@ def census_one(base_repo, api, out, atlas, gates, args):
     layers = list(range(geom["num_hidden_layers"]))[:args.max_layers] or [0]
     types = list(args.types or CEN.ATTN_TYPES)
     shas = {r["id"]: api.model_info(r["id"]).sha for r in accepted}
+
+    # HEADER-ONLY PREFLIGHT (defects D8/D11/D12/D13). The file listing says what a repo is named;
+    # the safetensors headers say what it contains. Validating here turns a class of expensive
+    # mid-census aborts into cheap recorded rejections, before a single weight is downloaded.
+    base_shapes = CEN.decoder_shapes(base_repo, base_sha, types, layers)
+    prevalid, prevalid_log = [], []
+    for rec in accepted:
+        ok, why = CEN.validate_candidate(rec["id"], shas[rec["id"]], base_shapes, types, layers)
+        prevalid_log.append({"id": rec["id"], "ok": ok, "reason": why})
+        print(f"[census] preflight {'OK  ' if ok else 'DROP'} {rec['id']}: {why}", flush=True)
+        if ok:
+            prevalid.append(rec)
+    D.write_json(out, f"preflight__{base_repo.replace('/', '_')}.json", prevalid_log)
+    atlas.add("census_preflight_passed", value=float(len(prevalid)), model_id=base_repo,
+              model_sha=base_sha,
+              flags={"n_accepted": len(accepted), "n_failed_preflight":
+                     len(accepted) - len(prevalid), "log": prevalid_log,
+                     "min_for_census": CEN.MIN_FTS_FOR_CENSUS})
+    if len(prevalid) < CEN.MIN_FTS_FOR_CENSUS:
+        gates.record(f"W0_census_possible__{base_repo.replace('/', '_')}", False,
+                     n_full_ft=len(prevalid), required=CEN.MIN_FTS_FOR_CENSUS,
+                     n_failed_preflight=len(accepted) - len(prevalid), log=prevalid_log,
+                     note="pivot fired at header preflight: roster thinned below the threshold")
+        return {"base": base_repo, "status": "census-impossible-at-preflight",
+                "n_full_ft": len(prevalid), "preflight": prevalid_log}
+    accepted = prevalid
+
     G, base, fro2_by, n_terms, dropped = CEN.census_grams(
         base_repo, base_sha, accepted, shas, types, layers, delete_cache=_delete_cache)
     n_used = len(accepted) - len(dropped)

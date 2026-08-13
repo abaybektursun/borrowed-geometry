@@ -63,6 +63,12 @@ def test_loadable_entrypoint_rejects_compiled_exports():
     journal D12: the filter must match THIS ARM'S reader, which opens safetensors only."""
     assert CEN.loadable_entrypoint({"model.safetensors", "config.json"})
     assert CEN.loadable_entrypoint({"model.safetensors.index.json", "model-00001-of-2.safetensors"})
+    # D13: an index is a POINTER, not data. The exact listing that burned a launch --
+    # SipsaLabs/mistral-7b-v0.3-uc-v3-bpw3 -- has an index and no shard at all.
+    dangling = {"config.json", "model.safetensors.index.json", "model.uc.bin",
+                "ultracompress.json", "tokenizer.json"}
+    assert not CEN.loadable_entrypoint(dangling)
+    assert not CEN.legacy_bin_only(dangling)      # model.uc.bin is not pytorch_model.bin either
     # .bin-only repos are rejected -- the reader downloads *.safetensors and would find no shards.
     assert not CEN.loadable_entrypoint({"pytorch_model.bin"})
     assert CEN.legacy_bin_only({"pytorch_model.bin", "config.json"})
