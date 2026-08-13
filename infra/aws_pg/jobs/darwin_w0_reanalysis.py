@@ -37,6 +37,8 @@ AUC_REFUTER = 0.6
 FIT_FRACTION = 0.5
 
 SPEC_EXPECTATIONS = {
+    "W1-J": ("detrended spectra show no peak above the shuffled-series null",
+             "the detrended e_U series carries autocorrelation structure above its shuffled null"),
     "W0-8": ("the universal basis captures no more delta energy than a matched-rank random basis",
              "the highway basis captures delta energy well above the k/n Haar reference at every "
              "rank"),
@@ -298,7 +300,97 @@ def run_w0_8(out, atlas, gates, surprises, args):
     return {"n_rows": n_rows, "n_cells": int(len(spec)), "ladder": DW.rank_ladder()}
 
 
-RUNNERS = {"W0-1c": run_w0_1c, "W0-7": run_w0_7, "W0-8": run_w0_8}
+
+# ---------------------------------------------------------------------------
+# W1-J — heartbeat redo: detrended autocorrelation / spectra of the e_U series.
+# ---------------------------------------------------------------------------
+DETREND_NOTE = ("first-difference + Hann window, frozen in §4/W1-J. The raw e_U series is "
+                "dominated by a slow drift, which puts almost all periodogram power in the "
+                "lowest bins and leaves the spectral statistic unable to distinguish anything — "
+                "the 'dead spectral statistic' this arm exists to fix.")
+
+
+def detrend(series):
+    """First-difference then Hann-window, per §4/W1-J's frozen rule."""
+    import numpy as np
+    x = np.asarray(series, dtype=np.float64).ravel()
+    assert x.size >= 8, f"series too short to detrend: {x.size}"
+    d = np.diff(x)
+    return d * np.hanning(d.size)
+
+
+def run_w1_j(out, atlas, gates, surprises, args):
+    """Autocorrelation and spectral peaks of the DETRENDED series, against a shuffled null.
+
+    The null is the SAME series shuffled: identical marginal distribution, destroyed time
+    structure. That is the control the REFUTER is decided against — a peak that survives
+    shuffling is a property of the histogram, not of the dynamics.
+    """
+    import numpy as np
+    b1 = D.fetch_prior_arm(H.cache_dir(out, "b1"), args.b1_prefix)
+    df = D.load_atlas(b1)
+    ser = df[df["statistic"] == "e_U_series"]
+    assert len(ser), "no e_U_series rows in the B1 atlas"
+    if args.models:
+        ser = ser[ser["model_id"].isin(args.models)]
+
+    rng = np.random.default_rng(args.seed)
+    n_rows, peaks_by = 0, {}
+    for model in sorted(ser["model_id"].dropna().unique()):
+        sm = ser[ser["model_id"] == model]
+        for corpus in sorted(sm["corpus_id"].dropna().unique()):
+            sc = sm[sm["corpus_id"] == corpus]
+            for bid in sorted(sc["bank_id"].dropna().unique()):
+                sb = sc[sc["bank_id"] == bid]
+                for L in sorted(sb["layer"].dropna().unique())[::args.layer_stride]:
+                    row = sb[sb["layer"] == L].iloc[0]
+                    x = D.vector_of(b1, row).astype(np.float64)
+                    if x.size < 64:
+                        continue
+                    d = detrend(x)
+                    sh = detrend(rng.permutation(x))
+                    ac, ac0 = H.autocorr(d, 32), H.autocorr(sh, 32)
+                    sp, sp0 = H.spectral_peaks(d, top=5), H.spectral_peaks(sh, top=5)
+                    top_pow = float(sp["power"][0]) if sp["power"] else 0.0
+                    null_pow = float(sp0["power"][0]) if sp0["power"] else 0.0
+                    fl = {"site": H.SITE[row["type"]] if row["type"] in H.SITE else None,
+                          "detrend": DETREND_NOTE, "n_raw": int(x.size), "n_detrended": int(d.size),
+                          "top_period": (float(sp["period"][0]) if sp["period"] else None),
+                          "null_top_power": null_pow,
+                          "excess_over_null": top_pow - null_pow}
+                    atlas.add("detrended_spectral_top_power", value=top_pow, layer=int(L),
+                              type=row["type"], bank_id=bid, model_id=model, corpus_id=corpus,
+                              incumbent_id="shuffled_null", flags=fl)
+                    atlas.add("detrended_spectral_top_power_shuffled", value=null_pow,
+                              layer=int(L), type=row["type"], bank_id=bid, model_id=model,
+                              corpus_id=corpus, flags=fl)
+                    atlas.add("detrended_autocorr_lag1", value=float(ac[0]), layer=int(L),
+                              type=row["type"], bank_id=bid, model_id=model, corpus_id=corpus,
+                              incumbent_id="shuffled_null",
+                              flags={**fl, "shuffled_lag1": float(ac0[0])})
+                    peaks_by.setdefault(bid, []).append(top_pow - null_pow)
+                    n_rows += 3
+            D.s3_sync(out, args.s3_prefix)
+        print(f"[W1-J] {model}: {n_rows} rows", flush=True)
+
+    # REFUTER decided against the shuffled null, per bank, with the twin band in the same table.
+    summary = {}
+    for bid, v in sorted(peaks_by.items()):
+        s = atlas.add_ci("detrended_spectral_excess_over_null", v, bank_id=bid,
+                         incumbent_id="shuffled_null", flags={"n_cells": len(v)})
+        summary[bid] = {"mean_excess": s["mean"], "ci_lo": s["ci_lo"], "ci_hi": s["ci_hi"],
+                        "above_null": bool(s["ci_lo"] > 0)}
+    n_above = sum(1 for v in summary.values() if v["above_null"])
+    gates.record("W1J_structure_above_shuffled_null", bool(n_above > 0),
+                 n_banks_above_null=n_above, n_banks=len(summary), per_bank=summary,
+                 note="RECORDED, not blocking: no peak above the shuffled null is W1-J's named "
+                      "REFUTER and a legitimate outcome")
+    return {"n_rows": n_rows, "n_banks": len(summary), "n_banks_above_null": n_above,
+            "per_bank": summary}
+
+
+RUNNERS = {"W0-1c": run_w0_1c, "W0-7": run_w0_7, "W0-8": run_w0_8,
+           "W1-J": run_w1_j}
 
 
 def main():
@@ -313,6 +405,7 @@ def main():
     ap.add_argument("--w0-8-prefix", default=W0_8_PREFIX)
     ap.add_argument("--criterion-corpus", default="wikitext")
     ap.add_argument("--models", default="")
+    ap.add_argument("--layer-stride", type=int, default=3)
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
