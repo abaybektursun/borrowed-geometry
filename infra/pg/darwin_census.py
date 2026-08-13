@@ -1,0 +1,218 @@
+"""DARWIN — the family/scale census instruments (§4 W0-3, W0-4, W0-5, W0-6).
+
+The question these arms exist for: does a consensus-avoided, coordinate-spiky subspace exist
+OUTSIDE the Gemma family, and at larger scale? §8 lists "Gemma-only phenomenon" as a threat that
+gates the non-Gemma stage-2 plans, so the census must run on bases whose geometry DARWIN has
+never seen.
+
+That forces one thing to be generic that HUMBOLDT's A4 hardcoded: A4's config prefilter asserts
+gemma-2b's exact geometry (hidden 2048, 18 layers, intermediate 16384, head_dim 256, 1 KV head).
+Here the expected geometry is READ OFF THE BASE MODEL'S OWN CONFIG, so the same code censuses
+Llama-3.2-3B or Qwen2.5-3B without a per-family branch — and a derivative is rejected for
+disagreeing with ITS base, not with Gemma.
+
+Selection is mechanical and logged with rejects, before any projection is computed (§2 external
+rosters, §4/W0-3). Nothing here decides anything (§0.1).
+
+FAIL LOUD in the science; candidate ENUMERATION over arbitrary community repos is the one
+sanctioned place a broad except is allowed, because an unreadable third-party repo is a
+rejection REASON to be recorded, not an arm-ending error. That is the same boundary
+humboldt_a4._select and battery_tasks._survey_candidates already draw.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+
+TAG_FORMS = ("base_model:{}", "base_model:finetune:{}", "base_model:merge:{}")
+MIN_FTS_FOR_CENSUS = 12          # §4/W0-3: "bases with >=12 key-aligned full-FT derivatives"
+N_EXAMINE_DEFAULT = 80           # hard cap on candidates walked, so an arm cannot run away
+ATTN_TYPES = ("q_proj", "k_proj", "v_proj", "o_proj")
+MLP_TYPES = ("gate_proj", "up_proj", "down_proj")
+ALL_TYPES = ATTN_TYPES + MLP_TYPES
+
+
+def base_geometry(cfg) -> dict:
+    """The geometry a derivative must match, read off the BASE's config.
+
+    `text_config` is unwrapped first so a multimodal base (PaliGemma) and a plain causal LM are
+    described by the same keys.
+    """
+    tc = getattr(cfg, "text_config", cfg)
+    g = {}
+    for k in ("hidden_size", "num_hidden_layers", "intermediate_size", "head_dim",
+              "num_attention_heads", "num_key_value_heads"):
+        v = getattr(tc, k, None)
+        if v is not None:
+            g[k] = int(v)
+    assert "hidden_size" in g and "num_hidden_layers" in g, \
+        f"base config exposes neither hidden_size nor num_hidden_layers: {sorted(vars(tc))[:30]}"
+    g["model_type"] = getattr(tc, "model_type", getattr(cfg, "model_type", "?"))
+    return g
+
+
+def cfg_prefilter(cfg, geom: dict):
+    """(ok, reason) from the config alone — free, and avoids downloading multi-GB mismatches."""
+    q = getattr(cfg, "quantization_config", None)
+    if q:
+        method = q.get("quant_method") if isinstance(q, dict) else getattr(q, "quant_method", "?")
+        return False, f"quantised checkpoint (quant_method={method}) — no dense dW to project"
+    tc = getattr(cfg, "text_config", cfg)
+    for k, want in geom.items():
+        if k == "model_type":
+            got = getattr(tc, "model_type", getattr(cfg, "model_type", None))
+            if got != want:
+                return False, f"model_type={got} != base {want}"
+            continue
+        got = getattr(tc, k, None)
+        if got is None or int(got) != want:
+            return False, f"config.{k}={got} != base {want}"
+    return True, "config matches the base decoder geometry"
+
+
+def select_derivatives(api, base_repo: str, geom: dict, *, n_accept: int,
+                       n_examine: int = N_EXAMINE_DEFAULT, out=None) -> tuple:
+    """The frozen mechanical rule, identical in shape to HUMBOLDT A4's:
+
+      1. query HF for models tagged with base_model {base_repo} across the three tag forms;
+      2. dedup, sort by downloads DESCENDING;
+      3. walk in order, accept iff the config matches the BASE's geometry and the repo carries
+         dense weights;
+      4. record the FULL log, accepts and rejects with reasons, plus is_adapter / is_merge flags.
+
+    §8's "PEFT/merge confound" row requires those flags: adapter and merge derivatives are not
+    full fine-tunes and their projection fractions are not comparable, so they are rejected from
+    the primary rows and the rejection is recorded rather than silent.
+    """
+    from transformers import AutoConfig
+    cands, seen = [], set()
+    for form in TAG_FORMS:
+        for m in api.list_models(filter=form.format(base_repo), sort="downloads", limit=100):
+            if m.id in seen:
+                continue
+            seen.add(m.id)
+            cands.append({"id": m.id, "downloads": int(m.downloads or 0),
+                          "tag_form": form.format(base_repo)})
+    cands.sort(key=lambda c: -c["downloads"])
+
+    log, accepted = [], []
+    for c in cands[:n_examine]:
+        if len(accepted) >= n_accept:
+            log.append({**c, "decision": "not_examined",
+                        "reason": f"quota of {n_accept} already filled"})
+            continue
+        try:
+            files = {x.rfilename for x in api.model_info(c["id"], files_metadata=False).siblings}
+            if "adapter_config.json" in files:
+                log.append({**c, "decision": "reject", "is_adapter": True,
+                            "reason": "adapter-only repo (no full weights) — §8 PEFT confound"})
+                continue
+            if not any(f.endswith((".safetensors", ".bin")) for f in files):
+                log.append({**c, "decision": "reject", "reason": "no weight files"})
+                continue
+            cfg = AutoConfig.from_pretrained(c["id"])
+        except Exception as e:      # noqa: BLE001 — enumeration boundary; see module docstring
+            log.append({**c, "decision": "reject",
+                        "reason": f"unreadable repo: {type(e).__name__}: {str(e)[:200]}"})
+            continue
+        ok, why = cfg_prefilter(cfg, geom)
+        rec = {**c, "model_type": getattr(cfg, "model_type", "?"), "is_adapter": False,
+               "is_merge": "merge" in c["tag_form"],
+               "ckpt_dtype": str(getattr(cfg, "torch_dtype", None))}
+        log.append({**rec, "decision": "accept" if ok else "reject", "reason": why})
+        if ok:
+            accepted.append(rec)
+
+    rule = {"base_repo": base_repo, "tag_forms": list(TAG_FORMS), "sort": "downloads desc",
+            "n_accept": n_accept, "n_examine_cap": n_examine, "geometry": geom,
+            "min_for_census": MIN_FTS_FOR_CENSUS}
+    payload = {"rule": rule, "n_candidates": len(cands), "log": log,
+               "accepted": [r["id"] for r in accepted],
+               "census_possible": len(accepted) >= MIN_FTS_FOR_CENSUS}
+    if out is not None:
+        (pathlib.Path(out) / f"selection_log__{base_repo.replace('/', '_')}.json").write_text(
+            json.dumps(payload, indent=2))
+    return accepted, payload
+
+
+def matrix_key(t: str, layer: int) -> str:
+    sub = "self_attn" if t in ATTN_TYPES else "mlp"
+    return f"layers.{int(layer)}.{sub}.{t}.weight"
+
+
+def load_decoder_matrices(repo: str, sha: str, types, layers) -> dict:
+    """{(type, layer): fp32 tensor} for a plain causal LM, keyed like HUMBOLDT's PG1 loader.
+
+    Fails loud on a missing key: a silently skipped matrix would shrink the census's coverage
+    without shrinking its reported cell count.
+    """
+    import torch
+    from transformers import AutoModelForCausalLM
+    m = AutoModelForCausalLM.from_pretrained(repo, revision=sha, torch_dtype=torch.float32,
+                                             device_map="cpu", attn_implementation="eager")
+    sd = m.model.state_dict()
+    out = {}
+    for t in types:
+        for L in layers:
+            k = matrix_key(t, L)
+            assert k in sd, f"{repo}: missing {k} (available sample: {sorted(sd)[:3]})"
+            out[(t, L)] = sd[k].detach().to(torch.float32)
+    del m
+    return out
+
+
+def census_grams(base_repo, base_sha, accepted, shas, types, layers, delete_cache=None):
+    """G[(type, layer)] = Σ dW_i^T dW_i / ‖dW_i‖²_F over the accepted derivative cloud, fp64.
+
+    Same estimand and same normalisation as HUMBOLDT's PG1 Gram, so a census number and a house
+    number mean the same thing. Streams one checkpoint at a time and deletes it.
+    """
+    import gc
+    import numpy as np
+    import torch
+
+    keys = [(t, L) for t in types for L in layers]
+    base = load_decoder_matrices(base_repo, base_sha, types, layers)
+    n_by = {k: int(base[k].shape[1]) for k in keys}
+    G = {k: np.zeros((n_by[k], n_by[k]), dtype=np.float64) for k in keys}
+    fro2_by = {k: {} for k in keys}
+    n_terms = {k: 0 for k in keys}
+
+    for i, rec in enumerate(accepted):
+        repo = rec["id"]
+        print(f"[census] {repo} ({i + 1}/{len(accepted)})", flush=True)
+        ft = load_decoder_matrices(repo, shas[repo], types, layers)
+        for k in keys:
+            assert ft[k].shape == base[k].shape, \
+                f"{repo}: {k} shape {tuple(ft[k].shape)} != base {tuple(base[k].shape)}"
+            A = (ft[k].to(torch.float64) - base[k].to(torch.float64)).numpy()
+            fro2 = float((A ** 2).sum())
+            if fro2 == 0:
+                fro2_by[k][repo] = 0.0          # a frozen matrix: recorded, contributes nothing
+                continue
+            G[k] += (A.T @ A) / fro2
+            fro2_by[k][repo] = fro2
+            n_terms[k] += 1
+            del A
+        del ft
+        gc.collect()
+        if delete_cache is not None:
+            delete_cache(repo)
+    return G, base, fro2_by, n_terms
+
+
+def spikiness(U) -> dict:
+    """Coordinate spikiness of a bank: leverage participation ratio against its Haar reference.
+
+    The matched-ROTATION null and the Haar null coincide for this statistic — rotating a fixed
+    subspace by a Haar orthogonal matrix yields a Haar-distributed subspace — so the Haar band is
+    the matched null here, and the row says so rather than leaving a reader to wonder which was
+    used.
+    """
+    from infra.pg import humboldt_core as H
+    lev = H.leverage(U)
+    n, k = U.shape
+    return {"participation_ratio": H.participation_ratio(lev),
+            "flat_reference": float(n), "haar_expected_leverage": k / n,
+            "max_leverage": float(lev.max()), "n": int(n), "k": int(k),
+            "null": "matched-rotation == Haar for bank leverage"}
