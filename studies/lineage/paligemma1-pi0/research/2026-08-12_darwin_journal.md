@@ -583,3 +583,78 @@ matched bits is the open question, and at 3 bits the answer recorded so far is n
 
 **What's open.** W1-N4 doses 4/5/6; W1-O; Qwen + Mistral censuses. Unimplemented:
 W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
+
+---
+
+## 2026-08-12 · W0-3 COMPLETE (4/4 bases); W1-O refuter fires; W1-N4 full sweep; D13/D14
+
+**W0-3 — all four bases censused. RECORDED, no interpretation (§0.1).**
+Each base's `core32` is the bottom-32 eigenspace of a consensus Gram built over **its own** 12
+Hub derivatives, with its own Haar twins at its own ambient dimension. No object crosses between
+bases; this is one procedure run four times, not one bank measured four ways.
+
+| base | hidden | core32 spikes/cell | anti32 | haar x3 | bottom-32 written vs uniform |
+|---|---|---|---|---|---|
+| google/gemma-2b *(positive control)* | 2048 | 39.06 | 5.72 | 0.00 | 18.5x less |
+| Qwen/Qwen2.5-3B | 2048 | 45.59 | 5.00 | 0.00 | 16.4x less |
+| meta-llama/Llama-3.2-3B | 3072 | 107.88 | 2.19 | 0.00 | 22.8x less |
+| mistralai/Mistral-7B-v0.3 | 4096 | 399.91 | 27.94 | 0.00 | 27.9x less |
+
+The arm's named REFUTER — "no consensus-avoided, coordinate-spiky subspace exists outside the
+Gemma family" — **did not fire**. All nine Haar controls are flat at exactly 0.00 spikes.
+
+*DISCOVERY row for the director's mining, flagged not concluded:* both the spike count
+(39/46 → 108 → 400) and the avoidance factor (16–18x → 22.8x → 27.9x) increase monotonically with
+hidden size across these four bases. n = 4 bases, and hidden size is confounded with family,
+parameter count and training corpus, so this is a pattern to test, not a result.
+
+*Scope note carried on every W0-3 row:* all four clouds are HF community fine-tunes, so a shared
+TRAINING-PRACTICE explanation (AdamW defaults, overlapping instruction data) is not excluded by
+this arm. W0-10 (recipe forensics) and W2-B (optimizer-regime probe) are what separate that from
+an architecture-independent property; neither has run.
+
+**W1-O — the REFUTER fired.** base ppl 19.870:
+
+| sparsity | doubly-cold | magnitude (incumbent) |
+|---|---|---|
+| 0.10 | 27.97 | **20.36** |
+| 0.20 | 54.52 | **26.44** |
+| 0.40 | 914 746 | **90.88** |
+| 0.80 | ~2.6e138 | ~6.5e138 |
+
+Magnitude pruning wins at every usable sparsity and the margin widens. Recorded outcome; per
+§0.1 an invention that loses to its incumbent, honestly measured, is a complete result.
+**The 0.40 and 0.80 cells are numerically degenerate** — a ppl of 9e5 or 1e138 means the model
+emits near-noise, so the ranking between two destroyed models carries no information. Only the
+0.10 and 0.20 rows are informative, and both favour the incumbent.
+
+**W1-N4 — full sweep (4 doses x 6 arms, 6 types x 18 layers).** Both licensed mechanism claims
+hold at full scale: `core_action_error` **max 4.96e-14 over 864 cells**; leak-law
+realized/predicted **exactly 1.000000 over 432 cells**. Arm f plateaus at 28.4–30.6 ppl
+regardless of bit depth — the leak-law floor made visible, exactly the shape T6 predicts.
+Bits/weight are NOT equal at equal `bits`: d and f sit 0.2–0.4 bpw ABOVE b at every dose, so d
+trailing b is d losing while spending more. The one cell where an addendum arm wins on both axes
+is e at bits=4 (21.72 at 4.64 bpw vs b's 21.92 at 4.76 bpw). T7's KV ratio is real but modest:
+mean 1.37 at 4-bit, 1.68 at 8-bit, max 2.17, against the toy's 3.9x.
+
+**Defect D13 + the structural fix.** `SipsaLabs/mistral-7b-v0.3-uc-v3-bpw3` ships
+`model.safetensors.index.json` with **no `.safetensors` file at all** (weights in `model.uc.bin`,
+a third-party "ultracompress" format) — I had accepted a POINTER as evidence of DATA. That was
+the fourth patch to one wound (D8, D11, D12, D13), all of them checking the file LISTING, which
+only says what a repo is NAMED. Replaced with a header-only preflight: `validate_candidate` reads
+the safetensors headers via `get_safetensors_metadata` (kilobytes, no weights) and verifies every
+required decoder matrix exists at the base's exact shape, before anything downloads;
+`decoder_shapes` does the same for the base, so the preflight no longer pulls a 14 GB checkpoint
+to read six tuples. Verified live before relaunch. On Mistral the preflight passed 12/12.
+
+**Defect D14 — an arm that could not evaluate its own decision rule.** The addendum's clause is
+stated as "beats b by more than the bootstrap 95% CI half-width", but W1-N4 recorded only a POINT
+ppl per (arm, bits): every verdict would have been VOID-underpowered *by construction*, while the
+data for the interval sat in `_ppl_blankimg`'s discarded `per_window`. The question at bits=4
+turns on a 0.21 ppl gap — precisely where significance cannot be eyeballed. Fixed by keeping the
+per-window NLL blocks and contrasting against the incumbent with HUMBOLDT's already-validated
+`_paired_contrast_ci` (same windows, same order, shared resample), then evaluating
+`ceq_graduates` per dose from that interval. Re-running.
+
+**What's open.** W1-N4 re-run with CIs; W0-4 (gemma-7b scale census). Unimplemented:
+W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P, stage 2.
