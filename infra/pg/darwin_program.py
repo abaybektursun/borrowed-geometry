@@ -30,6 +30,10 @@ _ARMS = [
      "re-derived core32/anti32 do not match HUMBOLDT's banked subspaces",
      "the re-derived consensus eigenbasis reproduces the banked core32 and anti32 to float "
      "tolerance", None, None, "cpu"),
+    ("G2", "W0", "ATLAS", "Battery preflight: reproduce the FUNC base-ppl anchor (§9 step 6)",
+     "the reproduced base perplexity misses the FUNC anchor by more than 2% relative",
+     "the same code path reproduces the banked base perplexity to well inside 2% relative",
+     None, None, "1 L40S-h"),
     ("W0-0", "W0", "ATLAS", "Derive + publish the topsigma32 structured control",
      "re-derived bottomsigma32 does not match HUMBOLDT's banked bottomsigma32 subspace",
      "the co-derived bottomsigma32 reproduces the banked one to float tolerance, so topsigma32 "

@@ -3,15 +3,16 @@
 Rendered from `infra/pg/darwin_program.py`; do not hand-edit. Every arm carries
 `claimed_by: darwin-executor` (§0.2.4 — one arm, one owner).
 
-**52 arms** — W0 17 · W1 25 · W2 6 · WP 1 · S2 3. Registers: ATLAS 31 (no confirmatory weight) · GRAD 18 · STAGE2 3. 21 arms name an incumbent; 21 carry a dose knob.
+**53 arms** — W0 18 · W1 25 · W2 6 · WP 1 · S2 3. Registers: ATLAS 32 (no confirmatory weight) · GRAD 18 · STAGE2 3. 21 arms name an incumbent; 21 carry a dose knob.
 
 **1 arm(s) enter by post-freeze ADDENDUM**, not by the frozen spec: W1-N4. The frozen spec is never edited (§0.2.2 fork check); a dated addendum file is the sanctioned channel.
 
-## W0 (17 arms)
+## W0 (18 arms)
 
 | arm | register | title | incumbent | dose knob | cap | status | source | REFUTER |
 |---|---|---|---|---|---|---|---|---|
 | G1 | ATLAS | Consensus-Gram re-derivation gate (§9 step 4) | — | — | cpu | planned | spec | re-derived core32/anti32 do not match HUMBOLDT's banked subspaces |
+| G2 | ATLAS | Battery preflight: reproduce the FUNC base-ppl anchor (§9 step 6) | — | — | 1 L40S-h | planned | spec | the reproduced base perplexity misses the FUNC anchor by more than 2% relative |
 | W0-0 | ATLAS | Derive + publish the topsigma32 structured control | — | — | cpu | planned | spec | re-derived bottomsigma32 does not match HUMBOLDT's banked bottomsigma32 subspace |
 | W0-10 | ATLAS | Recipe forensics (SFT vs DPO vs RLHF signatures) | — | — | cpu | planned | spec | held-out accuracy <= chance + CI |
 | W0-11 | ATLAS | Loss-spike retrodiction (OLMo logs) | — | — | cpu | planned | spec | core-band statistics show no relation to recorded spike steps |
@@ -93,6 +94,7 @@ computed against these; no expectation may be edited after its arm runs
 | arm | expected direction |
 |---|---|
 | G1 | the re-derived consensus eigenbasis reproduces the banked core32 and anti32 to float tolerance |
+| G2 | the same code path reproduces the banked base perplexity to well inside 2% relative |
 | W0-0 | the co-derived bottomsigma32 reproduces the banked one to float tolerance, so topsigma32 is its honest structured counterpart |
 | W0-10 | a frozen simple classifier on bank/spectral signatures separates recipe classes above chance on held-out checkpoints |
 | W0-11 | core-band statistics move at or before recorded loss-spike steps |
