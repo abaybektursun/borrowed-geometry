@@ -698,3 +698,51 @@ The shared-training-practice confound (W0-10, W2-B) remains unexcluded.
 
 **What's open.** W1-N4 re-run with CIs. Unimplemented: W0-5/9/10/11/13, W1 arms other than
 N4/D/O, Wave 2, Wave P, stage 2.
+
+---
+
+## 2026-08-12 · W1-N4 re-run with paired CIs — the clause is evaluable, and it needs a scope flag
+
+**Paired bootstrap contrast vs incumbent b** (positive = the arm is WORSE; same windows, same
+order, shared resample):
+
+| bits | c core-cols | d CEQ routed | e CEQ rotated | f vault reuse |
+|---|---|---|---|---|
+| 3 | **−2.73** SIG | +49.62 SIG | +7.72 SIG | +50.52 SIG |
+| 4 | **−0.77** SIG | +0.26 SIG | −0.21 *ns* | +8.64 SIG |
+| 5 | **−0.17** SIG | +0.04 *ns* | +0.20 SIG | +8.60 SIG |
+| 6 | +0.03 SIG | +0.03 *ns* | +0.17 SIG | +8.53 SIG |
+
+**Frozen clause outcome: 3 of 8 (arm, dose) cells graduate — e@4, d@5, d@6 — every one of them
+via the `tie_plus_leak_law` branch, none via `beats_b`.** The leak law is exact (ratio 1.000000),
+so under the addendum's rule any statistical tie with b converts to a graduation. That is what the
+clause says; it was written so the family-vault reuse value could carry a tie.
+
+**SCOPE FLAG the graduation rows must carry — `matched bits` is ambiguous and the two readings
+disagree.** The clause compares at equal *quantizer bit-depth*. My `storage_bits` accounting says
+the arms do not spend equal *storage* at equal depth, because a rank-k vault must ship the basis
+U (n·k values) on top of the coefficient block (m·k):
+
+| bits | b bpw | d bpw | e bpw |
+|---|---|---|---|
+| 4 | 4.76 | 5.01 | **4.64** |
+| 5 | 5.69 | 6.01 | 5.62 |
+| 6 | 6.63 | 7.01 | 6.61 |
+
+So **d@5 and d@6 tie with b while spending ~0.32–0.38 more bits/weight** — at matched storage
+those are losses, not ties, and their graduation is an artifact of the equal-depth reading.
+**e@4 is the one cell that survives both readings**: 4.64 bpw against b's 4.76, i.e. CHEAPER, with
+contrast −0.208, CI [−0.421, +0.011], not significant → a genuine tie at a genuine discount. e is
+also the arm whose n×n rotation amortises across the 108 matrices that share it, which is why its
+bpw sits below b's at every dose.
+
+Recorded, not adjudicated: which reading of "matched bits" governs is the director's call, and
+both numbers are on every row.
+
+**Arm f is flat at +8.5 ppl worse than b across bits 4, 5 and 6** (+8.64 / +8.60 / +8.53). Bulk
+precision does not move it at all. That is the leak-law floor in the perplexity units the arm
+actually cares about: reusing the base vault costs a fixed penalty set by ‖ΔW·U‖, exactly as T6
+predicts, and no quantizer setting buys it back.
+
+**What's open.** Unimplemented: W0-5/9/10/11/13, W1 arms other than N4/D/O, Wave 2, Wave P,
+stage 2.
