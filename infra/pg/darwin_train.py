@@ -81,6 +81,136 @@ class ExactAdam:
                 p.copy_(w.to(p.dtype))
 
 
+class Muon:
+    """W2-A's second optimizer regime: momentum, orthogonalized by Newton-Schulz, applied in fp32.
+
+    Muon's update is the ORTHOGONALIZATION of the momentum buffer — take M, find the nearest
+    semi-orthogonal matrix, step along that. It matters to this program specifically because an
+    orthogonalized update has a flat singular spectrum BY CONSTRUCTION, so any subspace preference
+    it shows cannot come from the optimizer concentrating its step in a few directions. That makes
+    it the sharpest available probe of §4/W2-A's question — what breaks the invariant — and the
+    reason it is here rather than a third Adam learning rate.
+
+    The Newton-Schulz iteration is the standard quintic (a, b, c) = (3.4445, -4.7750, 2.0315) run
+    at fp32 on the row-normalized matrix; five steps is the published default and is frozen here.
+    Non-2D parameters fall back to plain momentum SGD, which is also what the reference does.
+    """
+
+    NS_STEPS = 5
+    NS_COEFFS = (3.4445, -4.7750, 2.0315)
+
+    def __init__(self, params, lr=2e-2, momentum=0.95, nesterov=True, weight_decay=0.0):
+        import torch
+        self.params = list(params)
+        self.lr, self.mu, self.nesterov, self.wd = lr, momentum, nesterov, weight_decay
+        self.buf = [torch.zeros_like(p, dtype=torch.float32) for p in self.params]
+        self.t = 0
+
+    def zero_grad(self):
+        for p in self.params:
+            p.grad = None
+
+    @property
+    def state_bytes(self) -> int:
+        return sum(b.numel() * 4 for b in self.buf)
+
+    @classmethod
+    def orthogonalize(cls, M):
+        """Nearest-semi-orthogonal approximation of M by Newton-Schulz, fp32."""
+        import torch
+        a, b, c = cls.NS_COEFFS
+        X = M.to(torch.float32)
+        transposed = X.shape[0] > X.shape[1]
+        if transposed:
+            X = X.T
+        X = X / (X.norm() + 1e-7)
+        for _ in range(cls.NS_STEPS):
+            A = X @ X.T
+            B = b * A + c * (A @ A)
+            X = a * X + B @ X
+        return X.T if transposed else X
+
+    def step(self):
+        import torch
+        self.t += 1
+        with torch.no_grad():
+            for p, buf in zip(self.params, self.buf):
+                if p.grad is None:
+                    continue
+                g = p.grad.detach().to(torch.float32)
+                buf.mul_(self.mu).add_(g)
+                d = g.add(buf, alpha=self.mu) if self.nesterov else buf
+                if d.ndim == 2:
+                    d = self.orthogonalize(d)
+                    # Scale so the update's magnitude is comparable to the plain-momentum path;
+                    # the orthogonalized matrix has unit-ish singular values regardless of ‖g‖.
+                    d = d * (max(d.shape) ** 0.5)
+                if self.wd:
+                    p.add_(p.to(torch.float32), alpha=-self.lr * self.wd)
+                p.add_((-self.lr * d).to(p.dtype))
+
+
+def fake_quant(w, bits: int):
+    """Symmetric per-tensor absmax fake quantization — the value used by W2-A's QAT regime.
+
+    Returned as a tensor with the STRAIGHT-THROUGH gradient already attached: the forward sees the
+    quantized weight, the backward sees an identity. Written as `w + (q - w).detach()` rather than
+    with a custom autograd Function because the one-line form is exactly the STE definition and
+    has nothing to get wrong.
+    """
+    import torch
+    assert bits >= 2, f"fake_quant needs >= 2 bits, got {bits}"
+    qmax = 2 ** (bits - 1) - 1
+    scale = w.detach().abs().max().clamp_min(1e-12) / qmax
+    q = torch.clamp(torch.round(w / scale), -qmax - 1, qmax) * scale
+    return w + (q - w).detach()
+
+
+class QATLinear:
+    """Wrap a set of nn.Linear so their forward uses `fake_quant(weight, bits)` with STE.
+
+    Swaps the bound `forward`, restores it on exit. A weight-replacing hook cannot express this:
+    the quantized weight must be a NODE in the graph for the straight-through gradient to reach
+    the real parameter, and a hook that overwrites `.data` breaks that edge silently.
+    """
+
+    def __init__(self, modules, bits: int):
+        self.mods = modules
+        self.bits = int(bits)
+        self._saved = {}
+
+    def __enter__(self):
+        import torch.nn.functional as F
+        for key, mod in self.mods.items():
+            self._saved[key] = mod.forward
+
+            def fwd(x, _m=mod):
+                return F.linear(x, fake_quant(_m.weight, self.bits), _m.bias)
+            mod.forward = fwd
+        return self
+
+    def __exit__(self, *exc):
+        for key, mod in self.mods.items():
+            mod.forward = self._saved[key]
+        self._saved = {}
+        return False
+
+
+def motion_fraction(dW, U):
+    """‖dW U‖²_F / ‖dW‖²_F — the fraction of a realized update that landed in the bank.
+
+    This is the house "realized motion" object (REFEREE), not a weight-energy gauge: it is
+    normalized by the update, so a regime that simply moves further does not automatically look
+    like it moves more IN the bank. W2-A's whole question is which regimes change this ratio.
+    """
+    import numpy as np
+    d = np.asarray(dW, dtype=np.float64)
+    u = np.asarray(U, dtype=np.float64)
+    tot = float((d ** 2).sum())
+    assert tot > 0, "motion_fraction on a zero update"
+    return float(((d @ u) ** 2).sum() / tot)
+
+
 class LoRAAdapter:
     """W1-T's named incumbent: rank-r low-rank adapters, W_eff = W0 + (B A) * (alpha / r).
 
