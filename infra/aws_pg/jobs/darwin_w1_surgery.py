@@ -101,7 +101,18 @@ def load_task_items(ft_repo: str, n_items: int, seed: int = 1337):
             if len(items) >= n_items:
                 break
     else:
-        from infra.pg.battery_tasks import TASKS
+        # SEGMENT, not detect (defect D23). battery_tasks' refcoco TaskSpec is the DETECTION
+        # convention — prompt "detect {expr}", target four <locXXXX> box tokens. The fine-tune is
+        # ft-refcoco-SEG, trained on "segment {expr}" with an output of four loc tokens FOLLOWED
+        # by sixteen <segXXX> tokens. Scoring it under the detection prompt made the full
+        # fine-tune score WORSE than base on its own task (8.80 vs 6.53), which is impossible for
+        # a correct readout and is what exposed the mismatch.
+        #
+        # SCOPE, stated: the target here is the LOCALISATION component — the four loc tokens that
+        # open a segmentation output — under the segment prompt. That is a real part of the
+        # fine-tune's capability, not the whole of it; the <segXXX> mask codes are not scored
+        # because this dataset does not carry them.
+        from infra.pg.battery_tasks import TASKS, _refcoco_expr
         spec = TASKS["refcoco"]
         ds = load_dataset(spec.dataset, split=spec.eval_split, streaming=True)
         items = []
@@ -109,7 +120,7 @@ def load_task_items(ft_repo: str, n_items: int, seed: int = 1337):
             tgt = str(spec.target_fn(row)).strip()
             if not tgt:
                 continue
-            items.append({"prompt": spec.prompt_fn(row), "answer": tgt,
+            items.append({"prompt": f"segment {_refcoco_expr(row)}\n", "answer": tgt,
                           "image": spec.image_fn(row)})
             if len(items) >= n_items:
                 break
@@ -317,6 +328,23 @@ def main():
             swap(lambda t, L: originals[(t, L)].to(torch.float64).cpu().numpy() + dW[(t, L)])
             full = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
             full_task = vqa_task_nll(model, processor, task_items)
+            # READOUT-VALIDITY GATE. A fine-tune must beat the base on its OWN task; if it does
+            # not, the readout is measuring the wrong thing and every recovered-fraction below it
+            # is nonsense (the D19/D22/D23 family all announced themselves this way, as a ~1e9
+            # normaliser). Recorded as VOID-readout rather than published as numbers.
+            readout_valid = bool(full_task < base_task)
+            gates.record(f"W1D_readout_valid__{ft_repo.split('/')[-1]}", readout_valid,
+                         base_task_nll=base_task, full_delta_task_nll=full_task,
+                         task=TASK_BY_FT[ft_repo],
+                         note=("the fine-tune must score better than base on its own task, or "
+                               "the prompt/target convention does not match what it was trained "
+                               "to emit"))
+            if not readout_valid:
+                print(f"[W1-D] VOID-readout for {ft_repo}: full {full_task:.4f} >= "
+                      f"base {base_task:.4f}; skipping its rank sweep", flush=True)
+                restore()          # the full delta is still swapped in; the NEXT fine-tune would
+                del w_ft, dW       # otherwise start from a contaminated model
+                continue
             atlas.add("wikitext_ppl", value=full, bank_id="full_delta", model_id=ft_repo,
                       model_sha=ft_sha, flags={"scheme": "full_delta", "base_ppl": base_ppl,
                                                "delta_ppl": full - base_ppl})
