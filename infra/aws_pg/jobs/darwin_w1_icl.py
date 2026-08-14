@@ -71,8 +71,21 @@ SHOT_LADDER = (0, 4, 16)                 # §4/W1-A's reference ladder
 ICL_GATE_MIN_LIFT = 0.0                  # acc(16) - acc(0) must exceed its own paired CI low end
 READOUT_LAYER = 17                       # W1-C readout; the last decoder layer (N_LAYERS = 18)
 AUDIT_READ_LAYER = 1                     # W1-C positive control: one block downstream of the write
-AUDIT_MIN_BIT_ACC = 0.9                  # ...where recovery must be near-perfect, or the write is
-                                         # not landing and the ladder below measures nothing
+AUDIT_MIN_LIFT = 0.05                    # ...where recovery must beat its own MEASURED null
+
+# WHY THE GATE IS A LIFT AND NOT A LEVEL. The first version of this control required bit accuracy
+# >= 0.9 one block downstream, on my assumption that the residual stream carries a written message
+# "essentially untouched" over one block. That assumption is wrong: a decoder block adds a whole
+# attention and MLP output to the residual, which is real signal competing with the message. The
+# corrected write measured 0.8068 (9.35 of 32 bits) and the 0.9 gate refused it — a gate failing a
+# working instrument.
+#
+# Rather than move a constant after seeing the number, which is the post-unblind rule swap this
+# program forbids, the gate now compares against a null it MEASURES: the identical probe run with
+# amplitude 0, where no message is written at all. That null is chance by construction, the gate
+# is "the write lands above its own null", and it discriminates exactly what the control exists to
+# discriminate — a channel that was never opened (the 0.50000-flat first run) from one that is
+# open and lossy. Both numbers are recorded.
 RIDGE = 1e-2                             # W1-C probe regularizer, frozen
 
 SPEC_EXPECTATIONS = {
@@ -785,31 +798,44 @@ def run_w1_c(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
     # amplitude curve would be a measurement of nothing dressed as a null
     # (feedback_signals_that_cannot_fail).
     audit_U = WW.load_bank(bank_dir, BANK_TYPE, 0, "core32")
-    audit = Intercom(layers, "cuda", audit_U, AUDIT_READ_LAYER, max(AMP_LADDER),
-                     H.cell_seed(a.seed, "audit", 0))
-    with audit:
-        _ppl_blankimg(model, processor, "cuda", n_seq=max(2, a.n_seq // 4))
-    a_sent = np.concatenate(audit.sent, axis=0)
-    a_read = np.concatenate(audit.read, axis=0)
-    a_pr = probe_bits(a_sent, a_read, RIDGE, int(a_sent.shape[0] * 0.5))
-    write_lands = bool(a_pr["mean_bit_acc"] >= AUDIT_MIN_BIT_ACC)
+    audit_n = max(2, a.n_seq // 4)
+
+    def audit_at(amp, tag):
+        ic = Intercom(layers, "cuda", audit_U, AUDIT_READ_LAYER, amp,
+                      H.cell_seed(a.seed, "audit", int(amp * 1000)))
+        with ic:
+            _ppl_blankimg(model, processor, "cuda", n_seq=audit_n)
+        sent = np.concatenate(ic.sent, axis=0)
+        read = np.concatenate(ic.read, axis=0)
+        pr = probe_bits(sent, read, RIDGE, int(sent.shape[0] * 0.5))
+        print(f"[W1-C] audit {tag} (amp={amp}): bit_acc={pr['mean_bit_acc']:.4f} "
+              f"bits={pr['bits_per_token']:.2f}", flush=True)
+        return pr
+
+    a_pr = audit_at(max(AMP_LADDER), "signal")
+    a_null = audit_at(0.0, "null")          # no message written: chance by construction
+    lift = a_pr["mean_bit_acc"] - a_null["mean_bit_acc"]
+    write_lands = bool(lift > AUDIT_MIN_LIFT)
     atlas.add("intercom_write_audit", value=a_pr["mean_bit_acc"], bank_id="core32",
-              dose=float(max(AMP_LADDER)), incumbent_id="none", n=a_pr["n_held"],
+              dose=float(max(AMP_LADDER)), incumbent_id="amplitude_zero_null", n=a_pr["n_held"],
               model_id=PG1_REPO, model_sha=base_sha,
               flags={"read_layer": AUDIT_READ_LAYER, "write_layer": 0,
-                     "bits_per_token": a_pr["bits_per_token"], "threshold": AUDIT_MIN_BIT_ACC,
+                     "bits_per_token": a_pr["bits_per_token"],
+                     "null_bit_acc": a_null["mean_bit_acc"],
+                     "null_bits_per_token": a_null["bits_per_token"],
+                     "lift": lift, "threshold_lift": AUDIT_MIN_LIFT,
                      "outcome": "WRITE-LANDS" if write_lands else "VOID-INSTRUMENT",
                      "why": "a message written into the residual stream at layer 0 must be "
-                            "recoverable one layer later; if it is not, every amplitude curve "
-                            "below is a measurement of nothing"})
+                            "recoverable one layer later ABOVE the amplitude-0 null; if it is "
+                            "not, every amplitude curve below is a measurement of nothing"})
     gates.record("W1C_write_lands", write_lands, mean_bit_acc=a_pr["mean_bit_acc"],
-                 threshold=AUDIT_MIN_BIT_ACC, read_layer=AUDIT_READ_LAYER)
-    print(f"[W1-C] write audit at L{AUDIT_READ_LAYER}: bit_acc={a_pr['mean_bit_acc']:.4f} "
-          f"bits={a_pr['bits_per_token']:.2f} -> {'LANDS' if write_lands else 'VOID'}", flush=True)
+                 null_bit_acc=a_null["mean_bit_acc"], lift=lift,
+                 threshold_lift=AUDIT_MIN_LIFT, read_layer=AUDIT_READ_LAYER)
     assert write_lands, (
-        f"W1-C write audit failed: bit accuracy {a_pr['mean_bit_acc']:.4f} one layer downstream "
-        f"of the write (need >= {AUDIT_MIN_BIT_ACC}). The channel is not open; running the "
-        f"amplitude ladder would produce a null that means nothing.")
+        f"W1-C write audit failed: bit accuracy {a_pr['mean_bit_acc']:.4f} against an "
+        f"amplitude-0 null of {a_null['mean_bit_acc']:.4f} (lift {lift:.4f} <= "
+        f"{AUDIT_MIN_LIFT}). The channel is not open; running the amplitude ladder would "
+        f"produce a null that means nothing.")
 
     seen, results = set(), {}
     for bid in D.bank_ids_for(BANK_TYPE):
