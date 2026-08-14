@@ -59,7 +59,20 @@ LAM_LADDER = (0.25, 0.5, 1.0, 2.0, 4.0)  # W1-A dose (>=4, log-spaced ratio 2)
 GAIN_LADDER = (1.0, 1.5, 2.0, 4.0)       # W1-B, verbatim from §4/W1-B
 AMP_LADDER = (0.25, 0.5, 1.0, 2.0, 4.0)  # W1-C message amplitude
 SHOT_LADDER = (0, 4, 16)                 # §4/W1-A's reference ladder
+
+# THE POSITIVE CONTROL FOR W1-A AND W1-B, named before it was needed and then needed.
+# Both arms are defined against the 16-shot model: W1-A trains a bias to REPRODUCE it, W1-B asks
+# whether amplifying a context shift MOVES 4-shot TOWARD it. If 16-shot is not actually better
+# than 0-shot on this readout, there is no target to reach and no gap to close, and every
+# "gap_closed" number is a ratio with a meaningless denominator. The first full run measured
+# 0-shot 0.3056 / 4-shot 0.2963 / 16-shot 0.2500 at n = 108 — the ladder runs BACKWARDS. The gate
+# is therefore evaluated and RECORDED before the burn, and its failure makes the arm
+# VOID-INSTRUMENT rather than a refutation (feedback_signals_that_cannot_fail).
+ICL_GATE_MIN_LIFT = 0.0                  # acc(16) - acc(0) must exceed its own paired CI low end
 READOUT_LAYER = 17                       # W1-C readout; the last decoder layer (N_LAYERS = 18)
+AUDIT_READ_LAYER = 1                     # W1-C positive control: one block downstream of the write
+AUDIT_MIN_BIT_ACC = 0.9                  # ...where recovery must be near-perfect, or the write is
+                                         # not landing and the ladder below measures nothing
 RIDGE = 1e-2                             # W1-C probe regularizer, frozen
 
 SPEC_EXPECTATIONS = {
@@ -259,7 +272,20 @@ class ContextAmplifier:
 
 
 class Intercom:
-    """W1-C's channel: write a per-token +-1 message into the bank at layer 0, capture layer 17.
+    """W1-C's channel: write a per-token +-1 message into the RESIDUAL STREAM at layer 0, read it
+    at `layer_read`.
+
+    THE HOOK SITE IS THE DECODER LAYER, NOT q_proj, and that is the whole instrument. A
+    forward_pre_hook on `layer.self_attn.q_proj` sees `input_layernorm(hidden_states)` — the
+    ATTENTION BRANCH's input, which is consumed by that one projection and then discarded. Writing
+    there perturbs layer 0's queries and never enters the residual stream, so nothing can survive
+    to layer 17 no matter how large the amplitude. The first run of this arm did exactly that and
+    measured bit accuracy 0.500 at every amplitude in every bank — flat chance, which is the
+    signature of a channel that was never opened rather than one that is merely lossy. Hooking the
+    decoder layer itself, whose `args[0]` IS `hidden_states`, writes into the residual stream.
+
+    (`humboldt_act.BankInject` hooks q_proj deliberately and correctly: W1-H asks what an
+    attention-input perturbation does to attention. Different question, different site.)
 
     The message is drawn per forward from a seeded generator and RECORDED alongside the readout
     activation, so the probe is fit on exactly the messages that were sent. Amplitude `a` is the
@@ -292,10 +318,10 @@ class Intercom:
         self.read.append(x.detach().float().cpu().numpy().reshape(-1, x.shape[-1]).copy())
 
     def __enter__(self):
+        assert self.layer_read > 0, "read layer must be downstream of the write at layer 0"
+        self._handles.append(self.layers[0].register_forward_pre_hook(self._write))
         self._handles.append(
-            self.layers[0].self_attn.q_proj.register_forward_pre_hook(self._write))
-        self._handles.append(
-            self.layers[self.layer_read].self_attn.q_proj.register_forward_pre_hook(self._readout))
+            self.layers[self.layer_read].register_forward_pre_hook(self._readout))
         return self
 
     def __exit__(self, *exc):
@@ -342,6 +368,21 @@ def paired_acc_ci(treat_items, null_items, n_boot=2000, seed=1337):
     return {"contrast": point, "ci_lo": float(np.percentile(boots, 2.5)),
             "ci_hi": float(np.percentile(boots, 97.5)),
             "p_le0": float(np.mean(boots <= 0.0)), "n": int(n)}
+
+
+def icl_ladder_gate(ladder, seed):
+    """Is the 16-shot model actually better than the 0-shot model on this readout?
+
+    Returns the paired lift with its CI and a `valid` flag. Both W1-A and W1-B are DEFINED against
+    the 16-shot model, so a ladder that does not rise makes their central quantities ratios with a
+    meaningless denominator. Recording the gate turns that from an unexplained null into a stated
+    instrument limit.
+    """
+    r = paired_acc_ci(ladder[max(SHOT_LADDER)]["per_item"], ladder[0]["per_item"], seed=seed)
+    return {"lift": r["contrast"], "ci_lo": r["ci_lo"], "ci_hi": r["ci_hi"], "n": r["n"],
+            "valid": bool(r["ci_lo"] > ICL_GATE_MIN_LIFT),
+            "rule": f"acc({max(SHOT_LADDER)}-shot) - acc(0-shot) CI low end > "
+                    f"{ICL_GATE_MIN_LIFT}"}
 
 
 def choice_letter_ids(tok):
@@ -482,6 +523,18 @@ def run_w1_a(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
                   flags={"n_shots": ns, "role": "reference ladder", "readout_model": PG1_REPO,
                          "site": SITE, "pools": pools})
         print(f"[W1-A] {ns}-shot acc={r['acc']:.4f} (n={r['n']})", flush=True)
+    icl = icl_ladder_gate(ladder, a.seed)
+    atlas.add("icl_ladder_lift", value=icl["lift"], bank_id="none", dose=float(max(SHOT_LADDER)),
+              incumbent_id="zero_shot", n=icl["n"], ci_lo=icl["ci_lo"], ci_hi=icl["ci_hi"],
+              model_id=PG1_REPO, model_sha=base_sha,
+              flags={"acc_0shot": ladder[0]["acc"], "acc_4shot": ladder[4]["acc"],
+                     "acc_16shot": ladder[16]["acc"], "valid": icl["valid"],
+                     "outcome": "ICL-LADDER-OK" if icl["valid"] else "VOID-INSTRUMENT",
+                     "why": "W1-A trains a bias to reproduce the 16-shot model; if 16-shot is not "
+                            "better than 0-shot there is no target to reach"})
+    gates.record("W1A_icl_ladder_valid", icl["valid"], **icl)
+    print(f"[W1-A] ICL ladder lift {icl['lift']:+.4f} CI[{icl['ci_lo']:+.4f},{icl['ci_hi']:+.4f}] "
+          f"-> {'OK' if icl['valid'] else 'VOID-INSTRUMENT'}", flush=True)
     D.s3_sync(out, a.s3_prefix)
 
     targets = teacher_logprobs(model, processor, "cuda", exemplars, queries, n_shots_max,
@@ -524,7 +577,11 @@ def run_w1_a(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
                              "gap_closed_16": ((r["acc"] - ladder[0]["acc"]) /
                                                (ladder[16]["acc"] - ladder[0]["acc"]))
                                               if ladder[16]["acc"] != ladder[0]["acc"] else None,
-                             "n_params": bias.n_params, "readout_model": PG1_REPO, "site": SITE})
+                             "n_params": bias.n_params, "readout_model": PG1_REPO,
+                             "site": SITE, "icl_ladder_valid": icl["valid"],
+                             "readout_verdict": ("measured" if icl["valid"]
+                                                 else "VOID-INSTRUMENT: the 16-shot target is not "
+                                                      "above 0-shot on this readout")})
             if best is None or r["acc"] > best[1]:
                 best = (lam, r["acc"])
             print(f"[W1-A] {bid} lam={lam}: acc={r['acc']:.4f} "
@@ -542,7 +599,10 @@ def run_w1_a(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
                  refuter_fires=bool(core_best <= twin_best))
     return {"ladder": {k: v["acc"] for k, v in ladder.items()}, "results": results,
             "core_best": core_best, "twin_best": twin_best, "pools": pools,
-            "refuter_fires": bool(core_best <= twin_best)}
+            "icl_ladder": icl,
+            "verdict": ("refuter_fires" if (icl["valid"] and core_best <= twin_best)
+                        else "measured" if icl["valid"] else "VOID-INSTRUMENT"),
+            "refuter_fires": bool(icl["valid"] and core_best <= twin_best)}
 
 
 # ---------------------------------------------------------------------------
@@ -615,6 +675,18 @@ def run_w1_b(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
     D.s3_sync(out, a.s3_prefix)
 
     gap = (sum(base[16]) - sum(base[4])) / len(base[4])
+    icl = icl_ladder_gate({k: {"acc": sum(v) / len(v), "per_item": v} for k, v in base.items()},
+                          a.seed)
+    atlas.add("icl_ladder_lift", value=icl["lift"], bank_id="none", dose=float(max(SHOT_LADDER)),
+              incumbent_id="zero_shot", n=icl["n"], ci_lo=icl["ci_lo"], ci_hi=icl["ci_hi"],
+              model_id=PG1_REPO, model_sha=base_sha,
+              flags={"valid": icl["valid"], "gap_4_to_16": gap,
+                     "outcome": "ICL-LADDER-OK" if icl["valid"] else "VOID-INSTRUMENT",
+                     "why": "W1-B asks whether a gain moves 4-shot TOWARD 16-shot; a 16-shot that "
+                            "is not above 4-shot makes the gap, and every gap_closed, meaningless"})
+    gates.record("W1B_icl_ladder_valid", icl["valid"], **icl, gap_4_to_16=gap)
+    print(f"[W1-B] ICL ladder lift {icl['lift']:+.4f} -> "
+          f"{'OK' if icl['valid'] else 'VOID-INSTRUMENT'}", flush=True)
     seen, results = set(), {}
     for bid in D.bank_ids_for(BANK_TYPE):
         Us = banks_by_layer(bank_dir, bid, bank_layers)
@@ -662,8 +734,10 @@ def run_w1_b(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
                  core_best=core_best, twin_best=twin_best,
                  refuter_fires=bool(core_best <= twin_best))
     return {"base": {k: sum(v) / len(v) for k, v in base.items()}, "results": results,
-            "core_best": core_best, "twin_best": twin_best,
-            "refuter_fires": bool(core_best <= twin_best)}
+            "core_best": core_best, "twin_best": twin_best, "icl_ladder": icl,
+            "verdict": ("refuter_fires" if (icl["valid"] and core_best <= twin_best)
+                        else "measured" if icl["valid"] else "VOID-INSTRUMENT"),
+            "refuter_fires": bool(icl["valid"] and core_best <= twin_best)}
 
 
 # ---------------------------------------------------------------------------
@@ -699,15 +773,47 @@ def run_w1_c(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
 
     D.check_dose_grid(list(AMP_LADDER), arm="W1-C", min_doses=2 if a.smoke else 4)
     clean = _ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)
+    from infra.pg import humboldt_weights as WW
     atlas.add("ppl_clean", value=float(clean["ppl"]), bank_id="none", dose=0.0,
               incumbent_id="none", model_id=PG1_REPO, model_sha=base_sha,
               flags={"n_seq": a.n_seq, "role": "intercom reference", "readout_model": PG1_REPO})
     print(f"[W1-C] clean ppl={clean['ppl']:.5f}", flush=True)
 
+    # POSITIVE CONTROL, run first and gated on. A message written at layer 0 and read one layer
+    # later must be almost perfectly recoverable — the residual stream carries it essentially
+    # untouched over one block. If it is not, the WRITE is not landing, and every downstream
+    # amplitude curve would be a measurement of nothing dressed as a null
+    # (feedback_signals_that_cannot_fail).
+    audit_U = WW.load_bank(bank_dir, BANK_TYPE, 0, "core32")
+    audit = Intercom(layers, "cuda", audit_U, AUDIT_READ_LAYER, max(AMP_LADDER),
+                     H.cell_seed(a.seed, "audit", 0))
+    with audit:
+        _ppl_blankimg(model, processor, "cuda", n_seq=max(2, a.n_seq // 4))
+    a_sent = np.concatenate(audit.sent, axis=0)
+    a_read = np.concatenate(audit.read, axis=0)
+    a_pr = probe_bits(a_sent, a_read, RIDGE, int(a_sent.shape[0] * 0.5))
+    write_lands = bool(a_pr["mean_bit_acc"] >= AUDIT_MIN_BIT_ACC)
+    atlas.add("intercom_write_audit", value=a_pr["mean_bit_acc"], bank_id="core32",
+              dose=float(max(AMP_LADDER)), incumbent_id="none", n=a_pr["n_held"],
+              model_id=PG1_REPO, model_sha=base_sha,
+              flags={"read_layer": AUDIT_READ_LAYER, "write_layer": 0,
+                     "bits_per_token": a_pr["bits_per_token"], "threshold": AUDIT_MIN_BIT_ACC,
+                     "outcome": "WRITE-LANDS" if write_lands else "VOID-INSTRUMENT",
+                     "why": "a message written into the residual stream at layer 0 must be "
+                            "recoverable one layer later; if it is not, every amplitude curve "
+                            "below is a measurement of nothing"})
+    gates.record("W1C_write_lands", write_lands, mean_bit_acc=a_pr["mean_bit_acc"],
+                 threshold=AUDIT_MIN_BIT_ACC, read_layer=AUDIT_READ_LAYER)
+    print(f"[W1-C] write audit at L{AUDIT_READ_LAYER}: bit_acc={a_pr['mean_bit_acc']:.4f} "
+          f"bits={a_pr['bits_per_token']:.2f} -> {'LANDS' if write_lands else 'VOID'}", flush=True)
+    assert write_lands, (
+        f"W1-C write audit failed: bit accuracy {a_pr['mean_bit_acc']:.4f} one layer downstream "
+        f"of the write (need >= {AUDIT_MIN_BIT_ACC}). The channel is not open; running the "
+        f"amplitude ladder would produce a null that means nothing.")
+
     seen, results = set(), {}
     for bid in D.bank_ids_for(BANK_TYPE):
-        from infra.pg import humboldt_weights as W
-        U0 = W.load_bank(bank_dir, BANK_TYPE, 0, bid)
+        U0 = WW.load_bank(bank_dir, BANK_TYPE, 0, bid)
         for amp in AMP_LADDER:
             ic = Intercom(layers, "cuda", U0, READOUT_LAYER, amp,
                           H.cell_seed(a.seed, bid, int(amp * 1000)))
@@ -761,8 +867,8 @@ def main():
     ap.add_argument("--arm", required=True, choices=sorted(RUNNERS))
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--s3-prefix", default=None)
-    ap.add_argument("--n-per-subject", type=int, default=2)      # W1-A/W1-C scored items/subject
-    ap.add_argument("--n-per-subject-b", type=int, default=1)    # W1-B is batch-1; keep it small
+    ap.add_argument("--n-per-subject", type=int, default=8)      # W1-A/W1-C scored items/subject
+    ap.add_argument("--n-per-subject-b", type=int, default=3)    # W1-B is batch-1; keep it small
     ap.add_argument("--batch-size", type=int, default=4)
     ap.add_argument("--n-train-queries", type=int, default=256)  # §4/W1-A: "256 unlabeled queries"
     ap.add_argument("--burn-steps", type=int, default=200)
