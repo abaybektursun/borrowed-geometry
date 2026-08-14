@@ -259,3 +259,124 @@ an over-cap launch, so the gap is a scheduling constraint the ledger enforces, n
 happens quietly.
 
 Tag: `mercator-freeze`.
+
+## 2026-08-14 — Wave 0, first eight arms
+
+Runs of record: `results/mercator_w0a` (M-1, M-9a, M-mine), `results/mercator_w0b` (M-A7, M-D1),
+`results/mercator_w0e` (M-V, M-D4, M-D3). All r7i.2xlarge `--no-weights`, all self-terminated.
+
+### M-1 (queue 1) — the MQA prediction
+
+Every census base classified from its OWN recorded geometry, not from a name table. Exactly one
+true-MHA family exists in the roster: **gemma-7b** (16 heads, 16 KV heads).
+
+| base | class | q_proj | k_proj | v_proj | o_proj |
+|---|---|---|---|---|---|
+| google/gemma-2b | MQA (8/1) | 0.1096 | 0.0001 | 0.0001 | 0.1063 |
+| Qwen/Qwen2.5-3B | GQA (16/2) | 0.0927 | 0.0005 | 0.0004 | 0.1504 |
+| meta-llama/Llama-3.2-3B | GQA (24/8) | 0.0681 | 0.0158 | 0.0178 | 0.0735 |
+| mistralai/Mistral-7B-v0.3 | GQA (32/8) | 0.0509 | 0.0039 | 0.0045 | 0.0840 |
+| google/gemma-7b | **MHA (16/16)** | 0.0900 | **0.1072** | 0.0703 | 0.0469 |
+
+(avoidance ratio = bottom-eigenvalue fraction / the row's own uniform reference; below 1 is
+avoidance.)
+
+**The REFUTER does not fire.** In the true-MHA family, k_proj's avoidance ratio is 0.1072 with
+bootstrap CI [0.0745, 0.1280], which does not cover 1.0 — k_proj is avoided about as strongly as
+q_proj there (k/q = 1.19).
+
+The ERLANGEN k_proj lesson is carried explicitly rather than assumed away: every cell records
+out_dim, in_dim, n_full_ft and the resulting maximum Gram rank, because under MQA/GQA the k/v
+projections are short and a bottom-eigenvalue fraction near zero could be an exact kernel rather
+than avoidance. **Checked: no cell is structurally rank-deficient** (max Gram rank >= ambient
+everywhere), so every zero in the table above is a measurement.
+
+### M-A7 (queue A7) — the corrected REFEREE dose anchor
+
+Defect reproduced from the artifact: the hint matcher matches three BOOLEAN keys
+(`dose_response.monotone_ppl`, `dose_response.monotone_task`,
+`adjudication.incore_less_damaged_than_matched_dose_controls`) because `isinstance(True, int)` is
+True, and reports dose 0.0 labelled "REFEREE banked aggregate". Twelve genuinely numeric
+dose-scale keys were available and unused.
+
+**Corrected anchor** — REFEREE's own ladder, seed-mean task delta by λ: **+0.0225 (λ=1),
++0.0208 (λ=4), −0.0733 (λ=16)**; battery deltas negative throughout and sharply so at λ=16. The
+helpful dose is λ <= 4. The inherited ladder is 3 points (log-spaced, ratio 4) against MERCATOR's
+own >= 4-dose minimum; that shortfall is recorded and travels with any citation.
+
+### M-D1 (queue D1) — the summary staleness audit
+
+190 summary/gates JSONs audited; **117 verdict-like boolean fields** found; **2 are recomputable**
+from the numbers in their own dict, and **both disagree** — both are the W2-F
+`composition_passes: true` instance (in `gates.json` and in `w2_f_summary.json`), where
+`2.50332 <= 0.36479` is False. No other recomputable disagreement exists.
+
+The arm gates on RE-FINDING the instance the queue names: an audit that misses a known defect is
+not evidence about the ones nobody named. The 115 fields that carry no point+CI beside them are
+counted as not-recomputable, not judged — that is the audit's honest coverage, 2/117.
+
+### M-9a (queue 9) — universality CPU cells, and two cells that do not exist
+
+Per-type scoping and leverage profiles recorded for all five families. Two of the eight candidate
+universals are **NOT derivable from existing artifacts**, recorded as COVERAGE-IMPOSSIBLE with
+evidence and an unlock rather than left missing: DARWIN's census banked per-cell EIGENVALUE
+vectors only (`W0-3__lam__*.npy`), never the eigenvectors — so **cross-layer verticality** and the
+**published-outlier-index comparison** (which needs spike INDICES, not the recorded spike COUNT)
+both require a re-census with eigenvector banking.
+
+### M-V (standing W0-5) — the arm the spec did not have
+
+**The pre-logged expectation was wrong, and that is the result.** The direction logged before the
+run was "no VLA base has >= 12 key-aligned full-FT derivatives, so COVERAGE-IMPOSSIBLE". Two bases
+pass the shortlist: `lerobot/smolvla_base` (192) and `openvla/openvla-7b` (29).
+
+Stated in the artifact and repeated here because the number invites over-reading: this is a
+SHORTLIST of repos that declare the base and are not tagged adapter/merge. The threshold the other
+five families were measured at is KEY-ALIGNED full-FT derivatives, which needs per-repo shape
+validation. smolvla_base has 192 on the shortlist but only 11 declare a recipe at all. Passing the
+shortlist means worth validating, not censusable.
+
+### M-D4 (queue D4) — a criterion that could not fail, and its repair
+
+The first implementation counted "not tagged adapter-or-merge" as "declared full fine-tune" and
+summed every class below 50%. It returned 79-160 "minority" models on every base and would have
+unparked W0-10 on a technicality. Absence of a tag is absence of evidence.
+
+Repaired: recipe statements are made over DECLARED models only, and the criterion is >= 2 models
+in the RAREST declared class — W0-10 was underpowered because the RARE class had too few members.
+
+| base | derivatives | declare a recipe | adapter / full / merge | rarest class |
+|---|---|---|---|---|
+| google/paligemma-3b-pt-224 | 237 | 158 | 158 / 1 / 0 | **full = 1** |
+| google/gemma-2b | 356 | 181 | 147 / 109 / 8 | merge = 8 |
+| google/gemma-7b | 337 | 181 | 124 / 110 / 10 | merge = 10 |
+| Qwen/Qwen2.5-3B | 374 | 186 | 140 / 32 / 20 | merge = 20 |
+| meta-llama/Llama-3.2-3B | 330 | 141 | 49 / 68 / 37 | merge = 37 |
+| mistralai/Mistral-7B-v0.3 | 360 | 227 | 135 / 104 / 8 | merge = 8 |
+
+The criterion now discriminates: **PG1 — the base W0-10's forensics actually runs on — has 1
+model in its rarest declared class and does NOT reach 2.**
+
+### M-D3 (queue D3) — COVERAGE-IMPOSSIBLE, with a denominator
+
+45 OLMo-2 repos probed (3 hand-named plus 42 discovered by Hub search), 1 absent, and **zero**
+carrying a file that could hold a per-step loss series. §4's named pivot applies. A nonexistent
+guessed repo is recorded as a probe result rather than aborting the arm.
+
+### M-mine (standing W2-A) — Muon rows mined
+
+W2-A's regimes (`adam_lr1x/4x/16x`, `sgd_long`, `muon`, `qat4`) mined per bank against the full
+twin battery, with a surprise-log row per regime comparing core32 motion to its own haar band.
+
+### Defect ledger (this program)
+
+- **M-D3 (program defect 3).** `hf_setup()` was called AFTER `huggingface_hub` was imported.
+  The package freezes `HF_HUB_OFFLINE` into a module constant at import time and `run_job.sh` sets
+  it to 1, so M-V died with `OfflineModeIsEnabled`. Blast radius: one launch, no science. Fixed:
+  `hf_setup()` is the first statement of `main()`, and `_api()` asserts both the env var and the
+  frozen constant.
+- **M-D4 (program defect 4).** The guard added for defect 3 read `huggingface_hub.constants`,
+  which the package's lazy-attribute machinery does not expose; the guard itself raised. Blast
+  radius: one launch. Fixed by importing `constants` as a submodule.
+- **M-D5 (program defect 5).** M-D4's minority-recipe criterion could not fail (above). Blast
+  radius: one run whose result was discarded and recomputed; no artifact of record carried it.
