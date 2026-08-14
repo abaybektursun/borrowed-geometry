@@ -1087,3 +1087,102 @@ records which floor it used. W1-S does the same against REFEREE's aggregate for 
 
 **Smoke status at the time of writing:** W1-C, W1-A, W1-B and W0-11 smokes green; W2-A, W0-13 and
 the W1-L/M/S/V smoke in flight. Full runs of W1-C/W1-A/W1-B launched.
+
+## 2026-08-14 · Twelve arms executed; four instrument defects the RUNS found, D33–D40
+
+The nine arms built earlier today ran, plus W1-R. What follows is what the artifacts say, and
+what running them exposed that building them had not.
+
+### Results
+
+| arm | verdict | the number |
+|---|---|---|
+| W1-R | measured (refuter does NOT fire) | one global rank-32 basis absorbs **0.523** of each layer's `q_proj` core32 (best twin `anti32` 0.363, haar 0.115) — but `o_proj` core32 is **0.120** against haar 0.115 |
+| W1-L | measured (refuter does NOT fire) | core-placed edits lose **0.0096** of the edit after 80 FT steps; best twin 0.0162, `topsigma32` worst at 0.0245 |
+| W1-S | measured | stock Adam core motion **0.0073** vs haar **0.0156** (0.47x); breathe gain 8 drives it to **0.152** — 21x stock, 10x the haar band — at flat task loss |
+| W1-M | measured, and it reports a mechanism | gradient-projected "highway-restricted" training **leaks 0.51–0.58** of the realized update out of the subspace |
+| W0-9 | measured | the consensus bottom-32 crystallizes at step **1,543,680 = 80.9% of training**, identically across all four cells |
+| W0-11 | LOGS-UNAVAILABLE | 6/6 candidate locations miss; DISCOVERY companion on checkpoint delta-energy |
+| W1-A | **VOID-INSTRUMENT** | 16-shot lift **-0.0069 [-0.060, +0.053]** at n=432 |
+| W1-B | **VOID-INSTRUMENT** | 16-shot lift **-0.080 [-0.173, +0.012]** at n=162 |
+| W1-V | **VOID-NO-DAMAGE** | reference retention loss **-0.97** (the fine-tune IMPROVED ppl) |
+| W1-C | VOID-NO-CHANNEL-AT-DEPTH | write lands at L1 (0.807 vs measured null); L0→L17 recovers 0.00 bits at every amplitude in every bank |
+
+**W1-R's shape is worth stating separately.** The aggregate (core 0.322 vs best twin 0.291) hides
+the finding. The cross-layer global core structure is entirely `q_proj`: 0.523 vs 0.363 there, and
+0.120 vs 0.115 — i.e. nothing — on `o_proj`. ERLANGEN scoped `H_repelled` to `q_proj` by a
+completely different instrument. Two arms, two methods, same scoping.
+
+**W1-M is a mechanism report, not a null.** The arm projects the GRADIENT onto the highway and
+then asks whether subtracting the coefficients returns the model. The battery returns (24.567 vs
+base 24.561) and the task skill leaves (3.45 vs base 3.33) — but the residual says 51–58% of the
+realized update was never in the subspace at all. The cause is not a bug in the projector: Adam's
+update is an ELEMENTWISE function of the gradient's history, and elementwise operations do not
+preserve a right-multiplied subspace constraint. Projecting the gradient does not confine the
+update under Adam. That is a direct hazard for any "highway-restricted training" design, W1-T's
+included, and it was found because the reset residual was built to double as the audit.
+
+### Defects the runs found — D33–D40
+
+### D33 — the W1-M rank ladder was not log-spaced
+`(4, 32, 128)` is ratios 8 then 4. The frozen dose-grid gate refused it, correctly. Now
+`(8, 32, 128)`, which is also W1-D's ladder verbatim rather than a second invented grid.
+
+### D34 — the edit scale was confounded with each bank's base gain
+W1-L sized its target offset as `scale * ‖W k‖`. `bottomsigma32` IS the base's lowest-gain input
+subspace, so that installed a microscopic edit in exactly one bank and a large one in the others,
+then normalised the readout by the same tiny number: bf16 rounding alone read as a 9.5e-2 failure
+to install there against 4e-3 elsewhere. Every cross-bank durability number would have been scaled
+by the subspace's gain — the exact quantity a twin battery exists to hold fixed. The offset is now
+`scale * rms(W) * ‖k‖`, and recovery is measured as a fraction of the EDIT.
+
+### D35 — ten rank-1 edits summed do not satisfy their own keys
+Each insert is exact for its own key and non-zero on every key not orthogonal to it, and this arm
+deliberately places all ten keys inside ONE 32-dim subspace, where random keys overlap ~1/√32.
+Measured residual before a single training step: **0.20** on the model, **0.62** in the unit test.
+The arm would have reported edit interference as edit durability. §4/W1-L says the edits are
+"placed via constrained least-squares" and that is literally the fix: one joint solve
+`dW = (V* - W K)K⁺`, residual 1.8e-15. Post-fix installation error is 0.006–0.008, uniform across
+all eight banks.
+
+### D36 — W1-C wrote into the wrong tensor
+A `forward_pre_hook` on `layer.self_attn.q_proj` sees `input_layernorm(hidden_states)` — the
+attention BRANCH's input, consumed by that projection and discarded. It never enters the residual
+stream, so nothing could reach layer 17 at any amplitude. The measurement said so unmistakably:
+bit accuracy **0.50000 at all five amplitudes in all eight banks**. Flat chance across a 16x
+amplitude range is a channel that was never opened, not a lossy one. (`humboldt_act.BankInject`
+hooks q_proj deliberately and correctly — W1-H asks what an attention-input perturbation does to
+attention. Different question, different site.)
+
+### D37 — the W1-C write audit was a guessed level
+The corrected write recovers 0.8068 one block downstream. My audit gate demanded ≥0.9, on the
+assumption that the residual carries a message "essentially untouched" over one block — false, a
+block adds a whole attention and MLP output. The gate was failing a working instrument. Rather
+than move a constant after seeing the number, the gate now compares against a null it MEASURES:
+the identical probe at amplitude 0. Both numbers and the original threshold are on the row.
+
+### D38 — W1-A and W1-B had no positive control, and needed one
+Both arms are DEFINED against the 16-shot model. The measured ladder does not rise: at n=432 the
+16-shot lift is -0.0069 [-0.060, +0.053]. PaliGemma-3b-pt-224 with a blank image does not do MMLU
+in-context learning, so there is no target to reach and no gap to close, and every `gap_closed` was
+a ratio with a meaningless denominator. Both arms now record VOID-INSTRUMENT.
+
+### D39 — W1-V had no damage control
+The arm asks whether removing core-attacking examples improves RETENTION. Base ppl 24.561; every
+arm landed at 23.6–23.8, i.e. the fine-tune IMPROVED perplexity. With no forgetting there is
+nothing to improve. W1-U's existing gate, reused verbatim: VOID-NO-DAMAGE.
+
+### D40 — assembly would have eaten the smoke rows and the pipeline logs
+The smoke filter was a SUFFIX test, so `darwin_w1_icl_smoke2` read as an arm and its
+deliberately-truncated rows would have been concatenated into the atlas — the coverage inflation
+the filter exists to prevent. And `sync_arms` pulled every object under every prefix, including
+multi-hundred-MB pipeline `job.log`s. Both fixed.
+
+**Four of the ten arms above are VOID.** That is the instrument discipline working rather than
+failing: in every case a positive control that was named in advance refused to certify a
+comparison, and in three of the four the arm would otherwise have reported a REFUTER FIRING on
+numbers that could not carry it (two noise ratios, a zero-lift ladder, an undamaged baseline).
+
+**One infrastructure transient, no code defect:** a `pg run` for the W1-C re-run hit
+`InsufficientInstanceCapacity` across all four g6e sizes in every AZ; the retry with a widened type
+list landed.
