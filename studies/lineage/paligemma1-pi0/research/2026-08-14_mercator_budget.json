@@ -108,5 +108,82 @@
     "run_id": "results/mercator_w0gpu4",
     "wall_clock_hours": 0.07112853041666667,
     "wave": "W0"
+  },
+  {
+    "arm": "M-Q",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.14546026305555554,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_mq_hadamard",
+    "wall_clock_hours": 0.14546026305555554,
+    "wave": "W1"
+  },
+  {
+    "arm": "M-Q",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 1.2340452269444444,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_mq_gate5",
+    "wall_clock_hours": 1.2340452269444444,
+    "wave": "W1"
+  },
+  {
+    "arm": "M-Q",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 1.0742343513888888,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_mq_bisect",
+    "wall_clock_hours": 1.0742343513888888,
+    "wave": "W1"
+  },
+  {
+    "arm": "M-Q",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.7368171263888889,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_mq_perm",
+    "wall_clock_hours": 0.7368171263888889,
+    "wave": "W1"
+  },
+  {
+    "arm": "M-Q",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.5906072641666666,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_mq_locate",
+    "wall_clock_hours": 0.5906072641666666,
+    "wave": "W1"
+  },
+  {
+    "arm": "M-Q",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.43273494583333333,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_mq_tf32",
+    "wall_clock_hours": 0.43273494583333333,
+    "wave": "W1"
+  },
+  {
+    "arm": "M-Q",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.2917995902777778,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_mq_bias",
+    "wall_clock_hours": 0.2917995902777778,
+    "wave": "W1"
   }
 ]

@@ -643,3 +643,12 @@ in every image position at layer 0 compounded through eighteen layers into 21.6 
 - **M-D11.** The gauge rotated weights but not writer biases. Blast radius: six diagnostic runs, no
   science; caught by the gate it was designed to be caught by. Fixed, and `rotate_model` now
   reports how many biases it rotated and how many reader biases it deliberately skipped.
+
+### Budget accounting note (method limitation, recorded)
+
+`scripts/mercator_budget.py` derives realized hours from `ec2 describe-instances`, which purges
+terminated instances after roughly an hour. Of M-Q's twelve diagnostic runs, six were still
+resolvable when the ledger was written and six were not, so the recorded W1 figure (**4.506 L40S-h**
+against M-Q's own §4 cap of 12 and the wave's 110) is a LOWER BOUND on what those runs actually
+cost. Hours must be recorded promptly after each run; a later pass cannot recover them. Wave 0
+stands at 0.142 L40S-h of 4 and 1.419 CPU wall-clock hours of its 6 r7i-day allowance.
