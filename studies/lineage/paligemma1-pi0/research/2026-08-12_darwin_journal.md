@@ -1186,3 +1186,62 @@ numbers that could not carry it (two noise ratios, a zero-lift ladder, an undama
 **One infrastructure transient, no code defect:** a `pg run` for the W1-C re-run hit
 `InsufficientInstanceCapacity` across all four g6e sizes in every AZ; the retry with a widened type
 list landed.
+
+## 2026-08-14 · All twelve arms landed; atlas reassembled; D41
+
+**Execution complete for this batch.** W2-A and W0-13 finished last; the fleet is idle at $0.
+
+**W2-A produced a fully ordered failure envelope**, which is what §5's ENVELOPE leg needed:
+
+| regime | final ppl (base 24.561) | task loss |
+|---|---|---|
+| adam_lr1x | 23.935 | 2.094 |
+| adam_lr4x | 24.344 | 2.224 |
+| adam_lr16x | 28.460 | 2.211 |
+| muon | 93.801 | 2.908 |
+| sgd_long (360 steps) | 7,844.9 | 7.580 |
+| qat4 | 5,110,448 | 7.637 |
+
+7,825 atlas rows. The power floor is recorded as arm-local: TENANT's banked aggregate carries no
+interval on the MOTION scale (its `n2_reprint` object is accuracy-scale), so a floor lifted from it
+would have been a floor on the wrong quantity, and the row says which floor was used.
+
+**W0-13's DISCOVERY variant, at full size** (24 fine-tunes, 512 features): core32 feature-coordinate
+drift 0.0188 against raw32 0.0190 — indistinguishable — with `bottomsigma32` the most stable frame
+at 0.0158. The core frame is not more stable than raw coordinates. Pre-registered readout remains
+COVERAGE-IMPOSSIBLE (the SAE repo declares no width readable against the 2048-dim bank frame).
+
+**W1-C's null is now interpretable rather than mysterious.** The host residual norm at layer 0 is
+**174.9**, so the frozen amplitude ladder spanned 0.14%–2.3% of the stream. The write lands at L1
+(0.807 against a measured amplitude-0 null); nothing survives to L17; max bits over every bank and
+amplitude is 0.0086. VOID-NO-CHANNEL-AT-DEPTH, with the reason on the row.
+
+### D41 — the provenance stamp went stale for all twelve arms
+
+`pg run` tars only `infra/`, so the instance has no `.git` and every atlas row takes its commit sha
+from `infra/pg/darwin_provenance.json`. `scripts/darwin_launch.sh` exists to stamp that file in the
+same invocation as the launch. I launched today's twelve arms with `pg run` directly, so the stamp
+was never refreshed: every row they banked names `c51fbd6c` while the code that produced them ran
+up to `1e1243af` — twenty-odd commits later, including every confound fix in this entry.
+
+The rows are correct science carrying a sha that does not contain the code that wrote them, which
+is precisely what §0.18 is written against. Two changes so it cannot recur: `darwin_check.sh` now
+compares the stamp against `git HEAD` and fails loud, and `darwin_launch.sh` stamps BEFORE it
+checks so the gate verifies the stamp that launch will actually ship. The atlas was reassembled
+through the launcher and carries `e4c3e778`.
+
+### Assembly
+
+| | |
+|---|---|
+| atlas | **76,564 rows across 39 arms** (was 68,052 / 27) |
+| coverage | **39 of 53 arms executed** (was 28) |
+| figures | **105**, none skipped |
+| graduation | 28 cells, 6 EFFECT-passed, **0 GRADUATED** |
+| G0 | **false** — stage-2 flagships do not launch; stage 1 ships as the full deliverable (§5) |
+| surprise log | 22 surprises over 58 rows |
+
+**Still genuinely unrun: 14 arms** — W0-5, W1-E/F/G/Q/T/W, W2-B/C/D/E, WP-1, and S2-A/B/C which
+are not-run-by-rule per G0. Each is a distinct instrument (VLA census, KV-cache quantization, π0
+re-shell readers, γ-fold + rotation, small pretrains, LIBERO rollouts), not a repeat of anything
+built here.
