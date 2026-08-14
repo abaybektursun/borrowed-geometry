@@ -1,71 +1,58 @@
 {
   "branch": "science/mercator",
-  "commit_sha": "5d2508375bc567f18ff46233a454273f61f3c0a3",
+  "commit_sha": "dbafa351cbe5e2e8ac4eeaf233c717d272d9e414",
   "expectations": {
     "M-1": {
       "id": "M-1::167e3253f7",
-      "source": "queue item 1",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-8": {
       "id": "M-8::1699713538",
-      "source": "queue item 8",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-9a": {
       "id": "M-9a::c88a1bc2c2",
-      "source": "queue item 9",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-A6": {
       "id": "M-A6::9480141e9c",
-      "source": "queue A6",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-A7": {
       "id": "M-A7::b9677a8875",
-      "source": "queue A7",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-B1": {
       "id": "M-B1::0d2f32095b",
-      "source": "queue B1",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-C6": {
       "id": "M-C6::dae5bb6f86",
-      "source": "queue C6",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-D1": {
       "id": "M-D1::9b73d14587",
-      "source": "queue D1",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-D3": {
       "id": "M-D3::306fb7635e",
-      "source": "queue D3",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-D4": {
       "id": "M-D4::ef5dd194f6",
-      "source": "queue D4",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-D5": {
       "id": "M-D5::290ef7aeb4",
-      "source": "queue D5",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-V": {
       "id": "M-V::f50dac3118",
-      "source": "queue standing W0-5",
-      "state": "logged"
+      "state": "already-logged"
     },
     "M-mine": {
       "id": "M-mine::c3f68f32f2",
-      "source": "spec \u00a74 M-mine, pre-logged prediction",
-      "state": "logged"
+      "state": "already-logged"
     }
   },
   "program": "mercator",
@@ -99,7 +86,7 @@
     "spec": "spec 2026-08-14_mercator_program_spec.md",
     "total_cap_l40s_h": 329.0
   },
-  "utc": "2026-08-14T19:38:13Z",
+  "utc": "2026-08-14T20:11:32Z",
   "wave": "W0",
   "wave_cap_audit": [
     {

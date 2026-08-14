@@ -56,6 +56,46 @@ DIRECTIONS = {
              "queue D4"),
     "M-D5": ("the Ruscio claims we would cite are consistent-with rather than predicted-by",
              "queue D5"),
+    # ---- Wave 1 ----
+    "M-12": ("induction heads read the sink MORE than the twin band — they are principal readers "
+             "of it, and the induction bump and the crystallization step coincide on the same "
+             "OLMo suite", "queue item 12"),
+    "M-G": ("rank-32 core readers recover more caption/VQA capability from a frozen pi0 re-shell "
+            "than equal-capacity readers on complement/haar/anti banks", "queue standing W1-G"),
+    "M-Q": ("the Hadamard-rotated arm moves the sink MORE than the unrotated arm at the same "
+            "recipe and seeds — the sink's address is a property of the Adam basis, not of the "
+            "function", "queue standing W1-Q / spec §4 M-Q"),
+    "M-A4": ("sink-coordinate activation traffic is already high in EARLY OLMo checkpoints, "
+             "before avoidance crystallizes — the address story needs the two-stage form",
+             "queue A4"),
+    "M-2": ("crystallization stays late across Pythia sizes, so 'forms late' survives replication",
+            "queue item 2"),
+    "M-3": ("a Muon-trained base shows a weak or absent sink — no per-coordinate second moment, "
+            "no gradient sink", "queue item 3"),
+    "M-9b": ("the foreign base is load-bearing, carries elevated activation share, and is "
+             "input-addressable — the three GPU universals hold outside Gemma", "queue item 9"),
+    "M-B7": ("per-language sink-energy variance exceeds the twin band and is NOT explained by "
+             "script or tokenization covariates", "queue B7 / HUMBOLDT F9a"),
+    "M-C4": ("resonance profiles are more stable within a family than across families, so they "
+             "work as an API-level lineage probe", "queue C4"),
+    "M-A2": ("the breathe ladder has a damage onset above W1-S's swept range, and the onset "
+             "tracks REFEREE's motion power law", "queue A2"),
+    "M-A3": ("the per-coordinate Var(g)/m^2 diagnostic separates sink coordinates from twins, and "
+             "scalar-denominator normalized SGD does not suppress them", "queue A3"),
+    "M-4": ("stamps at matched EDIT-SCALE amplitude still survive better in the sink than in the "
+            "highway (the mark-vs-function confound does not explain W1-L), and erosion rate is "
+            "monotone in subspace write traffic", "queue item 4"),
+    "M-E4": ("dropping the top-decile gradient-sink-aligned examples improves retention on a "
+             "recipe that actually damages, relative to a random-decile drop", "queue E4"),
+    "M-AB": ("at least one task shows real ICL lift at n with power; a sink-exciting preamble "
+             "increases few-shot lift over matched-length neutral and twin-resonant prefixes",
+             "queue standing W1-A/B + C5"),
+    "M-E2": ("sink-activation matching beats hidden-state and logit matching at equal distillation "
+             "budget", "queue E2"),
+    "M-E3": ("routed KV-cache quantization beats uniform KV quantization at matched bits, and the "
+             "advantage grows with context length", "queue E3 / item 7c"),
+    "M-D2": ("a gemma-1-compatible dictionary exists and at least one of its directions aligns "
+             "with the core above the twin band", "queue D2"),
 }
 
 
