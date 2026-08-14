@@ -72,6 +72,8 @@ ICL_GATE_MIN_LIFT = 0.0                  # acc(16) - acc(0) must exceed its own 
 READOUT_LAYER = 17                       # W1-C readout; the last decoder layer (N_LAYERS = 18)
 AUDIT_READ_LAYER = 1                     # W1-C positive control: one block downstream of the write
 AUDIT_MIN_LIFT = 0.05                    # ...where recovery must beat its own MEASURED null
+CHANNEL_MIN_BITS = 0.5                   # the L0->L17 ladder must recover at least this, or the
+                                         # bits-per-ppl comparison is a ratio of noise to noise
 
 # WHY THE GATE IS A LIFT AND NOT A LEVEL. The first version of this control required bit accuracy
 # >= 0.9 one block downstream, on my assumption that the residual stream carries a written message
@@ -314,7 +316,7 @@ class Intercom:
         self.amp = float(amp)
         self.layer_read = int(layer_read)
         self.gen = torch.Generator(device="cpu").manual_seed(int(seed))
-        self.sent, self.read = [], []
+        self.sent, self.read, self.host_norm = [], [], []
         self._handles = []
 
     def _write(self, _m, args):
@@ -323,6 +325,9 @@ class Intercom:
         b, t, _ = x.shape
         m = (torch.randint(0, 2, (b, t, self.k), generator=self.gen).float() * 2.0 - 1.0)
         self.sent.append(m.numpy().reshape(-1, self.k).copy())
+        # The amplitude is ABSOLUTE, so what it means depends on the stream it is added to. Gemma
+        # scales embeddings by sqrt(d_model), and the row is unreadable without that number.
+        self.host_norm.append(float(x.detach().float().norm(dim=-1).mean()))
         add = (m.to(x.device) @ self.U.T) * (self.amp / (self.k ** 0.5))
         return (x + add.to(x.dtype),) + tuple(args[1:])
 
@@ -808,12 +813,13 @@ def run_w1_c(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
         sent = np.concatenate(ic.sent, axis=0)
         read = np.concatenate(ic.read, axis=0)
         pr = probe_bits(sent, read, RIDGE, int(sent.shape[0] * 0.5))
+        hn = float(np.mean(ic.host_norm))
         print(f"[W1-C] audit {tag} (amp={amp}): bit_acc={pr['mean_bit_acc']:.4f} "
-              f"bits={pr['bits_per_token']:.2f}", flush=True)
-        return pr
+              f"bits={pr['bits_per_token']:.2f} host_norm={hn:.2f}", flush=True)
+        return pr, hn
 
-    a_pr = audit_at(max(AMP_LADDER), "signal")
-    a_null = audit_at(0.0, "null")          # no message written: chance by construction
+    a_pr, host_norm = audit_at(max(AMP_LADDER), "signal")
+    a_null, _ = audit_at(0.0, "null")       # no message written: chance by construction
     lift = a_pr["mean_bit_acc"] - a_null["mean_bit_acc"]
     write_lands = bool(lift > AUDIT_MIN_LIFT)
     atlas.add("intercom_write_audit", value=a_pr["mean_bit_acc"], bank_id="core32",
@@ -876,12 +882,44 @@ def run_w1_c(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
         return max(vals) if vals else 0.0
     core_rate = rate("core32")
     twin_rate = max(rate(t) for t in H.TWIN_IDS if t in results)
+
+    # THE DEPTH GATE. The write audit proves the channel is open AT LAYER 1. That says nothing
+    # about layer 17, and the ladder here measured bit accuracy 0.500 with 0.00 bits at every
+    # amplitude in every bank. When no bank carries any bits, `bits/delta_ppl` is a ratio of noise
+    # to noise, and "core <= twin" on those ratios is not a refutation of anything. The arm
+    # therefore reports VOID-NO-CHANNEL-AT-DEPTH and declines the comparison, recording the host
+    # residual norm so a reader can see what fraction of the stream the amplitude ladder actually
+    # was.
+    max_bits = max(v["bits"] for bank in results.values() for v in bank.values())
+    channel_at_depth = bool(max_bits > CHANNEL_MIN_BITS)
+    atlas.add("channel_at_depth", value=max_bits, bank_id="none",
+              dose=float(max(AMP_LADDER)), incumbent_id="none", model_id=PG1_REPO,
+              model_sha=base_sha,
+              flags={"read_layer": READOUT_LAYER, "threshold_bits": CHANNEL_MIN_BITS,
+                     "host_residual_norm": host_norm,
+                     "amplitude_as_fraction_of_host": {str(x): x / host_norm
+                                                       for x in AMP_LADDER},
+                     "outcome": ("CHANNEL-AT-DEPTH" if channel_at_depth
+                                 else "VOID-NO-CHANNEL-AT-DEPTH"),
+                     "why": "with 0 bits recovered anywhere, bits-per-ppl is a ratio of noise to "
+                            "noise and the core-vs-twin comparison is undefined"})
+    gates.record("W1C_channel_at_depth", channel_at_depth, max_bits=max_bits,
+                 threshold_bits=CHANNEL_MIN_BITS, read_layer=READOUT_LAYER,
+                 host_residual_norm=host_norm)
     gates.record("W1C_channel_battery_complete", True, banks=sorted(seen),
                  core_bits_per_ppl=core_rate, twin_bits_per_ppl=twin_rate,
-                 refuter_fires=bool(core_rate <= twin_rate))
+                 channel_at_depth=channel_at_depth,
+                 refuter_fires=bool(channel_at_depth and core_rate <= twin_rate))
+    print(f"[W1-C] depth gate: max bits {max_bits:.3f} over all banks/amplitudes -> "
+          f"{'CHANNEL' if channel_at_depth else 'VOID-NO-CHANNEL-AT-DEPTH'}; host residual norm "
+          f"{host_norm:.2f}", flush=True)
     return {"clean_ppl": float(clean["ppl"]), "results": results,
             "core_bits_per_ppl": core_rate, "twin_bits_per_ppl": twin_rate,
-            "refuter_fires": bool(core_rate <= twin_rate)}
+            "max_bits": max_bits, "channel_at_depth": channel_at_depth,
+            "host_residual_norm": host_norm,
+            "verdict": ("refuter_fires" if (channel_at_depth and core_rate <= twin_rate)
+                        else "measured" if channel_at_depth else "VOID-NO-CHANNEL-AT-DEPTH"),
+            "refuter_fires": bool(channel_at_depth and core_rate <= twin_rate)}
 
 
 RUNNERS = {"W1-A": run_w1_a, "W1-B": run_w1_b, "W1-C": run_w1_c}
