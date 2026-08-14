@@ -57,11 +57,13 @@ def _api():
     import os
     assert os.environ.get("HF_HUB_OFFLINE") == "0", (
         "HF_HUB_OFFLINE is not 0 — H.hf_setup() has not run, and this arm needs the Hub")
-    import huggingface_hub as hub
-    assert hub.constants.HF_HUB_OFFLINE is False, (
+    # `constants` must be imported as a SUBMODULE: the package's lazy-attribute machinery does not
+    # expose it as `huggingface_hub.constants`.
+    from huggingface_hub import HfApi, constants
+    assert constants.HF_HUB_OFFLINE is False, (
         "huggingface_hub was imported BEFORE hf_setup() flipped HF_HUB_OFFLINE, so the package "
         "froze offline mode into its constants. Move the hf_setup() call earlier in main().")
-    return hub.HfApi()
+    return HfApi()
 
 
 def _derivatives(api, base_repo: str, n_examine: int = 200) -> dict:
