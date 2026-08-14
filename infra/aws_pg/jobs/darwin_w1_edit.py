@@ -56,14 +56,28 @@ SPEC_EXPECTATIONS = {
 }
 
 
-def rank_one_edit(Wm, k, v_star):
-    """W' = W + (v* - W k) kᵀ/‖k‖². Exact on k, identity on k's orthogonal complement."""
+def least_squares_edit(Wm, K, Vstar):
+    """dW = (V* - W K) K⁺ — the JOINT constrained least-squares placement of all edits at once.
+
+    (W + dW) K = W K + (V* - W K) K⁺K = V*, exactly, whenever K has full column rank.
+
+    Not ten independent rank-1 inserts summed, and the difference is not cosmetic. Each rank-1
+    insert `(v*_i - W k_i) k_iᵀ/‖k_i‖²` is exact for its OWN key and non-zero on every key not
+    orthogonal to it. This arm deliberately places every key inside ONE 32-dim subspace, so ten
+    random keys there have pairwise overlap ~1/sqrt(32) ~ 0.18 and each edit corrupts the other
+    nine. Summing them measured 20% residual error before a single training step — an "edit
+    durability" readout that was mostly edit interference. §4/W1-L says "placed via constrained
+    least-squares", and this is what that means.
+    """
     import numpy as np
-    k = np.asarray(k, dtype=np.float64)
-    n2 = float(k @ k)
-    assert n2 > 0, "rank-one edit with a zero key"
-    resid = np.asarray(v_star, dtype=np.float64) - Wm @ k
-    return np.outer(resid, k) / n2
+    K = np.asarray(K, dtype=np.float64)
+    V = np.asarray(Vstar, dtype=np.float64)
+    assert K.ndim == 2 and V.shape[1] == K.shape[1], (K.shape, V.shape)
+    r = np.linalg.matrix_rank(K)
+    assert r == K.shape[1], (
+        f"edit keys are rank-deficient ({r} < {K.shape[1]}): the joint solve cannot satisfy all "
+        f"of them, and reporting durability on unsatisfiable edits would be meaningless")
+    return (V - Wm @ K) @ np.linalg.pinv(K)
 
 
 def place_key(k, U):
@@ -77,37 +91,37 @@ def place_key(k, U):
 
 
 def edit_batch(rng, Wm, U, n_edits, scale):
-    """`n_edits` rank-1 edits placed in U, and the (key, target, base_out) triples, for readout.
+    """`n_edits` edits placed in U by ONE least-squares solve, and their (k, v*, base_out) triples.
 
     Keys are drawn in the ambient space and then projected, so every placement sees keys with the
     SAME ambient statistics — a placement that drew its keys inside its own subspace would be
     comparing subspaces on different data.
 
-    THE TARGET OFFSET IS SIZED BY THE MATRIX, NOT BY ‖W k‖, and that is the whole reason this
-    function has a docstring. `bottomsigma32` is by construction the base's LOWEST-GAIN input
-    subspace, so ‖W k‖ there is tiny. Sizing the edit as `scale * ‖W k‖` therefore installs a
-    microscopic edit in exactly one bank and a large one in the others, and then normalising the
-    readout by ‖v*‖ divides by that same tiny number — so bf16 rounding alone reads as a 9.5e-2
-    "failure to install" in bottomsigma32 and as 4e-3 everywhere else. Every cross-bank durability
-    number would have been scaled by the subspace's base gain.
-
-    The offset is instead `scale * rms(W) * ‖k‖` in a random direction, which is the RMS output
-    norm W gives a vector of that length in a generic direction. Edits are then the same SIZE in
-    every bank, and durability is a statement about the subspace rather than about its gain.
+    THE TARGET OFFSET IS SIZED BY THE MATRIX, NOT BY ‖W k‖. `bottomsigma32` is by construction the
+    base's LOWEST-GAIN input subspace, so ‖W k‖ there is tiny. Sizing the edit as `scale * ‖W k‖`
+    installs a microscopic edit in exactly one bank and a large one in the others, and normalising
+    the readout by ‖v*‖ then divides by that same tiny number — measured as a 9.5e-2 "failure to
+    install" in bottomsigma32 against 4e-3 elsewhere, from bf16 rounding alone. The offset is
+    instead `scale * rms(W) * ‖k‖` in a random direction, so edits are the same SIZE in every bank
+    and durability is a statement about the subspace rather than about its gain.
     """
     import numpy as np
     m, n = Wm.shape
+    assert n_edits <= U.shape[1], (
+        f"{n_edits} edits cannot be placed independently in a {U.shape[1]}-dim subspace")
     rms_out = float(np.linalg.norm(Wm)) / (n ** 0.5)          # E‖W x‖ / ‖x‖ for generic x
-    dW = np.zeros((m, n), dtype=np.float64)
-    pairs = []
+    K = np.empty((n, n_edits))
+    V = np.empty((m, n_edits))
+    base = np.empty((m, n_edits))
     for i in range(n_edits):
         k = place_key(rng.standard_normal(n), U)
         u = rng.standard_normal(m)
         u /= np.linalg.norm(u)
-        base_out = Wm @ k
-        v_star = base_out + scale * rms_out * float(np.linalg.norm(k)) * u
-        dW += rank_one_edit(Wm, k, v_star)
-        pairs.append((k, v_star, base_out))
+        K[:, i] = k
+        base[:, i] = Wm @ k
+        V[:, i] = base[:, i] + scale * rms_out * float(np.linalg.norm(k)) * u
+    dW = least_squares_edit(Wm, K, V)
+    pairs = [(K[:, i], V[:, i], base[:, i]) for i in range(n_edits)]
     return dW, pairs
 
 
@@ -169,8 +183,8 @@ def run_w1_l(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha,
                          "ppl_edited": ppl_edited, "ppl_base": base_ppl,
                          "battery_cost": ppl_edited - base_ppl,
                          "weight_dtype": "bfloat16",
-                         "dtype_floor_note": "bf16 storage sets the floor on this readout; the "
-                                             "algebra itself is exact in fp64",
+                         "dtype_floor_note": "bf16 storage sets the floor on this readout (~0.004/edit_scale "
+                                             "of the edit); the algebra is exact in fp64",
                          "exactness_max": a.exactness_max,
                          "definition": "mean ‖W k - v*‖ / ‖v* - W0 k‖ immediately after "
                                        "installation — error as a fraction of the EDIT, so banks "
@@ -370,7 +384,7 @@ def main():
     ap.add_argument("--n-eval", type=int, default=32)
     ap.add_argument("--n-seq", type=int, default=16)
     ap.add_argument("--n-edits", type=int, default=N_EDITS)
-    ap.add_argument("--edit-scale", type=float, default=0.1)
+    ap.add_argument("--edit-scale", type=float, default=0.25)
     ap.add_argument("--exactness-max", type=float, default=0.05,
                     help="installation gate for W1-L; the bf16 storage floor is ~4e-3")
     ap.add_argument("--seed", type=int, default=1337)

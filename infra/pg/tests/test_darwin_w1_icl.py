@@ -147,6 +147,55 @@ def test_prompt_builder_is_monotone_in_shots():
     assert "target" in ICL.prompt_for("algebra", ex, 4, item)
 
 
+def test_joint_least_squares_edit_is_exact_and_the_sequential_sum_is_not():
+    """The defect this test exists for: ten rank-1 inserts summed do NOT satisfy their own keys.
+
+    W1-L places every key inside one 32-dim subspace, so the keys overlap by ~1/sqrt(32) and each
+    insert corrupts the other nine. The measured residual was 0.20 on the real model and 0.62 here
+    -- i.e. most of every edit was gone before a single training step, and the arm would have
+    reported edit interference as edit durability.
+    """
+    from infra.aws_pg.jobs import darwin_w1_edit as ED
+    rng = np.random.default_rng(0)
+    Wm = rng.standard_normal((64, 128)) / 8
+    U = np.linalg.qr(rng.standard_normal((128, 32)))[0]
+    dW, pairs = ED.edit_batch(rng, Wm, U, 10, 0.25)
+    assert ED.edit_recovery(Wm + dW, pairs)[0] < 1e-10, "the joint solve must satisfy every key"
+    seq = np.zeros_like(Wm)
+    for k, v, _b in pairs:
+        seq += np.outer(v - Wm @ k, k) / float(k @ k)
+    assert ED.edit_recovery(Wm + seq, pairs)[0] > 0.1, (
+        "if the sequential sum were also exact this test would be guarding nothing")
+
+
+def test_edit_magnitude_is_bank_independent():
+    """Every bank must get the same SIZE of edit, or durability is confounded with base gain."""
+    from infra.aws_pg.jobs import darwin_w1_edit as ED
+    Wm = np.diag(np.concatenate([np.full(16, 10.0), np.full(16, 0.001)]))
+    hi = np.eye(32)[:, :8]                       # the high-gain input directions
+    lo = np.eye(32)[:, 24:]                      # the low-gain ones
+    mags = []
+    for U in (hi, lo):
+        _, pairs = ED.edit_batch(np.random.default_rng(2), Wm, U, 4, 0.25)
+        mags.append(np.mean([np.linalg.norm(v - b) for _k, v, b in pairs]))
+    assert abs(mags[0] - mags[1]) / mags[0] < 0.2, (
+        f"edit magnitude differs {mags} across a 10000x gain ratio — the old ||W k||-scaled "
+        f"target made bottomsigma32's edits microscopic and its readout meaningless")
+
+
+def test_edit_keys_must_be_independent():
+    from infra.aws_pg.jobs import darwin_w1_edit as ED
+    rng = np.random.default_rng(3)
+    Wm = rng.standard_normal((16, 32))
+    U = np.linalg.qr(rng.standard_normal((32, 4)))[0]
+    try:
+        ED.edit_batch(rng, Wm, U, 8, 0.25)       # 8 edits in a 4-dim subspace
+    except AssertionError as e:
+        assert "cannot be placed independently" in str(e)
+    else:
+        raise AssertionError("over-subscribed placements must fail loud")
+
+
 def test_spec_expectations_cover_every_arm_the_module_runs():
     assert set(ICL.RUNNERS) == set(ICL.SPEC_EXPECTATIONS), (
         "an arm with no pre-registered refuter would write rows with no expectation to fail")
