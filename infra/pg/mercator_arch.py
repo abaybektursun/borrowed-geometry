@@ -313,11 +313,24 @@ def rotate_model_(model, R):
     return n
 
 
-def random_rotation(d: int, seed: int):
+def random_rotation(d: int, seed: int, dtype=None):
+    """A Haar-random orthogonal d x d matrix, in fp64 unless a dtype is asked for.
+
+    The QR always runs in fp64, and the result is DOWNCAST ONLY ON REQUEST. Returning fp32 by
+    default and letting callers upcast does not restore orthogonality — ‖RᵀR − I‖ stays at ~1e-7 —
+    and every gauge identity checked against such an R then fails at ~1e-6. That is precisely how
+    the RoPE commutation gate failed on its first instance run (journal: dry-run 1), and the
+    orthonormality assertion below is what turns a repeat into a loud failure at the source.
+    """
     import torch
     g = torch.Generator().manual_seed(int(seed))
     Q, _ = torch.linalg.qr(torch.randn(d, d, generator=g, dtype=torch.float64))
-    return Q.to(torch.float32)
+    if dtype is not None:
+        Q = Q.to(dtype)
+    err = float((Q.T @ Q - torch.eye(d, dtype=Q.dtype)).abs().max())
+    tol = 1e-10 if Q.dtype == torch.float64 else 1e-5
+    assert err < tol, f"rotation not orthonormal at {Q.dtype}: max|QᵀQ − I| = {err:.3e} (tol {tol})"
+    return Q
 
 
 def unrotate_state(state: dict, R, spec: dict) -> dict:
