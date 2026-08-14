@@ -27,6 +27,8 @@ from infra.pg import humboldt_act as A
 from infra.pg import humboldt_core as H
 
 SPEC_EXPECTATIONS = {
+    "W1-I": ("no statistics are claimed by this arm (joy arm)",
+             "greedy search finds token sequences with core energy above the twin-search controls"),
     "W1-X": ("overhead exceeds the budget that would make streaming telemetry usable",
              "the streaming projector adds small measured overhead and produces a usable demo log"),
     "W1-H": ("attention-map JS response to core perturbation within the twin band",
@@ -159,7 +161,61 @@ class _Null:
         return False
 
 
-RUNNERS = {"W1-X": run_w1_x, "W1-H": run_w1_h}
+
+def run_w1_i(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha):
+    """W1-I — core-resonant text: greedy token search maximising mean core energy.
+
+    The SAME search is run against every bank, so the control is not a random baseline but the
+    identical optimiser pointed at a twin. A search that finds high energy for core32 AND for
+    haar32 has found a property of greedy search, not of the core.
+
+    Budget is frozen: `search_steps` extensions x `cand` candidates, scored on mean e_U at the
+    q_proj_in site. Recorded as artifacts; §4 calls this a joy arm and no statistic is claimed.
+    """
+    import numpy as np
+    import torch
+
+    tok = processor.tokenizer
+    vocab = np.random.default_rng(a.seed).choice(min(32000, len(tok)), size=a.cand, replace=False)
+    results = {}
+    for bid in D.bank_ids_for("q_proj"):
+        ids = tok("The", return_tensors="pt").input_ids.to("cuda")
+        best_hist = []
+        for _step in range(a.search_steps):
+            best_e, best_t = -1.0, None
+            for t in vocab:
+                cand = torch.cat([ids, torch.tensor([[int(t)]], device="cuda")], dim=1)
+                with A.SiteEnergy(layers, bank_dir, "cuda", sites=("q_proj_in",)) as se, \
+                        torch.no_grad():
+                    model(input_ids=cand)
+                    cap = se.collect()
+                order = se.order["q_proj_in"]
+                col = [i for i, (ty, b) in enumerate(order) if ty == "q_proj" and b == bid][0]
+                e = float(np.mean([v[:, col].mean() for v in cap.values()]))
+                if e > best_e:
+                    best_e, best_t = e, int(t)
+            ids = torch.cat([ids, torch.tensor([[best_t]], device="cuda")], dim=1)
+            best_hist.append(best_e)
+        text = tok.decode(ids[0].tolist())
+        results[bid] = {"final_energy": best_hist[-1], "text": text,
+                        "trajectory": best_hist}
+        atlas.add("resonant_search_energy", value=best_hist[-1], bank_id=bid, type="q_proj",
+                  model_id=A.PG1_REPO, model_sha=base_sha, n=len(best_hist),
+                  flags={"text": text, "trajectory": best_hist, "cand": a.cand,
+                         "search_steps": a.search_steps,
+                         "note": "joy arm; identical search pointed at each bank, so the twin "
+                                 "IS the control"})
+        print(f"[W1-I] {bid}: e={best_hist[-1]:.5f}  {text[:70]!r}", flush=True)
+        D.s3_sync(out, a.s3_prefix)
+    D.check_controls(set(results), arm="W1-I")
+    D.write_json(out, "w1_i_texts.json", results)
+    gates.record("W1I_search_completed", True, n_banks=len(results),
+                 best_bank=max(results, key=lambda k: results[k]["final_energy"]))
+    return {"n_banks": len(results),
+            "energies": {k: v["final_energy"] for k, v in results.items()}}
+
+
+RUNNERS = {"W1-X": run_w1_x, "W1-H": run_w1_h, "W1-I": run_w1_i}
 
 
 def main():
@@ -171,6 +227,8 @@ def main():
     ap.add_argument("--n-seq", type=int, default=8)
     ap.add_argument("--reps", type=int, default=5)
     ap.add_argument("--layer-stride", type=int, default=6)
+    ap.add_argument("--search-steps", type=int, default=8)
+    ap.add_argument("--cand", type=int, default=64)
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--smoke", action="store_true")
     a = ap.parse_args()
