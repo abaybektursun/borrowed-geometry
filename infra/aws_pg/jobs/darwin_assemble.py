@@ -120,6 +120,10 @@ def coverage(all_df, out):
                                      n_statistics=("statistic", "nunique"),
                                      n_banks=("bank_id", "nunique")).to_dict("index")
     rows = []
+    # `status` here is the REGISTRY's static field (always "planned" — the registry is the
+    # frozen enumeration, not a run log). Whether an arm ran is the derived `executed` column.
+    # Naming the column `status` next to a row with 7825 landed rows reads as "planned" being the
+    # arm's state, which it is not.
     for r in P.coverage_table():
         s = seen.get(r["arm"], {})
         rows.append({**r, "n_rows": int(s.get("n_rows", 0)),
@@ -131,7 +135,7 @@ def coverage(all_df, out):
     md = ["# DARWIN — coverage, filled (§3)", "",
           f"{int(df['executed'].sum())} of {len(df)} arms have landed rows. "
           "`status` is the frozen plan; `n_rows` is what the atlas actually contains.", "",
-          "| arm | wave | register | status | executed | n_rows | n_statistics | n_banks |",
+          "| arm | wave | register | registry_status | executed | n_rows | n_statistics | n_banks |",
           "|---|---|---|---|---|---|---|---|"]
     for _, r in df.iterrows():
         md.append(f"| {r['arm']} | {r['wave']} | {r['register']} | {r['status']} | "

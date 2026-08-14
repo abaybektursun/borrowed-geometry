@@ -55,6 +55,26 @@ for J in infra/aws_pg/jobs/darwin_*.py; do
 done
 echo "[check] job modules import + build their parsers ok ($NJOB)"
 
+# PROVENANCE MUST MATCH HEAD. `pg run` tars only infra/, so the instance has no .git and every
+# atlas row takes its commit sha from the stamped file. Launching with `pg run` directly instead of
+# scripts/darwin_launch.sh leaves that file stale, and the rows then claim a commit that does not
+# contain the code that produced them — which is exactly what happened to the twelve arms run on
+# 2026-08-14 (journal D41). Checking it here makes the mistake impossible to repeat, because the
+# gate runs before every launch.
+python3 - <<'EOF'
+import json, pathlib, subprocess
+f = pathlib.Path("infra/pg/darwin_provenance.json")
+assert f.exists(), "no darwin provenance stamp — run scripts/darwin_stamp.py"
+d = json.loads(f.read_text())
+head = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True,
+                      text=True).stdout.strip()
+assert d.get("commit_sha") == head, (
+    f"provenance stamp is STALE: stamped {d.get('commit_sha')[:8]} but HEAD is {head[:8]}. "
+    f"Run scripts/darwin_stamp.py (or launch via scripts/darwin_launch.sh, which does it) — "
+    f"otherwise every atlas row this launch writes will name the wrong commit.")
+print(f"[check] provenance stamp matches HEAD ({head[:8]})")
+EOF
+
 # every step manifest must parse and name a module that exists
 python3 - <<'EOF'
 import json, pathlib
