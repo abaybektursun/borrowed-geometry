@@ -120,6 +120,33 @@ def assert_fits(types, layers, out_dims: dict, *, budget_gb: float):
             "budget_gb": float(budget_gb)}
 
 
+def build_row_banks_from_extremes(V_bottom, V_top, W0, k: int = BANK_K,
+                                  seed_base: int = 1337) -> dict:
+    """The row-side battery from the extreme eigenvectors alone (see `eig_extremes`).
+
+    Same battery, same ids, same construction as `build_row_banks`; it simply does not require the
+    interior of the spectrum, which the banks never used.
+    """
+    import numpy as np
+    from infra.pg import darwin_core as D
+    Vb = np.ascontiguousarray(np.asarray(V_bottom, dtype=np.float64))
+    Vt = np.ascontiguousarray(np.asarray(V_top, dtype=np.float64))
+    m = Vb.shape[0]
+    A = np.asarray(W0, dtype=np.float64)
+    assert A.shape[0] == m, f"W0 rows {A.shape[0]} != Gram dim {m}"
+    assert Vb.shape[1] == k and Vt.shape[1] == k, "extreme blocks must have k columns"
+    bots, tops, _s = H.sigma_subspaces(A.T, k)
+    banks = {"core32": Vb, "anti32": Vt, "bottomsigma32": bots, "topsigma32": tops,
+             "complement32": H.complement_subspace(Vb, seed_base + 900)}
+    for s in H.HAAR_SEEDS:
+        banks[f"haar32_s{s}"] = H.haar_subspace(m, k, seed_base + s)
+    for bid, U in banks.items():
+        assert U.shape == (m, k), f"{bid} shape {U.shape} != {(m, k)}"
+        H.orthonormal_check(U)
+    assert set(banks) == set(D.BANK_IDS), f"battery mismatch: {sorted(banks)}"
+    return banks
+
+
 def build_row_banks(V_gram, W0, k: int = BANK_K, seed_base: int = 1337) -> dict:
     """The full §3 battery in the ROW space of one (type, layer) matrix.
 
@@ -200,6 +227,57 @@ def _eig_ascending(G):
     import numpy as np
     w, V = np.linalg.eigh(np.asarray(G, dtype=np.float64))
     return np.clip(w, 0.0, None), V
+
+
+# Above this width, a FULL symmetric eigendecomposition stops being affordable: the row Grams for
+# gate_proj/up_proj are 16384 x 16384, and `numpy.linalg.eigh` on one takes minutes on the CPU box
+# this arm runs on — eighteen layers of that per type is hours, and it was measured overrunning its
+# budget before this path existed.
+FULL_EIGH_MAX_DIM = 4096
+
+
+def eig_extremes(G, k: int):
+    """The k smallest and k largest eigenpairs, without computing the whole spectrum.
+
+    A full eigendecomposition is O(n^3) and the banks only ever use 2k of the n eigenvectors, so
+    for the wide types LAPACK's index-subset driver does the same job in a fraction of the time.
+    Returns (lam_bottom, V_bottom, lam_top, V_top, trace, full_spectrum_or_None).
+
+    `trace` is taken from the DIAGONAL, which is exact and O(n) — the avoidance statistic needs the
+    total energy, and taking it from a spectrum that was never computed would be the only reason to
+    compute one. The full spectrum is returned when it was affordable and None otherwise, so a
+    downstream consumer can see that it is genuinely absent rather than silently receiving a
+    truncated one.
+    """
+    import numpy as np
+    A = np.asarray(G, dtype=np.float64)
+    n = A.shape[0]
+    assert A.shape[0] == A.shape[1], f"row Gram must be square, got {A.shape}"
+    assert 0 < k <= n // 2, f"k={k} out of range for n={n}"
+    tr = float(np.trace(A))
+    if n <= FULL_EIGH_MAX_DIM:
+        lam, V = _eig_ascending(A)
+        return lam[:k], V[:, :k], lam[-k:], V[:, -k:], tr, lam
+    from scipy.linalg import eigh as sp_eigh
+    lb, Vb = sp_eigh(A, subset_by_index=[0, k - 1])
+    lt, Vt = sp_eigh(A, subset_by_index=[n - k, n - 1])
+    return np.clip(lb, 0.0, None), Vb, np.clip(lt, 0.0, None), Vt, tr, None
+
+
+def row_avoidance_from_extremes(lam_bottom, trace: float, m: int, k: int) -> dict:
+    """The avoidance statistic from the bottom-k eigenvalues and the trace alone.
+
+    Identical to `row_avoidance` when the full spectrum is available; this form exists so the wide
+    types can report the same number without an eigendecomposition they cannot afford.
+    """
+    import numpy as np
+    lb = np.asarray(lam_bottom, dtype=np.float64)
+    assert lb.size == k, f"expected {k} bottom eigenvalues, got {lb.size}"
+    assert trace > 0, "degenerate row Gram (zero trace)"
+    frac = float(lb.sum() / trace)
+    flat = float(k) / float(m)
+    return {"bottom_k_energy_fraction": frac, "flat_expectation": flat,
+            "ratio": frac / flat, "m": int(m), "k": int(k), "trace": float(trace)}
 
 
 def planted_rowspace_null(m: int = 64, n: int = 96, n_ft: int = 12, k: int = 8,

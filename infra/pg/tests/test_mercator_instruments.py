@@ -58,6 +58,33 @@ def test_row_banks_are_the_full_battery_and_orthonormal():
         assert U.shape == (m, 8), f"{bid}: {U.shape}"
 
 
+def test_eig_extremes_matches_the_full_decomposition_it_replaces():
+    """The wide types cannot afford a full eigendecomposition; the subset driver must agree with it
+    exactly on the part the banks actually use."""
+    rng = np.random.default_rng(21)
+    m, k = 80, 8
+    X = rng.standard_normal((m, 200))
+    G = X @ X.T / 200.0
+    lam, V = RG._eig_ascending(G)
+    lb, Vb, lt, Vt, trace, full = RG.eig_extremes(G, k)
+    assert full is not None                                  # small enough for the full path
+    assert np.allclose(lb, lam[:k]) and np.allclose(lt, lam[-k:])
+    assert abs(trace - float(np.trace(G))) < 1e-12
+    # eigenvectors agree up to per-column sign, which is all an eigenbasis is defined to
+    assert np.allclose(np.abs(Vb.T @ V[:, :k]), np.eye(k), atol=1e-8)
+    # and the avoidance statistic computed from the extremes matches the full-spectrum form
+    a_full = RG.row_avoidance(G, k=k)
+    a_ext = RG.row_avoidance_from_extremes(lb, trace, m, k)
+    assert abs(a_full["ratio"] - a_ext["ratio"]) < 1e-10
+    # the battery built from the extremes is the same battery
+    W0 = rng.standard_normal((m, 60))
+    b1 = RG.build_row_banks(V, W0, k=k, seed_base=5)
+    b2 = RG.build_row_banks_from_extremes(Vb, Vt, W0, k=k, seed_base=5)
+    assert set(b1) == set(b2)
+    for bid in ("bottomsigma32", "topsigma32", "haar32_s0"):
+        assert np.allclose(b1[bid], b2[bid])
+
+
 def test_row_avoidance_is_one_at_chance_and_below_one_when_suppressed():
     rng = np.random.default_rng(1)
     m, k = 64, 8

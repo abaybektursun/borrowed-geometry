@@ -122,17 +122,22 @@ def main():
 
     n_banked, results = 0, {}
     for (t, L), g in sorted(G.items()):
-        lam, V = RG._eig_ascending(g)
-        m = lam.size
+        m = g.shape[0]
         seed = H.cell_seed(a.seed, ARM, t, L)
+        # ONLY THE EXTREMES. The banks use 2k of the m eigenvectors and nothing in between, and a
+        # full eigendecomposition of a 16384-wide row Gram costs minutes per cell — measured
+        # overrunning the budget on the first attempt at this arm. The subset driver returns the
+        # same vectors; `full_lam` is None for the wide types and that absence is recorded rather
+        # than filled with a truncated spectrum.
+        lb, Vb, lt, Vt, trace, full_lam = RG.eig_extremes(g, H.BANK_K)
         # W0 holds fp32 torch VIEWS into the base state dict; the row-side sigma twins are the
         # left singular vectors, computed in fp64 like every other bank in the program.
-        banks = RG.build_row_banks(V, W0[(t, L)].to(torch.float64).numpy(),
-                                   k=H.BANK_K, seed_base=seed)
+        banks = RG.build_row_banks_from_extremes(Vb, Vt, W0[(t, L)].to(torch.float64).numpy(),
+                                                 k=H.BANK_K, seed_base=seed)
         RG.save_row_banks(out, t, L, banks)
         n_banked += 1
 
-        av = RG.row_avoidance(g, k=H.BANK_K)
+        av = RG.row_avoidance_from_extremes(lb, trace, m, H.BANK_K)
         at.add("row_bottom_k_energy_fraction", value=av["bottom_k_energy_fraction"], layer=L,
                type=t, bank_id="core32", model_id=W.PG1_REPO, model_sha=base_sha,
                flags={**av, "side": RG.SIDE, "n_fine_tunes": len(repos)})
@@ -176,9 +181,21 @@ def main():
         results[f"{t}/L{L}"] = {"avoidance": av, "banks": cell,
                                 "core_over_haar_leverage_max":
                                     cell["core32"]["leverage_max"] / float(np.mean(haar))}
-        at.add("row_gram_spectrum", vector_ref=at.vector(f"{ARM}__lam__{t}__L{L}", lam),
-               layer=L, type=t, model_id=W.PG1_REPO, model_sha=base_sha,
-               flags={"side": RG.SIDE, "m": int(m)})
+        # The full spectrum is banked where it was affordable; where it was not, the extremes and
+        # the exact trace are banked instead and the row says which it is.
+        spec_name = f"{ARM}__lam__{t}__L{L}"
+        if full_lam is not None:
+            at.add("row_gram_spectrum", vector_ref=at.vector(spec_name, full_lam),
+                   layer=L, type=t, model_id=W.PG1_REPO, model_sha=base_sha,
+                   flags={"side": RG.SIDE, "m": int(m), "spectrum": "full"})
+        else:
+            at.add("row_gram_spectrum_extremes",
+                   vector_ref=at.vector(spec_name, np.concatenate([lb, lt])),
+                   layer=L, type=t, model_id=W.PG1_REPO, model_sha=base_sha,
+                   flags={"side": RG.SIDE, "m": int(m), "spectrum": "bottom_k_then_top_k",
+                          "k": int(H.BANK_K), "trace": float(trace),
+                          "why": ("a full eigendecomposition of an m=%d row Gram is not "
+                                  "affordable per cell; the banks use only the extremes" % m)})
         print(f"[M-B1] {t} L{L}: m={m} avoidance_ratio={av['ratio']:.4f} "
               f"core/haar leverage_max={results[f'{t}/L{L}']['core_over_haar_leverage_max']:.3f}",
               flush=True)
