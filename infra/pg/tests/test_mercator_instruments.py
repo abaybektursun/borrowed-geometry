@@ -504,11 +504,33 @@ def test_fold_sets_the_gain_to_one_and_preserves_the_function():
     weight = rng.standard_normal(d) * 0.2          # Gemma stores weight; applied gain is 1+weight
     W = rng.standard_normal((m, d))
     x = rng.standard_normal(d)
-    new_w, (W2,) = G.fold_gain_into(weight, [W])
+    new_w, (W2,), st = G.fold_gain_into(weight, [W])
     assert np.allclose(new_w, 0.0)                  # gain 1 means weight 0 for Gemma
+    assert st["used_positive_helper"] and st["n_negative_gain"] == 0
     y0 = W @ rmsnorm(x, G.gemma_effective_gain(weight))
     y1 = W2 @ rmsnorm(x, G.gemma_effective_gain(new_w))
     assert np.abs(y0 - y1).max() < 1e-10
+
+
+def test_fold_handles_negative_and_zero_gains_which_pg1_actually_has():
+    """The positive-diagonal helper asserts D > 0; real PG1 gains are not all positive."""
+    from infra.pg import mercator_gauge as G
+    from infra.pg.gauge_fix import rmsnorm
+    rng = np.random.default_rng(9)
+    d, m = 10, 6
+    weight = rng.standard_normal(d) * 0.2
+    weight[0] = -2.0        # effective gain 1 + w = -1.0  (negative)
+    weight[1] = -1.0        # effective gain 0.0           (annihilated coordinate)
+    W = rng.standard_normal((m, d))
+    x = rng.standard_normal(d)
+    new_w, (W2,), st = G.fold_gain_into(weight, [W])
+    assert not st["used_positive_helper"]
+    assert st["n_negative_gain"] == 1 and st["n_zero_gain"] == 1
+    # the identity is still EXACT for any sign
+    y0 = W @ rmsnorm(x, G.gemma_effective_gain(weight))
+    y1 = W2 @ rmsnorm(x, G.gemma_effective_gain(new_w))
+    assert np.abs(y0 - y1).max() < 1e-10
+    assert np.allclose(W2[:, 1], 0.0)               # a zero gain gives a zero column
 
 
 def test_fold_plan_refuses_an_undeclared_norm_and_names_the_unfoldable_case():

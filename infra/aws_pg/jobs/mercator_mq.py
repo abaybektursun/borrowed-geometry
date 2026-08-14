@@ -94,7 +94,7 @@ def fold_model(model) -> dict:
     """Fold every foldable RMSNorm gain to exactly 1, in place. Returns the plan + what was done."""
     import torch
     lm, layers = _layers(model)
-    plans, folded = [], 0
+    plans, folded, sign_stats = [], 0, []
     for li, layer in enumerate(layers):
         plan = G.plan_fold(_norm_names(layer))
         plans.append(plan)
@@ -106,8 +106,9 @@ def fold_model(model) -> dict:
             parent = layer.self_attn if consumer_names[0][0] in "qkvo" else layer.mlp
             mats = [getattr(parent, c).weight.detach().to(torch.float64).cpu().numpy()
                     for c in consumer_names]
-            new_w, new_mats = G.fold_gain_into(
+            new_w, new_mats, st = G.fold_gain_into(
                 norm.weight.detach().to(torch.float64).cpu().numpy(), mats)
+            sign_stats.append({"layer": li, "norm": norm_name, **st})
             with torch.no_grad():
                 norm.weight.copy_(torch.from_numpy(new_w).to(norm.weight.dtype))
                 for c, W in zip(consumer_names, new_mats):
@@ -119,14 +120,24 @@ def fold_model(model) -> dict:
     final = lm.get_submodule("model.norm") if any(
         n == "model.norm" for n, _ in lm.named_modules()) else lm.get_submodule("norm")
     head = model.get_submodule("lm_head")
-    new_w, (Wh,) = G.fold_gain_into(final.weight.detach().to(torch.float64).cpu().numpy(),
-                                    [head.weight.detach().to(torch.float64).cpu().numpy()])
+    new_w, (Wh,), st_final = G.fold_gain_into(
+        final.weight.detach().to(torch.float64).cpu().numpy(),
+        [head.weight.detach().to(torch.float64).cpu().numpy()])
+    sign_stats.append({"layer": None, "norm": "final", **st_final})
     with torch.no_grad():
         final.weight.copy_(torch.from_numpy(new_w).to(final.weight.dtype))
         head.weight.copy_(torch.from_numpy(Wh).to(head.weight.dtype))
     folded += 1
+    neg = sum(r["n_negative_gain"] for r in sign_stats)
+    zero = sum(r["n_zero_gain"] for r in sign_stats)
     return {"n_norms_folded": folded, "n_layers": len(layers), "plan": plans[0],
-            "architecture": plans[0]["architecture"]}
+            "architecture": plans[0]["architecture"],
+            "n_norms_needing_signed_fold": sum(1 for r in sign_stats
+                                               if not r["used_positive_helper"]),
+            "n_negative_gain_coords": neg, "n_zero_gain_coords": zero,
+            "gain_min": min(r["gain_min"] for r in sign_stats),
+            "gain_max": max(r["gain_max"] for r in sign_stats),
+            "sign_stats": sign_stats}
 
 
 def rotate_model(model, R) -> dict:
@@ -208,7 +219,8 @@ def main():
     fp_fold = G.function_preservation(ref, after_fold)
     at.add("gauge_fold_max_abs_logit_diff", value=fp_fold["max_abs_diff"],
            model_id=WT.PG1_REPO, model_sha=base_sha,
-           flags={**fp_fold, **fold, "untie": untie, "tol": G.FOLD_TOL})
+           flags={**fp_fold, **{k: v for k, v in fold.items() if k != "sign_stats"},
+                  "untie": untie, "tol": G.FOLD_TOL})
     gates.require("mq_fold_preserves_function",
                   fp_fold["max_abs_diff"] < G.FOLD_TOL, **fp_fold, **{"tol": G.FOLD_TOL})
 

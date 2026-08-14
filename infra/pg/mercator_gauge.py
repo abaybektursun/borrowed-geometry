@@ -80,18 +80,39 @@ def plan_fold(norm_names) -> dict:
 def fold_gain_into(weight, mats) -> tuple:
     """Fold one Gemma RMSNorm gain to exactly 1, into its consuming matrices' COLUMNS.
 
-    Returns (new_weight, [new_mats]). The new weight is the value the module must be SET to, i.e.
-    0 for Gemma (whose applied gain is 1 + weight), so callers cannot conflate "gain 1" with
+    Returns (new_weight, [new_mats], stats). The new weight is the value the module must be SET to
+    — 0 for Gemma, whose applied gain is 1 + weight — so a caller cannot conflate "gain 1" with
     "weight 1".
+
+    THE SIGN MATTERS AND PG1 HAS NEGATIVE GAINS. `gauge_fix.norm_scale_transfer` is the house's
+    positive-diagonal SCALE gauge and asserts D > 0; the first run of the M-Q gate hit that
+    assertion on real PG1 weights, which is a fact about the model rather than a bug in the check.
+    The fold-to-1 identity does not need positivity:
+
+        W · (normalise(x) ⊙ gamma) = (W · diag(gamma)) · normalise(x)      for ANY gamma
+
+    so the fold is done directly here, for any sign. The positive helper is still used when it
+    applies, because it carries its own function-equivalence dry-run; where it does not apply, the
+    identity above is exact and the sign counts are RECORDED rather than the coordinate skipped.
+
+    A gain of exactly ZERO is a real state too: that coordinate is annihilated by the norm, the
+    folded matrix gets a zero column, and the fold stays exact — it is simply no longer invertible.
+    It is counted, because a model with dead residual coordinates is worth knowing about before a
+    rotation is applied to it.
     """
     import numpy as np
     g = gemma_effective_gain(weight)
-    assert (g > 0).all(), (
-        "a non-positive effective gain cannot be folded by a positive-diagonal transfer; the sign "
-        "would have to move into the matrix and this identity does not cover that")
-    g2, m2 = norm_scale_transfer(g, [np.asarray(W, dtype=np.float64) for W in mats], 1.0 / g)
-    assert np.allclose(g2, 1.0, atol=1e-12), f"fold left gain at {g2.min()}..{g2.max()}, not 1"
-    return np.zeros_like(g), m2
+    Ms = [np.asarray(W, dtype=np.float64) for W in mats]
+    stats = {"n_coords": int(g.size), "n_negative_gain": int((g < 0).sum()),
+             "n_zero_gain": int((g == 0).sum()), "gain_min": float(g.min()),
+             "gain_max": float(g.max()),
+             "used_positive_helper": bool((g > 0).all())}
+    if stats["used_positive_helper"]:
+        g2, m2 = norm_scale_transfer(g, Ms, 1.0 / g)
+        assert np.allclose(g2, 1.0, atol=1e-12), f"fold left gain at {g2.min()}..{g2.max()}"
+    else:
+        m2 = [W * g[None, :] for W in Ms]
+    return np.zeros_like(g), m2, stats
 
 
 def rotate_pair(W, role: str, R):
