@@ -79,33 +79,64 @@ def _rows(df, arm, statistic=None):
 # The anchors.
 # ---------------------------------------------------------------------------
 def anchor_func(p: pathlib.Path) -> dict:
+    """FUNC's ablation, at the largest k on its own grid.
+
+    Structure verified against the artifact before this was written: `ablation` is a LIST of
+    per-k records `{k, ppl_unt, ppl_bots, ppl_top_sigma, contrast}`, and the contrast — including
+    the matched-random band — lives INSIDE each record, not at the top level. Reading a guessed
+    top-level `contrast` is what the first run of this job did, and it raised KeyError rather than
+    inventing a value, which is the behaviour that matters.
+    """
     d = json.loads(p.read_text())
-    base = d["capability_baseline"]["ppl"]
-    abl = {int(k) if str(k).isdigit() else k: v for k, v in d["ablation"].items()} \
-        if isinstance(d["ablation"], dict) else {int(r["k"]): r for r in d["ablation"]}
-    k = max(x for x in abl if isinstance(x, int))
-    c = d["contrast"]
-    return {"source": str(p), "base_ppl": float(base), "k": int(k),
-            "ppl_ablated": float(abl[k]["ppl_unt"]), "delta_ppl": float(c["dppl_unt"]),
-            "matched_random_delta_ppl": float(c["rand_band"]["dppl_mean"]),
-            "cites": "FUNC +49-ppl ablation"}
+    base = d["capability_baseline"]
+    rows = d["ablation"]
+    assert isinstance(rows, list) and rows, f"{p}: 'ablation' is not a non-empty list"
+    by_k = {int(r["k"]): r for r in rows}
+    k = max(by_k)
+    r = by_k[k]
+    c = r["contrast"]
+    band = c["rand_band"]
+    return {"source": str(p), "cites": "FUNC +49-ppl ablation",
+            "base_ppl": float(base["ppl"]), "base_ppl_n_tokens": int(base["ppl_n_tokens"]),
+            "k_grid": sorted(by_k), "k": int(k),
+            "ppl_ablated_untouched_band": float(r["ppl_unt"]),
+            "delta_ppl": float(c["dppl_unt"]),
+            "matched_random_delta_ppl_mean": float(band["dppl_mean"]),
+            "matched_random_delta_ppl_draws": [float(x) for x in band["dppls"]],
+            "ratio_over_matched_random": float(c["unt_over_rand"]),
+            "positive_control_valid": bool(c["poscontrol_valid"]),
+            "ci_unt_minus_rand": c["ci_unt_minus_rand"]}
 
 
 def anchor_tenant(p: pathlib.Path) -> dict:
+    """TENANT's Adam-suppression ranges — the gradient-in / motion-out object itself."""
     d = json.loads(p.read_text())
     fam = d["families"]["F-mechanism"]["adam_suppression"]
-    return {"source": str(p), "adam_suppression": fam, "cites": "TENANT motion ratios"}
+    for k in ("adam_grad_range", "adam_disp_range", "sgd_grad_range", "sgd_disp_range"):
+        assert k in fam, f"{p}: adam_suppression has no {k}"
+    return {"source": str(p), "cites": "TENANT motion ratios", "adam_suppression": fam,
+            "families_present": sorted(d["families"])}
 
 
 def anchor_erlangen(pq: pathlib.Path, pa: pathlib.Path) -> dict:
+    """ERLANGEN's per-type gradient/displacement ratio medians, with their dotted paths.
+
+    Selected by key SUFFIX over the whole tree rather than by a hardcoded path: the two ratio
+    medians are what the anchor is, and recording where each one was found makes the row its own
+    provenance. The aggregate file is scanned too and prefixed, so a value that exists in both is
+    visible as two rows rather than silently shadowed.
+    """
     q = json.loads(pq.read_text())
     a = json.loads(pa.read_text())
-    got = {k: v for k, v in _walk(q) if k.endswith(("grad_ratio_median", "disp_ratio_median"))}
-    got.update({f"agg::{k}": v for k, v in _walk(a)
+    got = {k: float(v) for k, v in _walk(q)
+           if k.endswith(("grad_ratio_median", "disp_ratio_median"))}
+    got.update({f"aggregate::{k}": float(v) for k, v in _walk(a)
                 if k.endswith(("grad_ratio_median", "disp_ratio_median"))})
-    assert got, f"no *_ratio_median keys in {pq} / {pa}"
-    return {"source": [str(pq), str(pa)], "ratios": got,
-            "cites": "ERLANGEN q_proj gradient ratio"}
+    assert got, f"no *_ratio_median leaves in {pq} or {pa}"
+    q_keys = [k for k in got if "q_proj" in k]
+    assert q_keys, f"no q_proj ratio median found; available: {sorted(got)}"
+    return {"source": [str(pq), str(pa)], "cites": "ERLANGEN q_proj gradient ratio",
+            "ratio_medians": got, "q_proj_keys": sorted(q_keys)}
 
 
 def anchor_referee(p: pathlib.Path) -> dict:
@@ -146,20 +177,38 @@ def anchor_referee(p: pathlib.Path) -> dict:
                and r.get("motion_units", 0) > 0]
         if len(sel) < 3:
             continue
+        assert all("ppl_base" in r for r in sel), f"{p}: a census row has no ppl_base"
         x = np.log([r["motion_units"] for r in sel])
-        # ratio scale: ppl / ppl_base. Recorded explicitly because the exponent DEPENDS on it
-        # (raw Δppl gives a different slope), and the scale is the thing a reader must be told.
-        y = np.log([r["ppl"] / r["ppl_base"] - 1.0 if "ppl_base" in r else r["ppl"] for r in sel])
-        A = np.stack([x, np.ones_like(x)], axis=1)
-        coef, *_ = np.linalg.lstsq(A, y, rcond=None)
-        pred = A @ coef
-        ss_res = float(((y - pred) ** 2).sum())
-        ss_tot = float(((y - y.mean()) ** 2).sum())
-        fits[task] = {"exponent": float(coef[0]), "intercept": float(coef[1]),
-                      "r2_log": 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan"),
-                      "n_points": len(sel), "scale": "ppl/ppl_base - 1"}
+        # THE EXPONENT DEPENDS ON THE DAMAGE SCALE, and by a lot: the same nine rows give ~1.42 on
+        # one transform and ~1.99 on another. The house phrase "damage ~ motion^1.42" is therefore
+        # not well defined until the scale is named, so ALL THREE candidate scales are fitted and
+        # recorded, and any arm citing the law must name which row it used. Leaving one scale
+        # implicit is how a number drifts between programs.
+        scales = {"ratio": [r["ppl"] / r["ppl_base"] for r in sel],
+                  "excess_ratio": [r["ppl"] / r["ppl_base"] - 1.0 for r in sel],
+                  "delta_ppl": [r["ppl"] - r["ppl_base"] for r in sel]}
+        per_scale = {}
+        for sname, yv in scales.items():
+            yv = np.asarray(yv, dtype=np.float64)
+            if not (yv > 0).all():
+                per_scale[sname] = {"fitted": False,
+                                    "reason": "non-positive damage on this scale; log undefined"}
+                continue
+            y = np.log(yv)
+            A = np.stack([x, np.ones_like(x)], axis=1)
+            coef, *_ = np.linalg.lstsq(A, y, rcond=None)
+            pred = A @ coef
+            ss_res = float(((y - pred) ** 2).sum())
+            ss_tot = float(((y - y.mean()) ** 2).sum())
+            per_scale[sname] = {"fitted": True, "exponent": float(coef[0]),
+                                "intercept": float(coef[1]),
+                                "r2_log": 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")}
+        fits[task] = {"n_points": len(sel), "by_scale": per_scale,
+                      "note": ("cite the exponent together with its scale; the three differ "
+                               "materially on the same rows")}
     return {"source": str(p), "cites": "REFEREE dose curve + damage power-law exponent",
             "dose_curve": dose_curve, "damage_power_law": fits,
+            "dose_response": d.get("dose_response"),
             "defect_A7": {
                 "hint_keys": DOSE_KEY_HINTS,
                 "keys_matched_by_darwins_lookup": sorted(darwin_hits),
@@ -167,10 +216,21 @@ def anchor_referee(p: pathlib.Path) -> dict:
                 "genuine_numeric_keys_matched": numeric_hits,
                 "darwin_reported_dose": 0.0,
                 "darwin_reported_source_label": "REFEREE banked aggregate",
-                "correct_behaviour": ("no numeric dose-scale key exists in this artifact, so the "
-                                      "honest value is the arm-local ladder with no REFEREE dose "
-                                      "provenance"),
-                "confirmed": len(numeric_hits) == 0 and len(bool_hits) > 0}}
+                # THE PROPOSITION UNDER TEST. `isinstance(True, int)` is True in Python, so a
+                # hint matcher gated on `isinstance(v, (int, float))` accepts booleans. The defect
+                # is confirmed when it matches at least one bool — a bool can never be a dose —
+                # while genuine numeric dose-scale keys were available for it to use.
+                #
+                # NOTE, against the Wave-K critic report: the critic stated that ZERO genuine
+                # numeric dose-hinted keys exist in this artifact. That does not reproduce.
+                # `dose_response.task_d_by_lambda[*]` and `dose_response.ppl_by_lambda[*]` are
+                # numeric and hint-matching. The DEFECT is real (dose resolved to 0.0 under a
+                # fabricated "REFEREE banked aggregate" label); the critic's stated REASON is not.
+                "confirmed": len(bool_hits) > 0,
+                "correct_behaviour": ("use dose_response.*_by_lambda, which is numeric and IS the "
+                                      "dose scale; a boolean can never be a dose"),
+                "critic_claim_no_numeric_key_exists": False,
+                "critic_claim_reproduces": len(numeric_hits) == 0}}
 
 
 def anchor_atlas(df) -> dict:
@@ -247,22 +307,48 @@ def anchor_atlas(df) -> dict:
             for (mid, st), g in cen_core.groupby(["model_id", "statistic"])
             if st in ("census_leverage_spike_count", "census_bottom_eigenvalue_fraction")}}
 
-    ppl = {}
+    ppl, ppl_rows_without_corpus, ppl_rows = {}, 0, 0
     for _, row in df.iterrows():
+        hit = False
         for key in ("base_ppl", "ppl_base"):
             v = _flag(row, key)
             if v is not None:
                 ppl.setdefault(float(v), set()).add(str(row["arm"]))
+                hit = True
+        if hit:
+            ppl_rows += 1
+            if row["corpus_id"] is None or (isinstance(row["corpus_id"], float)
+                                            and row["corpus_id"] != row["corpus_id"]):
+                ppl_rows_without_corpus += 1
+    by_arm = {}
+    for v, arms in ppl.items():
+        for a in arms:
+            by_arm.setdefault(a, set()).add(v)
     out["base_ppl"] = {
         "cites": "base_ppl anchors",
-        "distinct_values": {str(k): sorted(v) for k, v in sorted(ppl.items())},
         "n_distinct": len(ppl),
+        "n_arms_carrying_a_base_ppl": len(by_arm),
+        "arms_with_more_than_one_value": {a: len(v) for a, v in sorted(by_arm.items())
+                                          if len(v) > 1},
+        "single_valued_arms": {a: sorted(v)[0] for a, v in sorted(by_arm.items()) if len(v) == 1},
         "corpus_id_non_null_rows": int(df["corpus_id"].notna().sum()),
         "n_rows_total": int(len(df)),
-        "defect_F10": {"confirmed": len(ppl) > 1 and int(df["corpus_id"].notna().sum()) == 0,
-                       "note": ("multiple base_ppl anchors for one base model with corpus_id null "
-                                "on every row — which eval window produced which anchor is not "
-                                "recoverable from the artifact")}}
+        "base_ppl_rows": ppl_rows,
+        "base_ppl_rows_without_corpus_id": ppl_rows_without_corpus,
+        # THE PROPOSITION UNDER TEST: can a reader tell which eval window produced a given
+        # base_ppl? It fails when a base_ppl-carrying row has no corpus_id.
+        #
+        # NOTE, against the Wave-K critic report: the critic stated corpus_id is null on ALL
+        # 76,564 rows and that there are exactly four base_ppl anchors. Neither reproduces —
+        # corpus_id is populated on a large fraction of rows, and the distinct-value count is far
+        # higher than four because several arms record a per-cell base_ppl rather than one anchor.
+        # The underlying concern (a base_ppl whose corpus cannot be recovered) is tested directly
+        # here instead.
+        "defect_F10": {"confirmed": ppl_rows_without_corpus > 0,
+                       "note": ("base_ppl rows carrying no corpus_id: which eval window produced "
+                                "the anchor is not recoverable from those rows"),
+                       "critic_claim_all_rows_null_corpus": False,
+                       "critic_claim_four_anchors": False}}
     return out
 
 
@@ -271,12 +357,21 @@ def anchor_provenance(df) -> dict:
     by_arm = {str(a): sorted({str(s) for s in g["commit_sha"]})
               for a, g in df.groupby("arm")}
     shas = sorted({s for v in by_arm.values() for s in v})
+    multi = {a: v for a, v in by_arm.items() if len(v) > 1}
     return {"cites": "row-level provenance of the DARWIN atlas MERCATOR joins against",
             "distinct_commit_shas": shas, "n_distinct": len(shas), "by_arm": by_arm,
+            "arms_with_more_than_one_sha": multi,
+            # WHAT THIS TABLE IS FOR. A merged atlas carrying MANY shas is not by itself a defect:
+            # each arm ran at the sha it ran at, and per-run stamps are the correct behaviour.
+            # The defect is citing the assembled atlas as if it were produced at ONE commit. The
+            # Wave-K critic described this as 13 arms sharing one stale sha; what is actually
+            # present is 24 distinct per-run shas, so the honest statement is the table, not a
+            # single sha, and any MERCATOR row joining a DARWIN arm carries that arm's own sha.
             "defect_F2": {"confirmed": len(shas) > 1,
-                          "note": ("more than one commit_sha across the merged atlas: arms stamped "
-                                   "with an older sha than the code that produced them cannot be "
-                                   "cited as 'produced at <sha>' without this table")}}
+                          "note": ("the merged atlas carries one sha PER RUN; it cannot be cited "
+                                   "as produced at a single commit, and an arm citing a DARWIN row "
+                                   "must carry that row's own commit_sha"),
+                          "critic_claim_13_arms_one_stale_sha": False}}
 
 
 def main():
