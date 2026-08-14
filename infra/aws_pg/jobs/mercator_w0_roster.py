@@ -82,14 +82,31 @@ def _derivatives(api, base_repo: str, n_examine: int = 200) -> dict:
 
 ADAPTER_TAGS = ("peft", "lora", "adapter", "qlora")
 MERGE_TAGS = ("merge", "mergekit")
+FULL_FT_TAGS = ("full-finetune", "full_finetune", "fully-finetuned", "sft", "full-parameter")
 
 
 def _classify(cand: dict) -> dict:
+    """Three declared classes plus UNDECLARED — and the fourth one is the important one.
+
+    An earlier version of this function called anything not tagged adapter-or-merge a
+    "full_ft_candidate". That silently equated "declares nothing" with "declares a full
+    fine-tune", which made M-D4's minority-recipe count enormous on every base and therefore made
+    its criterion one that could not fail. Absence of a tag is absence of evidence; it gets its
+    own bucket, and any statement about recipe classes is made over the DECLARED models only.
+    """
     tags = {t.lower() for t in cand["tags"]}
     is_adapter = any(any(a in t for a in ADAPTER_TAGS) for t in tags)
     is_merge = any(any(a in t for a in MERGE_TAGS) for t in tags)
-    return {"is_adapter": is_adapter, "is_merge": is_merge,
-            "is_full_ft_candidate": not (is_adapter or is_merge)}
+    is_full = any(any(a in t for a in FULL_FT_TAGS) for t in tags)
+    declared = [n for n, b in (("adapter", is_adapter), ("merge", is_merge), ("full", is_full))
+                if b]
+    return {"is_adapter": is_adapter, "is_merge": is_merge, "is_declared_full": is_full,
+            "declared_classes": declared,
+            "recipe_declared": bool(declared),
+            # For a CENSUS the question is different: which repos are plausibly full-weight
+            # derivatives worth shape-validating. Untagged repos qualify for that, and the label
+            # says so — it is a shortlist for validation, not a claim about the recipe.
+            "census_shortlist": not (is_adapter or is_merge)}
 
 
 def run_mv(at, gates) -> dict:
@@ -99,32 +116,42 @@ def run_mv(at, gates) -> dict:
     for base in VLA_BASES:
         found = _derivatives(api, base)
         cls = {k: _classify(v) for k, v in found.items()}
-        full = sorted(k for k, c in cls.items() if c["is_full_ft_candidate"])
-        log[base] = {"n_declared_derivatives": len(found),
-                     "n_full_ft_candidates": len(full),
+        short = sorted(k for k, c in cls.items() if c["census_shortlist"])
+        log[base] = {"n_declaring_this_base": len(found),
+                     "n_census_shortlist": len(short),
                      "n_adapters": sum(1 for c in cls.values() if c["is_adapter"]),
                      "n_merges": sum(1 for c in cls.values() if c["is_merge"]),
-                     "full_ft_candidates": full[:50],
-                     "qualifies": len(full) >= MIN_FTS}
-        at.add("vla_roster_full_ft_count", value=float(len(full)), model_id=base,
-               flags={"n_declared": len(found), "threshold": MIN_FTS,
-                      "qualifies": len(full) >= MIN_FTS})
-        if len(full) >= MIN_FTS:
+                     "n_recipe_declared": sum(1 for c in cls.values() if c["recipe_declared"]),
+                     "census_shortlist": short[:50],
+                     "passes_shortlist_threshold": len(short) >= MIN_FTS}
+        at.add("vla_roster_shortlist_count", value=float(len(short)), model_id=base,
+               flags={"n_declaring_this_base": len(found), "threshold": MIN_FTS,
+                      "passes_shortlist_threshold": len(short) >= MIN_FTS,
+                      "meaning": ("repos declaring this base and NOT tagged adapter/merge; a "
+                                  "shortlist for shape validation, not a validated count")})
+        if len(short) >= MIN_FTS:
             qualifying.append(base)
-        print(f"[M-V] {base}: {len(found)} declared, {len(full)} full-FT candidates "
-              f"({'QUALIFIES' if len(full) >= MIN_FTS else 'below threshold'})", flush=True)
+        print(f"[M-V] {base}: {len(found)} declare this base, {len(short)} on the census "
+              f"shortlist ({'passes' if len(short) >= MIN_FTS else 'below'} threshold {MIN_FTS})",
+              flush=True)
 
     outcome = None if qualifying else M.COVERAGE_IMPOSSIBLE
-    gates.record("mv_roster_qualifies", bool(qualifying), qualifying=qualifying,
+    gates.record("mv_roster_passes_shortlist_threshold", bool(qualifying), qualifying=qualifying,
                  threshold=MIN_FTS, bases_probed=list(VLA_BASES))
     at.add("vla_roster_qualifying_bases", value=float(len(qualifying)),
            flags={"bases_probed": list(VLA_BASES), "threshold": MIN_FTS, "outcome": outcome})
     return {"arm": "M-V", "bases_probed": list(VLA_BASES), "roster_log": log,
             "qualifying_bases": qualifying, "threshold": MIN_FTS,
             "outcome": outcome,
-            "note": ("COVERAGE-IMPOSSIBLE here is a measured statement: N bases probed, the "
-                     "full-FT derivative count for each, and none reaching the census threshold "
-                     "the other families were measured at")}
+            "stage": "roster shortlist only",
+            "what_this_does_not_establish": (
+                "the shortlist counts repos that DECLARE this base and are not tagged "
+                "adapter/merge. The census threshold the other five families were measured at is "
+                "KEY-ALIGNED full-FT derivatives, which requires per-repo shape validation "
+                "(darwin_census.validate_candidate). A base passing this shortlist has NOT been "
+                "shown to support a census; it has been shown to be worth validating."),
+            "note": ("if no base passes, COVERAGE-IMPOSSIBLE is a measured statement: N bases "
+                     "probed with a per-base count, not an absence of looking")}
 
 
 def run_md4(at, gates) -> dict:
@@ -144,27 +171,42 @@ def run_md4(at, gates) -> dict:
     for base in bases:
         found = _derivatives(api, base)
         cls = {k: _classify(v) for k, v in found.items()}
-        counts = {"adapter": sum(1 for c in cls.values() if c["is_adapter"]),
-                  "merge": sum(1 for c in cls.values() if c["is_merge"]),
-                  "full": sum(1 for c in cls.values() if c["is_full_ft_candidate"])}
-        total = sum(counts.values())
-        minority = {k: v for k, v in counts.items() if total and v < total / 2 and v > 0}
-        n_min = sum(minority.values())
-        log[base] = {"total": total, "counts": counts, "minority_classes": minority,
-                     "n_minority_models": n_min, "reaches_two": n_min >= 2}
-        at.add("recipe_minority_count", value=float(n_min), model_id=base,
-               flags={"counts": counts, "total": total, "minority_classes": sorted(minority)})
-        if n_min >= 2:
+        n_total = len(cls)
+        declared = {k: c for k, c in cls.items() if c["recipe_declared"]}
+        counts = {"adapter": sum(1 for c in declared.values() if c["is_adapter"]),
+                  "merge": sum(1 for c in declared.values() if c["is_merge"]),
+                  "full": sum(1 for c in declared.values() if c["is_declared_full"])}
+        n_declared = len(declared)
+        # THE MINORITY CLASS IS THE RAREST NON-EMPTY DECLARED CLASS — one class, not the sum of
+        # every class under half. Summing "everything below 50%" made the count enormous and the
+        # criterion unfailable; W0-10 was underpowered because the RARE class had too few members,
+        # so the rare class is what has to be counted.
+        nonempty = {k: v for k, v in counts.items() if v > 0}
+        rarest = min(nonempty, key=nonempty.get) if nonempty else None
+        n_rarest = nonempty[rarest] if rarest else 0
+        log[base] = {"n_total_derivatives": n_total, "n_recipe_declared": n_declared,
+                     "declared_counts": counts, "rarest_declared_class": rarest,
+                     "n_in_rarest_class": n_rarest, "reaches_two": n_rarest >= 2,
+                     "undeclared_fraction": (1.0 - n_declared / n_total) if n_total else None}
+        at.add("recipe_rarest_declared_class_count", value=float(n_rarest), model_id=base,
+               flags={"declared_counts": counts, "n_total_derivatives": n_total,
+                      "n_recipe_declared": n_declared, "rarest_class": rarest,
+                      "criterion": "W0-10 needs >=2 models in the rarest DECLARED recipe class"})
+        if n_rarest >= 2:
             reached.append(base)
-        print(f"[M-D4] {base}: total {total}, counts {counts}, minority {n_min}", flush=True)
+        print(f"[M-D4] {base}: {n_total} derivatives, {n_declared} declare a recipe, "
+              f"counts {counts}, rarest class {rarest}={n_rarest}", flush=True)
     gates.record("md4_unparks_w0_10", bool(reached), bases_reaching_two=reached,
-                 note="W0-10 needs >=2 held-out minority-recipe fine-tunes on one base")
+                 criterion=">=2 models in the rarest DECLARED recipe class on one base")
     return {"arm": "M-D4", "bases_probed": bases, "roster_log": log,
             "bases_reaching_two_minority": reached,
             "w0_10_unparked": bool(reached),
-            "note": ("recipe class is read from declared tags; a base whose derivatives carry no "
-                     "recipe tags contributes zeros, which is a limitation of the metadata and is "
-                     "visible in the counts")}
+            "criterion": ">=2 models in the rarest DECLARED recipe class",
+            "note": ("recipe class is read from DECLARED tags only. A repo with no recipe tag is "
+                     "counted as undeclared, never as a full fine-tune — treating silence as a "
+                     "declaration is what made an earlier version of this criterion unfailable. "
+                     "The undeclared fraction is reported per base so the metadata's coverage is "
+                     "visible alongside the counts.")}
 
 
 def run_md3(at, gates) -> dict:
@@ -174,27 +216,48 @@ def run_md3(at, gates) -> dict:
     each candidate repo's FILE LIST for anything that could carry one, and reports what it found.
     §4's named pivot applies when nothing does.
     """
+    from huggingface_hub.errors import RepositoryNotFoundError
     api = _api()
-    found, log = {}, {}
-    for repo, why in OLMO_LOG_CANDIDATES:
-        files = [f.rfilename for f in api.model_info(repo, files_metadata=False).siblings]
+
+    # Discover rather than only guess: the hand-written candidates are a floor, and whatever the
+    # Hub currently publishes under the OLMo-2 name is added to them. A guessed repo id that does
+    # not exist is a PROBE RESULT, not an arm-ending error — the same boundary darwin_census draws
+    # for candidate enumeration over third-party repos — and every miss is counted and named.
+    discovered = sorted({m.id for m in api.list_models(author="allenai", search="OLMo-2",
+                                                       limit=200)})
+    probe = [(r, why) for r, why in OLMO_LOG_CANDIDATES]
+    probe += [(r, "discovered by Hub search author=allenai search=OLMo-2") for r in discovered
+              if r not in {x for x, _ in OLMO_LOG_CANDIDATES}]
+    print(f"[M-D3] probing {len(probe)} repos ({len(discovered)} discovered)", flush=True)
+
+    found, log, absent = {}, {}, []
+    for repo, why in probe:
+        try:
+            files = [f.rfilename for f in api.model_info(repo, files_metadata=False).siblings]
+        except RepositoryNotFoundError:
+            absent.append(repo)
+            log[repo] = {"why_probed": why, "exists": False}
+            continue
         hits = sorted(f for f in files
                       if any(h in f.lower() for h in LOG_FILE_HINTS)
                       and f.rsplit(".", 1)[-1].lower() in ("csv", "json", "jsonl", "txt", "log",
                                                            "parquet"))
-        log[repo] = {"why_probed": why, "n_files": len(files), "candidate_log_files": hits}
+        log[repo] = {"why_probed": why, "exists": True, "n_files": len(files),
+                     "candidate_log_files": hits}
         at.add("olmo_log_candidate_files", value=float(len(hits)), model_id=repo,
-               flags={"n_files": len(files), "hits": hits[:20], "hints": list(LOG_FILE_HINTS)})
+               flags={"n_files": len(files), "hits": hits[:20], "hints": list(LOG_FILE_HINTS),
+                      "why_probed": why})
         if hits:
             found[repo] = hits
-        print(f"[M-D3] {repo}: {len(files)} files, {len(hits)} candidate log files", flush=True)
 
     outcome = None if found else M.COVERAGE_IMPOSSIBLE
     gates.record("md3_logs_reachable", bool(found), repos_with_candidates=sorted(found),
-                 repos_probed=[r for r, _ in OLMO_LOG_CANDIDATES])
+                 n_probed=len(probe), n_absent=len(absent))
     at.add("olmo_logs_reachable", value=float(len(found)),
-           flags={"repos_probed": [r for r, _ in OLMO_LOG_CANDIDATES], "outcome": outcome})
-    return {"arm": "M-D3", "repos_probed": [r for r, _ in OLMO_LOG_CANDIDATES],
+           flags={"n_probed": len(probe), "n_absent": len(absent), "absent": absent,
+                  "outcome": outcome})
+    return {"arm": "M-D3", "repos_probed": [r for r, _ in probe], "n_probed": len(probe),
+            "repos_absent": absent, "n_discovered": len(discovered),
             "probe_log": log, "repos_with_candidate_logs": sorted(found), "outcome": outcome,
             "note": ("this probe establishes REACHABILITY only. A repo with candidate files still "
                      "needs the series parsed and aligned to the checkpoint grid before any "
