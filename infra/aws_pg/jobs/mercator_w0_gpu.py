@@ -45,14 +45,25 @@ BASE_PPL_TOL = 0.02          # relative; the anchor is recomputed, never transcr
 
 
 def _target_keys(model, types, layers):
-    """The decoder weight names this pass differentiates, resolved from the model itself."""
+    """The LANGUAGE-MODEL decoder weight names this pass differentiates.
+
+    Scoped to the language model on purpose: PaliGemma carries a SigLIP vision tower whose blocks
+    are ALSO named `layers.N.self_attn.q_proj.weight`, so a bare suffix match is ambiguous and
+    resolves to two parameters — which is how the arm failed on its first run. The banks this
+    prediction is scored against are the LM decoder's, so the vision tower is not merely
+    redundant here, it is the wrong object.
+    """
+    from infra.pg.entities import resolve_submodule_paths
+    lm_prefix = resolve_submodule_paths(model)["language_model"]
     names = dict(model.named_parameters())
     out = {}
     for t in types:
         for L in layers:
             suffix = f".layers.{L}.{'self_attn' if t[0] in 'qkvo' else 'mlp'}.{t}.weight"
-            hits = [n for n in names if n.endswith(suffix)]
-            assert len(hits) == 1, f"{suffix}: {len(hits)} matches (expected 1)"
+            hits = [n for n in names if n.endswith(suffix) and n.startswith(lm_prefix)]
+            assert len(hits) == 1, (
+                f"{suffix} under {lm_prefix!r}: {len(hits)} matches (expected 1); "
+                f"all suffix matches: {[n for n in names if n.endswith(suffix)]}")
             out[(t, L)] = hits[0]
     return out
 

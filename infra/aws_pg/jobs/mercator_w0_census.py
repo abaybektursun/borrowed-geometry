@@ -34,7 +34,7 @@ from infra.pg import mercator_core as M
 from infra.pg import mercator_program as P
 
 ATLAS_S3 = f"s3://{M.BUCKET}/darwin/darwin_figs2/atlas.parquet"
-ARMS = ("M-1", "M-9a", "M-mine")
+ARMS = ("M-1", "M-9a", "M-mine", "M-C6")
 ATTN_TYPES = ("q_proj", "k_proj", "v_proj", "o_proj")
 FULL_BATTERY = ("core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
                 "haar32_s0", "haar32_s1", "haar32_s2")
@@ -319,6 +319,73 @@ def run_mmine(df, at, sur, expected_ref: str) -> dict:
                            "the motion power law")}
 
 
+def run_mc6(df, at, sur) -> dict:
+    """M-C6 stage 1 — RECOMPUTE the OOD baseline before anything is asked to beat it.
+
+    The queue names "the AUC 0.69 baseline to beat". Recomputed from W0-7's own rows, 0.6904 is
+    the MAXIMUM over 196 summary cells whose MEAN is 0.5102 — chance. Treating the maximum of 196
+    selections as the level a new feature must clear is a selection effect in the baseline's
+    favour in one direction and against it in the other: it is simultaneously too hard (a new
+    feature must beat the luckiest of 196 cells) and too easy (no correction is applied to the new
+    feature's own selection). So the baseline is reported as a DISTRIBUTION with its multiplicity,
+    and the level to beat is stated as a percentile of that distribution rather than its maximum.
+
+    Stage 2 — the actual rescoring with resonance-informed features — is NOT run here and the
+    reason is recorded: W0-7 banked per-cell AUCs, not per-item scores, and an AUC of a RECOMBINED
+    score cannot be computed from per-cell AUCs. It needs the corpora forward passes again.
+    """
+    w = df[df["arm"] == "W0-7"]
+    assert len(w), "no W0-7 rows in the DARWIN atlas"
+    summ = w[w["statistic"] == "ood_band_deviation_auc_summary"]
+    raw = w[w["statistic"] == "ood_band_deviation_auc"]
+    assert len(summ) and len(raw), "W0-7 is missing its AUC statistics"
+
+    v = summ["value"].astype(float).to_numpy()
+    order = np.argsort(v)[::-1]
+    best = summ.iloc[int(order[0])]
+    pct = {f"p{p}": float(np.percentile(v, p)) for p in (50, 75, 90, 95, 99)}
+    thr = float(_flags(summ.iloc[0]).get("refuter_threshold", float("nan")))
+
+    s = at.add_ci("ood_auc_baseline", v, corpus_id="W0-7_summary_cells",
+                  flags={"source": ATLAS_S3, "n_summary_cells": int(len(summ)),
+                         "n_raw_cells": int(len(raw)), "chance": 0.5,
+                         "w0_7_refuter_threshold": thr})
+    for name, val in pct.items():
+        at.add(f"ood_auc_baseline_{name}", value=val, corpus_id="W0-7_summary_cells",
+               flags={"n_summary_cells": int(len(summ))})
+    at.add("ood_auc_baseline_max", value=float(v.max()), corpus_id=str(best["corpus_id"]),
+           bank_id=str(best["bank_id"]),
+           flags={"note": "the queue's cited 0.69; it is the MAX over the summary cells",
+                  "n_summary_cells": int(len(summ))})
+
+    # How many cells clear the queue's cited level by chance alone? Reported so the level's
+    # meaning is visible rather than assumed.
+    n_over = int((v >= 0.69).sum())
+    return {"arm": "M-C6", "stage": "baseline recompute only",
+            "source": ATLAS_S3, "source_arm": "W0-7",
+            "n_summary_cells": int(len(summ)), "n_raw_cells": int(len(raw)),
+            "mean": s["mean"], "ci": [s["ci_lo"], s["ci_hi"]],
+            "percentiles": pct, "max": float(v.max()),
+            "max_cell": {"corpus_id": str(best["corpus_id"]), "bank_id": str(best["bank_id"]),
+                         "value": float(best["value"])},
+            "n_cells_at_or_above_0_69": n_over,
+            "w0_7_refuter_threshold": thr,
+            "baseline_correction": (
+                "the cited 0.69 is the maximum of %d summary cells whose mean is %.4f (chance is "
+                "0.50). The level a resonance-informed feature must clear is stated here as the "
+                "95th percentile of the same distribution, %.4f, with the per-cell matched "
+                "comparison as the primary readout." % (len(summ), s["mean"], pct["p95"])),
+            "max_cell_note": ("the best cell uses bank anti32, not core32 — a resonance-informed "
+                              "feature motivated by the CORE is not the same object as the cell "
+                              "that produced 0.69"),
+            "stage_2_requirement": {
+                "outcome": M.COVERAGE_IMPOSSIBLE,
+                "evidence": ("W0-7 banked per-cell AUCs (%d summary, %d raw) and no per-ITEM "
+                             "scores; the AUC of a recombined resonance-weighted score cannot be "
+                             "computed from per-cell AUCs" % (len(summ), len(raw))),
+                "unlock": "re-score the B1 corpora with the resonance features (needs forwards)"}}
+
+
 def main():
     ap = argparse.ArgumentParser(description="MERCATOR Wave 0 — atlas-derived arms")
     ap.add_argument("--out", required=True)
@@ -351,7 +418,8 @@ def main():
 
     res = {"M-1": lambda: run_m1(df, at, sur),
            "M-9a": lambda: run_m9a(df, at, sur),
-           "M-mine": lambda: run_mmine(df, at, sur, expected_ref)}[arm]()
+           "M-mine": lambda: run_mmine(df, at, sur, expected_ref),
+           "M-C6": lambda: run_mc6(df, at, sur)}[arm]()
 
     if arm == "M-1":
         at.check_dual_basis(["census_avoidance_ratio"])
