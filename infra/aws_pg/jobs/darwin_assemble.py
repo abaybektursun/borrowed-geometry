@@ -32,6 +32,8 @@ from infra.pg import humboldt_core as H
 # Arm prefixes under s3://…/darwin/. Smoke prefixes are excluded deliberately: a smoke's rows are
 # real rows from a deliberately truncated cell set, and concatenating them would inflate coverage.
 SKIP_SUFFIXES = ("_smoke",)
+SKIP_SUBSTRINGS = ("smoke",)     # `_smoke2` etc. escape a suffix test; a real arm is never named
+                                 # with "smoke" in it, so the substring rule is the safe one
 NON_ARM_PREFIXES = ("banks", "steps", "darwin_figs")
 
 
@@ -44,7 +46,8 @@ def discover_arm_prefixes():
         parts = line.split()
         if len(parts) == 2 and parts[0] == "PRE":
             name = parts[1].rstrip("/")
-            if name in NON_ARM_PREFIXES or name.endswith(SKIP_SUFFIXES):
+            if (name in NON_ARM_PREFIXES or name.endswith(SKIP_SUFFIXES)
+                    or any(x in name for x in SKIP_SUBSTRINGS)):
                 continue
             out.append(name)
     return sorted(out)
@@ -54,8 +57,12 @@ def sync_arms(dest, prefixes, with_vectors: bool):
     """Pull each arm. Vector blocks are large and only some figures read them."""
     got = []
     for p in prefixes:
+        # An ARM writes its artifacts at the prefix ROOT (D.s3_sync of its out/ dir). A PIPELINE
+        # runner writes `job.log` and `out/` there instead, and those logs run to hundreds of MB.
+        # Excluding both makes a non-arm prefix free to walk rather than a download, and costs an
+        # arm nothing because an arm has neither.
         cmd = ["aws", "s3", "sync", f"{D.DARWIN_S3}/{p}", str(pathlib.Path(dest) / p),
-               "--region", "us-east-1"]
+               "--region", "us-east-1", "--exclude", "job.log", "--exclude", "out/*"]
         if not with_vectors:
             cmd += ["--exclude", "vectors/*"]
         subprocess.run(cmd, check=True, capture_output=True, text=True)
