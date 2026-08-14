@@ -1,0 +1,395 @@
+"""MERCATOR core — the two-register atlas, the coverage contract, the dual-basis guard.
+
+Spec: studies/lineage/paligemma1-pi0/research/2026-08-14_mercator_program_spec.md
+
+This is a RECORDING + GATING library (§0.1). It records, it computes the frozen §6 decision
+formula, and it refuses malformed rows. It never interprets: no function here returns a sentence,
+and the only verdicts it emits are the §6 literals plus the named non-verdict outcomes.
+
+Layering. `humboldt_core` (H) is the measurement substrate; `darwin_core` (D) is the parent
+program's recording library. Both are imported, never forked. MERCATOR adds exactly what the spec
+asks for on top of DARWIN's schema (§3):
+
+    ... DARWIN columns ... + queue_item        (the §5 coverage-map key)
+
+and two standing properties DARWIN did not have:
+
+  * the DUAL-BASIS rule (§3, new): any statistic whose claim is about COORDINATES is reported in
+    both the coordinate basis and one random reference basis. Enforced by `check_dual_basis`.
+  * the READOUT-VALIDITY gate (§0.2.9): a fine-tune must beat its base on its own task, else the
+    cell is VOID-readout. DARWIN applied this by hand per arm; here it is a function.
+
+FAIL LOUD (CLAUDE.md): no try/except, no synthetic fallback, no default that hides a missing
+input. Heavy imports live inside functions so this py_compiles and unit-tests on the control plane
+with numpy alone.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import subprocess
+
+from infra.pg import darwin_core as D
+from infra.pg import humboldt_core as H
+
+# ---------------------------------------------------------------------------
+# Frozen program constants (§0.2, §3). Changing any post-freeze is an ADDENDUM.
+# ---------------------------------------------------------------------------
+PROGRAM = "mercator"
+CLAIMED_BY = "mercator-executor"                     # §0.2.4 — one arm, one owner
+BUCKET = os.environ.get("PG_BUCKET", "pg-lineage-769063704696")
+MERCATOR_S3 = f"s3://{BUCKET}/{PROGRAM}"
+BANKS_S3 = f"{MERCATOR_S3}/banks"                    # output-side + foreign + Muon-base banks
+
+# §0 preamble: TWO registers. STAGE2 does not exist in MERCATOR (§6: "No G0-style program gate").
+REGISTERS = ("ATLAS", "GRAD")
+WAVES = ("K", "W0", "W1", "W2", "WP")
+
+# §6 verdict literals — all three are RECORDED OUTCOMES, none is a failure (§0.1).
+GRADUATED = D.GRADUATED
+NOT_GRADUATED = D.NOT_GRADUATED
+VOID_UNDERPOWERED = D.VOID_UNDERPOWERED
+VERDICTS = D.VERDICTS
+
+# Named non-verdict outcomes. These are dispositions of a CELL, not graduation verdicts, and they
+# are literals so that a coverage table can distinguish "did not run" from "ran and could not
+# read out" from "cannot be run at all with the artifacts that exist".
+VOID_READOUT = "VOID-readout"                    # §0.2.9 readout-validity gate fired
+VOID_INSTRUMENT = "VOID-INSTRUMENT"              # the instrument, not the hypothesis, failed
+COVERAGE_IMPOSSIBLE = "COVERAGE-IMPOSSIBLE"      # §4 pivot: the artifact does not exist
+OUTCOMES = VERDICTS + (VOID_READOUT, VOID_INSTRUMENT, COVERAGE_IMPOSSIBLE)
+
+# §3 dose discipline, inherited unchanged.
+MIN_DOSES = D.MIN_DOSES
+
+# ---------------------------------------------------------------------------
+# §0.2.7 compute policy. g6e L40S ONLY (H100 CloudTrail-verified inaccessible: 0/105 attempts);
+# p5 is dropped from every --type list. CPU arms on r7i.2xlarge --no-weights.
+# ---------------------------------------------------------------------------
+GPU_TYPES = D.GPU_TYPES
+GPU_TYPE_LADDER = D.GPU_TYPE_LADDER
+CPU_TYPE = D.CPU_TYPE
+check_instance_types = D.check_instance_types
+
+# §0.2.7 names M-A2/A3/A5, M-11, M-B2, M-E4 as the optimizer-mechanics arms on which 8-bit or
+# otherwise approximate Adam is PROHIBITED (the second moment is the object under study).
+#
+# PRE-FREEZE AMENDMENT A1 (journaled 2026-08-14, before freeze, before any data): three further
+# arms have the optimizer itself as the object under study and are therefore added to the set —
+# widening a prohibition, never narrowing one:
+#   M-Q  — the causal Adam-basis test (rotate, then fine-tune; the basis of the second moment IS
+#          the independent variable);
+#   M-3  — the Muon natural experiment (the mechanism claim is "no per-coordinate second moment");
+#   M-10 — switch (b) replaces per-coordinate v_i with one subspace-level v_blk.
+# An approximate optimizer on any of these would confound the treatment with its approximation.
+OPTIMIZER_MECHANICS_ARMS = frozenset({"M-A2", "M-A3", "M-A5", "M-11", "M-B2", "M-E4",
+                                      "M-Q", "M-3", "M-10"})
+APPROXIMATE_OPTIMIZERS = D.APPROXIMATE_OPTIMIZERS
+
+
+def check_optimizer(arm: str, optimizer_name: str, *, offload_exact_fp32: bool = None) -> dict:
+    """Refuse an approximate optimizer on an optimizer-mechanics arm (§0.2.7 + amendment A1).
+
+    `offload_exact_fp32` must be stated explicitly (True/False) for those arms, so the artifact
+    records that the exact-math configuration was a decision rather than a default.
+    """
+    name = str(optimizer_name).lower().replace("-", "").replace(" ", "")
+    approx = any(k.replace("_", "") in name.replace("_", "") for k in APPROXIMATE_OPTIMIZERS)
+    if arm in OPTIMIZER_MECHANICS_ARMS:
+        assert not approx, (
+            f"{arm}: optimizer {optimizer_name!r} is approximate, and §0.2.7 PROHIBITS 8-bit or "
+            f"approximate Adam on optimizer-mechanics arms {sorted(OPTIMIZER_MECHANICS_ARMS)} — "
+            f"the second-moment representation is the object under study")
+        assert offload_exact_fp32 is not None, (
+            f"{arm}: state offload_exact_fp32 explicitly — §0.2.7's memory rule for 3B-class full "
+            f"FT on 48GB is CPU-offloaded optimizer states with EXACT fp32 Adam math")
+    return {"arm": arm, "optimizer": optimizer_name, "is_approximate": approx,
+            "optimizer_mechanics_arm": arm in OPTIMIZER_MECHANICS_ARMS,
+            "offload_exact_fp32": offload_exact_fp32}
+
+
+# §3 standing control battery — inherited from DARWIN unchanged (topsigma32 included).
+TWIN_IDS = D.TWIN_IDS
+BANK_IDS = D.BANK_IDS
+bank_ids_for = D.bank_ids_for
+check_controls = D.check_controls
+check_dose_grid = D.check_dose_grid
+
+# ---------------------------------------------------------------------------
+# Provenance. MERCATOR needs its OWN stamp: `infra/pg/darwin_provenance.json` and
+# `infra/pg/humboldt_provenance.json` are BOTH committed in the tree, so on the instance an
+# inherited provenance() would stamp every MERCATOR row with another program's frozen sha —
+# exactly the failure DARWIN logged as defect D1.
+# ---------------------------------------------------------------------------
+PROVENANCE_FILE = pathlib.Path(__file__).resolve().parent / "mercator_provenance.json"
+
+
+def provenance() -> dict:
+    """Run provenance for every atlas row. `pg run` ships only `infra/`, so there is no .git on the
+    instance; scripts/mercator_launch.sh stamps this file immediately before each launch, in the
+    same step as the launch, so it cannot go stale (DARWIN defect D41)."""
+    if PROVENANCE_FILE.exists():
+        d = json.loads(PROVENANCE_FILE.read_text())
+        assert d.get("program") == PROGRAM, (
+            f"{PROVENANCE_FILE.name} carries program={d.get('program')!r}, not {PROGRAM!r} — a "
+            f"foreign stamp would put another program's sha on MERCATOR rows")
+        return d
+    root = pathlib.Path(__file__).resolve().parents[2]
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                       check=True, capture_output=True, text=True)
+    d = subprocess.run(["git", "-C", str(root), "status", "--porcelain"],
+                       check=True, capture_output=True, text=True)
+    return {"program": PROGRAM, "commit_sha": r.stdout.strip(), "dirty": bool(d.stdout.strip()),
+            "source": "git (control plane)"}
+
+
+def commit_sha() -> str:
+    return provenance()["commit_sha"]
+
+
+# §0.2.3 / §3 — the expectation protocol is DARWIN's, unchanged and unforked. Its console line
+# reads "[darwin][expect] …" even in a MERCATOR job; that string is cosmetic and the ROW it writes
+# carries the arm id, so it is left alone rather than forked for a log prefix.
+Expectations = D.Expectations
+
+# ---------------------------------------------------------------------------
+# §3 — the intervention atlas. DARWIN's schema + `queue_item`.
+# ---------------------------------------------------------------------------
+MERCATOR_EXTRA = ("queue_item",)
+ATLAS_COLUMNS = D.ATLAS_COLUMNS + MERCATOR_EXTRA
+
+# §3 dual-basis rule. A statistic whose claim is about coordinates is written twice: once in the
+# model's coordinate basis, once in ONE random reference basis. `basis` rides in `flags` rather
+# than becoming a 27th column because it qualifies a measurement, and every other measurement
+# qualifier in this schema already lives there.
+BASIS_COORD = "coord"
+BASIS_RANDOM_REF = "random_ref"
+BASES = (BASIS_COORD, BASIS_RANDOM_REF)
+
+
+class Atlas(H.Atlas):
+    """Append-only two-register atlas writer.
+
+    Constructor-bound: `register`, `wave`, `expected_ref`, `queue_item` — an arm belongs to exactly
+    one register, runs in exactly one wave, has exactly one live expectation, and maps to exactly
+    one queue item (§5). Making any of them per-call would make a mixed-arm file representable.
+
+    Per-call: `dose`, `incumbent_id`, `basis` — a dose curve is many rows of one arm, a Register-B
+    arm records treatment and incumbent side by side, and the dual-basis rule is a property of the
+    individual measurement.
+
+    Assembly is local rather than delegated to D.Atlas.add for the reason DARWIN gave for not
+    delegating to H.Atlas.add: the parent asserts its own column set, so delegation would force a
+    read-modify-write of the last line of the artifact on every row.
+    """
+
+    def __init__(self, out_dir, arm: str, run_id: str, *, register: str, wave: str,
+                 expected_ref: str, queue_item: str, tag: str = H.DISCOVERY):
+        assert register in REGISTERS, f"unknown register {register!r} (expected one of {REGISTERS})"
+        assert wave in WAVES, f"unknown wave {wave!r} (expected one of {WAVES})"
+        assert expected_ref and expected_ref.startswith(f"{arm}::"), (
+            f"expected_ref {expected_ref!r} does not belong to arm {arm} — §3 requires the arm's "
+            f"own pre-logged expectation id")
+        assert queue_item and str(queue_item).strip(), (
+            f"{arm}: queue_item is the §5 coverage-map key and may not be empty — an arm with no "
+            f"queue item cannot be checked against the no-stone-unturned contract")
+        super().__init__(out_dir, arm=arm, run_id=run_id, tag=tag)
+        # Re-stamp: the parent set self.sha from HUMBOLDT's committed provenance file.
+        self.sha = commit_sha()
+        self.register = register
+        self.wave = wave
+        self.expected_ref = expected_ref
+        self.queue_item = str(queue_item)
+        self.bases_seen = {}          # statistic -> set(basis), for check_dual_basis
+
+    def add(self, statistic: str, *, value=None, vector_ref=None, layer=None, type=None,
+            bank_id=None, model_id=None, model_sha=None, n=None, ci_lo=None, ci_hi=None,
+            seed=None, corpus_id=None, item_id=None, token_class=None, flags=None, tag=None,
+            incumbent_id=None, dose=None, basis=None):
+        """One atlas row, assembled and written in one append.
+
+        `basis` (§3 dual-basis rule) must be one of BASES when given. It is recorded in `flags` and
+        tracked on the writer so `check_dual_basis` can enforce the pairing at the end of the arm.
+        """
+        assert (value is None) != (vector_ref is None), \
+            f"{statistic}: exactly one of value / vector_ref (got {value!r} / {vector_ref!r})"
+        if value is not None:
+            value = float(value)
+            assert value == value, f"{statistic}: NaN value (record it as a flag, not a silent NaN)"
+        flags = dict(H._jsonable(flags or {}))
+        if basis is not None:
+            assert basis in BASES, f"{statistic}: unknown basis {basis!r} (expected one of {BASES})"
+            flags["basis"] = basis
+            self.bases_seen.setdefault(statistic, set()).add(basis)
+        row = {"arm": self.arm, "model_id": model_id, "model_sha": model_sha,
+               "layer": None if layer is None else int(layer), "type": type, "bank_id": bank_id,
+               "statistic": statistic, "value": value, "vector_ref": vector_ref,
+               "n": None if n is None else int(n),
+               "ci_lo": None if ci_lo is None else float(ci_lo),
+               "ci_hi": None if ci_hi is None else float(ci_hi),
+               "seed": None if seed is None else int(seed), "corpus_id": corpus_id,
+               "item_id": item_id, "token_class": token_class,
+               "flags": json.dumps(flags, sort_keys=True),
+               "run_id": self.run_id, "commit_sha": self.sha, "tag": tag or self.tag,
+               "register": self.register, "wave": self.wave, "incumbent_id": incumbent_id,
+               "dose": None if dose is None else float(dose),
+               "expected_ref": self.expected_ref, "claimed_by": CLAIMED_BY,
+               "queue_item": self.queue_item}
+        assert set(row) == set(ATLAS_COLUMNS), \
+            f"schema drift: {sorted(set(row) ^ set(ATLAS_COLUMNS))}"
+        self._fh.write(json.dumps(row) + "\n")
+        self.n_rows += 1
+
+    def add_ci(self, statistic: str, values, **kw):
+        """Sampled statistic: mean + bootstrap CI + n. The CI regime rides in the flags."""
+        seed = kw.pop("seed", 1337)
+        s = H.mean_ci(values, seed=seed)
+        flags = {**(kw.pop("flags", None) or {}), "ci_method": s["ci_method"],
+                 "n_boot": s["n_boot"]}
+        self.add(statistic, value=s["mean"], n=s["n"], ci_lo=s["ci_lo"], ci_hi=s["ci_hi"],
+                 seed=seed, flags=flags, **kw)
+        return s
+
+    def check_dual_basis(self, statistics):
+        """§3: every named coordinate-claim statistic carries BOTH bases in this table.
+
+        Called at the end of an arm with the list of statistics whose claim is about coordinates.
+        A statistic that was never written at all is as much a defect as one written in one basis:
+        silent absence is how a dual-basis rule degrades into a single-basis result.
+        """
+        return check_dual_basis(self.bases_seen, statistics, arm=self.arm)
+
+    def to_parquet(self):
+        import pandas as pd
+        self.close()
+        df = pd.read_json(self.path, lines=True)
+        assert list(df.columns) == list(ATLAS_COLUMNS), \
+            f"parquet column order drift: {list(df.columns)}"
+        for c in ("model_id", "model_sha", "type", "bank_id", "vector_ref", "corpus_id",
+                  "item_id", "token_class", "flags", "run_id", "commit_sha", "tag", "arm",
+                  "statistic", "register", "wave", "incumbent_id", "expected_ref", "claimed_by",
+                  "queue_item"):
+            df[c] = df[c].astype("object").where(df[c].notna(), None)
+        p = self.out / "atlas.parquet"
+        df.to_parquet(p, index=False)
+        return {"path": str(p), "n_rows": int(len(df)),
+                "n_vectors": len(list(self.vec.glob("*.npy")))}
+
+
+def check_dual_basis(bases_seen: dict, statistics, *, arm: str):
+    """§3 grid-artifact guard, as a free function so an aggregator can apply it to a loaded table.
+
+    `bases_seen` maps statistic -> iterable of basis tags. `statistics` is the arm's declared list
+    of coordinate-claim statistics.
+    """
+    missing = {}
+    for s in statistics:
+        have = set(bases_seen.get(s, ()))
+        need = set(BASES) - have
+        if need:
+            missing[s] = sorted(need)
+    assert not missing, (
+        f"{arm}: dual-basis rule violated for {missing}. §3 requires every coordinate claim in "
+        f"BOTH the coordinate basis and one random reference basis — a coordinate result measured "
+        f"only in coordinates cannot be distinguished from a measurement artifact")
+    return sorted(statistics)
+
+
+def random_reference_basis(n: int, seed: int):
+    """The ONE random reference basis a dual-basis measurement is repeated in (§3).
+
+    A Haar-random orthogonal Q on R^n. Measuring in this basis means measuring the SAME operator
+    after conjugation by Q: a quantity that is genuinely about the model's coordinate grid moves,
+    and one that is basis-free does not. Reuses HUMBOLDT's Haar generator so the reference basis
+    and the haar32 twin banks come from one tested implementation.
+    """
+    import numpy as np
+    Q = H.haar_subspace(n, n, seed)
+    assert Q.shape == (n, n), f"reference basis shape {Q.shape}, expected ({n}, {n})"
+    assert H.orthonormal_check(Q) < 1e-8, "reference basis is not orthonormal"
+    return np.asarray(Q, dtype=np.float64)
+
+
+# ---------------------------------------------------------------------------
+# §0.2.9 — the readout-validity gate, now a standing property of every task readout.
+# ---------------------------------------------------------------------------
+def readout_validity(*, ft_score: float, base_score: float, higher_is_better: bool,
+                     model_id: str, task: str, margin: float = 0.0) -> dict:
+    """A fine-tune must beat its BASE on its OWN task, else the cell is VOID-readout (§0.2.9).
+
+    This is not a quality judgement about the fine-tune. It is an instrument check: if the readout
+    cannot see the thing the fine-tune was trained to do, then any retention/damage number measured
+    through that readout is measuring the instrument, not the model. DARWIN applied this per arm by
+    hand; here it is one function so that no arm can quietly skip it.
+
+    `margin` (>=0, in readout units) is the amount by which the FT must beat the base. Default 0
+    means strict improvement is required, and a tie reads as VOID-readout.
+    """
+    assert margin >= 0.0, f"margin must be non-negative, got {margin}"
+    delta = float(ft_score) - float(base_score)
+    signed = delta if higher_is_better else -delta
+    ok = bool(signed > margin)
+    return {"gate": "readout_validity", "task": task, "model_id": model_id, "passed": ok,
+            "outcome": None if ok else VOID_READOUT,
+            "ft_score": float(ft_score), "base_score": float(base_score),
+            "signed_improvement": signed, "margin": float(margin),
+            "higher_is_better": bool(higher_is_better)}
+
+
+# ---------------------------------------------------------------------------
+# §6 — the graduation calculus. Identical formula to DARWIN §5, reused unforked. MERCATOR has no
+# G0-style program gate, so `gate_g0` is deliberately NOT re-exported.
+# ---------------------------------------------------------------------------
+ci_halfwidth = D.ci_halfwidth
+power_floor = D.power_floor
+effect_criterion = D.effect_criterion
+graduate = D.graduate
+surprise = D.surprise
+SurpriseLog = D.SurpriseLog
+
+
+# ---------------------------------------------------------------------------
+# Bank library + artifacts.
+# ---------------------------------------------------------------------------
+def fetch_all_banks(dest, *, require_topsigma: bool = True, require_mercator: bool = False):
+    """HUMBOLDT's library + DARWIN's derived banks + MERCATOR's own, in ONE directory.
+
+    Three prefixes rather than one because derived banks must stay attributable to the program that
+    derived them: writing MERCATOR's output-side banks back into `humboldt/banks/` would make the
+    HUMBOLDT library no longer the object HUMBOLDT published.
+    """
+    d = D.fetch_all_banks(dest, require_topsigma=require_topsigma)
+    subprocess.run(["aws", "s3", "sync", BANKS_S3, str(d), "--region", "us-east-1"], check=True)
+    n_row = len(list(d.glob("*__row__core32.npy")))
+    if require_mercator:
+        assert n_row > 0, (
+            f"no MERCATOR output-side banks at {BANKS_S3} — M-B1 must publish them before any arm "
+            f"that treats the row space")
+    print(f"[mercator] bank library: {len(list(d.glob('*.npy')))} objects "
+          f"({n_row} MERCATOR-derived output-side)", flush=True)
+    return d
+
+
+def publish_banks(out_dir):
+    """Sync out/banks/ to the MERCATOR bank prefix."""
+    subprocess.run(["aws", "s3", "sync", str(pathlib.Path(out_dir) / "banks"), BANKS_S3,
+                    "--region", "us-east-1"], check=True)
+
+
+def fetch_prior_arm(dest, s3_prefix: str):
+    """Pull a completed arm's artifacts so a re-analysis arm can join against them (§0.22:
+    never a number from prose). Fails loud if the prefix has no atlas."""
+    return D.fetch_prior_arm(dest, s3_prefix)
+
+
+load_atlas = D.load_atlas
+vector_of = D.vector_of
+write_json = D.write_json
+utc_now = D.utc_now
+
+
+def s3_sync(out_dir, s3_prefix: str):
+    """§0.2.5 incremental per-arm sync."""
+    subprocess.run(["aws", "s3", "sync", str(out_dir), f"s3://{BUCKET}/{s3_prefix}",
+                    "--region", "us-east-1"], check=True)

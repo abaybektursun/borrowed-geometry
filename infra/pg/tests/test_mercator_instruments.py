@@ -1,0 +1,480 @@
+"""Weight-free unit tests for MERCATOR's NEW instruments (§8 step 3, §11 reuse-ledger row "NEW").
+
+Run: PYTHONPATH=. python3 infra/pg/tests/test_mercator_instruments.py
+
+Covered here: M-B1 row-Gram, M-8 predictor statistics, M-12 head restriction + two-clock,
+M-4 erosion fitters, M-6 format round-trip, M-5 compression hook, M-C1/C2 assemblers, and the
+pure-numpy half of M-10/M-11.
+
+The torch half of M-10/M-11 (model build, gauge rotation, equivariance gate, BlockAdam) is
+exercised by infra/aws_pg/jobs/mercator_dryrun.py on an instance — torch is deliberately absent on
+the control plane, and the house rule is that nothing scientific runs locally.
+
+Every instrument gets BOTH a signal case and a null case wherever it has a decision statistic. An
+estimator that only ever sees planted signal is not tested; it is demonstrated.
+"""
+import numpy as np
+
+from infra.pg import mercator_arch as A
+from infra.pg import mercator_assemble as AS
+from infra.pg import mercator_compress as C
+from infra.pg import mercator_erosion as E
+from infra.pg import mercator_format as F
+from infra.pg import mercator_induction as I
+from infra.pg import mercator_predict as PR
+from infra.pg import mercator_rowgram as RG
+
+
+# ---------------------------------------------------------------------------
+# M-B1 — the output-side census.
+# ---------------------------------------------------------------------------
+def test_rowgram_planted_null_recovers_signal_and_stays_at_chance_on_noise():
+    r = RG.planted_rowspace_null()
+    assert r["planted_capture"] > 0.9, "the estimator failed to recover a planted row-space block"
+    assert abs(r["null_capture"] - r["chance_capture"]) < 0.05, \
+        "the estimator recovered structure from isotropic noise — it cannot be trusted on real data"
+
+
+def test_rowgram_memory_budget_refuses_an_impossible_partition():
+    RG.assert_fits(["q_proj"], range(18), {"q_proj": 2048}, budget_gb=10)
+    try:
+        RG.assert_fits(["gate_proj", "up_proj"], range(18), {"gate_proj": 16384, "up_proj": 16384},
+                       budget_gb=64)
+        raise SystemExit("77 GB of Grams must not pass a 64 GB budget")
+    except AssertionError as ex:
+        assert "partition the type list" in str(ex)
+
+
+def test_row_banks_are_the_full_battery_and_orthonormal():
+    rng = np.random.default_rng(0)
+    m, n = 40, 60
+    W0 = rng.standard_normal((m, n))
+    G = np.cov(rng.standard_normal((m, 200)))
+    _lam, V = RG._eig_ascending(G)
+    banks = RG.build_row_banks(V, W0, k=8, seed_base=1)
+    from infra.pg import darwin_core as D
+    assert set(banks) == set(D.BANK_IDS)
+    for bid, U in banks.items():
+        assert U.shape == (m, 8), f"{bid}: {U.shape}"
+
+
+def test_row_avoidance_is_one_at_chance_and_below_one_when_suppressed():
+    rng = np.random.default_rng(1)
+    m, k = 64, 8
+    iso = np.zeros((m, m))
+    for _ in range(20):
+        B = rng.standard_normal((m, 96))
+        iso += (B @ B.T) / float((B ** 2).sum())
+    a = RG.row_avoidance(iso, k=k)
+    assert 0.5 < a["ratio"] < 1.5, f"isotropic cloud should sit near ratio 1, got {a['ratio']}"
+    Q = np.linalg.qr(rng.standard_normal((m, m)))[0]
+    d = np.ones(m)
+    d[:k] = 0.02
+    sup = np.zeros((m, m))
+    for _ in range(20):
+        R = rng.standard_normal((m, 96))
+        X = Q @ (d[:, None] * R)
+        sup += (X @ X.T) / float((X ** 2).sum())
+    assert RG.row_avoidance(sup, k=k)["ratio"] < 0.1
+
+
+# ---------------------------------------------------------------------------
+# M-8 — the predictor.
+# ---------------------------------------------------------------------------
+def test_consistency_is_bounded_and_catches_mismatched_accumulators():
+    assert np.allclose(PR.consistency([2.0, 1.0], [2.0, 4.0]), [1.0, 0.25])
+    try:
+        PR.consistency([5.0], [4.0])
+        raise SystemExit("‖Σg‖ > Σ‖g‖ is impossible and must fail loud")
+    except AssertionError as ex:
+        assert "different step counts" in str(ex)
+
+
+def test_suppression_score_ranks_large_and_cancelling_first():
+    mag = np.array([1.0, 1.0, 0.1, 0.1])
+    cons = np.array([0.0, 1.0, 0.0, 1.0])
+    s = PR.suppression_score(mag, cons)
+    assert PR.predict_address(s, 1) == [0], "large-and-cancelling must rank first"
+    assert s[1] == 0.0 and s[3] == 0.0
+
+
+def test_predictor_beats_the_baseline_when_the_mechanism_holds_and_not_otherwise():
+    rng = np.random.default_rng(7)
+    n, k = 128, 16
+    truth = np.arange(k)
+    U = np.zeros((n, k))
+    U[truth, np.arange(k)] = 1.0                       # the "measured bank": exactly the truth
+    mag = rng.uniform(0.1, 0.2, n)
+    cons = rng.uniform(0.8, 1.0, n)
+    mag[truth] = 1.0                                   # sink coords: large gradient...
+    cons[truth] = 0.05                                 # ...that cancels
+    act = rng.uniform(0.1, 0.2, n)                     # activations carry NO information here
+    good = PR.compare_to_baselines(score=PR.suppression_score(mag, cons), act_rms=act,
+                                   U_bank=U, k=k, seed=3)
+    assert good["predictor"]["jaccard"] == 1.0 and good["beats_activation_baseline"]
+    # ...and when the score is uninformative, the comparison must NOT report a win
+    flat = PR.compare_to_baselines(score=rng.uniform(0, 1, n), act_rms=act, U_bank=U, k=k, seed=3)
+    assert flat["predictor"]["jaccard"] < 0.5
+
+
+def test_heldout_family_cell_refuses_a_family_outside_the_roster():
+    r = PR.heldout_family_cell(["gemma-2b", "llama-3.2-3b"], "llama-3.2-3b")
+    assert r["fit_on"] == ["gemma-2b"]
+    try:
+        PR.heldout_family_cell(["gemma-2b"], "mistral-7b")
+        raise SystemExit("a held-out family outside the roster must fail loud")
+    except AssertionError:
+        pass
+
+
+def test_sparsity_row_refuses_an_impossible_address_size():
+    rows = PR.sparsity_scaling_row({"gemma-2b": {"address_size": 39, "d": 2048}})
+    assert abs(rows[0]["fraction"] - 39 / 2048) < 1e-12
+    try:
+        PR.sparsity_scaling_row({"gemma-2b": {"address_size": 4096, "d": 2048}})
+        raise SystemExit("an address larger than the model width must fail loud")
+    except AssertionError:
+        pass
+
+
+# ---------------------------------------------------------------------------
+# M-12 — induction heads.
+# ---------------------------------------------------------------------------
+def test_prefix_matching_scores_a_planted_induction_head_and_not_a_uniform_one():
+    L, H_ = 6, 2
+    T = 2 * L
+    attn = np.zeros((H_, T, T))
+    for i in range(L + 1, T):                    # head 0: a perfect induction head
+        attn[0, i, i - L + 1] = 1.0
+    attn[1] = np.ones((T, T)) / T                # head 1: uniform
+    s = I.prefix_matching_score(attn, L)
+    assert s[0] > 0.99 and s[1] < 0.2
+    sel = I.induction_heads(s.reshape(1, -1))
+    assert sel["heads"] == [(0, 0)] and sel["n_heads_total"] == 2
+    assert set(sel["sweep"]) == set(I.THRESHOLD_SWEEP)
+
+
+def test_prefix_matching_refuses_a_sequence_that_is_not_a_clean_repeat():
+    attn = np.zeros((1, 11, 11))
+    try:
+        I.prefix_matching_score(attn, 6)
+        raise SystemExit("a length that is not offset + 2L must fail loud")
+    except AssertionError as ex:
+        assert "!=" in str(ex)
+
+
+def test_head_slice_refuses_an_index_the_matrix_cannot_have():
+    W = np.zeros((8 * 4, 32))
+    assert I.head_slice(W, 7, 4).shape == (4, 32)
+    try:
+        I.head_slice(W, 8, 4)
+        raise SystemExit("head 8 does not exist in an 8-head matrix (the MQA/GQA trap)")
+    except AssertionError:
+        pass
+
+
+def test_head_read_energy_sits_at_k_over_n_for_a_random_bank():
+    rng = np.random.default_rng(11)
+    n, k = 256, 32
+    W = rng.standard_normal((16, n))
+    from infra.pg import humboldt_core as H
+    e = I.head_read_energy(W, H.haar_subspace(n, k, 5))
+    assert abs(e - k / n) < 0.05, f"a Haar bank must sit near k/n, got {e}"
+
+
+def test_two_clock_overlay_reports_separation_with_its_grid_resolution():
+    steps = [1, 2, 4, 8, 16, 32]
+    early = [0.0, 0.1, 0.9, 1.0, 1.0, 1.0]
+    late = [0.0, 0.0, 0.0, 0.1, 0.9, 1.0]
+    r = I.two_clock_overlay((steps, early), (steps, late))
+    assert r["separation_steps"] > 0
+    assert r["grid_resolution"] > 0
+    # a flat curve has no onset and must not be reported as onset at step 0
+    try:
+        I.onset_step(steps, [1.0] * 6)
+        raise SystemExit("a curve with no rise has no onset")
+    except AssertionError as ex:
+        assert "no rise" in str(ex)
+
+
+# ---------------------------------------------------------------------------
+# M-4 — erosion.
+# ---------------------------------------------------------------------------
+def test_sweep_shape_is_enforced():
+    E.check_sweep(range(6), [10, 100, 1000], ["a", "b"])
+    try:
+        E.check_sweep(range(5), [10, 100, 1000], ["a", "b"])
+        raise SystemExit("a 5-subspace sweep must fail loud (§4 requires >=6)")
+    except AssertionError as ex:
+        assert "subspaces" in str(ex)
+
+
+def test_stamp_lives_inside_the_subspace_and_has_the_requested_norm():
+    from infra.pg import humboldt_core as H
+    U = H.haar_subspace(64, 8, 3)
+    D, d = E.stamp(U, amplitude=0.25, seed=1, out_dim=32)
+    assert abs(np.linalg.norm(D) - 0.25) < 1e-12
+    assert abs(np.linalg.norm(d) - 1.0) < 1e-12
+    assert H.bank_energy_fraction(D, U) > 1 - 1e-12
+
+
+def test_retained_fraction_is_signed_and_unclipped():
+    from infra.pg import humboldt_core as H
+    U = H.haar_subspace(32, 4, 0)
+    D, d = E.stamp(U, amplitude=1.0, seed=2, out_dim=16)
+    assert abs(E.retained_fraction(D, d) - 1.0) < 1e-12
+    assert abs(E.retained_fraction(-D, d) + 1.0) < 1e-12       # reversal is an observation
+    assert abs(E.retained_fraction(2 * D, d) - 2.0) < 1e-12    # reinforcement too
+
+
+def test_decay_fit_refuses_to_silently_drop_a_fully_eroded_point():
+    r = E.decay_constant([1.0, 2.0, 4.0], [np.exp(-0.5), np.exp(-1.0), np.exp(-2.0)])
+    assert abs(r["lambda"] - 0.5) < 1e-9 and r["r2_log"] > 0.999
+    try:
+        E.decay_constant([1.0, 2.0, 4.0], [0.5, 0.0, 0.1])
+        raise SystemExit("a non-positive retention must not be dropped from the fit")
+    except AssertionError as ex:
+        assert "fully_eroded" in str(ex)
+
+
+def test_traffic_fit_finds_a_planted_power_law_and_reports_monotonicity():
+    traffic = np.array([0.01, 0.02, 0.05, 0.1, 0.2, 0.4])
+    lam = 0.3 * traffic ** 1.5
+    f = E.fit_decay_vs_traffic(traffic, lam)
+    assert abs(f["slope"] - 1.5) < 1e-6 and f["r2_log"] > 0.999 and f["spearman"] > 0.99
+    rng = np.random.default_rng(5)
+    noise = E.fit_decay_vs_traffic(traffic, rng.uniform(0.1, 0.2, 6))
+    assert abs(noise["spearman"]) < 0.95, "unrelated data must not read as a monotone relation"
+
+
+def test_amplitude_ladder_is_log_spaced_and_brackets_the_edit_scale():
+    from infra.pg import mercator_core as M
+    lad = E.amplitude_ladder(0.05, 4)
+    M.check_dose_grid(lad, arm="M-4")
+    assert lad[0] < 0.05 < lad[-1]
+
+
+def test_matched_motion_partner_refuses_an_unmatched_control():
+    r = E.matched_motion_partner({"a": 1.0, "b": 2.0}, target_motion=2.02)
+    assert r["partner"] == "b"
+    try:
+        E.matched_motion_partner({"a": 1.0, "b": 5.0}, target_motion=2.0)
+        raise SystemExit("A1 requires MATCHED realized motion, not the nearest available cell")
+    except AssertionError as ex:
+        assert "motion-unmatched" in str(ex)
+
+
+# ---------------------------------------------------------------------------
+# M-6 — the checkpoint format.
+# ---------------------------------------------------------------------------
+def test_format_roundtrip_is_exact_on_the_stable_block_and_improves_with_rank():
+    rng = np.random.default_rng(13)
+    m, n, k = 24, 32, 6
+    Wb = rng.standard_normal((m, n))
+    U = np.linalg.qr(rng.standard_normal((n, k)))[0]
+    Wf = Wb + 0.05 * rng.standard_normal((m, n))
+    lo = F.roundtrip(Wb, Wf, U, r=2)
+    hi = F.roundtrip(Wb, Wf, U, r=16)
+    assert hi["rel_error_delta"] < lo["rel_error_delta"]
+    assert hi["delta_energy_captured"] > lo["delta_energy_captured"]
+    assert lo["core_action_error"] < 1e-10, "the vault must be exact on the stable block"
+
+
+def test_roundtrip_gate_fails_when_the_format_does_not_reconstruct():
+    rng = np.random.default_rng(17)
+    Wb = rng.standard_normal((16, 20))
+    U = np.linalg.qr(rng.standard_normal((20, 4)))[0]
+    Wf = Wb + rng.standard_normal((16, 20))
+    rt = F.roundtrip(Wb, Wf, U, r=1)
+    try:
+        F.assert_roundtrip(rt, tol_total=1e-12, tol_core=1e-10)
+        raise SystemExit("the round-trip gate must be able to fail")
+    except AssertionError as ex:
+        assert "does not reconstruct" in str(ex)
+
+
+def test_bytes_breakdown_charges_the_family_parts_once():
+    b1 = F.bytes_breakdown(m=2048, n=2048, k_block=64, r=8, n_finetunes=1)
+    b24 = F.bytes_breakdown(m=2048, n=2048, k_block=64, r=8, n_finetunes=24)
+    assert b24["total_bits"] - b1["total_bits"] == 23 * b1["motion_bits_per_ft"]
+    # the format's ONE amortisation claim: the stable block is shipped once per family
+    shared = F.bytes_breakdown(m=2048, n=2048, k_block=64, r=8, n_finetunes=24,
+                               n_matrices_sharing_block=18)
+    assert shared["total_bits"] < b24["total_bits"]
+    assert abs((b24["family_bits"] - shared["family_bits"])
+               - b1["basis_bits"] * (1 - 1 / 18)) < 1e-6
+    # the conservative default charges the whole basis per matrix
+    assert b1["n_matrices_sharing_block"] == 1
+
+
+# ---------------------------------------------------------------------------
+# M-5 — gradient compression.
+# ---------------------------------------------------------------------------
+def test_compression_arms_are_at_matched_bandwidth_and_exclusions_are_disjoint():
+    rng = np.random.default_rng(19)
+    g = rng.standard_normal((8, 32))
+    sink = list(range(4))
+    res = [C.compress(g, 40, arm=a, sink_coords=sink, seed=1) for a in C.ARMS]
+    assert C.matched_bandwidth_check(res)["k"] == 40
+    for r in res:
+        assert int((r["sent"] != 0).sum()) == 40
+    excl = C.excluded_columns("random_excluded", n_cols=32, sink_coords=sink, seed=1)
+    assert len(set(excl) & set(sink)) == 0 and len(excl) == len(sink)
+
+
+def test_error_feedback_conserves_what_was_not_sent():
+    rng = np.random.default_rng(23)
+    g = rng.standard_normal((4, 16))
+    r = C.compress(g, 10, arm="naive", sink_coords=[0], seed=1)
+    assert np.allclose(r["sent"] + r["residual"], g)
+    r2 = C.compress(g, 10, arm="naive", sink_coords=[0], seed=1, residual=r["residual"])
+    assert np.allclose(r2["sent"] + r2["residual"], g + r["residual"])
+
+
+def test_sink_energy_share_is_measured_not_assumed():
+    rng = np.random.default_rng(29)
+    g = rng.standard_normal((8, 64))
+    flat = C.sink_energy_share(g, list(range(8)))
+    assert 0.5 < flat["ratio"] < 1.6
+    g[:, :8] *= 10
+    assert C.sink_energy_share(g, list(range(8)))["ratio"] > 5
+
+
+def test_convergence_readout_requires_every_arm():
+    curves = {a: ([0, 10], [3.0, 2.0]) for a in C.ARMS}
+    r = C.convergence_readout(curves, at_step=5)
+    assert abs(r["loss_by_arm"]["naive"] - 2.5) < 1e-9
+    try:
+        C.convergence_readout({"naive": ([0, 10], [3.0, 2.0])}, at_step=5)
+        raise SystemExit("a missing control arm is a defect, not an omission")
+    except AssertionError as ex:
+        assert "missing arms" in str(ex)
+
+
+# ---------------------------------------------------------------------------
+# M-C1 / M-C2 — the assemblers.
+# ---------------------------------------------------------------------------
+def test_damage_forecast_has_no_default_law_parameters():
+    try:
+        AS.damage_forecast(1.0, coefficient=0.0, exponent=1.42)
+        raise SystemExit("a law parameter of 0 must fail loud, not forecast 0 damage")
+    except AssertionError as ex:
+        assert "recomputed" in str(ex)
+    assert abs(AS.damage_forecast(2.0, coefficient=1.0, exponent=2.0)["damage_forecast"] - 4) < 1e-9
+
+
+def test_recipe_class_separates_low_rank_from_full_rank_deltas():
+    rng = np.random.default_rng(31)
+    full = rng.standard_normal((32, 32))
+    lora = rng.standard_normal((32, 4)) @ rng.standard_normal((4, 32))
+    assert not AS.recipe_class(full)["is_low_rank"]
+    r = AS.recipe_class(lora)
+    assert r["is_low_rank"] and r["numerical_rank"] == 4
+
+
+def test_leave_one_out_reports_the_no_model_baseline_in_the_same_table():
+    x = np.linspace(0, 1, 12).reshape(-1, 1)
+    y = (3 * x.ravel() + 1)
+
+    def fit_predict(tx, ty, testx):
+        a = np.linalg.lstsq(np.c_[tx, np.ones(len(tx))], ty, rcond=None)[0]
+        return float(np.r_[testx, 1.0] @ a)
+
+    loo = AS.leave_one_out(x, y, fit_predict)
+    assert loo["mae_model"] < 1e-8 and loo["mae_baseline"] > 0.5
+    assert loo["factor_vs_baseline"] > 1e6
+    w = AS.within_factor(loo, factor=2.0)
+    assert w["model_better_fraction"] == 1.0
+
+
+def test_merge_pre_check_requires_ten_pairs_and_ships_its_incumbent():
+    rng = np.random.default_rng(37)
+    U = np.linalg.qr(rng.standard_normal((16, 4)))[0]
+    pairs = {f"p{i}": (rng.standard_normal((8, 16)), rng.standard_normal((8, 16)))
+             for i in range(10)}
+    rows = AS.merge_prediction_table(pairs, U)
+    assert len(rows) == 10 and "norm_product_baseline" in rows[0]
+    try:
+        AS.merge_prediction_table({k: v for k, v in list(pairs.items())[:9]}, U)
+        raise SystemExit("§4 M-C2 requires >=10 pairs")
+    except AssertionError:
+        pass
+
+
+# ---------------------------------------------------------------------------
+# M-10 / M-11 — the pure-numpy half.
+# ---------------------------------------------------------------------------
+def test_grid_inventory_refuses_an_incomplete_or_unbounded_declaration():
+    good = {k: {"status": A.NEUTRALIZED, "how": "x"} for k in A.GRID_INVENTORY}
+    assert A.audit_inventory(good)["n_neutralized"] == 6
+    short = {k: v for k, v in good.items() if k != "rope"}
+    try:
+        A.audit_inventory(short)
+        raise SystemExit("an unlisted symmetry breaker IS the leak the REFUTER predicts")
+    except AssertionError as ex:
+        assert "rope" in str(ex)
+    unbounded = dict(good)
+    unbounded["fp_rounding"] = {"status": A.DECLARED, "how": "bf16 rounding"}
+    try:
+        A.audit_inventory(unbounded)
+        raise SystemExit("a DECLARED breaker must carry a numeric bound")
+    except AssertionError as ex:
+        assert "bound" in str(ex)
+
+
+def test_arch_config_refuses_a_non_composable_switch_pair():
+    A.ArchConfig(reserved_k=8, reserve_gamma_fixed=True)
+    try:
+        A.ArchConfig(norm="scalar", reserved_k=8, reserve_gamma_fixed=True)
+        raise SystemExit("switch (a) has no meaning with a scalar gain and must be refused")
+    except AssertionError as ex:
+        assert "not composable" in str(ex)
+    try:
+        A.ArchConfig(writer_init_scale=0.5)
+        raise SystemExit("switch (c) is s in {0, 0.1, 1}")
+    except AssertionError:
+        pass
+
+
+def test_adoption_angles_separate_an_adopted_block_from_the_haar_band():
+    n, k = 64, 8
+    E_ = np.zeros((n, k))
+    E_[np.arange(k), np.arange(k)] = 1.0
+    adopted = A.adoption_angles(E_, reserved_k=k)
+    assert adopted["mean_angle_rad"] < 1e-8
+    from infra.pg import humboldt_core as H
+    ignored = A.adoption_angles(H.haar_subspace(n, k, 41), reserved_k=k)
+    assert ignored["haar_band_p2.5"] <= ignored["mean_angle_rad"] <= ignored["haar_band_p97.5"]
+
+
+def test_leverage_in_out_is_one_at_chance():
+    from infra.pg import humboldt_core as H
+    r = A.leverage_in_out(H.haar_subspace(512, 32, 3), reserved_k=64)
+    assert 0.5 < r["ratio"] < 1.7
+
+
+def test_equal_val_loss_match_refuses_non_overlapping_curves():
+    r = A.equal_val_loss_match([1, 2, 3], [3.0, 2.0, 1.0], [1, 2, 3], [3.5, 2.5, 1.5])
+    assert r["overlap_lo"] == 1.5 and r["overlap_hi"] == 3.0
+    assert len(r["steps_a"]) == len(r["steps_b"]) == 5
+    try:
+        A.equal_val_loss_match([1, 2], [3.0, 2.5], [1, 2], [2.0, 1.5])
+        raise SystemExit("non-overlapping loss curves cannot be compared at equal loss")
+    except AssertionError as ex:
+        assert "do not overlap" in str(ex)
+
+
+def test_max_abs_activation_reports_inside_and_outside_separately():
+    X = np.zeros((4, 16))
+    X[:, 2] = 100.0
+    X[:, 10] = 3.0
+    r = A.max_abs_activation(X, reserved_k=8)
+    assert r["max_abs_inside"] == 100.0 and r["max_abs_outside"] == 3.0
+
+
+if __name__ == "__main__":
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    for fn in fns:
+        fn()
+        print(f"ok  {fn.__name__}")
+    print(f"\n{len(fns)} tests passed")

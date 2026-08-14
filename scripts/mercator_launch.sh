@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# MERCATOR launcher — gate, stamp the shipped tree, then `pg run`.
+# Usage: scripts/mercator_launch.sh <module> <s3-prefix-name> <instance-types> <budget-min> [args…]
+#
+# The stamp happens in the SAME invocation as the launch, or an atlas row could carry a sha that is
+# not the sha of the code that produced it (§0.22 provenance rule; DARWIN journal D41 is the
+# standing example, and §0.2.7 requires launching ONLY through this script for that reason).
+#
+# --no-weights is unconditional: MERCATOR, like DARWIN and HUMBOLDT, fetches PG1/gemma-2b from the
+# Hub inside the job via hf_setup() (the S3 weights plane holds the PaliGemma-2 set, not the PG1
+# set), so the 7-minute weights sync would move bytes no job reads.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+MODULE="$1"; NAME="$2"; TYPES="$3"; BUDGET="$4"; shift 4
+ARGS="$*"
+
+# STAMP BEFORE CHECK: mercator_check.sh refuses a stamp that does not match HEAD, so the stamp has
+# to be written first — and that ordering is the point, since the gate then verifies the stamp this
+# launch will actually ship rather than whatever a previous launch left behind.
+python3 scripts/mercator_stamp.py >/dev/null
+bash scripts/mercator_check.sh
+# §0.2.7: H100 is CloudTrail-verified inaccessible (0/105) and p5 only adds retry latency before
+# the inevitable g6e fallback, so a forbidden family in --type is refused at the launcher.
+PYTHONPATH=. .pgvenv/bin/python -c "
+import sys
+from infra.pg import mercator_core as M
+M.check_instance_types(sys.argv[1])" "$TYPES"
+echo "[launch] stamped: $(python3 -c "import json;d=json.load(open('infra/pg/mercator_provenance.json'));print(d['commit_sha'][:12], 'dirty' if d['dirty'] else 'clean', d['tags_at_head'])")"
+
+exec ./infra/aws_pg/pg run "$MODULE" \
+    --args "$ARGS" \
+    --type "$TYPES" \
+    --no-weights \
+    --s3-prefix "results/$NAME" \
+    --budget-min "$BUDGET"
