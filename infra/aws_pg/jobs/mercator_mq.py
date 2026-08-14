@@ -228,12 +228,55 @@ def rotate_model(model, R, groups=ROTATE_GROUPS) -> dict:
             "embed_module": emb[0], "projector_module": proj[0]}
 
 
+def _hidden_states(model, processor, device, texts, blank):
+    """Per-layer hidden states on the fixed batch, on CPU in fp64."""
+    import torch
+    outs = []
+    with torch.inference_mode():
+        for t in texts:
+            inp = processor(text=[t], images=[blank], return_tensors="pt",
+                            padding=False).to(device)
+            o = model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
+                      pixel_values=inp["pixel_values"].to(next(model.parameters()).dtype),
+                      output_hidden_states=True)
+            outs.append([h[0].to(torch.float64).cpu().numpy() for h in o.hidden_states])
+    return outs
+
+
+def locate_break(ref_hidden, rot_hidden, R) -> dict:
+    """Find the FIRST layer whose hidden state is not the rotated version of the reference.
+
+    A correct residual-stream gauge makes every hidden state transform as h -> R h. Comparing them
+    layer by layer turns "the logits moved" into "the stream stopped being the rotated stream at
+    layer k", which is the difference between a diagnosis and a guess: a break at the very first
+    entry is the embedding/projector path, and a break at layer k with layer k-1 clean is inside
+    that block.
+    """
+    import numpy as np
+    assert len(ref_hidden) == len(rot_hidden), "different batch sizes"
+    prof = []
+    for bi, (ra, rb) in enumerate(zip(ref_hidden, rot_hidden)):
+        assert len(ra) == len(rb), f"batch {bi}: different layer counts"
+        for li, (ha, hb) in enumerate(zip(ra, rb)):
+            expect = ha @ np.asarray(R, dtype=np.float64).T      # rows are token vectors
+            scale = float(np.abs(expect).max()) + 1e-30
+            d = float(np.abs(hb - expect).max())
+            prof.append({"batch": bi, "layer": li, "max_abs_diff": d,
+                         "rel": d / scale, "scale": scale})
+    first = next((r for r in prof if r["rel"] > 1e-4), None)
+    return {"profile": prof, "first_break": first,
+            "n_layers": len(ref_hidden[0]), "n_batch": len(ref_hidden),
+            "clean_through_layer": (first["layer"] - 1) if first else len(ref_hidden[0]) - 1}
+
+
 def main():
     ap = argparse.ArgumentParser(description="M-Q stage 1 — the fold + rotation gauge gate")
     ap.add_argument("--out", required=True)
     ap.add_argument("--rotation", default="hadamard", choices=list(ROTATIONS))
     ap.add_argument("--n-seq", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--locate", action="store_true",
+                    help="compare hidden states layer by layer and report the first layer where the stream stops being the rotated stream")
     ap.add_argument("--groups", default=",".join(ROTATE_GROUPS),
                     help="tensor groups to rotate; a strict subset is a BISECT diagnostic and is recorded as such")
     a = ap.parse_args()
@@ -269,6 +312,7 @@ def main():
              "The quick brown fox jumps over the lazy"][: a.n_seq]
 
     ref = _reference_logits(model, processor, "cuda", texts, blank)
+    ref_hidden = _hidden_states(model, processor, "cuda", texts, blank) if a.locate else None
 
     # UNTIE FIRST. PG1 ties lm_head to embed_tokens, and every probe below rotates BOTH — on a
     # shared tensor that means rotating the same storage twice, which is a no-op only for the
@@ -333,6 +377,17 @@ def main():
     sel = tuple(g.strip() for g in a.groups.split(",") if g.strip())
     partial = set(sel) != set(ROTATE_GROUPS)
     counts = rotate_model(model, R, sel)
+    loc = None
+    if a.locate:
+        loc = locate_break(ref_hidden, _hidden_states(model, processor, "cuda", texts, blank), R)
+        fb = loc["first_break"]
+        at.add("gauge_first_break_layer",
+               value=float(fb["layer"]) if fb else float(loc["n_layers"]),
+               flags={"first_break": fb, "clean_through_layer": loc["clean_through_layer"],
+                      "n_layers": loc["n_layers"], "rotation": a.rotation})
+        print("LOCATE " + json.dumps({"first_break": fb,
+                                      "clean_through_layer": loc["clean_through_layer"],
+                                      "n_layers": loc["n_layers"]}), flush=True)
     after_rot = _reference_logits(model, processor, "cuda", texts, blank)
     fp_rot = G.function_preservation(ref, after_rot)
     at.add("gauge_rotation_max_abs_logit_diff", value=fp_rot["max_abs_diff"],
@@ -359,6 +414,8 @@ def main():
                   "utc": M.utc_now(), "atlas": info, "base_repo": WT.PG1_REPO,
                   "base_sha": base_sha, "d_model": d, "untie": untie, "fold": fold,
                   "rotated_tensors": counts, "partial_gauge": partial,
+                  "locate": (None if loc is None else
+                             {k: v for k, v in loc.items() if k != "profile"}),
                   "identity_roundtrip": ident, "noise_floor": floor, "fold_gate": fold_gate, "rotation_gate": rot_gate,
                   "logit_batch": texts})
     print("MQ_GAUGE_OK " + json.dumps({"rotation": a.rotation,
