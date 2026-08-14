@@ -297,6 +297,22 @@ def main():
     from infra.aws_pg.jobs.invariant_core_func import _blank_image
 
     assert torch.cuda.is_available(), "no CUDA"
+    # TF32 MUST BE OFF FOR A GAUGE GATE, and the first runs are the proof.
+    #
+    # PyTorch runs fp32 matmuls through TF32 on Ampere-and-later by default: ~10 mantissa bits,
+    # so ~1e-3 relative. The identity round trip was BIT-EXACT because the weights were unchanged,
+    # so the same TF32 computation ran on the same inputs. But a PERMUTATION gauge permutes the
+    # weights exactly - no rounding at all - and the gate still failed, localized to layer 0 at
+    # 2.5e-4 relative. Exact weights cannot produce that; only a change in ACCUMULATION ORDER can,
+    # and permuting the operands is exactly such a change. The error then compounds through 18
+    # layers into the 21.6 seen at the logits.
+    #
+    # So the gauge was never wrong; the arithmetic was. Turning TF32 off makes the fp32 path
+    # actually fp32, which is what a 1e-4 logit tolerance presumes in the first place.
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+    torch.backends.cuda.matmul.allow_fp16_reduced_precision_reduction = False
     api = HfApi()
     base_sha = api.model_info(WT.PG1_REPO).sha
     # fp32 on purpose: the gate's tolerance is 1e-4 on logits, and bf16's own rounding is larger
@@ -413,6 +429,7 @@ def main():
                   "expected_ref": expected_ref, "provenance": M.provenance(),
                   "utc": M.utc_now(), "atlas": info, "base_repo": WT.PG1_REPO,
                   "base_sha": base_sha, "d_model": d, "untie": untie, "fold": fold,
+                  "tf32_disabled": True,
                   "rotated_tensors": counts, "partial_gauge": partial,
                   "locate": (None if loc is None else
                              {k: v for k, v in loc.items() if k != "profile"}),
