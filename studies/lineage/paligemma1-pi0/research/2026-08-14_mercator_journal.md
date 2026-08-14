@@ -704,3 +704,52 @@ shows both strong avoidance and strong leverage concentration.
   Blast radius: one terminated run, 2.8 CPU-hours, no science lost (per-cell banks are durable).
   Fixed by computing only the extreme eigenpairs, with a unit test asserting the subset path agrees
   with the full one on eigenvalues, eigenvectors up to sign, the avoidance ratio and the battery.
+
+## 2026-08-14 — session close: state, and what the next session picks up
+
+### Verified state
+
+**90 unit tests pass** (core 24, program 18, instruments 48) plus the CEQ suite 8/8 and the full
+instance dry-run. Coverage **48 arms / 53 queue items / 0 uncovered**. Nine job modules import and
+build their parsers under the pre-launch gate.
+
+| wave | complete | running | planned |
+|---|---|---|---|
+| K | 1 | – | – |
+| W0 | 12 | 1 (M-B1) | – |
+| W1 | – | 1 (M-Q, stage 1 green) | 16 |
+| W2 | – | – | 8 |
+| WP | – | – | 9 |
+
+Realized spend: **0.142 L40S-h of Wave 0's 4**, **4.506 L40S-h of Wave 1's 110** (a lower bound;
+see the accounting note), **1.42 CPU wall-clock hours** of Wave 0's 6 r7i-day allowance. Waves 2
+and P untouched; curiosity reserve untouched at 25 h.
+
+### What is genuinely settled
+
+- §8 steps 1-4 are complete: worktree and spec-fork diff, the Wave-K critic fold, the weight-free
+  dry-runs on an instance, and the freeze (`mercator-freeze`).
+- Wave 0 has artifacts of record for twelve arms; M-B1 is the thirteenth and is streaming.
+- M-Q's stage-1 gauge gate is GREEN, which is what §8 requires before M-11 and M-6 can run.
+
+### What the next session picks up, in order
+
+1. **Collect M-B1** (`results/mercator_b1b`, r7i.4xlarge, all seven types in one pass on the
+   extremes path). Then Wave 0 is closed and the coverage table can be rendered filled.
+2. **M-Q stage 2** — the arm's actual science: fine-tune rotated-align vs rotated-Hadamard vs
+   unrotated at the same recipe and seeds, and measure realized core motion. The gauge is proven;
+   what remains is the training harness (`darwin_train.ExactAdam` is the reuse) and the three-way
+   comparison. Note §0.2.7 plus amendment A1: M-Q is an optimizer-mechanics arm, so approximate
+   Adam is prohibited and `offload_exact_fp32` must be stated.
+3. **M-12** — implemented (`infra/aws_pg/jobs/mercator_m12.py`, stages `identify` and `probe`),
+   expectations pre-logged, not yet launched. §8 runs it first in Wave 1.
+4. The remaining fifteen Wave-1 arms, then Waves 2 and P.
+
+### Three things that must not be quietly re-broken
+
+- **The gauge rotates writer BIASES.** PaliGemma's multimodal projector has one; leaving it
+  unrotated cost six diagnostic runs to find.
+- **M-8's incumbent is the ACTIVATION-magnitude address**, not the gradient-magnitude one. The
+  arm's verdict reverses between the two.
+- **Anchors:** "75.3% at r=8" does not exist in W1-D, and the damage power law is scale-dependent
+  (1.4175 on `ppl/ppl_base`, 1.9921 on the excess scale, same nine rows).

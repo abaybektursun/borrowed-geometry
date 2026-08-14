@@ -1,6 +1,6 @@
 {
   "branch": "science/mercator",
-  "commit_sha": "dbafa351cbe5e2e8ac4eeaf233c717d272d9e414",
+  "commit_sha": "ff0e5dec702f72d967e43042adc188845da128a4",
   "expectations": {
     "M-1": {
       "id": "M-1::167e3253f7",
@@ -86,7 +86,7 @@
     "spec": "spec 2026-08-14_mercator_program_spec.md",
     "total_cap_l40s_h": 329.0
   },
-  "utc": "2026-08-14T20:11:32Z",
+  "utc": "2026-08-14T22:54:14Z",
   "wave": "W0",
   "wave_cap_audit": [
     {
