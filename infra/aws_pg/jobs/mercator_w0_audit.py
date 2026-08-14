@@ -30,7 +30,9 @@ from infra.pg import mercator_program as P
 
 DARWIN_PREFIX = f"s3://{M.BUCKET}/darwin/"
 REFEREE_S3 = f"s3://{M.BUCKET}/results/referee_aggregate4/out/metrics.json"
-ARMS = ("M-D1", "M-A7")
+ARMS = ("M-D1", "M-A7", "M-D5")
+CLAIMS_FILE = pathlib.Path(__file__).resolve().parents[2] / "pg" / "mercator_d5_claims.json"
+CLAIM_TAGS = ("predicted-by", "consistent-with", "scope-limit", "absent")
 
 # Field names that assert a VERDICT rather than record a measurement. A field matching one of
 # these is a claim, and a claim beside its own inputs is checkable.
@@ -237,8 +239,48 @@ def run_ma7(at, gates) -> dict:
                        "root_cause": "isinstance(True, int) is True in Python"}}
 
 
+def run_md5(at, gates) -> dict:
+    """M-D5 — the cite-verify gate.
+
+    The claim table is authored by READING the paper (that is the whole arm), and lives in the
+    shipped tree so this job can verify its SHAPE and emit its rows: every claim carries a quote,
+    a location, and a tag from the frozen vocabulary, and a claim tagged `predicted-by` must name
+    what it predicts. A table row with no location is not a cite-verified claim, and the gate here
+    exists so that cannot reach a result document.
+    """
+    assert CLAIMS_FILE.exists(), f"no claim table at {CLAIMS_FILE}"
+    doc = json.loads(CLAIMS_FILE.read_text())
+    claims = doc["claims"]
+    assert claims, "empty claim table"
+    for c in claims:
+        for f in ("id", "what_the_paper_says", "location", "quote", "bearing_on_mercator",
+                  "tag", "consequence"):
+            assert c.get(f) and str(c[f]).strip(), f"{c.get('id')}: field {f} is empty"
+        assert c["tag"] in CLAIM_TAGS, f"{c['id']}: unknown tag {c['tag']!r}"
+        if c["tag"] == "absent":
+            assert c["quote"] == "ABSENT", f"{c['id']}: an absent claim must quote ABSENT"
+        else:
+            assert c["quote"] != "ABSENT", f"{c['id']}: tagged {c['tag']} but quotes ABSENT"
+        at.add("cite_verified_claim", value=1.0, item_id=c["id"],
+               corpus_id=f"arxiv:{doc['source']['arxiv_id']}{doc['source']['version']}",
+               flags={"tag": c["tag"], "location": c["location"],
+                      "title": doc["source"]["title"]})
+    counts = {t: sum(1 for c in claims if c["tag"] == t) for t in CLAIM_TAGS}
+    for t, n in counts.items():
+        at.add(f"claims_tagged_{t.replace('-', '_')}", value=float(n),
+               corpus_id=f"arxiv:{doc['source']['arxiv_id']}{doc['source']['version']}")
+    gates.require("md5_every_claim_has_a_location_and_a_tag", True, n_claims=len(claims),
+                  counts=counts)
+    gates.record("md5_any_finding_predicted_by_this_source", counts["predicted-by"] > 0,
+                 note=("a `predicted-by` tag is the strong claim; zero of them means the paper may "
+                       "be cited only as consistent-with, and the scope limits say why"))
+    return {"arm": "M-D5", "source": doc["source"], "gate": doc["gate"],
+            "counts": counts, "verdict": doc["verdict"],
+            "claims": [{k: c[k] for k in ("id", "tag", "location")} for c in claims]}
+
+
 def main():
-    ap = argparse.ArgumentParser(description="MERCATOR Wave 0 — the two defect arms")
+    ap = argparse.ArgumentParser(description="MERCATOR Wave 0 — the defect and cite-verify arms")
     ap.add_argument("--out", required=True)
     ap.add_argument("--arm", required=True, choices=list(ARMS))
     a = ap.parse_args()
@@ -253,7 +295,9 @@ def main():
                  wave=meta["wave"], expected_ref=expected_ref, queue_item=meta["queue_item"])
     gates = H.Gates(out)
 
-    res = run_md1(at, gates) if arm == "M-D1" else run_ma7(at, gates)
+    res = {"M-D1": lambda: run_md1(at, gates),
+           "M-A7": lambda: run_ma7(at, gates),
+           "M-D5": lambda: run_md5(at, gates)}[arm]()
     info = at.to_parquet()
     M.write_json(out, f"{arm}_result.json",
                  {"arm": arm, "queue_item": meta["queue_item"], "register": meta["register"],
