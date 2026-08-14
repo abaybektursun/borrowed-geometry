@@ -40,7 +40,10 @@ from infra.pg import humboldt_core as H
 from infra.pg import humboldt_weights as W
 
 EDIT_TYPE = "o_proj"          # edited cell type: 2048-dim input space, same frame as the banks
-RANK_LADDER = (4, 32, 128)    # W1-M's highway restriction ranks
+RANK_LADDER = (8, 32, 128)    # W1-M's highway restriction ranks. Ratio 4 throughout, which
+                              # `check_dose_grid` requires; (4, 32, 128) is ratios 8 and 4
+                              # and fails it. This is also §4/W1-D's rank ladder verbatim,
+                              # so the two surgery arms are priced on the same grid.
 N_EDITS = 10                  # §4/W1-L verbatim
 SPEC_EXPECTATIONS = {
     "W1-L": ("core-placed edits survive fine-tuning no better than twin-placed edits",
