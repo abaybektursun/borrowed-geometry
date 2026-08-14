@@ -1008,3 +1008,82 @@ NOT-RUN-BY-RULE (S2-A/B/C, per G0); RUN-BUT-NOT-YET-VALID (W1-D's D19 readout, W
 and GENUINELY UNRUN (W0-5/9/11/13, ~11 Wave-1 arms, W2-A–E, WP-1), each of which is a distinct
 instrument — small pretrains, LIBERO rollouts, SAE feature transport — against a frozen budget of
 ~700 L40S-h.
+
+## 2026-08-14 · Nine new arms built and gated; W0-11's readout settled from its artifact
+
+**What was built.** Nine previously-unrun arms now have implementations that pass the full
+pre-launch gate (py_compile, pyflakes, 8 unit-test files, HUMBOLDT substrate tests, `--help` on
+all 19 job modules, every step manifest parsed):
+
+| module | arms | what it is |
+|---|---|---|
+| `darwin_w1_icl.py` | W1-A, W1-B, W1-C | the in-context cluster on one activation harness |
+| `darwin_w0_ext.py` | W0-9, W0-11, W0-13 | ontogeny, spike retrodiction, the core-relative frame |
+| `darwin_w2_envelope.py` | W2-A | the failure envelope (§5's ENVELOPE leg) |
+| `darwin_w1_edit.py` | W1-L, W1-M | durable edits and the reset button |
+| `darwin_w1_optdata.py` | W1-S, W1-V | the optimizer tail and the data that attacks the core |
+
+New primitives in `darwin_train.py`: `Muon` (Newton-Schulz orthogonalized momentum), `fake_quant`
++ `QATLinear` (straight-through 4-bit forward), `motion_fraction`. New test file
+`test_darwin_w1_icl.py` (13 tests) covers the paired-accuracy bootstrap, the intercom probe's
+information accounting, the frame picker, and the shape contracts.
+
+**Defects caught before any of it ran — D25–D32.**
+
+### D25 — the accuracy contrast used a perplexity-only estimator
+`invariant_core_func._paired_contrast_ci` consumes `(W,2)` `[nll_sum, n_tok]` arrays and
+exponentiates a token-weighted mean. Feeding it 0/1 correctness produces a number, and that number
+is meaningless; it also returns `lo`/`hi`, not `ci_lo`/`ci_hi`, so the atlas columns would have
+been silently empty. W1-A/W1-B now use a local paired-ITEM bootstrap.
+
+### D26 — `subspace_agreement` reports `mean_cos2`, not `mean_cos`
+A `KeyError` that would have fired *after* every OLMo checkpoint had been downloaded. The
+crystallization threshold is now stated on the cos² (Grassmann-overlap) scale it actually uses.
+
+### D27 — `_bottom_eigvecs` returns `(basis, eigenvalues)`
+The tuple was being stored as if it were the basis. Caught by a unit test that asserts the window
+bank is orthonormal and `(n, k)`-shaped. The eigenvalues are now banked as their own curve — the
+consensus-avoided energy floor over training was being discarded for free.
+
+### D28 — the smoke truncated subjects *after* drawing training queries
+A training query could name a subject with no exemplar prefix. Truncation moved inside
+`mmlu_pools`. Its sibling: the smoke then asked for 8 unlabeled queries from a 2-subject pool that
+has 3 spare, and `mmlu_pools` correctly refused. The assert is right and stays; the smoke budget
+was what was wrong. Full runs draw ~900 spare for 256.
+
+### D29 — the W1-L installation gate was set against the algebra, not the dtype
+The rank-1 insert is exact in fp64, but the model stores bf16, so reading an edit back costs
+~4e-3 relative error however correct the update is. The 1e-3 gate I first wrote would have failed
+every placement for a reason with nothing to do with the science. The gate now sits well above the
+dtype floor, and the floor is named on the row.
+
+### D30 — the random-decile control re-drew its set per element
+`[i for i in range(n) if i not in set(rng.choice(...))]` evaluates the `choice` on **every**
+iteration. The kept set would have been of essentially random size — a control that is not the
+control it is labelled as. Drawn once now, with a matched-count assert on every arm.
+
+### D31 — W1-V's "all data" arm was a data-size confound
+Comparing a 90%-data arm against a 100%-data arm measures data size. The reference arm is now a
+matched-size random subset.
+
+### D32 — the §0.2.7 optimizer gate was hardcoded to the wrong arm
+`train_arm` passed `arm="W1-S"` on W1-V's path, mislabelling the gate row.
+
+**W0-11's pre-registered readout is settled, and it is a null of the right kind.** The arm searches
+six candidate locations for a public per-step loss series for `allenai/OLMo-2-0425-1B` and all six
+miss, so the frozen question — do core-band statistics move at LOG-RECORDED spike steps — stays
+unanswered and is recorded LOGS-UNAVAILABLE with the miss list. A DISCOVERY-tagged companion reads
+spikes off the checkpoint delta energies instead; it says on every row that it is not the
+registered readout, because answering a different question under the same arm name is the
+post-unblind rule swap the discipline exists to prevent.
+
+**A number the arm did produce for free:** the suite exposes **267 step revisions**, so W0-9's
+ontogeny movie has a genuinely dense frame set rather than the handful a pivot would have forced.
+
+**Two power-floor lookups now read their artifact instead of prose.** W2-A fetches TENANT's banked
+aggregate and inspects it for a motion-scale interval; TENANT's `n2_reprint` object is
+accuracy-scale, so a floor lifted from it would be a floor on the wrong quantity, and the arm
+records which floor it used. W1-S does the same against REFEREE's aggregate for the helpful dose.
+
+**Smoke status at the time of writing:** W1-C, W1-A, W1-B and W0-11 smokes green; W2-A, W0-13 and
+the W1-L/M/S/V smoke in flight. Full runs of W1-C/W1-A/W1-B launched.
