@@ -76,29 +76,15 @@ def _windows(processor, n_seq: int, window: int = 512):
     return out
 
 
-def _grad_and_cov(model, processor, device, texts, keys, blank):
-    """ONE backward pass per window; the three accumulators both arms need.
+def _backward_pass(model, processor, device, texts, keys, blank, per_step):
+    """One backward per window over the frozen texts; `per_step(key, grad_fp32)` sees each gradient.
 
-    Returns {key: {"mag", "cons", "cov", "n_steps"}} where `cov` is the CENTERED per-step
-    input-coordinate covariance Sum_t (G_t - Gbar)^T (G_t - Gbar) that M-A6's DOME analogue needs,
-    and `mag`/`cons` are M-8's per-coordinate statistics.
-
-    The running sum of gradients is what makes sign-consistency computable at all — a per-step
-    column norm cannot recover ||Sum_t G_t[:, j]|| — and it is also Gbar's numerator, so the two
-    arms genuinely share the same object rather than two similar ones.
+    Factored out because the arm needs TWO passes over the SAME windows and they must be the same
+    windows — a centered covariance computed against a mean from different data is not a centered
+    covariance.
     """
     import torch
     params = dict(model.named_parameters())
-    for p in model.parameters():
-        p.requires_grad_(False)
-    for k in keys.values():
-        params[k].requires_grad_(True)
-
-    n_in = {k: int(params[k].shape[1]) for k in keys.values()}
-    run_sum = {k: torch.zeros_like(params[k], dtype=torch.float32) for k in keys.values()}
-    sum_norm = {k: torch.zeros(n_in[k], dtype=torch.float64, device=device) for k in keys.values()}
-    gram = {k: torch.zeros((n_in[k], n_in[k]), dtype=torch.float64, device="cpu")
-            for k in keys.values()}
     n_steps = 0
     for i, txt in enumerate(texts):
         inp = processor(text=[txt], images=[blank], return_tensors="pt", padding=False).to(device)
@@ -111,26 +97,67 @@ def _grad_and_cov(model, processor, device, texts, keys, blank):
         for k in keys.values():
             g = params[k].grad
             assert g is not None, f"{k} received no gradient"
-            g32 = g.to(torch.float32)
-            run_sum[k] += g32
-            g64 = g32.to(torch.float64)
-            sum_norm[k] += g64.pow(2).sum(dim=0).sqrt()
-            gram[k] += (g64.T @ g64).cpu()
+            per_step(k, g.to(torch.float32))
         n_steps += 1
         if (i + 1) % 5 == 0:
             print(f"[grad] {i + 1}/{len(texts)} windows", flush=True)
     model.zero_grad(set_to_none=True)
+    return n_steps
+
+
+def _grad_and_cov(model, processor, device, texts, keys, blank):
+    """M-8's per-coordinate statistics and M-A6's centered covariance, over the same frozen batch.
+
+    TWO passes, deliberately:
+
+      pass 1  accumulates Sum_t G_t (which gives both the sign-consistency numerator and Gbar) and
+              Sum_t ||G_t[:, j]||.
+      pass 2  accumulates Sum_t (G_t - Gbar)^T (G_t - Gbar) directly.
+
+    The one-pass alternative — accumulate Sum G^T G and subtract n Gbar^T Gbar at the end — is
+    algebraically identical and numerically much worse: when gradients ARE consistent the two terms
+    are nearly equal and the difference is catastrophic cancellation, which is exactly the regime
+    where the sink's coordinates live. Centering BEFORE squaring costs one extra pass and has no
+    cancellation, so the covariance can be accumulated in fp32 on the GPU. That matters: fp64
+    matmul on an L40S runs at 1/64 rate, and the fp64 one-pass form would have taken hours.
+    """
+    import torch
+    params = dict(model.named_parameters())
+    for p in model.parameters():
+        p.requires_grad_(False)
+    for k in keys.values():
+        params[k].requires_grad_(True)
+
+    n_in = {k: int(params[k].shape[1]) for k in keys.values()}
+    run_sum = {k: torch.zeros_like(params[k], dtype=torch.float32) for k in keys.values()}
+    sum_norm = {k: torch.zeros(n_in[k], dtype=torch.float64, device=device) for k in keys.values()}
+
+    def _p1(k, g32):
+        run_sum[k] += g32
+        sum_norm[k] += g32.to(torch.float64).pow(2).sum(dim=0).sqrt()
+
+    n_steps = _backward_pass(model, processor, device, texts, keys, blank, _p1)
     assert n_steps >= 2, "the centered covariance needs at least two steps"
+    mean = {k: (run_sum[k] / n_steps) for k in keys.values()}
+
+    cov = {k: torch.zeros((n_in[k], n_in[k]), dtype=torch.float32, device=device)
+           for k in keys.values()}
+
+    def _p2(k, g32):
+        c = g32 - mean[k]
+        cov[k] += c.T @ c
+
+    n2 = _backward_pass(model, processor, device, texts, keys, blank, _p2)
+    assert n2 == n_steps, f"the two passes saw {n_steps} and {n2} windows"
 
     stats = {}
     for k in keys.values():
         s_col = run_sum[k].to(torch.float64).pow(2).sum(dim=0).sqrt().cpu().numpy()
         t_col = sum_norm[k].cpu().numpy()
-        mean = (run_sum[k].to(torch.float64) / n_steps)
-        # centered covariance: Sum G_t^T G_t - n * Gbar^T Gbar
-        cov = gram[k] - n_steps * (mean.T @ mean).cpu()
+        c = cov[k].to(torch.float64).cpu().numpy()
+        c = 0.5 * (c + c.T)                 # symmetrise the fp32 accumulation before eigh
         stats[k] = {"mag": t_col / n_steps, "cons": PR.consistency(s_col, t_col),
-                    "cov": cov.numpy(), "n_steps": n_steps}
+                    "cov": c, "n_steps": n_steps}
     return stats
 
 
