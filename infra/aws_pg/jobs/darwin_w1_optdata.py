@@ -46,6 +46,16 @@ REFEREE_METRICS = "s3://pg-lineage-769063704696/results/referee_aggregate4/out/m
 DOSE_KEY_HINTS = ("dose", "helpful", "gain", "lam")
 BREATHE_LADDER = (1.0, 2.0, 4.0, 8.0)     # gain = 1 IS stock Adam: the ladder contains its null
 DROP_FRACTION = 0.1                        # §4/W1-V: "top-decile core-attackers"
+
+# W1-V'S POSITIVE CONTROL, borrowed verbatim from W1-U because it is the same control. The arm
+# asks whether removing core-attacking examples IMPROVES RETENTION. If the fine-tune does not
+# damage retention in the first place, there is nothing to improve and every arm ties at "no
+# forgetting" — the failure mode `feedback_signals_that_cannot_fail` names. The first full run
+# measured exactly that: base ppl 24.561 and every arm landing at 23.6-23.8, i.e. the fine-tune
+# IMPROVED wikitext perplexity, so the retention contrast was not measuring forgetting at all.
+# Rule: the matched-size reference arm's retention LOSS must exceed DAMAGE_MIN_REL x base ppl, or
+# the arm records VOID-NO-DAMAGE and makes no claim about core-attackers.
+DAMAGE_MIN_REL = 0.05
 SPEC_EXPECTATIONS = {
     "W1-S": ("no update rule differs from stock Adam beyond CI on task, battery or core motion",
              "an SGD tail or a deliberately breathing core changes core motion and battery "
@@ -320,13 +330,32 @@ def run_w1_v(model, processor, dl, bank_dir, out, atlas, gates, a, base_sha, ctx
     top = results["drop_top_decile"]["retention_loss"]
     ctrl = min(results["drop_random_decile"]["retention_loss"],
                results["drop_bottom_decile"]["retention_loss"])
+    ref_loss = results["keep_matched_size"]["retention_loss"]
+    damaged = bool(ref_loss > DAMAGE_MIN_REL * ctx["base_ppl"])
+    atlas.add("damage_positive_control", value=ref_loss, bank_id="none",
+              incumbent_id="none", model_id=PG1_REPO, model_sha=base_sha,
+              flags={"base_ppl": ctx["base_ppl"], "required": DAMAGE_MIN_REL * ctx["base_ppl"],
+                     "damage_min_rel": DAMAGE_MIN_REL, "damaged": damaged,
+                     "outcome": "DAMAGE-PRESENT" if damaged else "VOID-NO-DAMAGE",
+                     "why": "removing core-attacking examples can only IMPROVE retention if the "
+                            "fine-tune damages retention; with no damage every arm ties at zero "
+                            "forgetting and the contrast measures nothing"})
+    gates.record("W1V_damage_present", damaged, reference_retention_loss=ref_loss,
+                 required=DAMAGE_MIN_REL * ctx["base_ppl"], base_ppl=ctx["base_ppl"])
     gates.record("W1V_conflict_arms_measured", True, arms=sorted(results),
                  n_examples=len(batches), n_drop=n_drop,
                  top_retention_loss=top, best_control_retention_loss=ctrl,
-                 refuter_fires=bool(top >= ctrl))
+                 damage_present=damaged,
+                 refuter_fires=bool(damaged and top >= ctrl))
+    print(f"[W1-V] damage control: reference retention loss {ref_loss:+.4f} vs required "
+          f"{DAMAGE_MIN_REL * ctx['base_ppl']:+.4f} -> "
+          f"{'DAMAGE-PRESENT' if damaged else 'VOID-NO-DAMAGE'}", flush=True)
     return {"results": results, "n_examples": len(batches), "n_drop": n_drop,
             "score_mean": float(scores.mean()), "score_max": float(scores.max()),
-            "refuter_fires": bool(top >= ctrl)}
+            "damage_present": damaged, "reference_retention_loss": ref_loss,
+            "verdict": ("refuter_fires" if (damaged and top >= ctrl)
+                        else "measured" if damaged else "VOID-NO-DAMAGE"),
+            "refuter_fires": bool(damaged and top >= ctrl)}
 
 
 RUNNERS = {"W1-S": run_w1_s, "W1-V": run_w1_v}
