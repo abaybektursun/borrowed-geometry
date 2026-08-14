@@ -380,3 +380,90 @@ twin battery, with a surprise-log row per regime comparing core32 motion to its 
   radius: one launch. Fixed by importing `constants` as a submodule.
 - **M-D5 (program defect 5).** M-D4's minority-recipe criterion could not fail (above). Blast
   radius: one run whose result was discarded and recomputed; no artifact of record carried it.
+
+## 2026-08-14 — infrastructure repair, cite-verify, and the handoff state
+
+### The reconciler heartbeat was dead, and had been
+
+The aws-pg skill's never-miss guarantee for unattended multi-job runs is a launchd agent that
+ticks `pg reconcile` every 10 minutes. It had been failing with **exit 127 on every tick**: its
+plist pointed at `ntm-frozen-gemma-gestalt`, whose tick script no longer exists, and the tick
+script in the tree pointed `WT` at `ntm-frozen-gemma-w15`. So for an unknown period no completion
+or failure was being surfaced to anyone. Both paths repointed at this worktree and the agent
+reloaded; the first tick immediately surfaced the fleet.
+
+Consequence found on repair: a backlog of un-acked terminal jobs had accumulated while the
+heartbeat was down. MERCATOR's own are acked (handled in-session). **Twelve DARWIN/HUMBOLDT-era
+entries remain un-acked and are reported to the director rather than acked here** — they are
+another program's records:
+failed `darwin/darwin_edit_smoke{,2,3}`, `darwin/darwin_full_g1b`, `results/darwin_g1_smoke`,
+`results/darwin_w0_3a`, `results/humboldt_pA`; stalled `darwin/darwin_w1_icl_smoke`,
+`results/darwin_w0_3b`, `results/darwin_w0_3c`, `results/darwin_w1_d`, `results/darwin_w1_k`.
+
+### M-D5 (queue D5) — the cite-verify gate, and what it forbids
+
+Ruscio, Khedouri & Thompson, *Where Pretraining writes and Alignment reads: the asymmetry of
+Transformer weight space* (arXiv 2605.16600v1, 15 May 2026, Intuition Machines), read at claim
+level from the full paper. Six claims tabled with quote and location in
+`infra/pg/mercator_d5_claims.json`.
+
+**Zero claims are tagged `predicted-by`.** The load-bearing reason is a scope limit, not a
+judgement: the framework's entire mechanism is §4 equation (8),
+`grad_W L = Σ_t δ_t a_t^T`, `ΔW = −η Σ_t δ_t a_t^T` — **plain gradient accumulation with no
+preconditioner anywhere in the paper**. The gradient sink is defined by the gap between gradient
+magnitude in and realized motion out, and that gap exists only because Adam divides by √v. A
+framework whose delta IS the summed gradient has no such gap by construction. Searched §4, §4.3,
+§5, §6 and §7: the paper says nothing about avoided or suppressed directions at all (§4.3 is
+explicit that concentration "does not say where mass lies inside that subspace" and that its
+magnitudes "are not derived from first principles here").
+
+Three claims are `consistent-with` and citable as such — most usefully §4.1's account of why
+READ-pathway matrices carry structured deltas (spiked residual-stream covariance), which concerns
+the same q_proj/k_proj types and the same residual axis our input-side banks live on.
+
+### M-C6 (queue C6) — the baseline, recomputed before anything is asked to beat it
+
+The queue names "the AUC 0.69 baseline to beat". Recomputed from W0-7's own rows, **0.6904 is the
+MAXIMUM over 196 summary cells whose mean is 0.5102 — chance** — and the maximising cell uses bank
+**anti32, not core32**. W0-7's own recorded refuter threshold was 0.60. The arm therefore reports
+the baseline as a distribution with its multiplicity and states the level to clear as the 95th
+percentile of that distribution, with the per-cell matched comparison as the primary readout.
+
+Stage 2 (the actual resonance-informed rescoring) is recorded COVERAGE-IMPOSSIBLE from existing
+artifacts with its evidence: W0-7 banked per-cell AUCs and no per-item scores, and the AUC of a
+recombined score cannot be computed from per-cell AUCs.
+
+### §10 budget ledger
+
+`scripts/mercator_budget.py` records REALIZED instance hours from EC2's own launch/termination
+records into a durable ledger. A pipeline instance that ran three arms divides its hours across
+them — charging each arm the whole instance would treble the wave's realized spend. Wave 0 so far:
+**1.419 CPU wall-clock hours** against its 6 r7i-day allowance; **0 L40S-h** charged of the 4 h
+Wave-0 GPU cap.
+
+### Handoff state
+
+`ArmStatus` records realized per-arm status and the S3 prefix holding each artifact, and the
+coverage table now renders it beside every queue item. §10 makes the waves the handoff seam and
+names the journal plus coverage table as the handoff state; a table listing only what was PLANNED
+cannot serve as that.
+
+### Defect ledger (this program), continued
+
+- **M-D6.** M-8/M-A6 matched `.layers.N.self_attn.q_proj.weight` by suffix, which is ambiguous on
+  PaliGemma: the SigLIP vision tower's blocks carry the same names. Not merely redundant — the
+  banks the prediction is scored against are the LM decoder's, so the vision tower is the wrong
+  object. Target keys are now scoped to the resolved language-model prefix. Blast radius: one
+  launch, no science.
+- **M-D7.** M-A6's covariance was to be accumulated as `Σ G^T G` in fp64 on the GPU. fp64 matmul
+  on an L40S runs at 1/64 rate, so that would have taken hours, and the one-pass centering
+  (`Σ G^T G − n Ḡ^T Ḡ`) suffers catastrophic cancellation exactly when gradients are consistent —
+  the regime the sink lives in. Replaced with two passes and exact centering before squaring, in
+  fp32. Caught by reading the arithmetic before launch, not by a failure.
+- **M-D8.** M-8 aborted on `a column received zero gradient across every step`. The model runs in
+  bf16, so small gradients underflow to exactly zero and consistency is 0/0. Zero columns are now
+  set to consistency 0 and counted, with the fraction written per cell; a large fraction still
+  fails loud, because that is a broken backward pass rather than a quiet model.
+- **M-D9.** The first budget records charged each of three pipeline-sharing arms the whole
+  instance, trebling the realized figure. Fixed with an explicit `--share` divisor before any
+  number was reported.
