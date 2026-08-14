@@ -1,6 +1,4 @@
 [
-  {"name": "w1_m_smoke", "module": "infra.aws_pg.jobs.darwin_w1_edit",
-   "args": "--arm W1-M --smoke --run-id darwin_w1_m_smoke --s3-prefix darwin/darwin_w1_m_smoke"},
   {"name": "w1_l_smoke", "module": "infra.aws_pg.jobs.darwin_w1_edit",
    "args": "--arm W1-L --smoke --run-id darwin_w1_l_smoke --s3-prefix darwin/darwin_w1_l_smoke"},
   {"name": "w1_s_smoke", "module": "infra.aws_pg.jobs.darwin_w1_optdata",
