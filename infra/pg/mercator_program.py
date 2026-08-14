@@ -514,17 +514,70 @@ def totals() -> dict:
             "curiosity_reserve_l40s_h": CURIOSITY_RESERVE_L40S_H}
 
 
-def render_coverage_md() -> str:
+# ---------------------------------------------------------------------------
+# §5 / §10 — realized status, the handoff state waves are the seam of.
+# ---------------------------------------------------------------------------
+STATUSES = ("planned", "running", "complete", "pivot-skipped", "VOID-expected", "parked")
+
+
+class ArmStatus:
+    """Durable per-arm execution status + the S3 prefix that holds its artifact.
+
+    §10 says the program is multi-session and that "the journal + coverage table" ARE the handoff
+    state. A coverage table that only lists what was PLANNED cannot serve as handoff state, so the
+    realized status lives beside it and the completion report renders both.
+    """
+
+    def __init__(self, path):
+        self.path = pathlib.Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.rows = json.loads(self.path.read_text()) if self.path.exists() else {}
+
+    def set(self, arm: str, status: str, *, s3_prefix: str = None, note: str = None,
+            outcome: str = None):
+        assert arm in ARMS, f"unknown arm {arm}"
+        assert status in STATUSES, f"unknown status {status!r} (expected one of {STATUSES})"
+        if status == "complete":
+            assert s3_prefix, f"{arm}: a complete arm must name the prefix holding its artifact"
+        self.rows[arm] = {"arm": arm, "status": status, "s3_prefix": s3_prefix, "note": note,
+                          "outcome": outcome, "wave": ARMS[arm]["wave"],
+                          "queue_item": ARMS[arm]["queue_item"]}
+        self.path.write_text(json.dumps(self.rows, indent=2, sort_keys=True))
+        return self.rows[arm]
+
+    def get(self, arm: str) -> dict:
+        return self.rows.get(arm, {"arm": arm, "status": "planned", "s3_prefix": None,
+                                   "note": None, "outcome": None,
+                                   "wave": ARMS[arm]["wave"],
+                                   "queue_item": ARMS[arm]["queue_item"]})
+
+    def summary(self) -> dict:
+        by = {s: 0 for s in STATUSES}
+        for a in ARMS:
+            by[self.get(a)["status"]] += 1
+        return {"by_status": by, "n_arms": len(ARMS),
+                "by_wave": {w: {s: sum(1 for a in ARMS
+                                       if ARMS[a]["wave"] == w and self.get(a)["status"] == s)
+                                for s in STATUSES if any(
+                                    ARMS[a]["wave"] == w and self.get(a)["status"] == s
+                                    for a in ARMS)}
+                            for w in WAVE_ORDER}}
+
+
+def render_coverage_md(status: "ArmStatus" = None) -> str:
     """The §5 coverage table, rendered for the freeze artifact and the completion report."""
     t = totals()
     out = ["# MERCATOR coverage table (§5)", "",
            f"Source: {SPEC_SOURCE} · {QUEUE_SOURCE}", "",
            f"{t['n_arms']} arms · {t['n_queue_items']} queue items · "
            f"{t['n_uncovered']} uncovered", "",
-           "| queue item | disposition | arm(s) | note |", "|---|---|---|---|"]
+           "| queue item | disposition | arm(s) | status | note |", "|---|---|---|---|---|"]
     for r in coverage_table():
+        st = "—"
+        if status is not None and r["disposition"] == ARM:
+            st = ", ".join(f"{a}:{status.get(a)['status']}" for a in r["arms"])
         out.append(f"| {r['queue_item']} | {r['disposition']} | {', '.join(r['arms']) or '—'} | "
-                   f"{r['note']} |")
+                   f"{st} | {r['note']} |")
     out += ["", "## Wave budget audit (§10)", "",
             "| wave | arms | sum of per-arm caps (L40S-h) | wave cap | oversubscribed by |",
             "|---|---|---|---|---|"]

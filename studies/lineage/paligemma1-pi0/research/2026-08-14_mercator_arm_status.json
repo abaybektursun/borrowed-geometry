@@ -1,0 +1,128 @@
+{
+  "M-1": {
+    "arm": "M-1",
+    "note": null,
+    "outcome": null,
+    "queue_item": "1",
+    "s3_prefix": "results/mercator_w0a",
+    "status": "complete",
+    "wave": "W0"
+  },
+  "M-8": {
+    "arm": "M-8",
+    "note": null,
+    "outcome": null,
+    "queue_item": "8",
+    "s3_prefix": "results/mercator_w0gpu2",
+    "status": "running",
+    "wave": "W0"
+  },
+  "M-9a": {
+    "arm": "M-9a",
+    "note": null,
+    "outcome": null,
+    "queue_item": "9",
+    "s3_prefix": "results/mercator_w0a",
+    "status": "complete",
+    "wave": "W0"
+  },
+  "M-A6": {
+    "arm": "M-A6",
+    "note": null,
+    "outcome": null,
+    "queue_item": "A6",
+    "s3_prefix": "results/mercator_w0gpu2",
+    "status": "running",
+    "wave": "W0"
+  },
+  "M-A7": {
+    "arm": "M-A7",
+    "note": null,
+    "outcome": null,
+    "queue_item": "A7",
+    "s3_prefix": "results/mercator_w0b",
+    "status": "complete",
+    "wave": "W0"
+  },
+  "M-B1": {
+    "arm": "M-B1",
+    "note": null,
+    "outcome": null,
+    "queue_item": "B1",
+    "s3_prefix": "results/mercator_b1",
+    "status": "running",
+    "wave": "W0"
+  },
+  "M-C6": {
+    "arm": "M-C6",
+    "note": "implemented; queued behind the running Wave-0 jobs",
+    "outcome": null,
+    "queue_item": "C6",
+    "s3_prefix": null,
+    "status": "planned",
+    "wave": "W0"
+  },
+  "M-D1": {
+    "arm": "M-D1",
+    "note": null,
+    "outcome": null,
+    "queue_item": "D1",
+    "s3_prefix": "results/mercator_w0b",
+    "status": "complete",
+    "wave": "W0"
+  },
+  "M-D3": {
+    "arm": "M-D3",
+    "note": null,
+    "outcome": "COVERAGE-IMPOSSIBLE",
+    "queue_item": "D3",
+    "s3_prefix": "results/mercator_w0e",
+    "status": "complete",
+    "wave": "W0"
+  },
+  "M-D4": {
+    "arm": "M-D4",
+    "note": null,
+    "outcome": null,
+    "queue_item": "D4",
+    "s3_prefix": "results/mercator_w0e",
+    "status": "complete",
+    "wave": "W0"
+  },
+  "M-D5": {
+    "arm": "M-D5",
+    "note": "claim table authored and shipped; atlas rows queued with M-C6",
+    "outcome": null,
+    "queue_item": "D5",
+    "s3_prefix": null,
+    "status": "planned",
+    "wave": "W0"
+  },
+  "M-K1": {
+    "arm": "M-K1",
+    "note": null,
+    "outcome": null,
+    "queue_item": "gate",
+    "s3_prefix": "results/mercator_preflight3",
+    "status": "complete",
+    "wave": "K"
+  },
+  "M-V": {
+    "arm": "M-V",
+    "note": null,
+    "outcome": null,
+    "queue_item": "S-W0-5",
+    "s3_prefix": "results/mercator_w0e",
+    "status": "complete",
+    "wave": "W0"
+  },
+  "M-mine": {
+    "arm": "M-mine",
+    "note": null,
+    "outcome": null,
+    "queue_item": "S-W2-A",
+    "s3_prefix": "results/mercator_w0a",
+    "status": "complete",
+    "wave": "W0"
+  }
+}

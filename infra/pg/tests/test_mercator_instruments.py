@@ -90,6 +90,22 @@ def test_consistency_is_bounded_and_catches_mismatched_accumulators():
         assert "different step counts" in str(ex)
 
 
+def test_zero_gradient_columns_are_counted_not_crashed_on_or_hidden():
+    """bf16 underflow makes some columns exactly zero at every step; 0/0 is undefined."""
+    cons, counts = PR.consistency([0.0, 1.0, 2.0], [0.0, 4.0, 2.0], return_counts=True)
+    assert cons[0] == 0.0 and np.allclose(cons[1:], [0.25, 1.0])
+    assert counts["n_zero_gradient_columns"] == 1 and counts["n_columns"] == 3
+    # a column with no gradient scores 0 through the MAGNITUDE factor, so the convention above
+    # cannot manufacture a high suppression score out of an undefined ratio
+    assert PR.suppression_score([0.0, 1.0], [0.0, 0.0])[0] == 0.0
+    # ...but a mostly-dead layer is a broken backward pass, and that still fails loud
+    try:
+        PR.consistency([0.0] * 8 + [1.0], [0.0] * 8 + [1.0])
+        raise SystemExit("a mostly zero-gradient matrix must fail loud")
+    except AssertionError as ex:
+        assert "broken backward pass" in str(ex)
+
+
 def test_suppression_score_ranks_large_and_cancelling_first():
     mag = np.array([1.0, 1.0, 0.1, 0.1])
     cons = np.array([0.0, 1.0, 0.0, 1.0])

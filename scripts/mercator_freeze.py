@@ -136,7 +136,8 @@ def main():
     assert rd.is_dir(), f"{rd} is not a directory"
 
     logged = prelog(a.wave, rd / "2026-08-14_mercator_expectations.jsonl")
-    (rd / "2026-08-14_mercator_coverage.md").write_text(P.render_coverage_md())
+    status = P.ArmStatus(rd / "2026-08-14_mercator_arm_status.json")
+    (rd / "2026-08-14_mercator_coverage.md").write_text(P.render_coverage_md(status))
 
     rec = {"program": M.PROGRAM, "wave": a.wave, "tag": a.tag,
            "commit_sha": _git("rev-parse", "HEAD"),

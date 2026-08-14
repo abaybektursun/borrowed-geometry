@@ -167,8 +167,9 @@ def _grad_and_cov(model, processor, device, texts, keys, blank):
         t_col = sum_norm[k].cpu().numpy()
         c = cov[k].to(torch.float64).cpu().numpy()
         c = 0.5 * (c + c.T)                 # symmetrise the fp32 accumulation before eigh
-        stats[k] = {"mag": t_col / n_steps, "cons": PR.consistency(s_col, t_col),
-                    "cov": c, "n_steps": n_steps}
+        cons, counts = PR.consistency(s_col, t_col, return_counts=True)
+        stats[k] = {"mag": t_col / n_steps, "cons": cons, "cov": c, "n_steps": n_steps,
+                    "zero_gradient": counts}
     return stats
 
 
@@ -244,7 +245,12 @@ def main():
                            "enrichment": cmp_[name]["enrichment"],
                            "n_intersection": cmp_[name]["n_intersection"]})
         at8.add("gradient_sign_consistency_mean", value=float(np.mean(st["cons"])), layer=L,
-                type=t, model_id=WT.PG1_REPO, model_sha=base_sha, flags={"n_steps": st["n_steps"]})
+                type=t, model_id=WT.PG1_REPO, model_sha=base_sha,
+                flags={"n_steps": st["n_steps"], **st["zero_gradient"]})
+        at8.add("zero_gradient_column_fraction", value=st["zero_gradient"]["zero_fraction"],
+                layer=L, type=t, model_id=WT.PG1_REPO, model_sha=base_sha,
+                flags={**st["zero_gradient"],
+                       "why": "bf16 underflow makes some columns exactly zero at every step"})
         np.save(out / "M-8" / f"predicted_score__{t}__L{L}.npy", score)
         m8[f"{t}/L{L}"] = {k2: cmp_[k2] for k2 in
                            ("predictor", "activation_magnitude", "random",

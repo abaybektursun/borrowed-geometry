@@ -41,23 +41,40 @@ SPARSITY_CELLS = ("gemma-2b", "qwen2.5-3b", "llama-3.2-3b", "mistral-7b", "gemma
 # ---------------------------------------------------------------------------
 # Pure statistics (control-plane testable, no torch).
 # ---------------------------------------------------------------------------
-def consistency(sum_grad_col_norm, sum_col_norm):
+MAX_ZERO_GRADIENT_FRACTION = 0.5
+
+
+def consistency(sum_grad_col_norm, sum_col_norm, *, return_counts: bool = False):
     """cons_j = ‖Σ_t G_t[:, j]‖ / Σ_t ‖G_t[:, j]‖, clipped into [0, 1].
 
-    Both inputs are per-column vectors the accumulator produces. The ratio is <= 1 by the triangle
-    inequality; values above 1 mean the two accumulators disagree about how many steps they saw,
-    which is a bug and is raised rather than clipped away.
+    ZERO-GRADIENT COLUMNS ARE REAL. The model runs in bf16, so a column whose gradient is small
+    enough underflows to exactly zero at every step, and then this ratio is 0/0 — undefined, not
+    zero and not one. Such a column is set to consistency 0 and COUNTED, which is the reading that
+    matches the score it feeds: `suppression_score` is mag x (1 - cons), and a column that receives
+    no gradient has nothing to cancel and scores 0 through the magnitude factor regardless.
+
+    A LARGE fraction of zero columns means the backward pass is broken rather than the model
+    numerically quiet, so that still fails loud. Values above 1 mean the two accumulators saw
+    different step counts, which is a bug and is raised rather than clipped away.
     """
     import numpy as np
     a = np.asarray(sum_grad_col_norm, dtype=np.float64)
     b = np.asarray(sum_col_norm, dtype=np.float64)
     assert a.shape == b.shape, f"shape mismatch {a.shape} vs {b.shape}"
-    assert (b > 0).all(), "a column received zero gradient across every step"
-    r = a / b
+    zero = b <= 0
+    frac = float(zero.mean())
+    assert frac <= MAX_ZERO_GRADIENT_FRACTION, (
+        f"{zero.sum()}/{b.size} columns ({frac:.1%}) received zero gradient across every step — "
+        f"above the {MAX_ZERO_GRADIENT_FRACTION:.0%} ceiling this is a broken backward pass, not "
+        f"bf16 underflow")
+    r = np.zeros_like(b)
+    np.divide(a, b, out=r, where=~zero)
     assert r.max() <= 1.0 + 1e-9, (
         f"consistency {r.max():.6f} > 1 — the summed-gradient and summed-norm accumulators saw "
         f"different step counts")
-    return np.clip(r, 0.0, 1.0)
+    r = np.clip(r, 0.0, 1.0)
+    return (r, {"n_zero_gradient_columns": int(zero.sum()), "n_columns": int(b.size),
+                "zero_fraction": frac}) if return_counts else r
 
 
 def suppression_score(mag, cons):
