@@ -77,31 +77,52 @@ def place_key(k, U):
 
 
 def edit_batch(rng, Wm, U, n_edits, scale):
-    """`n_edits` rank-1 edits placed in U, and the (key, target) pairs used, for later readout.
+    """`n_edits` rank-1 edits placed in U, and the (key, target, base_out) triples, for readout.
 
     Keys are drawn in the ambient space and then projected, so every placement sees keys with the
     SAME ambient statistics — a placement that drew its keys inside its own subspace would be
     comparing subspaces on different data.
+
+    THE TARGET OFFSET IS SIZED BY THE MATRIX, NOT BY ‖W k‖, and that is the whole reason this
+    function has a docstring. `bottomsigma32` is by construction the base's LOWEST-GAIN input
+    subspace, so ‖W k‖ there is tiny. Sizing the edit as `scale * ‖W k‖` therefore installs a
+    microscopic edit in exactly one bank and a large one in the others, and then normalising the
+    readout by ‖v*‖ divides by that same tiny number — so bf16 rounding alone reads as a 9.5e-2
+    "failure to install" in bottomsigma32 and as 4e-3 everywhere else. Every cross-bank durability
+    number would have been scaled by the subspace's base gain.
+
+    The offset is instead `scale * rms(W) * ‖k‖` in a random direction, which is the RMS output
+    norm W gives a vector of that length in a generic direction. Edits are then the same SIZE in
+    every bank, and durability is a statement about the subspace rather than about its gain.
     """
     import numpy as np
     m, n = Wm.shape
+    rms_out = float(np.linalg.norm(Wm)) / (n ** 0.5)          # E‖W x‖ / ‖x‖ for generic x
     dW = np.zeros((m, n), dtype=np.float64)
     pairs = []
     for i in range(n_edits):
-        k_raw = rng.standard_normal(n)
-        k = place_key(k_raw, U)
-        v_star = Wm @ k + scale * rng.standard_normal(m) * float(np.linalg.norm(Wm @ k)) / (m ** 0.5)
+        k = place_key(rng.standard_normal(n), U)
+        u = rng.standard_normal(m)
+        u /= np.linalg.norm(u)
+        base_out = Wm @ k
+        v_star = base_out + scale * rms_out * float(np.linalg.norm(k)) * u
         dW += rank_one_edit(Wm, k, v_star)
-        pairs.append((k, v_star))
+        pairs.append((k, v_star, base_out))
     return dW, pairs
 
 
 def edit_recovery(Wm, pairs):
-    """Mean relative error ‖W k - v*‖/‖v*‖ over the edits — 0 means every edit still holds."""
+    """Mean ‖W k - v*‖ / ‖v* - W0 k‖ — error as a FRACTION OF THE EDIT, not of the output.
+
+    0 means the edit holds exactly; 1 means the cell has returned to where it was before the edit.
+    Normalising by the edit's own magnitude is what makes the number comparable across banks whose
+    base gains differ by orders of magnitude.
+    """
     import numpy as np
     errs = []
-    for k, v in pairs:
-        errs.append(float(np.linalg.norm(Wm @ k - v) / max(np.linalg.norm(v), 1e-12)))
+    for k, v, base_out in pairs:
+        mag = max(float(np.linalg.norm(v - base_out)), 1e-12)
+        errs.append(float(np.linalg.norm(Wm @ k - v) / mag))
     return float(np.mean(errs)), errs
 
 
@@ -148,10 +169,12 @@ def run_w1_l(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha,
                          "ppl_edited": ppl_edited, "ppl_base": base_ppl,
                          "battery_cost": ppl_edited - base_ppl,
                          "weight_dtype": "bfloat16",
-                         "dtype_floor_note": "bf16 storage sets a ~4e-3 relative floor on this "
-                                             "readout; the algebra itself is exact in fp64",
+                         "dtype_floor_note": "bf16 storage sets the floor on this readout; the "
+                                             "algebra itself is exact in fp64",
                          "exactness_max": a.exactness_max,
-                         "definition": "mean ‖W k - v*‖/‖v*‖ immediately after installation"})
+                         "definition": "mean ‖W k - v*‖ / ‖v* - W0 k‖ immediately after "
+                                       "installation — error as a fraction of the EDIT, so banks "
+                                       "with different base gains are on one scale"})
         # The floor here is the WEIGHT DTYPE, not the algebra. The insert is exact in fp64, but
         # the model stores bf16 (~8 mantissa bits), so reading the edit back costs ~4e-3 relative
         # error no matter how correct the update is. A 1e-3 gate would therefore fail every
@@ -195,7 +218,8 @@ def run_w1_l(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha,
                          "ppl_after_ft": ppl_ft, "ppl_base": base_ppl, "task_loss": tl,
                          "per_cell": {f"{k[0]}_L{k[1]}": v for k, v in post.items()},
                          "lower_is_more_durable": True,
-                         "definition": "mean ‖W k - v*‖/‖v*‖ after the fine-tune"})
+                         "definition": "mean ‖W k - v*‖ / ‖v* - W0 k‖ after the fine-tune; 0 = the "
+                                       "edit held, 1 = the cell returned to its pre-edit output"})
         results[bid] = {"exactness": exactness, "survival_error": survival, "ppl_ft": ppl_ft,
                         "task_loss": tl}
         seen.add(bid)
