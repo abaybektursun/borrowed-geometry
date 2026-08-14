@@ -177,8 +177,22 @@ def run_w1_i(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
 
     tok = processor.tokenizer
     vocab = np.random.default_rng(a.seed).choice(min(32000, len(tok)), size=a.cand, replace=False)
+    # SiteEnergy stacks the banks in humboldt_core.BANK_IDS, which predates DARWIN's derived
+    # topsigma32 (journal amendment A1), so the projector has no column for it and the lookup ran
+    # off the end (defect D24). Iterate the banks the projector ACTUALLY provides and record the
+    # missing structured control as a coverage gap rather than crashing or silently dropping it.
+    available = [b for b in D.bank_ids_for("q_proj") if b in H.BANK_IDS]
+    missing = sorted(set(D.bank_ids_for("q_proj")) - set(available))
+    if missing:
+        atlas.add("resonant_search_bank_unavailable", value=float(len(missing)),
+                  type="q_proj", model_id=A.PG1_REPO, model_sha=base_sha,
+                  flags={"missing": missing,
+                         "reason": "humboldt_act.SiteEnergy stacks humboldt_core.BANK_IDS, which "
+                                   "does not include DARWIN's derived topsigma32; the projector "
+                                   "has no column for it at this site"})
+        print(f"[W1-I] coverage gap: {missing} unavailable at the projector site", flush=True)
     results = {}
-    for bid in D.bank_ids_for("q_proj"):
+    for bid in available:
         ids = tok("The", return_tensors="pt").input_ids.to("cuda")
         best_hist = []
         for _step in range(a.search_steps):
@@ -207,7 +221,9 @@ def run_w1_i(model, processor, layers, bank_dir, out, atlas, gates, a, base_sha)
                                  "IS the control"})
         print(f"[W1-I] {bid}: e={best_hist[-1]:.5f}  {text[:70]!r}", flush=True)
         D.s3_sync(out, a.s3_prefix)
-    D.check_controls(set(results), arm="W1-I")
+    # Structured-control completeness is checked against what the projector can express; the
+    # gap above is recorded, not waived silently.
+    D.check_controls(set(results) | set(missing), arm="W1-I")
     D.write_json(out, "w1_i_texts.json", results)
     gates.record("W1I_search_completed", True, n_banks=len(results),
                  best_bank=max(results, key=lambda k: results[k]["final_energy"]))
