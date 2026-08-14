@@ -111,3 +111,151 @@ Two decisions worth recording because a reader would otherwise wonder:
   where it is expected to pass has not been tested. `SGDM`'s momentum buffer was changed to never
   round BELOW the parameter dtype, because an fp32 buffer under fp64 parameters would round every
   update in the coordinate basis and break equivariance for a reason unrelated to the optimizer.
+
+## 2026-08-14 — §8 step 2 COMPLETE: the Wave-K critic report and the fold
+
+The DARWIN stage-1 critic (different model, S3 access verified first) returned 4 BLOCKING, 5
+MAJOR and 5 MINOR findings against DARWIN's artifacts. Three of the BLOCKING findings are
+STRUCTURAL — MERCATOR would have inherited them by reusing DARWIN's call pattern — so the fold
+changed the harness rather than the prose.
+
+### Folded into the harness (each now impossible, with a test that proves the gate can fail)
+
+- **F1 (BLOCKING) — the VOID branch was unreachable.** DARWIN's only production call to
+  `effect_criterion` passed `mde=0.0` and `cost_ratio=1.0` as literals. `ci_halfwidth` is asserted
+  non-negative, so `hw < 0.0` is never true, so `underpowered` was always False and the
+  VOID-underpowered branch could not fire for any of the 28 graduation rows; `cost_ratio <= 0.1`
+  was never true either, so §5's tie-at-a-tenth pass-path was dead. `power_floor()` was defined,
+  unit-tested, and never called from production code. → MERCATOR's `effect_criterion` has NO
+  `mde` and NO `cost_ratio` parameter: the MDE is derived from the arm's own control sample and
+  the ratio from two measured costs, and `graduate()` refuses an effect dict that did not come
+  from it.
+- **F14 — one global interaction term gated every arm.** W2-F's single COMPOSITION term was
+  applied to every GRAD arm, including arms whose relation to W2-F's actual A/B factors was never
+  established. → interaction terms now carry `applies_to`; a term that does not name the arm is
+  refused.
+- **F7 — the control battery was checked on the per-ARM union.** W1-K's real post-fine-tune
+  refuter statistic carried 4 of 8 banks (no topsigma32, bottomsigma32, haar32_s1, haar32_s2) and
+  passed, because other statistics in the same arm carried the full battery. → added
+  `check_controls_per_statistic`; the Atlas tracks bank_ids per statistic.
+- **F10 — readouts without their corpus.** → added `check_readout_corpus`; the Atlas tracks
+  corpus_id per statistic.
+
+### The anchors, RECOMPUTED (§2) — and three of the critic's specifics that do NOT reproduce
+
+§2 requires every anchor recomputed from its artifact, never transcribed. A critic report is a
+confident agent report, so `jobs/mercator_anchors.py` re-derives them independently. Artifact of
+record: `s3://pg-lineage-769063704696/results/mercator_preflight3/out/anchors/`.
+
+Confirmed by recomputation:
+
+| anchor | recomputed value | artifact |
+|---|---|---|
+| FUNC ablation | base_ppl 22.42582860877315 (61320 tok); at k=128 Δppl **49.1382**, matched-random mean 2.0629, ratio 23.82, positive control valid | `results/invcore_func/out/invariant_core_func.json` |
+| TENANT | adam_grad_range [16.131, 16.504] vs adam_disp_range [0.1907, 0.2013]; sgd_disp_range [16.279, 22.321] | `results/tenant_aggregate2/out/metrics.json` |
+| ERLANGEN | q_proj grad_ratio_median **16.2508**, disp_ratio_median **0.2007**; k_proj 0.9056 / 0.5094 | `results/erlangen_b_qksplit2/out/erlangen_m_into_textvqa.json` |
+| W0-9 | crystallization step 1,543,679.5 = **0.80933** of training | DARWIN atlas |
+| W1-L | edit-survival error core32 **0.009618** vs haar mean ≈0.01636, topsigma32 0.024467 | DARWIN atlas |
+| W1-S | motion_fraction core32 **0.061489** vs haar mean ≈0.015620, anti32 0.101715 | DARWIN atlas |
+| W2-F | interaction_AxB **2.50332**, CI [2.15397, 2.88356], half-width 0.36479 | DARWIN atlas |
+| census (bank_id=core32) | spike counts gemma-2b 39.06 / Qwen2.5-3B 45.59 / Llama-3.2-3B 107.88 / gemma-7b 213.66 / Mistral-7B-v0.3 399.91 | DARWIN atlas |
+
+**Four defects independently confirmed from the artifacts**: D1/F3 (W2-F `composition_passes` is
+`true` while `2.50332 <= 0.36479` is False), A7/F4 (the dose lookup), F10, F2.
+
+**Three of the critic's stated specifics do not reproduce.** The defects are real; the reasons
+given for them are not, and the corrected statements are:
+
+1. **A7/F4.** The critic stated that REFEREE's `metrics.json` contains ZERO genuine numeric
+   dose-hinted keys. It contains several — `dose_response.task_d_by_lambda[*]` and
+   `dose_response.ppl_by_lambda[*]` are numeric and hint-matching. The real defect is that
+   `isinstance(True, int)` is True in Python, so DARWIN's matcher accepted the booleans
+   `dose_response.monotone_ppl`, `dose_response.monotone_task` and
+   `adjudication.incore_less_damaged_than_matched_dose_controls`, resolved to 0.0, and stamped it
+   "REFEREE banked aggregate". **The corrected M-A7 anchor** is REFEREE's own λ ladder:
+   λ=1 task d = [0.0150, 0.0050, 0.0475]; λ=4 = [0.0250, 0.0075, 0.0300]; λ=16 =
+   [−0.1000, −0.0625, −0.0575] (3 seeds each), with battery deltas negative throughout and
+   sharply so at λ=16. The helpful dose is λ ∈ {1, 4}; λ=16 damages.
+2. **F10.** The critic stated `corpus_id` is null on all 76,564 rows and that there are four
+   `base_ppl` anchors. Neither holds: `corpus_id` is populated on **40,905** rows, and there are
+   **19** distinct `base_ppl` values (several arms record a per-cell value, not one anchor). The
+   sharper true finding is that **all 617 rows carrying a `base_ppl` lack a `corpus_id`** — so for
+   exactly the rows where the eval window matters, it is unrecoverable.
+3. **F2.** The critic stated 13 arms share one stale sha. The merged atlas carries **24 distinct
+   per-run shas**, which is correct behaviour for an assembled atlas — each arm ran at the sha it
+   ran at. The defect is citing the assembly as if produced at a single commit.
+
+**A load-bearing anchor that does not exist.** The queue cites "r=8 already carries 75.3% task
+recovery" (item 6) and §2 lists "W1-D r=8 recovery" as an anchor. Searched across every W1-D row:
+**no value equal to 0.753 exists**. What W1-D actually records at r=8 is
+`captured_energy_fraction` — own_svd 0.5169, universal_highway 0.2119. M-C3 and M-6 must cite the
+measured capture fractions and must not cite 75.3%.
+
+**The damage power law has no scale-free exponent.** Fitting the same nine REFEREE in-core
+textvqa rows:
+
+| scale | exponent | R²(log) |
+|---|---|---|
+| `ppl / ppl_base` | **1.41752** | 0.8733 |
+| `ppl / ppl_base − 1` | **1.99216** | 0.9342 |
+| `ppl − ppl_base` | **1.99205** | 0.9341 |
+
+The house phrase "damage ~ motion^1.42" is the **ratio** scale, and it is the worst-fitting of the
+three. Every arm citing the law (M-C1's damage forecast, M-A2's power-law pickup, M-4) must name
+its scale in-row. `mercator_assemble.damage_forecast` already refuses a default coefficient and
+exponent, so this cannot be picked up implicitly.
+
+### Not folded (recorded, no MERCATOR action)
+
+F5/F6 (W1-T ran with LoRA-r32 only, no GaLore, no data ladder; the journal's "unrun" list is
+self-contradictory) — the queue's disposition for W1-T is E5 PARKED, which the corrected status
+does not change. F8/F9/F11/F12/F13 are DARWIN-local hygiene. M-D1's charter now has its precise
+target (W2-F) and M-A7's has its corrected anchor.
+
+## 2026-08-14 — §8 step 3 COMPLETE: reuse ledger + weight-free dry-runs
+
+Run of record: `results/mercator_preflight3` (r7i.2xlarge, `--no-weights`, pipeline of
+`mercator_dryrun` + `mercator_anchors`, both exit 0, instance self-terminated).
+
+- **All dry-run gates pass** on the instance (torch 2.12.0+cu130), including the pure instruments
+  re-run on the instance's own numpy.
+- **RoPE commutes with a residual-stream rotation**: max|Δ| = 5.33e-14 (tol 1e-10). Inventory
+  item (6) is now verified numerically, once, as §11 requires.
+- **The M-11 equivariance gate works in both directions.** Equivariant twin (scalar gain +
+  SGD-momentum): max relative residual **3.33e-10**. Grid-aware arm (same model, Adam):
+  **0.114** — an 11% break. The gate can fail, and the positive control shows it failing for the
+  reason the theory names.
+- M-10's three switches each bite independently: pinned gains do not move while unpinned gains do;
+  `writer_init_scale=0` zeroes exactly the reserved rows; BlockAdam's block second moment is a
+  scalar per parameter.
+- CEQ dry-run suite **8/8** (control plane, in `scripts/mercator_check.sh` before every launch).
+
+### Defect ledger
+
+- **M-D1 (this program).** `mercator_arch.random_rotation` ran its QR in fp64 and downcast to
+  fp32 unconditionally, so ‖RᵀR − I‖ ≈ 1e-7 and the RoPE commutation gate failed at 1.35e-06
+  against its 1e-10 tolerance on the first instance run. Upcasting an fp32 rotation back to fp64
+  does not restore orthogonality, so the same error would have contaminated the M-11 equivariance
+  gate on the twin that is supposed to pass. Blast radius: none — caught by the dry-run before any
+  science ran. Fixed at 7cb0b0e-era commit; the function now returns fp64 by default and asserts
+  orthonormality at the returned dtype.
+- **M-D2 (this program).** The first `mercator_anchors` run raised `KeyError: 'contrast'` from a
+  guessed JSON path. Blast radius: none — it failed loud instead of inventing a value. Rewritten
+  against structures verified from the artifacts.
+
+## 2026-08-14 — §8 step 4: FREEZE
+
+Test status at freeze: **80 unit tests pass** (core 24, program 18, instruments 38) plus the CEQ
+suite 8/8 and the full instance dry-run. Coverage 48 arms / 53 queue items / **0 uncovered**.
+
+Wave-K and Wave-0 expected-pattern rows pre-logged (14 rows) into
+`2026-08-14_mercator_expectations.jsonl` BEFORE any Wave-0 arm runs, each carrying the arm's
+REFUTER verbatim from the spec and a direction quoted from the spec or the queue with its source.
+Coverage table rendered to `2026-08-14_mercator_coverage.md`; freeze records written per wave.
+
+Budget audit recorded at freeze rather than resolved in prose: W1's per-arm caps sum to 118 L40S-h
+against its 110 cap and W2's to 143 against 130. `WaveBudget` binds on REALIZED hours and refuses
+an over-cap launch, so the gap is a scheduling constraint the ledger enforces, not an overrun that
+happens quietly.
+
+Tag: `mercator-freeze`.

@@ -1,0 +1,118 @@
+"""MERCATOR §8 step 4 — the freeze.
+
+Three things, in one place so they cannot drift apart:
+
+  1. PRE-LOG the expected-pattern rows for a wave (§3: "expected-pattern row pre-logged per arm",
+     BEFORE the arm runs). The REFUTER is taken verbatim from `mercator_program.ARMS`, which holds
+     the spec's own line; the DIRECTION is the spec's or the queue's stated prediction, quoted in
+     the table below with its source. Neither is invented at run time.
+  2. RENDER the §5 coverage table.
+  3. WRITE the freeze record: tag + commit SHA + UTC + the coverage/budget totals.
+
+Run:  PYTHONPATH=. python3 scripts/mercator_freeze.py --wave W0 --out studies/.../
+An expectation that already exists is left alone — the protocol refuses to edit one, and this
+script must be re-runnable without becoming a way around that.
+"""
+import argparse
+import json
+import pathlib
+import subprocess
+import sys
+
+from infra.pg import mercator_core as M
+from infra.pg import mercator_program as P
+
+# The expected DIRECTION per arm, with the source of the prediction. Quoted from the spec or the
+# queue; where neither states a direction, the row says so explicitly rather than inventing one —
+# "no direction stated" is itself the pre-logged expectation, and it is the honest one for a
+# measurement arm whose whole point is that nobody knows.
+DIRECTIONS = {
+    # ---- Wave K ----
+    "M-K1": ("critic returns validity findings; the fold amends this spec pre-freeze or does not",
+             "spec §4 Wave K"),
+    # ---- Wave 0 ----
+    "M-D1": ("at least one DARWIN summary carries a verdict field contradicting its own artifact "
+             "(W2-F's composition_passes is the known instance)", "queue D1"),
+    "M-A7": ("the REFEREE dose lookup resolves to 0.0 from a non-numeric key; the true helpful "
+             "dose is a positive lambda on REFEREE's own ladder", "queue A7"),
+    "M-1": ("k_proj shows the avoidance effect in a non-MQA family too, i.e. the sink's q_proj "
+            "concentration is NOT explained by multi-query asymmetry", "queue item 1"),
+    "M-B1": ("the row space carries a second, distinct suppressed subspace — not merely the "
+             "input-side spectrum re-read", "queue B1"),
+    "M-9a": ("verticality and q_proj scoping hold cross-family; the Llama published outlier "
+             "indices do NOT coincide with our spike list", "queue item 9"),
+    "M-8": ("per-coordinate gradient magnitude x sign-inconsistency recovers the measured address "
+            "better than an activation-magnitude list", "queue item 8"),
+    "M-A6": ("DOME's gradient-covariance outlier subspace overlaps the sink above the twin band",
+             "queue A6"),
+    "M-mine": ("Muon moves the sink, and the damage that follows tracks the motion power law",
+               "spec §4 M-mine, pre-logged prediction"),
+    "M-V": ("no VLA base has >=12 key-aligned full-FT derivatives, so the census is "
+            "COVERAGE-IMPOSSIBLE and the count is the deliverable", "queue standing W0-5"),
+    "M-C6": ("resonance-informed features beat the recomputed OOD AUC baseline", "queue C6"),
+    "M-D3": ("OLMo's published loss-spike times are retrodicted above chance by sink motion",
+             "queue D3"),
+    "M-D4": ("no base yet has >=2 held-out minority-recipe fine-tunes, so W0-10 stays parked",
+             "queue D4"),
+    "M-D5": ("the Ruscio claims we would cite are consistent-with rather than predicted-by",
+             "queue D5"),
+}
+
+
+def prelog(wave: str, exp_path: pathlib.Path) -> dict:
+    exp = M.Expectations(exp_path)
+    arms = [a for a in P.ARMS if P.ARMS[a]["wave"] == wave]
+    assert arms, f"no arms in wave {wave}"
+    missing = [a for a in arms if a not in DIRECTIONS]
+    assert not missing, (
+        f"no pre-logged direction for {missing}. §3 requires an expected-pattern row per arm "
+        f"BEFORE it runs; add the direction with its spec/queue source, or the arm cannot launch")
+    out = {}
+    for a in sorted(arms):
+        if exp.by_arm(a):
+            out[a] = {"id": exp.by_arm(a)[-1]["id"], "state": "already-logged"}
+            continue
+        direction, source = DIRECTIONS[a]
+        rid = exp.log(a, refuter=P.ARMS[a]["refuter"],
+                      direction=f"{direction}  [source: {source}]", utc=M.utc_now())
+        out[a] = {"id": rid, "state": "logged", "source": source}
+    return out
+
+
+def _git(*args):
+    root = pathlib.Path(__file__).resolve().parents[1]
+    return subprocess.run(["git", "-C", str(root), *args], check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def main():
+    ap = argparse.ArgumentParser(description="MERCATOR freeze / per-wave expectation pre-log")
+    ap.add_argument("--wave", required=True, choices=list(P.WAVE_ORDER))
+    ap.add_argument("--research-dir", required=True,
+                    help="studies/lineage/paligemma1-pi0/research")
+    ap.add_argument("--tag", default=None, help="freeze tag to record (does not create it)")
+    a = ap.parse_args()
+    rd = pathlib.Path(a.research_dir)
+    assert rd.is_dir(), f"{rd} is not a directory"
+
+    logged = prelog(a.wave, rd / "2026-08-14_mercator_expectations.jsonl")
+    (rd / "2026-08-14_mercator_coverage.md").write_text(P.render_coverage_md())
+
+    rec = {"program": M.PROGRAM, "wave": a.wave, "tag": a.tag,
+           "commit_sha": _git("rev-parse", "HEAD"),
+           "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
+           "utc": M.utc_now(), "totals": P.totals(),
+           "wave_cap_audit": P.wave_cap_audit(),
+           "expectations": logged,
+           "spec": P.SPEC_SOURCE, "queue": P.QUEUE_SOURCE}
+    p = rd / f"2026-08-14_mercator_freeze_{a.wave}.json"
+    p.write_text(json.dumps(rec, indent=2, sort_keys=True))
+    print(json.dumps({"wave": a.wave, "n_expectations": len(logged),
+                      "newly_logged": sum(1 for v in logged.values() if v["state"] == "logged"),
+                      "commit_sha": rec["commit_sha"][:12], "utc": rec["utc"],
+                      "freeze_record": str(p)}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
