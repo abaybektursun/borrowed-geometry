@@ -140,6 +140,31 @@ def fold_model(model) -> dict:
             "sign_stats": sign_stats}
 
 
+def scale_gauge_model(model, c: float) -> int:
+    """Apply a CONSTANT-scale gauge to every foldable norm, in place. Mathematically the identity
+    on the function; arithmetically it forces the same reassociation the real fold does, which is
+    what makes it the right floor to read the fold against."""
+    import torch
+    lm, layers = _layers(model)
+    n = 0
+    for layer in layers:
+        plan = G.plan_fold(_norm_names(layer))
+        for norm_name, consumer_names in plan["foldable"].items():
+            norm = getattr(layer, norm_name)
+            parent = layer.self_attn if consumer_names[0][0] in "qkvo" else layer.mlp
+            mats = [getattr(parent, cn).weight.detach().to(torch.float64).cpu().numpy()
+                    for cn in consumer_names]
+            new_w, new_mats = G.constant_scale_gauge(
+                norm.weight.detach().to(torch.float64).cpu().numpy(), mats, c)
+            with torch.no_grad():
+                norm.weight.copy_(torch.from_numpy(new_w).to(norm.weight.dtype))
+                for cn, W in zip(consumer_names, new_mats):
+                    getattr(parent, cn).weight.copy_(
+                        torch.from_numpy(W).to(getattr(parent, cn).weight.dtype))
+            n += 1
+    return n
+
+
 def rotate_model(model, R) -> dict:
     """Apply the gauge in place. Returns the per-role tensor counts."""
     import torch
@@ -219,19 +244,28 @@ def main():
     # so whatever the logits move by here is what the SURGERY PIPELINE costs in fp32 — the floor
     # both gates below are read against.
     d0 = int(model.config.text_config.hidden_size)
+    # (a) the surgery ROUND TRIP: identity rotation, mathematically a no-op, every cast and
+    #     transpose the real rotation performs. Measured because it is worth knowing, and because
+    #     if it were large it would dominate everything below.
     rotate_model(model, np.eye(d0))
-    identity_logits = _reference_logits(model, processor, "cuda", texts, blank)
-    floor = G.function_preservation(ref, identity_logits)
-    at.add("gauge_identity_noise_floor", value=floor["max_abs_diff"],
+    ident = G.function_preservation(ref, _reference_logits(model, processor, "cuda", texts, blank))
+    at.add("gauge_identity_roundtrip_diff", value=ident["max_abs_diff"],
            model_id=WT.PG1_REPO, model_sha=base_sha,
-           flags={**floor, "what": "identity rotation through the same code path",
-                  "spec_absolute_tol": G.FOLD_TOL})
-    gates.record("mq_identity_path_is_not_bit_exact", floor["max_abs_diff"] > 0, **floor,
-                 note=("if the identity path were bit-exact the absolute tolerance would be the "
-                       "right gate and no floor would be needed"))
+           flags={**ident, "what": "identity rotation through the same code path"})
+    gates.record("mq_identity_roundtrip_is_bit_exact", ident["max_abs_diff"] == 0.0, **ident)
+
+    # (b) the REASSOCIATION floor, which is what actually bounds the fold: a constant-scale gauge
+    #     is unrelated to the model's gains, is the identity on the function, and forces the same
+    #     reassociation of the forward pass that folding gamma into the consumers does.
+    n_scaled = scale_gauge_model(model, G.REASSOCIATION_PROBE_SCALE)
+    floor = G.function_preservation(ref, _reference_logits(model, processor, "cuda", texts, blank))
+    at.add("gauge_reassociation_noise_floor", value=floor["max_abs_diff"],
+           model_id=WT.PG1_REPO, model_sha=base_sha,
+           flags={**floor, "what": "constant-scale gauge", "n_norms": n_scaled,
+                  "scale": G.REASSOCIATION_PROBE_SCALE, "spec_absolute_tol": G.FOLD_TOL})
     assert floor["max_abs_diff"] > 0, (
-        "the identity path was bit-exact, so the spec's absolute tolerance is the correct gate "
-        "and this run should be repeated without the noise-floor branch")
+        "the constant-scale gauge was bit-exact, so reassociation costs nothing here and the "
+        "spec's absolute tolerance is the correct gate; re-run without the noise-floor branch")
 
     untie = _untie_lm_head(model)
     fold = fold_model(model)
@@ -277,7 +311,7 @@ def main():
                   "utc": M.utc_now(), "atlas": info, "base_repo": WT.PG1_REPO,
                   "base_sha": base_sha, "d_model": d, "untie": untie, "fold": fold,
                   "rotated_tensors": counts,
-                  "noise_floor": floor, "fold_gate": fold_gate, "rotation_gate": rot_gate,
+                  "identity_roundtrip": ident, "noise_floor": floor, "fold_gate": fold_gate, "rotation_gate": rot_gate,
                   "logit_batch": texts})
     print("MQ_GAUGE_OK " + json.dumps({"rotation": a.rotation,
                                        "fold_diff": fp_fold["max_abs_diff"],

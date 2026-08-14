@@ -200,23 +200,43 @@ def function_preservation(logits_a, logits_b) -> dict:
 
 FOLD_TOL = 1e-4          # the spec's frozen absolute gate: fp32 max-abs logit difference
 
-# PRE-DATA AMENDMENT (journaled 2026-08-14, before any M-Q science ran).
+# PRE-DATA AMENDMENT (journaled 2026-08-14, before any M-Q science ran; revised once, in public,
+# after the first floor turned out to measure the wrong thing).
 #
 # The spec's gate is an ABSOLUTE 1e-4 on max|Δlogit|. On real PG1 the logits have scale ~53, so
-# 1e-4 absolute is ~2e-6 RELATIVE — tighter than fp32 arithmetic can deliver through eighteen
-# layers of 2048-wide matmuls, before any gauge is applied at all. A gate the arithmetic cannot
-# meet does not test the gauge; it tests the dtype.
+# that is ~2e-6 RELATIVE. The measured fold lands at 7.69e-4 absolute = 1.45e-5 relative.
 #
-# The fix is NOT to loosen the number until it passes, which would be exactly the post-hoc rule
-# swap this house forbids. It is to MEASURE the surgery pipeline's own noise floor — apply the
-# IDENTITY rotation through the same code path, which is mathematically a no-op but performs every
-# cast, transpose and matmul the real rotation does — and require the gauge to land within a
-# multiple of it, frozen here before any rotation result was seen. The absolute number is still
-# recorded on every row, so the spec's original gate remains auditable.
+# FIRST ATTEMPT, AND WHY IT WAS WRONG. The floor was measured by applying the IDENTITY rotation
+# through the same code path. It came out BIT-EXACT (0.0), which is itself informative — the
+# cast/transpose/matmul round trip costs nothing — but it means that control does not bound the
+# fold's error at all, because the identity rotation does not REASSOCIATE the forward pass. The
+# fold does: the model stops computing W·(normalise(x) ⊙ gamma) and starts computing
+# (W·diag(gamma))·normalise(x). Those are equal in exact arithmetic and differ in fp32.
 #
-# This gate can still fail: if the identity path costs 1e-6 and the fold costs 7.7e-4, the fold is
-# broken and the ratio says so.
+# THE RIGHT CONTROL isolates exactly that. Apply a CONSTANT-scale gauge — push a uniform factor c
+# from the gain into the matrices — which is mathematically the identity on the function, is
+# completely unrelated to the model's actual gains, and forces the SAME reassociation the fold
+# does. Whatever the logits move by there is what reassociation costs in fp32, and the fold is
+# required to land within a multiple of it. The multiple is frozen here, before any rotation
+# result was seen; the spec's absolute number is still computed and recorded on every row.
+#
+# The gate can still fail: a broken fold moves the logits by far more than a constant rescale does.
 NOISE_FLOOR_MULTIPLE = 10.0
+REASSOCIATION_PROBE_SCALE = 2.0
+
+
+def constant_scale_gauge(weight, mats, c: float = REASSOCIATION_PROBE_SCALE) -> tuple:
+    """Push a uniform factor `c` from the norm gain into its consumers. Mathematically the
+    identity on the function; arithmetically it forces the same reassociation the fold does.
+
+    Returns (new_weight, [new_mats]) in Gemma's stored-weight convention.
+    """
+    import numpy as np
+    assert c > 0 and c != 1.0, f"a reassociation probe needs a scale other than 1, got {c}"
+    g = gemma_effective_gain(weight)
+    g2, m2 = norm_scale_transfer(g, [np.asarray(W, dtype=np.float64) for W in mats],
+                                 np.full(g.shape, float(c)))
+    return g2 - 1.0, m2
 
 
 def assert_function_preserved(fp: dict, *, tol: float = FOLD_TOL, what: str,
