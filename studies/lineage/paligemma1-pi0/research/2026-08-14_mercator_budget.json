@@ -1,0 +1,90 @@
+[
+  {
+    "arm": "M-1",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 3,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0a",
+    "wall_clock_hours": 0.19773253722222225,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-9a",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 3,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0a",
+    "wall_clock_hours": 0.1977855062037037,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-mine",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 3,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0a",
+    "wall_clock_hours": 0.1978410991666667,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-A7",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 2,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0b",
+    "wall_clock_hours": 0.24336964708333333,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-D1",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 2,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0b",
+    "wall_clock_hours": 0.24345480541666667,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-V",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 3,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0e",
+    "wall_clock_hours": 0.11282081222222223,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-D4",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 3,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0e",
+    "wall_clock_hours": 0.11288544018518519,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-D3",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 3,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0e",
+    "wall_clock_hours": 0.1129385512037037,
+    "wave": "W0"
+  }
+]
