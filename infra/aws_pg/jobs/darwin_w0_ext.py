@@ -316,8 +316,9 @@ def run_w0_11(out, atlas, gates, a):
                           "checkpoint half of the arm is W0-9, which ran")
         print(f"[W0-11] LOGS-UNAVAILABLE for {repo}; searched {len(searched)} locations",
               flush=True)
+        disc = checkpoint_energy_spikes(out, atlas, a, repo, info.sha)
         return {"outcome": "LOGS-UNAVAILABLE", "suite": repo, "searched": searched,
-                "n_step_revisions": len(revs)}
+                "n_step_revisions": len(revs), "discovery_companion": disc}
 
     import numpy as np
     from datasets import load_dataset
@@ -349,6 +350,55 @@ def run_w0_11(out, atlas, gates, a):
     return {"outcome": "LOG-PRESENT", "suite": repo, "log": name, "n_log_points": len(pts),
             "n_spikes": int(len(spikes)), "spike_steps": spikes[:64].tolist(),
             "note": "core-band alignment is a join against W0-9's per-step rows, done in assembly"}
+
+
+def checkpoint_energy_spikes(out, atlas, a, repo, sha):
+    """DISCOVERY companion to W0-11: spikes read off the CHECKPOINTS instead of a log.
+
+    This is NOT the pre-registered readout and carries no confirmatory weight — §4/W0-11 asks
+    whether core-band statistics move at the steps a public log RECORDS a spike, and no such log
+    exists for this suite. What W0-9 does bank is ‖dW‖²_F per consecutive checkpoint pair, and a
+    training instability leaves a signature there too. Recording it as DISCOVERY keeps the arm
+    from producing nothing while keeping the frozen question unanswered rather than reinterpreted
+    (feedback_no_post_unblind_rule_swap).
+
+    If W0-9's artifact is absent, that is recorded — never inferred.
+    """
+    import numpy as np
+    d = D.fetch_prior_arm(H.cache_dir(out, "w0_9"), a.w0_9_prefix)
+    hits = sorted(pathlib.Path(d).rglob("w0_9_summary.json"))
+    if not hits:
+        atlas.add("checkpoint_energy_spike_available", value=0.0, bank_id="none",
+                  incumbent_id="none", model_id=repo, model_sha=sha,
+                  flags={"register_note": H.DISCOVERY, "w0_9_prefix": a.w0_9_prefix,
+                         "outcome": "W0-9-ARTIFACT-ABSENT",
+                         "why": "the companion is a join over W0-9's banked per-step delta "
+                                "energies; with no artifact there is nothing to join"})
+        return {"outcome": "W0-9-ARTIFACT-ABSENT", "prefix": a.w0_9_prefix}
+    fro = json.loads(hits[0].read_text())["result"]["fro2_by_step"]
+    assert fro, "W0-9 banked no per-step energies"
+    cells = sorted(fro[0]["fro2"])
+    found = {}
+    for cell in cells:
+        steps = np.array([f["to_step"] for f in fro], dtype=float)
+        e = np.array([f["fro2"][cell] for f in fro], dtype=float)
+        if e.size < 3:
+            continue
+        dd = np.diff(e)
+        thr = float(dd.mean() + a.spike_sigma * dd.std())
+        sp = steps[1:][dd > thr]
+        found[cell] = sp.tolist()
+        atlas.add("checkpoint_energy_spike_steps", value=float(len(sp)), bank_id="none",
+                  incumbent_id="none", n=int(e.size), model_id=repo, model_sha=sha,
+                  flags={"register_note": H.DISCOVERY, "cell": cell, "steps": sp[:32].tolist(),
+                         "threshold": thr, "energy_series": e.tolist(),
+                         "step_series": steps.tolist(),
+                         "spike_rule": f"first-difference of ‖dW‖²_F > mean + {a.spike_sigma} sd",
+                         "not_the_registered_readout": "the frozen question asks about LOG-"
+                                                       "recorded spikes; this is a checkpoint-"
+                                                       "derived proxy and is DISCOVERY only"})
+    return {"outcome": "CHECKPOINT-PROXY", "per_cell": found, "n_cells": len(found),
+            "register": H.DISCOVERY}
 
 
 # ---------------------------------------------------------------------------
@@ -499,6 +549,7 @@ def main():
     ap.add_argument("--types", default="q_proj")
     ap.add_argument("--layers", default="0,4,8,12")
     ap.add_argument("--spike-sigma", type=float, default=3.0)
+    ap.add_argument("--w0-9-prefix", default="darwin/darwin_w0_9")
     ap.add_argument("--sae-repo", default=GEMMA_SCOPE)
     ap.add_argument("--layer", type=int, default=8)
     ap.add_argument("--n-features", type=int, default=512)
