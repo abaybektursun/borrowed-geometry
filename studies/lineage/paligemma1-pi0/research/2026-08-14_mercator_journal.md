@@ -523,3 +523,52 @@ lean toward, and it is recorded as measured.
 - **M-D10.** M-8's named incumbent was mislabelled (above). Blast radius: one completed run whose
   gate passed for the wrong reason; superseded before any claim left the artifact. The corrected
   run reverses the arm's verdict.
+
+## 2026-08-14 — handoff state (waves are the seam, §10)
+
+### Where the program stands
+
+`2026-08-14_mercator_arm_status.json` is authoritative; `2026-08-14_mercator_coverage.md` renders
+it against all 53 queue items. At this entry: **11 arms complete, 1 running, 36 planned**, 0 queue
+items uncovered.
+
+Complete: M-K1 (the fold), M-1, M-9a, M-mine, M-A7, M-D1, M-V, M-D4, M-D3, M-8, M-A6.
+Running: M-B1 (`results/mercator_b1`).
+Wave 0 remaining: M-C6 and M-D5, both implemented and gated only on the Standard vCPU quota,
+which M-B1's r7i.4xlarge holds entirely (16 of 16 vCPU).
+
+### Budget realized
+
+**1.42 CPU wall-clock hours** against Wave 0's 6 r7i-day allowance; **0.14 L40S-h** of the 4 h
+Wave-0 GPU cap. Waves 1/2/P untouched: 110 / 130 / 60 L40S-h remain, curiosity reserve full at
+25 h. `scripts/mercator_budget.py report` regenerates this from EC2's own records.
+
+### The immediate next actions, in order
+
+1. **M-B1 step 2 (`up_proj`) will need its own launch.** Measured rate is ~5 min per checkpoint
+   plus the eigendecompositions, and the 16384-wide cells are the expensive ones; the pipeline's
+   300-minute budget covers step 1 but probably not both steps. Step 1's artifacts are durable as
+   they are written (`run_job.sh` streams `out/` continuously and the arm publishes its banks), so
+   the correct response is a separate `--types up_proj` run rather than a restart. Budget it at
+   420 minutes.
+2. **M-C6 + M-D5** on `r7i.2xlarge` as soon as the Standard quota frees.
+3. **Wave 1 opens with M-12**, whose job and expectations are already in place
+   (`infra/aws_pg/jobs/mercator_m12.py`, stages `identify` and `probe`). §8's edges: M-12 first,
+   M-Q before M-11 and before M-6, M-E3 before M-7, M-G before M-C9. `check_deps` enforces them.
+4. **M-Q is the highest-leverage unbuilt arm** — it gates both M-11 and M-6. `infra/pg/gauge_fix.py`
+   already carries the gamma-fold primitive (`norm_scale_transfer`, with its own
+   function-equivalence dry-run), so the arm's stage 1 is the fold-plus-rotation gate on real PG1
+   weights rather than new mathematics.
+
+### Two anchors that must NOT be cited as the queue states them
+
+- **"r=8 carries 75.3% task recovery"** does not exist in any W1-D row. Cite the measured capture
+  fractions (own-SVD 0.5169, universal-highway 0.2119 at r=8).
+- **"damage ~ motion^1.42"** is scale-dependent: 1.4175 on `ppl/ppl_base` (R² 0.873) and 1.9921 on
+  the excess scale (R² 0.934), over the same nine REFEREE rows. Any citation names its scale.
+
+### Standing infrastructure note for the director
+
+Twelve DARWIN/HUMBOLDT-era jobs remain un-acked in the durable active-jobs registry, surfaced when
+the reconciler heartbeat was repaired. They are another program's records and were deliberately
+left: `pg reconcile` will keep alarming on them until someone acks or re-runs them.
