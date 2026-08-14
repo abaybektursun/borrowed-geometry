@@ -41,7 +41,7 @@ from infra.pg import mercator_gauge as G
 from infra.pg import mercator_program as P
 
 ARM = "M-Q"
-ROTATIONS = ("none", "haar", "hadamard", "align")
+ROTATIONS = ("none", "haar", "hadamard", "permutation", "align")
 
 
 def _reference_logits(model, processor, device, texts, blank):
@@ -322,6 +322,8 @@ def main():
         R = np.asarray(M.random_reference_basis(d, a.seed))
     elif a.rotation == "hadamard":
         R = G.hadamard_rotation(d)
+    elif a.rotation == "permutation":
+        R = G.permutation_rotation(d, a.seed)
     else:
         bank_dir = M.fetch_all_banks(H.cache_dir(out, "banks"))
         R = G.align_rotation(WT.load_bank(bank_dir, "q_proj", 0, "core32"), seed=a.seed)

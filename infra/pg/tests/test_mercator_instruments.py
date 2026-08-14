@@ -561,6 +561,22 @@ def test_rotation_is_a_gauge_on_a_reader_writer_pair():
     assert np.abs(G.rotate_pair(Ww, "writer", R) @ a - R @ (Ww @ a)).max() < 1e-10
 
 
+def test_permutation_gauge_is_orthogonal_and_commutes_with_elementwise_ops():
+    """The diagnostic that separates 'an unfolded diagonal remains' from 'a tensor is unrotated'."""
+    from infra.pg import mercator_gauge as G
+    rng = np.random.default_rng(4)
+    d = 16
+    P = G.permutation_rotation(d, 7)
+    assert G.orthogonality_error(P) < 1e-12
+    assert np.allclose(P.sum(axis=0), 1) and np.allclose(P.sum(axis=1), 1)
+    x, gamma = rng.standard_normal(d), rng.standard_normal(d)
+    # a permutation commutes with an elementwise gain (up to permuting the gain itself);
+    # a dense rotation does not — which is exactly what makes the pair diagnostic
+    assert np.allclose(P @ (gamma * x), (P @ gamma) * (P @ x))
+    Hd = G.hadamard_rotation(d)
+    assert not np.allclose(Hd @ (gamma * x), (Hd @ gamma) * (Hd @ x))
+
+
 def test_align_rotation_puts_the_sink_on_the_first_k_axes():
     from infra.pg import mercator_gauge as G
     from infra.pg import humboldt_core as H

@@ -153,6 +153,29 @@ def hadamard_rotation(d: int):
     return Q
 
 
+def permutation_rotation(d: int, seed: int):
+    """A PERMUTATION matrix, used as a diagnostic gauge rather than a treatment.
+
+    A permutation is orthogonal, so a correct residual-stream gauge must preserve the function
+    under it — but unlike a dense rotation it also COMMUTES WITH EVERY ELEMENTWISE OPERATION. So
+    the two together separate the only two ways the gauge can fail:
+
+        permutation passes, dense rotation fails  ->  a per-coordinate (diagonal) operation is
+                                                      still on the residual stream, unfolded
+        both fail                                 ->  a residual-facing tensor is not being
+                                                      rotated at all, or is rotated on the wrong
+                                                      axis
+
+    Without this contrast the two are indistinguishable from the logit difference alone.
+    """
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    P = np.zeros((d, d), dtype=np.float64)
+    P[np.arange(d), rng.permutation(d)] = 1.0
+    assert orthogonality_error(P) < 1e-12, "permutation is not orthonormal"
+    return P
+
+
 def align_rotation(U, seed: int):
     """The 'rotated-align' arm's rotation: one that maps the measured sink onto the FIRST k
     coordinates, with the rest completed arbitrarily.
