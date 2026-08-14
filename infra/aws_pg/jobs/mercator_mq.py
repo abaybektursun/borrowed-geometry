@@ -1,0 +1,255 @@
+"""M-Q stage 1 — the gauge gate: fold PG1's norm gains to 1, rotate the residual stream, and prove
+the function did not change (queue standing W1-Q). Wave 1.
+
+This is the prerequisite for the arm's science and for two others: §8 puts M-Q before M-11 and
+before M-6. If a rotated PG1 is not the SAME FUNCTION as PG1, then every later comparison between
+a rotated fine-tune and an unrotated one is a comparison between two different models, and the
+causal Adam-basis test means nothing.
+
+WHAT IS ROTATED. Everything that touches the language model's residual stream, enumerated from the
+model rather than assumed:
+
+    embed_tokens          writes residual vectors as ROWS      E   -> E R^T
+    multi_modal_projector writes image features into the stream W  -> R W
+    q/k/v_proj            read the stream                       W  -> W R^T
+    o_proj                writes into the stream                W  -> R W
+    gate/up_proj          read the stream                       W  -> W R^T
+    down_proj             writes into the stream                W  -> R W
+    lm_head               reads the final stream                W  -> W R^T
+    input_layernorm, post_attention_layernorm, final norm       gains folded to 1 FIRST
+
+THE TIED HEAD HAS TO BE UNTIED. PG1 ties `lm_head` to `embed_tokens`, but the final norm's gain
+folds into lm_head's COLUMNS while embed_tokens needs no such fold — and the two then transform
+differently under the rotation (reader vs writer of the same tensor). Folding a tied tensor would
+silently apply the head's fold to the embedding as well. The job unties first and records that it
+did.
+
+FAIL LOUD: no try/except, no synthetic fallback. Both gates can fail, and a failure here is a
+finding about the architecture rather than a bug to route around.
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+from infra.pg import humboldt_core as H
+from infra.pg import humboldt_weights as WT
+from infra.pg import mercator_core as M
+from infra.pg import mercator_gauge as G
+from infra.pg import mercator_program as P
+
+ARM = "M-Q"
+ROTATIONS = ("none", "haar", "hadamard", "align")
+
+
+def _reference_logits(model, processor, device, texts, blank):
+    """Logits on a fixed batch, in fp32, for the function-preservation comparison."""
+    import torch
+    out = []
+    with torch.inference_mode():
+        for t in texts:
+            inp = processor(text=[t], images=[blank], return_tensors="pt",
+                            padding=False).to(device)
+            o = model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
+                      pixel_values=inp["pixel_values"].to(next(model.parameters()).dtype))
+            out.append(o.logits[0].to(torch.float32).cpu().numpy())
+    return np.concatenate(out, axis=0)
+
+
+def _layers(model):
+    from infra.pg.gemma_scope import resolve_gemma2_layers
+    from infra.pg.entities import resolve_submodule_paths
+    lm = model.get_submodule(resolve_submodule_paths(model)["language_model"])
+    return lm, resolve_gemma2_layers(lm)
+
+
+def _norm_names(layer) -> list:
+    """The norm submodules this layer actually has, by name — read, not assumed."""
+    return sorted(n for n, _m in layer.named_children() if "layernorm" in n or "norm" in n)
+
+
+def _untie_lm_head(model) -> dict:
+    """Give lm_head its own storage if it shares it with the embedding."""
+    import torch
+    head = model.get_submodule("lm_head") if any(
+        n == "lm_head" for n, _ in model.named_modules()) else None
+    assert head is not None, "no lm_head submodule found"
+    emb = None
+    for name, mod in model.named_modules():
+        if name.endswith("embed_tokens"):
+            emb = mod
+            break
+    assert emb is not None, "no embed_tokens submodule found"
+    tied = head.weight.data_ptr() == emb.weight.data_ptr()
+    if tied:
+        head.weight = torch.nn.Parameter(head.weight.detach().clone())
+    return {"was_tied": bool(tied), "untied": bool(tied),
+            "why": ("the final norm's gain folds into lm_head's columns while the embedding needs "
+                    "no such fold, and the two transform differently under the rotation")}
+
+
+def fold_model(model) -> dict:
+    """Fold every foldable RMSNorm gain to exactly 1, in place. Returns the plan + what was done."""
+    import torch
+    lm, layers = _layers(model)
+    plans, folded = [], 0
+    for li, layer in enumerate(layers):
+        plan = G.plan_fold(_norm_names(layer))
+        plans.append(plan)
+        assert plan["fully_foldable"], (
+            f"layer {li}: {plan['consequence']} — this architecture has no exact rotation gauge, "
+            f"which is a finding about the model, not a bug to work around")
+        for norm_name, consumer_names in plan["foldable"].items():
+            norm = getattr(layer, norm_name)
+            parent = layer.self_attn if consumer_names[0][0] in "qkvo" else layer.mlp
+            mats = [getattr(parent, c).weight.detach().to(torch.float64).cpu().numpy()
+                    for c in consumer_names]
+            new_w, new_mats = G.fold_gain_into(
+                norm.weight.detach().to(torch.float64).cpu().numpy(), mats)
+            with torch.no_grad():
+                norm.weight.copy_(torch.from_numpy(new_w).to(norm.weight.dtype))
+                for c, W in zip(consumer_names, new_mats):
+                    getattr(parent, c).weight.copy_(
+                        torch.from_numpy(W).to(getattr(parent, c).weight.dtype))
+            folded += 1
+
+    # The final norm feeds lm_head.
+    final = lm.get_submodule("model.norm") if any(
+        n == "model.norm" for n, _ in lm.named_modules()) else lm.get_submodule("norm")
+    head = model.get_submodule("lm_head")
+    new_w, (Wh,) = G.fold_gain_into(final.weight.detach().to(torch.float64).cpu().numpy(),
+                                    [head.weight.detach().to(torch.float64).cpu().numpy()])
+    with torch.no_grad():
+        final.weight.copy_(torch.from_numpy(new_w).to(final.weight.dtype))
+        head.weight.copy_(torch.from_numpy(Wh).to(head.weight.dtype))
+    folded += 1
+    return {"n_norms_folded": folded, "n_layers": len(layers), "plan": plans[0],
+            "architecture": plans[0]["architecture"]}
+
+
+def rotate_model(model, R) -> dict:
+    """Apply the gauge in place. Returns the per-role tensor counts."""
+    import torch
+    lm, layers = _layers(model)
+    Rt = torch.from_numpy(np.asarray(R, dtype=np.float64))
+    counts = {"reader": 0, "writer": 0}
+
+    def _apply(mod, role):
+        with torch.no_grad():
+            W = mod.weight.detach().to(torch.float64).cpu().numpy()
+            mod.weight.copy_(torch.from_numpy(G.rotate_pair(W, role, R)).to(mod.weight.dtype))
+        counts[role] += 1
+
+    for layer in layers:
+        for t in ("q_proj", "k_proj", "v_proj"):
+            _apply(getattr(layer.self_attn, t), "reader")
+        _apply(layer.self_attn.o_proj, "writer")
+        for t in ("gate_proj", "up_proj"):
+            _apply(getattr(layer.mlp, t), "reader")
+        _apply(layer.mlp.down_proj, "writer")
+
+    for name, mod in model.named_modules():
+        if name.endswith("embed_tokens"):
+            _apply(mod, "reader")          # (vocab, d): the residual axis is axis 1
+            break
+    _apply(model.get_submodule("lm_head"), "reader")
+    for name, mod in model.named_modules():
+        if "multi_modal_projector" in name and hasattr(mod, "weight") and mod.weight.ndim == 2:
+            _apply(mod, "writer")
+            break
+    del Rt
+    return counts
+
+
+def main():
+    ap = argparse.ArgumentParser(description="M-Q stage 1 — the fold + rotation gauge gate")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--rotation", default="hadamard", choices=list(ROTATIONS))
+    ap.add_argument("--n-seq", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=1337)
+    a = ap.parse_args()
+    H.hf_setup()
+
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    meta = P.ARMS[ARM]
+    exp = M.fetch_expectations(H.cache_dir(out, "mercator_w1") / "expectations.jsonl")
+    expected_ref = exp.require(ARM)
+    at = M.Atlas(out, arm=ARM, run_id=f"m_q_{a.rotation}", register=meta["register"],
+                 wave=meta["wave"], expected_ref=expected_ref, queue_item=meta["queue_item"])
+    gates = H.Gates(out)
+
+    import torch
+    from huggingface_hub import HfApi
+    from transformers import PaliGemmaForConditionalGeneration, PaliGemmaProcessor
+    from infra.aws_pg.jobs.invariant_core_func import _blank_image
+
+    assert torch.cuda.is_available(), "no CUDA"
+    api = HfApi()
+    base_sha = api.model_info(WT.PG1_REPO).sha
+    # fp32 on purpose: the gate's tolerance is 1e-4 on logits, and bf16's own rounding is larger
+    # than that, so a bf16 model could not distinguish a broken gauge from its own arithmetic.
+    model = PaliGemmaForConditionalGeneration.from_pretrained(
+        WT.PG1_REPO, revision=base_sha, torch_dtype=torch.float32, device_map="cuda",
+        attn_implementation="eager").eval()
+    processor = PaliGemmaProcessor.from_pretrained(WT.PG1_REPO, revision=base_sha)
+    blank = _blank_image(128)
+    texts = ["The capital of France is Paris, and the capital of Italy is",
+             "In 1969 the first humans landed on the",
+             "Water boils at one hundred degrees",
+             "The quick brown fox jumps over the lazy"][: a.n_seq]
+
+    ref = _reference_logits(model, processor, "cuda", texts, blank)
+    untie = _untie_lm_head(model)
+    fold = fold_model(model)
+    after_fold = _reference_logits(model, processor, "cuda", texts, blank)
+    fp_fold = G.function_preservation(ref, after_fold)
+    at.add("gauge_fold_max_abs_logit_diff", value=fp_fold["max_abs_diff"],
+           model_id=WT.PG1_REPO, model_sha=base_sha,
+           flags={**fp_fold, **fold, "untie": untie, "tol": G.FOLD_TOL})
+    gates.require("mq_fold_preserves_function",
+                  fp_fold["max_abs_diff"] < G.FOLD_TOL, **fp_fold, **{"tol": G.FOLD_TOL})
+
+    d = int(model.config.text_config.hidden_size)
+    if a.rotation == "none":
+        R = np.eye(d)
+    elif a.rotation == "haar":
+        R = np.asarray(M.random_reference_basis(d, a.seed))
+    elif a.rotation == "hadamard":
+        R = G.hadamard_rotation(d)
+    else:
+        bank_dir = M.fetch_all_banks(H.cache_dir(out, "banks"))
+        R = G.align_rotation(WT.load_bank(bank_dir, "q_proj", 0, "core32"), seed=a.seed)
+    at.add("rotation_orthogonality_error", value=G.orthogonality_error(R),
+           flags={"rotation": a.rotation, "d": d})
+
+    counts = rotate_model(model, R)
+    after_rot = _reference_logits(model, processor, "cuda", texts, blank)
+    fp_rot = G.function_preservation(ref, after_rot)
+    at.add("gauge_rotation_max_abs_logit_diff", value=fp_rot["max_abs_diff"],
+           model_id=WT.PG1_REPO, model_sha=base_sha,
+           flags={**fp_rot, "rotation": a.rotation, "tensors": counts, "tol": G.FOLD_TOL})
+    gates.require("mq_rotation_preserves_function",
+                  fp_rot["max_abs_diff"] < G.FOLD_TOL, rotation=a.rotation, **fp_rot,
+                  **{"tol": G.FOLD_TOL})
+
+    info = at.to_parquet()
+    M.write_json(out, f"{ARM}_gauge_result.json",
+                 {"arm": ARM, "stage": "gauge_gate", "rotation": a.rotation,
+                  "queue_item": meta["queue_item"], "refuter": meta["refuter"],
+                  "expected_ref": expected_ref, "provenance": M.provenance(),
+                  "utc": M.utc_now(), "atlas": info, "base_repo": WT.PG1_REPO,
+                  "base_sha": base_sha, "d_model": d, "untie": untie, "fold": fold,
+                  "rotated_tensors": counts,
+                  "fold_gate": fp_fold, "rotation_gate": fp_rot,
+                  "logit_batch": texts})
+    print("MQ_GAUGE_OK " + json.dumps({"rotation": a.rotation,
+                                       "fold_diff": fp_fold["max_abs_diff"],
+                                       "rot_diff": fp_rot["max_abs_diff"]}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
