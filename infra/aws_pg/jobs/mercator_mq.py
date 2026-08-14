@@ -270,6 +270,12 @@ def main():
 
     ref = _reference_logits(model, processor, "cuda", texts, blank)
 
+    # UNTIE FIRST. PG1 ties lm_head to embed_tokens, and every probe below rotates BOTH — on a
+    # shared tensor that means rotating the same storage twice, which is a no-op only for the
+    # identity and a silent double-rotation for anything else. Doing it before the probes is what
+    # makes the probes measure what they claim to.
+    untie = _untie_lm_head(model)
+
     # THE ARITHMETIC NOISE FLOOR, measured before anything is folded. The identity rotation is
     # mathematically a no-op but performs every cast, transpose and matmul the real rotation does,
     # so whatever the logits move by here is what the SURGERY PIPELINE costs in fp32 — the floor
@@ -298,7 +304,6 @@ def main():
         "the constant-scale gauge was bit-exact, so reassociation costs nothing here and the "
         "spec's absolute tolerance is the correct gate; re-run without the noise-floor branch")
 
-    untie = _untie_lm_head(model)
     fold = fold_model(model)
     after_fold = _reference_logits(model, processor, "cuda", texts, blank)
     fp_fold = G.function_preservation(ref, after_fold)
