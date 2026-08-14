@@ -652,3 +652,55 @@ resolvable when the ledger was written and six were not, so the recorded W1 figu
 against M-Q's own §4 cap of 12 and the wave's 110) is a LOWER BOUND on what those runs actually
 cost. Hours must be recorded promptly after each run; a later pass cannot recover them. Wave 0
 stands at 0.142 L40S-h of 4 and 1.419 CPU wall-clock hours of its 6 r7i-day allowance.
+
+## 2026-08-14 — Wave 0 closes out: M-C6, M-D5, and M-B1's relaunch
+
+### M-C6 (queue C6) — the OOD baseline, recomputed (`results/mercator_w0f`)
+
+| statistic | value |
+|---|---|
+| summary cells | **196** (over 21,168 raw) |
+| mean AUC | **0.5102** (chance is 0.50) |
+| median / p75 / p90 / **p95** / p99 | 0.5058 / 0.5121 / 0.5280 / **0.5407** / 0.5859 |
+| max | **0.6904** — bank `anti32`, corpus `vqav2_real` |
+| cells at or above the cited 0.69 | **1 of 196** |
+| W0-7's own recorded refuter threshold | 0.60 |
+
+The queue's "AUC 0.69 baseline to beat" is a single cell out of 196 whose distribution is centred
+on chance, and the cell that produced it is on **anti32, not the core**. The level a
+resonance-informed feature must clear is stated as the 95th percentile of that distribution,
+**0.5407**, with the per-cell matched comparison as the primary readout. Stage 2 (the rescoring
+itself) is COVERAGE-IMPOSSIBLE from existing artifacts: W0-7 banked per-cell AUCs and no per-item
+scores, and an AUC of a recombined score cannot be built from per-cell AUCs.
+
+### M-D5 (queue D5) — the cite-verify gate closed
+
+**0 predicted-by · 3 consistent-with · 2 scope-limit · 1 absent.** No MERCATOR finding is predicted
+by Ruscio et al.; the binding reason is that its mechanism is plain gradient accumulation with no
+preconditioner, while the gradient sink is defined by the gradient-in / motion-out gap that only a
+preconditioner creates. Every future citation must go through a row of that table.
+
+### M-B1 relaunched (`results/mercator_b1b`), and why the first attempt was killed
+
+The first run was terminated at **21 of 108 cells** after 2.8 hours. Cause: it took a FULL
+symmetric eigendecomposition of every row Gram, and gate_proj/up_proj's are 16384 x 16384 — minutes
+per cell, eighteen layers per type. **My budget estimate was wrong**, and the honest fix is not a
+bigger budget but not computing what is never used: the banks use the bottom-32 and top-32
+eigenvectors and nothing in between, so the subset driver returns the same vectors for a fraction
+of the cost, and the trace comes exactly from the diagonal. Where a full spectrum was affordable it
+is still banked; where it was not, the extremes and the exact trace are banked and the row says so.
+
+down_proj's 18 cells from the terminated run are already banked on S3 and were not lost — the arm
+writes each cell's banks as it goes, which is why terminating it cost only wall-clock.
+
+**First numbers from the terminated run, recorded because they are real measurements** (they will
+be superseded by the complete run): down_proj L17 avoidance ratio 0.0475 with core/haar
+leverage_max 28.95; gate_proj L0 ratio 0.0611 with core/haar leverage_max 47.10. The output side
+shows both strong avoidance and strong leverage concentration.
+
+### Defect ledger, continued
+
+- **M-D12.** M-B1 computed full eigendecompositions of 16384-wide row Grams and overran its budget.
+  Blast radius: one terminated run, 2.8 CPU-hours, no science lost (per-cell banks are durable).
+  Fixed by computing only the extreme eigenpairs, with a unit test asserting the subset path agrees
+  with the full one on eigenvalues, eigenvectors up to sign, the avoidance ratio and the battery.

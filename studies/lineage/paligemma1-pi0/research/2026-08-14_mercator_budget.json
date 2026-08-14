@@ -185,5 +185,27 @@
     "run_id": "results/mercator_mq_bias",
     "wall_clock_hours": 0.2917995902777778,
     "wave": "W1"
+  },
+  {
+    "arm": "M-C6",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 2,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0f",
+    "wall_clock_hours": 0.007924534166666667,
+    "wave": "W0"
+  },
+  {
+    "arm": "M-D5",
+    "counts_against_l40s_cap": false,
+    "curiosity": false,
+    "hours": 0.0,
+    "instance_shared_by": 2,
+    "instance_type": "r7i.2xlarge",
+    "run_id": "results/mercator_w0f",
+    "wall_clock_hours": 0.00800422736111111,
+    "wave": "W0"
   }
 ]

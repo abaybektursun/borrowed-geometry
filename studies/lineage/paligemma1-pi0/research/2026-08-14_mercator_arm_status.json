@@ -55,11 +55,11 @@
   },
   "M-C6": {
     "arm": "M-C6",
-    "note": "implemented; queued behind the running Wave-0 jobs",
+    "note": "baseline recomputed: 0.69 is 1 of 196 cells (anti32/vqav2_real); mean 0.5102, p95 0.5407",
     "outcome": null,
     "queue_item": "C6",
-    "s3_prefix": null,
-    "status": "planned",
+    "s3_prefix": "results/mercator_w0f",
+    "status": "complete",
     "wave": "W0"
   },
   "M-D1": {
@@ -91,11 +91,11 @@
   },
   "M-D5": {
     "arm": "M-D5",
-    "note": "claim table authored and shipped; atlas rows queued with M-C6",
+    "note": "0 predicted-by, 3 consistent-with, 2 scope-limit, 1 absent",
     "outcome": null,
     "queue_item": "D5",
-    "s3_prefix": null,
-    "status": "planned",
+    "s3_prefix": "results/mercator_w0f",
+    "status": "complete",
     "wave": "W0"
   },
   "M-K1": {
