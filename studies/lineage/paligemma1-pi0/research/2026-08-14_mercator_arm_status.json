@@ -10,11 +10,11 @@
   },
   "M-8": {
     "arm": "M-8",
-    "note": null,
+    "note": "REFUTER FIRES: predictor 0.3068 vs activation-magnitude 0.4160 jaccard; beats it on 12/72 cells",
     "outcome": null,
     "queue_item": "8",
-    "s3_prefix": "results/mercator_w0gpu2",
-    "status": "running",
+    "s3_prefix": "results/mercator_w0gpu4",
+    "status": "complete",
     "wave": "W0"
   },
   "M-9a": {
@@ -31,8 +31,8 @@
     "note": null,
     "outcome": null,
     "queue_item": "A6",
-    "s3_prefix": "results/mercator_w0gpu2",
-    "status": "running",
+    "s3_prefix": "results/mercator_w0gpu4",
+    "status": "complete",
     "wave": "W0"
   },
   "M-A7": {

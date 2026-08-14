@@ -467,3 +467,59 @@ cannot serve as that.
 - **M-D9.** The first budget records charged each of three pipeline-sharing arms the whole
   instance, trebling the realized figure. Fixed with an explicit `--share` divisor before any
   number was reported.
+
+## 2026-08-14 — Wave 0: M-8 and M-A6 (run of record `results/mercator_w0gpu4`)
+
+Both arms share one gradient pass over the same 24 frozen wikitext windows, on PG1 at
+base_ppl 23.3545 (n_seq=20; FUNC's recomputed anchor is 22.4258 at a different window count, so
+the two are not required to agree to tolerance and are not compared as if they were).
+
+### M-8 (queue 8) — THE REFUTER FIRES
+
+Overlap (Jaccard) between each address list and the MEASURED core32 bank, over 72 cells
+(4 attention types x 18 layers, k=32):
+
+| scorer | mean | median | max |
+|---|---|---|---|
+| activation magnitude (the REFUTER's named incumbent) | **0.4160** | 0.4384 | 0.6842 |
+| predictor: gradient magnitude x (1 − sign consistency) | 0.3068 | 0.3333 | 0.6000 |
+| gradient magnitude alone | 0.2790 | 0.2800 | 0.6842 |
+| random | 0.0071 | 0.0000 | 0.0323 |
+
+The predictor beats the named incumbent on **12 of 72 cells** (k_proj 5, o_proj 3, q_proj 2,
+v_proj 2). **REFUTER: "predictor <= activation-magnitude baseline on overlap with measured banks"
+— it fires.**
+
+Two things are true at once and both are recorded, not reconciled:
+- the sink's address IS substantially predictable from a single BASE model with no fine-tune zoo
+  (0.31 against a 0.007 chance floor), which is the queue's underlying question;
+- the plain activation-magnitude list predicts it BETTER (0.42), which is the arm's stated
+  refuter, and it fires.
+
+The sign-consistency factor does add something over gradient magnitude alone (0.3068 vs 0.2790;
+ahead on 37 of 72 cells) — the harder control was carried precisely so that a win could not be
+attributed to the magnitude factor by default. But both gradient-side scorers lose to activations.
+
+**This result was nearly reported backwards.** The first completed run passed the per-column
+GRADIENT magnitude as the "activation-magnitude baseline"; against that mislabelled incumbent the
+predictor appeared to win on 37/72 and the gate PASSED. The numbers were real, the label was not.
+The activation RMS is now hooked at each target module's OWN input over the SAME windows, and the
+superseded run is recorded here rather than quietly replaced (defect M-D10).
+
+### M-A6 (queue A6) — DOME-nuisance vs sink overlap
+
+Top-32 eigenspace of the CENTERED gradient covariance, principal angles against the full battery.
+Mean angle to core32 minus mean angle to the haar band: **−0.0846 rad** (median −0.0892, range
+−0.3019 to +0.1049); core32 is the closer of the two in **51 of 72** cells. The margin is small
+against a ~1.46 rad baseline.
+
+The clearest structure in the table is not the core at all: **anti32 is by far the closest bank to
+DOME's top eigenspace** (1.1629 rad vs ~1.464 for the haar twins in the example cell, with core32
+at 1.5382). That is the direction the top-eigenspace of a gradient covariance would be expected to
+lean toward, and it is recorded as measured.
+
+### Defect ledger, continued
+
+- **M-D10.** M-8's named incumbent was mislabelled (above). Blast radius: one completed run whose
+  gate passed for the wrong reason; superseded before any claim left the artifact. The corrected
+  run reverses the arm's verdict.
