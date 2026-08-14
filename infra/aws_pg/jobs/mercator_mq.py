@@ -188,12 +188,27 @@ def rotate_model(model, R, groups=ROTATE_GROUPS) -> dict:
     counts = {"reader": 0, "writer": 0}
     per_group = {g: 0 for g in ROTATE_GROUPS}
 
+    n_bias = {"rotated": 0, "skipped_reader": 0}
+
     def _apply(mod, role, group):
         if group not in sel:
             return
         with torch.no_grad():
             W = mod.weight.detach().to(torch.float64).cpu().numpy()
             mod.weight.copy_(torch.from_numpy(G.rotate_pair(W, role, R)).to(mod.weight.dtype))
+            # A WRITER'S BIAS LIVES ON THE RESIDUAL STREAM and must rotate with it: the module
+            # contributes W a + b to the stream, so b -> R b. A reader's bias lives in that
+            # module's OUTPUT space, which the gauge does not touch. PaliGemma's multimodal
+            # projector is a Linear WITH bias, and leaving it unrotated is exactly what put a
+            # deterministic 0.118 error into layer 0's image positions.
+            if getattr(mod, "bias", None) is not None:
+                if role == "writer":
+                    b = mod.bias.detach().to(torch.float64).cpu().numpy()
+                    Rb = np.asarray(R, dtype=np.float64) @ b
+                    mod.bias.copy_(torch.from_numpy(Rb).to(mod.bias.dtype))
+                    n_bias["rotated"] += 1
+                else:
+                    n_bias["skipped_reader"] += 1
         counts[role] += 1
         per_group[group] += 1
 
@@ -224,7 +239,7 @@ def rotate_model(model, R, groups=ROTATE_GROUPS) -> dict:
             break
     assert proj is not None, "no multi_modal_projector weight found"
     _apply(proj[1], "writer", "projector")
-    return {**counts, "per_group": per_group, "groups": list(sel),
+    return {**counts, "per_group": per_group, "groups": list(sel), "bias": n_bias,
             "embed_module": emb[0], "projector_module": proj[0]}
 
 
