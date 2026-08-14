@@ -45,9 +45,23 @@ MIN_FTS = DC.MIN_FTS_FOR_CENSUS          # 12, reused so M-V and M-3 share one t
 
 
 def _api():
-    from huggingface_hub import HfApi
-    H.hf_setup()
-    return HfApi()
+    """An authenticated, ONLINE Hub client.
+
+    `run_job.sh` exports HF_HUB_OFFLINE=1, and `huggingface_hub` freezes that value into a module
+    CONSTANT at import time — so flipping the environment variable after the package is imported
+    has no effect. `H.hf_setup()` must therefore run before the first import of the package
+    anywhere in the process, which is why main() calls it as its very first statement. The
+    assertions below turn a regression of that ordering into a loud failure at the call site
+    instead of an `OfflineModeIsEnabled` traceback three frames into the Hub client.
+    """
+    import os
+    assert os.environ.get("HF_HUB_OFFLINE") == "0", (
+        "HF_HUB_OFFLINE is not 0 — H.hf_setup() has not run, and this arm needs the Hub")
+    import huggingface_hub as hub
+    assert hub.constants.HF_HUB_OFFLINE is False, (
+        "huggingface_hub was imported BEFORE hf_setup() flipped HF_HUB_OFFLINE, so the package "
+        "froze offline mode into its constants. Move the hf_setup() call earlier in main().")
+    return hub.HfApi()
 
 
 def _derivatives(api, base_repo: str, n_examine: int = 200) -> dict:
@@ -191,6 +205,9 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--arm", required=True, choices=list(ARMS))
     a = ap.parse_args()
+    # FIRST, before anything can import huggingface_hub: the package freezes HF_HUB_OFFLINE into a
+    # module constant at import time, and run_job.sh sets it to 1.
+    H.hf_setup()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     arm = a.arm
