@@ -779,7 +779,10 @@ def main():
     a.s3_prefix = a.s3_prefix or f"{D.PROGRAM}/{a.run_id}"
     if a.smoke:
         a.n_per_subject, a.n_per_subject_b, a.n_seq = 1, 1, 3
-        a.n_train_queries, a.burn_steps, a.max_subjects = 8, 3, 2
+        # 2 subjects x (dev 5 + validation ~11) leaves only a handful of items after the 16
+        # exemplars are taken, so the smoke's query budget has to fit what 2 subjects can spare.
+        # The full run draws from all 57 subjects and has ~900 spare validation items for 256.
+        a.n_train_queries, a.burn_steps, a.max_subjects, a.burn_batch = 2, 3, 2, 2
 
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
