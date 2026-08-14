@@ -126,10 +126,15 @@ def test_predictor_beats_the_baseline_when_the_mechanism_holds_and_not_otherwise
     cons[truth] = 0.05                                 # ...that cancels
     act = rng.uniform(0.1, 0.2, n)                     # activations carry NO information here
     good = PR.compare_to_baselines(score=PR.suppression_score(mag, cons), act_rms=act,
-                                   U_bank=U, k=k, seed=3)
+                                   grad_mag=mag, U_bank=U, k=k, seed=3)
     assert good["predictor"]["jaccard"] == 1.0 and good["beats_activation_baseline"]
+    # the harder control is in the SAME table: here gradient magnitude alone also finds the
+    # address, so the predictor does not beat it — and that must be visible, not hidden
+    assert good["gradient_magnitude"]["jaccard"] == 1.0
+    assert not good["beats_gradient_magnitude_baseline"]
     # ...and when the score is uninformative, the comparison must NOT report a win
-    flat = PR.compare_to_baselines(score=rng.uniform(0, 1, n), act_rms=act, U_bank=U, k=k, seed=3)
+    flat = PR.compare_to_baselines(score=rng.uniform(0, 1, n), act_rms=act, grad_mag=mag,
+                                   U_bank=U, k=k, seed=3)
     assert flat["predictor"]["jaccard"] < 0.5
 
 

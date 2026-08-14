@@ -129,12 +129,18 @@ def score_prediction(pred_coords, true_coords, n_total: int) -> dict:
     return W0.overlap_stats(pred_coords, true_coords, n_total)
 
 
-def compare_to_baselines(*, score, act_rms, U_bank, k: int, seed: int) -> dict:
-    """The arm's decision table for ONE cell: treatment and both baselines, scored identically.
+def compare_to_baselines(*, score, act_rms, grad_mag, U_bank, k: int, seed: int) -> dict:
+    """The arm's decision table for ONE cell: treatment and THREE baselines, scored identically.
 
-    The REFUTER ('predictor <= activation-magnitude baseline on overlap with measured banks') is
-    evaluated on `jaccard`, and the row carries every input so the comparison is reproducible from
-    the artifact alone. No verdict is returned — that is §6's job, on the pooled cells.
+    `act_rms` is the ACTIVATION magnitude — the incumbent address the arm's REFUTER names
+    ('predictor <= activation-magnitude baseline'). `grad_mag` is the per-coordinate GRADIENT
+    magnitude, which is a strictly harder control and is included because the predictor is
+    magnitude x (1 - consistency): without it, a win could be entirely the magnitude factor and
+    the sign-consistency term could be doing nothing. Reporting only the named incumbent would
+    hide that, so both are in the same table and the primary refuter is evaluated against the
+    named one.
+
+    No verdict is returned — that is §6's job, on the pooled cells.
     """
     import numpy as np
     n = int(np.asarray(score).size)
@@ -142,12 +148,15 @@ def compare_to_baselines(*, score, act_rms, U_bank, k: int, seed: int) -> dict:
     out = {}
     for name, s in (("predictor", score),
                     ("activation_magnitude", activation_baseline(act_rms)),
+                    ("gradient_magnitude", activation_baseline(grad_mag)),
                     ("random", random_baseline(n, seed))):
         out[name] = score_prediction(predict_address(s, k), truth, n)
     out["k"] = int(k)
     out["n_total"] = n
     out["beats_activation_baseline"] = bool(
         out["predictor"]["jaccard"] > out["activation_magnitude"]["jaccard"])
+    out["beats_gradient_magnitude_baseline"] = bool(
+        out["predictor"]["jaccard"] > out["gradient_magnitude"]["jaccard"])
     return out
 
 

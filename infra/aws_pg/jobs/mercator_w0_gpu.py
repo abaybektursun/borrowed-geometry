@@ -116,6 +116,53 @@ def _backward_pass(model, processor, device, texts, keys, blank, per_step):
     return n_steps
 
 
+def _activation_rms(model, processor, device, texts, keys, blank):
+    """Per-input-coordinate activation RMS at each target module's own input, over the SAME frozen
+    windows the gradients were taken on.
+
+    Same windows on purpose: if the two addresses were measured on different data, a difference
+    between the predictor and its named incumbent could be the batch rather than the statistic.
+    The hook is registered on the module (not the parameter) because the incumbent's address is
+    defined by what the matrix READS, and for o_proj that is the attention output rather than the
+    residual stream.
+    """
+    import numpy as np
+    import torch
+    mods = dict(model.named_modules())
+    mod_names = {k: k[: -len(".weight")] for k in keys.values()}
+    for k, mn in mod_names.items():
+        assert mn in mods, f"module {mn} not found for parameter {k}"
+    acc = {k: None for k in mod_names}
+    n = {k: 0 for k in mod_names}
+
+    def hook(key):
+        def f(_m, inputs, _o):
+            x = inputs[0].detach().to(torch.float64)
+            x = x.reshape(-1, x.shape[-1])
+            s = x.pow(2).sum(dim=0)
+            acc[key] = s if acc[key] is None else acc[key] + s
+            n[key] += int(x.shape[0])
+        return f
+
+    handles = [mods[mn].register_forward_hook(hook(k)) for k, mn in mod_names.items()]
+    with torch.no_grad():
+        for txt in texts:
+            inp = processor(text=[txt], images=[blank], return_tensors="pt",
+                            padding=False).to(device)
+            model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
+                  pixel_values=inp["pixel_values"].to(torch.bfloat16))
+    for h in handles:
+        h.remove()
+
+    out = {}
+    for k in mod_names:
+        assert acc[k] is not None and n[k] > 0, f"{k} was never invoked — no activations captured"
+        v = np.sqrt((acc[k] / n[k]).cpu().numpy())
+        assert np.isfinite(v).all(), f"{k}: non-finite activation RMS"
+        out[k] = v
+    return out
+
+
 def _grad_and_cov(model, processor, device, texts, keys, blank):
     """M-8's per-coordinate statistics and M-A6's centered covariance, over the same frozen batch.
 
@@ -222,6 +269,10 @@ def main():
     texts = _windows(processor, a.n_seq)
     blank = _blank_image(128)
     stats = _grad_and_cov(model, processor, device, texts, keys, blank)
+    # The arm's NAMED incumbent is the activation-magnitude address, measured at each target
+    # module's own INPUT — which differs by type (q/k/v read the post-norm residual, o_proj reads
+    # the attention output), so it is hooked per module rather than shared.
+    act = _activation_rms(model, processor, device, texts, keys, blank)
 
     bank_dir = M.fetch_all_banks(H.cache_dir(out, "banks"))
 
@@ -234,9 +285,10 @@ def main():
         st = stats[key]
         score = PR.suppression_score(st["mag"], st["cons"])
         U = WT.load_bank(bank_dir, t, L, "core32")
-        cmp_ = PR.compare_to_baselines(score=score, act_rms=st["mag"], U_bank=U, k=a.k,
+        cmp_ = PR.compare_to_baselines(score=score, act_rms=act[key], grad_mag=st["mag"],
+                                       U_bank=U, k=a.k,
                                        seed=H.cell_seed(a.seed, "M-8", t, L))
-        for name in ("predictor", "activation_magnitude", "random"):
+        for name in ("predictor", "activation_magnitude", "gradient_magnitude", "random"):
             at8.add("address_overlap_jaccard", value=float(cmp_[name]["jaccard"]), layer=L,
                     type=t, bank_id="core32", model_id=WT.PG1_REPO, model_sha=base_sha,
                     incumbent_id=None if name == "predictor" else name,
@@ -253,11 +305,17 @@ def main():
                        "why": "bf16 underflow makes some columns exactly zero at every step"})
         np.save(out / "M-8" / f"predicted_score__{t}__L{L}.npy", score)
         m8[f"{t}/L{L}"] = {k2: cmp_[k2] for k2 in
-                           ("predictor", "activation_magnitude", "random",
-                            "beats_activation_baseline")}
+                           ("predictor", "activation_magnitude", "gradient_magnitude", "random",
+                            "beats_activation_baseline", "beats_gradient_magnitude_baseline")}
     beats = sum(1 for v in m8.values() if v["beats_activation_baseline"])
+    beats_g = sum(1 for v in m8.values() if v["beats_gradient_magnitude_baseline"])
     gates.record("m8_beats_activation_baseline_fraction", beats > len(m8) / 2,
-                 n_cells=len(m8), n_beating=beats)
+                 n_cells=len(m8), n_beating=beats,
+                 note="the REFUTER's named incumbent")
+    gates.record("m8_beats_gradient_magnitude_baseline_fraction", beats_g > len(m8) / 2,
+                 n_cells=len(m8), n_beating=beats_g,
+                 note=("the harder control: does the sign-consistency factor add anything over "
+                       "gradient magnitude alone?"))
     info8 = at8.to_parquet()
 
     # ---------------- M-A6 ----------------
