@@ -78,7 +78,25 @@ def vqa_task_nll(model, processor, items, device="cuda"):
 # capability, and a number that large is a tell, not a result.
 TASK_BY_FT = {
     "google/paligemma-3b-ft-vqav2-224": "vqav2",
-    "google/paligemma-3b-ft-refcoco-seg-224": "refcoco",
+}
+
+# COVERAGE-IMPOSSIBLE, with the reason and the evidence (defects D19/D22/D23, resolved).
+# ft-refcoco-seg's task readout is not constructible from the data available here. Its model card
+# states PaliGemma emits "segmentation codewords" — <segXXX> tokens produced by a VQ-VAE over
+# masks — so a teacher-forced target must contain them. `lmms-lab/RefCOCO` carries bounding
+# boxes, not codewords. Four conventions were tried and all failed the readout-validity gate in
+# the same direction (the fine-tune scoring WORSE than base on its own task):
+#     D19  wikitext ppl                 — measures retention, moves the wrong way entirely
+#     D22  VQAv2                        — a foreign task for a segmentation model
+#     D23  "detect" + loc tokens        — the detection convention: base 6.53 -> full 8.80
+#          "segment" + loc tokens       — right prefix, truncated target: base 8.63 -> full 9.03
+# This is recorded as a coverage gap rather than a fifth guess. W1-D's estimand is answered on
+# ft-vqav2, where the gate PASSES (base 1.7047 -> full 0.3788) and the rank sweep is valid.
+COVERAGE_IMPOSSIBLE = {
+    "google/paligemma-3b-ft-refcoco-seg-224":
+        "teacher-forced target requires PaliGemma segmentation codewords (<segXXX>, VQ-VAE over "
+        "masks, per the model card); lmms-lab/RefCOCO provides boxes only. Four conventions "
+        "tried, all failed the readout-validity gate.",
 }
 
 
@@ -87,6 +105,8 @@ def load_task_items(ft_repo: str, n_items: int, seed: int = 1337):
     where they exist, so the prompt/target conventions are the house ones rather than re-invented
     (reference_paligemma_suffix_target_space: never prepend a space to a suffix target)."""
     from datasets import load_dataset
+    if ft_repo in COVERAGE_IMPOSSIBLE:
+        return []          # recorded by the caller as a coverage gap, not scored on a proxy
     kind = TASK_BY_FT.get(ft_repo)
     assert kind, f"no task readout defined for {ft_repo} — refusing to score it on a foreign task"
     if kind == "vqav2":
@@ -314,6 +334,14 @@ def main():
         for ft_repo in ft_repos:
             ft_sha = api.model_info(ft_repo).sha
             task_items = load_task_items(ft_repo, a.n_task, a.seed)
+            if not task_items:
+                reason = COVERAGE_IMPOSSIBLE[ft_repo]
+                gates.record(f"W1D_task_readout_available__{ft_repo.split('/')[-1]}", False,
+                             reason=reason)
+                atlas.add("task_readout_coverage_gap", value=1.0, model_id=ft_repo,
+                          model_sha=ft_sha, flags={"reason": reason, "arm": "W1-D"})
+                print(f"[W1-D] COVERAGE-IMPOSSIBLE {ft_repo}: {reason}", flush=True)
+                continue
             base_task = vqa_task_nll(model, processor, task_items)
             atlas.add("base_task_nll", value=base_task, model_id=ft_repo, model_sha=ft_sha,
                       flags={"n_items": len(task_items), "task": TASK_BY_FT[ft_repo],
