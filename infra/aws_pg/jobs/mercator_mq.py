@@ -165,38 +165,67 @@ def scale_gauge_model(model, c: float) -> int:
     return n
 
 
-def rotate_model(model, R) -> dict:
-    """Apply the gauge in place. Returns the per-role tensor counts."""
+# The tensor groups the gauge touches. Named so a failing gate can be BISECTED to a group
+# instead of guessed at: rotating a strict subset is NOT function-preserving by design, so the
+# bisect reads which group's omission or inclusion moves the logits, not whether it passes.
+ROTATE_GROUPS = ("attn_readers", "o_proj", "mlp_readers", "down_proj", "embed", "lm_head",
+                 "projector")
+
+
+def rotate_model(model, R, groups=ROTATE_GROUPS) -> dict:
+    """Apply the gauge in place, optionally to a SUBSET of tensor groups.
+
+    Returns the per-role counts and the per-group counts. The subset form exists for the bisect:
+    the full gauge is the only function-preserving one, so a partial rotation is a diagnostic, and
+    the artifact records which groups were included so a partial run can never be mistaken for the
+    real thing.
+    """
     import torch
     lm, layers = _layers(model)
-    Rt = torch.from_numpy(np.asarray(R, dtype=np.float64))
+    sel = tuple(groups)
+    for g in sel:
+        assert g in ROTATE_GROUPS, f"unknown rotate group {g!r}"
     counts = {"reader": 0, "writer": 0}
+    per_group = {g: 0 for g in ROTATE_GROUPS}
 
-    def _apply(mod, role):
+    def _apply(mod, role, group):
+        if group not in sel:
+            return
         with torch.no_grad():
             W = mod.weight.detach().to(torch.float64).cpu().numpy()
             mod.weight.copy_(torch.from_numpy(G.rotate_pair(W, role, R)).to(mod.weight.dtype))
         counts[role] += 1
+        per_group[group] += 1
 
     for layer in layers:
         for t in ("q_proj", "k_proj", "v_proj"):
-            _apply(getattr(layer.self_attn, t), "reader")
-        _apply(layer.self_attn.o_proj, "writer")
+            _apply(getattr(layer.self_attn, t), "reader", "attn_readers")
+        _apply(layer.self_attn.o_proj, "writer", "o_proj")
         for t in ("gate_proj", "up_proj"):
-            _apply(getattr(layer.mlp, t), "reader")
-        _apply(layer.mlp.down_proj, "writer")
+            _apply(getattr(layer.mlp, t), "reader", "mlp_readers")
+        _apply(layer.mlp.down_proj, "writer", "down_proj")
 
+    emb = None
     for name, mod in model.named_modules():
         if name.endswith("embed_tokens"):
-            _apply(mod, "reader")          # (vocab, d): the residual axis is axis 1
+            emb = (name, mod)
             break
-    _apply(model.get_submodule("lm_head"), "reader")
+    assert emb is not None, "no embed_tokens found"
+    _apply(emb[1], "reader", "embed")          # (vocab, d): the residual axis is axis 1
+    head = model.get_submodule("lm_head")
+    assert head.weight.data_ptr() != emb[1].weight.data_ptr(), (
+        "lm_head still shares storage with embed_tokens; rotating one would rotate the other "
+        "twice. _untie_lm_head must run first")
+    _apply(head, "reader", "lm_head")
+    proj = None
     for name, mod in model.named_modules():
         if "multi_modal_projector" in name and hasattr(mod, "weight") and mod.weight.ndim == 2:
-            _apply(mod, "writer")
+            proj = (name, mod)
             break
-    del Rt
-    return counts
+    assert proj is not None, "no multi_modal_projector weight found"
+    _apply(proj[1], "writer", "projector")
+    return {**counts, "per_group": per_group, "groups": list(sel),
+            "embed_module": emb[0], "projector_module": proj[0]}
 
 
 def main():
@@ -205,6 +234,8 @@ def main():
     ap.add_argument("--rotation", default="hadamard", choices=list(ROTATIONS))
     ap.add_argument("--n-seq", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--groups", default=",".join(ROTATE_GROUPS),
+                    help="tensor groups to rotate; a strict subset is a BISECT diagnostic and is recorded as such")
     a = ap.parse_args()
     H.hf_setup()
 
@@ -292,16 +323,26 @@ def main():
     at.add("rotation_orthogonality_error", value=G.orthogonality_error(R),
            flags={"rotation": a.rotation, "d": d})
 
-    counts = rotate_model(model, R)
+    sel = tuple(g.strip() for g in a.groups.split(",") if g.strip())
+    partial = set(sel) != set(ROTATE_GROUPS)
+    counts = rotate_model(model, R, sel)
     after_rot = _reference_logits(model, processor, "cuda", texts, blank)
     fp_rot = G.function_preservation(ref, after_rot)
     at.add("gauge_rotation_max_abs_logit_diff", value=fp_rot["max_abs_diff"],
            model_id=WT.PG1_REPO, model_sha=base_sha,
            flags={**fp_rot, "rotation": a.rotation, "tensors": counts, "tol": G.FOLD_TOL})
-    rot_gate = G.assert_function_preserved(fp_rot, what=f"rotation:{a.rotation}",
-                                           noise_floor=floor["max_abs_diff"])
-    gates.require("mq_rotation_preserves_function", rot_gate["passed"],
-                  rotation=a.rotation, **rot_gate)
+    if partial:
+        # A partial gauge is NOT expected to preserve the function; the number is the diagnostic.
+        rot_gate = {"gate": f"rotation:{a.rotation}", "partial": True, **fp_rot,
+                    "noise_floor": floor["max_abs_diff"],
+                    "ratio_to_noise_floor": fp_rot["max_abs_diff"] / floor["max_abs_diff"]}
+        gates.record("mq_rotation_preserves_function", False, bisect=True, groups=list(sel),
+                     **{k: v for k, v in rot_gate.items() if k != "gate"})
+    else:
+        rot_gate = G.assert_function_preserved(fp_rot, what=f"rotation:{a.rotation}",
+                                               noise_floor=floor["max_abs_diff"])
+        gates.require("mq_rotation_preserves_function", rot_gate["passed"],
+                      rotation=a.rotation, **rot_gate)
 
     info = at.to_parquet()
     M.write_json(out, f"{ARM}_gauge_result.json",
@@ -310,7 +351,7 @@ def main():
                   "expected_ref": expected_ref, "provenance": M.provenance(),
                   "utc": M.utc_now(), "atlas": info, "base_repo": WT.PG1_REPO,
                   "base_sha": base_sha, "d_model": d, "untie": untie, "fold": fold,
-                  "rotated_tensors": counts,
+                  "rotated_tensors": counts, "partial_gauge": partial,
                   "identity_roundtrip": ident, "noise_floor": floor, "fold_gate": fold_gate, "rotation_gate": rot_gate,
                   "logit_batch": texts})
     print("MQ_GAUGE_OK " + json.dumps({"rotation": a.rotation,
