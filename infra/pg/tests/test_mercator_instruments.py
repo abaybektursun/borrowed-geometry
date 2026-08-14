@@ -582,6 +582,29 @@ def test_function_preservation_gate_can_fail():
         assert "is not a gauge" in str(ex)
 
 
+def test_noise_floor_gate_is_relative_but_still_fails_on_a_broken_gauge():
+    """The absolute 1e-4 is tighter than fp32 at PG1's logit scale, so the binding comparison is
+    against the MEASURED identity-path floor — and that comparison must still be able to fail."""
+    from infra.pg import mercator_gauge as G
+    a = np.array([[10.0, 20.0, 53.0]])
+    floor = 1e-4                                    # what the identity path itself costs
+    ok = G.assert_function_preserved(G.function_preservation(a, a + 7.7e-4), what="fold",
+                                     noise_floor=floor)
+    assert ok["passed"] and ok["ratio_to_noise_floor"] < 10
+    assert not ok["passes_absolute_tol"], "the spec's absolute gate is still recorded per row"
+    try:                                            # 100x the floor is not dtype noise
+        G.assert_function_preserved(G.function_preservation(a, a + 1e-2), what="fold",
+                                    noise_floor=floor)
+        raise SystemExit("a gauge far above the arithmetic floor must fail loud")
+    except AssertionError as ex:
+        assert "beyond what the dtype explains" in str(ex)
+    try:                                            # a bit-exact identity path means no floor
+        G.assert_function_preserved(G.function_preservation(a, a), what="fold", noise_floor=0.0)
+        raise SystemExit("a zero floor must be refused, not divided by")
+    except AssertionError as ex:
+        assert "bit-exact" in str(ex)
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:

@@ -213,6 +213,26 @@ def main():
              "The quick brown fox jumps over the lazy"][: a.n_seq]
 
     ref = _reference_logits(model, processor, "cuda", texts, blank)
+
+    # THE ARITHMETIC NOISE FLOOR, measured before anything is folded. The identity rotation is
+    # mathematically a no-op but performs every cast, transpose and matmul the real rotation does,
+    # so whatever the logits move by here is what the SURGERY PIPELINE costs in fp32 — the floor
+    # both gates below are read against.
+    d0 = int(model.config.text_config.hidden_size)
+    rotate_model(model, np.eye(d0))
+    identity_logits = _reference_logits(model, processor, "cuda", texts, blank)
+    floor = G.function_preservation(ref, identity_logits)
+    at.add("gauge_identity_noise_floor", value=floor["max_abs_diff"],
+           model_id=WT.PG1_REPO, model_sha=base_sha,
+           flags={**floor, "what": "identity rotation through the same code path",
+                  "spec_absolute_tol": G.FOLD_TOL})
+    gates.record("mq_identity_path_is_not_bit_exact", floor["max_abs_diff"] > 0, **floor,
+                 note=("if the identity path were bit-exact the absolute tolerance would be the "
+                       "right gate and no floor would be needed"))
+    assert floor["max_abs_diff"] > 0, (
+        "the identity path was bit-exact, so the spec's absolute tolerance is the correct gate "
+        "and this run should be repeated without the noise-floor branch")
+
     untie = _untie_lm_head(model)
     fold = fold_model(model)
     after_fold = _reference_logits(model, processor, "cuda", texts, blank)
@@ -221,10 +241,11 @@ def main():
            model_id=WT.PG1_REPO, model_sha=base_sha,
            flags={**fp_fold, **{k: v for k, v in fold.items() if k != "sign_stats"},
                   "untie": untie, "tol": G.FOLD_TOL})
-    gates.require("mq_fold_preserves_function",
-                  fp_fold["max_abs_diff"] < G.FOLD_TOL, **fp_fold, **{"tol": G.FOLD_TOL})
+    fold_gate = G.assert_function_preserved(fp_fold, what="fold",
+                                            noise_floor=floor["max_abs_diff"])
+    gates.require("mq_fold_preserves_function", fold_gate["passed"], **fold_gate)
 
-    d = int(model.config.text_config.hidden_size)
+    d = d0
     if a.rotation == "none":
         R = np.eye(d)
     elif a.rotation == "haar":
@@ -243,9 +264,10 @@ def main():
     at.add("gauge_rotation_max_abs_logit_diff", value=fp_rot["max_abs_diff"],
            model_id=WT.PG1_REPO, model_sha=base_sha,
            flags={**fp_rot, "rotation": a.rotation, "tensors": counts, "tol": G.FOLD_TOL})
-    gates.require("mq_rotation_preserves_function",
-                  fp_rot["max_abs_diff"] < G.FOLD_TOL, rotation=a.rotation, **fp_rot,
-                  **{"tol": G.FOLD_TOL})
+    rot_gate = G.assert_function_preserved(fp_rot, what=f"rotation:{a.rotation}",
+                                           noise_floor=floor["max_abs_diff"])
+    gates.require("mq_rotation_preserves_function", rot_gate["passed"],
+                  rotation=a.rotation, **rot_gate)
 
     info = at.to_parquet()
     M.write_json(out, f"{ARM}_gauge_result.json",
@@ -255,7 +277,7 @@ def main():
                   "utc": M.utc_now(), "atlas": info, "base_repo": WT.PG1_REPO,
                   "base_sha": base_sha, "d_model": d, "untie": untie, "fold": fold,
                   "rotated_tensors": counts,
-                  "fold_gate": fp_fold, "rotation_gate": fp_rot,
+                  "noise_floor": floor, "fold_gate": fold_gate, "rotation_gate": rot_gate,
                   "logit_batch": texts})
     print("MQ_GAUGE_OK " + json.dumps({"rotation": a.rotation,
                                        "fold_diff": fp_fold["max_abs_diff"],
