@@ -1,0 +1,188 @@
+"""M-Q — the gauge: fold the norm gains to 1, then rotate the residual stream (queue standing W1-Q).
+
+THE POINT OF THE ARM. TENANT's reading is that the sink's address is a property of the ADAM BASIS,
+not of the function: Adam's second moment is per-coordinate, so it privileges the coordinate frame
+the model happens to be written in. If that is right, training the SAME function in a ROTATED frame
+must move the sink to different coordinates. Rotating a pretrained model without changing its
+function is the prerequisite, and that is what this module does.
+
+WHY THE FOLD COMES FIRST. RMSNorm emits normalise(x) ⊙ gamma. `normalise` is rotation-EQUIVARIANT
+(it divides by an L2-derived scalar, and ‖Rx‖ = ‖x‖), but diag(gamma) is NOT: a per-coordinate gain
+is a diagonal operator ON the residual stream and diagonals do not commute with rotations. So the
+gains must first be folded away — into the columns of the matrices that CONSUME the norm's output —
+leaving gamma = 1 and a purely equivariant normalisation. Only then can the stream be rotated.
+
+    gamma -> 1,  W -> W diag(gamma)        (function-preserving for any positive gamma)
+    x -> Rx,     reader W -> W R^T,  writer W -> R W,  embedding E -> E R^T
+
+The fold reuses `gauge_fix.norm_scale_transfer`, which carries its own function-equivalence
+dry-run, rather than re-deriving the identity here.
+
+WHICH NORMS ARE FOLDABLE IS AN ARCHITECTURAL FACT, NOT AN ASSUMPTION. A pre-norm decoder (the
+Gemma-1 shape PG1 uses) applies every norm to the residual BEFORE a matrix reads it, so every gain
+has consumers and every gain folds. A decoder that also normalises the SUBLAYER OUTPUT before the
+residual add (the Gemma-2 shape) has gains with no downstream consumer — the output goes straight
+into the residual — and those gains CANNOT be folded into any matrix. `plan_fold` reports which
+case a model is in and refuses to pretend, because a silently unfolded gain would leave a diagonal
+on the stream and make the rotation gate fail for a reason unrelated to the science.
+
+FAIL LOUD: no try/except, no synthetic fallback.
+"""
+from __future__ import annotations
+
+from infra.pg.gauge_fix import norm_scale_transfer   # REUSED (§11 ledger)
+
+# The consumer map for a PRE-NORM decoder: which matrices read each norm's output.
+PRE_NORM_CONSUMERS = {
+    "input_layernorm": ("q_proj", "k_proj", "v_proj"),
+    "post_attention_layernorm": ("gate_proj", "up_proj"),
+}
+# Norm names that, in a post-sublayer-norm architecture, have NO matrix consumer.
+UNFOLDABLE_NORMS = ("pre_feedforward_layernorm", "post_feedforward_layernorm")
+
+
+def gemma_effective_gain(weight):
+    """Gemma's RMSNorm stores `weight` and applies (1 + weight). The EFFECTIVE gain is what folds."""
+    import numpy as np
+    return 1.0 + np.asarray(weight, dtype=np.float64)
+
+
+def plan_fold(norm_names) -> dict:
+    """Classify a decoder layer's norms into foldable (with their consumers) and unfoldable.
+
+    `norm_names` is the layer's actual submodule names, read from the model. A norm this module
+    does not know how to place is an error rather than a silent skip: the whole gate depends on
+    every gain reaching 1.
+    """
+    names = list(norm_names)
+    foldable, unfoldable, unknown = {}, [], []
+    for n in names:
+        if n in PRE_NORM_CONSUMERS:
+            foldable[n] = PRE_NORM_CONSUMERS[n]
+        elif n in UNFOLDABLE_NORMS:
+            unfoldable.append(n)
+        else:
+            unknown.append(n)
+    assert not unknown, (
+        f"norms {unknown} have no declared place in the fold plan. Add them to PRE_NORM_CONSUMERS "
+        f"with the matrices that consume them, or to UNFOLDABLE_NORMS — guessing would leave a "
+        f"per-coordinate diagonal on the residual stream and break the rotation for a reason that "
+        f"has nothing to do with the science")
+    return {"foldable": foldable, "unfoldable": unfoldable,
+            "fully_foldable": not unfoldable,
+            "architecture": "pre-norm" if not unfoldable else "post-sublayer-norm",
+            "consequence": (None if not unfoldable else
+                            "gains on %s have no matrix consumer, so the residual stream keeps a "
+                            "per-coordinate diagonal and an exact rotation gauge does not exist "
+                            "for this architecture" % unfoldable)}
+
+
+def fold_gain_into(weight, mats) -> tuple:
+    """Fold one Gemma RMSNorm gain to exactly 1, into its consuming matrices' COLUMNS.
+
+    Returns (new_weight, [new_mats]). The new weight is the value the module must be SET to, i.e.
+    0 for Gemma (whose applied gain is 1 + weight), so callers cannot conflate "gain 1" with
+    "weight 1".
+    """
+    import numpy as np
+    g = gemma_effective_gain(weight)
+    assert (g > 0).all(), (
+        "a non-positive effective gain cannot be folded by a positive-diagonal transfer; the sign "
+        "would have to move into the matrix and this identity does not cover that")
+    g2, m2 = norm_scale_transfer(g, [np.asarray(W, dtype=np.float64) for W in mats], 1.0 / g)
+    assert np.allclose(g2, 1.0, atol=1e-12), f"fold left gain at {g2.min()}..{g2.max()}, not 1"
+    return np.zeros_like(g), m2
+
+
+def rotate_pair(W, role: str, R):
+    """Apply the gauge to one matrix. `role` is 'reader' (input axis is the stream) or 'writer'."""
+    import numpy as np
+    A = np.asarray(W, dtype=np.float64)
+    Q = np.asarray(R, dtype=np.float64)
+    assert Q.shape[0] == Q.shape[1], f"rotation must be square, got {Q.shape}"
+    if role == "reader":
+        assert A.shape[1] == Q.shape[0], f"reader {A.shape} vs rotation {Q.shape}"
+        return A @ Q.T
+    assert role == "writer", f"unknown role {role!r}"
+    assert A.shape[0] == Q.shape[0], f"writer {A.shape} vs rotation {Q.shape}"
+    return Q @ A
+
+
+def orthogonality_error(R) -> float:
+    import numpy as np
+    Q = np.asarray(R, dtype=np.float64)
+    return float(np.abs(Q.T @ Q - np.eye(Q.shape[0])).max())
+
+
+def hadamard_rotation(d: int):
+    """A normalised Hadamard rotation — the QuaRot-style structured alternative to a Haar draw.
+
+    It is in the arm because it is the SHARPEST version of the question: a Hadamard matrix spreads
+    every coordinate over all others uniformly, so if the sink's address is a property of the
+    coordinate frame this is the rotation that should destroy it most completely. Requires d to be
+    a power of two; the caller pads or refuses rather than silently using a different d.
+    """
+    import numpy as np
+    assert d > 0 and (d & (d - 1)) == 0, f"Hadamard construction needs a power of two, got {d}"
+    Hm = np.ones((1, 1), dtype=np.float64)
+    while Hm.shape[0] < d:
+        Hm = np.block([[Hm, Hm], [Hm, -Hm]])
+    Q = Hm / np.sqrt(d)
+    assert orthogonality_error(Q) < 1e-10, "Hadamard construction is not orthonormal"
+    return Q
+
+
+def align_rotation(U, seed: int):
+    """The 'rotated-align' arm's rotation: one that maps the measured sink onto the FIRST k
+    coordinates, with the rest completed arbitrarily.
+
+    This is the contrast that makes the arm's three-way comparison mean something. Hadamard
+    scatters the sink maximally; align concentrates it maximally; unrotated leaves it. If the
+    address is a property of the Adam basis, the three should differ in realized core motion in a
+    predictable order — and if they do not, the TENANT reading is what is in trouble.
+    """
+    import numpy as np
+    A = np.asarray(U, dtype=np.float64)
+    n, k = A.shape
+    rng = np.random.default_rng(seed)
+    Z = rng.standard_normal((n, n))
+    Z[:, :k] = A                                  # first k columns ARE the sink
+    Q, _ = np.linalg.qr(Z)
+    # QR can flip a sign; re-seat the sink block so span(Q[:, :k]) == span(U) with the same frame.
+    Q[:, :k] = A
+    Q, _ = np.linalg.qr(Q)
+    Q[:, :k] = A
+    R = Q.T                                       # rows of R are the new coordinate axes
+    assert orthogonality_error(R) < 1e-8, "align rotation is not orthonormal"
+    # the sink now occupies the first k coordinates: R U should be [I_k; 0]
+    img = R @ A
+    resid = float(np.abs(img[k:]).max())
+    assert resid < 1e-8, f"align rotation left {resid:.3e} of the sink outside the first k axes"
+    return R
+
+
+def function_preservation(logits_a, logits_b) -> dict:
+    """The frozen QuaRot-style check: fp32 max-abs logit difference.
+
+    Reported alongside the logits' own scale, because a max-abs difference is only interpretable
+    against the magnitudes it is a difference OF.
+    """
+    import numpy as np
+    A = np.asarray(logits_a, dtype=np.float64)
+    B = np.asarray(logits_b, dtype=np.float64)
+    assert A.shape == B.shape, f"logit shape mismatch {A.shape} vs {B.shape}"
+    d = float(np.abs(A - B).max())
+    scale = float(np.abs(A).max())
+    return {"max_abs_diff": d, "logit_max_abs": scale,
+            "rel_to_logit_scale": d / scale if scale > 0 else float("nan")}
+
+
+FOLD_TOL = 1e-4          # the frozen gate: fp32 max-abs logit difference
+
+
+def assert_function_preserved(fp: dict, *, tol: float = FOLD_TOL, what: str):
+    assert fp["max_abs_diff"] < tol, (
+        f"{what} changed the function: max|Δlogit| = {fp['max_abs_diff']:.3e} >= {tol:.1e} "
+        f"(logit scale {fp['logit_max_abs']:.3f}). A gauge that changes the function is not a "
+        f"gauge, and every downstream comparison in this arm would be between two different models")
+    return {"gate": what, "passed": True, **fp}

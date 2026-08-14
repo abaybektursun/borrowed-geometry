@@ -493,6 +493,73 @@ def test_max_abs_activation_reports_inside_and_outside_separately():
     assert r["max_abs_inside"] == 100.0 and r["max_abs_outside"] == 3.0
 
 
+# ---------------------------------------------------------------------------
+# M-Q — the gauge.
+# ---------------------------------------------------------------------------
+def test_fold_sets_the_gain_to_one_and_preserves_the_function():
+    from infra.pg import mercator_gauge as G
+    from infra.pg.gauge_fix import rmsnorm
+    rng = np.random.default_rng(3)
+    d, m = 12, 7
+    weight = rng.standard_normal(d) * 0.2          # Gemma stores weight; applied gain is 1+weight
+    W = rng.standard_normal((m, d))
+    x = rng.standard_normal(d)
+    new_w, (W2,) = G.fold_gain_into(weight, [W])
+    assert np.allclose(new_w, 0.0)                  # gain 1 means weight 0 for Gemma
+    y0 = W @ rmsnorm(x, G.gemma_effective_gain(weight))
+    y1 = W2 @ rmsnorm(x, G.gemma_effective_gain(new_w))
+    assert np.abs(y0 - y1).max() < 1e-10
+
+
+def test_fold_plan_refuses_an_undeclared_norm_and_names_the_unfoldable_case():
+    from infra.pg import mercator_gauge as G
+    pre = G.plan_fold(["input_layernorm", "post_attention_layernorm"])
+    assert pre["fully_foldable"] and pre["architecture"] == "pre-norm"
+    post = G.plan_fold(["input_layernorm", "post_attention_layernorm",
+                        "pre_feedforward_layernorm", "post_feedforward_layernorm"])
+    assert not post["fully_foldable"] and "no matrix consumer" in post["consequence"]
+    try:
+        G.plan_fold(["input_layernorm", "some_new_norm"])
+        raise SystemExit("an undeclared norm must fail loud, not be skipped")
+    except AssertionError as ex:
+        assert "some_new_norm" in str(ex)
+
+
+def test_rotation_is_a_gauge_on_a_reader_writer_pair():
+    from infra.pg import mercator_gauge as G
+    rng = np.random.default_rng(5)
+    d = 16
+    R = G.hadamard_rotation(d)
+    assert G.orthogonality_error(R) < 1e-10
+    Wr = rng.standard_normal((5, d))               # reader: y = Wr x
+    Ww = rng.standard_normal((d, 5))               # writer: x + Ww a
+    x, a = rng.standard_normal(d), rng.standard_normal(5)
+    xr = R @ x
+    assert np.abs(G.rotate_pair(Wr, "reader", R) @ xr - Wr @ x).max() < 1e-10
+    assert np.abs(G.rotate_pair(Ww, "writer", R) @ a - R @ (Ww @ a)).max() < 1e-10
+
+
+def test_align_rotation_puts_the_sink_on_the_first_k_axes():
+    from infra.pg import mercator_gauge as G
+    from infra.pg import humboldt_core as H
+    U = H.haar_subspace(32, 4, 11)
+    R = G.align_rotation(U, seed=2)
+    img = R @ U
+    assert np.abs(img[4:]).max() < 1e-8            # nothing outside the first k axes
+    assert G.orthogonality_error(R) < 1e-8
+
+
+def test_function_preservation_gate_can_fail():
+    from infra.pg import mercator_gauge as G
+    a = np.array([[1.0, 2.0, 3.0]])
+    G.assert_function_preserved(G.function_preservation(a, a + 1e-6), what="fold")
+    try:
+        G.assert_function_preserved(G.function_preservation(a, a + 1.0), what="fold")
+        raise SystemExit("a gauge that changes the function must fail loud")
+    except AssertionError as ex:
+        assert "is not a gauge" in str(ex)
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
