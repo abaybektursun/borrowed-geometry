@@ -188,19 +188,132 @@ def test_forbidden_instance_families_are_refused():
 # ---------------------------------------------------------------------------
 # §6 graduation calculus is DARWIN's, reused unforked — and G0 is deliberately absent.
 # ---------------------------------------------------------------------------
+def _effect(**kw):
+    """An effect row with every derived input supplied. Defaults are a tight control sample, so
+    the MDE is small and a real difference reads as a real difference."""
+    d = dict(treatment_mean=1.0, treatment_ci_lo=0.9, treatment_ci_hi=1.1, incumbent_mean=0.5,
+             higher_is_better=True, control_values=np.linspace(0.499, 0.501, 40),
+             n_designed=40, treatment_cost=1.0, incumbent_cost=1.0, cost_unit="L40S-h")
+    d.update(kw)
+    return M.effect_criterion(**d)
+
+
 def test_graduation_formula_is_the_reused_one_and_g0_is_not_exported():
-    eff = M.effect_criterion(treatment_mean=1.0, treatment_ci_lo=0.9, treatment_ci_hi=1.1,
-                             incumbent_mean=0.5, higher_is_better=True, cost_ratio=1.0, mde=0.01)
-    g = M.graduate("M-C1", effect=eff, envelope_measured=True, envelope_evidence="dose curve")
+    g = M.graduate("M-C1", effect=_effect(), envelope_measured=True,
+                   envelope_evidence="dose curve")
     assert g["verdict"] == M.GRADUATED
     assert not hasattr(M, "gate_g0"), "MERCATOR has no G0-style program gate (§6)"
 
 
 def test_underpowered_dominates_not_graduated():
-    eff = M.effect_criterion(treatment_mean=0.51, treatment_ci_lo=0.4, treatment_ci_hi=0.62,
-                             incumbent_mean=0.50, higher_is_better=True, cost_ratio=1.0, mde=1.0)
+    # a wide control sample => a large MDE => an arm that could not have detected its own margin
+    eff = _effect(treatment_mean=0.51, treatment_ci_lo=0.4, treatment_ci_hi=0.62,
+                  control_values=np.linspace(0.0, 1.0, 40))
     g = M.graduate("M-C2", effect=eff, envelope_measured=False, envelope_evidence="none measured")
     assert g["verdict"] == M.VOID_UNDERPOWERED
+
+
+# ---------------------------------------------------------------------------
+# Wave-K fold: the critic's BLOCKING/MAJOR findings, made structurally impossible.
+# ---------------------------------------------------------------------------
+def test_f1_the_void_branch_is_reachable_and_mde_cannot_be_fabricated():
+    """Critic F1: DARWIN's only call site passed mde=0.0, so `underpowered` was always False and
+    the VOID-underpowered branch was unreachable for all 28 graduation rows."""
+    # MERCATOR's signature has no `mde` and no `cost_ratio` to fabricate.
+    import inspect
+    sig = set(inspect.signature(M.effect_criterion).parameters)
+    assert "mde" not in sig and "cost_ratio" not in sig
+    assert {"control_values", "n_designed", "treatment_cost", "incumbent_cost"} <= sig
+    # a degenerate control sample cannot produce mde=0 silently
+    try:
+        _effect(control_values=np.full(40, 0.5))
+        raise SystemExit("a zero-spread control sample must fail loud, not yield mde=0")
+    except AssertionError as ex:
+        assert "power floor" in str(ex)
+    # and the VOID branch actually fires on a real underpowered arm
+    eff = _effect(treatment_mean=0.51, treatment_ci_lo=0.4, treatment_ci_hi=0.62,
+                  control_values=np.linspace(0.0, 1.0, 40))
+    assert eff["underpowered"] and eff["mde"] > 0
+
+
+def test_f1_the_tie_at_a_tenth_cost_path_is_reachable():
+    """The second half of F1: cost_ratio hardcoded to 1.0 killed §6's cheap-tie pass-path."""
+    eff = _effect(treatment_mean=0.5, treatment_ci_lo=0.45, treatment_ci_hi=0.55,
+                  incumbent_mean=0.5, treatment_cost=1.0, incumbent_cost=100.0)
+    assert eff["path"] == "tie_at_tenth_cost" and eff["passed"]
+    assert eff["cost"]["unit"] == "L40S-h"
+    try:
+        _effect(treatment_cost=0.0)
+        raise SystemExit("an unmeasured cost must fail loud")
+    except AssertionError as ex:
+        assert "measured and positive" in str(ex)
+
+
+def test_f1_a_hand_built_effect_dict_cannot_reach_graduate():
+    eff = D.effect_criterion(treatment_mean=1.0, treatment_ci_lo=0.9, treatment_ci_hi=1.1,
+                             incumbent_mean=0.5, higher_is_better=True, cost_ratio=1.0, mde=0.0)
+    try:
+        M.graduate("M-C1", effect=eff, envelope_measured=True, envelope_evidence="e")
+        raise SystemExit("an effect dict with a fabricated mde must not reach a verdict")
+    except AssertionError as ex:
+        assert "power_floor" in str(ex)
+
+
+def test_f14_a_global_interaction_term_cannot_be_borrowed_by_every_arm():
+    """Critic F14: one W2-F term was applied to every GRAD arm's graduation cell."""
+    term = {"name": "AxB", "estimate": -0.1, "ci_lo": -0.5, "ci_hi": 0.3,
+            "applies_to": ["M-7"]}
+    ok = M.graduate("M-7", effect=_effect(), envelope_measured=True, envelope_evidence="e",
+                    interaction_terms=[term])
+    assert ok["composition"]["passed"]
+    try:
+        M.graduate("M-C1", effect=_effect(), envelope_measured=True, envelope_evidence="e",
+                   interaction_terms=[term])
+        raise SystemExit("an interaction term measured for another arm must be refused")
+    except AssertionError as ex:
+        assert "does not cover this arm" in str(ex)
+    try:
+        M.graduate("M-7", effect=_effect(), envelope_measured=True, envelope_evidence="e",
+                   interaction_terms=[{k: v for k, v in term.items() if k != "applies_to"}])
+        raise SystemExit("an interaction term with no scope must be refused")
+    except AssertionError as ex:
+        assert "does not say which arms" in str(ex)
+
+
+def test_f7_the_battery_is_checked_per_statistic_not_on_the_arm_union():
+    """Critic F7: a full battery on a DIFFERENT statistic of the same arm masked a 4/8 gap."""
+    full = ("core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
+            "haar32_s0", "haar32_s1", "haar32_s2")
+    with tempfile.TemporaryDirectory() as td:
+        a = _atlas(td)
+        for b in full:                                    # statistic A: complete
+            a.add("energy_fraction", value=0.1, bank_id=b)
+        for b in ("core32", "anti32", "complement32", "haar32_s0"):   # statistic B: W1-K's gap
+            a.add("watermark_recovery_after_training", value=0.1, bank_id=b)
+        # the arm-level union is complete, and DARWIN's check therefore passes...
+        assert M.check_controls(set().union(*a.stat_banks.values()) - {None}, arm="M-B1")
+        # ...while the per-statistic check catches it
+        try:
+            a.check_controls_per_statistic(["energy_fraction",
+                                            "watermark_recovery_after_training"])
+            raise SystemExit("the per-statistic battery gap must fail loud")
+        except AssertionError as ex:
+            assert "topsigma32" in str(ex) and "watermark_recovery_after_training" in str(ex)
+        assert a.check_controls_per_statistic(["energy_fraction"])
+
+
+def test_f10_a_readout_without_its_corpus_is_refused():
+    """Critic F10: four unreconciled base_ppl anchors, corpus_id null on all 76,564 rows."""
+    with tempfile.TemporaryDirectory() as td:
+        a = _atlas(td)
+        a.add("base_ppl", value=22.43, corpus_id="wikitext103-val-61320tok")
+        a.add("task_score", value=0.61)
+        assert a.check_readout_corpus(["base_ppl"])
+        try:
+            a.check_readout_corpus(["base_ppl", "task_score"])
+            raise SystemExit("a readout with a null corpus_id must fail loud")
+        except AssertionError as ex:
+            assert "task_score" in str(ex)
 
 
 def test_outcome_literals_are_distinct_and_complete():

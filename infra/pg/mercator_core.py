@@ -201,7 +201,12 @@ class Atlas(H.Atlas):
         self.wave = wave
         self.expected_ref = expected_ref
         self.queue_item = str(queue_item)
-        self.bases_seen = {}          # statistic -> set(basis), for check_dual_basis
+        # Per-STATISTIC provenance, accumulated as rows are written. All three exist because the
+        # corresponding contract is a property of a contrast, not of a job (critic findings F7,
+        # F10) — checking them on the arm-level union is what let DARWIN's gaps through.
+        self.bases_seen = {}          # statistic -> set(basis)     -> check_dual_basis
+        self.stat_banks = {}          # statistic -> set(bank_id)   -> check_controls_per_statistic
+        self.stat_corpora = {}        # statistic -> set(corpus_id) -> check_readout_corpus
 
     def add(self, statistic: str, *, value=None, vector_ref=None, layer=None, type=None,
             bank_id=None, model_id=None, model_sha=None, n=None, ci_lo=None, ci_hi=None,
@@ -222,6 +227,8 @@ class Atlas(H.Atlas):
             assert basis in BASES, f"{statistic}: unknown basis {basis!r} (expected one of {BASES})"
             flags["basis"] = basis
             self.bases_seen.setdefault(statistic, set()).add(basis)
+        self.stat_banks.setdefault(statistic, set()).add(bank_id)
+        self.stat_corpora.setdefault(statistic, set()).add(corpus_id)
         row = {"arm": self.arm, "model_id": model_id, "model_sha": model_sha,
                "layer": None if layer is None else int(layer), "type": type, "bank_id": bank_id,
                "statistic": statistic, "value": value, "vector_ref": vector_ref,
@@ -259,6 +266,14 @@ class Atlas(H.Atlas):
         silent absence is how a dual-basis rule degrades into a single-basis result.
         """
         return check_dual_basis(self.bases_seen, statistics, arm=self.arm)
+
+    def check_controls_per_statistic(self, statistics):
+        """§3 battery, per bank-treatment statistic (critic finding F7)."""
+        return check_controls_per_statistic(self.stat_banks, statistics, arm=self.arm)
+
+    def check_readout_corpus(self, statistics):
+        """Every declared task/ppl readout names its corpus (critic finding F10)."""
+        return check_readout_corpus(self.stat_corpora, statistics, arm=self.arm)
 
     def to_parquet(self):
         import pandas as pd
@@ -338,15 +353,134 @@ def readout_validity(*, ft_score: float, base_score: float, higher_is_better: bo
 
 
 # ---------------------------------------------------------------------------
-# §6 — the graduation calculus. Identical formula to DARWIN §5, reused unforked. MERCATOR has no
-# G0-style program gate, so `gate_g0` is deliberately NOT re-exported.
+# §6 — the graduation calculus. The FORMULA is DARWIN's, reused unforked. What is NOT reused is
+# DARWIN's way of CALLING it, and that is the Wave-K fold's single most consequential change.
+#
+# Critic finding F1 (BLOCKING): DARWIN's only production call site passed `mde=0.0` and
+# `cost_ratio=1.0` as literals. `ci_halfwidth` is asserted non-negative, so `hw < 0.0` is never
+# true, so `underpowered` was always False, so the VOID-underpowered branch was STRUCTURALLY
+# UNREACHABLE for all 28 graduation rows — and `cost_ratio <= 0.1` was never true either, so the
+# "ties at <= 1/10 cost" pass-path was dead as well. `power_floor()` existed, was unit-tested, and
+# was never called from production code.
+#
+# That is the one-sided-threshold failure CLAUDE.md and §3 forbid, sitting in the exact artifact
+# MERCATOR reads verdicts from. Re-exporting D.effect_criterion would have let MERCATOR repeat it
+# verbatim. So MERCATOR's `effect_criterion` does not accept `mde` or `cost_ratio` at all: the MDE
+# is DERIVED from the arm's own control sample via `power_floor`, and the cost ratio is DERIVED
+# from two measured costs. A caller cannot fabricate either one.
+#
+# MERCATOR has no G0-style program gate, so `gate_g0` is deliberately NOT re-exported.
 # ---------------------------------------------------------------------------
 ci_halfwidth = D.ci_halfwidth
 power_floor = D.power_floor
-effect_criterion = D.effect_criterion
-graduate = D.graduate
 surprise = D.surprise
 SurpriseLog = D.SurpriseLog
+
+
+def effect_criterion(*, treatment_mean: float, treatment_ci_lo: float, treatment_ci_hi: float,
+                     incumbent_mean: float, higher_is_better: bool, control_values,
+                     n_designed: int, treatment_cost: float, incumbent_cost: float,
+                     cost_unit: str) -> dict:
+    """§6(1) EFFECT, with both of F1's fabricated inputs replaced by derived ones.
+
+    `control_values` is the arm's OWN control column at the same cell — the sample whose bootstrap
+    spread defines what the arm could have detected. `n_designed` is the n the arm was designed
+    for. Together they give the MDE, and the VOID-underpowered branch becomes reachable.
+
+    `treatment_cost` / `incumbent_cost` are MEASURED, in a stated unit (L40S-h, bytes, tokens —
+    whatever the arm's §6 cost is), so the "<= 1/10 cost" path is reachable too.
+
+    Returns DARWIN's row, plus the power floor and the cost inputs, so the artifact carries every
+    number the formula used.
+    """
+    pf = power_floor(control_values, n_designed=n_designed)
+    assert pf["mde"] > 0, (
+        "the power floor came out at 0 — a control sample with no spread cannot define a minimum "
+        "detectable effect, and passing 0 would make the VOID-underpowered branch unreachable "
+        "(critic finding F1)")
+    assert cost_unit and cost_unit.strip(), "state the cost unit; §6 records cost in-row"
+    assert treatment_cost > 0 and incumbent_cost > 0, (
+        f"costs must be measured and positive (got {treatment_cost} / {incumbent_cost}); a "
+        f"hardcoded ratio of 1.0 is what killed DARWIN's tie-at-a-tenth path")
+    d = D.effect_criterion(treatment_mean=treatment_mean, treatment_ci_lo=treatment_ci_lo,
+                           treatment_ci_hi=treatment_ci_hi, incumbent_mean=incumbent_mean,
+                           higher_is_better=higher_is_better,
+                           cost_ratio=treatment_cost / incumbent_cost, mde=pf["mde"])
+    d["power_floor"] = pf
+    d["cost"] = {"treatment": float(treatment_cost), "incumbent": float(incumbent_cost),
+                 "unit": cost_unit}
+    return d
+
+
+def graduate(arm: str, *, effect: dict, envelope_measured: bool, envelope_evidence: str,
+             interaction_terms=(), incumbent_id: str = None) -> dict:
+    """§6 verdict. DARWIN's calculus, with one added precondition from critic finding F14.
+
+    F14: DARWIN applied ONE global W2-F interaction term to every GRAD arm's graduation cell,
+    including arms whose relationship to W2-F's actual factors was never established. §6 says the
+    COMPOSITION leg applies "where it joins a stack" and needs "the RELEVANT interaction cell". So
+    every interaction term must name the arms it was measured for, and a term that does not name
+    this arm is refused rather than silently applied.
+    """
+    assert "power_floor" in effect, (
+        f"{arm}: effect dict has no 'power_floor' key, so it did not come from "
+        f"mercator_core.effect_criterion — only that function derives the MDE from a control "
+        f"sample, and a hand-built dict can carry mde=0 (critic finding F1)")
+    for t in interaction_terms:
+        assert "applies_to" in t, (
+            f"{arm}: interaction term {t.get('name')!r} does not say which arms it was measured "
+            f"for. §6 needs the RELEVANT interaction cell; a global term applied to every arm is "
+            f"critic finding F14")
+        assert arm in t["applies_to"], (
+            f"{arm}: interaction term {t['name']!r} was measured for {sorted(t['applies_to'])} and "
+            f"does not cover this arm — record COMPOSITION as unmeasured instead of borrowing it")
+    return D.graduate(arm, effect=effect, envelope_measured=envelope_measured,
+                      envelope_evidence=envelope_evidence,
+                      interaction_terms=[{k: v for k, v in t.items() if k != "applies_to"}
+                                         for t in interaction_terms],
+                      incumbent_id=incumbent_id)
+
+
+def check_controls_per_statistic(stat_banks: dict, statistics, *, arm: str):
+    """§3's battery, checked PER STATISTIC — critic finding F7.
+
+    DARWIN's `check_controls` is called once per arm on the UNION of bank_ids across all of that
+    arm's statistics. W1-K's real post-fine-tune refuter statistic carried 4 of 8 banks (missing
+    topsigma32, bottomsigma32, haar32_s1, haar32_s2) and the check still passed, because OTHER
+    statistics in the same arm carried the full battery and masked the gap.
+
+    A control battery is a property of a CONTRAST, not of a job. `stat_banks` maps statistic ->
+    iterable of bank_id; `statistics` names the bank-treatment statistics that must carry the
+    battery.
+    """
+    bad = {}
+    for s in statistics:
+        have = set(stat_banks.get(s, ()))
+        need = {"core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
+                "haar32_s0", "haar32_s1", "haar32_s2"} - have
+        if need:
+            bad[s] = sorted(need)
+    assert not bad, (
+        f"{arm}: per-statistic control battery incomplete: {bad}. A full battery on a DIFFERENT "
+        f"statistic of the same arm does not control this one (critic finding F7)")
+    return sorted(statistics)
+
+
+def check_readout_corpus(stat_corpora: dict, statistics, *, arm: str):
+    """Every task/perplexity readout names the corpus it was measured on — critic finding F10.
+
+    DARWIN carries four unreconciled `base_ppl` anchors for the SAME base model, and `corpus_id` is
+    null on all 76,564 atlas rows, so which eval window produced which anchor cannot be recovered
+    from the artifact at all. That is not a small bookkeeping gap: it makes cross-arm perplexity
+    comparison unfalsifiable. Here the corpus is required on every declared readout statistic.
+    """
+    missing = sorted(s for s in statistics
+                     if not {c for c in stat_corpora.get(s, ()) if c})
+    assert not missing, (
+        f"{arm}: readout statistics {missing} carry no corpus_id. Four unreconciled base_ppl "
+        f"anchors with a null corpus column is critic finding F10 — a readout without its corpus "
+        f"cannot be compared to another arm's")
+    return sorted(statistics)
 
 
 # ---------------------------------------------------------------------------
