@@ -107,6 +107,15 @@
     "status": "complete",
     "wave": "K"
   },
+  "M-Q": {
+    "arm": "M-Q",
+    "note": "stage 1 gauge gate GREEN (fold 1.18x floor, hadamard 5.61x, stream clean through layer 17); stage 2 = the rotated fine-tunes",
+    "outcome": null,
+    "queue_item": "S-W1-Q",
+    "s3_prefix": "results/mercator_mq_hadamard",
+    "status": "running",
+    "wave": "W1"
+  },
   "M-V": {
     "arm": "M-V",
     "note": null,

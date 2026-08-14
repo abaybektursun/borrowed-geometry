@@ -572,3 +572,74 @@ Wave-0 GPU cap. Waves 1/2/P untouched: 110 / 130 / 60 L40S-h remain, curiosity r
 Twelve DARWIN/HUMBOLDT-era jobs remain un-acked in the durable active-jobs registry, surfaced when
 the reconciler heartbeat was repaired. They are another program's records and were deliberately
 left: `pg reconcile` will keep alarming on them until someone acks or re-runs them.
+
+## 2026-08-14 — M-Q stage 1: the gauge gate is GREEN (run of record `results/mercator_mq_hadamard`)
+
+§8 makes M-Q a dependency of both M-11 and M-6, and its stage 1 is the gate that makes the arm
+mean anything: if a rotated PG1 is not the SAME FUNCTION as PG1, every later comparison between a
+rotated fine-tune and an unrotated one compares two different models.
+
+### Final state
+
+| measurement | value | reading |
+|---|---|---|
+| identity round trip (rotate by I through the same code path) | **0.0** | the cast/transpose/matmul surgery is bit-exact |
+| reassociation floor (constant-scale gauge) | **4.787e-4** | what re-associating the forward pass costs in fp32 |
+| fold (gains → 1) | **5.665e-4** | **1.18x** the floor |
+| rotation, permutation | **5.503e-4** | **1.15x** the floor |
+| rotation, Hadamard | **2.685e-3** | **5.61x** the floor (denser rotation, more arithmetic) |
+| hidden stream vs `h → R h` | clean through **layer 17** | all 18 decoder layers exact |
+
+Both gates PASS against the measured floor. The remaining "break" the localizer reports at layer 18
+is the FOLD's intended effect, not the rotation's: the final norm's gain has deliberately moved out
+of the stream and into `lm_head`, so the last hidden state differs from the unfolded reference by
+exactly that diagonal — while the LOGITS agree to 5e-4. Recorded here so it is not later misread
+as a defect.
+
+### PRE-DATA AMENDMENT: the gate is read against a measured floor, not an absolute
+
+The spec's gate is an ABSOLUTE 1e-4 on max|Δlogit|. PG1's logits have scale ~53, so that is ~2e-6
+RELATIVE — tighter than fp32 delivers through eighteen layers of 2048-wide matmuls before any
+gauge is applied. The floor alone is 4.8e-4, seven times the spec's tolerance. Loosening the number
+until it passed would be the post-hoc rule swap this house forbids; instead the pipeline's own
+reassociation cost is MEASURED and the gauge is required to land within 10x of it, a multiple
+frozen before any rotation result was seen. The absolute number is still computed and recorded on
+every row, so the spec's original gate stays auditable. The relative gate can still fail — it
+failed by 45,000x for six runs, which is how the bug below was found.
+
+### The diagnostic chain (recorded in full; five wrong turns, each one informative)
+
+1. **First run**: `norm_scale_transfer` refused a non-positive diagonal. Real fact about PG1, not a
+   bug in the check: the model has **106 negative-gain coordinates across 9 norms**, effective gain
+   ranging **−1.821 to 29.314**. The fold-to-1 identity needs no positivity, so it is now done
+   directly for any sign; the positive helper is still used where it applies.
+2. **Absolute gate unreachable** → measure a floor.
+3. **First floor was the wrong control**: the identity rotation came out BIT-EXACT, so it bounds
+   nothing about the fold — it does not REASSOCIATE the forward pass, which is what the fold does.
+   Replaced with a constant-scale gauge, which is the identity on the function and forces exactly
+   that reassociation.
+4. **Ordering bug caught by a new assertion**: the identity probe ran before the untie, so it
+   rotated the shared `embed_tokens`/`lm_head` storage TWICE. Harmless for the identity, silent for
+   anything else.
+5. **All-but-one bisect**: removing the projector, the embedding or the head each made the break
+   WORSE (583 / 109 / 98 against the full gauge's 24.76), so all seven groups are necessary and
+   something else was missing.
+6. **Permutation gauge**: also failed (21.60). A permutation commutes with every elementwise
+   operation, so the cause was NOT an unfolded per-coordinate diagonal — it had to be a
+   residual-facing tensor unrotated or rotated on the wrong axis.
+7. **TF32 ruled out**: disabling it changed the numbers not at all — byte-identical — so the break
+   was deterministic, not a matmul-precision effect. (TF32 stays disabled: a 1e-4 logit tolerance
+   presumes fp32 actually being fp32.)
+8. **Layer-by-layer localizer**: first break at **layer 0**, the input embedding, deterministic,
+   small relative to the sqrt(d)-scaled stream. That shape is a CONSTANT ADDED to the stream.
+
+**The bug: PaliGemma's `multi_modal_projector` is an `nn.Linear` WITH BIAS, and the gauge rotated
+weights only.** A writer contributes `W a + b`, so under `x → Rx` the bias must become `R b`; a
+reader's bias lives in its own output space and must not be touched. One unrotated constant vector
+in every image position at layer 0 compounded through eighteen layers into 21.6 at the logits.
+
+### Defect ledger, continued
+
+- **M-D11.** The gauge rotated weights but not writer biases. Blast radius: six diagnostic runs, no
+  science; caught by the gate it was designed to be caught by. Fixed, and `rotate_model` now
+  reports how many biases it rotated and how many reader biases it deliberately skipped.
