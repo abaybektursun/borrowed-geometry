@@ -153,6 +153,33 @@ def commit_sha() -> str:
 # carries the arm id, so it is left alone rather than forked for a log prefix.
 Expectations = D.Expectations
 
+# The expectation store lives under studies/, and `pg run` tars only infra/ — so an arm running on
+# an instance cannot see it. Publishing it to S3 at freeze is what makes §3's "pre-logged BEFORE
+# the arm runs" enforceable ON THE INSTANCE, from the durable artifact, rather than on the honour
+# of whoever assembled the job's arguments.
+EXPECTATIONS_S3 = f"{MERCATOR_S3}/expectations.jsonl"
+
+
+def publish_expectations(path):
+    """Upload the frozen expectation store. Called at freeze and after each per-wave pre-log."""
+    p = pathlib.Path(path)
+    assert p.exists() and p.stat().st_size > 0, f"no expectations to publish at {p}"
+    subprocess.run(["aws", "s3", "cp", str(p), EXPECTATIONS_S3, "--region", "us-east-1"],
+                   check=True)
+    return EXPECTATIONS_S3
+
+
+def fetch_expectations(dest):
+    """Pull the frozen expectation store and return it. Fails loud if it is absent: an arm that
+    cannot verify its own pre-logged expectation must not run."""
+    d = pathlib.Path(dest)
+    d.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["aws", "s3", "cp", EXPECTATIONS_S3, str(d), "--region", "us-east-1"],
+                   check=True)
+    e = Expectations(d)
+    assert e.rows, f"{EXPECTATIONS_S3} is empty — no arm has a pre-logged expectation"
+    return e
+
 # ---------------------------------------------------------------------------
 # §3 — the intervention atlas. DARWIN's schema + `queue_item`.
 # ---------------------------------------------------------------------------
