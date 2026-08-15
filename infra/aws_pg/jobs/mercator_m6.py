@@ -12,10 +12,22 @@
     REFUTER (pre-logged): the format costs more bytes than the own-SVD incumbent at matched
     capability.
 
-THE INCUMBENT IS THE OBVIOUS THING A PRACTITIONER DOES: ship an fp16 backbone plus a rank-r SVD of
-each delta. It has the same per-fine-tune term, so the whole comparison is whether vaulting and
-quantizing the BASE costs less than shipping it at fp16 — at equal measured capability, not at
-equal reconstruction error.
+THE INCUMBENT HAD TO BE REPLACED (defect M-D40). The obvious practitioner move — an fp16 backbone
+plus a rank-r SVD of each delta — is not a fair comparison, because the format quantizes its
+backbone to 4 bits and the fp16 incumbent does not. Against it the format is ~3x cheaper at one
+fine-tune before the stable block does any work at all, so a gate on that ratio could not fail; it
+was measuring 4-bit-vs-fp16 quantization wearing the format's name.
+
+The incumbent that adjudicates is a UNIFORMLY QUANTIZED backbone at the SAME bits. Against that one
+the format is strictly MORE expensive at equal rank — it adds the vault A and the shared basis on
+top of an identical quantized bulk — so "is the format cheaper?" now cannot PASS, which is the same
+defect pointing the other way.
+
+So the comparison is at EQUAL BYTES: the format's surplus is spent giving the incumbent a higher
+motion rank, and the incumbent is measured THERE. The format wins only if the vault's exact action
+on the stable block is worth more than the extra rank the same bytes would have bought. That can
+land either way, which is what makes it a measurement. The fp16 number is kept for context and is
+not gated on.
 
 CAPABILITY IS MEASURED AT EVERY RANK, not modelled. The curve is (bytes, capability) pairs where
 capability is this job's own task readout on the decoded model, so "matched capability" is a
@@ -40,6 +52,7 @@ import sys
 
 import numpy as np
 
+from infra.pg import darwin_ceq as CEQ
 from infra.pg import humboldt_core as H
 from infra.pg import humboldt_weights as WT
 from infra.pg import mercator_core as M
@@ -172,28 +185,64 @@ def main():
     print(f"[M-6] true fine-tune task losses {min(true_task.values()):.4f}-"
           f"{max(true_task.values()):.4f}", flush=True)
 
-    cap = {}
+    # THE MATCHED-BITS INCUMBENT (M-D40). Uniform quantization of the same backbone at the same
+    # `bits`, carrying the SAME motion file. It is CHEAPER than the format at every rank, so it is
+    # the incumbent that can refute the arm; the fp16 backbone the format used to be priced against
+    # makes the format look ~3x cheaper before the stable block does any work at all. Quantizing
+    # does not depend on r, so it is done once.
+    inc_base = {k: CEQ.quantize_uniform(pristine[k], bits=a.bits) for k in keys}
+    m0, n0 = pristine[keys[0]].shape
+    kb = int(block[keys[0]].shape[1])
+    # The rank the incumbent buys with the format's own bytes — the equal-bytes comparison. At the
+    # format's OWN rank the incumbent is simply cheaper, so that comparison can only ever go one
+    # way and measures nothing.
+    aff = {r: F.affordable_incumbent_rank(r, m=m0, n=n0, k_block=kb, n_finetunes=len(repos),
+                                          bits=a.bits, n_matrices_sharing_block=len(layers))
+           for r in ranks}
+    print(f"[M-6] byte-matched incumbent ranks: {aff}", flush=True)
+
+    cap, inc_cap = {}, {}
     rows = []
     for r in ranks:
         per_repo = {}
+        rp = aff[r]
         for repo in repos:
-            dec = {k: F.decode(F.encode(pristine[k], ft_mats[repo][k], block[k], r, bits=a.bits))
+            enc = {k: F.encode(pristine[k], ft_mats[repo][k], block[k], r, bits=a.bits)
                    for k in keys}
-            install(dec)
+            install({k: F.decode(enc[k]) for k in keys})
             model.eval()
             task = eval_task_loss(model, eval_b)
             ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+            # The incumbent at the rank those same bytes afford: plain quantized backbone, RICHER
+            # motion. The format wins only if the vault beats the extra rank it gave up to pay for
+            # itself.
+            enc_i = {k: F.encode(pristine[k], ft_mats[repo][k], block[k], rp, bits=a.bits)
+                     for k in keys}
+            install({k: inc_base[k] + enc_i[k]["motion"]["U"] @ enc_i[k]["motion"]["Vt"]
+                     for k in keys})
+            model.eval()
+            inc_task = eval_task_loss(model, eval_b)
             per_repo[repo] = {"task_loss": task, "ppl": ppl,
-                              "task_gap": task - true_task[repo]}
+                              "task_gap": task - true_task[repo],
+                              "incumbent_rank": rp, "incumbent_task_loss": inc_task}
             at.add("format_capability", value=task, dose=float(r), corpus_id=TASK_CORPUS,
                    model_id=repo, model_sha=shas[repo],
                    flags={"rank": r, "bits": a.bits, "ppl": ppl,
                           "true_task_loss": true_task[repo], "true_ppl": true_ppl[repo],
-                          "task_gap": task - true_task[repo], "base_task_loss": base_task})
+                          "task_gap": task - true_task[repo], "base_task_loss": base_task,
+                          "scheme": "format_vault"})
+            at.add("format_capability", value=inc_task, dose=float(rp), corpus_id=TASK_CORPUS,
+                   model_id=repo, model_sha=shas[repo],
+                   incumbent_id="uniform_quantized_backbone",
+                   flags={"rank": rp, "format_rank_matched": r, "bits": a.bits,
+                          "scheme": "incumbent_byte_matched"})
         cap[r] = float(np.mean([v["task_loss"] for v in per_repo.values()]))
+        inc_cap[rp] = float(np.mean([v["incumbent_task_loss"] for v in per_repo.values()]))
         rows.append({"rank": r, "mean_task_loss": cap[r], "per_finetune": per_repo,
+                     "incumbent_rank": rp, "mean_incumbent_task_loss": inc_cap[rp],
                      "mean_task_gap": float(np.mean([v["task_gap"] for v in per_repo.values()]))})
         print(f"[M-6] rank {r:4d}: mean task {cap[r]:.5f} "
+              f"incumbent(r={rp}) {inc_cap[rp]:.5f} "
               f"(gap to true {rows[-1]['mean_task_gap']:+.5f})", flush=True)
         M.s3_sync_incremental(out)
 
@@ -210,11 +259,13 @@ def main():
                  note=("the gap is measured against the base-to-finetune task distance, so it is "
                        "the fraction of the fine-tune's own effect that the format loses"))
 
-    m, n = pristine[keys[0]].shape
-    k_block = int(block[keys[0]].shape[1])
-    curve = F.capability_vs_bytes(ranks, cap, m=m, n=n, k_block=k_block,
+    m, n, k_block = m0, n0, kb
+    # higher_is_better=False: this arm's readout is a task LOSS, so `capability_gain` has to be
+    # signed the other way or every comparison below reads backwards.
+    curve = F.capability_vs_bytes(ranks, cap, inc_cap, m=m, n=n, k_block=k_block,
                                   n_finetunes=len(repos), bits=a.bits,
-                                  n_matrices_sharing_block=len(layers))
+                                  n_matrices_sharing_block=len(layers),
+                                  higher_is_better=False)
     n_weights = m * n * len(repos)
     for row in curve:
         at.add("format_bytes_per_weight", value=float(row["total_bits"] / n_weights),
@@ -223,19 +274,23 @@ def main():
                       "incumbent_bits_per_weight": row["incumbent_total_bits"] / n_weights,
                       "definition": ("total shipped bits divided by the weights delivered, i.e. "
                                      "one matrix times the family size")})
-    # MATCHED CAPABILITY: for each rank, the incumbent shipping the SAME rank has the same motion
-    # file and therefore the same capability by construction — so the byte comparison at matched
-    # capability is exactly the family-level term, and the arm says so rather than pretending the
-    # curves need to be interpolated against each other.
-    cheaper = [row for row in curve if row["total_bits"] < row["incumbent_total_bits"]]
-    gates.record("m6_format_is_cheaper_at_matched_capability", bool(cheaper),
-                 ranks_where_cheaper=[row["r"] for row in cheaper],
+    # A WIN IS BOTH HALVES. The two schemes ship the identical motion file, so the motion side IS
+    # matched by construction — but the BACKBONE side is not, and that is where all the bytes are.
+    # Against a backbone quantized to the same bits the format is strictly more expensive, so the
+    # arm can only win on capability at no-more-bytes, and both halves are measured.
+    wins = F.pareto_wins(curve)
+    gates.record("m6_format_is_cheaper_at_matched_capability", bool(wins),
+                 pareto_win_ranks=wins,
                  total_bits={row["r"]: row["total_bits"] for row in curve},
                  incumbent_bits={row["r"]: row["incumbent_total_bits"] for row in curve},
+                 capability_gain={row["r"]: row["capability_gain"] for row in curve},
+                 bits_ratio_vs_fp16={row["r"]: row["bits_ratio_vs_fp16"] for row in curve},
                  n_finetunes=len(repos), k_block=k_block,
                  n_matrices_sharing_block=len(layers),
-                 note=("at a given rank the two schemes ship the SAME motion file, so capability "
-                       "is matched by construction and the comparison is the family term alone"))
+                 note=("the incumbent is a uniformly-quantized backbone at the SAME bits carrying "
+                       "the SAME motion file. The old fp16-backbone incumbent is kept for context "
+                       "only: against it the format is ~3x cheaper at one fine-tune before the "
+                       "stable block does anything, so that gate could not fail (defect M-D40)"))
     sur.add(arm=ARM, expected_ref=expected_ref, cell=f"r={ranks[-1]}",
             statistic="format_bytes_per_weight",
             s=M.surprise(curve[-1]["total_bits"], curve[-1]["incumbent_total_bits"],
@@ -252,10 +307,10 @@ def main():
                   "family": repos, "true_task_loss": true_task, "true_ppl": true_ppl,
                   "tol_total": TOL_TOTAL, "tol_core": TOL_CORE,
                   "roundtrip_gate": gate, "capability_rows": rows, "curve": curve,
-                  "ranks_where_cheaper": [row["r"] for row in cheaper],
+                  "pareto_win_ranks": wins, "byte_matched_incumbent_ranks": aff,
                   "ladder_reaches_true_finetune": reaches})
     print("M6_OK " + json.dumps({"rows": info["n_rows"], "k_block": k_block,
-                                 "cheaper_at": [row["r"] for row in cheaper],
+                                 "pareto_wins": wins,
                                  "reaches": reaches}))
     return 0
 

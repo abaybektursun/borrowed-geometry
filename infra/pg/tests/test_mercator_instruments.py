@@ -866,6 +866,65 @@ def test_consensus_from_snapshots_uses_the_same_normalisation_as_the_census():
     assert np.abs(U.T @ U - np.eye(k)).max() < 1e-8
 
 
+def test_format_incumbent_is_byte_matched_and_two_sided():
+    """M-D40. The format's price only means something against an incumbent it is tied with.
+
+    Two ways to get this wrong, and both were live in the shipped jobs: an fp16-backbone incumbent
+    makes the format ~3x cheaper on backbone quantization alone (the gate cannot FAIL), and a
+    same-bits backbone at equal RANK is strictly cheaper than the format (the gate cannot PASS).
+    The byte-matched incumbent spends the format's surplus on motion rank, so capability decides.
+    """
+    from infra.pg import mercator_format as MF
+    m = n = 2048
+    kb, ns, nft = 64, 18, 8
+    ranks = [8, 16, 32, 64, 128]
+
+    # the two broken framings, stated as facts so a regression trips here
+    for r in ranks:
+        b = MF.bytes_breakdown(m=m, n=n, k_block=kb, r=r, n_finetunes=nft, bits=4,
+                               n_matrices_sharing_block=ns)
+        assert b["bits_ratio_vs_fp16"] < 1.0, "the fp16 incumbent must look free — that is the bug"
+        assert b["bits_ratio_vs_matched"] > 1.0, "at equal rank the format is the dearer scheme"
+
+    aff = {r: MF.affordable_incumbent_rank(r, m=m, n=n, k_block=kb, n_finetunes=nft, bits=4,
+                                           n_matrices_sharing_block=ns) for r in ranks}
+    assert all(aff[r] > r for r in ranks), f"the surplus must buy real extra rank, got {aff}"
+
+    # a LOSS readout (M-6's polarity) and a SCORE readout (M-C3's) must both land either way
+    for higher_better, cap in ((False, {r: 1.0 - r / 300 for r in ranks}),
+                               (True, {r: 0.3 + r / 1000 for r in ranks})):
+        sign = 1.0 if higher_better else -1.0
+        for helps in (True, False):
+            d = sign * (0.02 if helps else -0.02)
+            inc = {aff[r]: cap[r] - d for r in ranks}
+            curve = MF.capability_vs_bytes(ranks, cap, inc, m=m, n=n, k_block=kb,
+                                           n_finetunes=nft, bits=4,
+                                           n_matrices_sharing_block=ns,
+                                           higher_is_better=higher_better)
+            wins = MF.pareto_wins(curve)
+            assert (wins == ranks) if helps else (wins == []), (
+                f"higher_is_better={higher_better} helps={helps} gave {wins}")
+        # a dead tie goes to the incumbent, never to the format
+        tie = {aff[r]: cap[r] for r in ranks}
+        assert MF.pareto_wins(MF.capability_vs_bytes(
+            ranks, cap, tie, m=m, n=n, k_block=kb, n_finetunes=nft, bits=4,
+            n_matrices_sharing_block=ns, higher_is_better=higher_better)) == []
+
+
+def test_format_refuses_an_unmeasured_incumbent():
+    """The incumbent's capability cannot be assumed: it is the half that decides the arm."""
+    from infra.pg import mercator_format as MF
+    ranks = [8, 16]
+    cap = {8: 1.0, 16: 0.9}
+    try:
+        MF.capability_vs_bytes(ranks, cap, {8: 1.0}, m=2048, n=2048, k_block=64, n_finetunes=8,
+                               bits=4, n_matrices_sharing_block=18)
+    except AssertionError as e:
+        assert "affords rank" in str(e), str(e)
+    else:
+        raise AssertionError("a curve was built without the incumbent's measured capability")
+
+
 if __name__ == "__main__":
     # THE COUNT IS CHECKED AGAINST THE SOURCE. Appending a test below this block defines it after
     # the block has already run, so it is silently skipped — which is what happened to the two

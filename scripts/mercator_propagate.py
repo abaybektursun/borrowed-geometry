@@ -45,9 +45,12 @@ INSTRUMENT_NOTES = {
     "mercator_erosion": ("stamp erosion is INSTANTANEOUS at an eroding amplitude — flat from step "
                          "2 to 135 — so there is no decay rate to fit; and at a saturated "
                          "amplitude retained-1 IS sqrt(write traffic) by construction"),
-    "mercator_format": ("the r-ladder family format; capability must be measured per rank, and at "
-                        "a given rank the incumbent ships the identical motion file so capability "
-                        "is matched by construction"),
+    "mercator_format": ("the r-ladder family format. Pricing it needs a BYTE-MATCHED incumbent and "
+                        "nothing else works: against an fp16 backbone the format wins ~3x on "
+                        "backbone quantization alone and the gate cannot fail; against a "
+                        "same-bits backbone at equal RANK the format is strictly dearer and the "
+                        "gate cannot pass. Spend its surplus on the incumbent's motion rank and "
+                        "measure both capabilities there (M-D40)"),
     "mercator_critic": ("the mechanical half of a critic pass, run against banked artifacts; the "
                         "defect ids M-D<n> COLLIDE with the arm names M-D1..M-D5"),
 }

@@ -29,6 +29,7 @@ import sys
 
 import numpy as np
 
+from infra.pg import darwin_ceq as CEQ
 from infra.pg import humboldt_core as H
 from infra.pg import humboldt_weights as WT
 from infra.pg import mercator_core as M
@@ -152,10 +153,25 @@ def main():
                       "ppl": true_ppl, "base_score": base_scores[task_name]["score"],
                       "headroom": headroom, "readout_valid": valid})
 
-        cap, per_rank = {}, []
+        # THE MATCHED-BITS INCUMBENT (M-D40). A plain uniformly-quantized backbone at the SAME
+        # `bits`, carrying the SAME rank-r motion file. It is CHEAPER than the format at every rank
+        # — the format adds A and the shared basis on top of an identical quantized bulk — so it is
+        # the incumbent that can actually refute the arm, and its capability has to be measured
+        # rather than assumed. Quantizing the backbone does not depend on r, so it is done once.
+        inc_base = {k: CEQ.quantize_uniform(pristine[k], bits=a.bits) for k in keys}
+        m0, n0 = pristine[keys[0]].shape
+        kb = int(block[keys[0]].shape[1])
+        # The rank the incumbent buys with the format's own bytes. Measuring it at the FORMAT's
+        # rank would compare two schemes at two prices; this is the equal-bytes comparison.
+        aff = {r: F.affordable_incumbent_rank(r, m=m0, n=n0, k_block=kb, n_finetunes=1,
+                                              bits=a.bits, n_matrices_sharing_block=len(layers))
+               for r in ranks}
+        print(f"[M-C3] byte-matched incumbent ranks: {aff}", flush=True)
+
+        cap, inc_cap, per_rank = {}, {}, []
         for r in ranks:
-            dec = {k: F.decode(F.encode(pristine[k], ft[k], block[k], r, bits=a.bits))
-                   for k in keys}
+            enc = {k: F.encode(pristine[k], ft[k], block[k], r, bits=a.bits) for k in keys}
+            dec = {k: F.decode(enc[k]) for k in keys}
             install(dec)
             model.eval()
             s = score(task_name)
@@ -163,38 +179,61 @@ def main():
             frac = ((s["score"] - base_scores[task_name]["score"]) / headroom
                     if headroom > 0 else float("nan"))
             cap[r] = float(s["score"])
+            # The incumbent at the rank the same bytes afford: plain quantized backbone, a RICHER
+            # motion file. The format wins only if the vault's exact action on the stable block
+            # beats the extra rank those bytes would otherwise have bought.
+            rp = aff[r]
+            enc_i = {k: F.encode(pristine[k], ft[k], block[k], rp, bits=a.bits) for k in keys}
+            install({k: inc_base[k] + enc_i[k]["motion"]["U"] @ enc_i[k]["motion"]["Vt"]
+                     for k in keys})
+            model.eval()
+            si = score(task_name)
+            inc_cap[rp] = float(si["score"])
             per_rank.append({"rank": r, "score": float(s["score"]), "ci95": s["ci95"],
-                             "ppl": ppl, "fraction_delivered": frac})
+                             "ppl": ppl, "fraction_delivered": frac, "incumbent_rank": rp,
+                             "incumbent_score": float(si["score"]), "incumbent_ci95": si["ci95"]})
             at.add("delivery_capability", value=float(s["score"]), dose=float(r),
                    corpus_id=tasks[task_name].dataset, model_id=repo, model_sha=sha,
                    ci_lo=s["ci95"][0], ci_hi=s["ci95"][1], n=s["n"],
                    flags={"rank": r, "bits": a.bits, "task": task_name, "ppl": ppl,
                           "base_ppl": base_ppl, "fraction_delivered": frac,
-                          "true_score": float(true_s["score"])})
+                          "true_score": float(true_s["score"]), "scheme": "format_vault"})
+            at.add("delivery_capability", value=float(si["score"]), dose=float(rp),
+                   corpus_id=tasks[task_name].dataset, model_id=repo, model_sha=sha,
+                   ci_lo=si["ci95"][0], ci_hi=si["ci95"][1], n=si["n"],
+                   incumbent_id="uniform_quantized_backbone",
+                   flags={"rank": rp, "format_rank_matched": r, "bits": a.bits,
+                          "task": task_name, "scheme": "incumbent_byte_matched"})
             print(f"[M-C3] {repo.split('/')[-1]:26s} r={r:4d} {task_name}={s['score']:.4f} "
-                  f"delivered={frac:+.3f} ppl={ppl:.3f}", flush=True)
+                  f"incumbent(r={rp})={si['score']:.4f} delivered={frac:+.3f} ppl={ppl:.3f}",
+                  flush=True)
             M.s3_sync_incremental(out)
 
-        m_, n_ = pristine[keys[0]].shape
-        curve = F.capability_vs_bytes(ranks, cap, m=m_, n=n_,
-                                      k_block=int(block[keys[0]].shape[1]), n_finetunes=1,
+        curve = F.capability_vs_bytes(ranks, cap, inc_cap, m=m0, n=n0, k_block=kb, n_finetunes=1,
                                       bits=a.bits, n_matrices_sharing_block=len(layers))
         for row in curve:
             at.add("delivery_bytes", value=float(row["total_bits"]), dose=float(row["r"]),
                    model_id=repo, model_sha=sha,
                    flags={**row, "task": task_name,
-                          "incumbent": "fp16 backbone + the same rank-r delta SVD"})
-        cheaper = [row["r"] for row in curve if row["bits_ratio"] < 1.0]
+                          "incumbent": ("uniform-quantized backbone at the same bits + the same "
+                                        "rank-r motion file")})
+        wins = F.pareto_wins(curve)
         results[repo] = {"task": task_name, "sha": sha, "true_score": float(true_s["score"]),
                          "true_ppl": true_ppl, "base_score": base_scores[task_name]["score"],
                          "headroom": headroom, "readout_valid": valid,
-                         "per_rank": per_rank, "curve": curve, "ranks_cheaper": cheaper}
-        gates.record(f"c3_beats_own_svd_incumbent__{task_name}", bool(cheaper),
-                     ranks_where_cheaper=cheaper,
+                         "per_rank": per_rank, "curve": curve, "pareto_wins": wins}
+        gates.record(f"c3_beats_own_svd_incumbent__{task_name}", bool(wins),
+                     pareto_win_ranks=wins,
                      bits_ratio={row["r"]: row["bits_ratio"] for row in curve},
-                     note=("at each rank both schemes ship the identical motion file, so the "
-                           "capability is matched by construction and the ratio is the family "
-                           "term alone"))
+                     capability_gain={row["r"]: row["capability_gain"] for row in curve},
+                     bits_ratio_vs_fp16={row["r"]: row["bits_ratio_vs_fp16"] for row in curve},
+                     note=("a win is BOTH no-more-bytes AND more-capability against a backbone "
+                           "quantized to the same bits carrying the identical motion file. The "
+                           "format is strictly MORE expensive than that incumbent, so the only "
+                           "way it wins is the vault's exact action on the stable block — which "
+                           "is its actual claim. The fp16-backbone ratio is recorded for context "
+                           "and is NOT gated on: it is 4-bit-vs-fp16 quantization wearing the "
+                           "format's name and cannot fail (defect M-D40)"))
         del ft
         gc.collect()
 
