@@ -12,3 +12,7 @@ mercator_w2b2	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-76906370
 mercator_a5b	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
 mercator_gf	infra.aws_pg.jobs.mercator_g	540	--out /opt/pg/out	g6e.xlarge
 mercator_e2c	infra.aws_pg.jobs.mercator_e2	300	--out /opt/pg/out	g6e.2xlarge
+mercator_wpb3	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpb3/steps.json	g6e.2xlarge
+mercator_d2b	infra.aws_pg.jobs.mercator_d2	360	--out /opt/pg/out	g6e.2xlarge
+mercator_ontogeny3	infra.aws_pg.jobs.pipeline	480	--steps-s3 s3://pg-lineage-769063704696/results/mercator_ontogeny3/steps.json	g6e.xlarge
+mercator_wpa3	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpa3/steps.json	g6e.2xlarge

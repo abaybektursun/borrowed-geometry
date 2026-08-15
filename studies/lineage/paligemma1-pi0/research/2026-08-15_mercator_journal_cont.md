@@ -1336,3 +1336,66 @@ wants the 16-vCPU Standard quota that `b1d2` is holding, and every g6e row sat b
 for a CPU box that could not exist yet. Two drivers drawing on different quotas do not race —
 unlike the ten same-bucket drivers folded together earlier, which did. On restart the split lanes
 skipped all five in-flight prefixes and went straight to fresh work.
+
+---
+
+## Collected: M-10, the ontogeny clocks, and three arms that ran before their dependency
+
+### M-10 — both gates fail
+
+`m10_a_switch_gets_the_block_adopted` and `m10_adoption_rises_as_the_denominator_coarsens` both
+FAIL. Neither switch got the sanctioned block adopted, and adoption did not rise as the denominator
+coarsened. Recorded as decided, not void — the arm ran, its refuters were named in advance, and
+they fired.
+
+### M-A4 / M-12b — the clocks are ordered, the grid cannot say so
+
+The M-D33 log-spacing fix worked: nothing saturates by frame 2 any more. The numbers:
+
+| clock | onset (steps) | grid resolution there |
+|---|---|---|
+| induction (sink traffic) | **658** | 700 |
+| crystallization | **189,003** | **248,074** |
+
+Separation 188,345 steps against a 248,074-step checkpoint interval — **0.76 grid units**. The
+frozen gate recorded VOID-INSTRUMENT and it was right: a separation smaller than one grid step is
+the resolution of the grid, not a property of the model.
+
+The ordering *looks* robust — 658 against a crossing bracketed in [176,926, 425,000] — and that is
+exactly why the gate must not be reread to say so. Rereading a frozen rule after seeing which way
+it fell is the one move this program does not make. The gate stays as written; the grid gets
+finer. `allenai/OLMo-2-0425-1B` publishes 217 step revisions, **25 of them inside that bracket at
+10,000-step spacing**, so a refinement pass drops the resolution at the crossing from 248,074 to
+about 35,000 — five times finer than the separation under test. The first pass locates, the second
+resolves. Re-queued.
+
+One number worth keeping from the same run: core sink traffic rises to **0.0710** against Haar
+twins at **0.0145–0.0162** — but the top-energy structured control reaches **0.3076**, four times
+the core. The Haar twins cannot tell "the sink fills up" from "activations grow"; the structured
+control can, and on this reading it is winning. `a4_core_traffic_exceeds_matched_random` passes
+against the twins and that is all it says.
+
+### Three arms ran before the thing they depend on
+
+M-9b, M-C4 and M-7 all returned a single gate: `*_any_foreign_base_had_banks` FAIL,
+**COVERAGE-IMPOSSIBLE**. All three read foreign-base banks that the re-census has not published
+yet, because the re-census failed on M-D44 and its re-run is still in flight. The arms behaved
+correctly — they recorded coverage-impossible instead of inventing a result — but queueing them
+ahead of their own dependency was my error, not theirs. They are held until `mercator_recensus2`
+lands rather than being re-queued blind.
+
+### M-D54 — a candidate that passes the census and cannot be loaded
+
+M-C1 scores each derivative's perplexity, so it loads the whole model. It died **17 of 24
+fine-tunes in** on a repo whose `multi_modal_projector.linear.weight` is [2048, 768] against PG1's
+[2048, 1152] — a different vision tower. The header preflight could not see it: it checks the
+decoder matrices a census *reads*, and this checkpoint's decoder was fine. Two questions were being
+conflated — "are the matrices I measure the right shape" and "can this checkpoint be instantiated
+at all". The preflight now matches a small set of loadability tails against the base as well, so a
+768-wide tower is a recorded rejection before any weights move rather than a crash after seventeen
+models have been downloaded and scored.
+
+Seventeen usable rows did come back before it died, and they are consistent: `log_damage` spans
+-0.025 to +0.205 across the roster, `sink_leak` sits in 0.013–0.017 for every model but one, and
+`pixelprose_vlm_caps_100k` is the exception at sink_leak 0.0028 with highway 0.1751 — an order of
+magnitude off the pack on both. Not a result yet; the re-run will say whether it survives.
