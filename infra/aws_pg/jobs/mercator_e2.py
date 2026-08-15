@@ -44,7 +44,7 @@ from infra.pg import mercator_core as M
 from infra.pg import mercator_program as P
 
 ARM = "M-E2"
-OBJECTIVES = ("logits", "hidden", "sink32", "twin32_s0", "twin32_s1")
+OBJECTIVES = ("logits", "hidden", "sink32", "topenergy32", "twin32_s0", "twin32_s1")
 TEACH_LAYER = 12                 # the teacher layer the hidden/sink objectives read
 # Batch 1 throughout: the teacher's text block sits at a different offset in every
 # window, so padding a batch would either misalign the slice or need a mask nobody
@@ -249,13 +249,30 @@ def main():
            flags={"role": "the floor every objective must beat", "d_model": a.d_model,
                   "n_layers": a.n_layers, "seed": a.seed, "student_layer": S_LAYER})
 
+    # THE STRUCTURED CONTROL, built from the teacher's own activations rather than loaded. Two
+    # runs now show sink32 fitting its subspace ~7x better than a HAAR twin — but they also show
+    # the sink holding 16.56 units of teacher energy against a twin's 0.80, twenty times more. A
+    # Haar draw is not big anywhere, so it cannot separate "the sink is where the teacher keeps
+    # what matters" from "any high-energy 32 coordinates would do". M-G met the same question and
+    # answered it uncomfortably: its top-energy control fitted almost as well as the core. So the
+    # top-32 coordinates by mean squared teacher activation at the teach layer enter as a
+    # first-class objective (house rule: structured control, not just Haar).
+    _e_coord = torch.stack([t_hidden[id(w)].to("cuda").float().pow(2).mean(dim=(0, 1))
+                            for w in train_w[:64]]).mean(dim=0)
+    _top = torch.topk(_e_coord, 32).indices.sort().values
+    Ut["topenergy32"] = torch.zeros(d_teacher, 32, device="cuda", dtype=torch.float32)
+    Ut["topenergy32"][_top, torch.arange(32, device="cuda")] = 1.0
+    print(f"[M-E2] top-energy control: coords {_top[:8].tolist()}… "
+          f"(energy {float(_e_coord[_top].mean()):.4f} vs mean {float(_e_coord.mean()):.4f})",
+          flush=True)
+
     # THE QUANTITY THAT CONFOUNDED THE FIRST RUN, banked so the normalisation is auditable rather
     # than merely applied: how much of the teacher's activation energy each subspace holds. The
     # sink is selected FOR being high-energy, so this is expected to be large for sink32 and small
     # for the twins — which is exactly why an unnormalised MSE could not compare them.
     _e_probe = torch.stack([t_hidden[id(w)].to("cuda").float().pow(2).mean()
                             for w in train_w[:32]]).mean()
-    for _obj in ("hidden", "sink32", "twin32_s0", "twin32_s1"):
+    for _obj in ("hidden", "sink32", "topenergy32", "twin32_s0", "twin32_s1"):
         if _obj == "hidden":
             e = float(_e_probe)
         else:
@@ -365,6 +382,17 @@ def main():
                  signal_widths={o: results[o]["signal_width"] for o in OBJECTIVES},
                  note=("32 floats per token against d_teacher; equal or better at 1/64 the width "
                        "is the practical claim, and it is only readable if the twins fail"))
+    # THE GATE THAT DECIDES WHETHER THIS IS ABOUT THE SINK. Beating a Haar twin only shows the
+    # subspace is not arbitrary; the top-energy control has the sink's ENERGY without its identity,
+    # so it is the one that separates "the consensus subspace" from "any 32 big coordinates". It is
+    # recorded as its own gate rather than folded into the twin comparison, because the twin
+    # comparison is what M-E2 pre-registered and this is an addition to it, not a reinterpretation.
+    top_ppl = results["topenergy32"]["student_ppl"]
+    gates.record("e2_sink_beats_the_top_energy_control", bool(sink < top_ppl),
+                 sink32=sink, topenergy32=top_ppl, twins=twins,
+                 note=("added after two runs showed the sink holds ~20x a Haar twin's teacher "
+                       "energy; a control that is merely big tests whether energy alone explains "
+                       "the result. NOT part of the pre-logged refuter — reported beside it"))
     sur.add(arm=ARM, expected_ref=expected_ref, cell="sink32_vs_twins",
             statistic="distill_student_ppl/core32",
             s=M.surprise(sink, float(np.mean(twins)), twins))
@@ -383,6 +411,7 @@ def main():
                   "corpus": ppl_corpus,
                   "cells": results, "logits_objective_teaches": learns,
                   "sink_beats_twins": beats_twins,
+                  "sink_beats_topenergy": bool(sink < results["topenergy32"]["student_ppl"]),
                   "outcome": None if learns else M.VOID_INSTRUMENT})
     print("E2_OK " + json.dumps({"rows": info["n_rows"],
                                  "ppl": {o: results[o]["student_ppl"] for o in OBJECTIVES},
