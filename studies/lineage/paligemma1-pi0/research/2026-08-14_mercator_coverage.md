@@ -9,7 +9,7 @@ Source: spec 2026-08-14_mercator_program_spec.md · queue 2026-08-14_successor_r
 | 1 | ARM | M-1 | M-1:complete | MQA prediction: k_proj avoidance in non-MQA/GQA families from EXISTING census banks |
 | 2 | ARM | M-2 | M-2:planned | Ontogeny replication: Pythia suites (>=2 sizes); windowed consensus Gram; crystallization fraction per cell |
 | 3 | ARM | M-3 | M-3:planned | Muon natural experiment: mechanical roster search for an open Muon-trained base with >=12 key-aligned full-FT derivatives; consensus banks + avoidance + spikiness |
-| 4 | ARM | M-4 | M-4:planned | Erosion-curve program: mark-vs-function confound arm FIRST, then erosion rate vs subspace write-traffic across >=6 subspaces x >=3 durations x 2 recipes |
+| 4 | ARM | M-4 | M-4:running | Erosion-curve program: mark-vs-function confound arm FIRST, then erosion rate vs subspace write-traffic across >=6 subspaces x >=3 durations x 2 recipes |
 | 5 | ARM | M-5 | M-5:planned | Sink-aware gradient compression: sink-excluded top-k vs naive top-k at matched bandwidth (+ random-excluded control) |
 | 6 | ARM | M-6 | M-6:planned | Rate-of-change checkpoint format: spec + end-to-end demo (union-k stable block, leak-law-priced vault, highway motion file); round-trip equivalence gates |
 | 7 | ARM | M-7 | M-7:planned | Quantization continuation: protection-list replication on Llama/Qwen; composition-failure mechanism (interaction localization over shared coordinates) |
@@ -17,11 +17,11 @@ Source: spec 2026-08-14_mercator_program_spec.md · queue 2026-08-14_successor_r
 | 9 | ARM | M-9a, M-9b | M-9a:complete, M-9b:planned | Universality-table CPU cells: cross-layer verticality, per-type scoping, leverage profiles, Llama published-outlier-index vs spike-list; Universality GPU cells on ONE foreign base (Llama-3.2-3B): FUNC-style input ablation, B1-style activation share, W1-I-style addressability |
 | 10 | ARM | M-10 | M-10:planned | Registers-in-width: switches (a) fixed gamma / (b) block second moment / (c) writer init ablated INDEPENDENTLY; adoption curve, leverage in/out, outlier magnitudes, matched loss |
 | 11 | ARM | M-11 | M-11:planned | Rotation-equivariant twin: the complete grid-aware inventory neutralized or declared; leverage spectrum, max|x_i|, INT4 gap, and THE SAFETY-RAIL TEST |
-| 12 | ARM | M-12 | M-12:planned | Sink x induction heads (the semantics bridge): head identification, two-clock overlay, pos-vs-induction discriminator |
+| 12 | ARM | M-12 | M-12:running | Sink x induction heads (the semantics bridge): head identification, two-clock overlay, pos-vs-induction discriminator |
 | A1 | RIDES-INSIDE | M-4 | — | motion-matched controls: M-4's matched-motion twins ARE the REFEREE successor (§5) |
-| A2 | ARM | M-A2 | M-A2:planned | Breathe ceiling: extend W1-S's gain ladder until damage onset; retention readout; REFEREE power-law pickup; g4-anomaly replication cell |
-| A3 | ARM | M-A3 | M-A3:planned | Settling experiments: per-coordinate Var(g)/m^2 vs subspace-projected consistency; scalar-denominator normalized-SGD arm; epsilon-sensitivity at the suppressed regime |
-| A4 | ARM | M-A4 | M-A4:planned | Sink-vs-BOS timing: project sink banks onto EARLY OLMo checkpoints' activations |
+| A2 | ARM | M-A2 | M-A2:complete | Breathe ceiling: extend W1-S's gain ladder until damage onset; retention readout; REFEREE power-law pickup; g4-anomaly replication cell |
+| A3 | ARM | M-A3 | M-A3:complete | Settling experiments: per-coordinate Var(g)/m^2 vs subspace-projected consistency; scalar-denominator normalized-SGD arm; epsilon-sensitivity at the suppressed regime |
+| A4 | ARM | M-A4 | M-A4:running | Sink-vs-BOS timing: project sink banks onto EARLY OLMo checkpoints' activations |
 | A5 | ARM | M-A5 | M-A5:planned | Regime probe: flow-matching imitation head (1 LIBERO task) + small PPO text run; sink motion + highway concentration per regime |
 | A6 | ARM | M-A6 | M-A6:complete | DOME-nuisance vs sink overlap: streaming top-eigenspace of centered gradient covariance; principal angles vs sink/twins |
 | A7 | ARM | M-A7 | M-A7:complete | Fix the REFEREE dose-anchor lookup; re-derive the true helpful dose; log defect + corrected anchor row |
@@ -31,7 +31,7 @@ Source: spec 2026-08-14_mercator_program_spec.md · queue 2026-08-14_successor_r
 | B4 | ARM | M-B4 | M-B4:planned | Core transplant at init |
 | B5 | ARM | M-B5 | M-B5:planned | Curriculum REVERSED (quality-late), switch point parameterized by measured crystallization |
 | B6 | ARM | M-B6 | M-B6:planned | Per-batch gradient-sink attribution logged during all Wave-2 pretrains (free rider) |
-| B7 | ARM | M-B7 | M-B7:planned | Language-variance anomaly: per-language sink-energy profiles + variance decomposition vs script/tokenization covariates + twins |
+| B7 | ARM | M-B7 | M-B7:complete | Language-variance anomaly: per-language sink-energy profiles + variance decomposition vs script/tokenization covariates + twins |
 | C1 | ARM | M-C1 | M-C1:planned | The fine-tune linter: highway profile, sink leak + leak-law forecast, damage forecast, recipe class, nearest checkpoint; leave-one-out on the 24 FTs + externals |
 | C2 | ARM | M-C2 | M-C2:planned | Merge pre-check: highway-collision profile -> predicted TIES-merge damage across >=10 pairs/triples |
 | C3 | ARM | M-C3 | M-C3:planned | Progressive delivery demo: r-ladder streaming format on ft-vqav2 (+1 more FT with valid readout); capability-vs-bytes vs own-SVD incumbent |
@@ -50,13 +50,13 @@ Source: spec 2026-08-14_mercator_program_spec.md · queue 2026-08-14_successor_r
 | D7 | DIRECTOR-DECISION | — | — | robotics charter remains a post-MERCATOR director decision, NOT an arm (§5) |
 | E1 | RIDES-INSIDE | M-AB | — | adapter stacking is stage (iv) of the ICL chain, gated on a working burner (§4 M-AB) |
 | E2 | ARM | M-E2 | M-E2:planned | Distillation-32: small student, sink-activation matching vs hidden-state vs logits at equal budget |
-| E3 | ARM | M-E3 | M-E3:planned | KV-cache quantization base arm + long-context extension (7c) |
-| E4 | ARM | M-E4 | M-E4:planned | W1-V retry on the damaging recipe: per-example gradient-sink alignment -> drop top-decile -> retention delta |
+| E3 | ARM | M-E3 | M-E3:complete | KV-cache quantization base arm + long-context extension (7c) |
+| E4 | ARM | M-E4 | M-E4:complete | W1-V retry on the damaging recipe: per-example gradient-sink alignment -> drop top-decile -> retention delta |
 | E5 | PARKED | — | — | W1-T ladder stays PARKED; unlock = leak-corrected update-projection built, a named optional sub-arm of M-A3 (§5) |
 | E6 | DIRECTOR-DECISION | — | — | folded into D7: the robotics charter is a post-MERCATOR director decision, NOT an arm (§5) |
 | S-W1-G | ARM | M-G | M-G:planned | Repair-pi0 readers: rank-32 per-layer readers U^T h -> text-readout path; COCO-caption + VQA recovery vs equal-capacity twins vs linear-probe floor vs small full-FT ceiling |
-| S-W1-Q | ARM | M-Q | M-Q:running | Gauge rotation FT: gamma-fold + rotation function-preservation gate, then FT rotated-align vs rotated-Hadamard vs unrotated, same recipe/seeds |
-| S-W1-AB | ARM | M-AB | M-AB:planned | ICL chain, four gated stages: task screening, context burning + amplifier, prompt priming (C5), adapter stacking (E1) |
+| S-W1-Q | ARM | M-Q | M-Q:complete | Gauge rotation FT: gamma-fold + rotation function-preservation gate, then FT rotated-align vs rotated-Hadamard vs unrotated, same recipe/seeds |
+| S-W1-AB | ARM | M-AB | M-AB:running | ICL chain, four gated stages: task screening, context burning + amplifier, prompt priming (C5), adapter stacking (E1) |
 | S-W2-A | ARM | M-mine | M-mine:complete | Mine W2-A's per-bank motion rows for the Muon sink behavior |
 | S-W0-5 | ARM | M-V | M-V:complete | VLA ecosystem census: mechanical roster search over the VLA roster for a base with >=12 key-aligned full-FT derivatives; consensus banks + avoidance + spikiness if found |
 
