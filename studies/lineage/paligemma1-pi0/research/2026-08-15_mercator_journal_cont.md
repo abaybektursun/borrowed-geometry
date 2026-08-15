@@ -335,7 +335,7 @@ same term.
   different arm" is the §0.18 provenance failure. Caught within three minutes of launch, instance
   killed, relaunched as `results/mercator_a3s2`. Fixed at the source: `scripts/mercator_launch.sh`
   now refuses any prefix that already carries a `STATUS` and names the deliberate override.
-- **M-D21** (caught pre-launch, no run consumed). The first draft of the M-A2 valve imported torch
+- **M-D21.** (Caught pre-launch, no run consumed.) The first draft of the M-A2 valve imported torch
   at the top of `apply()`, above the `gain == 1.0` early return, so the "off" position of the valve
   could not be exercised without the framework — and the off position is precisely what has to be
   provably inert. The no-op now returns before touching torch at all.
@@ -864,3 +864,52 @@ self-agreement of 1.0000. Their logs show it: `[M-12b] crystallization @1338680:
 Recorded here rather than trusted to memory: **whatever those two runs produce is superseded by a
 re-run on the fixed code**, and the fixed runs get their own prefixes. A number from a
 contaminated instrument does not become usable by being the only one available.
+
+---
+
+## The critic pass found two holes in this journal
+
+`scripts/mercator_critic.py` is the mechanical half of §8 step 9 — every check reads the banked
+artifacts and the Hub rather than the prose, so a claim that drifted from its evidence shows up as
+a mismatch instead of as a plausible sentence. Run against the research directory it returned three
+findings, and two of them are about this document.
+
+### Finding 1 — **M-D26 and M-D27 were fixed in code and never written down here**
+
+Both appear in commit messages and neither reached the defect ledger. The ledger is the record;
+a fix that exists only in a commit message is a fix nobody can find. Entered now:
+
+- **M-D26.** Both crystallization clocks (M-A4/M-12b's and M-2's) computed subspace agreement
+  against the FINAL window, whose agreement with itself is **1.0 by definition** — and then
+  included that point in the curve the onset was read from. It pins the half-rise target near 1.0,
+  which no real window reaches, so M-A4's clock would have read "crystallization at the last step"
+  for every suite by construction; M-2's threshold rule inherits it from the other direction, since
+  the reference window always clears cos² ≥ 0.9 and "the threshold was reached" would be true
+  regardless of training. Fixed: the reference window is banked as a row, flagged
+  `is_reference_window`, and excluded from the onset curve; the ontogeny job also refuses fewer
+  than two real windows. The two runs already in flight when this landed are recorded above as
+  superseded.
+- **M-D27.** M-3's roster called a base *censusable* on a derivative COUNT alone, and the first run
+  duly selected `moonshotai/Kimi-K2-Instruct` — a trillion-parameter MoE whose weights are ~1 TB.
+  A search whose answer is "run the census on this" has to mean a census that can be run. Fixed:
+  the repo's parameter total is read from the Hub, the cap is a named constant, and bases above the
+  derivative floor but excluded by size are listed by name on the gate row rather than silently
+  dropped.
+
+### Finding 2 — **the defect ledger's ids collide with four arm names**
+
+`M-D1` … `M-D5` are ARMS in this program (the Wave-0 audit arms: the summary-vs-artifact check, the
+recipe-class census, the roster, the cite-verify gate). They are also the first five entries of this
+defect ledger. In the middle of a page a reader cannot tell which `M-D4` is meant.
+
+The historical numbering stays — it is referenced in commit messages that cannot be rewritten, and
+renaming it would leave two conventions instead of one. What changes is that **the ambiguity is
+stated wherever it can bite**: this note, and the rule that defect entries always appear inside a
+`### Defect ledger` section written as `**M-D<n>.**`, while arms are always written with their
+queue item, as `M-D5 (queue D5)`.
+
+### Finding 3 — M-K1 has no S3 artifact
+
+Correct and expected: Wave K's critic fold produced a research-directory document and no EC2 job.
+The check now looks on disk as well and records such arms as `C2_document_only_arms` rather than
+as unbacked completions.
