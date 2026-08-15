@@ -117,7 +117,8 @@ def main():
         "different matrix and its banks are not comparable to the input-side ones")
 
     import torch
-    G, W0, fro2_by = RG.stream_row_grams(repos, shas, base_sha, types, layers)
+    G, W0, fro2_by, n_retries = RG.stream_row_grams(repos, shas, base_sha, types,
+                                                    layers)
     print(f"[M-B1] streamed {len(repos)} fine-tunes over {len(G)} cells", flush=True)
 
     n_banked, results = 0, {}
@@ -212,7 +213,9 @@ def main():
     M.write_json(out, "M-B1_result.json",
                  {"arm": ARM, "queue_item": meta["queue_item"], "refuter": meta["refuter"],
                   "expected_ref": expected_ref, "provenance": M.provenance(), "utc": M.utc_now(),
-                  "atlas": info, "manifest": manifest, "smoke": smoke, "cells": results})
+                  "atlas": info, "manifest": manifest, "smoke": smoke, "cells": results,
+                  "download_retries": n_retries,
+                  "n_download_retries": int(sum(n_retries.values()))})
     M.publish_banks(out)
     print("M-B1_OK " + json.dumps({"rows": info["n_rows"], "cells": n_banked}))
     return 0

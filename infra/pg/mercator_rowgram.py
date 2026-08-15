@@ -46,6 +46,42 @@ def out_dim(W0_by_key: dict) -> dict:
     return {k: int(W.shape[0]) for k, W in W0_by_key.items()}
 
 
+DOWNLOAD_ATTEMPTS = 4
+
+
+def _load_decoder_retrying(repo_id: str, sha: str, attempts: int = DOWNLOAD_ATTEMPTS):
+    """Load one checkpoint, retrying a TRANSPORT failure a bounded number of times.
+
+    This is the one guarded boundary in this module and it is a SYSTEM boundary, not a scientific
+    one: a 24-checkpoint stream moves hundreds of gigabytes from the Hub, and a mid-file
+    `RemoteProtocolError` ("peer closed connection without sending complete message body") killed a
+    2-hour run after five checkpoints. Everything else here still fails loud.
+
+    The retry is BOUNDED and COUNTED. Only transport errors are caught — a missing repo, a gated
+    repo or a shape mismatch is a real failure and still propagates on the first occurrence — and
+    the number of retries is returned so a flaky run is visible in the manifest rather than
+    indistinguishable from a clean one.
+    """
+    import time
+    import httpx
+    from huggingface_hub.errors import HfHubHTTPError
+    transient = (httpx.RemoteProtocolError, httpx.ReadError, httpx.ConnectError,
+                 httpx.ReadTimeout, httpx.WriteError, HfHubHTTPError, ConnectionError, OSError)
+    last = None
+    for i in range(attempts):
+        try:
+            return _load_decoder(repo_id, sha), i
+        except transient as e:            # noqa: PERF203 - a bounded transport retry, counted
+            last = e
+            print(f"[rowgram] transport failure on {repo_id} (attempt {i + 1}/{attempts}): "
+                  f"{type(e).__name__}: {str(e)[:160]}", flush=True)
+            _delete_cache(repo_id)        # a partial snapshot must not be reused
+            time.sleep(5 * (i + 1))
+    raise RuntimeError(
+        f"{repo_id}: {attempts} transport failures loading the checkpoint; last was "
+        f"{type(last).__name__}: {last}") from last
+
+
 def stream_row_grams(repos, shas, base_sha, types, layers, progress_cb=None):
     """G_out[(type, layer)] = Σ_i ΔW_i ΔW_iᵀ / ‖ΔW_i‖²_F over the fine-tune cloud, fp64, STREAMING.
 
@@ -65,7 +101,8 @@ def stream_row_grams(repos, shas, base_sha, types, layers, progress_cb=None):
     layers = [int(L) for L in layers]
     keys = [(t, L) for t in types for L in layers]
 
-    w_base_full = _load_decoder(PG1_REPO, base_sha)
+    w_base_full, base_retries = _load_decoder_retrying(PG1_REPO, base_sha)
+    n_retries = {"base": base_retries}
     W0 = {}
     for t, L in keys:
         W = w_base_full[matrix_key(t, L)]
@@ -80,7 +117,8 @@ def stream_row_grams(repos, shas, base_sha, types, layers, progress_cb=None):
     for ridx, repo_id in enumerate(repos):
         sha = shas[repo_id]
         print(f"[mercator][rowgram] {repo_id}@{sha[:8]} ({ridx + 1}/{len(repos)})", flush=True)
-        w_ft = _load_decoder(repo_id, sha)
+        w_ft, retries = _load_decoder_retrying(repo_id, sha)
+        n_retries[repo_id] = retries
         matched = _decoder_matrices(w_base_full, w_ft)
         for key, (wb, wf) in matched.items():
             t = _ftype(key)
@@ -106,7 +144,11 @@ def stream_row_grams(repos, shas, base_sha, types, layers, progress_cb=None):
         tr = float(np.trace(g))
         assert abs(tr - len(repos)) < 1e-6 * len(repos), \
             f"{k}: trace(G)={tr} != N={len(repos)} (unit-Frobenius normalisation broken)"
-    return G, W0, fro2_by
+    total_retries = sum(n_retries.values())
+    if total_retries:
+        print(f"[rowgram] completed with {total_retries} transport retries across "
+              f"{sum(1 for v in n_retries.values() if v)} checkpoints", flush=True)
+    return G, W0, fro2_by, n_retries
 
 
 def assert_fits(types, layers, out_dims: dict, *, budget_gb: float):
