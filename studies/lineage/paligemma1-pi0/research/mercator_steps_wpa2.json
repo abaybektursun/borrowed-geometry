@@ -1,0 +1,4 @@
+[
+  {"name": "M-C1", "module": "infra.aws_pg.jobs.mercator_c1", "args": ""},
+  {"name": "M-C2", "module": "infra.aws_pg.jobs.mercator_c2", "args": ""}
+]
