@@ -1754,3 +1754,41 @@ learn from this subspace — while M-A4 and M-G ask *when does energy arrive* an
 low-rank update fit here*. It is also possible M-E2 is the artifact. Either way it is a successor
 question, not a conclusion, and the arms that fired their structured controls fired them the way
 the refuters were written.
+
+---
+
+## M-D2: three gates pass, and the numbers underneath point the other way
+
+M-D2 (SAE feature drift by frame) completed with all three gates PASS — the dictionary
+reconstructs (FVU 0.4372 against a 0.5 threshold), and the core frame sits outside the matched
+random band on both readings. The per-bank drift shares:
+
+| frame | drift share |
+|---|---|
+| **anti32** | **0.2127** |
+| core32 | 0.1818 |
+| topsigma32 | 0.1585 |
+| bottomsigma32 | 0.1272 |
+| haar32_s0 | 0.1177 |
+| haar32_s1 | 0.1165 |
+| complement32 | 0.1150 |
+| haar32_s2 | 0.1149 |
+
+The core beats every Haar twin and beats the top-σ structured control — and **`anti32` beats the
+core**, by more than the core beats `topsigma32`. `anti32` is the opposite end of the same
+spectrum. That is the third arm in which the core's own mirror image scores at least as well as the
+core (M-G's reader losses had `core32` 14.11 against `anti32` 14.53; here it is 0.1818 against
+0.2127, and the mirror wins).
+
+**And the energy-normalised reading points down, not up.** Per unit of energy the core sits at
+**3.83 against a twin band of [7.25, 7.27]** — outside the band, on the LOW side. Per unit of
+activation change it holds, the core accounts for *less* feature drift than a random frame of the
+same dimension. The gate is two-sided by design and its note says so, but the boolean alone reads
+as support for whichever direction the reader came in expecting, so the direction is now a recorded
+field (M-D69, the same shape as M-D34's magnitude-only correlation gate).
+
+Read together with M-A4, M-G and M-2, the account that fits the data so far is not "the consensus
+core is special". It is closer to: **the extreme ends of the consensus spectrum — both of them —
+are where the activation energy and the change live, and the bottom end is not privileged over the
+top.** That is a hypothesis with three supporting arms and one live counterexample (M-E2), written
+down here so a successor tests it rather than rediscovering it.
