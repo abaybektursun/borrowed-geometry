@@ -277,6 +277,10 @@ def _eig_ascending(G):
 # budget before this path existed.
 FULL_EIGH_MAX_DIM = 4096
 
+# Lanczos convergence tolerance for the wide types. 0 means machine precision, which
+# costs iterations the banks cannot use; every statistic here consumes a SUBSPACE.
+KRYLOV_TOL = 1e-9
+
 
 def eig_extremes(G, k: int, force_krylov: bool = False):
     """The k smallest and k largest eigenpairs, without computing the whole spectrum.
@@ -311,14 +315,21 @@ def eig_extremes(G, k: int, force_krylov: bool = False):
     # the small end of a PSD matrix is where it does worst. trace(A) bounds the spectrum for a PSD
     # matrix, so it is the shift, and the eigenvalues map back as lambda = c - mu exactly.
     from scipy.sparse.linalg import LinearOperator, eigsh
-    ncv = min(n, max(4 * k + 1, 64))
-    mu_t, Vt = eigsh(A, k=k, which="LA", ncv=ncv)
+    # Lanczos on a 16384-wide Gram is MEMORY-BANDWIDTH bound: each matvec streams the whole 2.1 GB
+    # matrix, so the cost is (number of matvecs) x (matrix size), and the two knobs that matter are
+    # the Krylov width and the tolerance. A wide basis costs a full pass per restart vector, and
+    # machine-precision convergence buys accuracy the banks cannot use — an eigenvector good to
+    # 1e-9 and one good to 1e-15 give the same subspace to every statistic in this program. Both
+    # are recorded rather than tuned silently, and the equivalence test still compares against the
+    # dense decomposition.
+    ncv = min(n, 2 * k + 8)
+    mu_t, Vt = eigsh(A, k=k, which="LA", ncv=ncv, tol=KRYLOV_TOL)
     C = tr
     # A LinearOperator rather than materialising C*I - A: that matrix is another n^2 fp64 array
     # (2.1 GB at n=16384) and Lanczos only ever needs its action on a vector.
     shifted = LinearOperator((n, n), dtype=np.float64, matvec=lambda x: C * x - A @ x,
                              rmatvec=lambda x: C * x - A @ x)
-    mu_b, Vb = eigsh(shifted, k=k, which="LA", ncv=ncv)
+    mu_b, Vb = eigsh(shifted, k=k, which="LA", ncv=ncv, tol=KRYLOV_TOL)
     lb = C - mu_b
     order_b, order_t = np.argsort(lb), np.argsort(mu_t)
     return (np.clip(lb[order_b], 0.0, None), np.ascontiguousarray(Vb[:, order_b]),
