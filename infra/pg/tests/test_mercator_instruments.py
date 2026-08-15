@@ -728,6 +728,53 @@ def test_epsilon_position_reports_where_sqrt_v_sits():
     assert ep["sqrt_v_min"] == 1e-9
 
 
+# ---------------------------------------------------------------------------
+# M-A2 — the breathe valve.
+# ---------------------------------------------------------------------------
+def test_gain_ladder_continues_w1s_and_meets_the_dose_rule():
+    from infra.pg import mercator_train as TR
+    from infra.pg import mercator_core as M
+    lad = TR.gain_ladder(8.0, 5)
+    assert lad == [8.0, 16.0, 32.0, 64.0, 128.0]
+    M.check_dose_grid(lad, arm="M-A2")            # log-spaced, >= 4 doses
+    try:
+        TR.gain_ladder(8.0, 3)
+        raise SystemExit("a 3-dose ladder must be refused")
+    except AssertionError:
+        pass
+
+
+def test_damage_onset_returns_a_bracket_and_admits_no_onset():
+    from infra.pg import mercator_train as TR
+    gains = [8.0, 16.0, 32.0, 64.0]
+    r = TR.damage_onset(gains, [0.01, 0.02, 0.40, 0.90], band_hi=0.05)
+    assert r["onset"] == 32.0 and r["bracket"] == [16.0, 32.0]
+    # a ladder that never leaves the band must say so, not invent an onset at the last rung
+    flat = TR.damage_onset(gains, [0.01, 0.02, 0.03, 0.04], band_hi=0.05)
+    assert flat["onset"] is None and "no damage onset" in flat["reading"]
+    assert flat["max_gain_tested"] == 64.0
+
+
+def test_breathe_valve_at_gain_one_is_an_exact_no_op():
+    """The 'off' position must not perturb the run, or every dose is confounded with the valve."""
+    from infra.pg import mercator_train as TR
+    U = {"k": np.eye(4)[:, :2]}
+    v = TR.BreatheValve.__new__(TR.BreatheValve)   # construct without torch
+    v.gain, v.U = 1.0, U
+    assert v.apply({}) == 0
+
+
+def test_power_law_pickup_needs_its_scale_and_scores_the_prediction():
+    from infra.pg import mercator_train as TR
+    motion = np.array([1.0, 2.0, 4.0])
+    exact = 0.3 * motion ** 1.42
+    r = TR.power_law_pickup(motion, exact, exponent=1.42, coefficient=0.3)
+    assert r["r2_against_referee_law"] > 0.999
+    assert abs(r["mean_ratio_observed_over_predicted"] - 1.0) < 1e-9
+    off = TR.power_law_pickup(motion, exact * 3.0, exponent=1.42, coefficient=0.3)
+    assert abs(off["mean_ratio_observed_over_predicted"] - 3.0) < 1e-9
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
