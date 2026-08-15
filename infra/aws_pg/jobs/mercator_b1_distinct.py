@@ -67,6 +67,7 @@ def main():
     from huggingface_hub import HfApi
     from transformers import AutoConfig
     from infra.pg import darwin_census as DC
+    from infra.pg.humboldt_weights import matrix_key
     from infra.aws_pg.jobs.invariant_core import _delete_cache
 
     api = HfApi()
@@ -75,7 +76,13 @@ def main():
     accepted, log = DC.select_derivatives(api, W.PG1_REPO, geom, n_accept=a.n_fts, out=out)
     shas = {r["id"]: api.model_info(r["id"]).sha for r in accepted}
     keys = [(t, L) for t in types for L in layers]
-    base = DC.load_decoder_matrices(W.PG1_REPO, base_sha, types, layers)
+    # M-B1's OWN LOADER, not darwin_census.load_decoder_matrices. The latter resolves a key by
+    # suffix and PaliGemma's SigLIP tower carries the same `layers.N.self_attn.q_proj.weight` tail
+    # as the LM decoder, so it fails loud on two hits — defect M-D6, met again here (M-D37). The
+    # rowgram loader is already scoped to the language model and is what banked the 90 cells this
+    # job is comparing against, so using it also guarantees the two sides read the same tensors.
+    base_full, _r = RG._load_decoder_retrying(W.PG1_REPO, base_sha)
+    base = {k: base_full[matrix_key(k[0], k[1])] for k in keys}
     print(f"[M-B1d] {len(accepted)} fine-tunes, {len(keys)} cells", flush=True)
 
     # ONE STREAM, BOTH GRAMS. Accumulating the input and row Grams in the same pass is what makes
@@ -85,8 +92,11 @@ def main():
     n_terms = 0
     for i, rec in enumerate(accepted):
         repo = rec["id"]
-        ft = DC.load_decoder_matrices(repo, shas[repo], types, layers)
+        ft_full, _n = RG._load_decoder_retrying(repo, shas[repo])
+        ft = {k: ft_full[matrix_key(k[0], k[1])] for k in keys}
         for k in keys:
+            assert ft[k].shape == base[k].shape, (
+                f"{repo} {k}: {tuple(ft[k].shape)} vs base {tuple(base[k].shape)}")
             A = (ft[k].to(torch.float64) - base[k].to(torch.float64)).numpy()
             f2 = float((A ** 2).sum())
             if f2 == 0:
@@ -94,7 +104,7 @@ def main():
             Gin[k] += (A.T @ A) / f2
             Grow[k] += (A @ A.T) / f2
         n_terms += 1
-        del ft
+        del ft, ft_full
         gc.collect()
         _delete_cache(repo)
         print(f"[M-B1d] {repo} ({i + 1}/{len(accepted)})", flush=True)
