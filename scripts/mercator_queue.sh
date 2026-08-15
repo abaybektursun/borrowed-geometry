@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# MERCATOR launch queue — one driver instead of N competing retry loops.
+#
+# The G quota is 32 vCPU and a g6e.2xlarge takes 8, so at most four MERCATOR GPU jobs run at once.
+# Racing several independent retry loops at that ceiling means they mostly fail on
+# InsufficientInstanceCapacity/VcpuLimitExceeded and the one that wins is arbitrary. This drives the
+# queue IN ORDER: it launches the head of the list, and only moves on when that launch succeeds.
+#
+# It is a LAUNCH driver, not a result handler. Per the aws-pg never-miss rule, sequencing of ARMS
+# lives server-side in `pipeline.py` and completion handling lives in `pg reconcile` + the launchd
+# heartbeat; nothing here decides what happens after a job finishes.
+#
+# Usage:  scripts/mercator_queue.sh queue.tsv
+#   queue.tsv rows:  <s3-name>\t<module>\t<budget-min>\t<args...>
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+QUEUE="${1:?usage: mercator_queue.sh queue.tsv}"
+MAX_TRIES="${MAX_TRIES:-60}"
+SLEEP="${SLEEP:-60}"
+
+while IFS=$'\t' read -r NAME MODULE BUDGET ARGS; do
+    [ -z "${NAME:-}" ] && continue
+    case "$NAME" in \#*) continue ;; esac
+    # Already launched or finished? The launcher refuses a used prefix anyway; skipping here keeps
+    # the log readable and avoids burning a try on a certain refusal.
+    if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/STATUS" \
+           --profile fuelos --region us-east-1 >/dev/null 2>&1; then
+        echo "[queue] SKIP $NAME (already has a STATUS)"
+        continue
+    fi
+    echo "[queue] launching $NAME ($MODULE)"
+    ok=0
+    for i in $(seq 1 "$MAX_TRIES"); do
+        # shellcheck disable=SC2086
+        if ./scripts/mercator_launch.sh "$MODULE" "$NAME" g6e.2xlarge "$BUDGET" $ARGS \
+               >"/tmp/mercator_queue_$NAME.log" 2>&1; then
+            echo "[queue] OK $NAME on attempt $i"
+            ok=1
+            break
+        fi
+        sleep "$SLEEP"
+    done
+    [ "$ok" = 1 ] || echo "[queue] GAVE UP $NAME after $MAX_TRIES tries: $(tail -1 "/tmp/mercator_queue_$NAME.log")"
+done < "$QUEUE"
+echo "[queue] done"

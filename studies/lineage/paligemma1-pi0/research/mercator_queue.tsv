@@ -1,0 +1,8 @@
+mercator_m4d	infra.aws_pg.jobs.pipeline	300	--steps-s3 s3://pg-lineage-769063704696/results/mercator_m4d/steps.json
+mercator_gc	infra.aws_pg.jobs.mercator_g	480	--out /opt/pg/out
+mercator_wpa	infra.aws_pg.jobs.pipeline	480	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpa/steps.json
+mercator_wpb	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpb/steps.json
+mercator_e2	infra.aws_pg.jobs.mercator_e2	300	--out /opt/pg/out
+mercator_w2b	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2b/steps.json
+mercator_a5	infra.aws_pg.jobs.mercator_a5	420	--out /opt/pg/out
+mercator_d2	infra.aws_pg.jobs.mercator_d2	360	--out /opt/pg/out
