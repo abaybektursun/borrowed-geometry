@@ -1147,3 +1147,27 @@ themselves full fine-tunes, and the census routinely accepts **24** by shape val
 declare nothing at all. That is M-D4's lesson in the zoo's own numbers: absence of a tag is absence
 of evidence, and an arm that counted "declared full" as "is full" would have reported this base as
 having no family.
+
+---
+
+## Two launch-infrastructure defects that were costing the whole queue
+
+Four prefixes had a `steps.json` on S3 and no instance for over an hour. The launch logs said why.
+
+- **M-D38.** `mercator_launch.sh` execs `pg run` **without `--detach`**, so it watches the job to
+  completion. The queue driver therefore serialized on job *completion* rather than on *launch*:
+  twelve queued items meant twelve sequential job-lifetimes, and most of the queue never started
+  while the G quota sat half idle. `MERCATOR_DETACH=1` returns after the launch. Completion
+  handling was already `pg reconcile` plus the launchd heartbeat, which is where the never-miss
+  rule puts it — the watch was doing nothing the reconciler does not do, at the cost of the queue.
+  With it fixed, two instances launched inside four minutes and the G quota went to 32/32.
+- **M-D39.** Launches were stamping **`dirty`**. `pg run` tars the working tree, so a job launched
+  while `infra/` has uncommitted edits ships code that its recorded commit does not contain. The
+  stamp discloses `dirty: true`, which makes the row honest and the run **still unreproducible**.
+  Background drivers hit this constantly because they fire while editing is in progress, so the
+  launcher now REFUSES a dirty `infra/` or `scripts/` rather than relying on my habit of committing
+  first.
+
+Also folded: seven ad-hoc queue files with competing drivers became one ordered list of the twelve
+remaining jobs. Ten driver processes were alive at once, each retrying its own head-of-list — the
+exact thing the driver was written to replace, reintroduced by me one file at a time.
