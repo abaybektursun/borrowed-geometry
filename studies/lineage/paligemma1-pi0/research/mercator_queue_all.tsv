@@ -11,3 +11,8 @@ mercator_c4	infra.aws_pg.jobs.mercator_foreign	360	--out /opt/pg/out --arm M-C4	
 mercator_m7	infra.aws_pg.jobs.mercator_m7	360	--out /opt/pg/out	g6e.2xlarge
 mercator_b1_wide	infra.aws_pg.jobs.mercator_b1	600	--out /opt/pg/out --types gate_proj,up_proj	r7i.4xlarge
 mercator_m2b	infra.aws_pg.jobs.mercator_m2	420	--out /opt/pg/out --n-frames 12	g6e.xlarge
+mercator_recensus2	infra.aws_pg.jobs.mercator_recensus	420	--out /opt/pg/out	r7i.4xlarge
+mercator_w2b2	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2b2/steps.json	g6e.2xlarge
+mercator_a5b	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
+mercator_gf	infra.aws_pg.jobs.mercator_g	540	--out /opt/pg/out	g6e.xlarge
+mercator_e2c	infra.aws_pg.jobs.mercator_e2	300	--out /opt/pg/out	g6e.2xlarge

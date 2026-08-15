@@ -53,6 +53,23 @@ if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/STATUS" \
     echo "         aws s3 rm s3://pg-lineage-769063704696/results/$NAME/STATUS --profile fuelos --region us-east-1" >&2
     exit 1
 fi
+# A RUNNING JOB HAS NO STATUS YET, so the check above does not see it — and a retrying queue driver
+# will happily launch a SECOND instance into the prefix of a job that is merely slow. That is the
+# same D20 data loss as a finished-prefix collision, arriving by a different door: two instances
+# writing one atlas, and whichever finishes last wins. Caught with two instances live on
+# results/mercator_wpb2, one 0.60h in and one 0.02h in.
+#
+# `job.log` is the marker because `run_job.sh` streams it from the moment the instance boots: a
+# prefix that was merely STAGED (a steps.json uploaded by hand) does not have one, so this refuses
+# exactly the in-flight and died-without-STATUS cases and never a fresh launch.
+if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/job.log" \
+       --profile fuelos --region us-east-1 >/dev/null 2>&1; then
+    echo "[launch] REFUSED: results/$NAME already has a job.log — a run is in flight there, or" >&2
+    echo "         one died without writing a STATUS. Launching now would put two instances in" >&2
+    echo "         one prefix. Check it, then pick a new prefix:" >&2
+    echo "         ./infra/aws_pg/pg reconcile" >&2
+    exit 1
+fi
 
 # A LAUNCH FROM A DIRTY TREE CANNOT BE REPRODUCED FROM ITS OWN SHA. `pg run` tars the working
 # tree, so a job launched while `infra/` has uncommitted edits ships code that the recorded commit

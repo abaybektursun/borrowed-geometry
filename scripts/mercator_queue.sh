@@ -25,13 +25,19 @@ while IFS=$'\t' read -r NAME MODULE BUDGET ARGS ITYPE; do
     ITYPE="${ITYPE:-g6e.2xlarge}"
     [ -z "${NAME:-}" ] && continue
     case "$NAME" in \#*) continue ;; esac
-    # Already launched or finished? The launcher refuses a used prefix anyway; skipping here keeps
-    # the log readable and avoids burning a try on a certain refusal.
-    if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/STATUS" \
-           --profile fuelos --region us-east-1 >/dev/null 2>&1; then
-        echo "[queue] SKIP $NAME (already has a STATUS)"
-        continue
-    fi
+    # Already launched, in flight, or finished? The launcher refuses all three anyway; skipping
+    # here keeps the log readable and avoids burning a try on a certain refusal.
+    #
+    # `job.log` matters as much as STATUS: a job that is merely SLOW has no STATUS, so a driver
+    # that checked only for STATUS would relaunch it and put a second instance in its prefix. That
+    # happened — two instances on results/mercator_wpb2, 0.60h and 0.02h in.
+    for MARK in STATUS job.log; do
+        if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/$MARK" \
+               --profile fuelos --region us-east-1 >/dev/null 2>&1; then
+            echo "[queue] SKIP $NAME (already has a $MARK)"
+            continue 2
+        fi
+    done
     echo "[queue] launching $NAME ($MODULE) on $ITYPE"
     ok=0
     for i in $(seq 1 "$MAX_TRIES"); do
