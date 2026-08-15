@@ -60,6 +60,9 @@ def main():
     ap.add_argument("--n-train", type=int, default=200)
     ap.add_argument("--n-seq", type=int, default=8)
     ap.add_argument("--n-amplitudes", type=int, default=4)
+    ap.add_argument("--curve-amplitude", type=float, default=0.0,
+                    help=("curve stage: the stamp amplitude, ABSOLUTE. 0 means 'the rung of the "
+                          "confound ladder with the most dynamic range', which is the smallest."))
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
     H.hf_setup()
@@ -172,28 +175,48 @@ def main():
                       f"({amp / scale_mean:5.2f}x edit) retained={ret:+.4f} "
                       f"traffic={traffic:.5f}", flush=True)
         at.check_controls_per_statistic(["stamp_retained_fraction"])
-        top = max(a for a in amps)
-        core_ret = results[f"core32@{top:g}"]["retained_fraction"]
-        twins = [results[f"{b}@{top:g}"]["retained_fraction"]
-                 for b in ("haar32_s0", "haar32_s1", "haar32_s2")]
-        # THE REFUTER, at the LARGEST amplitude: if even edit-scale stamps die everywhere, the
-        # W1-L difference was about size, not about subspace.
+        top = max(amps)
+        # THE SPEC'S REFUTER IS ABOUT LARGE STAMPS, so it is read at the largest amplitude, which
+        # is where it belongs and where it stays.
         all_dead = bool(max(results[f"{b}@{top:g}"]["retained_fraction"] for b in BATTERY) < 0.1)
         gates.record("m4_large_stamps_still_die_everywhere", all_dead,
                      retained_at_max_amplitude={b: results[f"{b}@{top:g}"]["retained_fraction"]
                                                 for b in BATTERY},
                      amplitude=top, amplitude_over_edit_scale=top / scale_mean,
                      note="this gate PASSING is the refuter firing")
-        gates.record("m4_core_stamp_outlives_twins_at_edit_scale",
-                     core_ret > max(twins), core=core_ret, twins=twins, amplitude=top,
-                     note=("the W1-L difference, re-asked at an amplitude comparable to what the "
-                           "recipe itself moves"))
+        # THE SUBSPACE COMPARISON IS READ WHERE IT HAS DYNAMIC RANGE, and the rule is stated
+        # rather than chosen: the rung whose mean retention across banks is furthest from 1.0.
+        # A stamp ten times the size of anything training does survives in every subspace, so a
+        # comparison taken there is a comparison of two ceilings — which is what the first run of
+        # this arm did by reading the top rung (defect M-D25). The amplitude that carries the
+        # comparison is recorded on the row, so the reading can never be quoted without it.
+        def spread_at(x):
+            return 1.0 - float(np.mean([results[f"{b}@{x:g}"]["retained_fraction"]
+                                        for b in BATTERY]))
+
+        work_amp = max(amps, key=spread_at)
+        core_ret = results[f"core32@{work_amp:g}"]["retained_fraction"]
+        twins = [results[f"{b}@{work_amp:g}"]["retained_fraction"]
+                 for b in ("haar32_s0", "haar32_s1", "haar32_s2")]
+        at.add("working_stamp_amplitude", value=float(work_amp), bank_id=None,
+               flags={"rule": "the ladder rung whose mean retention is furthest from 1.0",
+                      "mean_erosion_by_amplitude": {f"{x:g}": spread_at(x) for x in amps},
+                      "amplitude_over_edit_scale": work_amp / scale_mean})
+        gates.record("m4_core_stamp_outlives_twins", core_ret > max(twins),
+                     core=core_ret, twins=twins, amplitude=work_amp,
+                     amplitude_over_edit_scale=work_amp / scale_mean,
+                     retained_by_bank={b: results[f"{b}@{work_amp:g}"]["retained_fraction"]
+                                       for b in BATTERY},
+                     ladder={f"{x:g}": {b: results[f"{b}@{x:g}"]["retained_fraction"]
+                                        for b in BATTERY} for x in amps},
+                     note=("read at the rung with dynamic range; the full ladder is on the row so "
+                           "a saturated rung cannot be mistaken for agreement"))
         # A1: the motion-matched partner for the core cell, chosen from the other banks.
         # `matched_motion_partner` FAILS LOUD when nothing matches within tolerance, which is the
         # right contract for a comparison but the wrong thing to crash a whole arm over — so the
         # job checks matchability first and records UNMATCHED as a result rather than as an abort.
-        target = results[f"core32@{top:g}"]["realized_motion"]
-        cands = {b: results[f"{b}@{top:g}"]["realized_motion"]
+        target = results[f"core32@{work_amp:g}"]["realized_motion"]
+        cands = {b: results[f"{b}@{work_amp:g}"]["realized_motion"]
                  for b in BATTERY if b != "core32"}
         gaps = {b: abs(v - target) / target for b, v in cands.items()}
         best = min(gaps, key=gaps.get)
@@ -201,19 +224,26 @@ def main():
         partner = (E.matched_motion_partner(cands, target) if matched else
                    {"matched": False, "nearest": best, "relative_gap": gaps[best],
                     "reason": "no control cell within tolerance of the treatment's realized motion"})
-        gap = (core_ret - results[f"{best}@{top:g}"]["retained_fraction"]) if matched else 0.0
+        gap = (core_ret - results[f"{best}@{work_amp:g}"]["retained_fraction"]) if matched else 0.0
         at.add("motion_matched_partner_gap", value=float(gap), bank_id="core32",
                flags={**partner, "core_retained": core_ret, "matched": matched,
                       "relative_gap": gaps[best], "nearest": best,
                       "outcome": None if matched else "UNMATCHED",
                       "definition": "core retention minus its motion-matched partner's"})
-        sur.add(arm=ARM, expected_ref=expected_ref, cell=f"amp={top:g}",
+        sur.add(arm=ARM, expected_ref=expected_ref, cell=f"amp={work_amp:g}",
                 statistic="stamp_retained_fraction/core32",
                 s=M.surprise(core_ret, float(np.mean(twins)), twins))
     else:
         shape = E.check_sweep(BATTERY, DURATIONS, RECIPES)
         print(f"[M-4] sweep {shape}", flush=True)
-        amp = E.amplitude_ladder(scale_mean, a.n_amplitudes)[-1]
+        # THE CURVE NEEDS AN AMPLITUDE THAT ERODES. The top of the ladder is ten times the edit
+        # scale and survives everything, so a decay constant fitted there is a fit to 1.000 four
+        # times over (defect M-D25). Default to the SMALLEST rung, which the confound stage
+        # measured as the one with dynamic range, and let the caller override with a number.
+        amp = (a.curve_amplitude if a.curve_amplitude > 0
+               else E.amplitude_ladder(scale_mean, a.n_amplitudes)[0])
+        print(f"[M-4] curve stamp amplitude {amp:.5g} ({amp / scale_mean:.2f}x edit scale)",
+              flush=True)
         traffic_by, lam_by = {}, {}
         for recipe in RECIPES:
             tref = train(recipe, max(DURATIONS), a.seed)[max(DURATIONS)]
