@@ -62,6 +62,15 @@
     "status": "running",
     "wave": "W0"
   },
+  "M-B7": {
+    "arm": "M-B7",
+    "note": "anomaly replicates (core CV 0.00456 vs haar band [0.00076,0.00154]) and survives script+tokenization covariates (R2 0.277); BUT anti32 varies more (0.00637) - structured, not core-specific",
+    "outcome": null,
+    "queue_item": "B7",
+    "s3_prefix": "results/mercator_b7",
+    "status": "complete",
+    "wave": "W1"
+  },
   "M-C6": {
     "arm": "M-C6",
     "note": "baseline recomputed: 0.69 is 1 of 196 cells (anti32/vqav2_real); mean 0.5102, p95 0.5407",

@@ -822,3 +822,33 @@ director.
 
 Stage (c), the position-vs-induction discriminator, and stage (b), the two-clock overlay on the
 OLMo suite, are the arm's remaining cells.
+
+## 2026-08-14 — M-B7: the language anomaly replicates, survives its covariates, and is NOT specific to the core (`results/mercator_b7`)
+
+Per-language activation energy at the q_proj input, 48 XNLI premises per language, all 18 layers,
+full twin battery. Between-language coefficient of variation of the layer-mean energy:
+
+| bank | CV across the 5 languages |
+|---|---|
+| anti32 | **0.006373** |
+| **core32** | **0.004558** |
+| complement32 | 0.001940 |
+| haar32 twins | **[0.000763, 0.001539]** |
+
+core32's per-language energies: ar 0.19706, en 0.19785, ru 0.19799, sw 0.19605, zh 0.19828.
+
+**Both branches of the REFUTER fail to fire.** The spread is outside the haar twin band (surprise
+deviation 0.00351 against a 0.00086 threshold), and the two covariates that could have produced it
+without any language-specific structure — script family and tokenization density — explain only
+**R² = 0.277**, despite tokens-per-character ranging from 0.245 (en) to 0.682 (zh). Coefficients:
+latin −0.000678, tokens/char +0.000906.
+
+**But the full battery says the anomaly is not about the sink.** anti32 — the TOP of the consensus
+Gram — varies MORE across languages than core32 does, and complement32 also sits above the haar
+band. What replicates is that STRUCTURED subspaces of the residual stream carry more
+language-dependent energy variation than matched-random ones; the core is not the extreme case,
+it is the second. Reading F9a's "sink energy shifts across languages" as a fact about the SINK
+would be reading a fact about structure as a fact about one structure.
+
+Recorded as measured. n = 5 languages and the covariate fit is descriptive at that n, which the
+artifact states in its own output.
