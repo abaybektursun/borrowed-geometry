@@ -16,8 +16,15 @@ arm measures per coordinate.
 
 Three things are recorded, because the ratio alone would not be a test:
 
-  * the ratio per coordinate, contrasted between the MEASURED sink coordinates and the full twin
-    battery — the separation is read against matched-random subspaces, never against zero;
+  * the ratio PER ELEMENT of the weight matrix, collapsed to a per-input-coordinate number and
+    contrasted between the MEASURED sink coordinates and the full twin battery — the separation is
+    read against matched-random subspaces, never against zero.
+    PER ELEMENT IS NOT A DETAIL. Adam's second moment is elementwise on the (out, in) matrix, so
+    the ratio the mechanism is about is Var(g_ij)/mean(g_ij)^2 for each individual weight.
+    Aggregating the gradient into a per-column SUM first and taking the ratio of THAT is a
+    different quantity and a systematically flattering one: summing over `out` rows averages the
+    per-element noise down by sqrt(out), so a column of noisy, cancelling elements looks
+    consistent. The first run of this arm did exactly that (defect M-D18);
   * EPSILON SENSITIVITY. The derivation above drops Adam's ε. If √v̂ is comparable to ε on the
     suppressed coordinates, then ε — not the second moment — is what limits their motion, and the
     mechanism story would be about a hyperparameter. The arm measures where √v̂ sits relative to
@@ -51,11 +58,12 @@ EPS_GRID = (1e-8, 1e-7, 1e-6)
 
 
 def settling_ratio(sum_g, sum_g2, n_steps: int):
-    """σ²/μ² per coordinate, from the first two moments of the per-step column statistics.
+    """σ²/μ² ELEMENTWISE, from the first two moments of the per-step gradient.
 
-    `sum_g` is Σ_t g_t and `sum_g2` is Σ_t g_t², both per coordinate. Returns the ratio, the mean,
-    and the variance, and refuses a coordinate whose mean is exactly zero rather than dividing by
-    it — an infinite ratio is a real state but it is not a number the contrast can average.
+    `sum_g` is Σ_t g_t and `sum_g2` is Σ_t g_t², both with the WEIGHT MATRIX'S OWN SHAPE — Adam's
+    second moment is elementwise, so the ratio must be too. An element whose mean gradient is
+    exactly zero has an UNDEFINED ratio, not a large one; those are counted and masked rather than
+    divided by.
     """
     a = np.asarray(sum_g, dtype=np.float64)
     b = np.asarray(sum_g2, dtype=np.float64)
@@ -68,6 +76,25 @@ def settling_ratio(sum_g, sum_g2, n_steps: int):
     np.divide(var, mu ** 2, out=ratio, where=~dead)
     return {"ratio": ratio, "mean": mu, "var": var, "n_dead": int(dead.sum()),
             "n_coords": int(mu.size), "n_steps": int(n_steps)}
+
+
+def per_coordinate(ratio_elementwise):
+    """Collapse an elementwise ratio to one number per INPUT coordinate (the banks' axis).
+
+    The MEDIAN down the `out` rows, not the mean: the elementwise ratio is heavy-tailed, because
+    an element whose mean gradient is near zero produces an enormous ratio, and a mean over that is
+    a statement about the tail rather than about the column.
+    """
+    import numpy as np
+    R = np.asarray(ratio_elementwise, dtype=np.float64)
+    assert R.ndim == 2, f"expected an (out, in) matrix, got {R.shape}"
+    out = np.full(R.shape[1], np.inf, dtype=np.float64)
+    for j in range(R.shape[1]):
+        col = R[:, j]
+        finite = col[np.isfinite(col)]
+        if finite.size:
+            out[j] = float(np.median(finite))
+    return out
 
 
 def subspace_mean(values, U):
@@ -144,10 +171,11 @@ def main():
         p.requires_grad_(False)
     for k in keys.values():
         params[k].requires_grad_(True)
-    s1 = {k: torch.zeros(params[k].shape[1], dtype=torch.float64, device="cuda")
-          for k in keys.values()}
-    s2 = {k: torch.zeros(params[k].shape[1], dtype=torch.float64, device="cuda")
-          for k in keys.values()}
+    # ELEMENTWISE accumulators, with the weight matrix's own shape. fp32 on the GPU because two
+    # fp64 copies of every targeted matrix would not fit, and fp32 is ample for a ratio of second
+    # moments — where fp64 sums of the WRONG statistic would not have been.
+    s1 = {k: torch.zeros_like(params[k], dtype=torch.float32) for k in keys.values()}
+    s2 = {k: torch.zeros_like(params[k], dtype=torch.float32) for k in keys.values()}
     n_steps = 0
     for i, txt in enumerate(texts):
         inp = processor(text=[txt], images=[blank], return_tensors="pt", padding=False).to("cuda")
@@ -158,9 +186,9 @@ def main():
         for k in keys.values():
             g = params[k].grad
             assert g is not None, f"{k} received no gradient"
-            col = g.to(torch.float64).sum(dim=0)          # the per-input-coordinate gradient
-            s1[k] += col
-            s2[k] += col ** 2
+            g32 = g.to(torch.float32)                     # elementwise, as Adam sees it
+            s1[k] += g32
+            s2[k] += g32 ** 2
         n_steps += 1
         if (i + 1) % 8 == 0:
             print(f"[M-A3] {i + 1}/{len(texts)} windows", flush=True)
@@ -168,25 +196,32 @@ def main():
 
     results, sep = {}, []
     for (t, L), key in sorted(keys.items()):
-        st = settling_ratio(s1[key].cpu().numpy(), s2[key].cpu().numpy(), n_steps)
-        sqrt_v = np.sqrt(st["var"] + st["mean"] ** 2)
+        st = settling_ratio(s1[key].to(torch.float64).cpu().numpy(),
+                            s2[key].to(torch.float64).cpu().numpy(), n_steps)
+        ratio_coord = per_coordinate(st["ratio"])
+        # sqrt(v) per input coordinate, medianed down the column, so the epsilon comparison is
+        # against the quantity Adam actually divides by.
+        sqrt_v = np.median(np.sqrt(st["var"] + st["mean"] ** 2), axis=0)
         battery = {b: WT.load_bank(bank_dir, t, L, b) for b in FULL_BATTERY}
         cell = {}
         for b, U in battery.items():
-            r = subspace_mean(st["ratio"], U)
+            r = subspace_mean(ratio_coord, U)
             cell[b] = r
             at.add("settling_ratio", value=r, layer=L, type=t, bank_id=b, model_id=WT.PG1_REPO,
                    model_sha=base_sha, basis=M.BASIS_COORD,
-                   flags={"n_steps": n_steps, "n_dead_coords": st["n_dead"],
-                          "definition": "leverage-weighted mean of Var(g)/mean(g)^2"})
+                   flags={"n_steps": n_steps, "n_dead_elements": st["n_dead"],
+                          "n_elements": st["n_coords"],
+                          "definition": ("leverage-weighted mean over input coordinates of the "
+                                         "column-median ELEMENTWISE Var(g)/mean(g)^2")})
         ep = epsilon_position(sqrt_v)
         at.add("sqrt_v_median", value=ep["sqrt_v_median"], layer=L, type=t,
                model_id=WT.PG1_REPO, model_sha=base_sha,
                flags={**{k2: v2 for k2, v2 in ep.items() if k2 != "note"}})
         # The scalar-denominator counterfactual: one √v per matrix instead of per coordinate.
         scalar_v = float(np.sqrt(np.mean(st["var"] + st["mean"] ** 2)))
-        step_per_coord = np.abs(st["mean"]) / (sqrt_v + EPS_GRID[0])
-        step_scalar = np.abs(st["mean"]) / (scalar_v + EPS_GRID[0])
+        mean_coord = np.median(np.abs(st["mean"]), axis=0)
+        step_per_coord = mean_coord / (sqrt_v + EPS_GRID[0])
+        step_scalar = mean_coord / (scalar_v + EPS_GRID[0])
         for b, U in battery.items():
             at.add("scalar_over_percoord_step", value=subspace_mean(step_scalar / step_per_coord, U),
                    layer=L, type=t, bank_id=b, model_id=WT.PG1_REPO, model_sha=base_sha,
@@ -198,7 +233,7 @@ def main():
                 statistic="settling_ratio/core32", s=s)
         sep.append(cell["core32"] / float(np.mean(haar)))
         results[f"{t}/L{L}"] = {"by_bank": cell, "epsilon": ep, "scalar_sqrt_v": scalar_v,
-                                "core_over_haar": sep[-1], "n_dead_coords": st["n_dead"]}
+                                "core_over_haar": sep[-1], "n_dead_elements": st["n_dead"]}
         print(f"[M-A3] {t} L{L}: core/haar settling ratio = {sep[-1]:.3f}", flush=True)
 
     at.check_controls_per_statistic(["settling_ratio", "scalar_over_percoord_step"])

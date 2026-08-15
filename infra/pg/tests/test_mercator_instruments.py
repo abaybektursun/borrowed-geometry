@@ -687,22 +687,35 @@ def test_settling_ratio_separates_agreeing_from_cancelling_gradients():
     # coordinate 0: consistent (sum large, sum-of-squares just above sum^2/n) -> small ratio
     # coordinate 1: cancelling (sum near zero, sum-of-squares large)          -> huge ratio
     # coordinate 2: dead (never any gradient)                                 -> undefined
-    s1 = np.array([10.0, 0.1, 0.0])
-    s2 = np.array([10.5, 50.0, 0.0])
+    from infra.aws_pg.jobs.mercator_a3 import per_coordinate
+    # ELEMENTWISE, as Adam sees it: an (out=2, in=3) weight matrix.
+    #   column 0: consistent          -> small ratio
+    #   column 1: cancelling          -> huge ratio
+    #   column 2: dead                -> undefined
+    s1 = np.array([[10.0, 0.1, 0.0], [10.0, -0.1, 0.0]])
+    s2 = np.array([[10.5, 50.0, 0.0], [10.5, 50.0, 0.0]])
     r = settling_ratio(s1, s2, n_steps)
-    assert r["ratio"][0] < r["ratio"][1] / 100, (r["ratio"][0], r["ratio"][1])
-    assert not np.isfinite(r["ratio"][2]) and r["n_dead"] == 1
-    # a subspace mean must survive the undefined coordinate rather than returning nan
+    assert r["ratio"].shape == (2, 3)
+    coord = per_coordinate(r["ratio"])
+    assert coord[0] < coord[1] / 100, (coord[0], coord[1])
+    assert not np.isfinite(coord[2]) and r["n_dead"] == 2
+    # THE POINT OF GOING ELEMENTWISE: collapsing to column SUMS first hides the cancellation.
+    # Column 1's elements are +0.1 and -0.1, so their sum is 0 and the column-sum route would
+    # call the column dead instead of noisy — the failure mode of this arm's first run.
+    col_sum = settling_ratio(s1.sum(axis=0), s2.sum(axis=0), n_steps)
+    assert not np.isfinite(col_sum["ratio"][1]), "column sums lose the cancellation"
+    assert np.isfinite(coord[1]), "the elementwise route keeps it"
+    # a subspace of only-undefined coordinates must fail loud, not average to nan
     U = np.zeros((3, 1))
-    U[2, 0] = 1.0                       # a subspace consisting ONLY of the dead coordinate
+    U[2, 0] = 1.0
     try:
-        subspace_mean(r["ratio"], U)
+        subspace_mean(coord, U)
         raise SystemExit("a subspace of only-undefined coordinates must fail loud")
     except AssertionError as ex:
         assert "undefined" in str(ex)
     U2 = np.zeros((3, 1))
     U2[0, 0] = 1.0
-    assert abs(subspace_mean(r["ratio"], U2) - r["ratio"][0]) < 1e-12
+    assert abs(subspace_mean(coord, U2) - coord[0]) < 1e-12
 
 
 def test_epsilon_position_reports_where_sqrt_v_sits():
