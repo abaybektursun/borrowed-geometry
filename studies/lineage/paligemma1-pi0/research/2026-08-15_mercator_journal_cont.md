@@ -1485,3 +1485,63 @@ to a biased measurement. The re-run stands for the auditable energies, not to re
 the best activation objective leaves the student at perplexity 186,124 against a teacher at 27.84,
 while the logits control reaches 632.7. Sink-matching beats its twins by a wide and real margin, in
 a regime where none of these objectives produce a usable model.
+
+---
+
+## M-G, decided — and the ceiling ladder was the whole difference
+
+The fourth run of M-G is the first that measures anything, and the ladder settled M-D48 on the
+spot:
+
+```
+ceiling rung ceiling_q_proj@1e-05: loss 31.4525 -> 23.3600, beats floor {coco: False, vqav2: False}
+ceiling rung ceiling_q_proj@0.001: loss 35.0041 -> 10.2732, beats floor {coco: True,  vqav2: True}
+```
+
+The original ceiling — q_proj at lr 1e-5, the setting that produced two "the damage is
+unrepairable" runs — recovers nothing. The **same 75M parameters at the readers' own learning rate**
+drive the loss from 35.0 to 10.3 and recover vqav2 to **0.1198** against a floor of 0.0000. The
+damage was always repairable; the ceiling was a hundred times under-trained, and that is all the
+earlier verdict ever showed.
+
+Gates, all four reference points now valid:
+
+| gate | result |
+|---|---|
+| `g_objective_descends_on_intact` | PASS (3.05 → 2.57, +15.6%) |
+| `g_reshell_actually_lost_the_faculty` | PASS |
+| `g_damage_is_repairable_at_all` | PASS (rung 2) |
+| `g_readers_beat_the_floor_{vqav2,coco}` | **FAIL** |
+| `g_core_readers_beat_twin_readers_{vqav2,coco}` | **FAIL** |
+
+**The pre-logged refuter fired.** Every bank reader — core32, anti32, complement32, topsigma32 and
+all three Haar twins — at every rank from 4 to 32, scores exactly **0.0000** on both tasks. A full
+q_proj fine-tune repairs; a rank-≤32 update inside any 32-dimensional bank repairs nothing. That is
+a statement about the capacity the repair needs, not about the core being special.
+
+### The task readout is at its floor, and the reader losses are not
+
+Forty cells all reading exactly 0.0000 is a floor, not a gradient: an exact-match readout has no
+resolution below "gets the answer right", so it cannot separate a reader that nearly repairs from
+one that does nothing. The reader training losses were collected and can. At rank 32, final loss:
+
+| bank | final loss (r=32) |
+|---|---|
+| core32 | **14.11** |
+| anti32 | 14.53 |
+| topsigma32 | 16.53 |
+| complement32 | 24.96 |
+| haar32_s0 | 28.17 |
+
+Two things follow, and the second matters more than the first. The structured banks admit roughly a
+**two-fold better fit** to the repair objective than a random or leftover one — invisible to the
+gates, which saw 0.0000 everywhere. But `core32` (14.11) and `anti32` (14.53) are effectively tied,
+and `anti32` is the OPPOSITE end of the consensus spectrum, with `topsigma32` — the plain
+top-energy control — close behind at 16.53. The ordering is *structured-and-energetic* against
+*random-and-leftover*, not *core* against *everything else*.
+
+So the graded signal, read honestly, argues **against** core-specificity rather than for it. It is
+recorded as an observation and a successor question, not as a result: it was not pre-registered,
+the gates that were pre-registered fired the other way, and a comparison found after unblinding is
+a hypothesis. `repair_reader_final_loss` is now banked by the job so a successor can test it
+properly instead of re-deriving it from a log.

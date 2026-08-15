@@ -424,7 +424,18 @@ def main():
     for bid in banks_wanted:
         for r in ranks:
             reader = BankReader(layers, "cuda", basis[bid], r)
-            train_module(reader.parameters(), a.lr, reader, f"{bid}/r{r}")
+            hist = train_module(reader.parameters(), a.lr, reader, f"{bid}/r{r}")
+            # BANK THE READER'S OWN FIT, not only the task score. Every reader in the first
+            # decided run scored exactly 0.0000 on both tasks — an exact-match readout has no
+            # resolution below "gets the answer right", so it cannot distinguish a reader that
+            # nearly repairs from one that does nothing. The training loss can, and in that run it
+            # was strongly ordered where the task scores were flat (M-D59).
+            at.add("repair_reader_final_loss", value=float(hist[-1]), dose=float(r), bank_id=bid,
+                   model_id=WT.PG1_REPO, model_sha=base_sha,
+                   flags={"loss_first": float(hist[0]), "n_params": reader.n_params,
+                          "steps": a.steps, "lr": a.lr,
+                          "definition": ("the reader's own repair objective at the last step; a "
+                                         "graded signal where the task readout is at its floor")})
             sc = evaluate(f"reader {bid}/r{r}", ctx=reader)
             cell = {"bank": bid, "rank": r, "n_params": reader.n_params,
                     "scores": {k: float(sc[k]["score"]) for k in TASKS},
