@@ -75,6 +75,26 @@ def main():
     geom = DC.base_geometry(AutoConfig.from_pretrained(W.PG1_REPO, revision=base_sha))
     accepted, log = DC.select_derivatives(api, W.PG1_REPO, geom, n_accept=a.n_fts, out=out)
     shas = {r["id"]: api.model_info(r["id"]).sha for r in accepted}
+    # HEADER PREFLIGHT, the same one the census runs (M-D54). `select_derivatives` accepts on the
+    # roster's own criteria and this job then LOADS each repo, so a checkpoint that cannot be
+    # instantiated into the base architecture — a 768-wide vision tower against PG1's 1152 — takes
+    # the job down mid-stream, after the earlier derivatives have already been downloaded and
+    # accumulated. Validating from the shard headers costs kilobytes and turns that into a
+    # recorded rejection.
+    base_shapes = DC.decoder_shapes(W.PG1_REPO, base_sha, types, layers)
+    prevalid, prevalid_log = [], []
+    for rec in accepted:
+        ok, why = DC.validate_candidate(rec["id"], shas[rec["id"]], base_shapes, types, layers)
+        prevalid_log.append({"id": rec["id"], "ok": ok, "reason": why})
+        if ok:
+            prevalid.append(rec)
+        else:
+            print(f"[M-B1d] DROP {rec['id']}: {why}", flush=True)
+    M.write_json(out, "preflight.json", prevalid_log)
+    accepted = prevalid
+    assert len(accepted) >= DC.MIN_FTS_FOR_CENSUS, (
+        f"only {len(accepted)} of {len(prevalid_log)} derivatives survived the header preflight, "
+        f"below the census threshold {DC.MIN_FTS_FOR_CENSUS}")
     keys = [(t, L) for t in types for L in layers]
     # M-B1's OWN LOADER, not darwin_census.load_decoder_matrices. The latter resolves a key by
     # suffix and PaliGemma's SigLIP tower carries the same `layers.N.self_attn.q_proj.weight` tail

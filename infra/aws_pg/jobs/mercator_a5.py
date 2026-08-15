@@ -126,6 +126,13 @@ def main():
         opt = T.ExactAdam([m.weight for m in mods.values()], lr=a.lr)
         rows, _ = text_task_rows(a.n_train, 16, a.seed)
         batches = build_batches(processor, rows, "cuda")
+        # PaliGemma's mask builder REFUSES a training forward without token_type_ids: 0 marks the
+        # bidirectional prefix, 1 the causally-masked suffix. That split is exactly the labels
+        # mask this batch already carries, so it is DERIVED rather than guessed — a constant 0 or 1
+        # would silently change which tokens attend to which and train a different model (M-D55).
+        def ttids(b):
+            return (b["labels"] != -100).long()
+
         rng = np.random.default_rng(H.cell_seed(a.seed, ARM, regime, "train"))
         baseline, steps, reached = None, 0, False
         model.train()
@@ -133,13 +140,15 @@ def main():
             b = batches[int(rng.integers(0, len(batches)))]
             opt.zero_grad()
             if regime == "supervised":
-                model(input_ids=b["input_ids"], labels=b["labels"]).loss.backward()
+                model(input_ids=b["input_ids"], labels=b["labels"],
+                      token_type_ids=ttids(b)).loss.backward()
             else:
                 # REINFORCE with a moving-average baseline. The reward is the model's own
                 # sequence log-probability under a SHIFTED target — a scalar signal that depends
                 # on the whole completion rather than on per-token supervision, which is the
                 # property that distinguishes this regime's loss shape from the supervised one.
-                o = model(input_ids=b["input_ids"], labels=b["labels"])
+                o = model(input_ids=b["input_ids"], labels=b["labels"],
+                          token_type_ids=ttids(b))
                 logp = -o.loss                                # mean log-prob per supervised token
                 r = float(logp.detach())
                 baseline = r if baseline is None else 0.9 * baseline + 0.1 * r

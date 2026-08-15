@@ -180,7 +180,10 @@ def main():
         rng = np.random.default_rng(H.cell_seed(seed, a.arm, str(evict is not None),
                                                 str(scramble)))
         every = max(1, a.steps // (a.n_snapshots - 1))
-        Ue = (torch.as_tensor(evict, device="cuda", dtype=torch.float32)
+        # np.ascontiguousarray because the eviction basis arrives as a REVERSED eigenvector view
+        # (ascending eigenvalues read from the small end), and a negative-stride array cannot be
+        # wrapped as a tensor at all — torch says so and stops (M-D56).
+        Ue = (torch.as_tensor(np.ascontiguousarray(evict), device="cuda", dtype=torch.float32)
               if evict is not None else None)
         snaps, losses, attrib = [], [], []
         model.train()
