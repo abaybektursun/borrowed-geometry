@@ -1171,3 +1171,110 @@ Four prefixes had a `steps.json` on S3 and no instance for over an hour. The lau
 Also folded: seven ad-hoc queue files with competing drivers became one ordered list of the twelve
 remaining jobs. Ten driver processes were alive at once, each retrying its own head-of-list — the
 exact thing the driver was written to replace, reintroduced by me one file at a time.
+
+---
+
+## An audit of jobs that had not launched yet, and what it found
+
+The last several defects were all caught *after* a launch, by reading a failure. So before the
+next batch went out I read the queued-but-unlaunched jobs looking for the classes that had already
+bitten: a gate that cannot fire, a control that is not matched, a saturated statistic, an
+unreachable threshold. It found one, and the one it found was load-bearing.
+
+### M-D40 — the format was priced against an incumbent it could not lose to
+
+M-6 and M-C3 both gate on beating an "own-SVD incumbent": an fp16 backbone plus a rank-r SVD of
+each delta. The format's own backbone is quantized to **4 bits**. So the ratio is
+`0.305` at one fine-tune — a 3.3x win banked before the stable block does any work at all — and
+the gate cannot fail. It was measuring 4-bit-vs-fp16 quantization wearing the format's name. Both
+jobs carried a note claiming capability was "matched by construction"; only the *motion file* was
+matched, and the backbone, where all the bytes are, was not.
+
+The first fix inverted the defect instead of removing it. Against a **same-bits** backbone the
+format is strictly *dearer* — it adds the vault A and the shared basis on top of an identical
+quantized bulk — by 2.6% to 11% at every rank, so `is the format cheaper?` now could not **pass**.
+Flooring the affordable rank then leaves a sub-one-rank remainder that fails a `ratio <= 1` test at
+every rung too. Three gates in a row that could only land one way.
+
+What adjudicates is an **equal-bytes** comparison: spend the format's surplus on the incumbent's
+motion rank and measure both capabilities *there*.
+
+| arm | format rank | rank the same bytes buy the incumbent |
+|---|---|---|
+| M-6 (8 fine-tunes) | 8 / 16 / 32 / 64 / 128 | 12 / 20 / 36 / 68 / 132 |
+| M-C3 (1 fine-tune, 18 layers sharing) | 4 / 8 / 16 / 32 / 64 / 128 | 37 / 41 / 49 / 65 / 97 / 161 |
+
+The format now wins only if the vault's exact action on the stable block is worth more than the
+extra rank it gave up to pay for itself. The byte side is settled by construction with the rounding
+slack handed to the *incumbent*, so a format win is the conservative direction; capability decides,
+and **ties go to the incumbent**. Both readout polarities are covered, because M-6 reads a task
+loss and M-C3 a task score, and a sign error would have read every comparison backwards.
+
+M-C3's own r=4 row is the number to keep: the incumbent buys **rank 37** for what the format
+spends at rank 4. That is the real question the arm was always asking and had never posed.
+
+### M-D41 — an OOM that arrived as a bare SIGKILL
+
+M-B1-distinct asked for five matrix types at once. Both Grams for every cell are live
+simultaneously, and `down_proj`'s input Gram is 16384² float64 = **2.1 GB per layer**, 39 GB across
+18, on a 32 GB box. `STATUS exit=137` and nothing in the log. The job now computes the footprint
+from the shapes it has just loaded and refuses a list it cannot hold, naming the type:
+
+| group | types | both Grams, 18 layers |
+|---|---|---|
+| attention | q, k, v, o | 3.6 GB |
+| MLP | gate / up / down, each alone | 39.3 GB each |
+
+Split into four pipeline steps on one 128 GB box.
+
+### M-D42 — a flat loss that was never shown to be about the damage
+
+M-G's ceiling — a full 75M-parameter q_proj fine-tune — recovered **nothing**, so headroom was 0
+and every recovered fraction was 0/0; the run died on the atlas NaN assert deep inside the reader
+sweep, an hour in. The logs say why, and it is not the ceiling being weak:
+
+```
+ceiling_qproj step  50/300 loss=26.07     core32/r4 step  50/300 loss=26.02
+ceiling_qproj step 300/300 loss=28.44     core32/r4 step 300/300 loss=25.50
+```
+
+The loss never descends, for the ceiling and every reader alike. Uniform-random cross-entropy on
+this vocabulary is ≈12.4 nats, so ≈26 is *confidently wrong*, not hard. And a flat loss on a broken
+model is indistinguishable from a flat loss on a broken objective — unless the objective is
+exercised on a model that already works. It never was.
+
+So the objective is now probed on the **intact** shell before anything is re-shelled, gated on both
+the loss magnitude and its descent, and either failure is VOID-instrument rather than a result
+about repair. The ceiling must then beat the floor with *separated* intervals before the sweep
+spends an hour filling in a denominator that does not exist. Scores are still banked for a task
+whose ceiling failed — they are measurements either way — but no fraction of nothing is written.
+
+Which of the two it is, the re-run will say. That is the point of splitting them.
+
+### M-D43 — a dose grid that reads as log-spaced and is not
+
+M-5's `KEEP_FRACTIONS = (0.001, 0.01, 0.05, 0.2)` has ratios 10, 5, 4. `check_dose_grid` refused it
+at second zero and took the whole four-step Wave-P-b pipeline down with it, **0/4 steps done**. The
+grid is now `geomspace(0.001, 0.2, 4)`, true by construction rather than by eye.
+
+The durable half is local, because a grid is a constant in the source and can be checked before a
+launch exists. Guessing which constants are grids by *name* was the first attempt and it mis-fired
+immediately on M-AB's `GAIN_LADDER`, a plotting ladder that never reaches the check. So the check
+reads the constant at the call site, consults an explicit registry for the seven jobs that parse
+theirs from argparse, and names the three that compute theirs from measured data at runtime. A job
+that fits none of those **fails** the check rather than being skipped — that is what keeps the
+registry current. Each grid is checked with the job's own kwargs; M-E3 asks for `min_doses=3`
+deliberately, and a check that ignored that would have failed a grid that is fine.
+
+### One claim of mine that was wrong
+
+I had recorded M-B1's narrow half as complete "90/90". Checking the artifact rather than the note:
+`mercator_b1d` holds **18 cells, down_proj only**, and `STATUS exit=137` — it was an OOM-killed
+partial. The completed narrow run is a *different prefix*, `mercator_b1_narrow`, `exit=0`. The
+conclusion survives; the pointer I gave for it did not.
+
+A sweep of every MERCATOR prefix on S3 also turned up eight with no terminal STATUS at all, which
+`pg reconcile` does not surface because they are no longer registered: four superseded M-B1
+attempts, `mercator_e2` (died mid-run after its dataset build), `mercator_w0c` (aborted on a
+`huggingface_hub.constants` attribute error since fixed), and `mercator_w2b`/`w2c` (staged, never
+launched). All four live ones are back in the queue.

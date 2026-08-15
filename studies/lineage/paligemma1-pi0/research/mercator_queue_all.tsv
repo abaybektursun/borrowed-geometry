@@ -1,8 +1,9 @@
-mercator_b1_distinct2	infra.aws_pg.jobs.mercator_b1_distinct	480	--out /opt/pg/out	g6e.2xlarge
-mercator_wpa2	infra.aws_pg.jobs.pipeline	480	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpa2/steps.json	g6e.2xlarge
-mercator_wpb	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpb/steps.json	g6e.2xlarge
-mercator_e2	infra.aws_pg.jobs.mercator_e2	300	--out /opt/pg/out	g6e.2xlarge
+mercator_wpb2	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpb2/steps.json	g6e.2xlarge
 mercator_w2b	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2b/steps.json	g6e.2xlarge
+mercator_w2c	infra.aws_pg.jobs.pipeline	480	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2c/steps.json	g6e.2xlarge
+mercator_b1d2	infra.aws_pg.jobs.pipeline	900	--steps-s3 s3://pg-lineage-769063704696/results/mercator_b1d2/steps.json	r7i.4xlarge
+mercator_e2b	infra.aws_pg.jobs.mercator_e2	300	--out /opt/pg/out	g6e.2xlarge
+mercator_w0c2	infra.aws_pg.jobs.pipeline	300	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w0c2/steps.json	r7i.2xlarge
 mercator_a5	infra.aws_pg.jobs.mercator_a5	420	--out /opt/pg/out	g6e.2xlarge
 mercator_d2	infra.aws_pg.jobs.mercator_d2	360	--out /opt/pg/out	g6e.2xlarge
 mercator_9b	infra.aws_pg.jobs.mercator_foreign	360	--out /opt/pg/out --arm M-9b	g6e.2xlarge
