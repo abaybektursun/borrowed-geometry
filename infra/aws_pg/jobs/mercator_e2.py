@@ -249,6 +249,25 @@ def main():
            flags={"role": "the floor every objective must beat", "d_model": a.d_model,
                   "n_layers": a.n_layers, "seed": a.seed, "student_layer": S_LAYER})
 
+    # THE QUANTITY THAT CONFOUNDED THE FIRST RUN, banked so the normalisation is auditable rather
+    # than merely applied: how much of the teacher's activation energy each subspace holds. The
+    # sink is selected FOR being high-energy, so this is expected to be large for sink32 and small
+    # for the twins — which is exactly why an unnormalised MSE could not compare them.
+    _e_probe = torch.stack([t_hidden[id(w)].to("cuda").float().pow(2).mean()
+                            for w in train_w[:32]]).mean()
+    for _obj in ("hidden", "sink32", "twin32_s0", "twin32_s1"):
+        if _obj == "hidden":
+            e = float(_e_probe)
+        else:
+            B = Ut[_obj]
+            e = float(torch.stack([(t_hidden[id(w)].to("cuda").float() @ B).pow(2).mean()
+                                   for w in train_w[:32]]).mean())
+        at.add("teacher_subspace_energy", value=e, corpus_id=ppl_corpus,
+               flags={"objective": _obj, "signal_width": 2048 if _obj == "hidden" else 32,
+                      "definition": ("mean squared teacher activation inside this objective's "
+                                     "subspace; the per-objective loss is divided by it")})
+        print(f"[M-E2] teacher energy in {_obj:10s} = {e:.5f}", flush=True)
+
     results = {}
     for obj in OBJECTIVES:
         student = fresh_student()
@@ -272,13 +291,26 @@ def main():
                 sl = torch.log_softmax(s_lg.to(torch.float32), dim=-1)
                 loss = (torch.exp(t) * (t - sl)).sum(dim=-1).mean()
             else:
+                # RELATIVE error, not raw MSE (defect M-D58). The sink subspace is chosen for
+                # carrying the teacher's activation energy, so a raw MSE inside it starts ~18x
+                # larger than the same MSE inside a random 32-dim twin (16.59 against 0.87 in the
+                # first run). With one learning rate for every arm, loss SCALE is effective
+                # learning rate — so the arm would have been comparing how big each subspace is,
+                # not how much each teaches, and "sink beats twin" would follow from the sink
+                # being the high-energy subspace by construction.
+                #
+                # Dividing by the teacher's own energy in the SAME subspace makes every objective
+                # "match the teacher to within x% of what is there to match". The denominator does
+                # not depend on the student, so this rescales the loss without moving its minimum.
                 t_h = t_hidden[id(win)].to("cuda").float()
                 proj = adapter(s_h.to(torch.float32))
                 if obj == "hidden":
-                    loss = torch.nn.functional.mse_loss(proj, t_h)
+                    tgt, out_ = t_h, proj
                 else:
                     B = Ut[obj]
-                    loss = torch.nn.functional.mse_loss(proj @ B, t_h @ B)
+                    tgt, out_ = t_h @ B, proj @ B
+                scale = tgt.pow(2).mean().clamp_min(1e-12)
+                loss = torch.nn.functional.mse_loss(out_, tgt) / scale
             opt.zero_grad()
             loss.backward()
             opt.step()
