@@ -81,3 +81,36 @@ report.
   nominally matched comparison into 3-bit-bulk versus 4-bit-uniform. The routed-versus-uniform
   column of this arm measures bit width, not routing. The arm's own named contrast (sink-image vs
   top-magnitude) is unaffected and is the one the gate reads.
+
+## M-B1, fifth launch (`results/mercator_b1f`) — the dense path, budget sized to the measurement
+
+`b1e` was killed after **one gate_proj cell failed to finish in roughly four hours**. The Lanczos
+shift is the wrong trade for this matrix and the reason is structural: a PSD consensus Gram has
+most of its eigenvalues near zero, so cI − A maps them to a dense CLUSTER at the top of the shifted
+spectrum, which is exactly where Lanczos converges slowest. Getting the small end from a large-end
+solve looked obviously right and is not.
+
+That is the **second** failed optimisation of this arm. The first — LAPACK's index-subset driver —
+was measured at ~9 min/cell because the cubic term is the Householder tridiagonalisation, which a
+subset request does not avoid. Both are now documented at the constant in `mercator_rowgram.py`,
+because the second one in particular reads as correct until you think about where a PSD Gram's
+eigenvalues actually sit.
+
+**Conclusion: the bottom-32 of a dense 16384-wide PSD matrix costs O(n³), and that is simply what
+this measurement costs.** Relaunched on the dense path with a **720-minute** budget: ~2 h of stream,
+the 90 narrow cells in minutes, and 36 wide cells at ~10 min each.
+
+### What this cost, stated plainly
+
+Five launches of M-B1. Two were my algorithmic errors, one was a budget set from an estimate
+instead of a measurement, one was a Hub transport failure (whose fix worked on the next run), and
+one is the current attempt. No science was lost at any point — the arm writes each cell's banks as
+it goes and down_proj's 18 cells have now reproduced identically across four runs — but roughly
+sixteen CPU-hours went into finding out that the obvious optimisations do not apply here.
+
+### Defect ledger
+
+- **M-D17.** The Lanczos small-end path via a spectral shift does not converge on a PSD consensus
+  Gram, because the shift clusters the very eigenvalues it is asked to separate. Blast radius: one
+  7-hour run that banked down_proj and nothing else. The dense path is restored and both rejected
+  alternatives are documented where the next person will look.
