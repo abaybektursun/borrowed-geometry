@@ -246,8 +246,15 @@ def main():
              for b in ("haar32_s0", "haar32_s1", "haar32_s2")]
     band = [min(twins), max(twins)]
     outside = bool(core < band[0] or core > band[1])
+    # A TWO-SIDED GATE MUST SAY WHICH SIDE IT LANDED ON. "Outside the band" is satisfied by the
+    # core carrying MORE drift than a random frame and by its carrying LESS, and those are opposite
+    # findings — a bare PASS reads as support for whichever one the reader expected. The direction
+    # is the whole content of the result, so it is a field and not only a note (M-D69, the same
+    # shape as M-D34's magnitude-only correlation gate).
     gates.record("d2_core_frame_outside_matched_random_band", outside,
                  core=core, twin_band=band,
+                 direction=("above" if core > max(band) else
+                            "below" if core < min(band) else "inside"),
                  by_frame={b: float(np.mean([results[f][b]["drift_share"] for f in fts]))
                            for b in FRAMES},
                  note=("the refuter fires when this is False. Below the band means the core "
@@ -261,6 +268,8 @@ def main():
     gates.record("d2_core_frame_outside_band_per_unit_energy",
                  bool(core_ratio < min(twin_ratios) or core_ratio > max(twin_ratios)),
                  core=core_ratio, twin_band=[min(twin_ratios), max(twin_ratios)],
+                 direction=("above" if core_ratio > max(twin_ratios) else
+                            "below" if core_ratio < min(twin_ratios) else "inside"),
                  note=("drift share divided by energy share: a frame that simply holds more of "
                        "the change accounts for more drift for that reason alone"))
     sur.add(arm=ARM, expected_ref=expected_ref, cell="core32",
