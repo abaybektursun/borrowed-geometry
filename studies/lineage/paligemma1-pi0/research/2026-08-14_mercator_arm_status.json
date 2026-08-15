@@ -10,7 +10,7 @@
   },
   "M-12": {
     "arm": "M-12",
-    "note": "stage identify done; stage c: copy damage core32 +0.359 / anti32 +0.438 / topsigma32 +0.406 vs haar <=0.06, but position at floor (0.031) so the DISCRIMINATOR is VOID-READOUT and the waived label stays waived",
+    "note": "stage identify done; stage c: copy damage core32 +0.359 / anti32 +0.438 / topsigma32 +0.406 vs haar <=0.06, but position at floor (0.031) so the DISCRIMINATOR is VOID-READOUT and the waived label stays waived | stage b (two-clock, in the ontogeny pipeline): running on PRE-D26 code; superseded by a re-run on the fixed clock",
     "outcome": "VOID-readout (stage c discriminator)",
     "queue_item": "12",
     "s3_prefix": "results/mercator_m12c",
@@ -201,11 +201,6 @@
     "status": "running",
     "wave": "W1",
     "note": "roster: only Kimi-K2-Instruct clears the derivative floor and it is 1 TB -- size feasibility folded into the search (D27)"
-  },
-  "M-12b": {
-    "status": "running",
-    "wave": "W1",
-    "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock"
   },
   "M-7": {
     "status": "built",
