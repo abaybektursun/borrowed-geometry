@@ -767,3 +767,34 @@ somewhere, and records VOID-INSTRUMENT instead of a curve when it did not. Re-ru
 This is the kind of finding the epistemics section is about. The circular curve was elegant, it
 had a clean CI and a perfect Spearman, and it was the arm's advertised deliverable — which is
 exactly why it needed to be attacked rather than banked.
+
+---
+
+## M-4 confound, read where it has dynamic range — the effect is real and it is core-specific
+
+`results/mercator_m4b/confound`. Measured edit scale 0.43993. Retained fraction after 240 steps of
+the damaging recipe, at the rung whose mean retention is furthest from 1.0 (**0.10× edit scale**):
+
+| bank | retained |
+|---|---|
+| **core32** | **0.8280** |
+| bottomsigma32 | 0.7044 |
+| anti32 | 0.6720 |
+| topsigma32 | 0.6713 |
+| haar32_s1 | 0.6678 |
+| haar32_s2 | 0.6645 |
+| haar32_s0 | 0.6613 |
+| complement32 | 0.6612 |
+
+**core32 sits +0.160 above the highest haar twin**, and every other bank — including the two
+structured alternatives — is inside a 0.043-wide band. This is W1-L's effect, re-asked with the
+amplitude stated and the comparison taken where the statistic can move.
+
+At 10× the edit scale every bank retains 0.9997–1.0000. So the spec's refuter — *large stamps
+still die everywhere* — is **false**, and false in the direction nobody wrote down: large stamps
+LIVE everywhere. The subspace difference is a small-amplitude phenomenon, and the amplitude at
+which it is visible is now on the row rather than implied.
+
+The curve stage's re-run is separate (`mercator_m4c`) because its first two attempts hit two
+different versions of the same problem — first a saturated amplitude, then a duration ladder that
+started after the erosion had finished (D25, D28).

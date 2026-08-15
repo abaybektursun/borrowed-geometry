@@ -180,11 +180,31 @@
   "M-4": {
     "status": "running",
     "wave": "W1",
-    "note": "confound -> curve pipeline"
+    "note": "confound COMPLETE: core32 retains 0.828 at 0.10x edit scale vs haar band [0.661,0.668]; refuter false (large stamps LIVE everywhere). curve re-running at durations inside the erosion"
   },
   "M-A4": {
     "status": "running",
     "wave": "W1",
     "note": "ontogeny pipeline step 1"
+  },
+  "M-G": {
+    "status": "running",
+    "wave": "W1",
+    "note": "relaunched with the pycocoevalcap shim"
+  },
+  "M-2": {
+    "status": "running",
+    "wave": "W1",
+    "note": "4 suites, 2 families"
+  },
+  "M-3": {
+    "status": "running",
+    "wave": "W1",
+    "note": "roster: only Kimi-K2-Instruct clears the derivative floor and it is 1 TB -- size feasibility folded into the search (D27)"
+  },
+  "M-12b": {
+    "status": "running",
+    "wave": "W1",
+    "note": "ontogeny pipeline step 2"
   }
 }
