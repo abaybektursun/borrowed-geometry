@@ -8,6 +8,15 @@
     "status": "complete",
     "wave": "W0"
   },
+  "M-12": {
+    "arm": "M-12",
+    "note": "stage identify complete: 10/144 induction heads; core read 0.0113 vs twin band [0.0149,0.0166] = 0.72x, BELOW the band, opposite to the pre-logged direction",
+    "outcome": null,
+    "queue_item": "12",
+    "s3_prefix": "results/mercator_m12_id2",
+    "status": "running",
+    "wave": "W1"
+  },
   "M-8": {
     "arm": "M-8",
     "note": "REFUTER FIRES: predictor 0.3068 vs activation-magnitude 0.4160 jaccard; beats it on 12/72 cells",

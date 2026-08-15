@@ -778,3 +778,47 @@ plus minutes of eigen-work, against the 300-minute budget.
   one terminated run's worth of wall-clock; down_proj's 18 cells were banked and are durable. The
   lesson is that "compute fewer eigenvectors" and "do less work" are different statements, and only
   the second one was ever the goal.
+
+## 2026-08-14 — Wave 1 opens: M-12 identify (`results/mercator_m12_id2`)
+
+Wave 1 was opened while M-B1 — the last Wave-0 arm — was still streaming on CPU. M-12 consumes no
+Wave-0 output, and the two arms that CORRECT anchors (M-A7, M-D1) had both completed, which is the
+reason §8 orders the waves. Recorded here rather than left implicit.
+
+### Induction heads found
+
+**10 of 144 heads** (18 layers x 8) clear the frozen threshold of 0.20, at layers
+**5, 11 (x4), 13, 14 (x3), 16** — a plausible induction profile, concentrated in the upper-middle
+of the stack. Prefix-matching score: mean 0.0560, p95 0.2747, max **0.9163**. The threshold sweep
+is reported so the cut is auditable: 0.05 -> 32 heads, 0.10 -> 21, **0.20 -> 10**, 0.30 -> 7,
+0.40 -> 5.
+
+### THE REFUTER DOES NOT FIRE — AND THE PRE-LOGGED DIRECTION IS CONTRADICTED
+
+Read energy of the induction heads' own q slices, against the row's own controls:
+
+| quantity | value |
+|---|---|
+| induction heads, core32 read energy | **0.011318** |
+| haar twin band | [0.014897, 0.016610] |
+| twin mean | 0.015647 |
+| **core / twin** | **0.7233** |
+| within the twin band? | **No** — below it |
+| surprise | deviation 0.004329 against a 0.000676 threshold (6.4x the control spread) |
+
+The arm's REFUTER is "induction heads' read overlap with sink within twin band". The overlap is
+NOT within the band, so the refuter as literally worded does not fire. But it sits BELOW the band:
+**PG1's induction heads read the sink LESS than a matched-random subspace of the same dimension
+does.** The direction pre-logged before the run was the opposite — "induction heads read the sink
+MORE than the twin band; they are principal readers of it."
+
+**This is a one-sided-threshold problem in the refuter's own wording**, and it is recorded rather
+than reinterpreted. The refuter was written as if the only alternative to "more" were "the same",
+so a result in the third direction passes a gate that was never meant to admit it. The honest
+statement of what was measured: induction heads' read of the sink is 0.72x the matched-random
+level, outside the twin band, in the direction opposite to the hypothesis. Whether that is a
+finding about induction heads, about the sink, or about the read-energy statistic belongs to the
+director.
+
+Stage (c), the position-vs-induction discriminator, and stage (b), the two-clock overlay on the
+OLMo suite, are the arm's remaining cells.
