@@ -85,6 +85,28 @@ def main():
     base = {k: base_full[matrix_key(k[0], k[1])] for k in keys}
     print(f"[M-B1d] {len(accepted)} fine-tunes, {len(keys)} cells", flush=True)
 
+    # BOTH GRAMS FOR EVERY CELL ARE LIVE AT ONCE, so the footprint is decided by the type list
+    # before a single derivative is streamed — and for the MLP types it is enormous: down_proj's
+    # input Gram is 16384^2 float64 = 2.1 GB PER LAYER, 39 GB across 18. Asking for all seven
+    # types needs 118 GB. Without this check that arrives as a bare SIGKILL five minutes in, with
+    # a STATUS of 137 and nothing in the log saying why (defect M-D41), so the arithmetic is done
+    # here where it can name the type that does not fit.
+    import os
+    by_type = {}
+    for k in keys:
+        m_, n_ = int(base[k].shape[0]), int(base[k].shape[1])
+        by_type[k[0]] = by_type.get(k[0], 0.0) + (n_ * n_ + m_ * m_) * 8
+    need = sum(by_type.values())
+    have = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    print("[M-B1d] Gram footprint: " + " ".join(f"{t}={v/1e9:.1f}GB"
+                                                for t, v in sorted(by_type.items())) +
+          f" | total {need/1e9:.1f}GB of {have/1e9:.1f}GB RAM", flush=True)
+    assert need < 0.6 * have, (
+        f"the two Grams for {sorted(by_type)} need {need/1e9:.1f} GB and this box has "
+        f"{have/1e9:.1f} GB. Split the run by type — the 16384-wide MLP types cost "
+        f"{2.1 * len(layers):.0f} GB each on their wide side and the 2048-square attention types "
+        f"cost about 1 GB each, so they do not belong in one job")
+
     # ONE STREAM, BOTH GRAMS. Accumulating the input and row Grams in the same pass is what makes
     # the two sides the same cloud; two passes would let a dropped derivative differ between them.
     Gin = {k: np.zeros((base[k].shape[1],) * 2, dtype=np.float64) for k in keys}

@@ -49,6 +49,12 @@ from infra.pg import mercator_core as M
 from infra.pg import mercator_program as P
 
 ARM = "M-G"
+# FROZEN BEFORE THE RUN (defect M-D42). Uniform-random cross-entropy on this vocabulary is about
+# 12.4 nats; a supervised loss on the INTACT shell above this bound means the targets or the label
+# masking are wrong, not that the task is hard. The descent bound is deliberately modest — the
+# probe asks whether the objective moves the model AT ALL, not whether it trains it well.
+MAX_SANE_INTACT_LOSS = 10.0
+MIN_PROBE_DESCENT = 0.02
 BANKS = ("core32", "anti32", "complement32", "topsigma32",
          "haar32_s0", "haar32_s1", "haar32_s2")
 RANKS = (4, 8, 16, 32)
@@ -124,6 +130,8 @@ def main():
     ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--ft-lr", type=float, default=1e-5)
+    ap.add_argument("--probe-steps", type=int, default=40,
+                    help="steps of the intact-shell objective probe (M-D42 instrument gate)")
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
@@ -215,6 +223,89 @@ def main():
     print("[M-G] supervised batches: " +
           " ".join(f"{k}={len(v)}" for k, v in sup.items()), flush=True)
 
+    def train_module(params, lr, ctx, label, steps=None):
+        steps = a.steps if steps is None else steps
+        opt = torch.optim.AdamW(params, lr=lr)
+        rng = np.random.default_rng(H.cell_seed(a.seed, ARM, label, "train"))
+        order = [(k, i) for k in TASKS for i in range(len(sup[k]))]
+        model.train()
+        hist = []
+        with ctx:
+            for step in range(steps):
+                loss = 0.0
+                for _ in range(a.batch):
+                    k, i = order[int(rng.integers(0, len(order)))]
+                    loss = loss + model(**sup[k][i]).loss
+                loss = loss / a.batch
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+                hist.append(float(loss.detach()))
+                if (step + 1) % 50 == 0:
+                    print(f"    {label} step {step+1}/{steps} loss={hist[-1]:.5f}", flush=True)
+        model.eval()
+        return hist
+
+    def snapshot():
+        return {n: q.detach().clone() for n, q in model.named_parameters()}
+
+    def restore(sd):
+        with torch.no_grad():
+            for n, q in model.named_parameters():
+                q.copy_(sd[n])
+
+    # ---- IS THE OBJECTIVE ABLE TO DESCEND AT ALL? (defect M-D42) -------------------------------
+    # The first run of this arm read loss ~26, FLAT over 300 steps, for the ceiling and for every
+    # reader alike, and reported a zero headroom that turned every recovered fraction into 0/0. A
+    # flat loss on a broken model and a flat loss on a broken objective look identical, so the
+    # objective is exercised HERE, on the intact shell that can already do both tasks, before
+    # anything is re-shelled. Two readings, because they fail differently:
+    #   * the intact loss MAGNITUDE — uniform-random cross-entropy on this vocabulary is ~12.4, so
+    #     a loss far above that is a labelling/target bug, not a hard task;
+    #   * the DESCENT over a short probe — an objective that cannot move a model that already
+    #     works will not move a damaged one either.
+    # Either failure is an instrument verdict, recorded and fatal, never a science result.
+    intact_sd = snapshot()
+    for q in model.parameters():
+        q.requires_grad_(False)
+    probe_mods = T.trainable_modules(layers, types=("q_proj",), layers=list(range(len(layers))))
+    for m_ in probe_mods.values():
+        m_.weight.requires_grad_(True)
+    probe = train_module([m_.weight for m_ in probe_mods.values()], a.ft_lr, nullcontext(),
+                         "objective_probe_intact", steps=a.probe_steps)
+    for m_ in probe_mods.values():
+        m_.weight.requires_grad_(False)
+    restore(intact_sd)
+    n_edge = max(1, a.probe_steps // 4)
+    start, end = float(np.mean(probe[:n_edge])), float(np.mean(probe[-n_edge:]))
+    drop = (start - end) / start if start > 0 else float("nan")
+    sane = bool(start < MAX_SANE_INTACT_LOSS)
+    descends = bool(drop >= MIN_PROBE_DESCENT)
+    print(f"[M-G] objective probe on intact: loss {start:.4f} -> {end:.4f} "
+          f"({drop:+.1%} over {a.probe_steps} steps)", flush=True)
+    at.add("repair_objective_probe", value=float(drop), n=a.probe_steps,
+           model_id=WT.PG1_REPO, model_sha=base_sha,
+           flags={"start_loss": start, "end_loss": end, "lr": a.ft_lr,
+                  "uniform_random_loss": float(np.log(model.config.text_config.vocab_size)),
+                  "role": "does the training objective move an INTACT model"})
+    gates.record("g_objective_descends_on_intact", bool(sane and descends),
+                 start_loss=start, end_loss=end, relative_drop=drop,
+                 max_sane_start=MAX_SANE_INTACT_LOSS, min_descent=MIN_PROBE_DESCENT,
+                 loss_is_sane=sane, loss_descends=descends,
+                 outcome=None if (sane and descends) else M.VOID_INSTRUMENT,
+                 note=("measured on the intact shell before any re-shell. A flat loss on the "
+                       "damaged model is only evidence about the damage if the objective is "
+                       "known to move a model that works"))
+    assert sane, (
+        f"the supervised loss on the INTACT shell is {start:.3f}, above the sanity bound "
+        f"{MAX_SANE_INTACT_LOSS} — uniform-random on this vocabulary is about "
+        f"{float(np.log(model.config.text_config.vocab_size)):.2f}, so the targets or the label "
+        f"masking are wrong and no repair number from this run would mean anything")
+    assert descends, (
+        f"the objective moved the intact shell by {drop:+.2%} over {a.probe_steps} steps "
+        f"(< {MIN_PROBE_DESCENT:.0%}); it cannot be expected to repair a damaged one, so this is "
+        f"an instrument failure and not a result about repair")
+
     # ---- the three reference points -----------------------------------------------------------
     pg1_scores = evaluate("pg1_shell (intact)")
     info_reshell = LS.build_row_policy(model, POLICY, embed="own")
@@ -243,36 +334,8 @@ def main():
         f"the pi0 re-shell did not lose either faculty (deltas {lost}); there is nothing to "
         f"repair and every recovery fraction below would have a zero denominator")
 
-    def train_module(params, lr, ctx, label):
-        opt = torch.optim.AdamW(params, lr=lr)
-        rng = np.random.default_rng(H.cell_seed(a.seed, ARM, label, "train"))
-        order = [(k, i) for k in TASKS for i in range(len(sup[k]))]
-        model.train()
-        hist = []
-        with ctx:
-            for step in range(a.steps):
-                loss = 0.0
-                for _ in range(a.batch):
-                    k, i = order[int(rng.integers(0, len(order)))]
-                    loss = loss + model(**sup[k][i]).loss
-                loss = loss / a.batch
-                opt.zero_grad()
-                loss.backward()
-                opt.step()
-                hist.append(float(loss.detach()))
-                if (step + 1) % 50 == 0:
-                    print(f"    {label} step {step+1}/{a.steps} loss={hist[-1]:.5f}", flush=True)
-        model.eval()
-        return hist
-
-    reshell_sd = {n: p.detach().clone() for n, p in model.named_parameters()}
-
-    def restore_reshell():
-        with torch.no_grad():
-            for n, p in model.named_parameters():
-                p.copy_(reshell_sd[n])
-
     # ---- the ceiling: a small full fine-tune of q_proj at the same step budget -----------------
+    reshell_sd = snapshot()
     for p in model.parameters():
         p.requires_grad_(False)
     ft_mods = T.trainable_modules(layers, types=("q_proj",), layers=list(range(len(layers))))
@@ -288,11 +351,40 @@ def main():
                model_id=WT.PG1_REPO, model_sha=base_sha,
                flags={"role": "small full-FT ceiling", "task": k, "n_params": n_ceiling,
                       "steps": a.steps, "lr": a.ft_lr})
-    restore_reshell()
+    restore(reshell_sd)
     for m_ in ft_mods.values():
         m_.weight.requires_grad_(False)
     headroom = {k: float(ceiling[k]["score"] - floor[k]["score"]) for k in TASKS}
     print(f"[M-G] recoverable headroom {headroom} ({n_ceiling} ceiling params)", flush=True)
+    # THE DENOMINATOR HAS TO EXIST BEFORE THE SWEEP SPENDS AN HOUR FILLING IT IN. Every reader's
+    # recovered fraction is (score - floor) / headroom, so a ceiling that does not beat the floor
+    # makes all of them 0/0 — which is how the first run died, deep inside the sweep, on a NaN.
+    # The ceiling must beat the floor with SEPARATED intervals: a ceiling that merely edges ahead
+    # inside the noise is not a scale to measure readers against either.
+    repairable = {k: bool(headroom[k] > 0 and ceiling[k]["ci95"][0] > floor[k]["ci95"][1])
+                  for k in TASKS}
+    any_repairable = any(repairable.values())
+    gates.record("g_damage_is_repairable_at_all", any_repairable,
+                 headroom=headroom, repairable=repairable,
+                 ceiling={k: ceiling[k]["score"] for k in TASKS},
+                 ceiling_ci={k: ceiling[k]["ci95"] for k in TASKS},
+                 floor={k: floor[k]["score"] for k in TASKS},
+                 floor_ci={k: floor[k]["ci95"] for k in TASKS},
+                 ceiling_params=n_ceiling, steps=a.steps, ft_lr=a.ft_lr,
+                 outcome=None if any_repairable else M.VOID_INSTRUMENT,
+                 note=("the ceiling is what makes 'fraction recovered' a fraction OF something. "
+                       "If a full q_proj fine-tune cannot beat doing nothing, no reader result "
+                       "from this run is interpretable and the arm is void, not negative"))
+    assert any_repairable, (
+        f"the ceiling did not beat the floor on either task (headroom {headroom}) — a full "
+        f"q_proj fine-tune of {n_ceiling} params at lr {a.ft_lr} for {a.steps} steps recovered "
+        f"nothing, so there is no scale for the readers and every recovered fraction would be "
+        f"0/0. VOID-instrument; the objective probe above says whether the objective or the "
+        f"damage is what makes this so")
+    # Only tasks with a real denominator are swept; a task whose ceiling failed is carried as void
+    # rather than silently averaged in.
+    scored_tasks = [k for k in TASKS if repairable[k]]
+    print(f"[M-G] tasks with a usable denominator: {scored_tasks}", flush=True)
 
     # ---- the readers --------------------------------------------------------------------------
     results = {}
@@ -304,7 +396,7 @@ def main():
             cell = {"bank": bid, "rank": r, "n_params": reader.n_params,
                     "scores": {k: float(sc[k]["score"]) for k in TASKS},
                     "recovered_fraction": {k: ((sc[k]["score"] - floor[k]["score"])
-                                               / headroom[k]) if headroom[k] > 0 else float("nan")
+                                               / headroom[k]) if repairable[k] else None
                                            for k in TASKS}}
             results[f"{bid}@r{r}"] = cell
             for k in TASKS:
@@ -314,13 +406,18 @@ def main():
                        model_sha=base_sha,
                        flags={**cell, "task": k, "role": "bank reader", "steps": a.steps,
                               "lr": a.lr, "floor": float(floor[k]["score"]),
-                              "ceiling": float(ceiling[k]["score"])})
-                at.add("repair_recovered_fraction", value=cell["recovered_fraction"][k],
-                       dose=float(r), bank_id=bid, corpus_id=tasks[k].dataset,
-                       model_id=WT.PG1_REPO, model_sha=base_sha,
-                       flags={"task": k, "definition": "(score - floor) / (ceiling - floor)",
-                              "n_params": reader.n_params, "ceiling_params": n_ceiling})
-            restore_reshell()
+                              "ceiling": float(ceiling[k]["score"]),
+                              "denominator_exists": repairable[k]})
+                # A task whose ceiling failed has no fraction to record. The SCORE above is still
+                # banked — it is a measurement either way — but a fraction of nothing is not, and
+                # writing it as NaN is what the atlas refuses.
+                if repairable[k]:
+                    at.add("repair_recovered_fraction", value=cell["recovered_fraction"][k],
+                           dose=float(r), bank_id=bid, corpus_id=tasks[k].dataset,
+                           model_id=WT.PG1_REPO, model_sha=base_sha,
+                           flags={"task": k, "definition": "(score - floor) / (ceiling - floor)",
+                                  "n_params": reader.n_params, "ceiling_params": n_ceiling})
+            restore(reshell_sd)
             del reader
             torch.cuda.empty_cache()
 
@@ -335,12 +432,16 @@ def main():
                       "ceiling": float(ceiling[k]["score"]),
                       "core_beats_twins": bool(best["core32"] > max(twins)),
                       "core_beats_floor": bool(best["core32"] > floor[k]["score"])}
+        # Both gates compare SCORES, so they still say something on a task whose ceiling failed —
+        # but only alongside the fact that it did, or a reader "beating the floor" on a task where
+        # nothing is repairable reads as a result.
         gates.record(f"g_core_readers_beat_twin_readers_{k}", summary[k]["core_beats_twins"],
                      core=best["core32"], twins=twins, floor=float(floor[k]["score"]),
-                     ceiling=float(ceiling[k]["score"]),
+                     ceiling=float(ceiling[k]["score"]), denominator_exists=repairable[k],
                      note="the pre-logged refuter: core readers <= twin readers")
         gates.record(f"g_readers_beat_the_floor_{k}", summary[k]["core_beats_floor"],
                      core=best["core32"], floor=float(floor[k]["score"]),
+                     denominator_exists=repairable[k],
                      note="a reader that does not beat doing nothing repairs nothing")
         sur.add(arm=ARM, expected_ref=expected_ref, cell=k,
                 statistic=f"repair_task_score/{k}/core32",
@@ -351,6 +452,10 @@ def main():
     M.write_json(out, f"{ARM}_result.json",
                  {"arm": ARM, "queue_item": meta["queue_item"], "refuter": meta["refuter"],
                   "expected_ref": expected_ref, "provenance": M.provenance(), "utc": M.utc_now(),
+                  "objective_probe": {"start_loss": start, "end_loss": end,
+                                      "relative_drop": drop, "steps": a.probe_steps,
+                                      "loss_is_sane": sane, "loss_descends": descends},
+                  "repairable": repairable, "scored_tasks": scored_tasks,
                   "atlas": info, "shell_repo": WT.PG1_REPO, "shell_sha": base_sha,
                   "policy": POLICY, "reshell_install": info_reshell, "tasks": list(TASKS),
                   "ranks": ranks, "banks": banks_wanted, "steps": a.steps, "lr": a.lr,
