@@ -37,7 +37,7 @@
   },
   "M-A3": {
     "arm": "M-A3",
-    "note": "stage 1 complete: elementwise settling ratio core/haar median 1.408, rising to 3.4 by depth; epsilon not the limiter (0/coords below 1e-6). Stage 2 = the normalized-SGD training arm",
+    "note": "stage 1 elementwise settling ratio core/haar median 1.408; stage 2 running (scalar denominator + eps ladder)",
     "outcome": null,
     "queue_item": "A3",
     "s3_prefix": "results/mercator_a3b",
@@ -154,7 +154,7 @@
   },
   "M-Q": {
     "arm": "M-Q",
-    "note": "stage 1 gauge gate GREEN (fold 1.18x floor, hadamard 5.61x, stream clean through layer 17); stage 2 = the rotated fine-tunes",
+    "note": "stage 1 gauge gate GREEN; stage 2 running (5 gauges x 3 seeds, q_proj, delivery-ratio statistic)",
     "outcome": null,
     "queue_item": "S-W1-Q",
     "s3_prefix": "results/mercator_mq_hadamard",
@@ -178,5 +178,10 @@
     "s3_prefix": "results/mercator_w0a",
     "status": "complete",
     "wave": "W0"
+  },
+  "M-A2": {
+    "status": "running",
+    "wave": "W1",
+    "note": "breathe ceiling: ladder 8..128 x full battery + g4 anomaly replication"
   }
 }
