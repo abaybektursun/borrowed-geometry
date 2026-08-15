@@ -268,7 +268,7 @@ def validate_candidate(repo: str, sha: str, base_shapes: dict, types, layers):
     for t in types:
         for L in layers:
             tail = matrix_key(t, L)
-            hits = [k for k in shapes if k.endswith(tail)]
+            hits = _lm_scoped([k for k in shapes if k.endswith(tail)])
             if len(hits) != 1:
                 return False, f"expected exactly 1 key ending {tail!r}, found {len(hits)}"
             got, want = shapes[hits[0]], tuple(base_shapes[(t, L)])
@@ -289,6 +289,22 @@ def validate_candidate(repo: str, sha: str, base_shapes: dict, types, layers):
     return True, f"all {len(types) * len(layers)} decoder matrices present at base shapes"
 
 
+def _lm_scoped(hits):
+    """Drop vision-tower keys when a decoder key is also present.
+
+    PaliGemma's SigLIP tower carries the SAME `layers.N.self_attn.q_proj.weight` tail as the
+    language model, so a suffix match returns two keys and every caller that assumed one has
+    failed on it — journal M-D6, M-D37, and again at M-D57 when a new call site was added. The
+    disambiguation is not a guess: the vision keys are under `vision_tower.`, and a census of a
+    language decoder never wants them. Bases without a vision tower return a single hit and are
+    untouched.
+    """
+    if len(hits) <= 1:
+        return list(hits)
+    lm = [k for k in hits if "vision_tower" not in k and "vision_model" not in k]
+    return lm if lm else list(hits)
+
+
 def resolve_key(available, t: str, layer: int) -> str:
     """Find the checkpoint key holding one decoder matrix.
 
@@ -298,7 +314,7 @@ def resolve_key(available, t: str, layer: int) -> str:
     wrong matrix.
     """
     tail = matrix_key(t, layer)
-    hits = [k for k in available if k.endswith(tail)]
+    hits = _lm_scoped([k for k in available if k.endswith(tail)])
     assert len(hits) == 1, (
         f"expected exactly 1 key ending in {tail!r}, found {len(hits)}: {hits[:4]}")
     return hits[0]
@@ -383,12 +399,31 @@ def census_grams(base_repo, base_sha, accepted, shas, types, layers, delete_cach
             if delete_cache is not None:
                 delete_cache(repo)
             continue
+        # A SINGLE NON-FINITE DERIVATIVE POISONS EVERY CELL IT TOUCHES. The Gram is a running sum,
+        # so one NaN or inf in one delta makes the whole accumulator NaN and the failure surfaces
+        # much later, in whatever first tries to use the eigenvectors — the re-census died in
+        # `complement_subspace` with 65504 of 65536 basis entries non-finite, which names the
+        # symptom and not the repo (defect M-D60). Checked here, where the offending model can be
+        # named and dropped like any other rejection.
+        bad_cells = [k for k in keys
+                     if not torch.isfinite(ft[k].to(torch.float64)).all()]
+        if bad_cells:
+            why = (f"non-finite weights in {len(bad_cells)}/{len(keys)} cells "
+                   f"(e.g. {bad_cells[0]}) — a NaN delta would poison every Gram it enters")
+            print(f"[census] DROP {repo}: {why}", flush=True)
+            dropped.append({"id": repo, "reason": why})
+            del ft
+            gc.collect()
+            if delete_cache is not None:
+                delete_cache(repo)
+            continue
         for k in keys:
             A = (ft[k].to(torch.float64) - base[k].to(torch.float64)).numpy()
             fro2 = float((A ** 2).sum())
             if fro2 == 0:
                 fro2_by[k][repo] = 0.0          # a frozen matrix: recorded, contributes nothing
                 continue
+            assert np.isfinite(fro2), f"{repo} {k}: non-finite Frobenius norm {fro2}"
             G[k] += (A.T @ A) / fro2
             fro2_by[k][repo] = fro2
             n_terms[k] += 1
