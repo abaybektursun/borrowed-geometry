@@ -11,7 +11,9 @@
 # heartbeat; nothing here decides what happens after a job finishes.
 #
 # Usage:  scripts/mercator_queue.sh queue.tsv
-#   queue.tsv rows:  <s3-name>\t<module>\t<budget-min>\t<args...>
+#   queue.tsv rows:  <s3-name>\t<module>\t<budget-min>\t<args...>[\t<instance-type>]
+#   The instance type is optional and defaults to g6e.2xlarge; a CPU-only or memory-hungry job
+#   names its own (r7i.4xlarge is the 128 GB box the wide row-Grams need).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,7 +21,8 @@ QUEUE="${1:?usage: mercator_queue.sh queue.tsv}"
 MAX_TRIES="${MAX_TRIES:-60}"
 SLEEP="${SLEEP:-60}"
 
-while IFS=$'\t' read -r NAME MODULE BUDGET ARGS; do
+while IFS=$'\t' read -r NAME MODULE BUDGET ARGS ITYPE; do
+    ITYPE="${ITYPE:-g6e.2xlarge}"
     [ -z "${NAME:-}" ] && continue
     case "$NAME" in \#*) continue ;; esac
     # Already launched or finished? The launcher refuses a used prefix anyway; skipping here keeps
@@ -29,11 +32,11 @@ while IFS=$'\t' read -r NAME MODULE BUDGET ARGS; do
         echo "[queue] SKIP $NAME (already has a STATUS)"
         continue
     fi
-    echo "[queue] launching $NAME ($MODULE)"
+    echo "[queue] launching $NAME ($MODULE) on $ITYPE"
     ok=0
     for i in $(seq 1 "$MAX_TRIES"); do
         # shellcheck disable=SC2086
-        if ./scripts/mercator_launch.sh "$MODULE" "$NAME" g6e.2xlarge "$BUDGET" $ARGS \
+        if ./scripts/mercator_launch.sh "$MODULE" "$NAME" "$ITYPE" "$BUDGET" $ARGS \
                >"/tmp/mercator_queue_$NAME.log" 2>&1; then
             echo "[queue] OK $NAME on attempt $i"
             ok=1
