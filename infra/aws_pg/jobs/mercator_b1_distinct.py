@@ -1,0 +1,165 @@
+"""M-B1, second half — is the row-side suppressed subspace DISTINCT from the input-side one?
+
+The first half measured the row side thoroughly and never compared it to the input side, which is
+what M-B1's pre-logged direction is actually about: "a second, DISTINCT suppressed subspace — not
+merely the input-side spectrum re-read".
+
+    WHY THE OBVIOUS COMPARISON IS NOT THE ONE. Comparing the two banks by principal angles is a
+    category error: for a reader like q_proj the INPUT space is the residual stream and the OUTPUT
+    space is the head-structured query space. They happen to share a dimension for square types and
+    are not the same space, so an overlap between them measures nothing.
+
+    THE COMPARISON THAT IS DEFINED. Both sides produce ONE NUMBER per cell — the avoidance ratio,
+    bottom-k energy fraction over the flat expectation, computed identically on the input Gram and
+    on the row Gram of the SAME 24-fine-tune cloud. If the row side were the input spectrum re-read,
+    those two numbers would move together across the cells. So the statistic is their rank
+    correlation over all 90 cells, and its per-type breakdown.
+
+    REFUTER (this half's share of M-B1's): row-side avoidance tracks input-side avoidance across
+    cells, i.e. the row side carries no information the input side does not.
+
+BOTH GRAMS COME FROM ONE STREAM. The fine-tunes are streamed once and both the input Gram
+(dW^T dW) and the row Gram (dW dW^T) are accumulated in the same pass, so the two sides are the
+same cloud and any difference between them is a difference of side.
+
+FAIL LOUD: no try/except, no synthetic fallback.
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+from infra.pg import humboldt_core as H
+from infra.pg import humboldt_weights as W
+from infra.pg import mercator_core as M
+from infra.pg import mercator_program as P
+from infra.pg import mercator_rowgram as RG
+
+ARM = "M-B1"
+
+
+def main():
+    ap = argparse.ArgumentParser(description="M-B1 second half — input vs row distinctness")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--types", default="q_proj,k_proj,v_proj,o_proj,down_proj")
+    ap.add_argument("--layers", default="")
+    ap.add_argument("--n-fts", type=int, default=24)
+    ap.add_argument("--seed", type=int, default=1337)
+    a = ap.parse_args()
+    H.hf_setup()
+
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    types = tuple(t.strip() for t in a.types.split(",") if t.strip())
+    layers = [int(x) for x in a.layers.split(",") if x.strip()] or list(range(H.N_LAYERS))
+    meta = P.ARMS[ARM]
+    exp = M.fetch_expectations(H.cache_dir(out, "mercator_w0") / "expectations.jsonl")
+    expected_ref = exp.require(ARM)
+    at = M.Atlas(out, arm=ARM, run_id="m_b1_distinct", register=meta["register"],
+                 wave=meta["wave"], expected_ref=expected_ref, queue_item=meta["queue_item"])
+    sur = M.SurpriseLog(out)
+    gates = H.Gates(out)
+
+    import gc
+    import torch
+    from huggingface_hub import HfApi
+    from transformers import AutoConfig
+    from infra.pg import darwin_census as DC
+    from infra.aws_pg.jobs.invariant_core import _delete_cache
+
+    api = HfApi()
+    base_sha = api.model_info(W.PG1_REPO).sha
+    geom = DC.base_geometry(AutoConfig.from_pretrained(W.PG1_REPO, revision=base_sha))
+    accepted, log = DC.select_derivatives(api, W.PG1_REPO, geom, n_accept=a.n_fts, out=out)
+    shas = {r["id"]: api.model_info(r["id"]).sha for r in accepted}
+    keys = [(t, L) for t in types for L in layers]
+    base = DC.load_decoder_matrices(W.PG1_REPO, base_sha, types, layers)
+    print(f"[M-B1d] {len(accepted)} fine-tunes, {len(keys)} cells", flush=True)
+
+    # ONE STREAM, BOTH GRAMS. Accumulating the input and row Grams in the same pass is what makes
+    # the two sides the same cloud; two passes would let a dropped derivative differ between them.
+    Gin = {k: np.zeros((base[k].shape[1],) * 2, dtype=np.float64) for k in keys}
+    Grow = {k: np.zeros((base[k].shape[0],) * 2, dtype=np.float64) for k in keys}
+    n_terms = 0
+    for i, rec in enumerate(accepted):
+        repo = rec["id"]
+        ft = DC.load_decoder_matrices(repo, shas[repo], types, layers)
+        for k in keys:
+            A = (ft[k].to(torch.float64) - base[k].to(torch.float64)).numpy()
+            f2 = float((A ** 2).sum())
+            if f2 == 0:
+                continue
+            Gin[k] += (A.T @ A) / f2
+            Grow[k] += (A @ A.T) / f2
+        n_terms += 1
+        del ft
+        gc.collect()
+        _delete_cache(repo)
+        print(f"[M-B1d] {repo} ({i + 1}/{len(accepted)})", flush=True)
+        M.s3_sync_incremental(out)
+    assert n_terms >= DC.MIN_FTS_FOR_CENSUS, f"only {n_terms} usable derivatives"
+
+    rows = []
+    for k in keys:
+        ain = RG.row_avoidance(Gin[k] / n_terms, k=H.BANK_K)
+        arow = RG.row_avoidance(Grow[k] / n_terms, k=H.BANK_K)
+        rows.append({"cell": f"{k[0]}/L{k[1]}", "type": k[0], "layer": k[1],
+                     "input_avoidance": ain["ratio"], "row_avoidance": arow["ratio"],
+                     "input_m": ain["m"], "row_m": arow["m"]})
+        at.add("input_avoidance_ratio", value=ain["ratio"], layer=k[1], type=k[0],
+               bank_id="core32", model_id=W.PG1_REPO, model_sha=base_sha,
+               flags={**ain, "side": "input", "n_terms": n_terms})
+        at.add("row_avoidance_ratio", value=arow["ratio"], layer=k[1], type=k[0],
+               bank_id="core32", model_id=W.PG1_REPO, model_sha=base_sha,
+               flags={**arow, "side": "row", "n_terms": n_terms})
+        print(f"[M-B1d] {k[0]:10s} L{k[1]:<2d} input={ain['ratio']:.4f} "
+              f"row={arow['ratio']:.4f}", flush=True)
+
+    x = np.array([r["input_avoidance"] for r in rows])
+    y = np.array([r["row_avoidance"] for r in rows])
+    from infra.pg.mercator_erosion import _spearman
+    rho_all = float(_spearman(x, y))
+    per_type = {}
+    for t in types:
+        sel = [r for r in rows if r["type"] == t]
+        if len(sel) >= 4:
+            per_type[t] = float(_spearman([r["input_avoidance"] for r in sel],
+                                          [r["row_avoidance"] for r in sel]))
+    at.add("input_row_avoidance_spearman", value=rho_all, n=len(rows),
+           flags={"per_type": per_type, "n_terms": n_terms,
+                  "definition": ("rank correlation of input-side and row-side avoidance across "
+                                 "cells; high means the row side is the input spectrum re-read")})
+    # A HIGH correlation is the refuter. The threshold is stated rather than chosen after: two
+    # statistics that are the same object under a transpose would track at |rho| near 1.
+    SAME_OBJECT = 0.8
+    distinct = bool(abs(rho_all) < SAME_OBJECT)
+    gates.record("b1_row_side_is_distinct_from_input_side", distinct,
+                 spearman=rho_all, per_type=per_type, threshold=SAME_OBJECT, n_cells=len(rows),
+                 note=("M-B1's pre-logged direction. A high rank correlation across cells means "
+                       "the row side is the input spectrum re-read; the two sides live in "
+                       "different spaces so their SUBSPACES cannot be compared, but their "
+                       "avoidance numbers can"))
+    sur.add(arm=ARM, expected_ref=expected_ref, cell="input_vs_row",
+            statistic="input_row_avoidance_spearman",
+            s=M.surprise(rho_all, 0.0, [0.0]))
+
+    info = at.to_parquet()
+    sur.to_parquet()
+    M.write_json(out, "M-B1_distinct_result.json",
+                 {"arm": ARM, "stage": "distinctness (input vs row)",
+                  "queue_item": meta["queue_item"], "refuter": meta["refuter"],
+                  "expected_ref": expected_ref, "provenance": M.provenance(),
+                  "utc": M.utc_now(), "atlas": info, "base_repo": W.PG1_REPO,
+                  "base_sha": base_sha, "types": list(types), "layers": layers,
+                  "n_finetunes": n_terms, "rows": rows,
+                  "spearman_input_vs_row": rho_all, "per_type_spearman": per_type,
+                  "same_object_threshold": SAME_OBJECT, "distinct": distinct})
+    print("B1D_OK " + json.dumps({"rows": info["n_rows"], "spearman": rho_all,
+                                  "distinct": distinct, "per_type": per_type}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

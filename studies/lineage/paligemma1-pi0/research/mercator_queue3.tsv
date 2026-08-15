@@ -1,0 +1,2 @@
+mercator_b1_wide	infra.aws_pg.jobs.mercator_b1	600	--out /opt/pg/out --types gate_proj,up_proj
+mercator_b1_distinct	infra.aws_pg.jobs.mercator_b1_distinct	480	--out /opt/pg/out
