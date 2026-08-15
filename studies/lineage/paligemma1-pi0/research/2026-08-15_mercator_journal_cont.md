@@ -798,3 +798,58 @@ which it is visible is now on the row rather than implied.
 The curve stage's re-run is separate (`mercator_m4c`) because its first two attempts hit two
 different versions of the same problem — first a saturated amplitude, then a duration ladder that
 started after the erosion had finished (D25, D28).
+
+---
+
+## M-4 curve at the eroding amplitude — erosion is instantaneous, and the traffic story is one point
+
+`results/mercator_m4c`, stamp amplitude 0.031639 (0.10× the wikitext recipe's measured edit scale).
+The erosion guard passed (min retention 0.541), so this ladder is measuring erosion rather than its
+own construction.
+
+**Retention is flat across 2 → 135 steps in every cell of both recipes.** Examples: `core32` under
+the code recipe reads 0.754, 0.753, 0.753, 0.753, 0.753; `anti32` under wikitext reads 0.558,
+0.558, 0.559, 0.560, 0.563. The stamp loses what it loses inside the first two steps and then
+holds. There is no decay rate to fit, and the arm now records that rather than fitting one.
+
+### What the levels say, and what they refuse to say
+
+Write traffic against retention at the last duration (code recipe):
+
+| bank | write traffic | retained |
+|---|---|---|
+| **core32** | **0.0075** | **0.753** |
+| haar32_s1 | 0.0153 | 0.556 |
+| bottomsigma32 | 0.0157 | 0.591 |
+| haar32_s0 | 0.0158 | 0.558 |
+| haar32_s2 | 0.0159 | 0.551 |
+| complement32 | 0.0161 | 0.541 |
+| topsigma32 | 0.0612 | 0.555 |
+| anti32 | 0.1236 | 0.551 |
+
+core32 sits at both extremes: least written by a factor of two and best retained by ~0.20. That
+alone will drive a rank correlation close to −1.
+
+**But look at the other seven.** Write traffic spans **8×** across them — from 0.0153 to 0.1236 —
+and retention spans 0.541 to 0.591, with `anti32` at eight times `haar32_s0`'s traffic and
+essentially the same retention (0.551 vs 0.558). Among the non-core banks, traffic does not predict
+retention at all.
+
+So the arm now computes and gates on the **leave-core-out** Spearman as well. A relation that
+exists only when its own best example is included is one point, not a curve, and the engineering
+deliverable M-4 was chartered for — *decay rate vs subspace write-traffic* — needs a curve. This
+is recorded before the re-run rather than after reading its number.
+
+### Defect ledger
+
+- **M-D28.** The duration ladder (30–240 steps) started after the erosion had finished, so every
+  retention series was flat and `fit_decay_vs_traffic` refused it — correctly, and by crashing.
+  Fixed: durations 2/5/15/45/135, a flat cell recorded as flat instead of fitted, and a level
+  reading added that survives a flat ladder.
+- **M-D29.** M-G passed the pi0 policy's REPO ID where `lacuna_shell.POLICY_REPOS` expects its KEY
+  (`"pi0"` → `lerobot/pi0_base`), raising `KeyError('pi0_base')` after both intact task
+  evaluations had already been paid for. The key is now checked immediately after the CUDA assert.
+- **M-D30.** The D28 patch inserted the level-reading loop between the fit loop and its atlas
+  write, leaving `erosion_curve_slope` in a loop where the fit variable is never bound — so on the
+  very run D28 existed for, the job crashed with `UnboundLocalError` instead of recording the flat
+  reading it had just computed. `pyflakes` does not catch that; running does.
