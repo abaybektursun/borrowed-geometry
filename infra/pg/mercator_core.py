@@ -556,6 +556,44 @@ def s3_sync(out_dir, s3_prefix: str):
                     "--region", "us-east-1"], check=True)
 
 
+def battery_supervised_target(task, row) -> str:
+    """The string a fine-tune WOULD be trained on for one battery item, per task, by name.
+
+    The battery's tasks carry a scorer, not a target: `vqav2` scores against
+    `[a["answer"] for a in row["answers"]]` and has no single gold, `coco_captions` is a corpus
+    task with five references, and the rest keep their answer under their own key. Three MERCATOR
+    arms (M-G, M-C3, M-C9) need a supervised target, and the first version guessed
+    `row.get("answer")` — which is empty for every VQAv2 row, so M-G built zero training batches
+    and asserted after paying for two full task evaluations (defect M-D36).
+
+    Keyed by task NAME and fails loud on an unknown one: a silent fallback is exactly what produced
+    the defect.
+    """
+    name = task.name
+    if task.is_corpus:
+        assert task.refs_fn is not None, f"{name}: corpus task without refs_fn"
+        refs = task.refs_fn(row)
+        assert refs, f"{name}: corpus row with no references"
+        return str(refs[0])
+    if name == "vqav2":
+        # The modal human answer: what a supervised fine-tune of this task is trained toward, and
+        # the answer the soft-accuracy scorer rewards most.
+        import collections
+        answers = [str(a["answer"]) for a in row["answers"]]
+        assert answers, "vqav2 row with no answers"
+        return collections.Counter(answers).most_common(1)[0][0]
+    if name == "textvqa":
+        answers = [str(a) for a in row.get("answers", []) if str(a).strip()]
+        assert answers, "textvqa row with no answers"
+        import collections
+        return collections.Counter(answers).most_common(1)[0][0]
+    if name == "refcoco":
+        raise AssertionError(
+            "refcoco's target is a <locDDDD> token sequence and is not a supervised string this "
+            "helper can build; an arm that wants it must say so explicitly")
+    raise AssertionError(f"no supervised target rule for battery task {name!r}")
+
+
 def ensure_pycocoevalcap():
     """`projector_ablation._cider_boot` imports pycocoevalcap for the corpus (CIDEr-D) tasks, and
     the AWS AMI does not carry it — M-G died on the import after already scoring VQAv2.

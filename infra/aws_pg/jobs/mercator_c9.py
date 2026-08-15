@@ -182,7 +182,7 @@ def main():
         b = []
         t = tasks[task_key]
         for r in rows:
-            ref = (t.refs_fn(r)[0] if t.refs_fn is not None else str(r.get("answer", "")))
+            ref = M.battery_supervised_target(t, r)
             if not str(ref).strip():
                 continue
             inp = processor(text=[t.prompt_fn(r)], images=[t.image_fn(r).convert("RGB")],

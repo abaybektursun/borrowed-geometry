@@ -197,7 +197,7 @@ def main():
         t = tasks[k]
         out_b = []
         for r in rows:
-            ref = (t.refs_fn(r)[0] if t.refs_fn is not None else str(r.get("answer", "")))
+            ref = M.battery_supervised_target(t, r)
             if not str(ref).strip():
                 continue
             prompt, img = t.prompt_fn(r), t.image_fn(r).convert("RGB")
@@ -207,6 +207,13 @@ def main():
             out_b.append(inp)
         assert out_b, f"{k}: no usable supervised rows"
         return out_b
+
+    # BUILD THE TRAINING BATCHES FIRST. They cost seconds and they are where the per-task target
+    # rules can be wrong; evaluating two tasks before discovering that VQAv2 yielded zero rows is
+    # what defect M-D36 cost.
+    sup = {k: supervised_batches(k, train_rows[k]) for k in TASKS}
+    print(f"[M-G] supervised batches: " +
+          " ".join(f"{k}={len(v)}" for k, v in sup.items()), flush=True)
 
     # ---- the three reference points -----------------------------------------------------------
     pg1_scores = evaluate("pg1_shell (intact)")
@@ -258,7 +265,6 @@ def main():
         model.eval()
         return hist
 
-    sup = {k: supervised_batches(k, train_rows[k]) for k in TASKS}
     reshell_sd = {n: p.detach().clone() for n, p in model.named_parameters()}
 
     def restore_reshell():
