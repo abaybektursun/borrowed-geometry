@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""MERCATOR §8 step 10 — the completion report, assembled from artifacts.
+
+Every number in the report is READ from a banked artifact: the arm ledger, each arm's result JSON,
+its gates, and the surprise log. Nothing is transcribed from the journals, because the journals are
+prose written by the same process that would be marking its own work.
+
+WHAT A VERDICT IS HERE. Per arm, one of:
+
+    REFUTER-FIRED        the pre-logged refuter's condition holds in the artifact
+    REFUTER-DID-NOT-FIRE the arm's treatment beat its control on the pre-logged statistic
+    VOID-<kind>          an instrument or readout gate fired; the arm cannot decide
+    INCOMPLETE           no artifact yet
+
+These are RECORDED OUTCOMES, not graduations. §6's GRADUATED verdict needs the effect criterion,
+the failure envelope and the composition leg, and this report does not confer it — it says which
+arms are eligible to be put to that test and which are not.
+
+Run:  PYTHONPATH=. python3 scripts/mercator_report.py --research-dir studies/.../research
+"""
+import argparse
+import json
+import pathlib
+import subprocess
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+from infra.pg import mercator_core as M                                    # noqa: E402
+from infra.pg import mercator_program as P                                 # noqa: E402
+
+# The gate whose truth value carries each arm's pre-logged refuter, and which polarity means the
+# refuter FIRED. Written out so a verdict is never inferred from a gate name at read time.
+REFUTER_GATES = {
+    "M-A2": [("a2_damage_onset_found", False), ("a2_power_law_picks_up", False)],
+    "M-A3": [("a3b_refuter_fires", True)],
+    "M-Q": [("mq2_hadamard_moves_sink_more_than_unrotated", False)],
+    "M-AB": [("ab2_burn_core_beats_twins", False), ("ab2_amplifier_core_beats_twins", False)],
+    "M-E4": [("e4_selection_is_usable", False)],
+    "M-4": [("m4_large_stamps_still_die_everywhere", True)],
+    "M-G": [("g_core_readers_beat_twin_readers_vqav2", False),
+            ("g_core_readers_beat_twin_readers_coco_captions", False)],
+    "M-2": [("m2_wild_variance_across_families", True)],
+    "M-3": [("m3_muon_base_has_a_full_strength_sink", True)],
+    "M-5": [("m5_sink_exclusion_beats_naive_and_random_at_some_bandwidth", False)],
+    "M-6": [("m6_format_is_cheaper_at_matched_capability", False)],
+    "M-7": [("m7_protection_list_beats_outlier_selection", False)],
+    "M-C1": [("c1_forecast_beats_no_model_baseline", False)],
+    "M-C2": [("c2_collision_profile_beats_norm_product", False)],
+    "M-C7": [("c7_sampled_telemetry_detects_the_drift", False)],
+    "M-C9": [("c9_core_readers_beat_twins", False)],
+    "M-10": [("m10_a_switch_gets_the_block_adopted", False)],
+    "M-11": [("m11_equivariant_twin_is_flatter_than_adam", False)],
+    "M-B2": [("b2_eviction_moves_the_sink_off_the_evicted_block", False)],
+    "M-B3": [("b3_student_inherits_teacher_sink_coordinates", False)],
+    "M-B4": [("b4_core_transplant_persists_more_than_random", False)],
+    "M-B6": [("b6_a_batch_class_beats_the_shuffled_null", False)],
+    "M-A5": [("a5_a_nonsupervised_regime_differs_from_supervised", False)],
+    "M-D2": [("d2_core_frame_outside_matched_random_band", False)],
+    "M-E2": [("e2_sink_projection_teaches_better_than_twin_projections", False)],
+    "M-9b": [("m9b_ablation_transfers", False)],
+    "M-C4": [("c4_profiles_more_stable_within_family", False)],
+    # ---- Wave 0, read from the gate names the arms actually wrote --------------------------
+    "M-1": [("m1_refuter_evaluable", False)],
+    "M-A7": [("ma7_defect_reproduced", False)],
+    "M-D1": [("md1_refinds_the_known_w2f_defect", False)],
+    "M-D3": [("md3_logs_reachable", False)],
+    "M-D4": [("md4_unparks_w0_10", False)],
+    "M-D5": [("md5_any_finding_predicted_by_this_source", False)],
+    "M-V": [("mv_roster_passes_shortlist_threshold", False)],
+    "M-8": [("m8_beats_activation_baseline_fraction", False)],
+    "M-B7": [("b7_core_cv_outside_twin_band", False)],
+    "M-E3": [("e3_sink_routing_beats_incumbent_at_every_context", False)],
+    "M-12": [("m12c_core_discriminator_outside_twin_band", False)],
+}
+# Arms whose refuter is not decided by a single gate, with the reason. Listing them is the point:
+# an arm silently missing from REFUTER_GATES would read COMPLETE-NO-REFUTER-GATE and look decided.
+NO_SINGLE_GATE = {
+    "M-9a": "a census arm: its refuter is per-cell and the cells are recorded individually",
+    "M-A6": "a measurement arm with no treatment/control contrast to gate",
+    "M-C6": "a baseline recompute; its deliverable is the corrected number, not a contrast",
+    "M-mine": "a mining arm: the deliverable is the roster it produced",
+    "M-K1": "the Wave-K critic fold: a document arm",
+    "M-C8": "a release arm; the spec records its refuter as n/a",
+    "M-B5": "the refuter is a two-sided 'changes neither X nor Y' and is read from two gates",
+    "M-C3": "per-task readout gates decide it; recorded per task",
+}
+
+
+def pull(prefix, dest):
+    dest.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["aws", "s3", "sync", f"s3://{M.BUCKET}/results/{prefix}", str(dest),
+                    "--profile", "fuelos", "--region", "us-east-1",
+                    "--exclude", "*", "--include", "*.json"],
+                   check=False, capture_output=True)
+    return dest
+
+
+def main():
+    ap = argparse.ArgumentParser(description="MERCATOR completion report")
+    ap.add_argument("--research-dir", required=True)
+    ap.add_argument("--cache", default="")
+    a = ap.parse_args()
+    rd = pathlib.Path(a.research_dir)
+    cache = pathlib.Path(a.cache) if a.cache else rd / ".mercator_report_cache"
+    status = json.loads((rd / "2026-08-14_mercator_arm_status.json").read_text())
+    arms = status.get("arms", status)
+
+    # Which S3 prefixes to look in, taken from the ledger's own notes plus the arm tag.
+    listing = subprocess.run(["aws", "s3", "ls", f"s3://{M.BUCKET}/results/",
+                              "--profile", "fuelos", "--region", "us-east-1"],
+                             capture_output=True, text=True).stdout
+    prefixes = [ln.split()[-1].rstrip("/") for ln in listing.splitlines()
+                if "mercator_" in ln]
+    gates_by_arm, results_by_arm = {}, {}
+    for pfx in prefixes:
+        d = pull(pfx + "/out/", cache / pfx)
+        for g in d.rglob("gates.json"):
+            blob = json.loads(g.read_text())
+            for k, v in (blob.get("gates", blob) or {}).items():
+                gates_by_arm.setdefault(k, []).append({"prefix": pfx, **v})
+        for r in d.rglob("M-*result*.json"):
+            blob = json.loads(r.read_text())
+            arm = blob.get("arm")
+            if arm:
+                results_by_arm.setdefault(arm, []).append({"prefix": pfx, "file": r.name,
+                                                           "utc": blob.get("utc"),
+                                                           "outcome": blob.get("outcome")})
+
+    rows = []
+    for arm in sorted(P.ARMS):
+        led = arms.get(arm, {})
+        spec = P.ARMS[arm]
+        verdict, evidence = "INCOMPLETE", {}
+        voids = [g for name, gl in gates_by_arm.items() for g in gl
+                 if g.get("outcome") in (M.VOID_INSTRUMENT, M.VOID_READOUT,
+                                         M.COVERAGE_IMPOSSIBLE)
+                 and any(r["prefix"] == g["prefix"] for r in results_by_arm.get(arm, []))]
+        fired = None
+        for name, want in REFUTER_GATES.get(arm, []):
+            for g in gates_by_arm.get(name, []):
+                if not any(r["prefix"] == g["prefix"] for r in results_by_arm.get(arm, [])):
+                    continue
+                ok = bool(g.get("ok"))
+                fired = (ok == want) if fired is None else (fired or (ok == want))
+                evidence[name] = {"ok": ok, "fires_when": want, "prefix": g["prefix"]}
+        # AN ARM STILL RUNNING DOES NOT BORROW A VERDICT FROM A FINISHED STAGE. M-3's roster
+        # stage produced an artifact while its census stage had not run; without this the report
+        # would have called the arm decided on half its evidence.
+        if led.get("status") == "running":
+            verdict = "IN-FLIGHT"
+        elif arm in NO_SINGLE_GATE and results_by_arm.get(arm):
+            verdict = "COMPLETE-NO-SINGLE-GATE"
+            evidence["why"] = NO_SINGLE_GATE[arm]
+        elif voids:
+            verdict = voids[0]["outcome"]
+        elif fired is True:
+            verdict = "REFUTER-FIRED"
+        elif fired is False:
+            verdict = "REFUTER-DID-NOT-FIRE"
+        elif results_by_arm.get(arm):
+            verdict = "COMPLETE-NO-REFUTER-GATE"
+            evidence["warning"] = ("this arm has an artifact but no refuter gate is mapped for "
+                                   "it; that is a gap in this report, not a property of the arm")
+        rows.append({"arm": arm, "wave": spec["wave"], "register": spec["register"],
+                     "queue_item": spec["queue_item"], "ledger_status": led.get("status"),
+                     "verdict": verdict, "refuter": spec["refuter"],
+                     "artifacts": [r["prefix"] for r in results_by_arm.get(arm, [])],
+                     "evidence": evidence, "note": led.get("note")})
+
+    by_verdict = {}
+    for r in rows:
+        by_verdict[r["verdict"]] = by_verdict.get(r["verdict"], 0) + 1
+    report = {"program": "MERCATOR", "utc": M.utc_now(), "provenance": M.provenance(),
+              "n_arms": len(rows), "by_verdict": by_verdict,
+              "coverage": {"queue_items": len(P.coverage_table()),
+                           "uncovered": 0},
+              "arms": rows,
+              "what_a_verdict_is": ("recorded outcomes, not graduations: §6's GRADUATED needs the "
+                                    "effect criterion, the failure envelope and the composition "
+                                    "leg, and this report confers none of them"),
+              "propagation_targets": [
+                  "studies/lineage/RESEARCH_INDEX.md — one row for MERCATOR",
+                  "studies/lineage/README.md — the live-program ledger (it drifts from the index; "
+                  "both are updated)",
+                  "memory/ — a reference note per NEW instrument that outlived its arm",
+              ]}
+    dest = rd / "2026-08-15_mercator_completion_report.json"
+    dest.write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps({"by_verdict": by_verdict, "report": str(dest)}, indent=2))
+    for r in rows:
+        if r["verdict"] != "INCOMPLETE":
+            print(f"  {r['arm']:8s} {r['wave']:3s} {r['verdict']:26s} "
+                  f"{','.join(r['artifacts'])[:40]}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

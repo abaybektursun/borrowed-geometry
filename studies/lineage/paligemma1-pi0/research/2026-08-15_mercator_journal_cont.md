@@ -913,3 +913,49 @@ queue item, as `M-D5 (queue D5)`.
 Correct and expected: Wave K's critic fold produced a research-directory document and no EC2 job.
 The check now looks on disk as well and records such arms as `C2_document_only_arms` rather than
 as unbacked completions.
+
+---
+
+## M-11 first run — the ladder is monotone, and two of its own gates were wrong
+
+`results/mercator_w2`, M-11 step. Four optimizers × 2 seeds on a 4-layer 256-wide decoder,
+3000 steps of wikitext-103.
+
+| optimizer | final loss | participation ratio | adoption | haar hi |
+|---|---|---|---|---|
+| adam | 2.27 / 2.33 | **196.9** | 0.140 / 0.136 | 0.138 / 0.135 |
+| block_adam (32) | 2.46 / 2.31 | 206.3 | 0.111 / 0.112 | 0.136 / 0.138 |
+| scalar_adam | **271.8 / 163.1** | 216.8 | 0.119 / 0.122 | 0.138 / 0.135 |
+| sgd | 4.00 / 3.91 | **228.1** | 0.121 / 0.130 | 0.135 / 0.135 |
+
+The participation ratio's flat value is **n = 256** (leverage sums to k over n coordinates, so an
+evenly spread subspace gives exactly n). Read against that:
+
+> **adam 196.9 → block_adam 206.3 → scalar_adam 216.8 → sgd 228.1 → flat 256.**
+
+Monotone in how per-coordinate the denominator is, with the rotation-equivariant optimizer
+flattest. That is the direction M-Q stage 2 and M-A3 stage 2 both point in, arrived at from a third
+place — a *pretrain* rather than a fine-tune.
+
+### But two gates in this arm were wrong, and both are recorded as they fired
+
+- **M-D31.** `m11_adam_is_spiky_at_all` gated on `participation_ratio < 1.0`. That is unreachable
+  for this statistic — its floor is 1 (all leverage on one coordinate) and its flat value is n — so
+  the gate read **False** on an Adam run whose PR was 197 against a flat 256, i.e. genuinely
+  concentrated. The premise gate said "there is nothing for the twin to be flatter than" about a
+  run in which there plainly was. Fixed: the threshold is a fraction of n, and
+  `participation_fraction` is banked alongside so the number can be read without knowing n.
+- **M-D32, and this one changes the reading.** `scalar_adam`'s loss is **163–272** against Adam's
+  2.3: it did not train. Removing the per-coordinate denominator changes the update scale by orders
+  of magnitude, and the arm ran it at Adam's learning rate. **The emergent subspace of a diverged
+  run is the geometry of divergence, not of training**, so its place in the ladder is not evidence.
+  Fixed: a convergence gate records any arm above 3× the reference loss as DIVERGED, marks the
+  cell `VOID-instrument`, and the ladder is read over the converged arms only.
+
+**The ladder that survives that is `adam 196.9 < block_adam 206.3 < sgd 228.1`** — three trained
+arms, still monotone, still in the predicted direction. `scalar_adam` needs its own learning rate
+and is a re-run, not a result.
+
+The pre-logged refuter — *spiky structure in the equivariant twin* — does not fire: SGD is the
+flattest arm measured. But that reading rests on the corrected scale, so it is stated with the
+correction rather than banked on the gate that fired.

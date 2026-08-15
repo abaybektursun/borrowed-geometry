@@ -46,18 +46,28 @@ from infra.pg import mercator_program as P
 ARMS = ("M-10", "M-11")
 N_HAAR_DRAWS = 8
 SPIKE_MULT = 5.0
+# "Spiky" means the participation ratio sits below this fraction of its flat value n.
+SPIKY_FRACTION = 0.9
+# An optimizer arm whose final loss exceeds this multiple of the Adam reference did not train.
+DIVERGENCE_MULTIPLE = 3.0
 
 
 def spikiness(U) -> dict:
     """Leverage concentration of a subspace in the coordinate basis.
 
-    `participation_ratio` is the house measure and `haar_expected` is what a random subspace of the
-    same shape gives, so "spiky" is a comparison rather than an adjective.
+    THE PARTICIPATION RATIO'S FLAT VALUE IS n, NOT 1. Leverage sums to k over n coordinates, so a
+    subspace spread evenly has l_i = k/n and participation ratio (sum l)^2 / sum l^2 = n. A spiky
+    one is far below n. The first run of M-11 gated "is Adam spiky at all" on `PR < 1.0`, which is
+    unreachable for this statistic and so read False on an Adam run whose PR was 197 against a flat
+    256 — i.e. genuinely concentrated (defect M-D31). The normalised form is banked alongside so a
+    reader never has to know n to read the number.
     """
     lev = H.leverage(U)
     n, k = U.shape
-    return {"leverage_max": float(lev.max()),
-            "participation_ratio": float(H.participation_ratio(lev)),
+    pr = float(H.participation_ratio(lev))
+    return {"leverage_max": float(lev.max()), "participation_ratio": pr,
+            "participation_fraction": pr / float(n),
+            "flat_participation_ratio": float(n),
             "spike_count": int((lev > SPIKE_MULT * (k / n)).sum()),
             "flat_expectation": float(k) / float(n), "n": int(n), "k": int(k)}
 
@@ -265,18 +275,40 @@ def main():
                      for op in ("adam", "sgd", "block_adam", "scalar_adam")}
         # A HIGHER participation ratio is FLATTER. The equivariant twin should be flatter than
         # Adam; the refuter fires if it is just as spiky.
-        equivariant_flat = bool(sp_by_opt["sgd"] > sp_by_opt["adam"])
+        # A DIVERGED ARM HAS NO COMPARABLE SUBSPACE. Removing the per-coordinate denominator
+        # changes the update scale by orders of magnitude, so scalar_adam at Adam's learning rate
+        # can blow up — and the emergent subspace of a diverged run is the geometry of divergence,
+        # not of training. Arms whose final loss exceeds a multiple of the reference's are recorded
+        # DIVERGED and excluded from the ladder, with the losses on the row (defect M-D32).
+        ref_loss = float(np.mean([c["final_loss"] for c in cells.values()
+                                  if c["optimizer"] == "adam"]))
+        loss_by_opt = {op: float(np.mean([c["final_loss"] for c in cells.values()
+                                          if c["optimizer"] == op]))
+                       for op in ("adam", "sgd", "block_adam", "scalar_adam")}
+        diverged = [op for op, v in loss_by_opt.items() if v > DIVERGENCE_MULTIPLE * ref_loss]
+        gates.record("m11_all_optimizer_arms_converged", not diverged,
+                     diverged=diverged, final_loss_by_optimizer=loss_by_opt,
+                     reference_loss=ref_loss, multiple=DIVERGENCE_MULTIPLE,
+                     outcome=None if not diverged else M.VOID_INSTRUMENT,
+                     note=("an arm that did not train has no comparable emergent subspace; the "
+                           "ladder below is read over the converged arms only and names the rest"))
+        equivariant_flat = bool(sp_by_opt["sgd"] > sp_by_opt["adam"]
+                                and "sgd" not in diverged and "adam" not in diverged)
         gates.record("m11_equivariant_twin_is_flatter_than_adam", equivariant_flat,
-                     participation_by_optimizer=sp_by_opt,
+                     participation_by_optimizer=sp_by_opt, diverged=diverged,
+                     converged_ladder={op: sp_by_opt[op] for op in sp_by_opt
+                                       if op not in diverged},
                      note=("SGD's update IS the gradient, so it has no preferred frame to imprint. "
                            "The refuter fires when this is False: spiky structure in the "
                            "equivariant twin would mean the grid theory is in trouble"))
         gates.record("m11_adam_is_spiky_at_all",
-                     bool(sp_by_opt["adam"] < 1.0),
+                     bool(sp_by_opt["adam"] < SPIKY_FRACTION * a.d_model),
                      participation_by_optimizer=sp_by_opt,
-                     note=("the premise: participation ratio below 1 means the emergent subspace "
-                           "concentrates on coordinates. If Adam is already flat here there is "
-                           "nothing for the twin to be flatter than"))
+                     flat_participation_ratio=float(a.d_model),
+                     threshold=SPIKY_FRACTION * a.d_model,
+                     note=("the premise: the participation ratio's FLAT value is n (=d_model), "
+                           "not 1, so 'spiky' means well below n. If Adam is already flat here "
+                           "there is nothing for the twin to be flatter than"))
         sur.add(arm=a.arm, expected_ref=expected_ref, cell="sgd_vs_adam",
                 statistic="emergent_leverage_participation_ratio",
                 s=M.surprise(sp_by_opt["sgd"], sp_by_opt["adam"],
