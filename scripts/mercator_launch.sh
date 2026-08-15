@@ -15,6 +15,19 @@ cd "$(dirname "$0")/.."
 MODULE="$1"; NAME="$2"; TYPES="$3"; BUDGET="$4"; shift 4
 ARGS="$*"
 
+# A SINGLE g6e SIZE IS NOT A LAUNCH PLAN. `InsufficientInstanceCapacity` on one size in every AZ is
+# routine; the sizes are separate capacity pools, so a one-element list turns a transient shortage
+# into a refused launch that a human has to notice. Expanding to the house fallback order costs
+# nothing when the first choice is available (the launcher takes the first that launches, instantly
+# skipping the misses) and costs a re-invocation when it is not. Caught when M-4 was refused on
+# g6e.2xlarge across all six AZs (journal 2026-08-15).
+case "$TYPES" in
+    *,*) : ;;                                        # already a list; the caller chose deliberately
+    g6e.2xlarge)  TYPES="g6e.2xlarge,g6e.xlarge,g6e.4xlarge" ;;
+    g6e.xlarge)   TYPES="g6e.xlarge,g6e.2xlarge,g6e.4xlarge" ;;
+    g6e.4xlarge)  TYPES="g6e.4xlarge,g6e.8xlarge" ;;
+esac
+
 # STAMP BEFORE CHECK: mercator_check.sh refuses a stamp that does not match HEAD, so the stamp has
 # to be written first — and that ordering is the point, since the gate then verifies the stamp this
 # launch will actually ship rather than whatever a previous launch left behind.
