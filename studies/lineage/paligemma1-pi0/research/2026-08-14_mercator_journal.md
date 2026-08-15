@@ -863,3 +863,36 @@ artifact states in its own output.
   mismatch) still propagating on the first occurrence, and the per-checkpoint retry count written
   into the result JSON so a flaky run is visible rather than indistinguishable from a clean one.
   Relaunched as `results/mercator_b1d`.
+
+## 2026-08-14 — two instruments built while M-B1 streams
+
+### The wave assembler (§8 step 8)
+
+`infra/aws_pg/jobs/mercator_assemble_wave.py` pulls every arm recorded COMPLETE, concatenates
+their atlases into the program's single `atlas.parquet`, renders the §3 complete-sweep figures and
+writes the filled coverage table. Three properties are enforced because each is a defect class
+§0.1 names: the arm list comes from `ArmStatus` rather than from what happens to be on S3 (so a
+missing artifact is an error, not a smaller table); a figure whose statistic carries the full
+battery must draw all of it, and one whose statistic never carried the battery is EXEMPTED
+EXPLICITLY with the missing banks listed; and every row keeps its own `commit_sha`, with the
+summary stating that the assembly carries one sha per RUN — the exact thing the Wave-K critic
+found DARWIN's own assembly being cited against.
+
+### The re-census (`infra/aws_pg/jobs/mercator_recensus.py`) — the unlock for four blocked cells
+
+DARWIN's census banked only the eigenVALUE vector per cell. Four things are blocked on that and
+this removes it once: **M-9a's cross-layer verticality**, **M-9a's published-outlier-index
+comparison** (which needs spike INDICES, and the census banked a spike COUNT), **M-8's four
+missing ground truths** (the predictor can only be scored against a MEASURED address, and only the
+gemma-2b/PG1 family has one banked today), and **M-9b** and **M-C4**, which both project onto a
+foreign base's banks.
+
+The estimand is unchanged — same selection rule, same Gram, same normalisation, same
+`darwin_census` code including its header-only preflight. Only the eigenvectors are additionally
+written out, plus the two coordinate statistics that need them. The selection is RE-RUN rather than
+reused, because a roster is a live query and the census is defined by the cloud it sums over;
+pairing today's eigenvectors with yesterday's roster would bank a Gram nobody computed. gemma-2b is
+the positive control and is gated: the pipeline must recover the known structure on the family it
+was developed on, or a foreign-base number is uninterpretable.
+
+Both are blocked only on the Standard vCPU quota, which M-B1's r7i.4xlarge holds entirely.
