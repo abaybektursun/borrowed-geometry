@@ -68,9 +68,14 @@ ANCHORS_S3 = f"s3://{M.BUCKET}/results/mercator_preflight3/out/anchors/anchors.j
 # W1-S's anomaly cell: at gain 4 the valved run scored BETTER than stock. One reading is a real
 # regularisation effect, the other is one seed. This is the gain that gets replicated.
 ANOMALY_GAIN = 4.0
-# The damage scales the anchor recompute fitted, and how to build each from a ppl ratio. Naming
-# both here is what makes "which scale" an argument rather than an assumption.
-SCALES = {"ratio": lambda r: r, "excess_ratio": lambda r: r - 1.0}
+# ALL THREE damage scales the anchor recompute fitted, each built from the ppl ratio and the
+# reference ppl. Naming them here is what makes "which scale" an argument rather than an
+# assumption, and carrying all three is what makes a disagreement between them visible: the same
+# nine REFEREE rows give exponent 1.42 on one and 1.99 on another, so a law "confirmed" on an
+# unnamed scale is not confirmed at all.
+SCALES = {"ratio": lambda r, p0: r,
+          "excess_ratio": lambda r, p0: r - 1.0,
+          "delta_ppl": lambda r, p0: (r - 1.0) * p0}
 
 
 def referee_law(anchors_path: pathlib.Path, *, task: str, scale: str) -> dict:
@@ -201,7 +206,9 @@ def main():
         """Damage and motion are BOTH relative to the valve-off reference at the same step budget,
         so 'damage' means what the valve added and 'motion' is REFEREE's ratio object."""
         cell["damage_ratio"] = cell["ppl"] / ref["ppl"]
-        cell["damage"] = SCALES[a.damage_scale](cell["damage_ratio"])
+        cell["damage_by_scale"] = {sc: f(cell["damage_ratio"], ref["ppl"])
+                                   for sc, f in SCALES.items()}
+        cell["damage"] = cell["damage_by_scale"][a.damage_scale]
         cell["motion_units"] = cell["core_motion_norm"] / ref["core_motion_norm"]
         cell["retention_delta"] = cell["task_loss"] - ref["task_loss"]
         bid = None if cell["bank"] == "valve_off" else cell["bank"]
@@ -275,14 +282,26 @@ def main():
     twin_dmg = np.array([series(b, "damage") for b in ("haar32_s0", "haar32_s1", "haar32_s2")])
     band_hi = float(twin_dmg.max())
     core_dmg, core_motion = series("core32", "damage"), series("core32", "motion_units")
+    # Onset is invariant to which scale is used (all three are monotone in the ppl ratio, and the
+    # twin band is transformed with it), so it is reported once.
     onset = TR.damage_onset(gains, core_dmg, band_hi=band_hi)
     at.add("breathe_damage_onset", value=float(onset["onset"] or 0.0), bank_id="core32",
            flags={**onset, "twin_band_hi": band_hi, "gains": gains,
                   "damage_scale": a.damage_scale, "onset_found": onset["onset"] is not None})
-    law = TR.power_law_pickup(core_motion, core_dmg, exponent=law_params["exponent"],
-                              coefficient=law_params["coefficient"])
-    at.add("breathe_power_law_r2", value=float(law["r2_against_referee_law"]), bank_id="core32",
-           flags={**law, "referee_fit": law_params})
+    # The power law IS scale-dependent, so every scale REFEREE fitted is evaluated and recorded.
+    # One of them is the pre-registered reading (--damage-scale) and gates; the others are here so
+    # that "the law picks up" can never be a statement about a scale nobody named.
+    law_by_scale = {}
+    for sc in SCALES:
+        lp = referee_law(anchors, task=a.referee_task, scale=sc)
+        d_sc = [results[f"core32@{g}"]["damage_by_scale"][sc] for g in gains]
+        lw = TR.power_law_pickup(core_motion, d_sc, exponent=lp["exponent"],
+                                 coefficient=lp["coefficient"])
+        law_by_scale[sc] = {**lw, "referee_fit": lp}
+        at.add("breathe_power_law_r2", value=float(lw["r2_against_referee_law"]),
+               bank_id="core32", flags={**lw, "referee_fit": lp, "damage_scale": sc,
+                                        "preregistered": sc == a.damage_scale})
+    law = law_by_scale[a.damage_scale]
     s = M.surprise(core_dmg[-1], float(twin_dmg[:, -1].mean()), list(twin_dmg[:, -1]))
     sur.add(arm=ARM, expected_ref=expected_ref, cell=f"gain={gains[-1]}",
             statistic="breathe_damage/core32", s=s)
@@ -305,7 +324,8 @@ def main():
                   "recipe_source": ("darwin_w1_optdata defaults, copied so the two ladders join"),
                   "optimizer": optinfo, "base_ppl": base_ppl, "valve_off_reference": ref,
                   "cells": results, "damage_onset": onset, "twin_band_hi": band_hi,
-                  "power_law": law, "damage_scale": a.damage_scale, "referee_fit": law_params,
+                  "power_law": law, "power_law_by_scale": law_by_scale,
+                  "damage_scale": a.damage_scale, "referee_fit": law_params,
                   "g4_anomaly": anomaly})
     print("A2_OK " + json.dumps({"rows": info["n_rows"], "onset": onset["onset"],
                                  "twin_band_hi": band_hi,
