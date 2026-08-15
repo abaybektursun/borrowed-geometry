@@ -1399,3 +1399,45 @@ Seventeen usable rows did come back before it died, and they are consistent: `lo
 -0.025 to +0.205 across the roster, `sink_leak` sits in 0.013–0.017 for every model but one, and
 `pixelprose_vlm_caps_100k` is the exception at sink_leak 0.0028 with highway 0.1751 — an order of
 magnitude off the pack on both. Not a result yet; the re-run will say whether it survives.
+
+---
+
+## M-E2 passed every gate, and the numbers say do not bank it
+
+M-E2 finished clean after three fixes (M-D45 newline, M-D49 vocabulary, and the run itself). All
+four gates PASS, including the pre-logged refuter — sink-activation matching reached student
+perplexity **186,124** against twins at 235,251 and 236,971, and beat even the dense hidden
+objective at 209,965. Then the per-objective detail:
+
+| objective | width | loss_first | loss_final | student ppl | improvement over init |
+|---|---|---|---|---|---|
+| logits | 257,216 | 9.989 | 3.333 | **632.7** | 0.997 |
+| hidden | 2,048 | 0.944 | 0.359 | 209,965 | 0.143 |
+| sink32 | 32 | **16.588** | 0.837 | 186,124 | 0.241 |
+| twin32_s0 | 32 | 0.865 | 0.284 | 235,251 | 0.040 |
+| twin32_s1 | 32 | 0.939 | 0.325 | 236,971 | 0.033 |
+
+**sink32's loss starts eighteen times higher than either twin's.** That is not initialisation
+noise. The sink subspace is *selected* for carrying the teacher's activation energy, so a raw MSE
+inside it is large exactly where the same MSE inside a random 32-dim twin is small. Every arm uses
+one learning rate, and under a fixed learning rate loss scale IS effective learning rate. So the
+arm was partly measuring how big each subspace is rather than how much each teaches, and "sink
+beats twin" follows from the sink being the high-energy subspace by construction. The arm's own
+header promises "equal budget means equal everything except the loss" — the loss *scale* was the
+thing that was not equal.
+
+This is the α-scale confound wearing new clothes, and it is the reason the epistemics rule says a
+finding that is elegant deserves harder scrutiny rather than a victory lap. The gate fired the way
+the hypothesis wanted, which is precisely when to look at the inputs.
+
+Each activation objective now divides by the teacher's own energy in its own subspace, so all of
+them optimise a RELATIVE error — "match the teacher to within x% of what is there to match". The
+denominator does not depend on the student, so it rescales the loss without moving its minimum,
+and the energies are banked as `teacher_subspace_energy` so the normalisation is auditable rather
+than merely applied. Re-queued.
+
+**Separately, and independent of the confound:** every activation objective leaves the student
+unusable. The best of them sits at perplexity 186,124 against a teacher at **27.84**, while the
+logits control reaches 632.7 from an init of 245,127. Whatever ordering survives the rescaling, it
+is an ordering among objectives that do not teach — and the arm's positive control is the only
+thing in the table that does.
