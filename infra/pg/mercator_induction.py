@@ -71,7 +71,11 @@ def prefix_matching_score(attn, seq_len: int, *, offset: int = 0):
     a = np.asarray(attn, dtype=np.float64)
     assert a.ndim == 3 and a.shape[1] == a.shape[2], f"attn shape {a.shape}, expected (H, T, T)"
     T = a.shape[1]
-    assert T == offset + 2 * seq_len, f"T={T} != offset {offset} + 2*{seq_len}"
+    # The repeat block must FIT in the sequence, not BE the sequence: PaliGemma's processor wraps
+    # text as [image tokens .. <bos> .. text .. trailing "\n"], so there is at least one token
+    # after the block. Requiring equality asserted that the wrapper does not exist.
+    assert T >= offset + 2 * seq_len, (
+        f"T={T} is too short for a {seq_len}+{seq_len} repeat block at offset {offset}")
     qs = np.arange(offset + seq_len + 1, offset + 2 * seq_len)
     ts = qs - seq_len + 1
     assert (ts >= offset).all(), "induction target fell outside the first copy"

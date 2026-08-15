@@ -223,13 +223,20 @@ def test_prefix_matching_scores_a_planted_induction_head_and_not_a_uniform_one()
     assert set(sel["sweep"]) == set(I.THRESHOLD_SWEEP)
 
 
-def test_prefix_matching_refuses_a_sequence_that_is_not_a_clean_repeat():
-    attn = np.zeros((1, 11, 11))
+def test_prefix_matching_accepts_a_wrapped_sequence_but_refuses_a_short_one():
+    """The processor appends a trailing newline after the repeat block, so the block FITS in the
+    sequence rather than being all of it — requiring equality asserted the wrapper away."""
+    L, T = 6, 2 * 6 + 3            # block plus a trailing token or two
+    attn = np.zeros((2, T, T))
+    for i in range(L + 1, 2 * L):
+        attn[0, i, i - L + 1] = 1.0
+    s = I.prefix_matching_score(attn, L, offset=0)
+    assert s[0] > 0.99 and s[1] == 0.0
     try:
-        I.prefix_matching_score(attn, 6)
-        raise SystemExit("a length that is not offset + 2L must fail loud")
+        I.prefix_matching_score(np.zeros((1, 11, 11)), 6)
+        raise SystemExit("a sequence too short for the block must fail loud")
     except AssertionError as ex:
-        assert "!=" in str(ex)
+        assert "too short" in str(ex)
 
 
 def test_head_slice_refuses_an_index_the_matrix_cannot_have():
