@@ -1571,3 +1571,59 @@ One defect fixed on the way past: the outcome was computed and written into the 
 result body, but **not onto the gate**. The report and the critic read `gates.json`, so M-D3 would
 have been tallied as an undecided FAIL rather than as the coverage verdict it was designed to
 reach. `gates.record` now carries the stamp.
+
+---
+
+## M-E2 reproduces under matched scales, and the control it lacks is the one that matters
+
+The normalised re-run (`mercator_e2d`) confirms the correction. Every activation objective now
+starts near 1.0, and the result is unchanged:
+
+| objective | first | final | residual | student ppl |
+|---|---|---|---|---|
+| logits | 9.989 | 3.333 | 0.334 | **632.7** |
+| hidden | 1.124 | 0.431 | 0.384 | 206,441 |
+| sink32 | 1.008 | **0.053** | **0.053** | 182,000 |
+| twin32_s0 | 1.143 | 0.407 | 0.356 | 235,101 |
+| twin32_s1 | 1.133 | 0.425 | 0.375 | 236,730 |
+
+The two runs differ **only** in loss scaling and land within 2% on every objective — Adam's scale
+invariance demonstrated on the arm itself rather than on a 64×64 quadratic. The pre-logged refuter
+did not fire.
+
+**The banked energies then expose the real gap**, which is not the one I chased:
+
+```
+teacher energy in hidden     = 0.84917      (mean per element over 2048 dims)
+teacher energy in sink32     = 16.56475
+teacher energy in twin32_s0  = 0.79534
+teacher energy in twin32_s1  = 0.82277
+```
+
+The sink subspace holds **twenty times** a Haar twin's teacher activation energy, and about twenty
+times the per-element mean of the entire hidden state. A Haar draw is not big anywhere, so these
+runs cannot separate *"the sink is where the teacher keeps what matters"* from *"any 32 high-energy
+coordinates would do"*. M-G met exactly this question one arm earlier and answered it
+uncomfortably: its top-energy control fitted nearly as well as the core, and `core32` tied
+`anti32`.
+
+So the top-32 coordinates by mean squared teacher activation now enter as a first-class objective
+with their own gate, per the standing house rule that a structured control is not optional. It is
+recorded **beside** the pre-logged twin comparison, not folded into it: the twin gate is what M-E2
+registered, and this is an addition rather than a reinterpretation. If `topenergy32` matches
+`sink32`, the arm's practical claim survives (32 floats per token still beat 2048) and its
+*mechanistic* claim does not.
+
+### Three more defects, one per failing arm
+
+- **M-D62 (M-C7)** — the N ladder samples telemetry every N steps, so at 400 steps the N=64 rung
+  yields 7 samples against a detector needing 8, and the sweep aborted with three rungs already
+  measured. Sample count follows from (steps, N) alone, so it is now checked at second zero with a
+  message naming the number to set. Requeued at 1024 rather than the bare minimum 512.
+- **M-D63 (M-A5)** — the suite filter matches "spatial"/"object" against each episode's task
+  string, but LIBERO task strings are instructions ("pick up the black bowl…") and the suite lives
+  in the environment. It matched nothing. M-A5 never needed the discovery/confirmation split —
+  that is CTRLIFACE's firewall — so it now runs unfiltered and says so.
+- **M-D64 (M-D2)** — `dictionary_learning` imports `wandb` at module top even with
+  `use_wandb=False`; the first run died on it having already harvested 33,023 training and 8,256
+  evaluation activations. The existing `ensure_wandb()` shim now runs at second zero.
