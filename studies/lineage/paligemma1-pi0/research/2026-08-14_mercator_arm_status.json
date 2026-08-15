@@ -173,8 +173,18 @@
     "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3"
   },
   "M-E4": {
+    "status": "complete",
+    "wave": "W1",
+    "note": "REFUTER FIRES: drop_core_top ppl 24.617 vs random band [24.198,24.503]; reversal and twin-score both retain better; every 90% arm beats the 100% arm"
+  },
+  "M-4": {
     "status": "running",
     "wave": "W1",
-    "note": "data selection by sink alignment"
+    "note": "confound -> curve pipeline"
+  },
+  "M-A4": {
+    "status": "running",
+    "wave": "W1",
+    "note": "ontogeny pipeline step 1"
   }
 }
