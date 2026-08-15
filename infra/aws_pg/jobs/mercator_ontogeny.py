@@ -86,6 +86,29 @@ def residual_energy(model, layers_idx, input_ids, banks, device):
     return out
 
 
+def refine_frames(revs, chosen, lo: float, hi: float, n_extra: int):
+    """Add `n_extra` checkpoints inside [lo, hi], for resolving a crossing the coarse grid brackets.
+
+    THE FIRST PASS LOCATES, THE SECOND RESOLVES. A log grid over 1.9M steps is 248074 steps wide at
+    the top, and M-A4's crystallization clock crossed its half-rise somewhere inside one such
+    interval — so the measured 188345-step separation from the induction clock was SMALLER than the
+    grid step that produced it, and the frozen separability gate correctly recorded VOID-INSTRUMENT
+    (defect M-D53). The answer to a grid too coarse to resolve a crossing is a finer grid over the
+    bracket it already established, not a softer gate: the gate is left exactly as it was and is
+    asked again on frames that can actually answer it.
+    """
+    import numpy as np
+    steps = np.array([s for s, _ in revs], dtype=np.float64)
+    used = {revs.index(c) for c in chosen}
+    out = list(chosen)
+    for target in np.linspace(lo, hi, n_extra + 2)[1:-1]:
+        i = int(np.argmin(np.abs(steps - target)))
+        if i not in used:
+            used.add(i)
+            out.append(revs[i])
+    return sorted(out, key=lambda r: r[0])
+
+
 def log_frames(revs, n_frames: int):
     """`n_frames` checkpoints spaced logarithmically in STEP NUMBER, first and last included.
 
@@ -156,6 +179,10 @@ def main():
     ap.add_argument("--arm", required=True, choices=sorted(ARMS))
     ap.add_argument("--suite", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--n-frames", type=int, default=8)
+    ap.add_argument("--refine-bracket", default="",
+                    help="'lo,hi' step bracket to add --n-refine extra frames inside; used to "
+                         "resolve a crossing the coarse grid only brackets (M-D53)")
+    ap.add_argument("--n-refine", type=int, default=4)
     ap.add_argument("--frame-spacing", default="log", choices=("even", "log"),
                     help=("log spaces frames by STEP NUMBER, which is what a clock needs: the "
                           "first run used even index spacing and both second clocks had already "
@@ -205,6 +232,12 @@ def main():
         f"{[a.suite] + list(SUITE_FALLBACKS)}) — this arm is suite-absent")
     frames = (pick_frames(revs, a.n_frames) if a.frame_spacing == "even"
               else log_frames(revs, a.n_frames))
+    if a.refine_bracket:
+        lo, hi = (float(x) for x in a.refine_bracket.split(","))
+        n_before = len(frames)
+        frames = refine_frames(revs, frames, lo, hi, a.n_refine)
+        print(f"[{a.arm}] refined [{lo:.0f},{hi:.0f}] with {len(frames) - n_before} extra frames",
+              flush=True)
     sha = api.model_info(repo, revision=frames[0][1]).sha
     print(f"[{a.arm}] {repo}: {len(revs)} revisions, {len(frames)} frames "
           f"{[s for s, _ in frames]}", flush=True)
