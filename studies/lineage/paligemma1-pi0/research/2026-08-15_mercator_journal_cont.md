@@ -1124,3 +1124,26 @@ avoidance from the house census beside these 90 numbers, and it is a CPU-only an
 artifacts.
 
 The wide types (gate_proj, up_proj, m = 16384) are a separate run at ~10 min per cell, still owed.
+
+---
+
+## M-C8 — the observatory, released
+
+`results/mercator_wpa/out/M-C8`. A release arm: no refuter, and the deliverable is the packaged
+artifact with its manifest.
+
+| root | derivatives found | adapter | merge | declared-full | undeclared | enumeration cutoff |
+|---|---|---|---|---|---|---|
+| google/paligemma-3b-pt-224 | 337 | 257 | 0 | **5** | 80 | no |
+| google/gemma-2b | 564 | 249 | 9 | 163 | 256 | **reached** |
+| google/gemma-2-2b | 509 | 65 | 11 | 275 | 170 | **reached** |
+
+Family tree: **1448 edges**, 38 of them at generation 2. Eight basis cards published, each with the
+"what it is NOT" line. Two roots hit the enumeration cap and are named on the gate row, because a
+scan without its cutoff is a claim about the Hub rather than a snapshot of it.
+
+One number is worth pulling out. PaliGemma-3b-pt-224 has **five** derivatives that *declare*
+themselves full fine-tunes, and the census routinely accepts **24** by shape validation — 80 more
+declare nothing at all. That is M-D4's lesson in the zoo's own numbers: absence of a tag is absence
+of evidence, and an arm that counted "declared full" as "is full" would have reported this base as
+having no family.
