@@ -26,6 +26,21 @@ PYTHONPATH=. .pgvenv/bin/python -c "
 import sys
 from infra.pg import mercator_core as M
 M.check_instance_types(sys.argv[1])" "$TYPES"
+# PREFIX COLLISION IS A DATA-LOSS BUG, NOT A NAMING NUISANCE. Every job writes atlas.jsonl,
+# gates.json and surprise_log.* under its prefix, so relaunching into a prefix that already
+# finished silently shadows another arm's artifacts with this one's. It also fools `pg watch`,
+# which sees the OLD STATUS and reports success in zero seconds. S3 versioning means the bytes
+# survive, but "the latest version of this arm's atlas belongs to a different arm" is exactly the
+# provenance failure §0.18 exists to prevent. Caught the hard way: M-A3 stage 2 launched into
+# stage 1's prefix (journal 2026-08-15 defect D20).
+if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/STATUS" \
+       --profile fuelos --region us-east-1 >/dev/null 2>&1; then
+    echo "[launch] REFUSED: results/$NAME already holds a finished run (STATUS present)." >&2
+    echo "         Pick a new prefix, or delete the marker deliberately if this is a rerun:" >&2
+    echo "         aws s3 rm s3://pg-lineage-769063704696/results/$NAME/STATUS --profile fuelos --region us-east-1" >&2
+    exit 1
+fi
+
 echo "[launch] stamped: $(python3 -c "import json;d=json.load(open('infra/pg/mercator_provenance.json'));print(d['commit_sha'][:12], 'dirty' if d['dirty'] else 'clean', d['tags_at_head'])")"
 
 exec ./infra/aws_pg/pg run "$MODULE" \
