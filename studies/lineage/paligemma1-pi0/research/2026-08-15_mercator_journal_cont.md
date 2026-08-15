@@ -704,3 +704,66 @@ The two arms were built to separate reading from writing, and they did:
 Scope, plainly: 96 items, one task, one model, one layer set. The amplifier's "closed 1.167" is a
 ratio on a 0.0625 gap and the CI is wide; what the interval does support is that the effect is
 non-zero and that the matched-random band is not.
+
+---
+
+## M-4 first run — the confound arm answers, and the curve stage caught itself fitting its own construction
+
+`results/mercator_m4`, two stages, 83 + rows. Measured edit scale (mean ‖ΔW‖_F after 240 unstamped
+steps of the damaging recipe): **0.43993** over 12 cells. Amplitude ladder: 0.044, 0.204, 0.948,
+4.399 — i.e. 0.10×, 0.46×, 2.15× and 10× the edit scale.
+
+### The mark-vs-function answer: the subspace difference is a small-amplitude phenomenon
+
+Retained fraction after 240 steps:
+
+| bank | 0.10× | 0.46× | 2.15× | 10× |
+|---|---|---|---|---|
+| **core32** | **0.828** | 0.976 | 0.999 | 1.000 |
+| bottomsigma32 | 0.704 | 0.975 | 1.000 | 1.000 |
+| anti32 | 0.672 | 0.976 | 0.999 | 1.000 |
+| topsigma32 | 0.671 | 0.975 | 0.999 | 1.000 |
+| haar32_s1 | 0.668 | 0.975 | 1.000 | 1.000 |
+| haar32_s2 | 0.665 | 0.976 | 1.000 | 1.000 |
+| haar32_s0 | 0.661 | 0.976 | 1.000 | 1.000 |
+| complement32 | 0.661 | 0.975 | 1.000 | 1.000 |
+
+At a tenth of the edit scale the banks separate and **core32 retains most** (0.828 against a haar
+band of 0.661–0.668). From half the edit scale upward every bank is ≥0.975 and they are
+indistinguishable: a stamp comparable to or larger than the training motion survives in every
+subspace. So the spec's refuter — "large stamps still die everywhere" — is false, but in the
+direction nobody wrote down: **large stamps LIVE everywhere.**
+
+### Two defects, one cause: the arm read itself where the statistic saturates
+
+**M-D25a.** The gate named `..._at_edit_scale` was evaluated at the TOP rung, 10× edit scale,
+where it compared **0.99995 against 0.99995** — two ceilings. Fixed: the working amplitude is now
+chosen by a stated rule (the rung whose mean retention across banks is furthest from 1.0), banked
+as its own statistic, and the full ladder rides on the gate row so a saturated rung cannot be
+mistaken for agreement. The spec's own refuter stays at the largest amplitude, where it belongs.
+
+**M-D25b, and this one is worse.** The curve stage stamped at the same top rung and returned what
+looks like the arm's headline deliverable:
+
+| recipe | slope | CI | R²(log) | Spearman |
+|---|---|---|---|---|
+| code | 0.693 | [0.209, 0.987] | 0.795 | 0.571 |
+| wikitext | 0.528 | [0.227, 0.933] | 0.882 | **1.000** |
+
+A monotone decay-vs-traffic relation with both slope CIs excluding zero, and a perfect rank
+correlation on one recipe. **It is circular.** With retention pinned at 1.0000,
+
+    retained − 1  =  ⟨ΔW_train, d⟩ / amp
+
+where `d` is a random direction inside the bank. The expected size of that inner product is
+proportional to ‖P_U ΔW_train‖/√k — which is the square root of the write traffic, by construction.
+The fit recovers its own construction and would have come out monotone whether or not anything
+eroded.
+
+Fixed at the source: the curve stage now refuses to fit unless the stamp actually lost at least 2%
+somewhere, and records VOID-INSTRUMENT instead of a curve when it did not. Re-running as
+`mercator_m4b` at the eroding rung.
+
+This is the kind of finding the epistemics section is about. The circular curve was elegant, it
+had a clean CI and a perfect Spearman, and it was the arm's advertised deliverable — which is
+exactly why it needed to be attacked rather than banked.
