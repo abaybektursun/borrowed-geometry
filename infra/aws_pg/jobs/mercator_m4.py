@@ -332,6 +332,9 @@ def main():
                 continue
             f = E.fit_decay_vs_traffic(tv, lv, seed=a.seed)
             fits[recipe] = {"fitted": True, "n_flat": n_flat, **f}
+            at.add("erosion_curve_slope", value=float(f["slope"]), bank_id=None,
+                   ci_lo=f["slope_ci_lo"], ci_hi=f["slope_ci_hi"], n=len(tv),
+                   flags={**f, "recipe": recipe})
         # THE READING THAT SURVIVES A FLAT LADDER: retention at the END of the window against write
         # traffic. It is a level rather than a rate, so it answers a weaker question than the
         # decay curve — but it is measured, and a monotone relation here is the traffic-erosion
@@ -349,9 +352,6 @@ def main():
             at.add("erosion_level_spearman", value=float(rho), bank_id=None,
                    flags={"recipe": recipe, "traffic": tv, "retention": rv,
                           "banks": list(BATTERY)})
-            at.add("erosion_curve_slope", value=float(f["slope"]), bank_id=None,
-                   ci_lo=f["slope_ci_lo"], ci_hi=f["slope_ci_hi"], n=len(tv),
-                   flags={**f, "recipe": recipe})
         monotone = {r: bool((v.get("fitted") and abs(v.get("spearman", 0.0)) >= 0.6)
                             or abs(v.get("level_spearman_traffic_vs_retention", 0.0)) >= 0.6)
                     for r, v in fits.items()}
