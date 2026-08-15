@@ -278,6 +278,31 @@ def main():
                       f"retained={['%.3f' % r for r in retained]} "
                       f"lambda={'eroded' if dec is None else '%.5g' % dec['lambda']}", flush=True)
         at.check_controls_per_statistic(["stamp_retained_fraction"])
+        # THE CURVE IS CIRCULAR AT AN AMPLITUDE THAT DOES NOT ERODE, and the first run of this
+        # stage proved it. With a stamp ten times the training motion, retained stays at 1.0000 and
+        #
+        #     retained - 1  =  <dW_train, d> / amp
+        #
+        # where d is a random direction inside U. The expected size of that inner product is
+        # proportional to ||P_U dW_train|| / sqrt(k) — which is the square root of the WRITE
+        # TRAFFIC, by construction. So "decay rate rises with write traffic" comes out monotone
+        # (Spearman 1.000 on one recipe) whether or not anything eroded, and the fit is of the
+        # construction rather than of erosion (defect M-D25). The guard is that the stamp must
+        # actually lose something somewhere before a curve is fitted at all.
+        EROSION_FLOOR = 0.02
+        worst = min(min(v["retained"]) for v in results.values())
+        eroded = bool(1.0 - worst >= EROSION_FLOOR)
+        gates.record("m4_stamps_actually_erode_at_this_amplitude", eroded,
+                     min_retained=worst, floor=EROSION_FLOOR, amplitude=amp,
+                     amplitude_over_edit_scale=amp / scale_mean,
+                     outcome=None if eroded else M.VOID_INSTRUMENT,
+                     note=("without erosion, retained-1 is the training update's projection onto "
+                           "a random direction in the subspace, whose size IS sqrt(write "
+                           "traffic) — so the curve would fit its own construction"))
+        assert eroded, (
+            f"no cell lost more than {1.0 - worst:.5f} of its stamp at amplitude {amp:.5g} "
+            f"({amp / scale_mean:.2f}x edit scale); a decay-vs-traffic fit here would recover the "
+            f"construction, not erosion. Re-run at an amplitude with dynamic range.")
         fits = {}
         for recipe in RECIPES:
             tv, lv = traffic_by.get(recipe, []), lam_by.get(recipe, [])
