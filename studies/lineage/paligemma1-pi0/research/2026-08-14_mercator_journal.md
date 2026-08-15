@@ -753,3 +753,28 @@ and P untouched; curiosity reserve untouched at 25 h.
   arm's verdict reverses between the two.
 - **Anchors:** "75.3% at r=8" does not exist in W1-D, and the damage power law is scale-dependent
   (1.4175 on `ppl/ppl_base`, 1.9921 on the excess scale, same nine rows).
+
+## 2026-08-14 — M-B1, third launch (`results/mercator_b1c`): Lanczos
+
+The second attempt (`results/mercator_b1b`) completed its 24-checkpoint stream and all 18
+down_proj cells, then measured **~9 minutes per gate_proj cell** — barely better than the full
+decomposition the subset driver replaced. My reasoning for that optimisation was wrong: LAPACK's
+index-subset routines still perform the whole Householder tridiagonalisation and only shorten the
+eigenvector back-transform, so subsetting does not avoid the cubic term at all.
+
+Lanczos does, because it touches the matrix only through matrix-vector products. The small end is
+obtained from the LARGE end of (cI − A) with c = trace(A), which bounds the spectrum of a PSD
+matrix — Lanczos converges well on the algebraically largest eigenvalues and worst on the small end
+of a PSD matrix, and the eigenvalues map back exactly as λ = c − μ. The shift goes through a
+LinearOperator rather than materialising cI − A, which would be another 2.1 GB array at n = 16384.
+
+Terminated `b1b` and relaunched with all seven types in one pass. Expected shape: ~2.1 h of stream
+plus minutes of eigen-work, against the 300-minute budget.
+
+### Defect ledger, continued
+
+- **M-D13.** The first fix for M-D12 (a dense subset driver) did not actually reduce the cost,
+  because the cubic term is in the tridiagonalisation rather than the back-transform. Blast radius:
+  one terminated run's worth of wall-clock; down_proj's 18 cells were banked and are durable. The
+  lesson is that "compute fewer eigenvectors" and "do less work" are different statements, and only
+  the second one was ever the goal.
