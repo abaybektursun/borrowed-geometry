@@ -86,15 +86,59 @@ def damage_onset(gains, damages, *, band_hi: float) -> dict:
     order = np.argsort(g)
     g, d = g[order], d[order]
     over = np.flatnonzero(d > band_hi)
+    # A SUSTAINED onset is the first rung above the band that STAYS above it for every higher
+    # rung. The distinction is not pedantry: with a five-point series wandering inside a noise
+    # band, SOME rung crosses almost surely, and reporting that crossing as an onset would turn
+    # noise into a threshold. M-A2's first run crossed by 0.0008 at gain 16 and fell back below at
+    # 32 and 64 — first-crossing said "onset at 16", sustained said "none" (defect M-D22). Both
+    # are returned; the sustained one is the reading that supports a claim.
+    sustained = None
+    for j in range(len(d)):
+        if bool((d[j:] > band_hi).all()):
+            sustained = j
+            break
+    common = {"max_gain_tested": float(g[-1]), "max_damage": float(d[-1]),
+              "band_hi": float(band_hi), "n_rungs_over_band": int(over.size),
+              "sustained_onset": float(g[sustained]) if sustained is not None else None,
+              "sustained_bracket": ([float(g[sustained - 1]) if sustained else None,
+                                     float(g[sustained])] if sustained is not None else None)}
     if not over.size:
-        return {"onset": None, "bracket": None, "max_gain_tested": float(g[-1]),
-                "max_damage": float(d[-1]), "band_hi": float(band_hi),
+        return {"onset": None, "bracket": None, **common,
                 "reading": "no damage onset within the swept ladder"}
     i = int(over[0])
     return {"onset": float(g[i]), "bracket": [float(g[i - 1]) if i else None, float(g[i])],
-            "max_gain_tested": float(g[-1]), "damage_at_onset": float(d[i]),
-            "band_hi": float(band_hi),
-            "reading": "damage first exceeds the control band between the bracketing gains"}
+            "damage_at_onset": float(d[i]), **common,
+            "reading": ("damage first exceeds the control band between the bracketing gains"
+                        if sustained is not None else
+                        "damage crosses the control band but does not stay above it: the "
+                        "crossing is not an onset")}
+
+
+def valve_saturation(gains, motion_units) -> dict:
+    """How much of the REQUESTED amplification the optimizer actually delivered.
+
+    The valve multiplies the in-subspace gradient by `gain`, so a naive reading expects realized
+    motion to scale with it. Adam does not work that way: multiplying g inside a subspace multiplies
+    both m_hat and sqrt(v_hat) there, and the update m_hat/sqrt(v_hat) is unchanged to first order.
+    So the delivered/requested ratio is the arm's own measurement of how self-defeating a
+    gradient-side valve is under a per-coordinate denominator — and if it collapses, "no damage at
+    gain 128" says nothing about gain 128, only about what gain 128 delivered.
+    """
+    import numpy as np
+    g = np.asarray(gains, dtype=np.float64)
+    m = np.asarray(motion_units, dtype=np.float64)
+    assert g.shape == m.shape and g.size >= 2, f"need >=2 paired rungs, got {g.shape}"
+    order = np.argsort(g)
+    g, m = g[order], m[order]
+    delivered = m / g
+    # A log-log slope of 1 would be full delivery; 0 would be complete absorption.
+    slope = float(np.polyfit(np.log(g), np.log(m), 1)[0])
+    return {"gains": g.tolist(), "motion_units": m.tolist(),
+            "delivered_over_requested": delivered.tolist(),
+            "delivered_over_requested_at_max_gain": float(delivered[-1]),
+            "log_log_slope": slope,
+            "reading": ("slope 1 means the optimizer delivers the requested amplification; "
+                        "slope 0 means it absorbs all of it")}
 
 
 def power_law_pickup(motion, damage, *, exponent: float, coefficient: float) -> dict:

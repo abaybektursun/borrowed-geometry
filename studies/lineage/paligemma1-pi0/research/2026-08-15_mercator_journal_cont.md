@@ -339,3 +339,135 @@ same term.
   at the top of `apply()`, above the `gain == 1.0` early return, so the "off" position of the valve
   could not be exercised without the framework — and the off position is precisely what has to be
   provably inert. The no-op now returns before touching torch at all.
+
+---
+
+## M-A2 result — the valve is self-defeating, and the refuter fires on both clauses
+
+`results/mercator_a2`, provenance `30bb371a3e92`, 2026-08-15T17:40Z. 146 atlas rows.
+Recomputed from the artifact by `scripts/mercator_a2_reread.py`.
+
+### There is no damage anywhere on the ladder
+
+Damage (ppl relative to the valve-off run at the same step budget), eight banks × five gains:
+
+| bank | 8 | 16 | 32 | 64 | 128 |
+|---|---|---|---|---|---|
+| core32 | 0.9999 | 1.0157 | 1.0088 | 1.0030 | 1.0127 |
+| anti32 | 1.0164 | 1.0300 | 1.0144 | 0.9883 | 1.0066 |
+| topsigma32 | 1.0246 | 0.9905 | 1.0077 | 1.0030 | 1.0059 |
+| bottomsigma32 | 1.0008 | 1.0079 | 1.0149 | 1.0163 | 1.0189 |
+| complement32 | 1.0073 | 1.0012 | 1.0127 | 1.0051 | 1.0084 |
+| haar32_s0 | 1.0092 | 1.0066 | 1.0123 | 1.0118 | 1.0149 |
+| haar32_s1 | 1.0062 | 1.0073 | 1.0122 | 1.0043 | 1.0108 |
+| haar32_s2 | 1.0091 | 1.0106 | 1.0077 | 1.0099 | 1.0119 |
+
+Every cell lies in [0.988, 1.030]. The twin band is [1.0043, 1.0149].
+
+**The pre-registered gate `a2_damage_onset_found` fired True, and it should not be read as an
+onset.** Core damage crosses the twin band's top at gain 16 — by 0.0008 — and falls back below it
+at 32 and 64. One rung of five is over the band. With a five-point series wandering inside a noise
+band, some rung crosses almost surely, so first-crossing is not evidence of a threshold. The gate
+stands as it fired; the corrected instrument reads **no sustained onset**, and that is the reading
+that supports a claim.
+
+### Why there is no damage: the valve delivers 7% of what it asks for
+
+| amplified bank | realized core motion at gains 8→128 | log-log slope | delivered/requested at g=128 |
+|---|---|---|---|
+| core32 | 5.31 · 6.48 · 6.84 · 8.61 · 8.95 | +0.192 | 0.0699 |
+| haar32_s0 | 1.31 · 1.47 · 1.76 · 1.83 · 2.12 | +0.170 | 0.0166 |
+| haar32_s1 | 1.39 · 1.44 · 1.51 · 1.86 · 2.09 | +0.153 | 0.0163 |
+| haar32_s2 | 1.21 · 1.45 · 1.75 · 1.93 · 2.02 | +0.188 | 0.0158 |
+
+(Motion is always measured in the CORE bank, so the twin rows say how much the core moved when a
+random subspace was amplified instead. The core arm moves the core ~4× more than a twin arm does,
+which is the control working.)
+
+A 16-fold increase in requested gain (8 → 128) buys a 1.7-fold increase in realized core motion.
+**Full delivery would be slope 1; the measured slope is +0.19.** This is not a surprise once
+stated: the valve multiplies the in-subspace gradient by `g`, which multiplies both `m̂` and
+`√v̂` in those coordinates, and Adam's update `m̂/(√v̂+ε)` is unchanged to first order. **A
+gradient-side valve is self-cancelling under a per-coordinate denominator.**
+
+That reframes W1-S's "21× realized core motion without damage" and this arm's ceiling question
+together: the ladder never reached a damaging dose because the instrument cannot deliver one.
+The band between W1-S and REFEREE's destroying dose is still unmapped — but now it is known
+*why* a gradient valve cannot map it.
+
+### REFEREE's damage law does not transfer
+
+| scale | exponent | R² | mean observed/predicted |
+|---|---|---|---|
+| ratio (ppl/ppl_base) | 1.4175 | −2.9e6 | 0.102 |
+| excess_ratio | 1.9922 | −1.2e6 | 0.00137 |
+| delta_ppl | 1.9920 | −1.4e6 | 0.00127 |
+
+The two arms' motion objects are the *same* construction — REFEREE's `motion_units` is
+`p4_ratio_horizon_matched × λ` and `p4_ratio_horizon_matched = realized/(λ × matched target)`, so
+both reduce to realized motion over a matched baseline. At matched realized motion, REFEREE's law
+overpredicts this arm's damage by 10× on its own scale and by ~750× on the other two. **The
+refuter's second clause fires.**
+
+### The g4 anomaly replicates
+
+3/3 fresh seed pairs: core32 at gain 4 scores better than the valve-off run at the same seed
+(−0.513, −0.058, −0.452 ppl; mean −0.341, i.e. −1.4%). Real, small, and inside the ±3% band the
+whole table occupies.
+
+---
+
+## M-A3 stage 2 result — the denominator's SHAPE is the lever
+
+`results/mercator_a3s2`. All three validity gates green before anything is interpreted:
+
+- **the scalar rule reproduces ExactAdam exactly** on a uniform second moment (max |Δw| = 0.0);
+- **the ε ladder brackets √v̂**: ε/√v̂ = 2.0e-6, 4.2e-4, 1.2e-2, **1.94** — only the top rung
+  crosses;
+- **the core is genuinely suppressed at the incumbent ε**: delivery 0.223 against a haar band of
+  [0.873, 1.162].
+
+Delivery ratio (motion share out ÷ gradient share in) per bank:
+
+| rule | core32 | anti32 | topsigma32 | bottomsigma32 | complement32 | haar s0/s1/s2 |
+|---|---|---|---|---|---|---|
+| adam ε=1e-8 | **0.223** | 0.388 | 0.291 | 1.165 | 1.058 | 0.924 / 0.873 / 1.162 |
+| adam ε=1e-2 | 0.555 | 0.658 | 0.403 | 1.161 | 1.059 | 1.028 / 0.841 / 1.131 |
+| **scalar** ε=1e-8 | **6.184** | 0.457 | 0.466 | 2.537 | 0.877 | 0.973 / 0.824 / 1.099 |
+
+**Replacing the per-coordinate denominator with one scalar per matrix raises core delivery 27.7×,
+while the three haar twins move by 0.94–1.05× and the complement by 0.83×.** A rule that simply
+raised the step size everywhere would show the same factor in every column; it does not. The
+subspace-specific release is the point.
+
+The ε leg is honest about its own grid: the pre-registered monotonicity gate **FAILS** (0.223 →
+0.277 → 0.233 → 0.555), and three of the four rungs sit two to six orders of magnitude *below*
+√v̂, where ε cannot do anything at all — their ordering is noise. The one rung that actually
+intervenes (ε/√v̂ = 1.94) raises delivery 2.5×. The bracket gate is what makes that statement
+available without reinterpreting the failed gate.
+
+**The refuter does not fire.** It required the scalar denominator to change nothing AND the ε
+ladder to be flat; the first is false by a factor of 27.7.
+
+### The two arms read together
+
+M-A2 amplified the gradient inside the subspace and got 7% of what it asked for, because
+amplifying `g` amplifies `√v̂` with it. M-A3 removed the per-coordinate `√v̂` and the same
+subspace moved 27.7× more. **Both arms are edits to the same term, and they agree on which edit
+the term responds to.** What neither has yet shown is that the released motion buys or costs
+anything: M-A3's ppl and task readouts are banked and the damage question at released motion is
+the obvious successor cell, not a result claimed here.
+
+### Defect ledger
+
+- **M-D22.** `damage_onset` reported the FIRST crossing of the control band as an onset, with no
+  requirement that the crossing persist. On M-A2's series that turned a 0.0008 excursion that
+  reverses at the next two rungs into "onset at gain 16". Fixed: the instrument now returns a
+  `sustained_onset` alongside, defined as the first rung above the band that stays above it for
+  every higher rung, and its `reading` string says which case it is in. The pre-registered gate is
+  left exactly as it fired.
+- **M-D23.** Two new instrument tests were appended BELOW the test file's `__main__` block, so
+  they were defined after the runner had already collected `globals()` and never ran — while the
+  suite still reported "55 tests passed". Fixed: the runner moved to the end of the file and now
+  counts `def test_` in its own source and asserts the collected count matches, so a silently
+  skipped test fails loudly instead.

@@ -23,6 +23,7 @@ from infra.pg import mercator_format as F
 from infra.pg import mercator_induction as I
 from infra.pg import mercator_predict as PR
 from infra.pg import mercator_rowgram as RG
+from infra.pg import mercator_train as TR
 
 
 # ---------------------------------------------------------------------------
@@ -732,7 +733,6 @@ def test_epsilon_position_reports_where_sqrt_v_sits():
 # M-A2 — the breathe valve.
 # ---------------------------------------------------------------------------
 def test_gain_ladder_continues_w1s_and_meets_the_dose_rule():
-    from infra.pg import mercator_train as TR
     from infra.pg import mercator_core as M
     lad = TR.gain_ladder(8.0, 5)
     assert lad == [8.0, 16.0, 32.0, 64.0, 128.0]
@@ -745,7 +745,6 @@ def test_gain_ladder_continues_w1s_and_meets_the_dose_rule():
 
 
 def test_damage_onset_returns_a_bracket_and_admits_no_onset():
-    from infra.pg import mercator_train as TR
     gains = [8.0, 16.0, 32.0, 64.0]
     r = TR.damage_onset(gains, [0.01, 0.02, 0.40, 0.90], band_hi=0.05)
     assert r["onset"] == 32.0 and r["bracket"] == [16.0, 32.0]
@@ -757,7 +756,6 @@ def test_damage_onset_returns_a_bracket_and_admits_no_onset():
 
 def test_breathe_valve_at_gain_one_is_an_exact_no_op():
     """The 'off' position must not perturb the run, or every dose is confounded with the valve."""
-    from infra.pg import mercator_train as TR
     U = {"k": np.eye(4)[:, :2]}
     v = TR.BreatheValve.__new__(TR.BreatheValve)   # construct without torch
     v.gain, v.U = 1.0, U
@@ -765,7 +763,6 @@ def test_breathe_valve_at_gain_one_is_an_exact_no_op():
 
 
 def test_power_law_pickup_needs_its_scale_and_scores_the_prediction():
-    from infra.pg import mercator_train as TR
     motion = np.array([1.0, 2.0, 4.0])
     exact = 0.3 * motion ** 1.42
     r = TR.power_law_pickup(motion, exact, exponent=1.42, coefficient=0.3)
@@ -775,8 +772,50 @@ def test_power_law_pickup_needs_its_scale_and_scores_the_prediction():
     assert abs(off["mean_ratio_observed_over_predicted"] - 3.0) < 1e-9
 
 
+
+
+def test_damage_onset_separates_a_crossing_from_a_sustained_onset():
+    """M-A2's real series: one rung crosses the band by 0.0008 and falls back below at the next
+    two. First-crossing calls that an onset; sustained correctly calls it none (defect M-D22)."""
+    gains = [8.0, 16.0, 32.0, 64.0, 128.0]
+    wobble = [0.9999, 1.0157, 1.0088, 1.0030, 1.0127]
+    r = TR.damage_onset(gains, wobble, band_hi=1.0149248)
+    assert r["onset"] == 16.0, r
+    assert r["sustained_onset"] is None, r
+    assert r["n_rungs_over_band"] == 1, r
+    assert "does not stay above it" in r["reading"], r
+    # and a real onset must report the same rung on both readings
+    real = [1.00, 1.00, 1.05, 1.20, 1.60]
+    r2 = TR.damage_onset(gains, real, band_hi=1.02)
+    assert r2["onset"] == 32.0 and r2["sustained_onset"] == 32.0, r2
+    assert r2["sustained_bracket"] == [16.0, 32.0], r2
+
+
+def test_valve_saturation_scores_full_delivery_and_full_absorption():
+    gains = [8.0, 16.0, 32.0, 64.0, 128.0]
+    full = TR.valve_saturation(gains, gains)                       # motion tracks the request
+    assert abs(full["log_log_slope"] - 1.0) < 1e-9, full
+    assert abs(full["delivered_over_requested_at_max_gain"] - 1.0) < 1e-12, full
+    absorbed = TR.valve_saturation(gains, [3.0] * 5)               # nothing gets through
+    assert abs(absorbed["log_log_slope"]) < 1e-9, absorbed
+    # M-A2's measured series: heavy absorption, but not total
+    measured = TR.valve_saturation(gains, [5.308, 6.481, 6.843, 8.606, 8.948])
+    assert 0.1 < measured["log_log_slope"] < 0.3, measured
+    assert measured["delivered_over_requested_at_max_gain"] < 0.1, measured
+
+
 if __name__ == "__main__":
+    # THE COUNT IS CHECKED AGAINST THE SOURCE. Appending a test below this block defines it after
+    # the block has already run, so it is silently skipped — which is what happened to the two
+    # damage-onset tests (defect M-D23). Counting `def test_` in the file and comparing makes that
+    # impossible to miss instead of merely unlikely.
+    import pathlib as _pl
+    import re as _re
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    in_source = len(_re.findall(r"^def (test_\w+)", _pl.Path(__file__).read_text(), _re.M))
+    assert in_source == len(fns), (
+        f"{in_source} tests are defined in this file but only {len(fns)} were collected — a test "
+        f"defined BELOW the __main__ block never runs. Move it above.")
     for fn in fns:
         fn()
         print(f"ok  {fn.__name__}")
