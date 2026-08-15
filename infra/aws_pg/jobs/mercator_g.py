@@ -53,7 +53,10 @@ BANKS = ("core32", "anti32", "complement32", "topsigma32",
          "haar32_s0", "haar32_s1", "haar32_s2")
 RANKS = (4, 8, 16, 32)
 TASKS = ("coco_captions", "vqav2")
-POLICY = "pi0_base"
+# The re-shell's own key for the policy, not the repo id: `lacuna_shell.POLICY_REPOS` maps
+# "pi0" -> "lerobot/pi0_base", and passing the repo id instead raised KeyError('pi0_base') after
+# the arm had already evaluated both intact tasks (journal 2026-08-15 defect D29).
+POLICY = "pi0"
 
 
 class BankReader:
@@ -149,6 +152,9 @@ def main():
     from infra.aws_pg.jobs.invariant_core_func import _decoder_layers, _load_full_pg1
 
     assert torch.cuda.is_available(), "no CUDA"
+    assert POLICY in LS.POLICY_REPOS, (
+        f"{POLICY!r} is not a key of lacuna_shell.POLICY_REPOS "
+        f"({sorted(LS.POLICY_REPOS)}); the re-shell takes the policy's KEY, not its repo id")
     # The corpus (CIDEr-D) task needs pycocoevalcap, which the AMI does not carry. Installed here,
     # BEFORE any scoring, so the failure mode is a loud install error at second zero rather than a
     # crash after the first task has already been evaluated.
