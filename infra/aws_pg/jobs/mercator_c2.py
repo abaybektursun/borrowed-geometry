@@ -152,7 +152,7 @@ def main():
     # The deltas, kept on CPU: n_models x len(keys) matrices of 2048x2048 fp32 is a few GB.
     deltas, parent_ppl = {}, {}
     for repo in repos:
-        mats = DC.load_decoder_matrices(repo, shas[repo], types, layers)
+        mats = M.load_decoder_matrices(repo, shas[repo], types, layers)
         deltas[repo] = {k: (mats[k].to(torch.float32) - pristine[k].cpu()) for k in keys}
         for k, m in mods.items():
             m.weight.data.copy_(mats[k].to(m.weight.dtype).to("cuda"))

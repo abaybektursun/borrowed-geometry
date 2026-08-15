@@ -556,6 +556,34 @@ def s3_sync(out_dir, s3_prefix: str):
                     "--region", "us-east-1"], check=True)
 
 
+def load_decoder_matrices(repo: str, sha: str, types, layers) -> dict:
+    """{(type, layer): tensor} for a PaliGemma checkpoint's LANGUAGE-MODEL decoder.
+
+    NOT `darwin_census.load_decoder_matrices`. That one resolves a key by suffix match on
+    `layers.N.self_attn.T.weight`, and PaliGemma's SigLIP vision tower carries the identical tail —
+    so it finds two hits and fails loud on every PG1 checkpoint. Correct behaviour from a resolver
+    that was written for single-tower checkpoints, and the wrong function to call here; it is
+    defect M-D6 and then M-D37, met by four separate jobs.
+
+    `mercator_rowgram._load_decoder_retrying` is already scoped to the language model, carries the
+    bounded counted transport retry a 24-checkpoint stream needs, and is what banked M-B1's cells —
+    so routing every MERCATOR job through it also means two arms reading "the same cell" read the
+    same tensor.
+    """
+    from infra.pg import mercator_rowgram as _RG
+    from infra.pg.humboldt_weights import matrix_key as _mk
+    full, _retries = _RG._load_decoder_retrying(repo, sha)
+    out = {}
+    for t in types:
+        for L in layers:
+            key = _mk(t, int(L))
+            assert key in full, (
+                f"{repo}: {key!r} absent from the decoder load; present sample "
+                f"{sorted(k for k in full if f'layers.{L}.' in k)[:4]}")
+            out[(t, int(L))] = full[key]
+    return out
+
+
 def battery_supervised_target(task, row) -> str:
     """The string a fine-tune WOULD be trained on for one battery item, per task, by name.
 

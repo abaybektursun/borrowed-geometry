@@ -134,7 +134,7 @@ def main():
 
     ft_mats = {}
     for repo in repos:
-        m_ = DC.load_decoder_matrices(repo, shas[repo], types, layers)
+        m_ = M.load_decoder_matrices(repo, shas[repo], types, layers)
         ft_mats[repo] = {k: m_[k].to(torch.float32).numpy().astype(np.float64) for k in keys}
         del m_
         gc.collect()

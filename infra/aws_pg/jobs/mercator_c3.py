@@ -74,7 +74,6 @@ def main():
     import torch
     from huggingface_hub import HfApi
     from transformers import PaliGemmaProcessor
-    from infra.pg import darwin_census as DC
     from infra.pg import darwin_train as T
     from infra.pg import projector_ablation as PA
     from infra.aws_pg.jobs.invariant_core_func import (_decoder_layers, _load_full_pg1,
@@ -126,7 +125,7 @@ def main():
     results = {}
     for repo, task_name in DELIVERIES:
         sha = api.model_info(repo).sha
-        mats = DC.load_decoder_matrices(repo, sha, types, layers)
+        mats = M.load_decoder_matrices(repo, sha, types, layers)
         ft = {k: mats[k].to(torch.float32).numpy().astype(np.float64) for k in keys}
         del mats
         gc.collect()

@@ -144,7 +144,7 @@ def main():
     bank_dir = M.fetch_all_banks(H.cache_dir(out, "banks"))
     keys = [(t, L) for t in types for L in layers]
     banks = {k: {b: WT.load_bank(bank_dir, k[0], k[1], b) for b in BANKS} for k in keys}
-    base_mats = DC.load_decoder_matrices(WT.PG1_REPO, base_sha, types, layers)
+    base_mats = M.load_decoder_matrices(WT.PG1_REPO, base_sha, types, layers)
 
     # The roster: the PG1 fine-tune family, enumerated from the Hub by the same rule the census
     # uses, so "the models the linter was fitted on" is a reproducible set rather than a list.
@@ -168,7 +168,7 @@ def main():
     for i, rec in enumerate(accepted):
         repo = rec["id"]
         sha = shas[repo]
-        mats = DC.load_decoder_matrices(repo, sha, types, layers)
+        mats = M.load_decoder_matrices(repo, sha, types, layers)
         dW = {k: (mats[k].to(torch.float64) - base_mats[k].to(torch.float64)).numpy()
               for k in keys}
         f = features(dW, banks)
