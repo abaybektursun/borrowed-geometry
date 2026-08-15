@@ -852,3 +852,14 @@ would be reading a fact about structure as a fact about one structure.
 
 Recorded as measured. n = 5 languages and the covariate fit is descriptive at that n, which the
 artifact states in its own output.
+
+### Defect ledger, continued
+
+- **M-D14.** The Lanczos M-B1 run (`results/mercator_b1c`) died after five checkpoints with
+  `httpx.RemoteProtocolError` — the Hub closed the connection mid-file at 1.2 GB of an expected
+  5.0 GB. Not a code defect; a transport failure across a stream that moves hundreds of gigabytes.
+  Fixed with a BOUNDED, COUNTED retry at that boundary only: transport errors retried up to four
+  times with the partial snapshot deleted first, everything else (missing repo, gated repo, shape
+  mismatch) still propagating on the first occurrence, and the per-checkpoint retry count written
+  into the result JSON so a flaky run is visible rather than indistinguishable from a clean one.
+  Relaunched as `results/mercator_b1d`.
