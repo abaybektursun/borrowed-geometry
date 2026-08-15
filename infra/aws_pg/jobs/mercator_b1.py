@@ -200,6 +200,11 @@ def main():
         print(f"[M-B1] {t} L{L}: m={m} avoidance_ratio={av['ratio']:.4f} "
               f"core/haar leverage_max={results[f'{t}/L{L}']['core_over_haar_leverage_max']:.3f}",
               flush=True)
+        # CRASH-SAFETY, per cell. A gate_proj/up_proj cell is an m=16384 eigendecomposition and
+        # costs minutes; the reaper TERMINATES the instance at the deadline rather than signalling
+        # it, so without this the EXIT trap is the only upload and an overrun loses every cell the
+        # run had already finished. One sync of a nearly-unchanged directory is the price.
+        M.s3_sync_incremental(out)
 
     # The battery check runs on the banks ACTUALLY written, per statistic — passing the literal
     # FULL_BATTERY set to check_controls would be a check that cannot fail.

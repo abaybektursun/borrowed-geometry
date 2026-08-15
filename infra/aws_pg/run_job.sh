@@ -47,8 +47,13 @@ if [ -n "$WEIGHTS_S3" ]; then
   time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --region us-east-1
 fi
 
+# PG_S3_PREFIX lets a long job push `out/` to S3 as it goes. Without it the only upload is the
+# EXIT trap, so a job killed by the EventBridge reaper (which terminates the instance outright,
+# trap or no trap) loses every row it produced. A job that runs for hours per cell has to be able
+# to be crash-safe, and it cannot be without knowing where to write.
 export HF_HOME=/opt/hf-cache/hf HF_HUB_CACHE=/opt/hf-cache/hf/hub HF_HUB_OFFLINE=1 \
-       PYTHONUNBUFFERED=1 PYTHONPATH=/opt/pg/repo TORCHINDUCTOR_CACHE_DIR=/work/jit
+       PYTHONUNBUFFERED=1 PYTHONPATH=/opt/pg/repo TORCHINDUCTOR_CACHE_DIR=/work/jit \
+       PG_S3_PREFIX="$S3PREFIX"
 cd /opt/pg/repo
 # fail-loud: no try/except around the science; a crash exits non-zero and the trap tears down.
 timeout --signal=KILL "${BUDGET}s" /opt/pg/venv/bin/python -m "$JOB_MODULE" $JOB_ARGS --out "$OUT"

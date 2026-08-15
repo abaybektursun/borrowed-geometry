@@ -554,3 +554,22 @@ def s3_sync(out_dir, s3_prefix: str):
     """§0.2.5 incremental per-arm sync."""
     subprocess.run(["aws", "s3", "sync", str(out_dir), f"s3://{BUCKET}/{s3_prefix}",
                     "--region", "us-east-1"], check=True)
+
+
+def s3_sync_incremental(out_dir):
+    """Push `out/` to this run's own prefix mid-flight, using the prefix the runner exported.
+
+    The EventBridge reaper TERMINATES the instance at the deadline — it does not signal it — so a
+    job whose only upload is the EXIT trap loses everything it produced if it overruns. Any loop
+    whose iterations cost minutes should call this at the end of each iteration; the cost is one
+    `aws s3 sync` of a directory that is almost entirely unchanged.
+
+    Returns False when the runner did not export a prefix (a local dry-run), so a caller can tell
+    "nothing to sync to" from "synced".
+    """
+    import os
+    prefix = os.environ.get("PG_S3_PREFIX")
+    if not prefix:
+        return False
+    s3_sync(out_dir, prefix)
+    return True
