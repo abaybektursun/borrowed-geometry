@@ -197,8 +197,12 @@ def main():
         # failed after loading the policy. M-A5 does not need the split anyway: the
         # discovery/confirmation firewall is CTRLIFACE's, and this arm compares realized motion
         # across training regimes on whatever episodes it is given.
-        loader = CL.build_loader(CL.DATASET_REPO, dt, suites=None,
-                                 batch_size=a.libero_batch, shuffle=True)
+        # build_loader returns (loader, n_episodes, filtered) — binding the whole TUPLE to `loader`
+        # makes iter() yield the DataLoader itself as its first element, and the training step then
+        # calls .items() on it (M-D68).
+        loader, n_episodes, filtered = CL.build_loader(CL.DATASET_REPO, dt, suites=None,
+                                                       batch_size=a.libero_batch, shuffle=True)
+        print(f"[M-A5] LIBERO loader: {n_episodes} episodes, suite-filtered={filtered}", flush=True)
         loss_fn = CL.loss_fn_factory(policy)
         steps, reached = 0, False
         policy.train()
@@ -232,7 +236,8 @@ def main():
         torch.cuda.empty_cache()
         return {"regime": "flow_matching", "steps": steps, "reached_target": reached,
                 "policy_repo": CL.POLICY_REPO, "dataset_repo": CL.DATASET_REPO,
-                "suites": None, "suite_filter": "none (see M-D63)", **res}
+                "suites": None, "suite_filter": "none (see M-D63)",
+                "n_episodes": n_episodes, **res}
 
     # ---- the reference sets the target -------------------------------------------------------
     assert "supervised" in regimes, "the supervised reference defines the matched-motion target"
