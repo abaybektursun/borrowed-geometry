@@ -66,6 +66,12 @@ def main():
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
     H.hf_setup()
+    # dictionary_learning/training.py imports wandb at module top even with use_wandb=False, and
+    # the AMI does not carry it. Installed at second zero rather than after the harvest: the first
+    # run died on the import having already built 33023 training and 8256 evaluation activations
+    # (aws-pg gotcha 12; the same shim DARWIN's SAE arms use).
+    from infra.pg.diff_harvest import ensure_wandb
+    ensure_wandb()
 
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

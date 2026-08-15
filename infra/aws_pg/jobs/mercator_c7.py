@@ -42,6 +42,11 @@ from infra.pg import mercator_program as P
 
 ARM = "M-C7"
 N_LADDER = (1, 4, 16, 64)
+# The detector compares two windows, so it needs at least this many telemetry samples.
+# A rung samples every N steps, so the TOP rung sets the step budget: steps >= this x
+# max(N). At the default 400 steps the N=64 rung yields 7 samples and the sweep died
+# after three rungs had already been measured (defect M-D62).
+MIN_DETECTOR_SAMPLES = 8
 DETECT_ALPHA = 0.05          # frozen: the bootstrap tail the detector fires at
 PPL_CORPUS = "wikitext2:window512"
 
@@ -56,7 +61,8 @@ def two_window_detector(series, *, alpha: float = DETECT_ALPHA, n_boot: int = 20
     """
     v = np.asarray(series, dtype=np.float64)
     q = max(2, v.size // 4)
-    assert v.size >= 4 * 2, f"need >= 8 samples for a two-window detector, got {v.size}"
+    assert v.size >= MIN_DETECTOR_SAMPLES, (
+        f"need >= {MIN_DETECTOR_SAMPLES} samples for a two-window detector, got {v.size}")
     a, b = v[:q], v[-q:]
     rng = np.random.default_rng(seed)
     obs = float(b.mean() - a.mean())
@@ -87,6 +93,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     ladder = [int(x) for x in a.n_ladder.split(",") if x.strip()]
     M.check_dose_grid([float(n) for n in ladder], arm=ARM)
+    # FEASIBILITY BEFORE ANYTHING RUNS. Every rung's sample count is decided by (steps, N) alone,
+    # so a budget that cannot support the top rung is knowable at second zero rather than three
+    # rungs in — and the message says the number to set rather than leaving it to be derived.
+    need_steps = MIN_DETECTOR_SAMPLES * max(ladder)
+    assert a.steps >= need_steps, (
+        f"--steps {a.steps} gives the N={max(ladder)} rung only {a.steps // max(ladder)} telemetry "
+        f"samples and the two-window detector needs {MIN_DETECTOR_SAMPLES}. Set --steps "
+        f"{need_steps} or higher, or shorten --n-ladder")
     seeds = [int(s) for s in a.seeds.split(",") if s.strip()]
     types = tuple(t.strip() for t in a.types.split(",") if t.strip())
     layers = [int(x) for x in a.layers.split(",") if x.strip()]

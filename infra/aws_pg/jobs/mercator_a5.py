@@ -190,7 +190,14 @@ def main():
         dt = CL.build_delta_timestamps(policy, meta_ds)
         # The DISCOVERY half of the frozen LIBERO split; the confirmation suites are not touched
         # by an exploratory arm.
-        loader = CL.build_loader(CL.DATASET_REPO, dt, suites=CL.DISCOVERY_SUITES,
+        # NO SUITE FILTER (M-D63). CL.DISCOVERY_SUITES matches the substrings 'spatial'/'object'
+        # against each episode's TASK STRING, and LIBERO task strings are natural-language
+        # instructions ("pick up the black bowl…") that never contain the suite name — the suite
+        # lives in the environment, not in the episode. So the filter matched nothing and the job
+        # failed after loading the policy. M-A5 does not need the split anyway: the
+        # discovery/confirmation firewall is CTRLIFACE's, and this arm compares realized motion
+        # across training regimes on whatever episodes it is given.
+        loader = CL.build_loader(CL.DATASET_REPO, dt, suites=None,
                                  batch_size=a.libero_batch, shuffle=True)
         loss_fn = CL.loss_fn_factory(policy)
         steps, reached = 0, False
@@ -225,7 +232,7 @@ def main():
         torch.cuda.empty_cache()
         return {"regime": "flow_matching", "steps": steps, "reached_target": reached,
                 "policy_repo": CL.POLICY_REPO, "dataset_repo": CL.DATASET_REPO,
-                "suites": list(CL.DISCOVERY_SUITES), **res}
+                "suites": None, "suite_filter": "none (see M-D63)", **res}
 
     # ---- the reference sets the target -------------------------------------------------------
     assert "supervised" in regimes, "the supervised reference defines the matched-motion target"
