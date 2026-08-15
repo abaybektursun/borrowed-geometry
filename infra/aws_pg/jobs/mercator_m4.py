@@ -343,8 +343,24 @@ def main():
             tv = [results[f"{recipe}/{b}"]["write_traffic"] for b in BATTERY]
             rv = [results[f"{recipe}/{b}"]["final_retained"] for b in BATTERY]
             rho = E._spearman(tv, rv)
+            # LEAVE-CORE-OUT, because one point can carry a rank correlation. core32 is expected
+            # to sit at BOTH extremes — least written and best retained — so a Spearman computed
+            # with it included can read -1 while the other seven subspaces show no relation at
+            # all. If the traffic story is real it has to survive dropping its own best example.
+            others = [b for b in BATTERY if b != "core32"]
+            tv_o = [results[f"{recipe}/{b}"]["write_traffic"] for b in others]
+            rv_o = [results[f"{recipe}/{b}"]["final_retained"] for b in others]
+            rho_o = E._spearman(tv_o, rv_o)
+            at.add("erosion_level_spearman_without_core", value=float(rho_o), bank_id=None,
+                   flags={"recipe": recipe, "banks": others, "traffic": tv_o,
+                          "retention": rv_o,
+                          "definition": ("the same rank correlation with core32 dropped; a "
+                                         "relation that only exists with it is one point")})
             fits[recipe] = {**fits.get(recipe, {}),
                             "level_spearman_traffic_vs_retention": float(rho),
+                            "level_spearman_without_core": float(rho_o),
+                            "traffic_range_without_core": [float(min(tv_o)), float(max(tv_o))],
+                            "retention_range_without_core": [float(min(rv_o)), float(max(rv_o))],
                             "level_note": ("Spearman of write traffic against retention at the "
                                            "LAST duration; negative means more-written subspaces "
                                            "retain less, which is the relation the refuter is "
@@ -359,6 +375,17 @@ def main():
                      by_recipe=monotone, fits=fits,
                      note=("the REFUTER is written against MONOTONICITY, not against a functional "
                            "form, so Spearman gates and the power-law slope is reported"))
+        survives = {r: bool(abs(fits[r].get("level_spearman_without_core", 0.0)) >= 0.6)
+                    for r in RECIPES}
+        gates.record("m4_relation_survives_dropping_core32", bool(all(survives.values())),
+                     by_recipe=survives,
+                     spearman_with_core={r: fits[r].get(
+                         "level_spearman_traffic_vs_retention") for r in RECIPES},
+                     spearman_without_core={r: fits[r].get(
+                         "level_spearman_without_core") for r in RECIPES},
+                     note=("core32 is expected at both extremes, so a relation that vanishes "
+                           "without it is one point rather than a curve — and the engineering "
+                           "deliverable needs a curve"))
 
     info = at.to_parquet()
     sur.to_parquet()
