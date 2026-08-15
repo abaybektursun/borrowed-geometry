@@ -36,7 +36,7 @@ while IFS=$'\t' read -r NAME MODULE BUDGET ARGS ITYPE; do
     ok=0
     for i in $(seq 1 "$MAX_TRIES"); do
         # shellcheck disable=SC2086
-        if ./scripts/mercator_launch.sh "$MODULE" "$NAME" "$ITYPE" "$BUDGET" $ARGS \
+        if MERCATOR_DETACH=1 ./scripts/mercator_launch.sh "$MODULE" "$NAME" "$ITYPE" "$BUDGET" $ARGS \
                >"/tmp/mercator_queue_$NAME.log" 2>&1; then
             echo "[queue] OK $NAME on attempt $i"
             ok=1

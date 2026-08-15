@@ -54,11 +54,31 @@ if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/STATUS" \
     exit 1
 fi
 
+# A LAUNCH FROM A DIRTY TREE CANNOT BE REPRODUCED FROM ITS OWN SHA. `pg run` tars the working
+# tree, so a job launched while `infra/` has uncommitted edits ships code that the recorded commit
+# does not contain — the stamp discloses `dirty: true`, which makes the row honest and the run
+# still unreproducible. Background launch drivers hit this constantly because they fire while
+# editing is in progress, so the refusal is here rather than in a habit.
+DIRTY_INFRA="$(git status --porcelain -- infra scripts | head -20)"
+if [ -n "$DIRTY_INFRA" ]; then
+    echo "[launch] REFUSED: uncommitted changes under infra/ or scripts/ — a job launched now" >&2
+    echo "         would ship code its recorded commit does not contain. Commit first:" >&2
+    echo "$DIRTY_INFRA" >&2
+    exit 1
+fi
+
 echo "[launch] stamped: $(python3 -c "import json;d=json.load(open('infra/pg/mercator_provenance.json'));print(d['commit_sha'][:12], 'dirty' if d['dirty'] else 'clean', d['tags_at_head'])")"
+
+# MERCATOR_DETACH=1 returns after the LAUNCH instead of watching to completion. A queue driver
+# must not block for a job's entire lifetime — the first version did, so eight queued items meant
+# eight sequential job-lifetimes and most of the queue never started. Completion handling is
+# `pg reconcile` plus the launchd heartbeat, which is where it belongs.
+DETACH_FLAG=""
+[ "${MERCATOR_DETACH:-0}" = "1" ] && DETACH_FLAG="--detach"
 
 exec ./infra/aws_pg/pg run "$MODULE" \
     --args "$ARGS" \
     --type "$TYPES" \
     --no-weights \
     --s3-prefix "results/$NAME" \
-    --budget-min "$BUDGET"
+    --budget-min "$BUDGET" $DETACH_FLAG
