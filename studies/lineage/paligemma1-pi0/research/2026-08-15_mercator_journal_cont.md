@@ -1694,3 +1694,63 @@ tops out at 0.13. Whatever those clocks separate, it is not the thing pythia-1b 
 is a successor question the ontogeny arms now inherit, and it was invisible until a second family
 was measured. Premature unification is the house failure mode, and crystallization was an elegant
 finding from a single suite.
+
+---
+
+## M-A4 / M-12b refined: the clocks separate, and the separation is not about the sink
+
+The refinement pass did exactly what it was built to do. Grid resolution at the crossing fell from
+248,074 steps to **25,000**, and the separation went from 0.76 grid units to **12.15**:
+
+| | coarse run | refined run |
+|---|---|---|
+| induction onset | 658 | **651** steps |
+| crystallization onset | 189,003 | **304,476** steps |
+| grid resolution there | 248,074 | **25,000** |
+| separation in grid units | 0.76 → VOID | **12.15 → PASS** |
+
+`ontogeny_clocks_are_separable` and `ontogeny_clock_a_predates_crystallization` both PASS on M-A4
+and on M-12b. Induction precedes the agreement rise by a factor of about 470, and it is now
+resolved by twelve grid steps rather than three quarters of one. The first pass located, the second
+resolved, and the frozen gate adjudicated both times without being touched.
+
+**And then the structured control killed the interesting reading.**
+
+```
+a4_timing_is_not_shared_with_top_energy_coordinates:  FAIL
+    core_separation      303825.1332250992
+    topenergy_separation 303819.7835085364
+    grid_resolution      25000.0
+```
+
+The two head starts differ by **5.35 steps out of 303,825** — 0.0018%, on a grid that cannot
+resolve anything finer than 25,000. The sink's head start and the plain top-energy coordinates'
+head start are the same number. Whatever the induction clock is timing, it is not specific to the
+consensus subspace.
+
+The traffic gate says the same thing from the other side. It passes — core 0.1044 against Haar
+twins at 0.0145–0.0162 — but the structured control sits at **0.3076**, three times the core. The
+Haar comparison certifies only that the sink is not an arbitrary subspace; the top-energy control
+carries more traffic and shares its timing exactly.
+
+### A pattern across arms, and the one arm that resists it
+
+Stated because it is now visible in three places, and flagged as a *hypothesis* rather than banked,
+because premature unification is this program's named failure mode:
+
+| arm | structured control | result |
+|---|---|---|
+| M-A4 | top-energy coordinates | timing identical to 0.002%; traffic 3x the core |
+| M-G | `topsigma32` weight bank | reader fit 16.53 against core 14.11 — and `anti32` ties the core at 14.53 |
+| M-2 | (second family) | crystallization reaches threshold in 1 of 12 cells |
+| **M-E2** | top-energy coordinates | **control has 1.8x the energy and still fits 2.5x worse** |
+
+Three arms say the sink results reduce to "high-activation-energy coordinates" once a control that
+is *also big* is present. M-E2 is the counterexample and it is not a weak one: its control carries
+nearly twice the sink's energy and loses on both fitting and teaching.
+
+The distinction that might reconcile them is that M-E2 asks a *functional* question — can a student
+learn from this subspace — while M-A4 and M-G ask *when does energy arrive* and *how well can a
+low-rank update fit here*. It is also possible M-E2 is the artifact. Either way it is a successor
+question, not a conclusion, and the arms that fired their structured controls fired them the way
+the refuters were written.
