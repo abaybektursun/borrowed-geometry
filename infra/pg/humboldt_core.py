@@ -190,15 +190,44 @@ def haar_subspace(n: int, k: int, seed: int):
 
 def complement_subspace(U_core, seed: int):
     """A random k-subspace drawn INSIDE the orthogonal complement of U_core ('generic non-core
-    direction', §5.4). k matches U_core. Gaussian → project out U_core → QR."""
+    direction', §5.4). k matches U_core. Gaussian → project out U_core → QR → project again.
+
+    PROJECT, ORTHONORMALISE, PROJECT AGAIN. The original order was project-then-QR, and QR is the
+    step that undoes it: the projected Z still carries core components at rounding level, and the
+    triangular solve inside QR divides by the small norms of the later columns and amplifies them.
+    One re-projection after the QR costs nothing and is the textbook fix ("twice is enough"), and
+    the second orthonormalisation perturbs the first only to second order.
+
+    The inputs are checked because this function is handed the output of an eigensolver and then
+    uses it as an EXACT projector: `U (Uᵀ Z)` removes the span of U only if UᵀU is actually I, so a
+    basis that is merely nearly-orthonormal silently leaves a residue that shows up here, at the
+    assert, rather than where it came from. Checking the input names the real culprit instead.
+    """
     import numpy as np
-    n, k = U_core.shape
+    U = np.asarray(U_core, dtype=np.float64)
+    n, k = U.shape
+    assert np.isfinite(U).all(), (
+        f"U_core has non-finite entries ({int((~np.isfinite(U)).sum())} of {U.size}) — the "
+        f"complement cannot be drawn against a basis that is not a basis")
+    assert n - k >= k, (
+        f"the orthogonal complement of a {k}-subspace of R^{n} has dimension {n - k}, which "
+        f"cannot hold {k} orthonormal directions")
+    dev = float(np.abs(U.T @ U - np.eye(k)).max())
+    assert dev < 1e-6, (
+        f"U_core is not orthonormal (max |UᵀU - I| = {dev:.3e}); it is used here as an exact "
+        f"projector, so fix it where it is produced rather than loosening this bound")
     rng = np.random.default_rng(seed)
     Z = rng.standard_normal((n, k))
-    Z = Z - U_core @ (U_core.T @ Z)
+    Z -= U @ (U.T @ Z)
     Q, _ = np.linalg.qr(Z)
-    Q = np.ascontiguousarray(Q[:, :k].astype(np.float64))
-    assert float(np.abs(U_core.T @ Q).max()) < 1e-8, "complement sample leaked into the core"
+    Q = np.ascontiguousarray(Q[:, :k], dtype=np.float64)
+    Q -= U @ (U.T @ Q)
+    Q, _ = np.linalg.qr(Q)
+    Q = np.ascontiguousarray(Q[:, :k], dtype=np.float64)
+    leak = float(np.abs(U.T @ Q).max())
+    assert leak < 1e-8, (
+        f"complement sample leaked into the core (max |UᵀQ| = {leak:.3e}, n={n}, k={k}, "
+        f"input orthonormality deviation {dev:.3e})")
     return Q
 
 

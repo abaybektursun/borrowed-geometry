@@ -132,7 +132,14 @@ def main():
     for w in range(n_win):
         piece = ids_all[w * a.seq_len:(w + 1) * a.seq_len]
         text = tok.decode(piece, skip_special_tokens=True)
-        win_ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0]
+        # TOKENISE THE STRING THE PROCESSOR ACTUALLY BUILDS, newline included. PaliGemma's
+        # processor wraps text as [image .. <bos> .. text .. "\n"], and that trailing newline MERGES
+        # into the final token — so `tok(text)` and the processor's text block differ in exactly one
+        # id, and the exact-block anchor fails with the two lengths looking right (256 sought inside
+        # 256 image + bos + 256). Appending the newline here makes the two tokenisations identical
+        # by construction rather than by luck, and the merged token is a real token the model
+        # predicts, so the readout still covers exactly the processor's text block.
+        win_ids = tok(text + "\n", return_tensors="pt", add_special_tokens=False).input_ids[0]
         if win_ids.shape[0] < 16:
             continue
         inp = processor(text=[text], images=[blank], return_tensors="pt", padding=False)

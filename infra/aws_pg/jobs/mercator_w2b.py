@@ -116,14 +116,27 @@ def main():
             continue
         enc = tok(t, add_special_tokens=False).input_ids
         (quality if len(enc) >= QUALITY_MIN_TOKENS else plain).extend(enc)
-        if len(plain) + len(quality) >= need:
+        # STREAM UNTIL EACH HALF CAN COVER ITS OWN SHARE, not until the TOTAL is enough. Breaking on
+        # the total lets the fast-filling half satisfy the condition while the other is still short:
+        # the first run stopped with 145588 plain tokens against the 145920 the split then asked for
+        # — 332 short, after a full corpus pass and a model load.
+        if len(plain) >= need // 2 and len(quality) >= need // 2:
             break
     # QUALITY LAST, deliberately: M-B5 selects its late-curriculum batches as the tail windows, so
     # the ordering has to be a property of the array rather than of a filter applied at sample
     # time. Both halves are truncated proportionally so the tail is exactly the quality windows.
     n_quality = min(len(quality), need // 2) // a.seq_len * a.seq_len
     n_plain = need - n_quality
-    assert len(plain) >= n_plain, f"only {len(plain)} plain tokens, need {n_plain}"
+    if len(plain) < n_plain:
+        # The corpus ran out of short documents before it ran out of long ones. Take the shortfall
+        # from the quality half rather than failing: the split is a design target, and the REALIZED
+        # fraction is what M-B5's tail-window selection needs to know, so it is printed and banked
+        # rather than assumed to be one half.
+        n_plain = len(plain) // a.seq_len * a.seq_len
+        n_quality = need - n_plain
+    assert len(plain) >= n_plain and len(quality) >= n_quality, (
+        f"corpus too small: {len(plain)} plain and {len(quality)} quality tokens cannot fill "
+        f"{n_plain} + {n_quality} = {need}; raise --n-docs' corpus or lower it")
     pool = plain[:n_plain] + quality[:n_quality]
     data = torch.tensor(pool, dtype=torch.long).reshape(-1, a.seq_len)
     n_quality_windows = n_quality // a.seq_len
