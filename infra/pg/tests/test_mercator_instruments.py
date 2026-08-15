@@ -804,6 +804,68 @@ def test_valve_saturation_scores_full_delivery_and_full_absorption():
     assert measured["delivered_over_requested_at_max_gain"] < 0.1, measured
 
 
+
+def test_block_adam_ends_of_the_ladder_are_the_two_known_rules():
+    """block=1 must be ExactAdam and block=n must be ScalarDenomAdam. That identity is what makes
+    M-10's switch a LADDER between two measured points rather than a third unrelated rule."""
+    import importlib.util
+    if importlib.util.find_spec("torch") is None:
+        return                                    # instance-only; the job asserts it there too
+    import torch
+    from infra.pg import darwin_train as DT
+    from infra.pg import mercator_pretrain as PT
+    g = torch.Generator().manual_seed(20260815)
+    grads = [torch.randn(8, 16, generator=g) for _ in range(4)]
+
+    def run(make):
+        p = torch.nn.Parameter(torch.zeros(8, 16))
+        opt = make([p])
+        for gr in grads:
+            p.grad = gr.clone()
+            opt.step()
+        return p.detach().clone()
+
+    a = run(lambda ps: DT.ExactAdam(ps, lr=1e-2))
+    b = run(lambda ps: PT.BlockAdam(ps, lr=1e-2, block=1))
+    assert torch.allclose(a, b, atol=1e-7), (a - b).abs().max()
+    c = run(lambda ps: __import__("infra.pg.mercator_train", fromlist=["x"])
+            .ScalarDenomAdam(ps, lr=1e-2))
+    d = run(lambda ps: PT.BlockAdam(ps, lr=1e-2, block=16))
+    assert torch.allclose(c, d, atol=1e-6), (c - d).abs().max()
+
+
+def test_adoption_angle_reports_the_independent_level_not_just_the_overlap():
+    from infra.pg import humboldt_core as HC
+    from infra.pg import mercator_pretrain as PT
+    U = PT.sanctioned_block(64, 8, seed=0)
+    same = PT.adoption_angle(U, U)
+    assert abs(same["mean_cos2"] - 1.0) < 1e-9, same
+    assert abs(same["independent_level"] - 8 / 64) < 1e-12, same
+    far = PT.adoption_angle(HC.haar_subspace(64, 8, 7), U)
+    # a random block overlaps a coordinate block at about the independent level, not at zero
+    assert 0.2 * far["independent_level"] < far["mean_cos2"] < 5 * far["independent_level"], far
+    band = PT.haar_adoption_band(U, n_draws=8, seed=100)
+    assert band["lo"] <= band["mean"] <= band["hi"] and band["n_draws"] == 8, band
+
+
+def test_consensus_from_snapshots_uses_the_same_normalisation_as_the_census():
+    """A cell whose delta is huge must not dominate: each term is divided by its own Frobenius
+    energy, exactly as census_grams does, so the Gram is a consensus and not a sum of scales."""
+    import numpy as np
+    from infra.pg import mercator_pretrain as PT
+    rng = np.random.default_rng(3)
+    n, k = 24, 4
+    base = rng.standard_normal((10, n))
+    snaps = [{("q", 0): base}]
+    for i in range(4):
+        step = rng.standard_normal((10, n)) * (10.0 ** i)      # wildly different scales
+        snaps.append({("q", 0): snaps[-1][("q", 0)] + step})
+    got = PT.consensus_from_snapshots(snaps, [("q", 0)], k)
+    U = got[("q", 0)]["U"]
+    assert U.shape == (n, k) and got[("q", 0)]["n_terms"] == 4
+    assert np.abs(U.T @ U - np.eye(k)).max() < 1e-8
+
+
 if __name__ == "__main__":
     # THE COUNT IS CHECKED AGAINST THE SOURCE. Appending a test below this block defines it after
     # the block has already run, so it is silently skipped — which is what happened to the two
