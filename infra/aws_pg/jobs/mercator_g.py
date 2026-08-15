@@ -149,6 +149,10 @@ def main():
     from infra.aws_pg.jobs.invariant_core_func import _decoder_layers, _load_full_pg1
 
     assert torch.cuda.is_available(), "no CUDA"
+    # The corpus (CIDEr-D) task needs pycocoevalcap, which the AMI does not carry. Installed here,
+    # BEFORE any scoring, so the failure mode is a loud install error at second zero rather than a
+    # crash after the first task has already been evaluated.
+    M.ensure_pycocoevalcap()
     api = HfApi()
     base_sha = api.model_info(WT.PG1_REPO).sha
     model = _load_full_pg1(base_sha, "cuda")

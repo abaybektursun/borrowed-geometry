@@ -556,6 +556,25 @@ def s3_sync(out_dir, s3_prefix: str):
                     "--region", "us-east-1"], check=True)
 
 
+def ensure_pycocoevalcap():
+    """`projector_ablation._cider_boot` imports pycocoevalcap for the corpus (CIDEr-D) tasks, and
+    the AWS AMI does not carry it — M-G died on the import after already scoring VQAv2.
+
+    Same shape as `diff_harvest.ensure_wandb`: idempotent, fail-loud, called at the top of any job
+    that scores a corpus task. Only the CIDEr scorer is used, which is pure Python; the package's
+    METEOR/SPICE scorers need a JVM and are never touched.
+    """
+    import importlib.util
+    import subprocess
+    import sys as _sys
+    if importlib.util.find_spec("pycocoevalcap") is None:
+        subprocess.run([_sys.executable, "-m", "pip", "install", "-q", "pycocoevalcap"],
+                       check=True)
+    import pycocoevalcap.cider.cider as _cider
+    assert _cider is not None
+    return True
+
+
 def s3_sync_incremental(out_dir):
     """Push `out/` to this run's own prefix mid-flight, using the prefix the runner exported.
 
