@@ -203,6 +203,14 @@ def matrix_key(t: str, layer: int) -> str:
     return f"layers.{int(layer)}.{sub}.{t}.weight"
 
 
+# Tensors OUTSIDE the decoder that a candidate must still match for the whole model to LOAD. The
+# decoder check below is about the matrices a census reads; this one is about whether the checkpoint
+# can be instantiated at all. M-C1 loads each derivative to score perplexity and died 17 of 24
+# fine-tunes in on a repo whose vision tower is 768-wide against PG1's 1152 — a mismatch the decoder
+# check cannot see, because the decoder was fine (defect M-D54).
+LOADABILITY_TAILS = ("multi_modal_projector.linear.weight",)
+
+
 def decoder_shapes(repo: str, sha: str, types, layers) -> dict:
     """{(type, layer): shape} from the safetensors HEADERS — no weights downloaded.
 
@@ -220,6 +228,12 @@ def decoder_shapes(repo: str, sha: str, types, layers) -> dict:
     for t in types:
         for L in layers:
             out[(t, L)] = shapes[resolve_key(shapes, t, L)]
+    # The loadability tensors are keyed by their STRING tail alongside the (type, layer) tuples, so
+    # `validate_candidate` can look them up without a second metadata fetch.
+    for tail in LOADABILITY_TAILS:
+        hits = [k for k in shapes if k.endswith(tail)]
+        if len(hits) == 1:
+            out[hits[0]] = shapes[hits[0]]
     return out
 
 
@@ -261,6 +275,17 @@ def validate_candidate(repo: str, sha: str, base_shapes: dict, types, layers):
             if got != want:
                 return False, (f"{tail}: shape {got} != base {want} "
                                f"(undeclared packing/quantisation or reshaped head)")
+    for tail in LOADABILITY_TAILS:
+        hits = [k for k in shapes if k.endswith(tail)]
+        base_hits = [k for k in base_shapes if isinstance(k, str) and k.endswith(tail)]
+        if not base_hits:
+            continue                      # the base does not carry it; nothing to match against
+        want = tuple(base_shapes[base_hits[0]])
+        if len(hits) != 1:
+            return False, f"expected exactly 1 key ending {tail!r}, found {len(hits)}"
+        if shapes[hits[0]] != want:
+            return False, (f"{tail}: shape {shapes[hits[0]]} != base {want} — the checkpoint "
+                           f"cannot be loaded into the base architecture (different vision tower)")
     return True, f"all {len(types) * len(layers)} decoder matrices present at base shapes"
 
 
