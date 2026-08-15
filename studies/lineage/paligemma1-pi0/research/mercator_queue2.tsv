@@ -3,3 +3,4 @@ mercator_m2b	infra.aws_pg.jobs.mercator_m2	420	--out /opt/pg/out --n-frames 12
 mercator_9b	infra.aws_pg.jobs.mercator_foreign	360	--out /opt/pg/out --arm M-9b
 mercator_c4	infra.aws_pg.jobs.mercator_foreign	360	--out /opt/pg/out --arm M-C4
 mercator_m7	infra.aws_pg.jobs.mercator_m7	360	--out /opt/pg/out
+mercator_w2c	infra.aws_pg.jobs.pipeline	480	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2c/steps.json

@@ -587,8 +587,16 @@ def s3_sync_incremental(out_dir):
     "nothing to sync to" from "synced".
     """
     import os
+    import pathlib as _pl
     prefix = os.environ.get("PG_S3_PREFIX")
     if not prefix:
         return False
-    s3_sync(out_dir, prefix)
+    # MIRROR THE PATH THE TEARDOWN USES. `run_job.sh` uploads `$OUT` to `<prefix>/out/`, and inside
+    # a pipeline each step's OUT is `out/<step-name>/`. Syncing the step's directory straight to
+    # `<prefix>` flattens every step's files onto one another at the prefix root — two steps and
+    # the second overwrites the first's atlas. Observed on the Wave-2 pipeline, where M-10's
+    # partial atlas landed at `results/mercator_w2/atlas.jsonl` (defect M-D35).
+    d = _pl.Path(out_dir).resolve()
+    dest = f"{prefix}/out/{d.name}" if d.parent.name == "out" else f"{prefix}/out"
+    s3_sync(d, dest)
     return True
