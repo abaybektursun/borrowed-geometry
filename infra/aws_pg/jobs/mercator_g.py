@@ -212,7 +212,7 @@ def main():
     # rules can be wrong; evaluating two tasks before discovering that VQAv2 yielded zero rows is
     # what defect M-D36 cost.
     sup = {k: supervised_batches(k, train_rows[k]) for k in TASKS}
-    print(f"[M-G] supervised batches: " +
+    print("[M-G] supervised batches: " +
           " ".join(f"{k}={len(v)}" for k, v in sup.items()), flush=True)
 
     # ---- the three reference points -----------------------------------------------------------
