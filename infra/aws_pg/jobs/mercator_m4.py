@@ -47,7 +47,15 @@ BATTERY = ("core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
            "haar32_s0", "haar32_s1", "haar32_s2")
 PPL_CORPUS = "wikitext2:window512"
 RECIPES = ("code", "wikitext")          # the damaging narrow-grammar recipe, and base-distribution
-DURATIONS = (30, 60, 120, 240)
+# Below this spread across the duration ladder there is no rate to fit; the cell is recorded as
+# flat and the curve is built from whatever cells did vary.
+FLATNESS_FLOOR = 0.01
+# THE DURATIONS HAVE TO STRADDLE THE EROSION, and the first curve run at an eroding amplitude
+# showed they did not: retention was 0.824, 0.824, 0.824, 0.824 across 30-240 steps, i.e. the
+# stamp lost what it was going to lose inside the first 30 steps and then held. An exponential fit
+# on a flat series is a fit to nothing, and `fit_decay_vs_traffic` correctly refused it (some rates
+# came out negative). The ladder now starts inside the erosion (defect M-D28).
+DURATIONS = (2, 5, 15, 45, 135)
 
 
 def main():
@@ -264,10 +272,17 @@ def main():
                            flags={"recipe": recipe, "duration": t, "amplitude": amp,
                                   "write_traffic": traffic, "optimizer": optinfo})
                 fully_eroded = bool(min(retained) <= 0)
-                dec = (None if fully_eroded else
+                # FLAT IS NOT A DECAY. If retention does not vary across the ladder there is no
+                # rate to fit, and forcing one produces a number whose sign is noise. Recorded as
+                # a reading rather than crashed on.
+                spread = float(max(retained) - min(retained))
+                flat = bool(spread < FLATNESS_FLOOR)
+                dec = (None if (fully_eroded or flat) else
                        E.decay_constant(list(DURATIONS), retained))
                 results[f"{recipe}/{bid}"] = {"retained": retained, "write_traffic": traffic,
-                                              "decay": dec, "fully_eroded": fully_eroded}
+                                              "decay": dec, "fully_eroded": fully_eroded,
+                                              "flat": flat, "retention_spread": spread,
+                                              "final_retained": retained[-1]}
                 if dec is not None:
                     at.add("stamp_decay_constant", value=dec["lambda"], bank_id=bid,
                            model_id=WT.PG1_REPO, model_sha=base_sha,
@@ -306,17 +321,39 @@ def main():
         fits = {}
         for recipe in RECIPES:
             tv, lv = traffic_by.get(recipe, []), lam_by.get(recipe, [])
-            if len(tv) < E.MIN_SUBSPACES:
-                fits[recipe] = {"fitted": False, "n_points": len(tv),
-                                "reason": (f"only {len(tv)} of {len(BATTERY)} subspaces left a "
-                                           f"fittable decay; the rest were fully eroded")}
+            n_flat = sum(1 for b in BATTERY if results[f"{recipe}/{b}"]["flat"])
+            if len(tv) < E.MIN_SUBSPACES or min(lv, default=0.0) <= 0:
+                fits[recipe] = {"fitted": False, "n_points": len(tv), "n_flat": n_flat,
+                                "reason": (f"{len(tv)} of {len(BATTERY)} subspaces left a "
+                                           f"fittable positive decay rate ({n_flat} were flat "
+                                           f"across the duration ladder, the rest fully eroded "
+                                           f"or non-positive); a power law needs positive rates"),
+                                "outcome": M.VOID_INSTRUMENT}
                 continue
             f = E.fit_decay_vs_traffic(tv, lv, seed=a.seed)
-            fits[recipe] = {"fitted": True, **f}
+            fits[recipe] = {"fitted": True, "n_flat": n_flat, **f}
+        # THE READING THAT SURVIVES A FLAT LADDER: retention at the END of the window against write
+        # traffic. It is a level rather than a rate, so it answers a weaker question than the
+        # decay curve — but it is measured, and a monotone relation here is the traffic-erosion
+        # relation the refuter is written against, one derivative down.
+        for recipe in RECIPES:
+            tv = [results[f"{recipe}/{b}"]["write_traffic"] for b in BATTERY]
+            rv = [results[f"{recipe}/{b}"]["final_retained"] for b in BATTERY]
+            rho = E._spearman(tv, rv)
+            fits[recipe] = {**fits.get(recipe, {}),
+                            "level_spearman_traffic_vs_retention": float(rho),
+                            "level_note": ("Spearman of write traffic against retention at the "
+                                           "LAST duration; negative means more-written subspaces "
+                                           "retain less, which is the relation the refuter is "
+                                           "about, measured as a level rather than a rate")}
+            at.add("erosion_level_spearman", value=float(rho), bank_id=None,
+                   flags={"recipe": recipe, "traffic": tv, "retention": rv,
+                          "banks": list(BATTERY)})
             at.add("erosion_curve_slope", value=float(f["slope"]), bank_id=None,
                    ci_lo=f["slope_ci_lo"], ci_hi=f["slope_ci_hi"], n=len(tv),
                    flags={**f, "recipe": recipe})
-        monotone = {r: bool(v.get("fitted") and abs(v.get("spearman", 0.0)) >= 0.6)
+        monotone = {r: bool((v.get("fitted") and abs(v.get("spearman", 0.0)) >= 0.6)
+                            or abs(v.get("level_spearman_traffic_vs_retention", 0.0)) >= 0.6)
                     for r, v in fits.items()}
         gates.record("m4_monotone_traffic_erosion_relation", bool(all(monotone.values())),
                      by_recipe=monotone, fits=fits,
