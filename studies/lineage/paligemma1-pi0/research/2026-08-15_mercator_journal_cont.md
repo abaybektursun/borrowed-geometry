@@ -1627,3 +1627,70 @@ registered, and this is an addition rather than a reinterpretation. If `topenerg
 - **M-D64 (M-D2)** — `dictionary_learning` imports `wandb` at module top even with
   `use_wandb=False`; the first run died on it having already harvested 33,023 training and 8,256
   evaluation activations. The existing `ensure_wandb()` shim now runs at second zero.
+
+---
+
+## M-E2's structured control: the sink survives the harder test
+
+`mercator_e2e` ran the top-energy control specified before it. The result is the strictly harder
+comparison and the sink still wins:
+
+| objective | teacher energy | residual | student ppl |
+|---|---|---|---|
+| logits | — | 0.334 | **632.7** |
+| **sink32** | 16.56 | **0.053** | **182,000** |
+| topenergy32 | **30.22** | 0.133 | 196,001 |
+| hidden | 0.849 | 0.384 | 206,441 |
+| twin32_s0 | 0.795 | 0.356 | 235,101 |
+| twin32_s1 | 0.823 | 0.375 | 236,730 |
+
+The top-energy control carries **nearly twice the sink's teacher energy** (30.22 against 16.56) —
+it is a *bigger* subspace by the very quantity that made the Haar comparison suspect — and it still
+fits 2.5× worse (0.133 against 0.053) and teaches worse (196,001 against 182,000). **Energy alone
+does not explain the result.** The dense 2048-dimensional hidden state also loses to both 32-dim
+structured subspaces, so the bottleneck helps and *which* bottleneck matters.
+
+Status, stated precisely: the pre-logged refuter (sink ≤ twins) did not fire. The top-energy gate
+was **specified before the run that tested it** but after seeing the twin comparison — an
+out-of-sample test of an added control, which is stronger than a post-hoc reading and weaker than a
+pre-registration. And the absolute caveat is unchanged: 182,000 against a teacher at 27.84. This is
+an ordering among objectives that do not teach.
+
+One thing not to conflate: M-G's `topsigma32` is a WEIGHT-space bank (top singular directions of
+the base matrix); M-E2's `topenergy32` is an ACTIVATION-space coordinate set. They are different
+controls and the two arms disagree — M-G's structured control nearly matched the core, M-E2's does
+not. Whether that is a weight-vs-activation distinction or an arm-specific artifact is open.
+
+---
+
+## M-2: crystallization does not replicate, and that is the result
+
+M-2 asked whether W0-9's crystallization finding — measured on **one suite at one size** — holds
+across families. The pre-registered gate recorded COVERAGE-IMPOSSIBLE, correctly: cross-family
+variance needs at least two families to produce a fraction, and only one did. But the coverage
+literal undersells what was measured. The banked per-layer curves:
+
+| suite | layer 0 | mid layer | last layer |
+|---|---|---|---|
+| pythia-1b | **0.9368** ✓ | 0.5366 | 0.6962 |
+| pythia-410m | 0.8524 | 0.6586 | 0.3164 |
+| OLMo-2-0425-1B | **0.1307** | 0.4005 | 0.2197 |
+| OLMo-2-1124-7B | **0.0242** | 0.4588 | 0.3213 |
+
+Max self-agreement reached, against a frozen threshold of 0.9. **One cell of twelve crosses it.**
+This is not a near miss that a finer frame grid would rescue: the OLMo cells top out between 0.02
+and 0.46, and the layer that crystallizes in pythia-1b (layer 0, 0.94) is the *worst* cell in both
+OLMo suites (0.13 and 0.02).
+
+So the honest statement is stronger and less comfortable than "coverage impossible": under W0-9's
+own definition, at W0-9's own threshold, **crystallization is a property of the suite it was found
+in.** The threshold stays frozen — lowering it after seeing which way the cells fell is the move
+this program does not make — and the near-miss diagnostic is what turns the coverage verdict into a
+finding rather than a shrug.
+
+This has teeth beyond M-2. M-A4 and M-12b time an induction clock against a *crystallization*
+curve, and their refinement run is in flight on OLMo-2-0425-1B — the suite whose layer-0 agreement
+tops out at 0.13. Whatever those clocks separate, it is not the thing pythia-1b layer 0 does. That
+is a successor question the ontogeny arms now inherit, and it was invisible until a second family
+was measured. Premature unification is the house failure mode, and crystallization was an elegant
+finding from a single suite.
