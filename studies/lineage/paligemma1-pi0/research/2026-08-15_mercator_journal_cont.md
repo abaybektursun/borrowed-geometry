@@ -243,3 +243,99 @@ it is the sink.
   passes, so an invalid discriminator was computed and gated as valid. The information needed to
   set the bar correctly was already in M-AB's screen from earlier the same day. Fixed: both arms
   are held to the screen's own 0.15 threshold and the run records VOID-READOUT when either fails.
+
+---
+
+## Wave 1 continues: three arms built and launched (2026-08-15)
+
+### M-A2 — the breathe ceiling
+
+W1-S opened the valve to 21× realized core motion with no damage; REFEREE's full SGD dose destroyed
+the model; the band between was unmapped. The arm extends W1-S's ladder to 8/16/32/64/128 on W1-S's
+own recipe (`darwin_w1_optdata` defaults copied argument for argument, so the two ladders join into
+one curve rather than two), and adds the three things W1-S did not have:
+
+- **the valve opened on the full eight-bank battery, at every gain.** W1-S valved `core32` only and
+  used the battery to *measure* motion, so it never ran the control that matters: amplifying ANY
+  32-dimensional subspace of the update costs something, and the question is only ever whether
+  amplifying the sink costs more. Damage onset is read against the twins' own onset at the same
+  dose.
+- **a retention readout** (`codeparrot-clean-valid:completion200`, the recipe substitution
+  `darwin_w1_u` records).
+- **the g4-better-than-stock anomaly replicated over three fresh seed pairs** — both arms re-run at
+  each seed, because stock's own seed-to-seed spread is the only thing that can say whether "better
+  than stock" is an effect or a draw.
+
+Two decisions that are load-bearing:
+
+**The motion object is REFEREE's, not an energy fraction.** REFEREE's `motion_units` is
+`p4_ratio_horizon_matched × λ` — a RATIO of realized in-subspace motion to a matched reference run.
+So M-A2 measures ‖ΔW U‖_F in the valved run over the same quantity in the valve-off run at the same
+step budget. Feeding `motion_fraction` (energy share) into a law fitted on a ratio would have been
+the same class of error as the scale mismatch below.
+
+**The power law is fetched, not transcribed, and evaluated on every scale REFEREE fitted.** The
+anchor recompute (M-A7) found the exponent is 1.4175 on `ppl/ppl_base` and 1.9922 on the excess
+scale over the same nine rows. `referee_law()` reads the fit from `anchors.json` by `(task, scale)`
+and derives the coefficient as `exp(intercept)`; `--damage-scale` is required and has no default;
+all three of REFEREE's scales are computed and banked, with the pre-registered one flagged.
+
+### M-Q stage 2 — fine-tuning under a gauge
+
+Stage 1 proved PG1 has an exact residual-stream gauge. Stage 2 spends it on the question the gauge
+exists for: **the sink is a set of coordinates and Adam's second moment is per-coordinate, so "the
+core is a gradient sink" may be a statement about the model or a statement about the basis.** A
+rotation changes the basis and not the function, which makes it the one intervention that separates
+them.
+
+Five gauges (fold-only, Hadamard, align-to-consensus, two Haar draws), one recipe, three matched
+seeds. Every gauge re-passes the function-preservation gate against the **measured reassociation
+floor** before a single training step.
+
+The bank is **transported, not reused**: a fold makes a reader `W diag(g)` and a rotation makes it
+`W Rᵀ`, so the subspace pushes forward as `orth(R diag(g) U)`, recomputed per gauge per layer. An
+arm that reused the original `U` in every gauge would be measuring a different subspace in each and
+calling the difference an effect.
+
+Scope is `q_proj` only — not a shortcut. `q_proj`'s input IS the gauged residual stream, while
+`o_proj` reads the attention output, which no residual-stream rotation touches; training both would
+average a gauged cell with an ungauged one. ERLANGEN independently found H_repelled scoped to
+`q_proj`.
+
+"Align" needs a single stream-level address, since one rotation is shared by all 18 layers, so it
+aligns to the **consensus** of the folded per-layer banks and reports the per-layer agreement
+alongside — a weak consensus must not pass as a strong one.
+
+### M-A3 stage 2 — the denominator interventions
+
+Stage 1 measured the settling ratio σ²/μ² and predicted from it. Stage 2 edits the one term the
+prediction rests on, from two directions that should agree if the mechanism is real:
+
+- **`ScalarDenomAdam`** replaces the per-coordinate √v̂ with its mean over the matrix, everything
+  else identical to `ExactAdam`. **When v̂ is uniform the two rules coincide exactly**, and the job
+  asserts that identity on synthetic gradients before it trains anything — so any difference they
+  produce is attributable to the SPREAD of the second moment and to nothing else.
+- **an ε ladder** 1e-8 → 1e-2, reaching the same place from the other side, with a validity gate
+  that the ladder actually **brackets** √v̂. A ladder entirely below the second moment could only
+  ever read flat, and that flatness would be a fact about the grid, not about Adam. That gate
+  carries `VOID-INSTRUMENT` when it fails.
+
+The statistic is deliberately the same object M-Q stage 2 uses — gradient share in, motion share
+out, delivery ratio between them, under the full battery — so the two arms read on one axis: **M-Q
+changes the basis the denominator is computed in, M-A3 changes its shape.** Both are edits to the
+same term.
+
+### Defect ledger
+
+- **M-D20.** M-A3 stage 2 was launched into `results/mercator_a3b`, which already held M-A3 stage
+  1's artifacts. Every job writes `atlas.jsonl`, `gates.json` and `surprise_log.*` under its
+  prefix, so the run would have shadowed stage 1's atlas with stage 2's; the stale `STATUS` marker
+  also fooled `pg watch` into reporting `exit=0` in zero seconds before the job had started. S3
+  versioning means the bytes survive, but "the latest version of this arm's atlas belongs to a
+  different arm" is the §0.18 provenance failure. Caught within three minutes of launch, instance
+  killed, relaunched as `results/mercator_a3s2`. Fixed at the source: `scripts/mercator_launch.sh`
+  now refuses any prefix that already carries a `STATUS` and names the deliberate override.
+- **M-D21** (caught pre-launch, no run consumed). The first draft of the M-A2 valve imported torch
+  at the top of `apply()`, above the `gain == 1.0` early return, so the "off" position of the valve
+  could not be exercised without the framework — and the off position is precisely what has to be
+  provably inert. The no-op now returns before touching torch at all.
