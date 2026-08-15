@@ -1049,3 +1049,34 @@ The reading that survives all of this is the confound arm's, not the curve's: **
 0.828 against a haar band of [0.661, 0.668] at a tenth of the edit scale**, with every other bank
 inside a 0.043-wide window. The subspace effect is real at small amplitude. What does not exist is
 the smooth traffic→erosion curve the arm was chartered to deliver.
+
+---
+
+## The Wave-2 instance terminated without writing STATUS, and I cannot say why
+
+`mercator_w2` ran M-11 to completion (18 min, artifacts banked) and got four cells into M-10 before
+the instance shut down at 14:20, 32 minutes after launch. The job log ends **cleanly** — no
+traceback, no OOM message, no budget expiry — on the line after a successful incremental S3 upload:
+
+    [M-10] none  scalar_adam  s1338 loss=24.9553 ...
+    upload: /work/out/M-10/atlas.jsonl to s3://.../results/mercator_w2/atlas.jsonl
+
+EC2 reports `shutting-down / User initiated`, which is what an in-instance `shutdown -h now`
+produces — `run_job.sh`'s teardown trap. But the trap did not write a terminal `STATUS`, so
+`pg reconcile` still reads the run as RUNNING. The budget was 600 minutes and the reaper deadline
+610; neither was near.
+
+**I do not know what killed it.** Candidates I can neither confirm nor rule out from the banked
+evidence: a kernel OOM that left no log line, an instance-level fault, or an interaction between
+the in-job `aws s3 sync` and the teardown. Guessing would be worse than saying so, so it is
+recorded as an open item: **if the M-10 re-run dies at a similar point, that is the signal to dig,
+and if it does not, this stays unexplained rather than becoming a story.**
+
+What the incident did establish is that the crash-safety added earlier works — M-10's rows through
+four cells survived an instance that wrote no STATUS — and it exposed a real bug in that machinery:
+
+- **M-D35.** `s3_sync_incremental` synced a step's `out/` directory straight to the run's prefix,
+  so inside a pipeline every step's files land on top of one another at the prefix root; M-10's
+  partial atlas appeared at `results/mercator_w2/atlas.jsonl` rather than under `out/M-10/`, and a
+  second step would have overwritten the first's. Fixed: the helper mirrors the path the teardown
+  uses.
