@@ -36,13 +36,9 @@
     "wave": "W0"
   },
   "M-A3": {
-    "arm": "M-A3",
-    "note": "stage 1 elementwise settling ratio core/haar median 1.408; stage 2 running (scalar denominator + eps ladder)",
-    "outcome": null,
-    "queue_item": "A3",
-    "s3_prefix": "results/mercator_a3b",
-    "status": "running",
-    "wave": "W1"
+    "status": "complete",
+    "wave": "W1",
+    "note": "stage 2: scalar denominator raises core delivery 27.7x (0.223->6.18) while haar twins move 0.94-1.05x; eps monotonicity gate FAILS, 3 of 4 rungs below the sqrt(v) crossover"
   },
   "M-A6": {
     "arm": "M-A6",
@@ -63,13 +59,9 @@
     "wave": "W0"
   },
   "M-AB": {
-    "arm": "M-AB",
-    "note": "stage i PASSES: copy task lift +0.406 CI [+0.302,+0.510] vs screen 0.10; control -0.031. W1-A/B VOID was task choice, not absence of ICL. Stages ii-iv now have a substrate",
-    "outcome": null,
-    "queue_item": "S-W1-AB",
-    "s3_prefix": "results/mercator_ab_screen",
     "status": "running",
-    "wave": "W1"
+    "wave": "W1",
+    "note": "stage i PASSES (copy lift +0.406); stage ii first attempt VOID on the readout (defect D24), relaunched with spelling-max + agreement gate"
   },
   "M-B1": {
     "arm": "M-B1",
@@ -153,13 +145,9 @@
     "wave": "K"
   },
   "M-Q": {
-    "arm": "M-Q",
-    "note": "stage 1 gauge gate GREEN; stage 2 running (5 gauges x 3 seeds, q_proj, delivery-ratio statistic)",
-    "outcome": null,
-    "queue_item": "S-W1-Q",
-    "s3_prefix": "results/mercator_mq_hadamard",
-    "status": "running",
-    "wave": "W1"
+    "status": "complete",
+    "wave": "W1",
+    "note": "stage 2: refuter does NOT fire. core motion share 0.0137 unrotated -> 0.1805 hadamard at gauge-invariant gradient share; delivery spread 0.181-vs-8.56 collapses to ~2.1-2.6 under rotation"
   },
   "M-V": {
     "arm": "M-V",
@@ -180,8 +168,13 @@
     "wave": "W0"
   },
   "M-A2": {
+    "status": "complete",
+    "wave": "W1",
+    "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3"
+  },
+  "M-E4": {
     "status": "running",
     "wave": "W1",
-    "note": "breathe ceiling: ladder 8..128 x full battery + g4 anomaly replication"
+    "note": "data selection by sink alignment"
   }
 }
