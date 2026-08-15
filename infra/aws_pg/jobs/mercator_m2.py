@@ -44,13 +44,16 @@ from infra.pg import mercator_program as P
 ARM = "M-2"
 # (repo, family, key template, layer count to sample). The template's `{L}` is the layer index;
 # it is written out per family so the key convention is auditable rather than inferred.
+# ORDERED CHEAPEST FIRST, deliberately: a suite is only worth its download if the ones before it
+# have already produced a fraction, and if the run is cut short the loss is the most expensive
+# suite rather than the whole replication.
 SUITES = (
-    ("allenai/OLMo-2-0425-1B", "olmo2", "model.layers.{L}.self_attn.q_proj.weight", "q_proj"),
-    ("allenai/OLMo-2-1124-7B", "olmo2", "model.layers.{L}.self_attn.q_proj.weight", "q_proj"),
     ("EleutherAI/pythia-410m", "pythia",
      "gpt_neox.layers.{L}.attention.query_key_value.weight", "qkv"),
     ("EleutherAI/pythia-1b", "pythia",
      "gpt_neox.layers.{L}.attention.query_key_value.weight", "qkv"),
+    ("allenai/OLMo-2-0425-1B", "olmo2", "model.layers.{L}.self_attn.q_proj.weight", "q_proj"),
+    ("allenai/OLMo-2-1124-7B", "olmo2", "model.layers.{L}.self_attn.q_proj.weight", "q_proj"),
 )
 STEP_RE = re.compile(r"step(\d+)")
 CRYSTALLIZE_COS2 = 0.9        # W0-9's frozen threshold, reused so the two runs mean the same thing
