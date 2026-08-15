@@ -103,6 +103,66 @@ assert d.get("commit_sha") == head, (
 print(f"[check] provenance stamp matches HEAD ({head[:8]})")
 EOF
 
+# EVERY ARM'S DOSE GRID, CHECKED HERE RATHER THAN ON THE INSTANCE. `check_dose_grid` runs at
+# second zero of a job, which sounds early enough until the job is step 1 of a four-step pipeline:
+# M-5's hand-written (0.001, 0.01, 0.05, 0.2) reads as log-spaced, has ratios 10/5/4, and took the
+# whole Wave-P-b pipeline down with it. A grid is a constant in the source, so it can be checked
+# before a launch exists.
+#
+# A JOB THAT PASSES A LOCAL IS COVERED THROUGH THE CONSTANT ITS ARGPARSE DEFAULT IS BUILT FROM,
+# named here. Guessing which constants are grids by NAME was the first attempt and it mis-fired at
+# once on M-AB's GAIN_LADDER, a plotting ladder that never reaches check_dose_grid. So the mapping
+# is explicit, and a job that calls check_dose_grid without a named constant, an entry here, or a
+# place in RUNTIME FAILS this check rather than being silently skipped — which is what keeps the
+# registry current as arms are added.
+"$VENV" - <<'EOF'
+import importlib, pathlib, re
+from infra.pg import mercator_core as M
+
+# job stem -> the module constant its --grid option defaults to (or the literal default itself)
+FROM_ARGS = {"mercator_a3b": "EPS_LADDER", "mercator_c3": "RANK_LADDER", "mercator_g": "RANKS",
+             "mercator_m5": "KEEP_FRACTIONS", "mercator_m6": "RANK_LADDER",
+             "mercator_e3": (128, 256, 512)}
+# grids computed from measured data at runtime; there is no static value to check
+RUNTIME = {"mercator_c7", "mercator_m4", "mercator_a2"}
+
+checked, bad, uncovered = 0, 0, []
+for f in sorted(pathlib.Path("infra/aws_pg/jobs").glob("mercator_*.py")):
+    src = f.read_text()
+    calls = re.findall(r"check_dose_grid\(\s*([^,)]+)", src)
+    if not calls:
+        continue
+    mod = importlib.import_module("infra.aws_pg.jobs." + f.stem)
+    arm = getattr(mod, "ARM", f.stem)
+    # The job's OWN kwargs, or this re-checks a legitimate grid against the wrong rule: M-E3 asks
+    # for min_doses=3 deliberately and passing the default 4 would fail a grid that is fine.
+    win = src[src.index("check_dose_grid"):][:300]
+    md = re.search(r"min_doses\s*=\s*(\d+)", win)
+    kw = {"min_doses": int(md.group(1))} if md else {}
+    grids = [(nm, getattr(mod, nm)) for nm in
+             (c.strip().removeprefix("list(").removesuffix(")").strip() for c in calls)
+             if re.fullmatch(r"[A-Z][A-Z0-9_]*", nm)]
+    if f.stem in FROM_ARGS:
+        g = FROM_ARGS[f.stem]
+        grids.append((g if isinstance(g, str) else "argparse default",
+                      getattr(mod, g) if isinstance(g, str) else g))
+    elif not grids and f.stem not in RUNTIME:
+        uncovered.append(f.stem)
+        continue
+    for name, grid in grids:
+        try:
+            M.check_dose_grid([float(x) for x in grid], arm=arm, **kw)
+            checked += 1
+        except AssertionError as e:
+            print(f"[check] DOSE GRID FAIL {f.name}:{name} = {tuple(grid)}\n         {e}")
+            bad += 1
+assert not uncovered, (
+    f"these jobs call check_dose_grid on a local and are in neither FROM_ARGS nor RUNTIME, so "
+    f"their grid would go unchecked until launch: {uncovered}")
+assert not bad, f"{bad} dose grid(s) would abort their job at second zero"
+print(f"[check] dose grids log-spaced ({checked} checked, {len(RUNTIME)} computed at runtime)")
+EOF
+
 # every step manifest must parse and name a module that exists
 "$VENV" - <<'EOF'
 import json, pathlib

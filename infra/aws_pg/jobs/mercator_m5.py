@@ -50,7 +50,11 @@ ARM = "M-5"
 PPL_CORPUS = "wikitext2:window512"
 TASK_CORPUS = "codeparrot-clean-valid:completion200"
 # The bandwidth ladder, as a fraction of each matrix's entries kept per step.
-KEEP_FRACTIONS = (0.001, 0.01, 0.05, 0.2)
+# BUILT BY geomspace, NOT WRITTEN OUT BY HAND. The hand-picked (0.001, 0.01, 0.05, 0.2) reads as
+# log-spaced and is not — its ratios are 10, 5, 4 — so `check_dose_grid` refused it at second zero
+# and took the whole four-step pipeline down with it. Constructing the grid makes the property true
+# by definition instead of by eye.
+KEEP_FRACTIONS = tuple(round(float(x), 6) for x in np.geomspace(0.001, 0.2, 4))
 # The sink is a set of residual-stream COORDINATES, and a weight matrix's columns are exactly its
 # residual inputs — so the exclusion is per column. The coordinates are the spike set of the core
 # bank at the frozen multiple the re-census uses, recomputed here from the bank rather than read
