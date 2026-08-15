@@ -185,7 +185,7 @@
   "M-A4": {
     "status": "running",
     "wave": "W1",
-    "note": "ontogeny pipeline step 1"
+    "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock"
   },
   "M-G": {
     "status": "running",
@@ -195,7 +195,7 @@
   "M-2": {
     "status": "running",
     "wave": "W1",
-    "note": "4 suites, 2 families"
+    "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock"
   },
   "M-3": {
     "status": "running",
@@ -205,6 +205,90 @@
   "M-12b": {
     "status": "running",
     "wave": "W1",
-    "note": "ontogeny pipeline step 2"
+    "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock"
+  },
+  "M-7": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-C9": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-9b": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-C4": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-5": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-6": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-C1": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-C2": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-C3": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-C7": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-C8": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-10": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-11": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-B2": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-B3": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-B4": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-B5": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-B6": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-A5": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-D2": {
+    "status": "built",
+    "wave": "?"
+  },
+  "M-E2": {
+    "status": "built",
+    "wave": "?"
   }
 }

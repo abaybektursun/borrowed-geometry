@@ -853,3 +853,14 @@ is recorded before the re-run rather than after reading its number.
   write, leaving `erosion_curve_slope` in a loop where the fit variable is never bound — so on the
   very run D28 existed for, the job crashed with `UnboundLocalError` instead of recording the flat
   reading it had just computed. `pyflakes` does not catch that; running does.
+
+### Two runs are carrying pre-D26 code and must be re-run
+
+`mercator_ontogeny` (M-A4, M-12b) and `mercator_m2m3` (M-2) both launched **before** the
+reference-window fix landed, so their crystallization clocks include the final window's
+self-agreement of 1.0000. Their logs show it: `[M-12b] crystallization @1338680: mean cos2 =
+1.0000`, with no "(reference window, excluded…)" suffix.
+
+Recorded here rather than trusted to memory: **whatever those two runs produce is superseded by a
+re-run on the fixed code**, and the fixed runs get their own prefixes. A number from a
+contaminated instrument does not become usable by being the only one available.
