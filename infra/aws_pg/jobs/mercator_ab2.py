@@ -143,27 +143,78 @@ def main():
     # `choice_letter_ids` pattern. A free argmax at one position can land on whitespace and score 0
     # for an answer the model would in fact have produced — a systematic depression that would hit
     # the intervened arms and the reference ladder unequally, since the interventions perturb the
-    # very distribution being read. Every arm in this job uses this readout, so every contrast is
-    # internal; the flag on each row says so, because these numbers are NOT comparable to stage i's
-    # free-generation accuracies.
+    # very distribution being read.
+    #
+    # A LETTER HAS MORE THAN ONE SPELLING. PaliGemma's processor APPENDS a trailing newline, so the
+    # token after the prompt follows "->\n" and is the bare letter, while inside the prompt the
+    # demonstrations spell it " a" with a leading space. Constraining to one spelling asks the model
+    # for a token it may never emit and depresses accuracy — the first run of this stage did exactly
+    # that and read 0.25 at 4 shots where stage i's free generation read far higher, tripping the
+    # readout gate on the instrument rather than on the model (defect M-D24). A letter's score is
+    # therefore the MAX over its single-token spellings.
     letters = list(CP._LETTERS)
-    letter_ids = []
+    spellings = {}
     for ch in letters:
-        ids = tok.encode(f" {ch}", add_special_tokens=False)
-        assert len(ids) == 1, f"answer token ' {ch}' is not a single token: {ids}"
-        letter_ids.append(ids[0])
-    letter_ids_t = torch.as_tensor(letter_ids, device="cuda")
-    assert len(set(letter_ids)) == len(letter_ids), "answer alphabet has colliding token ids"
-    READOUT = "constrained-argmax over the answer alphabet (not stage i's free generation)"
+        ids = []
+        for form in (ch, f" {ch}"):
+            e = tok.encode(form, add_special_tokens=False)
+            if len(e) == 1:
+                ids.append(e[0])
+        assert ids, f"no single-token spelling of answer {ch!r}"
+        spellings[ch] = sorted(set(ids))
+    flat = [i for ch in letters for i in spellings[ch]]
+    assert len(set(flat)) == len(flat), "two letters share a token id"
+    span = max(len(v) for v in spellings.values())
+    # a (26, span) id matrix, padded by repetition so a max over axis 1 is well defined
+    id_mat = torch.as_tensor([[v[min(j, len(v) - 1)] for j in range(span)]
+                              for ch in letters for v in (spellings[ch],)], device="cuda")
+    READOUT = ("constrained argmax over the answer alphabet, max over each letter's single-token "
+               "spellings (bare and space-prefixed)")
 
     def score(it, i, n, ctx=None):
         """Correctness at the answer position under an optional intervention."""
         logits = last_logits(encode(prompt(it, i, n)), ctx)
-        pred = letters[int(logits[0, letter_ids_t].argmax())]
+        pred = letters[int(logits[0][id_mat].max(dim=1).values.argmax())]
         return score_exact(pred, it[1])
 
+    def free_score(it, i, n):
+        """Stage i's readout, verbatim: greedy generation and an exact match on the first token."""
+        inp = encode(prompt(it, i, n))
+        with torch.inference_mode():
+            gen = model.generate(**inp, max_new_tokens=4, do_sample=False)
+        text = tok.decode(gen[0, inp["input_ids"].shape[1]:], skip_special_tokens=True)
+        return score_exact(text, it[1])
+
+    # ---- the readout must agree with the one stage i validated --------------------------------
+    # Run BOTH readouts on the max-shot rung and compare. The constrained readout is used
+    # everywhere below because the interventions perturb the distribution being read and free
+    # generation would answer differently for reasons that are not the intervention; but a
+    # constrained readout that DISAGREES with free generation is not a better version of stage i's
+    # measurement, it is a different one, and that has to fail here rather than downstream.
+    n_agree = max(SHOT_LADDER)
+    constrained = np.array([score(it, i, n_agree) for i, it in enumerate(items)],
+                           dtype=np.float64)
+    free = np.array([free_score(it, i, n_agree) for i, it in enumerate(items)], dtype=np.float64)
+    agreement = float((constrained == free).mean())
+    at.add("readout_agreement", value=agreement, dose=float(n_agree), corpus_id=CORPUS,
+           n=len(items), model_id=WT.PG1_REPO, model_sha=base_sha,
+           flags={"constrained_acc": float(constrained.mean()), "free_acc": float(free.mean()),
+                  "readout": READOUT, "reference": "stage i free generation"})
+    gates.record("ab2_readout_agrees_with_stage_i", agreement >= 0.90, agreement=agreement,
+                 constrained_acc=float(constrained.mean()), free_acc=float(free.mean()),
+                 note=("a constrained readout that disagrees with free generation is a different "
+                       "measurement, not a cleaner one"))
+    assert agreement >= 0.90, (
+        f"the constrained readout agrees with stage i's free generation on only "
+        f"{agreement:.1%} of items (constrained {constrained.mean():.4f} vs free "
+        f"{free.mean():.4f}); the readout is measuring something else and every contrast below "
+        f"would inherit that")
+    print(f"[M-AB2] readout agreement with stage i: {agreement:.3f} "
+          f"(constrained {constrained.mean():.4f}, free {free.mean():.4f})", flush=True)
+
     # ---- the readout gate, re-measured on THIS job's items ------------------------------------
-    ladder = {n: np.array([score(it, i, n) for i, it in enumerate(items)], dtype=np.float64)
+    ladder = {n: (constrained if n == n_agree else
+                  np.array([score(it, i, n) for i, it in enumerate(items)], dtype=np.float64))
               for n in SHOT_LADDER}
     for n in SHOT_LADDER:
         s = at.add_ci("icl_accuracy", ladder[n], dose=float(max(n, 0.5)), corpus_id=CORPUS,
@@ -305,7 +356,8 @@ def main():
 
     # ---- the two refuters --------------------------------------------------------------------
     at.check_controls_per_statistic(["burn_acc", "amplify_acc"])
-    at.check_readout_corpus(["icl_accuracy", "icl_ladder_lift", "burn_acc", "amplify_acc"])
+    at.check_readout_corpus(["icl_accuracy", "icl_ladder_lift", "burn_acc", "amplify_acc",
+                             "readout_agreement"])
 
     def best_contrast(rows, bid):
         key = "by_lam" if "by_lam" in rows[bid] else "by_gain"
@@ -343,6 +395,7 @@ def main():
                   "gain_ladder": list(GAIN_LADDER), "site": SITE,
                   "ladder_accuracy": {n: float(v.mean()) for n, v in ladder.items()},
                   "ladder_lift": lift, "readout_valid": readout_valid,
+                  "readout_agreement": agreement,
                   "gap_to_max_shot": gap, "burn": burn_rows, "amplify": amp_rows,
                   "burn_core_vs_twins": {"core": burn_core, "twins": burn_twins},
                   "amplify_core_vs_twins": {"core": amp_core, "twins": amp_twins},
