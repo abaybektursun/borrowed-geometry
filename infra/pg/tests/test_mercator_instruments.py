@@ -676,6 +676,45 @@ def test_noise_floor_gate_is_relative_but_still_fails_on_a_broken_gauge():
         assert "bit-exact" in str(ex)
 
 
+# ---------------------------------------------------------------------------
+# M-A3 — the settling diagnostic.
+# ---------------------------------------------------------------------------
+def test_settling_ratio_separates_agreeing_from_cancelling_gradients():
+    """Var(g)/mean(g)^2 is the gradient sink in one number: large gradient that cancels has a large
+    ratio, large gradient that agrees has a small one."""
+    from infra.aws_pg.jobs.mercator_a3 import settling_ratio, subspace_mean
+    n_steps = 10
+    # coordinate 0: consistent (sum large, sum-of-squares just above sum^2/n) -> small ratio
+    # coordinate 1: cancelling (sum near zero, sum-of-squares large)          -> huge ratio
+    # coordinate 2: dead (never any gradient)                                 -> undefined
+    s1 = np.array([10.0, 0.1, 0.0])
+    s2 = np.array([10.5, 50.0, 0.0])
+    r = settling_ratio(s1, s2, n_steps)
+    assert r["ratio"][0] < r["ratio"][1] / 100, (r["ratio"][0], r["ratio"][1])
+    assert not np.isfinite(r["ratio"][2]) and r["n_dead"] == 1
+    # a subspace mean must survive the undefined coordinate rather than returning nan
+    U = np.zeros((3, 1))
+    U[2, 0] = 1.0                       # a subspace consisting ONLY of the dead coordinate
+    try:
+        subspace_mean(r["ratio"], U)
+        raise SystemExit("a subspace of only-undefined coordinates must fail loud")
+    except AssertionError as ex:
+        assert "undefined" in str(ex)
+    U2 = np.zeros((3, 1))
+    U2[0, 0] = 1.0
+    assert abs(subspace_mean(r["ratio"], U2) - r["ratio"][0]) < 1e-12
+
+
+def test_epsilon_position_reports_where_sqrt_v_sits():
+    """If sqrt(v) is comparable to Adam's epsilon, epsilon limits the motion, not the second
+    moment — and the mechanism claim would be about a hyperparameter."""
+    from infra.aws_pg.jobs.mercator_a3 import epsilon_position
+    ep = epsilon_position(np.array([1e-9, 1e-9, 1e-3, 1e-3]))
+    assert ep["fraction_below_eps"]["1e-08"] == 0.5
+    assert ep["fraction_below_eps"]["1e-06"] == 0.5
+    assert ep["sqrt_v_min"] == 1e-9
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in fns:
