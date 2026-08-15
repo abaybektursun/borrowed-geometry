@@ -64,13 +64,9 @@
     "note": "stages i+ii: burn REFUTER FIRES (core32 +0.104, worst structured bank, below freecoord32 +0.313 and every haar twin); amplifier refuter does NOT fire (core32 +0.073 vs twin band [0.000,0.010])"
   },
   "M-B1": {
-    "arm": "M-B1",
-    "note": null,
-    "outcome": null,
-    "queue_item": "B1",
-    "s3_prefix": "results/mercator_b1",
-    "status": "running",
-    "wave": "W0"
+    "status": "complete",
+    "wave": "W0",
+    "note": "narrow types 90/90 cells: row-side avoidance q_proj 0.0255, o_proj 0.114, k_proj 0.169, down_proj 0.206, v_proj 0.354 (1.0 = flat). DISTINCTNESS half unaddressed: needs input-side per-cell avoidance beside these. Wide types (m=16384) still owed"
   },
   "M-B7": {
     "arm": "M-B7",

@@ -1080,3 +1080,47 @@ four cells survived an instance that wrote no STATUS — and it exposed a real b
   partial atlas appeared at `results/mercator_w2/atlas.jsonl` rather than under `out/M-10/`, and a
   second step would have overwritten the first's. Fixed: the helper mirrors the path the teardown
   uses.
+
+---
+
+## M-B1 — the output side is avoided too, and hardest exactly where the input side is
+
+`results/mercator_b1_narrow`, all **90/90** narrow-type cells banked (q/k/v/o/down_proj × 18
+layers), 24 fine-tunes streamed. Smoke, memory and completeness gates all pass.
+
+Row-side (output-side) avoidance ratio — the bottom-32 row subspace's share of the consensus Gram's
+energy over the flat expectation, so **1.0 is "no avoidance"** — and the coordinate spikiness of the
+row bank against its Haar twins, both averaged over 18 layers:
+
+| type | avoidance ratio | core/haar leverage_max |
+|---|---|---|
+| **q_proj** | **0.0255** | **24.4** |
+| o_proj | 0.1136 | 14.8 |
+| k_proj | 0.1693 | 3.9 |
+| down_proj | 0.2063 | 21.7 |
+| v_proj | 0.3535 | 2.7 |
+
+Every type avoids, and q_proj avoids **39× below flat** — the same type the input-side work has
+been scoped to all along (ERLANGEN's H_repelled, M-Q's gauge scope). The row bank is also strongly
+spiky in coordinates for q_proj, o_proj and down_proj (14–24× the Haar leverage maximum) and
+barely spiky for k_proj and v_proj.
+
+### What this does NOT yet answer, stated plainly
+
+M-B1's pre-logged direction is that the row space carries "a second, **distinct** suppressed
+subspace — not merely the input-side spectrum re-read". This run measured the row side thoroughly
+and **did not compare it to the input side at all**, so the distinctness half is unaddressed.
+
+And the obvious comparison is not available: for a reader like q_proj the input space is the
+residual stream while the output space is the head-structured query space, so a principal-angle
+comparison between the two banks would be a category error dressed as a measurement — they are
+different spaces that happen to share a dimension.
+
+The comparison that IS defined, named here so the follow-up is specified rather than gestured at:
+**does row-side avoidance track input-side avoidance across the 90 cells?** If the row bottom-32
+were the input spectrum re-read, the two ratios would move together cell by cell; if they do not,
+the row side carries information the input side does not. That needs the input-side per-cell
+avoidance from the house census beside these 90 numbers, and it is a CPU-only analysis on banked
+artifacts.
+
+The wide types (gate_proj, up_proj, m = 16384) are a separate run at ~10 min per cell, still owed.
