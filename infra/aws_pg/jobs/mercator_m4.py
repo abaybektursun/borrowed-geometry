@@ -1,0 +1,289 @@
+"""M-4 — the erosion-curve program (queue item 4; A1 rides inside). Wave 1.
+
+    --stage confound   THE MARK-VS-FUNCTION ARM, and it gates the other one. W1-L measured that
+                       stamps placed in the sink erode far less than stamps placed in the highway.
+                       Two readings fit that: the SUBSPACE protects the stamp, or sink stamps were
+                       simply SMALLER — a mark rather than a function — and small perturbations
+                       survive everywhere. This arm places stamps at matched, EDIT-SCALE amplitudes
+                       in every subspace and asks whether the difference survives.
+                       REFUTER: large stamps still die everywhere.
+
+    --stage curve      THE EROSION CURVE, only worth running if the confound arm leaves something
+                       to explain: decay rate vs subspace write-traffic across 8 subspaces × 4
+                       durations × 2 recipes, then one fit.
+                       REFUTER: no monotone traffic–erosion relation.
+
+THE EDIT SCALE IS MEASURED, NOT CHOSEN. "Edit-scale amplitude" only means something relative to
+what a real fine-tune of these cells actually moves, so the job first runs the recipe UNSTAMPED and
+takes ‖ΔW‖_F per cell as the scale. A hardcoded amplitude would make the confound arm's answer a
+property of the number someone picked.
+
+DURATIONS ARE NESTED, NOT SEPARATE RUNS. One training run is checkpointed at every duration on the
+ladder, so the 4 durations of a cell are 4 readings of ONE trajectory rather than 4 trajectories
+that differ by their random draws as well as by their length.
+
+A1 RIDES INSIDE. Every treatment is paired with a control at matched REALIZED motion via
+`matched_motion_partner`, because REFEREE's successor question is whether an effect is about the
+subspace or about how far the weights moved.
+
+FAIL LOUD: no try/except, no synthetic fallback.
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+from infra.pg import darwin_train as T
+from infra.pg import humboldt_core as H
+from infra.pg import humboldt_weights as WT
+from infra.pg import mercator_core as M
+from infra.pg import mercator_erosion as E
+from infra.pg import mercator_program as P
+
+ARM = "M-4"
+BATTERY = ("core32", "anti32", "topsigma32", "bottomsigma32", "complement32",
+           "haar32_s0", "haar32_s1", "haar32_s2")
+PPL_CORPUS = "wikitext2:window512"
+RECIPES = ("code", "wikitext")          # the damaging narrow-grammar recipe, and base-distribution
+DURATIONS = (30, 60, 120, 240)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="M-4 — mark-vs-function, then the erosion curve")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--stage", required=True, choices=("confound", "curve"))
+    ap.add_argument("--types", default="q_proj,o_proj")
+    ap.add_argument("--layers", default="12,13,14,15,16,17")
+    ap.add_argument("--lr", type=float, default=1e-5)
+    ap.add_argument("--n-train", type=int, default=200)
+    ap.add_argument("--n-seq", type=int, default=8)
+    ap.add_argument("--n-amplitudes", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=1337)
+    a = ap.parse_args()
+    H.hf_setup()
+
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    types = tuple(t.strip() for t in a.types.split(",") if t.strip())
+    layers = [int(x) for x in a.layers.split(",") if x.strip()]
+    meta = P.ARMS[ARM]
+    exp = M.fetch_expectations(H.cache_dir(out, "mercator_w1") / "expectations.jsonl")
+    expected_ref = exp.require(ARM)
+    at = M.Atlas(out, arm=ARM, run_id=f"m_4_{a.stage}", register=meta["register"],
+                 wave=meta["wave"], expected_ref=expected_ref, queue_item=meta["queue_item"])
+    sur = M.SurpriseLog(out)
+    gates = H.Gates(out)
+    optinfo = M.check_optimizer(ARM, "darwin_train.ExactAdam", offload_exact_fp32=False)
+
+    import torch
+    from huggingface_hub import HfApi
+    from transformers import PaliGemmaProcessor
+    from infra.aws_pg.jobs.invariant_core_func import (_decoder_layers, _load_full_pg1,
+                                                       _ppl_blankimg)
+    from infra.aws_pg.jobs.darwin_w1_u import (build_batches, text_task_rows, wikitext_rows)
+
+    assert torch.cuda.is_available(), "no CUDA"
+    api = HfApi()
+    base_sha = api.model_info(WT.PG1_REPO).sha
+    model = _load_full_pg1(base_sha, "cuda")
+    processor = PaliGemmaProcessor.from_pretrained(WT.PG1_REPO, revision=base_sha)
+    for p in model.parameters():
+        p.requires_grad_(False)
+    mods = T.trainable_modules(_decoder_layers(model), types=types, layers=layers)
+    for mod in mods.values():
+        mod.weight.requires_grad_(True)
+    pristine = {k: m.weight.detach().to(torch.float32).clone() for k, m in mods.items()}
+    train_rows, _ = text_task_rows(a.n_train, 16, a.seed)
+    batches = {"code": build_batches(processor, train_rows, "cuda"),
+               "wikitext": build_batches(processor, wikitext_rows(a.n_train, a.seed), "cuda")}
+    bank_dir = M.fetch_all_banks(H.cache_dir(out, "banks"))
+    banks = {k: {b: WT.load_bank(bank_dir, k[0], k[1], b) for b in BATTERY} for k in mods}
+    base_ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+
+    def train(recipe, steps, seed, stamped=None, checkpoints=()):
+        """Train `steps` steps, optionally starting from a stamped model.
+
+        Returns {step: {(t,L): realized delta from the UNSTAMPED pristine weights}} at each
+        requested checkpoint plus the final step. The delta is measured against `pristine`, not
+        against the stamped start, so it contains the stamp plus whatever training did to it —
+        which is exactly what `retained_fraction` is defined on.
+        """
+        for k, m in mods.items():
+            w = pristine[k].clone()
+            if stamped is not None:
+                w += torch.as_tensor(stamped[k], device=w.device, dtype=w.dtype)
+            m.weight.data.copy_(w.to(m.weight.dtype))
+        opt = T.ExactAdam([m.weight for m in mods.values()], lr=a.lr)
+        rng = np.random.default_rng(H.cell_seed(seed, ARM, recipe, str(steps)))
+        want = sorted(set(list(checkpoints) + [steps]))
+        snaps = {}
+        model.train()
+        for step in range(1, steps + 1):
+            b = batches[recipe][int(rng.integers(0, len(batches[recipe])))]
+            opt.zero_grad()
+            model(input_ids=b["input_ids"], labels=b["labels"]).loss.backward()
+            opt.step()
+            if step in want:
+                snaps[step] = {k: (m.weight.detach().to(torch.float32)
+                                   - pristine[k]).cpu().numpy().astype(np.float64)
+                               for k, m in mods.items()}
+        return snaps
+
+    # ---- the measured edit scale --------------------------------------------------------------
+    ref = train("code", max(DURATIONS), a.seed)[max(DURATIONS)]
+    edit_scale = {f"{k[0]}.{k[1]}": float(np.linalg.norm(v)) for k, v in ref.items()}
+    scale_mean = float(np.mean(list(edit_scale.values())))
+    at.add_ci("measured_edit_scale", np.array(list(edit_scale.values())),
+              model_id=WT.PG1_REPO, model_sha=base_sha,
+              flags={"definition": "||dW||_F per cell after the unstamped damaging recipe",
+                     "steps": max(DURATIONS), "recipe": "code", "lr": a.lr})
+    print(f"[M-4] measured edit scale (mean ||dW||_F) = {scale_mean:.5g} over {len(mods)} cells; "
+          f"base ppl {base_ppl:.4f}", flush=True)
+
+    results = {}
+    if a.stage == "confound":
+        amps = E.amplitude_ladder(scale_mean, a.n_amplitudes)
+        M.check_dose_grid(amps, arm=ARM)
+        print(f"[M-4] amplitude ladder {['%.4g' % x for x in amps]}", flush=True)
+        for bid in BATTERY:
+            for amp in amps:
+                stamps, dirs = {}, {}
+                for k in mods:
+                    D, d = E.stamp(banks[k][bid], amp, H.cell_seed(a.seed, ARM, bid, f"{amp:g}"),
+                                   out_dim=int(mods[k].weight.shape[0]))
+                    stamps[k], dirs[k] = D, d
+                snap = train("code", max(DURATIONS), a.seed, stamped=stamps)[max(DURATIONS)]
+                ret = float(np.mean([E.retained_fraction(snap[k], dirs[k]) / amp for k in mods]))
+                traffic = float(np.mean([E.write_traffic(ref[k], banks[k][bid]) for k in mods]))
+                motion = float(np.mean([np.linalg.norm(snap[k]) for k in mods]))
+                cell = {"bank": bid, "amplitude": amp, "retained_fraction": ret,
+                        "write_traffic": traffic, "realized_motion": motion,
+                        "amplitude_over_edit_scale": amp / scale_mean}
+                results[f"{bid}@{amp:g}"] = cell
+                at.add("stamp_retained_fraction", value=ret, dose=amp, bank_id=bid,
+                       model_id=WT.PG1_REPO, model_sha=base_sha,
+                       flags={**cell, "steps": max(DURATIONS), "recipe": "code",
+                              "edit_scale": scale_mean, "optimizer": optinfo,
+                              "note": ("not clipped: >1 means training reinforced the stamp, "
+                                       "<0 means it reversed it")})
+                print(f"[M-4] confound {bid:14s} amp={amp:9.4g} "
+                      f"({amp / scale_mean:5.2f}x edit) retained={ret:+.4f} "
+                      f"traffic={traffic:.5f}", flush=True)
+        at.check_controls_per_statistic(["stamp_retained_fraction"])
+        top = max(a for a in amps)
+        core_ret = results[f"core32@{top:g}"]["retained_fraction"]
+        twins = [results[f"{b}@{top:g}"]["retained_fraction"]
+                 for b in ("haar32_s0", "haar32_s1", "haar32_s2")]
+        # THE REFUTER, at the LARGEST amplitude: if even edit-scale stamps die everywhere, the
+        # W1-L difference was about size, not about subspace.
+        all_dead = bool(max(results[f"{b}@{top:g}"]["retained_fraction"] for b in BATTERY) < 0.1)
+        gates.record("m4_large_stamps_still_die_everywhere", all_dead,
+                     retained_at_max_amplitude={b: results[f"{b}@{top:g}"]["retained_fraction"]
+                                                for b in BATTERY},
+                     amplitude=top, amplitude_over_edit_scale=top / scale_mean,
+                     note="this gate PASSING is the refuter firing")
+        gates.record("m4_core_stamp_outlives_twins_at_edit_scale",
+                     core_ret > max(twins), core=core_ret, twins=twins, amplitude=top,
+                     note=("the W1-L difference, re-asked at an amplitude comparable to what the "
+                           "recipe itself moves"))
+        # A1: the motion-matched partner for the core cell, chosen from the other banks.
+        # `matched_motion_partner` FAILS LOUD when nothing matches within tolerance, which is the
+        # right contract for a comparison but the wrong thing to crash a whole arm over — so the
+        # job checks matchability first and records UNMATCHED as a result rather than as an abort.
+        target = results[f"core32@{top:g}"]["realized_motion"]
+        cands = {b: results[f"{b}@{top:g}"]["realized_motion"]
+                 for b in BATTERY if b != "core32"}
+        gaps = {b: abs(v - target) / target for b, v in cands.items()}
+        best = min(gaps, key=gaps.get)
+        matched = gaps[best] <= E.MOTION_MATCH_TOL
+        partner = (E.matched_motion_partner(cands, target) if matched else
+                   {"matched": False, "nearest": best, "relative_gap": gaps[best],
+                    "reason": "no control cell within tolerance of the treatment's realized motion"})
+        gap = (core_ret - results[f"{best}@{top:g}"]["retained_fraction"]) if matched else 0.0
+        at.add("motion_matched_partner_gap", value=float(gap), bank_id="core32",
+               flags={**partner, "core_retained": core_ret, "matched": matched,
+                      "relative_gap": gaps[best], "nearest": best,
+                      "outcome": None if matched else "UNMATCHED",
+                      "definition": "core retention minus its motion-matched partner's"})
+        sur.add(arm=ARM, expected_ref=expected_ref, cell=f"amp={top:g}",
+                statistic="stamp_retained_fraction/core32",
+                s=M.surprise(core_ret, float(np.mean(twins)), twins))
+    else:
+        shape = E.check_sweep(BATTERY, DURATIONS, RECIPES)
+        print(f"[M-4] sweep {shape}", flush=True)
+        amp = E.amplitude_ladder(scale_mean, a.n_amplitudes)[-1]
+        traffic_by, lam_by = {}, {}
+        for recipe in RECIPES:
+            tref = train(recipe, max(DURATIONS), a.seed)[max(DURATIONS)]
+            for bid in BATTERY:
+                stamps, dirs = {}, {}
+                for k in mods:
+                    D, d = E.stamp(banks[k][bid], amp, H.cell_seed(a.seed, ARM, bid, recipe),
+                                   out_dim=int(mods[k].weight.shape[0]))
+                    stamps[k], dirs[k] = D, d
+                snaps = train(recipe, max(DURATIONS), a.seed, stamped=stamps,
+                              checkpoints=DURATIONS)
+                retained = [float(np.mean([E.retained_fraction(snaps[t][k], dirs[k]) / amp
+                                           for k in mods])) for t in DURATIONS]
+                traffic = float(np.mean([E.write_traffic(tref[k], banks[k][bid]) for k in mods]))
+                for t, r in zip(DURATIONS, retained):
+                    at.add("stamp_retained_fraction", value=r, dose=float(t), bank_id=bid,
+                           model_id=WT.PG1_REPO, model_sha=base_sha,
+                           flags={"recipe": recipe, "duration": t, "amplitude": amp,
+                                  "write_traffic": traffic, "optimizer": optinfo})
+                fully_eroded = bool(min(retained) <= 0)
+                dec = (None if fully_eroded else
+                       E.decay_constant(list(DURATIONS), retained))
+                results[f"{recipe}/{bid}"] = {"retained": retained, "write_traffic": traffic,
+                                              "decay": dec, "fully_eroded": fully_eroded}
+                if dec is not None:
+                    at.add("stamp_decay_constant", value=dec["lambda"], bank_id=bid,
+                           model_id=WT.PG1_REPO, model_sha=base_sha,
+                           flags={**dec, "recipe": recipe, "write_traffic": traffic})
+                    traffic_by.setdefault(recipe, []).append(traffic)
+                    lam_by.setdefault(recipe, []).append(dec["lambda"])
+                print(f"[M-4] curve {recipe:9s} {bid:14s} traffic={traffic:.5f} "
+                      f"retained={['%.3f' % r for r in retained]} "
+                      f"lambda={'eroded' if dec is None else '%.5g' % dec['lambda']}", flush=True)
+        at.check_controls_per_statistic(["stamp_retained_fraction"])
+        fits = {}
+        for recipe in RECIPES:
+            tv, lv = traffic_by.get(recipe, []), lam_by.get(recipe, [])
+            if len(tv) < E.MIN_SUBSPACES:
+                fits[recipe] = {"fitted": False, "n_points": len(tv),
+                                "reason": (f"only {len(tv)} of {len(BATTERY)} subspaces left a "
+                                           f"fittable decay; the rest were fully eroded")}
+                continue
+            f = E.fit_decay_vs_traffic(tv, lv, seed=a.seed)
+            fits[recipe] = {"fitted": True, **f}
+            at.add("erosion_curve_slope", value=float(f["slope"]), bank_id=None,
+                   ci_lo=f["slope_ci_lo"], ci_hi=f["slope_ci_hi"], n=len(tv),
+                   flags={**f, "recipe": recipe})
+        monotone = {r: bool(v.get("fitted") and abs(v.get("spearman", 0.0)) >= 0.6)
+                    for r, v in fits.items()}
+        gates.record("m4_monotone_traffic_erosion_relation", bool(all(monotone.values())),
+                     by_recipe=monotone, fits=fits,
+                     note=("the REFUTER is written against MONOTONICITY, not against a functional "
+                           "form, so Spearman gates and the power-law slope is reported"))
+
+    info = at.to_parquet()
+    sur.to_parquet()
+    M.write_json(out, f"{ARM}_{a.stage}_result.json",
+                 {"arm": ARM, "stage": a.stage, "queue_item": meta["queue_item"],
+                  "refuter": meta["refuter"], "expected_ref": expected_ref,
+                  "provenance": M.provenance(), "utc": M.utc_now(), "atlas": info,
+                  "base_repo": WT.PG1_REPO, "base_sha": base_sha, "types": list(types),
+                  "layers": layers, "lr": a.lr, "durations": list(DURATIONS),
+                  "recipes": list(RECIPES), "optimizer": optinfo, "base_ppl": base_ppl,
+                  "measured_edit_scale": edit_scale, "edit_scale_mean": scale_mean,
+                  "cells": results,
+                  **({"fits": fits} if a.stage == "curve" else {})})
+    print(f"M4_{a.stage.upper()}_OK " + json.dumps({"rows": info["n_rows"],
+                                                    "edit_scale": scale_mean}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

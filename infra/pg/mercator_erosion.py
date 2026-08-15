@@ -28,6 +28,9 @@ from __future__ import annotations
 MIN_SUBSPACES = 6
 MIN_DURATIONS = 3
 MIN_RECIPES = 2
+# A1's matching tolerance, named so the job that decides WHETHER a match exists and the instrument
+# that asserts it reads the same number rather than two copies of 0.05.
+MOTION_MATCH_TOL = 0.05
 
 
 def check_sweep(subspaces, durations, recipes) -> dict:
@@ -181,7 +184,8 @@ def amplitude_ladder(edit_scale: float, n: int = 4) -> list:
     return list(np.logspace(np.log10(edit_scale / 10.0), np.log10(edit_scale * 10.0), n))
 
 
-def matched_motion_partner(candidates, target_motion: float, *, tol: float = 0.05) -> dict:
+def matched_motion_partner(candidates, target_motion: float, *,
+                           tol: float = MOTION_MATCH_TOL) -> dict:
     """A1, riding inside: pick the control cell whose REALIZED motion matches the treatment's.
 
     REFEREE's successor question is whether an effect belongs to the subspace or to how far the
