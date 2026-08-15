@@ -1278,3 +1278,61 @@ A sweep of every MERCATOR prefix on S3 also turned up eight with no terminal STA
 attempts, `mercator_e2` (died mid-run after its dataset build), `mercator_w0c` (aborted on a
 `huggingface_hub.constants` attribute error since fixed), and `mercator_w2b`/`w2c` (staged, never
 launched). All four live ones are back in the queue.
+
+---
+
+## The probe answered its question, and then exposed what was underneath it
+
+### M-D48 — the ceiling was a hundred times weaker than the readers it was bounding
+
+The M-D42 objective probe was built to separate "the objective is broken" from "the damage is
+real". On the intact shell it read:
+
+```
+[M-G] objective probe on intact: loss 3.0476 -> 2.5736 (+15.6% over 40 steps)
+```
+
+Loss 3.05, well under the ≈12.4 uniform-random reference, falling 15.6% in 40 steps. **The
+objective is sound**, so the ≈26 flat loss in the earlier run belonged to the re-shelled model and
+the damage is real. That is the discrimination the probe existed to make, and it made it in 40
+steps for a few GPU-minutes.
+
+The same log then showed the defect the probe was not looking for. The ceiling trained `q_proj` at
+`--ft-lr 1e-5`; the **readers train at `--lr 1e-3`**. The ceiling was a hundred times weaker than
+the arm it was supposed to upper-bound. Of course it recovered nothing — and that read as "the
+damage is unrepairable" when all it ever showed was that this particular fine-tune was barely
+trained. The headroom gate added in M-D42 was right to fire; the number it fired on was not a fact
+about the re-shell.
+
+The ceiling is now a **ladder** — `q_proj@1e-5`, `q_proj@1e-3`, all-attention`@1e-3` — climbing
+until a rung beats the floor with separated intervals. Every rung is banked with its loss
+trajectory, so *how much repair capacity the damage needs* becomes a measurement rather than an
+assumption, and the original weak point stays on the record beside the rungs that bound it.
+
+### M-D49 — a KL between two different vocabularies
+
+M-D45's newline fix held: teacher perplexity 27.84, every text block located, the run reached the
+loss. There it hit `257216` against `257153`. PaliGemma pads its output layer past the tokens the
+tokenizer actually has, and the student was built from `len(tok)`. A KL is defined only when both
+distributions live over the same index set, and those padded slots carry teacher mass — slicing
+them off would have silently renormalised the target rather than fixing anything. The student is
+now built over the teacher's logit width, asserted to span the tokenizer.
+
+### M-D50 — two instances in one prefix, by a door the D20 refusal did not cover
+
+`pg ps` showed two instances tagged `results/mercator_wpb2`: one 0.60h in, one 0.02h in. The
+used-prefix refusal written for D20 checks for a **STATUS**, and a job that is merely *slow* has no
+STATUS yet — so the retrying driver launched a second instance into the prefix of a job that was
+running perfectly well. The same data loss as D20 (two instances writing one atlas, last writer
+wins), arriving by a different door.
+
+`job.log` is the marker that closes it: `run_job.sh` streams it from the moment the instance boots,
+so a prefix that was merely *staged* does not have one. The refusal covers in-flight and
+died-without-STATUS and never a fresh launch, and it lives in the launcher rather than only the
+driver because any path can hit it. The younger duplicate was killed and the 0.60h run kept.
+
+Also split the queue **by quota bucket**. One ordered list blocks on the wrong resource: `w0c2`
+wants the 16-vCPU Standard quota that `b1d2` is holding, and every g6e row sat behind it waiting
+for a CPU box that could not exist yet. Two drivers drawing on different quotas do not race —
+unlike the ten same-bucket drivers folded together earlier, which did. On restart the split lanes
+skipped all five in-flight prefixes and went straight to fresh work.
