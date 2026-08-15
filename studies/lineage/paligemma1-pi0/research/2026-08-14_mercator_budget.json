@@ -240,5 +240,27 @@
     "run_id": "results/mercator_e3",
     "wall_clock_hours": 0.0946765088888889,
     "wave": "W1"
+  },
+  {
+    "arm": "M-A3",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.3846817947222222,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_a3",
+    "wall_clock_hours": 0.3846817947222222,
+    "wave": "W1"
+  },
+  {
+    "arm": "M-A3",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.18570735194444446,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_a3b",
+    "wall_clock_hours": 0.18570735194444446,
+    "wave": "W1"
   }
 ]

@@ -35,6 +35,15 @@
     "status": "complete",
     "wave": "W0"
   },
+  "M-A3": {
+    "arm": "M-A3",
+    "note": "stage 1 complete: elementwise settling ratio core/haar median 1.408, rising to 3.4 by depth; epsilon not the limiter (0/coords below 1e-6). Stage 2 = the normalized-SGD training arm",
+    "outcome": null,
+    "queue_item": "A3",
+    "s3_prefix": "results/mercator_a3b",
+    "status": "running",
+    "wave": "W1"
+  },
   "M-A6": {
     "arm": "M-A6",
     "note": null,

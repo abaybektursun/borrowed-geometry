@@ -114,3 +114,52 @@ sixteen CPU-hours went into finding out that the obvious optimisations do not ap
   Gram, because the shift clusters the very eigenvalues it is asked to separate. Blast radius: one
   7-hour run that banked down_proj and nothing else. The dense path is restored and both rejected
   alternatives are documented where the next person will look.
+
+## M-A3 stage 1 (queue A3) — the settling diagnostic (`results/mercator_a3b`)
+
+Adam's asymptotic step is |μ| / sqrt(σ² + μ²), so the one quantity deciding whether a coordinate
+moves is the noise-to-signal ratio σ²/μ². Measured ELEMENTWISE on q_proj and o_proj, 48 frozen
+windows, collapsed per input coordinate by the column median, leverage-weighted into each bank.
+
+### The diagnostic separates the core from the WHOLE battery, and only with depth
+
+Median core/haar over 36 cells: **1.408**. The gate passed. But the number that matters is the
+depth profile, which is not uniform at all:
+
+| q_proj layer | 0 | 2 | 4 | 6 | 8 | 10 | 12 | 13 | 15 | 17 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| core / haar | 1.13 | 0.96 | 0.82 | 1.22 | 1.46 | 1.71 | 2.42 | **2.83** | **3.41** | 2.04 |
+
+Below layer ~5 the core's settling ratio is AT OR BELOW the twin level; from layer 6 it rises
+steadily to 2-3.4x. And at the top of the stack the separation is from the entire battery, not
+just from the haar twins — q_proj L17: **core32 0.782** against anti32 0.388, topsigma32 0.396,
+bottomsigma32 0.413, complement32 0.376, haar 0.382/0.384/0.384. Every non-core bank sits at
+~0.39; the core is double.
+
+### Epsilon is NOT the limiter — a negative control that had to pass
+
+The derivation drops Adam's ε, and if √v̂ were comparable to ε then ε, not the second moment, would
+be what limits the suppressed coordinates' motion and the mechanism claim would be about a
+hyperparameter. Measured at q_proj L17: √v̂ median **1.02e-4**, minimum **4.9e-5**, and the fraction
+of coordinates below ε is **0.000 at every ε in {1e-8, 1e-7, 1e-6}**. √v̂ exceeds ε by two to four
+orders of magnitude. The second moment is doing the work.
+
+### THE FIRST RUN OF THIS ARM REPORTED THE OPPOSITE, AND WHY
+
+`results/mercator_a3` gave median core/haar **0.538** — sink coordinates LESS noisy than random,
+which under Adam predicts they should move MORE, contradicting their measured 0.2x motion. That
+reversal was a symptom of my own statistic, not a finding: I aggregated the gradient into per-column
+SUMS and took the ratio of those. Adam's second moment is elementwise, and summing over `out` rows
+first averages per-element noise down by sqrt(out), so a column of noisy, cancelling elements looks
+consistent. The unit test now makes it concrete — elements +0.1 and −0.1 sum to zero, so the
+column-sum route calls that column DEAD while the elementwise route correctly calls it noisy.
+
+Both numbers are recorded. The superseded one is 0.538 by the wrong statistic; the arm's result is
+1.408 by the right one.
+
+### Defect ledger
+
+- **M-D18.** M-A3's settling ratio was computed on per-column gradient SUMS rather than
+  elementwise, which inverted the arm's answer. Blast radius: one run, superseded before any claim
+  left the artifact, and the direction reversal is what exposed it — a diagnostic that contradicted
+  a measured mechanism was more likely to be wrong than the mechanism.
