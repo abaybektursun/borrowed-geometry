@@ -251,8 +251,12 @@ def run_md3(at, gates) -> dict:
             found[repo] = hits
 
     outcome = None if found else M.COVERAGE_IMPOSSIBLE
+    # The outcome belongs ON THE GATE, not only in the atlas flags and the result body: the
+    # report and the critic read gates.json, and M-D3's refuter pre-registers this exact pivot
+    # ("logs genuinely absent -> COVERAGE-IMPOSSIBLE with evidence"). Without the stamp the run
+    # reads as an undecided FAIL rather than the coverage verdict it was designed to reach.
     gates.record("md3_logs_reachable", bool(found), repos_with_candidates=sorted(found),
-                 n_probed=len(probe), n_absent=len(absent))
+                 n_probed=len(probe), n_absent=len(absent), outcome=outcome)
     at.add("olmo_logs_reachable", value=float(len(found)),
            flags={"n_probed": len(probe), "n_absent": len(absent), "absent": absent,
                   "outcome": outcome})

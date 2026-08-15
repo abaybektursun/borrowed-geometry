@@ -1545,3 +1545,29 @@ recorded as an observation and a successor question, not as a result: it was not
 the gates that were pre-registered fired the other way, and a comparison found after unblinding is
 a hypothesis. `repair_reader_final_loss` is now banked by the job so a successor can test it
 properly instead of re-deriving it from a log.
+
+---
+
+## Wave 0's roster arms, decided
+
+`mercator_w0c2` completed all three of its steps — the first Wave-0 pipeline to finish since the
+`huggingface_hub.constants` abort.
+
+**M-V — PASS.** Four VLA bases probed, **two qualify** for the shortlist: `openvla/openvla-7b` and
+`lerobot/smolvla_base` (the other two, `physical-intelligence/fast` and
+`openvla/openvla-7b-prismatic`, do not).
+
+**M-D4 — PASS, and it unparks W0-10.** Five bases reach the criterion of ≥2 models in the rarest
+DECLARED recipe class: `google/gemma-2b`, `meta-llama/Llama-3.2-3B`, `Qwen/Qwen2.5-3B`,
+`mistralai/Mistral-7B-v0.3`, `google/gemma-7b`.
+
+**M-D3 — COVERAGE-IMPOSSIBLE, exactly as its refuter pre-registered.** 45 repos probed, 44
+discovered, and **zero** carry candidate training logs. The refuter reads "spike times unpredicted
+at the pre-set margin; pivot: logs genuinely absent → COVERAGE-IMPOSSIBLE with evidence", and the
+evidence is the probe itself. The arm did not fail to answer its question; the public record cannot
+answer it.
+
+One defect fixed on the way past: the outcome was computed and written into the atlas flags and the
+result body, but **not onto the gate**. The report and the critic read `gates.json`, so M-D3 would
+have been tallied as an undecided FAIL rather than as the coverage verdict it was designed to
+reach. `gates.record` now carries the stamp.
