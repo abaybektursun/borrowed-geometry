@@ -10,21 +10,25 @@
     REFUTER (pre-logged): sink-excluded top-k is no better than naive top-k at matched bandwidth,
     or no better than the twin-excluded control.
 
-FOUR ARMS AT MATCHED BANDWIDTH, plus the two references:
+THE COMPRESSOR IS `mercator_compress.compress`, IMPORTED UNCHANGED — three arms at matched
+bandwidth, plus a dense reference:
 
-    dense           no compression — the ceiling every compressor is measured against
-    topk            naive magnitude top-k, the incumbent
-    topk_no_sink    project the sink out, THEN take the top k of what is left
-    topk_no_twin    identical, on a matched-random 32-dim subspace — THE control, because
-                    "removing any 32 directions before ranking" is a different claim from
-                    "removing the SINK"
-    topk_no_anti    the structured alternative: remove the consensus TOP directions instead,
-                    which is where the gradient's energy actually concentrates
+    dense             no compression — the ceiling every compressor is measured against
+    naive             top-k by |g|, the incumbent
+    sink_excluded     top-k by |g| after removing the sink COLUMNS
+    random_excluded   the same, on an equal number of random columns drawn disjoint from the sink
+                      — THE control, because "excluding some columns helps" is a different claim
+                      from "excluding the SINK helps"
 
-BANDWIDTH IS COUNTED, NOT ASSUMED. Every arm sends the same k values plus their indices per
-matrix per step, so the per-step payload is identical by construction; the excluding arms carry a
-ONE-TIME basis cost (32 x n floats, sent once, not per step) and the arm reports it as a number of
-steps' worth of payload rather than waving at it. A compressor whose fixed cost exceeds the run's
+The exclusion is per COLUMN because the sink is a set of residual-stream coordinates and a weight
+matrix's columns are exactly its residual inputs. ERROR FEEDBACK is part of the instrument:
+untransmitted gradient accumulates rather than being discarded, without which the naive arm would
+be artificially bad and the comparison flattering.
+
+BANDWIDTH IS COUNTED, NOT ASSUMED — the instrument asserts the arms transmit identical entry
+counts and refuses a k that exceeds what is selectable after excluding. The excluding arms carry a
+ONE-TIME index payload (which columns were removed, ints not floats), reported as a number of
+steps'-worth of payload rather than waved at: a compressor whose fixed cost exceeds the run's
 savings is not a compressor, and the row says which regime it is in.
 
 FAIL LOUD: no try/except, no synthetic fallback.
@@ -43,29 +47,21 @@ from infra.pg import mercator_core as M
 from infra.pg import mercator_program as P
 
 ARM = "M-5"
-ARMS = ("dense", "topk", "topk_no_sink", "topk_no_twin", "topk_no_anti")
-EXCLUDE = {"topk_no_sink": "core32", "topk_no_twin": "haar32_s0", "topk_no_anti": "anti32"}
 PPL_CORPUS = "wikitext2:window512"
 TASK_CORPUS = "codeparrot-clean-valid:completion200"
 # The bandwidth ladder, as a fraction of each matrix's entries kept per step.
 KEEP_FRACTIONS = (0.001, 0.01, 0.05, 0.2)
+# The sink is a set of residual-stream COORDINATES, and a weight matrix's columns are exactly its
+# residual inputs — so the exclusion is per column. The coordinates are the spike set of the core
+# bank at the frozen multiple the re-census uses, recomputed here from the bank rather than read
+# from a list, so the arm and the census cannot disagree about what the sink is.
+SPIKE_MULT = 5.0
 
 
-def compress(g, keep: int, U=None):
-    """Magnitude top-`keep` of the gradient, optionally after projecting a subspace out.
-
-    Returns (compressed, n_sent). The projection happens BEFORE the ranking, which is the whole
-    point: excluding afterwards would send the same entries and merely zero some of them, spending
-    the bandwidth and gaining nothing.
-    """
-    import torch
-    x = g if U is None else g - (g @ U) @ U.T
-    flat = x.reshape(-1)
-    k = min(int(keep), flat.numel())
-    idx = torch.topk(flat.abs(), k, sorted=False).indices
-    outv = torch.zeros_like(flat)
-    outv[idx] = flat[idx]
-    return outv.reshape(x.shape), k
+def spike_coords(U, mult: float = SPIKE_MULT):
+    """Input coordinates whose leverage in the bank exceeds `mult` times the flat expectation."""
+    lev = H.leverage(U)
+    return np.flatnonzero(lev > mult * (U.shape[1] / U.shape[0]))
 
 
 def main():
@@ -104,6 +100,7 @@ def main():
     from infra.aws_pg.jobs.invariant_core_func import (_decoder_layers, _load_full_pg1,
                                                        _ppl_blankimg)
     from infra.aws_pg.jobs.darwin_w1_u import build_batches, eval_task_loss, text_task_rows
+    from infra.pg import mercator_compress as CP
 
     assert torch.cuda.is_available(), "no CUDA"
     api = HfApi()
@@ -120,36 +117,54 @@ def main():
     train_b = build_batches(processor, train_rows, "cuda")
     eval_b = build_batches(processor, eval_rows, "cuda")
     bank_dir = M.fetch_all_banks(H.cache_dir(out, "banks"))
-    banks = {k: {b: torch.as_tensor(WT.load_bank(bank_dir, k[0], k[1], b), device="cuda",
-                                    dtype=torch.float32)
-                 for b in sorted(set(EXCLUDE.values()))} for k in mods}
+    sink = {k: spike_coords(WT.load_bank(bank_dir, k[0], k[1], "core32")) for k in mods}
+    n_sink = {k: int(len(v)) for k, v in sink.items()}
+    assert all(v > 0 for v in n_sink.values()), (
+        f"some cell has no spike coordinates at mult {SPIKE_MULT}: "
+        f"{[k for k, v in n_sink.items() if v == 0]}; there is nothing for the arm to exclude")
     base_ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
     n_entries = int(sum(m.weight.numel() for m in mods.values()))
-    basis_floats = int(sum(banks[k]["core32"].numel() for k in mods))
+    # THE ONE-TIME PAYLOAD IS A COORDINATE LIST, not a basis: the receiver needs to know WHICH
+    # columns were excluded, which is int32 per coordinate, not a 32 x n float block.
+    index_ints = int(sum(n_sink.values()))
     print(f"[M-5] base ppl={base_ppl:.5f}; {n_entries} trainable entries across {len(mods)} cells; "
-          f"one-time basis payload {basis_floats} floats", flush=True)
+          f"sink columns per cell {min(n_sink.values())}-{max(n_sink.values())}; "
+          f"one-time index payload {index_ints} ints", flush=True)
 
     def run(arm, frac):
+        """One fine-tune under one compression arm.
+
+        `mercator_compress.compress` is the estimator, imported unchanged: it carries the error
+        feedback (untransmitted gradient accumulates rather than being discarded — leaving that out
+        would make the naive arm artificially bad), the column exclusion, and the assertion that k
+        does not exceed what is selectable after excluding.
+        """
         for k, m in mods.items():
             m.weight.data.copy_(pristine[k].to(m.weight.dtype))
         opt = T.ExactAdam([m.weight for m in mods.values()], lr=a.lr)
         rng = np.random.default_rng(H.cell_seed(a.seed, ARM, arm, f"{frac:g}"))
-        bank = EXCLUDE.get(arm)
-        sent = 0
+        resid = {k: None for k in mods}
+        sent, share_rows, k_used = 0, [], 0
         model.train()
-        for _step in range(a.steps):
+        for step in range(a.steps):
             b = train_b[int(rng.integers(0, len(train_b)))]
             opt.zero_grad()
             model(input_ids=b["input_ids"], labels=b["labels"]).loss.backward()
             if arm != "dense":
                 with torch.no_grad():
                     for key, m in mods.items():
-                        g = m.weight.grad.to(torch.float32)
-                        keep = max(1, int(round(frac * g.numel())))
-                        cg, n = compress(g, keep,
-                                         None if bank is None else banks[key][bank])
-                        m.weight.grad = cg.to(m.weight.grad.dtype)
-                        sent += n
+                        g = m.weight.grad.to(torch.float32).cpu().numpy().astype(np.float64)
+                        if step == 0:
+                            share_rows.append(CP.sink_energy_share(g, sink[key]))
+                        keep = max(1, int(round(frac * g.size)))
+                        r = CP.compress(g, keep, arm=arm, sink_coords=sink[key],
+                                        seed=H.cell_seed(a.seed, ARM, str(key), f"{frac:g}"),
+                                        residual=resid[key])
+                        resid[key] = r["residual"]
+                        k_used = r["k"]
+                        m.weight.grad = torch.as_tensor(
+                            r["sent"], device="cuda", dtype=m.weight.grad.dtype)
+                        sent += r["k"]
             opt.step()
         model.eval()
         ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
@@ -158,12 +173,16 @@ def main():
             float(((m.weight.detach().to(torch.float32) - pristine[k]) ** 2).sum())
             for k, m in mods.items())))
         per_step = sent / a.steps if arm != "dense" else n_entries
-        return {"arm": arm, "keep_fraction": frac if arm != "dense" else 1.0, "ppl": ppl,
+        excl = 0 if arm in ("dense", "naive") else index_ints
+        return {"arm": arm, "k_per_cell": int(k_used), "keep_fraction":
+                frac if arm != "dense" else 1.0, "ppl": ppl,
                 "task_loss": task, "total_motion": motion,
                 "values_sent_per_step": per_step,
-                "one_time_basis_floats": 0 if bank is None else basis_floats,
-                "basis_cost_in_steps": (0.0 if bank is None else basis_floats / max(per_step, 1)),
-                "excluded_bank": bank}
+                "one_time_index_ints": excl,
+                "index_cost_in_steps": (0.0 if excl == 0 else excl / max(per_step, 1)),
+                "sink_energy_share": (float(np.mean([r["ratio"] for r in share_rows]))
+                                      if share_rows else None),
+                "arm_kind": arm}
 
     cells = {}
     dense = run("dense", 1.0)
@@ -172,53 +191,65 @@ def main():
            model_id=WT.PG1_REPO, model_sha=base_sha, incumbent_id="dense", flags=dense)
     print(f"[M-5] dense: task={dense['task_loss']:.4f} ppl={dense['ppl']:.4f}", flush=True)
     for frac in fracs:
-        for arm in ARMS[1:]:
+        for arm in CP.ARMS:
             c = run(arm, frac)
             cells[f"{arm}@{frac:g}"] = c
-            bid = EXCLUDE.get(arm)
+            bid = "core32" if arm == "sink_excluded" else None
             at.add("compression_task_loss", value=c["task_loss"], dose=frac, bank_id=bid,
                    corpus_id=TASK_CORPUS, model_id=WT.PG1_REPO, model_sha=base_sha,
-                   incumbent_id="topk", flags={**c, "dense_task_loss": dense["task_loss"],
+                   incumbent_id="naive", flags={**c, "dense_task_loss": dense["task_loss"],
                                                "steps": a.steps, "lr": a.lr,
                                                "optimizer": optinfo})
             at.add("compression_ppl", value=c["ppl"], dose=frac, bank_id=bid,
                    corpus_id=PPL_CORPUS, model_id=WT.PG1_REPO, model_sha=base_sha,
                    flags={**c, "base_ppl": base_ppl, "dense_ppl": dense["ppl"]})
-            print(f"[M-5] {arm:14s} keep={frac:<6g} task={c['task_loss']:.4f} "
+            print(f"[M-5] {arm:16s} keep={frac:<6g} task={c['task_loss']:.4f} "
                   f"ppl={c['ppl']:.4f} sent/step={c['values_sent_per_step']:.0f} "
-                  f"basis_cost={c['basis_cost_in_steps']:.1f} steps", flush=True)
+                  f"index_cost={c['index_cost_in_steps']:.2f} steps "
+                  f"sink_energy_ratio={c['sink_energy_share']}", flush=True)
+        # The instrument's own structural control, on the k values the arms ACTUALLY used.
+        CP.matched_bandwidth_check([{"arm": arm, "k": cells[f"{arm}@{frac:g}"]["k_per_cell"]}
+                                    for arm in CP.ARMS])
         M.s3_sync_incremental(out)
 
     at.check_readout_corpus(["compression_task_loss", "compression_ppl"])
     # ---- the refuter, at every bandwidth ------------------------------------------------------
     by_frac = {}
     for frac in fracs:
-        naive = cells[f"topk@{frac:g}"]["task_loss"]
-        sink = cells[f"topk_no_sink@{frac:g}"]["task_loss"]
-        twin = cells[f"topk_no_twin@{frac:g}"]["task_loss"]
-        anti = cells[f"topk_no_anti@{frac:g}"]["task_loss"]
-        by_frac[frac] = {"topk": naive, "no_sink": sink, "no_twin": twin, "no_anti": anti,
-                         "beats_naive": bool(sink < naive), "beats_twin": bool(sink < twin),
-                         "recovered_vs_dense": ((naive - sink) / (naive - dense["task_loss"])
+        naive = cells[f"naive@{frac:g}"]["task_loss"]
+        sk = cells[f"sink_excluded@{frac:g}"]["task_loss"]
+        twin = cells[f"random_excluded@{frac:g}"]["task_loss"]
+        by_frac[frac] = {"naive": naive, "sink_excluded": sk, "random_excluded": twin,
+                         "beats_naive": bool(sk < naive), "beats_random": bool(sk < twin),
+                         "recovered_vs_dense": ((naive - sk) / (naive - dense["task_loss"])
                                                 if naive != dense["task_loss"] else float("nan"))}
-    wins = [f for f, v in by_frac.items() if v["beats_naive"] and v["beats_twin"]]
-    gates.record("m5_sink_exclusion_beats_naive_and_twin_at_some_bandwidth", bool(wins),
+    wins = [f for f, v in by_frac.items() if v["beats_naive"] and v["beats_random"]]
+    gates.record("m5_sink_exclusion_beats_naive_and_random_at_some_bandwidth", bool(wins),
                  winning_fractions=wins, by_bandwidth=by_frac,
                  note=("both comparisons are required: beating naive top-k while not beating the "
-                       "twin-excluded control means 'removing any 32 directions helps', which is "
-                       "a different claim"))
-    gates.record("m5_basis_cost_is_amortised",
-                 bool(all(cells[f"topk_no_sink@{f:g}"]["basis_cost_in_steps"] < a.steps
+                       "random-excluded control means 'excluding some columns helps', which is a "
+                       "different claim"))
+    # THE ARM'S OWN PREMISE, MEASURED rather than cited: if the sink's gradient-energy share is
+    # not elevated on this model and this data, the motivation does not hold here.
+    ratios = [cells[f"naive@{f:g}"]["sink_energy_share"] for f in fracs
+              if cells[f"naive@{f:g}"]["sink_energy_share"] is not None]
+    gates.record("m5_sink_energy_share_is_elevated",
+                 bool(ratios and min(ratios) > 1.0), sink_energy_ratio=ratios,
+                 note=("share of gradient energy in the sink columns over the flat expectation; "
+                       "at or below 1.0 there is no concentration to exploit"))
+    gates.record("m5_index_cost_is_amortised",
+                 bool(all(cells[f"sink_excluded@{f:g}"]["index_cost_in_steps"] < a.steps
                           for f in fracs)),
-                 basis_cost_in_steps={f"{f:g}": cells[f"topk_no_sink@{f:g}"]["basis_cost_in_steps"]
+                 index_cost_in_steps={f"{f:g}":
+                                      cells[f"sink_excluded@{f:g}"]["index_cost_in_steps"]
                                       for f in fracs}, run_steps=a.steps,
-                 note=("the excluding arms send the basis once; if that costs more than the run "
-                       "sends in total, the saving is a rounding error on the overhead"))
-    best = min(fracs, key=lambda f: by_frac[f]["no_sink"])
+                 note=("the excluding arms send the column index list once; if that costs more "
+                       "than the run sends in total, the saving is overhead"))
+    best = min(fracs, key=lambda f: by_frac[f]["sink_excluded"])
     sur.add(arm=ARM, expected_ref=expected_ref, cell=f"keep={best:g}",
             statistic="compression_task_loss/core32",
-            s=M.surprise(by_frac[best]["no_sink"], by_frac[best]["no_twin"],
-                         [by_frac[f]["no_twin"] for f in fracs]))
+            s=M.surprise(by_frac[best]["sink_excluded"], by_frac[best]["random_excluded"],
+                         [by_frac[f]["random_excluded"] for f in fracs]))
 
     info = at.to_parquet()
     sur.to_parquet()
@@ -228,7 +259,10 @@ def main():
                   "atlas": info, "base_repo": WT.PG1_REPO, "base_sha": base_sha,
                   "types": list(types), "layers": layers, "steps": a.steps, "lr": a.lr,
                   "keep_fractions": fracs, "optimizer": optinfo, "base_ppl": base_ppl,
-                  "n_trainable_entries": n_entries, "one_time_basis_floats": basis_floats,
+                  "n_trainable_entries": n_entries, "one_time_index_ints": index_ints,
+                  "sink_columns_per_cell": {f"{k[0]}.{k[1]}": v for k, v in n_sink.items()},
+                  "compressor": ("mercator_compress.compress, imported unchanged: error feedback, "
+                                 "column exclusion, matched-bandwidth assertion"),
                   "dense": dense, "cells": cells, "by_bandwidth": by_frac,
                   "winning_fractions": wins})
     print("M5_OK " + json.dumps({"rows": info["n_rows"], "winning_fractions": wins,
