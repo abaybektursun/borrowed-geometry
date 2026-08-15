@@ -1441,3 +1441,47 @@ unusable. The best of them sits at perplexity 186,124 against a teacher at **27.
 logits control reaches 632.7 from an init of 245,127. Whatever ordering survives the rescaling, it
 is an ordering among objectives that do not teach — and the arm's positive control is the only
 thing in the table that does.
+
+### Correction: M-D58 was not a confound. Adam had already absorbed it.
+
+The entry above argues that sink32's 18x larger starting loss gave it 18x more effective learning
+rate under a fixed lr. **That is wrong, and the arm trains with `torch.optim.AdamW(params,
+lr=a.lr)` at the default `eps=1e-8`.** Adam divides by `sqrt(v_hat)`, so multiplying a loss by a
+constant multiplies `m` by c and `v` by c^2 and leaves the update unchanged. Measured on a
+64x64 quadratic with the same optimizer arithmetic:
+
+| loss scaled by | final unscaled MSE | ratio to x1 |
+|---|---|---|
+| x1.0 | 0.91675466 | 1.000000 |
+| x18.0 | 0.91675279 | **0.999998** |
+| x0.1 | 0.91677250 | 1.000019 |
+
+The invariance only breaks at a large epsilon — at `eps=1e-3` the 18x arm lands 5% apart — and
+M-E2 is nowhere near that regime. I proposed a mechanism without checking whether the optimizer
+already cancels it, which is the same error the epistemics rule names: a confident narrative that
+was never taken back to the artifact.
+
+**What the numbers say once read correctly.** The right comparison is each objective's residual as
+a fraction of where it started, and it is not close:
+
+| objective | loss_first | loss_final | residual fraction |
+|---|---|---|---|
+| hidden | 0.944 | 0.359 | 0.380 |
+| sink32 | 16.588 | 0.837 | **0.051** |
+| twin32_s0 | 0.865 | 0.284 | 0.328 |
+| twin32_s1 | 0.939 | 0.325 | 0.346 |
+
+The student matches the teacher to **5% of the available energy inside the sink subspace** and only
+to 33–38% inside a random one or across the dense hidden state, and the downstream readout orders
+the same way (186k < 210k < 235k/237k). M-E2's pre-logged refuter did not fire, and it did not fire
+for a reason that survives the optimizer.
+
+The normalisation committed above is **kept, and relabelled**: it is a comparability and reporting
+improvement — it makes "residual fraction" the number the loss history reports directly, and banks
+`teacher_subspace_energy` so the difference in subspace scale is on the record — not a correction
+to a biased measurement. The re-run stands for the auditable energies, not to rescue the result.
+
+**The caveat that does survive is the absolute one**, and it is the one that matters for the bar:
+the best activation objective leaves the student at perplexity 186,124 against a teacher at 27.84,
+while the logits control reaches 632.7. Sink-matching beats its twins by a wide and real margin, in
+a regime where none of these objectives produce a usable model.
