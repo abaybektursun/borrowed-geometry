@@ -1017,3 +1017,35 @@ training.
   0.036 → 0.928 across that one interval, with no resolution inside it. The onset numbers are
   honest about this (`grid_resolution` 12000 on the row) but a clock with one usable interval is
   not a clock. Fixed: `log_frames` spaces by STEP NUMBER, and the re-run takes 12 frames.
+
+---
+
+## M-4 curve, corrected — the two recipes give the relation OPPOSITE SIGNS
+
+`results/mercator_m4d`. Erosion is instantaneous, so the deliverable is the level reading: Spearman
+of write traffic against retention at the last duration, computed with and without `core32`.
+
+| recipe | ρ with core32 | ρ **without** core32 | traffic range (no core) | retention range (no core) |
+|---|---|---|---|---|
+| code | −0.738 | **−0.607** | 0.0153 – 0.1236 | 0.541 – 0.591 |
+| wikitext | +0.143 | **+0.714** | 0.0153 – 0.1824 | 0.546 – 0.591 |
+
+**The same relation comes out −0.61 on one recipe and +0.71 on the other.** More write traffic
+erodes a stamp faster under the code recipe and *protects* it under wikitext. There is no
+consistent traffic–erosion relation, and the pre-registered gate
+`m4_monotone_traffic_erosion_relation` reads **False**, which is the refuter of the engineering
+deliverable firing.
+
+### Defect ledger
+
+- **M-D34.** The leave-core-out gate I added an hour earlier tested `|ρ| ≥ 0.6` — magnitude only.
+  It **passed** on the wikitext recipe's +0.714, i.e. it certified "the relation survives" on a
+  result that is the relation *reversed*. A gate that cannot fail in the direction that matters is
+  the house's named failure mode and I walked straight into it while adding a check meant to
+  prevent exactly this class of error. Fixed: the gate requires `ρ ≤ −0.6`, and the recipes with
+  the wrong sign are named on the row.
+
+The reading that survives all of this is the confound arm's, not the curve's: **core32 retains
+0.828 against a haar band of [0.661, 0.668] at a tenth of the edit scale**, with every other bank
+inside a 0.043-wide window. The subspace effect is real at small amplitude. What does not exist is
+the smooth traffic→erosion curve the arm was chartered to deliver.

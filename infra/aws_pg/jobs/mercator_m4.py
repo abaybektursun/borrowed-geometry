@@ -375,10 +375,18 @@ def main():
                      by_recipe=monotone, fits=fits,
                      note=("the REFUTER is written against MONOTONICITY, not against a functional "
                            "form, so Spearman gates and the power-law slope is reported"))
-        survives = {r: bool(abs(fits[r].get("level_spearman_without_core", 0.0)) >= 0.6)
+        # THE SIGN IS THE CLAIM, not the magnitude. "More write traffic erodes a stamp faster"
+        # predicts a NEGATIVE rank correlation between traffic and retention; a strong POSITIVE
+        # one is the opposite result and must not pass. The first version tested |rho| >= 0.6 and
+        # would have passed the wikitext recipe's +0.714 — a gate that cannot fail in the
+        # direction that matters (defect M-D34).
+        survives = {r: bool(fits[r].get("level_spearman_without_core", 0.0) <= -0.6)
                     for r in RECIPES}
+        signs = {r: float(fits[r].get("level_spearman_without_core", 0.0)) for r in RECIPES}
         gates.record("m4_relation_survives_dropping_core32", bool(all(survives.values())),
-                     by_recipe=survives,
+                     by_recipe=survives, spearman_signed=signs,
+                     required="rho <= -0.6 (more traffic, less retention)",
+                     recipes_with_the_wrong_sign=[r for r, v in signs.items() if v > 0],
                      spearman_with_core={r: fits[r].get(
                          "level_spearman_traffic_vs_retention") for r in RECIPES},
                      spearman_without_core={r: fits[r].get(
