@@ -271,14 +271,28 @@ def _eig_ascending(G):
     return np.clip(w, 0.0, None), V
 
 
-# Above this width, a FULL symmetric eigendecomposition stops being affordable: the row Grams for
-# gate_proj/up_proj are 16384 x 16384, and `numpy.linalg.eigh` on one takes minutes on the CPU box
-# this arm runs on — eighteen layers of that per type is hours, and it was measured overrunning its
-# budget before this path existed.
-FULL_EIGH_MAX_DIM = 4096
+# THE DENSE PATH IS THE ONLY ONE THAT WORKS HERE, and two measured attempts say so.
+#
+# The row Grams for gate_proj/up_proj are 16384 x 16384 and a full `numpy.linalg.eigh` takes on the
+# order of ten minutes each on this CPU box — eighteen layers per type is hours. Two attempts to
+# avoid that both failed, and both are recorded because the second looked obviously right:
+#
+#   1. LAPACK's index-SUBSET driver (`scipy.linalg.eigh(subset_by_index=...)`). Measured at ~9
+#      minutes per cell, barely better. The cubic term is the Householder TRIDIAGONALISATION, which
+#      a subset request does not avoid; only the eigenvector back-transform shrinks.
+#   2. LANCZOS on the shifted operator cI - A, to get the small end from a large-end solve. This is
+#      WORSE, not better, and the reason is structural: a PSD consensus Gram has most of its
+#      eigenvalues near zero, so the shift maps them to a dense CLUSTER at the top of the shifted
+#      spectrum — precisely the case where Lanczos converges slowest. Measured: one cell had not
+#      finished after roughly four hours.
+#
+# So the bottom-32 of a dense 16384-wide PSD matrix costs O(n^3), and the budget is sized to it
+# rather than the algorithm being sized to the budget. The threshold below therefore admits every
+# width this program uses; `eig_extremes` keeps its interface so the callers and the
+# dense-equivalence test are unchanged.
+FULL_EIGH_MAX_DIM = 65536
 
-# Lanczos convergence tolerance for the wide types. 0 means machine precision, which
-# costs iterations the banks cannot use; every statistic here consumes a SUBSPACE.
+# Retained for the record and for any caller that has a genuinely well-separated small end.
 KRYLOV_TOL = 1e-9
 
 
