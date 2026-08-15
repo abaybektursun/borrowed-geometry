@@ -85,6 +85,27 @@ def test_eig_extremes_matches_the_full_decomposition_it_replaces():
         assert np.allclose(b1[bid], b2[bid])
 
 
+def test_krylov_extremes_agree_with_the_dense_decomposition():
+    """The wide types use Lanczos, not a dense driver — a subset driver still pays the full O(n^3)
+    tridiagonalisation. Forced on a small matrix so the two paths can be compared directly."""
+    rng = np.random.default_rng(31)
+    m, k = 120, 6
+    X = rng.standard_normal((m, 300))
+    G = X @ X.T / 300.0
+    lam, V = RG._eig_ascending(G)
+    lb, Vb, lt, Vt, trace, full = RG.eig_extremes(G, k, force_krylov=True)
+    assert full is None                                   # the Krylov path banks no full spectrum
+    assert np.allclose(lb, lam[:k], atol=1e-8), (lb, lam[:k])
+    assert np.allclose(lt, lam[-k:], atol=1e-8)
+    assert abs(trace - float(np.trace(G))) < 1e-10
+    # eigenvectors agree up to per-column sign
+    assert np.allclose(np.abs(Vb.T @ V[:, :k]), np.eye(k), atol=1e-6)
+    assert np.allclose(np.abs(Vt.T @ V[:, -k:]), np.eye(k), atol=1e-6)
+    # and the statistic the arm actually reports is unchanged
+    assert abs(RG.row_avoidance(G, k=k)["ratio"]
+               - RG.row_avoidance_from_extremes(lb, trace, m, k)["ratio"]) < 1e-8
+
+
 def test_row_avoidance_is_one_at_chance_and_below_one_when_suppressed():
     rng = np.random.default_rng(1)
     m, k = 64, 8

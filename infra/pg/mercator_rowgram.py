@@ -236,7 +236,7 @@ def _eig_ascending(G):
 FULL_EIGH_MAX_DIM = 4096
 
 
-def eig_extremes(G, k: int):
+def eig_extremes(G, k: int, force_krylov: bool = False):
     """The k smallest and k largest eigenpairs, without computing the whole spectrum.
 
     A full eigendecomposition is O(n^3) and the banks only ever use 2k of the n eigenvectors, so
@@ -255,13 +255,32 @@ def eig_extremes(G, k: int):
     assert A.shape[0] == A.shape[1], f"row Gram must be square, got {A.shape}"
     assert 0 < k <= n // 2, f"k={k} out of range for n={n}"
     tr = float(np.trace(A))
-    if n <= FULL_EIGH_MAX_DIM:
+    if n <= FULL_EIGH_MAX_DIM and not force_krylov:
         lam, V = _eig_ascending(A)
         return lam[:k], V[:, :k], lam[-k:], V[:, -k:], tr, lam
-    from scipy.linalg import eigh as sp_eigh
-    lb, Vb = sp_eigh(A, subset_by_index=[0, k - 1])
-    lt, Vt = sp_eigh(A, subset_by_index=[n - k, n - 1])
-    return np.clip(lb, 0.0, None), Vb, np.clip(lt, 0.0, None), Vt, tr, None
+    # KRYLOV, NOT A DENSE SUBSET DRIVER. LAPACK's index-subset routines still perform the full
+    # Householder tridiagonalisation — the O(n^3) part — and only shorten the back-transform, so
+    # subsetting a 16384-wide Gram bought almost nothing (measured: ~9 minutes per cell, against
+    # the same order for the full decomposition). A Lanczos solver touches the matrix only through
+    # matrix-vector products, so 2k extremes cost O(n^2 * iterations) instead.
+    #
+    # The SMALL end is obtained from the LARGE end of (cI - A) with c an upper bound on the
+    # spectrum: converging on the algebraically largest eigenvalues is what Lanczos does well, and
+    # the small end of a PSD matrix is where it does worst. trace(A) bounds the spectrum for a PSD
+    # matrix, so it is the shift, and the eigenvalues map back as lambda = c - mu exactly.
+    from scipy.sparse.linalg import LinearOperator, eigsh
+    ncv = min(n, max(4 * k + 1, 64))
+    mu_t, Vt = eigsh(A, k=k, which="LA", ncv=ncv)
+    C = tr
+    # A LinearOperator rather than materialising C*I - A: that matrix is another n^2 fp64 array
+    # (2.1 GB at n=16384) and Lanczos only ever needs its action on a vector.
+    shifted = LinearOperator((n, n), dtype=np.float64, matvec=lambda x: C * x - A @ x,
+                             rmatvec=lambda x: C * x - A @ x)
+    mu_b, Vb = eigsh(shifted, k=k, which="LA", ncv=ncv)
+    lb = C - mu_b
+    order_b, order_t = np.argsort(lb), np.argsort(mu_t)
+    return (np.clip(lb[order_b], 0.0, None), np.ascontiguousarray(Vb[:, order_b]),
+            np.clip(mu_t[order_t], 0.0, None), np.ascontiguousarray(Vt[:, order_t]), tr, None)
 
 
 def row_avoidance_from_extremes(lam_bottom, trace: float, m: int, k: int) -> dict:
