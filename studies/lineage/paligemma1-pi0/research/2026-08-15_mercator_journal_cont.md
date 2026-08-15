@@ -471,3 +471,96 @@ the obvious successor cell, not a result claimed here.
   suite still reported "55 tests passed". Fixed: the runner moved to the end of the file and now
   counts `def test_` in its own source and asserts the collected count matches, so a silently
   skipped test fails loudly instead.
+
+---
+
+## M-Q stage 2 result — the sink is a property of the basis, and rotating the stream moves it
+
+`results/mercator_mq2`, 397 atlas rows, 5 gauges × 3 seeds × 8 banks, q_proj × 18 layers,
+120 steps, lr 1e-5, ExactAdam.
+
+### The internal check the design depends on: gradient share is gauge-invariant, and it is
+
+A residual-stream rotation sends a reader to `W Rᵀ`, so its gradient goes to `g Rᵀ`, and the
+transported bank goes to `R U`. Then `‖g Rᵀ · R U‖ = ‖g U‖` — **the gradient's overlap with the
+subspace is invariant by construction.** Measured, core32 gradient share across the five gauges:
+
+    unrotated 0.0768   hadamard 0.0794   align 0.0779   haar_s0 0.0798   haar_s1 0.0797
+
+and the same flatness holds in all eight banks. The transport is right, and the invariant half of
+the comparison behaves as the algebra says it must. Everything below is therefore about what the
+optimizer DID with an identical gradient overlap.
+
+### Motion share into each bank, by gauge (isotropic reference = 32/2048 = 0.0156)
+
+| gauge | core32 | anti32 | topsigma32 | bottomsigma32 | complement32 | haar s0/s1/s2 |
+|---|---|---|---|---|---|---|
+| unrotated | **0.0137** | 0.0584 | 0.0358 | 0.0136 | 0.0155 | 0.0155 / 0.0151 / 0.0157 |
+| align | 0.0337 | 0.0388 | 0.0305 | 0.0110 | 0.0090 | 0.0091 / 0.0089 / 0.0089 |
+| haar_s0 | 0.1252 | 0.0246 | 0.0160 | 0.0140 | 0.0070 | 0.0074 / 0.0079 / 0.0076 |
+| haar_s1 | 0.1228 | 0.0233 | 0.0148 | 0.0130 | 0.0067 | 0.0071 / 0.0075 / 0.0074 |
+| hadamard | **0.1805** | 0.0175 | 0.0104 | 0.0115 | 0.0045 | 0.0051 / 0.0052 / 0.0053 |
+
+**The refuter does not fire.** Hadamard moves the sink 13.2× more than unrotated, and it is outside
+the Haar band [0.115, 0.132] — so the effect is mostly "a rotation", with the maximally-scattering
+rotation doing measurably more than a generic one.
+
+**It is not a rescaling, it is a redistribution.** Every other bank's motion share goes DOWN under
+rotation while the core's goes up: the three haar twins fall 0.0155 → 0.0051, the complement
+0.0155 → 0.0045. A gauge that simply enlarged all updates would raise every column. This one moves
+the motion budget out of everything else and into the core.
+
+### Delivery ratio — the spread collapses
+
+Delivery = motion share out ÷ gradient share in.
+
+| gauge | core32 | anti32 | topsigma32 | bottomsigma32 | complement32 | haar s0/s1/s2 |
+|---|---|---|---|---|---|---|
+| unrotated | **0.181** | 1.493 | 2.140 | 2.427 | 8.561 | 7.054 / 7.163 / 6.915 |
+| align | 0.433 | 1.115 | 1.893 | 1.952 | 4.982 | 4.384 / 4.466 / 3.991 |
+| haar_s0 | 1.597 | 0.773 | 1.055 | 2.561 | 4.115 | 3.670 / 4.131 / 3.574 |
+| hadamard | **2.278** | 0.567 | 0.640 | 2.112 | 2.564 | 2.488 / 2.631 / 2.482 |
+
+In the model's **native basis**, Adam delivers 47× less motion into the core than into a random
+subspace at essentially identical gradient share (0.181 vs 8.56 for the complement). Rotate the
+residual stream — a change that provably does not alter the function — and that spread largely
+collapses: under Hadamard nearly every subspace lands between 2.1 and 2.6, and the core is no
+longer the outlier. **The gradient sink is not a property of the model's function. It is a property
+of the coordinate frame Adam's second moment is counted in.**
+
+The ordering across gauges tracks how axis-aligned the sink is left:
+
+    native axes 0.0137  <  partially re-aligned 0.0337  <  random 0.123-0.125  <  scattered 0.1805
+
+`align` is a *partial* alignment and says so: one rotation is shared by all 18 layers, so it can
+only align the CONSENSUS of the per-layer banks, and that consensus captures 48.7% of each layer's
+bank on average (min 6.9%). Aligning half the sink back onto coordinate axes restores most of the
+suppression a generic rotation destroys, which is the direction the frame story predicts.
+
+### What the gauge cost, stated exactly
+
+The function-preservation gate was re-run per gauge against the **measured** reassociation floor
+(6.96e-4), not the spec's absolute 1e-4, which stage 1 established is below what the fp32 surgery
+pipeline itself costs:
+
+| gauge | max abs Δlogit | ×floor | post-FT ppl | post-FT task loss |
+|---|---|---|---|---|
+| unrotated | 7.69e-4 | 1.1 | 22.983 | 2.7435 |
+| align | 1.82e-3 | 2.6 | 23.988 | 2.6319 |
+| haar_s0 | 2.25e-3 | 3.2 | 24.083 | 2.5788 |
+| haar_s1 | 2.03e-3 | 2.9 | 24.466 | 2.6082 |
+| hadamard | 2.34e-3 | 3.4 | 24.521 | 2.6461 |
+
+So "function-identical" here means identical to within 1.1–3.4× the arithmetic floor of the surgery
+pipeline, not to 1e-4. Every rotated arm trains to **worse base perplexity and better task loss**
+than the fold-only arm — an outcome difference produced by a change that does not alter the
+function, and in the direction REFEREE's story predicts for more motion through the core.
+
+### Where this sits, and what it is not
+
+Three seeds, one recipe, one model, one trainable type. It is an intervention that beats its
+matched control on a pre-registered refuter, on the same statistic M-A3 stage 2 uses, and the two
+agree on the mechanism: **M-Q changes the basis the per-coordinate denominator is computed in and
+the suppression goes away; M-A3 removes the per-coordinate structure of that denominator and the
+suppression goes away.** It is not yet a claim under §6 — that needs the envelope and the
+composition legs — and it says nothing yet about whether the released motion is useful or harmful.
