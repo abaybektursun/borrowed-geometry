@@ -59,9 +59,9 @@
     "wave": "W0"
   },
   "M-AB": {
-    "status": "running",
+    "status": "complete",
     "wave": "W1",
-    "note": "stage i PASSES (copy lift +0.406); stage ii first attempt VOID on the readout (defect D24), relaunched with spelling-max + agreement gate"
+    "note": "stages i+ii: burn REFUTER FIRES (core32 +0.104, worst structured bank, below freecoord32 +0.313 and every haar twin); amplifier refuter does NOT fire (core32 +0.073 vs twin band [0.000,0.010])"
   },
   "M-B1": {
     "arm": "M-B1",

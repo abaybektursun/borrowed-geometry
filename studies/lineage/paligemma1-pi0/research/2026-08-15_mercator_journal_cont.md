@@ -638,3 +638,69 @@ Two fixes, then a relaunch:
    keyed to — in half the wall-clock of the combined run.
 
 The 2.5 h of streaming already done was not recoverable: the Grams live in RAM. Recorded as spent.
+
+---
+
+## M-AB stage ii result — you can read the sink, but you cannot write to it
+
+`results/mercator_ab2b`, 82 atlas rows. Readout: constrained argmax over the answer alphabet,
+agreeing with stage i's free generation on **95.8%** of items (both read 0.4271 at 4 shots). Shot
+ladder 0.031 → 0.365 → 0.427, lift **+0.396** CI [+0.302, +0.490] — so unlike DARWIN's W1-A/B,
+this run has a readout that can see.
+
+### The burn (W1-A): the refuter fires, and the core is the WORST place to burn
+
+A per-layer bias confined to a bank, trained to make the 0-shot model reproduce the 4-shot model's
+next-token distribution on 192 unlabeled queries. Best contrast over the λ ladder, against the
+0-shot arm:
+
+| bank | λ | contrast | CI | recovered | KL 0.811 → |
+|---|---|---|---|---|---|
+| haar32_s0 | 2.0 | **+0.4375** | [+0.344, +0.542] | 1.105 | 0.323 |
+| complement32 | 2.0 | +0.4167 | [+0.323, +0.510] | 1.053 | 0.328 |
+| freecoord32 (incumbent) | 2.0 | +0.3125 | [+0.219, +0.406] | 0.789 | 0.327 |
+| anti32 | 1.0 | +0.2917 | [+0.208, +0.385] | 0.737 | 0.232 |
+| topsigma32 | 1.0 | +0.2917 | [+0.198, +0.385] | 0.737 | **0.164** |
+| haar32_s2 | 2.0 | +0.2812 | [+0.177, +0.385] | 0.711 | 0.330 |
+| haar32_s1 | 2.0 | +0.2604 | [+0.177, +0.354] | 0.658 | 0.330 |
+| **core32** | 2.0 | **+0.1042** | [+0.031, +0.177] | 0.263 | 0.330 |
+| bottomsigma32 | 0.25 | +0.0000 | [0, 0] | 0.000 | 0.779 |
+
+**core32 is the worst structured bank in the table** — below every haar twin and below the
+matched-capacity `freecoord32` incumbent. It is not a training failure: the core-confined bias
+reached the same final KL (0.330) as the twins that beat it. Note also that `topsigma32` reached
+the LOWEST KL (0.164) and still bought less accuracy than a random subspace — matching the
+teacher's distribution and recovering its accuracy are not the same thing on this task.
+
+The only bank that could not learn at all is `bottomsigma32` (KL 0.811 → 0.779, contrast exactly
+zero at every λ).
+
+### The amplifier (W1-B): the refuter does NOT fire, and the twins are at zero
+
+Take the measured context shift over the query block at 2 shots, project it onto a bank, scale it
+by g, and ask whether the 2-shot model moves toward the 4-shot model. Room to close: 0.0625.
+
+| bank | g | contrast | CI | closed |
+|---|---|---|---|---|
+| **core32** | 4.0 | **+0.0729** | [+0.021, +0.125] | 1.167 |
+| topsigma32 | 1.5 | +0.0625 | [+0.021, +0.115] | 1.000 |
+| anti32 | 4.0 | +0.0312 | [−0.063, +0.125] | 0.500 |
+| complement32 | 4.0 | +0.0312 | [0.000, +0.073] | 0.500 |
+| haar32_s1 | 2.0 | +0.0104 | [−0.021, +0.042] | 0.167 |
+| haar32_s0 / haar32_s2 / bottomsigma32 | 1.0 | +0.0000 | [0, 0] | 0.000 |
+
+**Every haar twin is at or within one item of zero; core32 closes the whole 2→4-shot gap.**
+
+### The dissociation
+
+The two arms were built to separate reading from writing, and they did:
+
+> **Amplifying what the core already carries moves in-context behaviour; installing new content
+> into the core does not.** The sink carries the in-context signal — scaling its component of the
+> measured context shift reproduces the effect of two more demonstrations, while random subspaces
+> of the same dimension reproduce none of it. But as a place to WRITE a learned bias, the core is
+> the worst structured subspace tested, beaten by a random one and by 576 free coordinates.
+
+Scope, plainly: 96 items, one task, one model, one layer set. The amplifier's "closed 1.167" is a
+ratio on a 0.0625 gap and the CI is wide; what the interval does support is that the effect is
+non-zero and that the matched-random band is not.
