@@ -608,3 +608,33 @@ The refuter fires. Recorded as measured; no reinterpretation.
   max-shot rung first and refuses to continue unless they agree on ≥90% of items. On the relaunch
   the agreement is **0.958** and the two accuracies are identical to four decimals (0.4271), which
   is what says the fix was the instrument and not a threshold shopped until it passed.
+
+---
+
+## M-B1 replanned: the single 7-type run could not have finished, and would have lost everything
+
+The `mercator_b1f` run was launched with all seven decoder types (126 cells) against a 720-minute
+budget. Measured on that instance:
+
+- the streaming phase (24 fine-tunes, seven row Grams accumulated in one pass) took **~2.5 h**;
+- narrow-type cells (m = 2048) took **~2.3 min each**; 90 of them is **~3.5 h**;
+- wide-type cells (gate_proj / up_proj, m = 16384) are documented at the constant as **~10 min
+  each** by two prior measurements; 36 of them is **~6 h**.
+
+That totals ~12 h against a 12 h budget, with no margin — and the failure mode is total. The
+EventBridge reaper TERMINATES the instance at the deadline rather than signalling it, and the
+running code uploaded `out/` only from the EXIT trap, so an overrun of any size would have
+destroyed all 126 cells including the 90 cheap ones.
+
+Two fixes, then a relaunch:
+
+1. **Crash-safety, generally.** `run_job.sh` now exports the run's own S3 prefix and
+   `mercator_core.s3_sync_incremental` uses it; M-B1 calls it after every cell. Any job whose loop
+   iterations cost minutes can now be crash-safe, and the helper returns False rather than
+   guessing when no prefix is exported (a local dry-run).
+2. **The split the job's own docstring already prescribed.** `mercator_b1_narrow` runs
+   q/k/v/o/down_proj (90 cells, ~6 h including streaming, ~3 GB of Grams) and the wide types get
+   their own run. This also delivers the q_proj cells — the site every other arm in the program is
+   keyed to — in half the wall-clock of the combined run.
+
+The 2.5 h of streaming already done was not recoverable: the Grams live in RAM. Recorded as spent.
