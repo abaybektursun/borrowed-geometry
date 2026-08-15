@@ -564,3 +564,47 @@ agree on the mechanism: **M-Q changes the basis the per-coordinate denominator i
 the suppression goes away; M-A3 removes the per-coordinate structure of that denominator and the
 suppression goes away.** It is not yet a claim under §6 — that needs the envelope and the
 composition legs — and it says nothing yet about whether the released motion is useful or harmful.
+
+---
+
+## M-E4 result — the refuter fires, and the selection is worse than a coin flip
+
+`results/mercator_e4`, 38 atlas rows. Per-example sink-alignment scores computed at pristine
+weights (one backward each over 200 candidates), top decile dropped, 400 steps on W1-U's damaging
+recipe, three seeds per arm, every drop arm at exactly 90% of the data.
+
+Base ppl 24.561. Post-training wikitext ppl, mean over three seeds:
+
+| arm | ppl | vs base |
+|---|---|---|
+| full (100% of the data) | 24.713 | +0.152 |
+| **drop_core_top** (the treatment) | **24.617** | +0.056 |
+| drop_twin_top (haar32_s0 score) | 24.595 | +0.034 |
+| drop_core_bottom (the reversal) | 24.413 | −0.148 |
+| **drop_random** (the control) | **24.367** | −0.194 |
+
+Random seeds: 24.198, 24.398, 24.503.
+
+**Every gate that matters fails, and they fail in the same direction.** Dropping the top decile by
+sink alignment retains *worse* than dropping a random decile — worse than the whole random band,
+not just its mean. Dropping from the *other* end of the same score retains better. Dropping the
+top decile by a *matched-random subspace* score also retains better. The only gate that passes is
+the one saying the treatment did not pay for its (non-existent) retention in task loss.
+
+The structure of the table says what actually happened: **every 90% arm beats the 100% arm**, so
+dropping any tenth of this data helps retention, and the ordering among the 90% arms is a
+selection *cost*, not a benefit. Sink alignment identifies examples that were doing useful work.
+
+The refuter fires. Recorded as measured; no reinterpretation.
+
+### Defect ledger
+
+- **M-D24.** M-AB stage ii's constrained readout encoded each answer letter with a leading space,
+  but PaliGemma's processor APPENDS a trailing newline, so the token after the prompt follows
+  `-> \n` and is the bare letter. Constraining to a spelling the model never emits read 0.25 at 4
+  shots against stage i's 0.427, and tripped the readout-validity gate on the *instrument* rather
+  than on the model — the arm halted, correctly, on its own gate. Fixed two ways: a letter is now
+  scored as the max over its single-token spellings, and the job runs BOTH readouts on the
+  max-shot rung first and refuses to continue unless they agree on ≥90% of items. On the relaunch
+  the agreement is **0.958** and the two accuracies are identical to four decimals (0.4271), which
+  is what says the fix was the instrument and not a threshold shopped until it passed.
