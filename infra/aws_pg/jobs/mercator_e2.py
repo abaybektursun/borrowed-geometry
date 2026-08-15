@@ -180,9 +180,20 @@ def main():
         if (i + 1) % 100 == 0:
             print(f"    cached teacher hidden {i+1}/{len(windows)}", flush=True)
 
+    # THE STUDENT'S VOCABULARY IS THE TEACHER'S LOGIT WIDTH, not the tokenizer's length. PaliGemma
+    # pads its output layer (257216) well past the tokens the tokenizer actually has (257153), and
+    # a KL between two distributions is only defined when they are over the same index set — built
+    # from len(tok) the student produced 257153 columns against the teacher's 257216 and the loss
+    # failed to broadcast. The padded slots are real outputs the teacher assigns mass to; dropping
+    # them would silently renormalise the target.
+    v_teacher = int(teacher.config.text_config.vocab_size)
+    assert v_teacher >= len(tok), (
+        f"teacher logit width {v_teacher} is narrower than the tokenizer ({len(tok)}); the "
+        f"student cannot be built over a vocabulary the teacher does not span")
+
     def fresh_student():
         torch.manual_seed(a.seed)
-        cfg = student_config(len(tok), a.d_model, a.n_layers, a.n_heads)
+        cfg = student_config(v_teacher, a.d_model, a.n_layers, a.n_heads)
         return GemmaForCausalLM(cfg).to("cuda")
 
     # The student layer whose residual is matched: the same FRACTIONAL depth as the teacher's, so
@@ -277,7 +288,7 @@ def main():
         # Bits of teacher signal per step, so "teaches more per bit" is a number rather than a
         # figure of speech: logits carry vocab floats per token, hidden d_teacher, the projections
         # 32.
-        width = {"logits": int(len(tok)), "hidden": d_teacher}.get(obj, 32)
+        width = {"logits": v_teacher, "hidden": d_teacher}.get(obj, 32)
         cell = {"objective": obj, "student_ppl": ppl, "loss_first": hist[0],
                 "loss_final": hist[-1], "signal_width": width,
                 "improvement_over_init": (init_ppl - ppl) / init_ppl,

@@ -334,26 +334,57 @@ def main():
         f"the pi0 re-shell did not lose either faculty (deltas {lost}); there is nothing to "
         f"repair and every recovery fraction below would have a zero denominator")
 
-    # ---- the ceiling: a small full fine-tune of q_proj at the same step budget -----------------
+    # ---- the ceiling: a LADDER, because a fixed one was weaker than the treatments -------------
+    # M-D48. The first two runs set the ceiling at q_proj / lr 1e-5 while the READERS train at lr
+    # 1e-3 — a hundred times stronger. A "ceiling" weaker than the arm it is supposed to bound is
+    # not a ceiling, and it recovered nothing, which turned every recovery fraction into 0/0 and
+    # read as "the damage is unrepairable" when it only ever showed that this fine-tune was barely
+    # trained. The ladder climbs until something beats the floor with separated intervals and stops
+    # there; every rung is banked, so "how much repair capacity the damage needs" is a measurement
+    # rather than an assumption. The weakest rung is kept FIRST and unchanged so the old point is
+    # still on the record next to the ones that bound it.
     reshell_sd = snapshot()
-    for p in model.parameters():
-        p.requires_grad_(False)
-    ft_mods = T.trainable_modules(layers, types=("q_proj",), layers=list(range(len(layers))))
-    for m_ in ft_mods.values():
-        m_.weight.requires_grad_(True)
-    train_module([m_.weight for m_ in ft_mods.values()], a.ft_lr, nullcontext(), "ceiling_qproj")
-    ceiling = evaluate("qproj full-FT (ceiling)")
-    n_ceiling = int(sum(m_.weight.numel() for m_ in ft_mods.values()))
-    for k in TASKS:
-        at.add("repair_task_score", value=float(ceiling[k]["score"]),
-               ci_lo=ceiling[k]["ci95"][0], ci_hi=ceiling[k]["ci95"][1], n=ceiling[k]["n"],
-               corpus_id=tasks[k].dataset, incumbent_id="qproj_full_ft",
-               model_id=WT.PG1_REPO, model_sha=base_sha,
-               flags={"role": "small full-FT ceiling", "task": k, "n_params": n_ceiling,
-                      "steps": a.steps, "lr": a.ft_lr})
+    ATTN = ("q_proj", "k_proj", "v_proj", "o_proj")
+    rungs = [(("q_proj",), a.ft_lr), (("q_proj",), a.lr), (ATTN, a.lr)]
+    ceiling, n_ceiling, rung_used, ladder = None, 0, None, []
+    for types_c, lr_c in rungs:
+        restore(reshell_sd)
+        for p in model.parameters():
+            p.requires_grad_(False)
+        ft_mods = T.trainable_modules(layers, types=types_c, layers=list(range(len(layers))))
+        for m_ in ft_mods.values():
+            m_.weight.requires_grad_(True)
+        label = f"ceiling_{'+'.join(types_c)}@{lr_c:g}"
+        hist = train_module([m_.weight for m_ in ft_mods.values()], lr_c, nullcontext(), label)
+        c = evaluate(label)
+        n_c = int(sum(m_.weight.numel() for m_ in ft_mods.values()))
+        for m_ in ft_mods.values():
+            m_.weight.requires_grad_(False)
+        beats = {k: bool(c[k]["score"] > floor[k]["score"] and
+                         c[k]["ci95"][0] > floor[k]["ci95"][1]) for k in TASKS}
+        ladder.append({"types": list(types_c), "lr": lr_c, "n_params": n_c,
+                       "scores": {k: float(c[k]["score"]) for k in TASKS},
+                       "beats_floor": beats, "loss_first": hist[0], "loss_last": hist[-1]})
+        for k in TASKS:
+            at.add("repair_task_score", value=float(c[k]["score"]),
+                   ci_lo=c[k]["ci95"][0], ci_hi=c[k]["ci95"][1], n=c[k]["n"],
+                   corpus_id=tasks[k].dataset, incumbent_id="full_ft_ceiling",
+                   model_id=WT.PG1_REPO, model_sha=base_sha,
+                   flags={"role": "full-FT ceiling rung", "task": k, "n_params": n_c,
+                          "steps": a.steps, "lr": lr_c, "types": list(types_c),
+                          "beats_floor": beats[k], "loss_first": hist[0], "loss_last": hist[-1]})
+        print(f"[M-G] ceiling rung {label}: loss {hist[0]:.4f} -> {hist[-1]:.4f}, "
+              f"beats floor {beats}", flush=True)
+        M.s3_sync_incremental(out)
+        ceiling, n_ceiling, rung_used = c, n_c, label
+        if any(beats.values()):
+            break
+    at.add("repair_ceiling_rungs", value=float(len(ladder)), model_id=WT.PG1_REPO,
+           model_sha=base_sha,
+           flags={"ladder": ladder, "rung_used": rung_used,
+                  "definition": "how much full-fine-tune capacity the re-shell damage needs"})
+    print(f"[M-G] ceiling ladder stopped at {rung_used} after {len(ladder)} rung(s)", flush=True)
     restore(reshell_sd)
-    for m_ in ft_mods.values():
-        m_.weight.requires_grad_(False)
     headroom = {k: float(ceiling[k]["score"] - floor[k]["score"]) for k in TASKS}
     print(f"[M-G] recoverable headroom {headroom} ({n_ceiling} ceiling params)", flush=True)
     # THE DENOMINATOR HAS TO EXIST BEFORE THE SWEEP SPENDS AN HOUR FILLING IT IN. Every reader's
@@ -370,14 +401,16 @@ def main():
                  ceiling_ci={k: ceiling[k]["ci95"] for k in TASKS},
                  floor={k: floor[k]["score"] for k in TASKS},
                  floor_ci={k: floor[k]["ci95"] for k in TASKS},
-                 ceiling_params=n_ceiling, steps=a.steps, ft_lr=a.ft_lr,
+                 ceiling_params=n_ceiling, steps=a.steps, rung_used=rung_used,
+                 ladder=ladder,
                  outcome=None if any_repairable else M.VOID_INSTRUMENT,
                  note=("the ceiling is what makes 'fraction recovered' a fraction OF something. "
                        "If a full q_proj fine-tune cannot beat doing nothing, no reader result "
                        "from this run is interpretable and the arm is void, not negative"))
     assert any_repairable, (
         f"the ceiling did not beat the floor on either task (headroom {headroom}) — a full "
-        f"q_proj fine-tune of {n_ceiling} params at lr {a.ft_lr} for {a.steps} steps recovered "
+        f"fine-tune of {n_ceiling} params at the top rung {rung_used} for {a.steps} steps "
+        f"recovered "
         f"nothing, so there is no scale for the readers and every recovered fraction would be "
         f"0/0. VOID-instrument; the objective probe above says whether the objective or the "
         f"damage is what makes this so")
@@ -464,6 +497,7 @@ def main():
                   "floor": {k: float(floor[k]["score"]) for k in TASKS},
                   "ceiling": {k: float(ceiling[k]["score"]) for k in TASKS},
                   "ceiling_params": n_ceiling, "headroom": headroom, "faculty_lost": lost,
+                  "ceiling_ladder": ladder, "ceiling_rung_used": rung_used,
                   "cells": results, "summary": summary})
     print("G_OK " + json.dumps({"rows": info["n_rows"],
                                 "core_beats_twins": {k: summary[k]["core_beats_twins"]
