@@ -178,15 +178,23 @@ def main():
         curve = {L: [] for L in layers}
         for w in wins:
             mid = (w["lo"] + w["hi"]) / 2.0
+            is_reference = w is final
             for L in layers:
                 agree = DW.subspace_agreement(w["banks"][L], final["banks"][L])["mean_cos2"]
-                curve[L].append((mid, float(agree)))
+                # THE REFERENCE WINDOW IS NOT A MEASUREMENT: agreement is computed against it, so
+                # its own value is 1.0 by definition and it clears any threshold. Leaving it in the
+                # curve would make "the threshold was reached" true for every suite regardless of
+                # what happened during training (defect M-D26).
+                if not is_reference:
+                    curve[L].append((mid, float(agree)))
                 at.add("ontogeny_subspace_agreement", value=float(agree), layer=L, dose=float(mid),
                        bank_id="bottom32_window", incumbent_id="final_window", model_id=repo,
                        model_sha=cfg._commit_hash if hasattr(cfg, "_commit_hash") else None,
                        flags={"family": family, "cell": cell_name, "lo_step": w["lo"],
                               "hi_step": w["hi"], "window": a.window, "n_layers": n_layers,
                               "fused_qkv": cell_name == "qkv",
+                              "is_reference_window": is_reference,
+                              "in_threshold_curve": not is_reference,
                               "note": ("a fused qkv cell's input Gram is exactly the sum of the "
                                        "three unfused input Grams; it is not one projection")})
         # CRYSTALLIZATION FRACTION: where in the suite's OWN training the threshold is first met,

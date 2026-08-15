@@ -183,20 +183,35 @@ def main():
     terms, _fro2 = delta_terms(repo, frames, types, layers_idx, _delete_cache)
     wins = window_banks(terms, keys, a.window, H.BANK_K)
     final = wins[-1]
+    # THE REFERENCE WINDOW IS NOT A MEASUREMENT. Agreement is computed against the FINAL window, so
+    # the final window's own value is 1.0 by definition — and including it pins the half-rise
+    # target near 1.0, which no real window reaches, so the crystallization clock would read "at
+    # the last step" for every suite by construction (defect M-D26). It is banked as a row, marked
+    # as the reference, and excluded from the curve the onset is read from.
     cryst_steps, cryst_vals = [], []
     for w in wins:
         mid = (w["lo_step"] + w["hi_step"]) / 2.0
         agree = float(np.mean([DW.subspace_agreement(w["banks"][k], final["banks"][k])["mean_cos2"]
                                for k in keys]))
-        cryst_steps.append(mid)
-        cryst_vals.append(agree)
+        is_reference = w is final
+        if not is_reference:
+            cryst_steps.append(mid)
+            cryst_vals.append(agree)
         at.add("ontogeny_subspace_agreement", value=agree, dose=float(mid),
                bank_id="bottom32_window", incumbent_id="final_window", model_id=repo,
                model_sha=sha,
                flags={"lo_step": w["lo_step"], "hi_step": w["hi_step"], "window": a.window,
                       "keys": [f"{t}.{L}" for t, L in keys], "suite": repo,
+                      "is_reference_window": is_reference,
+                      "in_onset_curve": not is_reference,
                       "overlap": "mean cos^2 of principal angles, averaged over cells"})
-        print(f"[{a.arm}] crystallization @{mid:.0f}: mean cos2 = {agree:.4f}", flush=True)
+        print(f"[{a.arm}] crystallization @{mid:.0f}: mean cos2 = {agree:.4f}"
+              + ("   (reference window, excluded from the onset curve)" if is_reference else ""),
+              flush=True)
+
+    assert len(cryst_steps) >= 2, (
+        f"only {len(cryst_steps)} non-reference windows; an onset needs at least two. Increase "
+        f"--n-frames or decrease --window")
 
     # ---- clock A: whatever this arm is about --------------------------------------------------
     tok = AutoTokenizer.from_pretrained(repo, revision=frames[-1][1])

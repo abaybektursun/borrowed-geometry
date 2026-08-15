@@ -57,6 +57,13 @@ MUON_CANDIDATES = (
 # derivatives" is only informative next to how many an Adam base of similar popularity has.
 ADAM_REFERENCES = ("google/gemma-2-2b", "meta-llama/Llama-3.2-3B", "Qwen/Qwen2.5-3B")
 MIN_FTS = DC.MIN_FTS_FOR_CENSUS
+# A CENSUS NEEDS DERIVATIVES **AND** A BASE THIS PROGRAM CAN STREAM. The first roster run found
+# exactly one Muon base above the derivative floor — Kimi-K2-Instruct, a trillion-parameter MoE
+# whose weights are ~1 TB, so "censusable" was true on a count while being false on every other
+# axis. Feasibility is now part of the search's answer instead of a discovery made at download
+# time (defect M-D27). The cap is the wave's own working size: the largest base this program has
+# actually streamed a 24-model census over is ~3B parameters, and twice that is the ceiling.
+MAX_CENSUS_PARAMS = 1.2e10
 
 
 def probe(api, repo: str) -> dict:
@@ -92,7 +99,19 @@ def probe(api, repo: str) -> dict:
     refs = api.list_repo_refs(repo)
     steps = [b.name for b in refs.branches if re.search(r"step\d+", b.name)]
     rec["n_step_revisions"] = len(steps)
-    rec["census_possible"] = bool(rec["n_census_shortlist"] >= MIN_FTS)
+    # Repo size in bytes, summed over the weight shards, read from the Hub rather than guessed
+    # from a name. `safetensors` metadata gives the parameter count when the repo publishes it.
+    files = api.model_info(repo, files_metadata=True).siblings or []
+    rec["weight_bytes"] = int(sum(f.size or 0 for f in files
+                                  if f.rfilename.endswith((".safetensors", ".bin"))))
+    st = getattr(api.model_info(repo), "safetensors", None)
+    rec["n_params"] = int(getattr(st, "total", 0) or 0) if st is not None else 0
+    # bf16 shards are 2 bytes per parameter; the byte count is the fallback when the repo does not
+    # publish a parameter total.
+    est_params = rec["n_params"] or rec["weight_bytes"] / 2
+    rec["est_params"] = float(est_params)
+    rec["size_feasible"] = bool(0 < est_params <= MAX_CENSUS_PARAMS)
+    rec["census_possible"] = bool(rec["n_census_shortlist"] >= MIN_FTS and rec["size_feasible"])
     rec["checkpoint_variant_possible"] = bool(rec["n_step_revisions"] >= 4)
     return rec
 
@@ -144,8 +163,14 @@ def main():
         ckpt = sorted((k for k, v in muon.items() if v["checkpoint_variant_possible"]),
                       key=lambda k: -muon[k]["n_step_revisions"])
         route = ("census" if censusable else ("checkpoint_delta" if ckpt else None))
+        by_count = sorted(k for k, v in muon.items()
+                          if v["n_census_shortlist"] >= MIN_FTS)
         gates.record("m3_a_muon_base_supports_the_census", bool(censusable),
                      censusable=censusable,
+                     above_derivative_floor=by_count,
+                     excluded_by_size={k: muon[k]["est_params"] for k in by_count
+                                       if not muon[k]["size_feasible"]},
+                     max_census_params=MAX_CENSUS_PARAMS,
                      muon_counts={k: v["n_census_shortlist"] for k, v in muon.items()},
                      adam_counts={k: v["n_census_shortlist"] for k, v in adam.items()},
                      min_for_census=MIN_FTS,
