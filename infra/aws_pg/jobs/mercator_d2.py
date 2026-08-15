@@ -85,7 +85,8 @@ def main():
     from transformers import PaliGemmaForConditionalGeneration, PaliGemmaProcessor
     from infra.pg import diff_sae as DS
     from infra.aws_pg.jobs.invariant_core_func import (_blank_image, _decoder_layers,
-                                                       _load_full_pg1, _locate_text_block)
+                                                       _load_full_pg1, _locate_text_block,
+                                                       _processor_text_ids)
     from infra.aws_pg.jobs.invariant_core import _delete_cache
 
     assert torch.cuda.is_available(), "no CUDA"
@@ -106,7 +107,10 @@ def main():
     windows = []
     for w in range(n_win):
         text = tok.decode(ids_all[w * a.seq_len:(w + 1) * a.seq_len], skip_special_tokens=True)
-        win_ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0]
+        # Tokenise the string the PROCESSOR builds, newline included — see _processor_text_ids.
+        # `tok(text)` is right only when the trailing newline does not merge into the final token,
+        # and this job drew a window where it does (M-D51, the same defect as M-D45 in M-E2).
+        win_ids = _processor_text_ids(tok, text)
         if win_ids.shape[0] < 16:
             continue
         inp = processor(text=[text], images=[blank], return_tensors="pt", padding=False)

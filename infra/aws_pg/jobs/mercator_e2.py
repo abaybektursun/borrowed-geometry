@@ -96,7 +96,8 @@ def main():
     from huggingface_hub import HfApi
     from transformers import GemmaForCausalLM, PaliGemmaProcessor
     from infra.aws_pg.jobs.invariant_core_func import (_blank_image, _decoder_layers,
-                                                       _load_full_pg1, _locate_text_block)
+                                                       _load_full_pg1, _locate_text_block,
+                                                       _processor_text_ids)
 
     assert torch.cuda.is_available(), "no CUDA"
     api = HfApi()
@@ -139,7 +140,7 @@ def main():
         # 256 image + bos + 256). Appending the newline here makes the two tokenisations identical
         # by construction rather than by luck, and the merged token is a real token the model
         # predicts, so the readout still covers exactly the processor's text block.
-        win_ids = tok(text + "\n", return_tensors="pt", add_special_tokens=False).input_ids[0]
+        win_ids = _processor_text_ids(tok, text)
         if win_ids.shape[0] < 16:
             continue
         inp = processor(text=[text], images=[blank], return_tensors="pt", padding=False)

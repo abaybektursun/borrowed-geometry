@@ -256,6 +256,28 @@ def _mmlu_blankimg(model, processor, device, n_per_subject, batch_size=4):
                             n_per_subject=n_per_subject, batch_size=batch_size)
 
 
+def _processor_text_ids(tok, text):
+    """The ids the PaliGemma processor will ACTUALLY produce for `text`, ready to anchor on.
+
+    The processor wraps text as [image .. <bos> .. text .. "\n"], and that trailing newline is not
+    always a token of its own: for some texts it MERGES into the final token, so `tok(text)` and
+    the processor's text block differ in exactly one id while both lengths still look plausible.
+    `_locate_text_block` then fails with a message that sounds like the block is missing when it is
+    present and off by one token — which is how M-E2 (M-D45) and M-D2 (M-D51) both died, and why
+    several other callers have run for months without noticing: whether the merge happens depends
+    on the last character of the window.
+
+    Tokenising `text + "\n"` is correct EITHER WAY: it yields the merged token when the tokenizer
+    merges and a separate newline token when it does not, which is exactly what the processor
+    produced in each case.
+
+    Existing callers that already banked results are deliberately NOT migrated — the number of
+    tokens they score would change by one, and that is a change to a measurement that is already
+    on the record, not a bug fix.
+    """
+    return tok(text + "\n", return_tensors="pt", add_special_tokens=False).input_ids[0]
+
+
 def _locate_text_block(in_ids, win_ids):
     """Index of the RIGHTMOST contiguous occurrence of win_ids inside in_ids (1-D LongTensors).
     PaliGemma's processor wraps text as [image tokens .. <bos> .. text .. trailing "\\n"] — it
