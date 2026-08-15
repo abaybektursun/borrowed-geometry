@@ -1,0 +1,361 @@
+"""M-A4 and M-12 stage b — the two second clocks, read against W0-9's crystallization curve.
+
+Both arms ask the same shape of question: **something else about this model also forms during
+training — does it form before, with, or after the consensus subspace crystallizes?** They differ
+only in what that something else is, so they share a job, a checkpoint grid, a crystallization
+curve and one definition of "when".
+
+    --arm M-A4   ACTIVATION TRAFFIC. Project the FINAL window's consensus bank onto each earlier
+                 checkpoint's residual stream. Does high activation traffic in sink coordinates
+                 predate crystallization?
+                 REFUTER: sink-coordinate activation traffic does not predate crystallization.
+
+    --arm M-12b  INDUCTION HEADS. Per-head prefix-matching score on [R, R] sequences at each
+                 checkpoint. Does the induction bump land before or after crystallization?
+                 REFUTER (this stage's share of M-12's): the two clocks are inseparable at the
+                 resolution the checkpoint grid has.
+
+ONE RULE FOR "WHEN", FOR BOTH CLOCKS. `mercator_induction.onset_step` is the half-rise crossing of
+a curve's own range, applied identically to the crystallization curve and to whichever second curve
+the arm is about. Two clocks read by two definitions of onset would produce a separation that is an
+artifact of the definitions, and `two_clock_overlay` reports the separation together with the
+COARSER of the two grid resolutions, so "the clocks coincide" cannot be claimed at a resolution the
+checkpoint grid does not have.
+
+THE MACHINERY IS W0-9's, IMPORTED. `checkpoint_revisions`, `pick_frames`, `delta_terms`,
+`window_banks` come from `darwin_w0_ext` unchanged, so the crystallization curve here is the SAME
+estimand W0-9 measured rather than a re-derivation that could differ for reasons nobody tracked.
+
+THE CONTROL FOR M-A4 is a matched-random subspace at every checkpoint, plus the structured
+alternative: the coordinates carrying the most activation energy at the FINAL checkpoint. A rise in
+"energy inside a 32-dim subspace" is only about the SINK if a random 32-dim subspace does not rise
+the same way, and only about the CONSENSUS if the plain top-energy coordinates do not either.
+
+FAIL LOUD: no try/except, no synthetic fallback.
+"""
+import argparse
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+from infra.pg import humboldt_core as H
+from infra.pg import mercator_arch as AR
+from infra.pg import mercator_core as M
+from infra.pg import mercator_induction as IND
+from infra.pg import mercator_program as P
+
+ARMS = {"M-A4": "M-A4", "M-12b": "M-12"}
+CRYSTALLIZE_FRAC = 0.5           # the half-rise rule, shared by both clocks
+N_HAAR = 3
+
+
+def residual_energy(model, layers_idx, input_ids, banks, device):
+    """Energy fraction of the residual stream inside each bank, per layer, on fixed inputs.
+
+    The site is the input to `self_attn.q_proj` — the same residual site the banks are keyed to
+    everywhere else in this program. Measured as a fraction so that a checkpoint whose activations
+    are simply larger overall does not read as more traffic in the subspace.
+    """
+    import torch
+    assert hasattr(model, "model") and hasattr(model.model, "layers"), (
+        f"{type(model).__name__} does not expose model.layers; the residual site cannot be "
+        f"located without knowing the decoder stack")
+    dec = model.model.layers
+    buf = {}
+
+    def mk(L):
+        def pre_hook(_m, args):
+            buf[L] = args[0].detach().to(torch.float32)
+        return pre_hook
+
+    handles = [dec[L].self_attn.q_proj.register_forward_pre_hook(mk(L)) for L in layers_idx]
+    with torch.inference_mode():
+        model(input_ids=input_ids.to(device))
+    for h in handles:
+        h.remove()
+    out = {}
+    for L in layers_idx:
+        h = buf[L].reshape(-1, buf[L].shape[-1])
+        tot = float((h * h).sum())
+        assert tot > 0, f"layer {L} residual is identically zero"
+        for name, U in banks[L].items():
+            Ut = torch.as_tensor(U, device=h.device, dtype=torch.float32)
+            out[(L, name)] = float((h @ Ut).pow(2).sum()) / tot
+    return out
+
+
+def coordinate_energy(model, layers_idx, input_ids, device):
+    """Per-coordinate mean squared residual activation, per layer, on the same fixed inputs.
+
+    Used to build the STRUCTURED control: the 32 coordinates that carry the most activation energy
+    at the FINAL checkpoint. If sink-coordinate traffic rises before crystallization but so does
+    plain top-energy-coordinate traffic, the arm has measured "activations grow", not "the sink
+    fills up" — and a Haar draw cannot tell those apart because a Haar subspace is not big anywhere.
+    """
+    import torch
+    dec = model.model.layers
+    buf = {}
+
+    def mk(L):
+        def pre_hook(_m, args):
+            buf[L] = args[0].detach().to(torch.float32)
+        return pre_hook
+
+    handles = [dec[L].self_attn.q_proj.register_forward_pre_hook(mk(L)) for L in layers_idx]
+    with torch.inference_mode():
+        model(input_ids=input_ids.to(device))
+    for h in handles:
+        h.remove()
+    return {L: buf[L].reshape(-1, buf[L].shape[-1]).pow(2).mean(dim=0).cpu().numpy()
+            for L in layers_idx}
+
+
+def head_prefix_scores(model, input_ids, seq_len, device):
+    """(n_layers, n_heads) prefix-matching scores, averaged over the [R, R] batch."""
+    import torch
+    with torch.inference_mode():
+        o = model(input_ids=input_ids.to(device), output_attentions=True)
+    per_layer = []
+    for att in o.attentions:                       # (B, H, T, T)
+        a = att.to(torch.float32).cpu().numpy()
+        per_layer.append(np.stack([IND.prefix_matching_score(a[b], seq_len, offset=0)
+                                   for b in range(a.shape[0])]).mean(axis=0))
+    return np.stack(per_layer)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="M-A4 / M-12b — second clocks vs crystallization")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--arm", required=True, choices=sorted(ARMS))
+    ap.add_argument("--suite", default="allenai/OLMo-2-0425-1B")
+    ap.add_argument("--n-frames", type=int, default=8)
+    ap.add_argument("--types", default="q_proj")
+    ap.add_argument("--layers", default="4,8,12")
+    ap.add_argument("--window", type=int, default=3)
+    ap.add_argument("--seq-len", type=int, default=24)
+    ap.add_argument("--n-seq", type=int, default=8)
+    ap.add_argument("--seed", type=int, default=1337)
+    a = ap.parse_args()
+    H.hf_setup()
+
+    arm = ARMS[a.arm]
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    types = tuple(t.strip() for t in a.types.split(",") if t.strip())
+    layers_idx = [int(x) for x in a.layers.split(",") if x.strip()]
+    keys = [(t, L) for t in types for L in layers_idx]
+    meta = P.ARMS[arm]
+    exp = M.fetch_expectations(H.cache_dir(out, "mercator_w1") / "expectations.jsonl")
+    expected_ref = exp.require(arm)
+    at = M.Atlas(out, arm=arm, run_id=f"m_ontogeny_{a.arm.lower().replace('-', '_')}",
+                 register=meta["register"], wave=meta["wave"], expected_ref=expected_ref,
+                 queue_item=meta["queue_item"])
+    sur = M.SurpriseLog(out)
+    gates = H.Gates(out)
+
+    import torch
+    from huggingface_hub import HfApi
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from infra.pg import darwin_w0 as DW
+    from infra.aws_pg.jobs.invariant_core import _delete_cache
+    from infra.aws_pg.jobs.darwin_w0_ext import (SUITE_FALLBACKS, checkpoint_revisions,
+                                                 delta_terms, pick_frames, window_banks)
+
+    assert torch.cuda.is_available(), "no CUDA"
+    api = HfApi()
+    repo, revs = a.suite, checkpoint_revisions(api, a.suite)
+    for alt in SUITE_FALLBACKS:
+        if len(revs) >= 2 * a.window:
+            break
+        print(f"[{a.arm}] {repo}: {len(revs)} step revisions — trying {alt}", flush=True)
+        repo, revs = alt, checkpoint_revisions(api, alt)
+    assert len(revs) >= a.window + 1, (
+        f"no suite exposes >= {a.window + 1} step revisions (tried "
+        f"{[a.suite] + list(SUITE_FALLBACKS)}) — this arm is suite-absent")
+    frames = pick_frames(revs, a.n_frames)
+    sha = api.model_info(repo, revision=frames[0][1]).sha
+    print(f"[{a.arm}] {repo}: {len(revs)} revisions, {len(frames)} frames "
+          f"{[s for s, _ in frames]}", flush=True)
+
+    # ---- clock B: crystallization, W0-9's own object ------------------------------------------
+    terms, _fro2 = delta_terms(repo, frames, types, layers_idx, _delete_cache)
+    wins = window_banks(terms, keys, a.window, H.BANK_K)
+    final = wins[-1]
+    cryst_steps, cryst_vals = [], []
+    for w in wins:
+        mid = (w["lo_step"] + w["hi_step"]) / 2.0
+        agree = float(np.mean([DW.subspace_agreement(w["banks"][k], final["banks"][k])["mean_cos2"]
+                               for k in keys]))
+        cryst_steps.append(mid)
+        cryst_vals.append(agree)
+        at.add("ontogeny_subspace_agreement", value=agree, dose=float(mid),
+               bank_id="bottom32_window", incumbent_id="final_window", model_id=repo,
+               model_sha=sha,
+               flags={"lo_step": w["lo_step"], "hi_step": w["hi_step"], "window": a.window,
+                      "keys": [f"{t}.{L}" for t, L in keys], "suite": repo,
+                      "overlap": "mean cos^2 of principal angles, averaged over cells"})
+        print(f"[{a.arm}] crystallization @{mid:.0f}: mean cos2 = {agree:.4f}", flush=True)
+
+    # ---- clock A: whatever this arm is about --------------------------------------------------
+    tok = AutoTokenizer.from_pretrained(repo, revision=frames[-1][1])
+    d_model = None
+    second_steps, second_vals, per_frame = [], [], {}
+    control_series = {}
+
+    if arm == "M-A4":
+        # The banks to project: the FINAL window's consensus bottom-32, plus the controls.
+        forbid = [i for i in (tok.bos_token_id, tok.eos_token_id, tok.pad_token_id)
+                  if i is not None]
+        text_ids = torch.as_tensor(IND.repeated_random_tokens(
+            len(tok), a.seq_len, a.n_seq, a.seed, forbid=forbid))
+        d_model = int(final["banks"][keys[0]].shape[0])
+        # The structured control needs the final checkpoint's coordinate energies, so it is
+        # measured first and the whole battery is fixed before any frame is scored.
+        fin = AutoModelForCausalLM.from_pretrained(
+            repo, revision=frames[-1][1], torch_dtype=torch.float32,
+            attn_implementation="eager").to("cuda").eval()
+        coord_e = coordinate_energy(fin, layers_idx, text_ids, "cuda")
+        del fin
+        torch.cuda.empty_cache()
+        banks = {}
+        for t, L in keys:
+            b = {"core32": final["banks"][(t, L)]}
+            top = np.argsort(coord_e[L])[::-1][:H.BANK_K]
+            E = np.zeros((d_model, H.BANK_K), dtype=np.float64)
+            E[top, np.arange(H.BANK_K)] = 1.0
+            b["topenergy32"] = E
+            for s in range(N_HAAR):
+                R = AR.random_rotation(d_model, seed=1000 + s)
+                b[f"haar32_s{s}"] = np.ascontiguousarray(R[:, :H.BANK_K].numpy())
+            banks[L] = b
+        control_names = ["topenergy32"] + [f"haar32_s{s}" for s in range(N_HAAR)]
+        print(f"[{a.arm}] structured control: top-{H.BANK_K} energy coordinates fixed at the "
+              f"final checkpoint", flush=True)
+    else:
+        forbid = [i for i in (tok.bos_token_id, tok.eos_token_id, tok.pad_token_id)
+                  if i is not None]
+        text_ids = torch.as_tensor(IND.repeated_random_tokens(
+            len(tok), a.seq_len, a.n_seq, a.seed, forbid=forbid))
+        banks, control_names = None, []
+
+    for step, branch in frames:
+        model = AutoModelForCausalLM.from_pretrained(
+            repo, revision=branch, torch_dtype=torch.float32,
+            attn_implementation="eager").to("cuda").eval()
+        if arm == "M-A4":
+            e = residual_energy(model, layers_idx, text_ids, banks, "cuda")
+            core = float(np.mean([e[(L, "core32")] for L in layers_idx]))
+            per_frame[step] = {"core32": core}
+            for cn in control_names:
+                per_frame[step][cn] = float(np.mean([e[(L, cn)] for L in layers_idx]))
+                control_series.setdefault(cn, []).append(per_frame[step][cn])
+            for (L, name), v in e.items():
+                at.add("sink_activation_traffic", value=v, layer=L, dose=float(step),
+                       bank_id=name, model_id=repo, model_sha=sha,
+                       flags={"step": step, "branch": branch, "suite": repo,
+                              "site": "q_proj input (residual)",
+                              "definition": "||h U||^2 / ||h||^2 on fixed [R,R] token inputs"})
+            second_steps.append(float(step))
+            second_vals.append(core)
+            print(f"[{a.arm}] step {step}: core traffic {core:.5f}  controls "
+                  + " ".join(f"{cn}={per_frame[step][cn]:.5f}" for cn in control_names),
+                  flush=True)
+        else:
+            sc = head_prefix_scores(model, text_ids, a.seq_len, "cuda")
+            heads = IND.induction_heads(sc)
+            top = float(sc.max())
+            per_frame[step] = {"score_max": top, "score_mean": float(sc.mean()),
+                               "n_heads_selected": heads["n_heads_selected"],
+                               "sweep": heads["sweep"]}
+            second_steps.append(float(step))
+            second_vals.append(top)
+            at.add("induction_prefix_matching_max", value=top, dose=float(step), model_id=repo,
+                   model_sha=sha,
+                   flags={"step": step, "branch": branch, "suite": repo,
+                          "n_heads_selected": heads["n_heads_selected"],
+                          "n_heads_total": heads["n_heads_total"],
+                          "score_mean": heads["score_mean"], "sweep": heads["sweep"],
+                          "seq_len": a.seq_len, "n_seq": a.n_seq})
+            at.add("induction_head_count", value=float(heads["n_heads_selected"]),
+                   dose=float(step), model_id=repo, model_sha=sha,
+                   flags={"step": step, "threshold": heads["threshold"], "sweep": heads["sweep"]})
+            print(f"[{a.arm}] step {step}: max prefix-match {top:.4f}, "
+                  f"{heads['n_heads_selected']} heads over threshold", flush=True)
+        del model
+        torch.cuda.empty_cache()
+
+    # ---- the overlay --------------------------------------------------------------------------
+    overlay = IND.two_clock_overlay((second_steps, second_vals), (cryst_steps, cryst_vals))
+    at.add("two_clock_separation_steps", value=overlay["separation_steps"], model_id=repo,
+           model_sha=sha,
+           flags={**overlay, "clock_a": ("sink activation traffic" if arm == "M-A4"
+                                         else "induction prefix matching"),
+                  "clock_b": "consensus-subspace crystallization",
+                  "rule": f"half-rise (frac={CRYSTALLIZE_FRAC}) applied identically to both"})
+    separable = bool(abs(overlay["separation_in_grid_units"]) >= 1.0)
+    gates.record("ontogeny_clocks_are_separable", separable, **overlay,
+                 outcome=None if separable else M.VOID_INSTRUMENT,
+                 note=("separation smaller than one grid step is not a measurement of "
+                       "simultaneity, it is the resolution of the checkpoint grid"))
+    predates = bool(overlay["separation_steps"] > 0)
+    gates.record("ontogeny_clock_a_predates_crystallization", predates and separable,
+                 separation_steps=overlay["separation_steps"],
+                 separation_in_grid_units=overlay["separation_in_grid_units"],
+                 note=("positive separation means clock A reaches half-rise BEFORE the "
+                       "crystallization curve does"))
+
+    if arm == "M-A4":
+        haar_names = [f"haar32_s{s}" for s in range(N_HAAR)]
+        haar_last = [control_series[cn][-1] for cn in haar_names]
+        core_last = second_vals[-1]
+        gates.record("a4_core_traffic_exceeds_matched_random", core_last > max(haar_last),
+                     core=core_last,
+                     controls={cn: control_series[cn][-1] for cn in control_names},
+                     note=("energy inside SOME 32-dim subspace rises trivially; the claim needs "
+                           "the consensus bank to carry more than a random one"))
+        # THE CLOCK COMPARISON, RUN ON THE STRUCTURED CONTROL TOO. If the top-energy coordinates'
+        # traffic also predates crystallization by the same margin, the arm has timed "activations
+        # grow", not "the sink fills up".
+        ctrl_overlay = IND.two_clock_overlay(
+            (second_steps, control_series["topenergy32"]), (cryst_steps, cryst_vals))
+        at.add("two_clock_separation_steps", value=ctrl_overlay["separation_steps"],
+               bank_id="topenergy32", model_id=repo, model_sha=sha,
+               flags={**ctrl_overlay, "clock_a": "top-energy-coordinate activation traffic",
+                      "role": "structured control for the timing claim"})
+        gates.record("a4_timing_is_not_shared_with_top_energy_coordinates",
+                     bool(overlay["separation_steps"] - ctrl_overlay["separation_steps"]
+                          >= overlay["grid_resolution"]),
+                     core_separation=overlay["separation_steps"],
+                     topenergy_separation=ctrl_overlay["separation_steps"],
+                     grid_resolution=overlay["grid_resolution"],
+                     note=("the sink's head start must exceed the plain top-energy "
+                           "coordinates' by at least one grid step to be about the sink"))
+        sur.add(arm=arm, expected_ref=expected_ref, cell=f"step={int(second_steps[-1])}",
+                statistic="sink_activation_traffic/core32",
+                s=M.surprise(core_last, float(np.mean(haar_last)), haar_last))
+
+    info = at.to_parquet()
+    sur.to_parquet()
+    M.write_json(out, f"{a.arm}_result.json",
+                 {"arm": arm, "stage": a.arm, "queue_item": meta["queue_item"],
+                  "refuter": meta["refuter"], "expected_ref": expected_ref,
+                  "provenance": M.provenance(), "utc": M.utc_now(), "atlas": info,
+                  "suite": repo, "suite_sha": sha, "n_step_revisions": len(revs),
+                  "frames": [{"step": s, "branch": b} for s, b in frames],
+                  "types": list(types), "layers": layers_idx, "window": a.window,
+                  "d_model": d_model,
+                  "crystallization": {"steps": cryst_steps, "values": cryst_vals},
+                  "clock_a": {"steps": second_steps, "values": second_vals},
+                  "controls": control_series, "per_frame": per_frame,
+                  "two_clock_overlay": overlay, "clocks_separable": separable})
+    print(f"{a.arm}_OK " + json.dumps({"rows": info["n_rows"],
+                                       "separation_steps": overlay["separation_steps"],
+                                       "grid_units": overlay["separation_in_grid_units"],
+                                       "separable": separable}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
