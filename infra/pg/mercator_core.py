@@ -641,6 +641,32 @@ def ensure_pycocoevalcap():
     return True
 
 
+def ensure_lerobot():
+    """The π0/π0.5 policies live in `lerobot`, which the AWS AMI does not carry — M-A5 died on the
+    import after its supervised reference had already trained for 600 steps.
+
+    INSTALLED BEFORE ANY MODEL IS LOADED, and that ordering is the whole reason this is a function
+    rather than an import. `lerobot[libero,pi]` pulls the maintainer's PINNED transformers, so
+    installing it partway through a job swaps the library under an already-constructed PaliGemma —
+    the arm must call this at the top of main(), before the first model touches the GPU, so both
+    halves of the run see one transformers.
+
+    The pip-only form: no apt, no EGL, no LIBERO config seed. Those matter only for RENDERING, and
+    an arm that trains without rolling out does not need them (LACUNA's `--skip-egl` path is the
+    same install and is the tested precedent).
+    """
+    import importlib.util
+    import subprocess
+    import sys as _sys
+    if importlib.util.find_spec("lerobot") is None:
+        subprocess.run([_sys.executable, "-m", "pip", "install", "-q",
+                        "lerobot[libero,pi] @ git+https://github.com/huggingface/lerobot.git"],
+                       check=True)
+    import lerobot
+    assert lerobot is not None
+    return True
+
+
 def s3_sync_incremental(out_dir):
     """Push `out/` to this run's own prefix mid-flight, using the prefix the runner exported.
 

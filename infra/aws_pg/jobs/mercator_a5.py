@@ -77,6 +77,13 @@ def main():
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
     H.hf_setup()
+    # BEFORE ANY MODEL IS LOADED. The flow-matching regime needs lerobot, which the AMI lacks, and
+    # `lerobot[libero,pi]` pins its own transformers — installing it once the PG1 regimes have
+    # already built a model would swap the library underneath one. The first run discovered the
+    # missing module only after the supervised reference had trained 600 steps, because that is
+    # where the import sat.
+    if "flow_matching" in [r.strip() for r in a.regimes.split(",")]:
+        M.ensure_lerobot()
 
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
