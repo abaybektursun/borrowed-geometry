@@ -191,3 +191,55 @@ before.
 Recorded alongside: the lift **saturates at two shots** (0.531 at n=2 against 0.510 at n=4), so a
 downstream arm that assumes more shots means more lift would be assuming something this measurement
 does not support.
+
+## M-12 stage (c) (`results/mercator_m12c`) — the discriminator is VOID-READOUT, and the copy result is real
+
+Ablating a 32-dim subspace from what attention READS, at every layer, 64 items, 2 shots, the same
+shot draw in every arm.
+
+| ablated bank | copy damage | 95% CI | copy acc after | position damage |
+|---|---|---|---|---|
+| anti32 | **+0.4375** | [+0.312, +0.562] | **0.000** | +0.031 |
+| topsigma32 | **+0.4062** | [+0.281, +0.531] | 0.031 | +0.031 |
+| core32 | **+0.3594** | [+0.234, +0.500] | 0.078 | −0.047 |
+| haar32_s1 | +0.0625 | [+0.000, +0.141] | 0.375 | 0.000 |
+| haar32_s2 | +0.0625 | [+0.016, +0.125] | 0.375 | +0.031 |
+| bottomsigma32 | +0.0000 | [−0.047, +0.047] | 0.4375 | 0.000 |
+| complement32 | +0.0000 | [−0.047, +0.047] | 0.4375 | +0.031 |
+| haar32_s0 | −0.0469 | [−0.125, +0.031] | 0.484 | −0.016 |
+
+Intact: copy **0.4375**, position **0.0312**.
+
+### THE DISCRIMINATOR DOES NOT RESOLVE THE LABEL, and my own gate should have said so
+
+Position's intact accuracy is 0.0312 — **2 correct items out of 64, which is the floor**. Its damage
+can therefore only range over about ±0.03, so `damage(copy) − damage(position)` is just the copy
+damage wearing a discriminator's name. The headroom gate I wrote required position accuracy
+"> 0.0", which 2/64 passes. **M-AB's screen had already measured position at 0.031 and failed it on
+that same run's data**, and I did not carry that threshold across.
+
+So conserved-core's position-vs-induction label **stays WAIVED**, now with a measured reason:
+PG1 cannot do explicit-position retrieval well enough to serve as the position-pure arm. That
+reason is itself the missing information — the same failure mode as W1-A/B, a task the model cannot
+do. Recorded as **VOID-READOUT** on the discriminator; the gate now demands the same 0.15 headroom
+of BOTH arms and reports the outcome literal.
+
+### What the run DOES establish, cleanly
+
+In-context copying on PG1 depends on structured read-subspaces and not on random ones. Ablating
+**anti32 destroys it outright** (0.4375 → 0.000), **topsigma32** nearly so (→ 0.031), and
+**core32** most of the way (→ 0.078), while the three haar twins cost at most 0.06 and
+**bottomsigma32 and complement32 cost exactly nothing**. The matched-random control is flat, which
+is what makes the structured result readable.
+
+Note that this is again NOT core-specific: anti32 and topsigma32 do at least as much damage as
+core32. What separates the damaging banks from the harmless ones is whether the subspace is one the
+model actually uses — the consensus extremes and the top singular directions — rather than whether
+it is the sink.
+
+### Defect ledger
+
+- **M-D19.** M-12c's headroom gate required the position arm only to exceed zero, which the floor
+  passes, so an invalid discriminator was computed and gated as valid. The information needed to
+  set the bar correctly was already in M-AB's screen from earlier the same day. Fixed: both arms
+  are held to the screen's own 0.15 threshold and the run records VOID-READOUT when either fails.

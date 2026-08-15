@@ -10,10 +10,10 @@
   },
   "M-12": {
     "arm": "M-12",
-    "note": "stage identify complete: 10/144 induction heads; core read 0.0113 vs twin band [0.0149,0.0166] = 0.72x, BELOW the band, opposite to the pre-logged direction",
-    "outcome": null,
+    "note": "stage identify done; stage c: copy damage core32 +0.359 / anti32 +0.438 / topsigma32 +0.406 vs haar <=0.06, but position at floor (0.031) so the DISCRIMINATOR is VOID-READOUT and the waived label stays waived",
+    "outcome": "VOID-readout (stage c discriminator)",
     "queue_item": "12",
-    "s3_prefix": "results/mercator_m12_id2",
+    "s3_prefix": "results/mercator_m12c",
     "status": "running",
     "wave": "W1"
   },

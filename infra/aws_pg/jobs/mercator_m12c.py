@@ -132,11 +132,23 @@ def main():
         return rows
 
     intact = run_all("intact")
-    gates.require("m12c_both_tasks_have_headroom",
-                  float(intact["copy"].mean()) > 0.15 and float(intact["position"].mean()) > 0.0,
-                  copy=float(intact["copy"].mean()), position=float(intact["position"].mean()),
-                  note=("a task the model cannot do has no damage to lose, and a discriminator "
-                        "built on one would report the floor"))
+    # HEADROOM, ON BOTH ARMS, AT THE SAME BAR. The first run of this stage gated the position arm
+    # at "> 0.0", which 2 correct items out of 64 passed — and 2/64 is the floor, so the position
+    # damage could only range over +/-0.03 and the DIFFERENCE of damages was just the copy damage
+    # wearing a discriminator's name. M-AB's screen had already measured position at 0.031 and
+    # failed it; the bar is now the same on both arms and is the screen's own threshold.
+    MIN_HEADROOM = 0.15
+    acc_c, acc_p = float(intact["copy"].mean()), float(intact["position"].mean())
+    gates.record("m12c_copy_has_headroom", acc_c > MIN_HEADROOM, accuracy=acc_c,
+                 min_headroom=MIN_HEADROOM)
+    gates.record("m12c_position_has_headroom", acc_p > MIN_HEADROOM, accuracy=acc_p,
+                 min_headroom=MIN_HEADROOM)
+    discriminator_valid = bool(acc_c > MIN_HEADROOM and acc_p > MIN_HEADROOM)
+    gates.record("m12c_discriminator_is_valid", discriminator_valid,
+                 copy=acc_c, position=acc_p, min_headroom=MIN_HEADROOM,
+                 outcome=None if discriminator_valid else M.VOID_READOUT,
+                 note=("the DIFFERENCE of damages only separates the two labels if BOTH tasks can "
+                       "lose something; at the floor the difference is the other task's damage"))
 
     results = {}
     for bid in FULL_BATTERY:
@@ -182,9 +194,11 @@ def main():
                   "base_sha": base_sha, "n_items": a.n_items, "shots": SHOTS,
                   "intact_accuracy": {t: float(v.mean()) for t, v in intact.items()},
                   "by_bank": results, "core_discriminator": core, "twin_band": band,
-                  "surprise": s,
-                  "resolves": ("conserved-core's WAIVED position-vs-induction label, "
-                               "under-determined since 2026-06-19")})
+                  "surprise": s, "discriminator_valid": discriminator_valid,
+                  "discriminator_outcome": (None if discriminator_valid else M.VOID_READOUT),
+                  "resolves": ("conserved-core's WAIVED position-vs-induction label IF AND ONLY "
+                               "IF both arms have headroom; otherwise the label stays waived and "
+                               "this run records WHY, which is itself the missing information")})
     print("M12C_OK " + json.dumps({"rows": info["n_rows"], "core_discriminator": core,
                                    "twin_band": band}))
     return 0
