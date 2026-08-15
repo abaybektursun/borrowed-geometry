@@ -86,6 +86,31 @@ def residual_energy(model, layers_idx, input_ids, banks, device):
     return out
 
 
+def log_frames(revs, n_frames: int):
+    """`n_frames` checkpoints spaced logarithmically in STEP NUMBER, first and last included.
+
+    `pick_frames` spaces evenly over the revision INDEX, and OLMo's revisions are roughly linear in
+    step — so an 8-frame even grid over 1.9M steps puts its second frame at 12000 and everything
+    a clock might time has already happened before it. Both of M-A4's and M-12b's second clocks
+    saturated by frame 2 on that grid: sink traffic 0.016 -> 0.113 and prefix-matching 0.036 ->
+    0.928, with no resolution inside the interval where it happened (defect M-D33). Logarithmic
+    spacing puts most frames where the change is.
+    """
+    import numpy as np
+    assert len(revs) >= 2, f"suite has {len(revs)} step revisions, need >= 2"
+    steps = np.array([s for s, _ in revs], dtype=np.float64)
+    lo = max(steps[steps > 0].min(), 1.0) if (steps > 0).any() else 1.0
+    targets = np.unique(np.concatenate([[steps.min()],
+                                        np.geomspace(lo, steps.max(), n_frames - 1)]))
+    chosen, used = [], set()
+    for t in targets:
+        i = int(np.argmin(np.abs(steps - t)))
+        if i not in used:
+            used.add(i)
+            chosen.append(revs[i])
+    return sorted(chosen, key=lambda r: r[0])
+
+
 def coordinate_energy(model, layers_idx, input_ids, device):
     """Per-coordinate mean squared residual activation, per layer, on the same fixed inputs.
 
@@ -131,6 +156,10 @@ def main():
     ap.add_argument("--arm", required=True, choices=sorted(ARMS))
     ap.add_argument("--suite", default="allenai/OLMo-2-0425-1B")
     ap.add_argument("--n-frames", type=int, default=8)
+    ap.add_argument("--frame-spacing", default="log", choices=("even", "log"),
+                    help=("log spaces frames by STEP NUMBER, which is what a clock needs: the "
+                          "first run used even index spacing and both second clocks had already "
+                          "saturated by frame 2 (defect M-D33)"))
     ap.add_argument("--types", default="q_proj")
     ap.add_argument("--layers", default="4,8,12")
     ap.add_argument("--window", type=int, default=3)
@@ -174,7 +203,8 @@ def main():
     assert len(revs) >= a.window + 1, (
         f"no suite exposes >= {a.window + 1} step revisions (tried "
         f"{[a.suite] + list(SUITE_FALLBACKS)}) — this arm is suite-absent")
-    frames = pick_frames(revs, a.n_frames)
+    frames = (pick_frames(revs, a.n_frames) if a.frame_spacing == "even"
+              else log_frames(revs, a.n_frames))
     sha = api.model_info(repo, revision=frames[0][1]).sha
     print(f"[{a.arm}] {repo}: {len(revs)} revisions, {len(frames)} frames "
           f"{[s for s, _ in frames]}", flush=True)
