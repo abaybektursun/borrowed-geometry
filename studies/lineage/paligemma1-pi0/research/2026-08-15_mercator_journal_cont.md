@@ -35,3 +35,49 @@ for the artifact of record.
   time the measurement existed (~6 min/cell from `b1d`) and the fix was to size the budget from it.
   Blast radius: wall-clock only; per-cell banks are durable and the stream is the only repeated
   cost.
+
+## M-E3 (queue E3 + 7c) — KV-cache quantization (`results/mercator_e3`)
+
+Perplexity with the cache quantized in place, 12 windows per context, 13 of 256 cache dimensions
+held at fp16, protected-dimension overlap between the two routing rules **0.271** (so the arms are
+genuinely different experiments — the gate for that passed).
+
+| context | uniform 4-bit | routed sink-image | routed top-magnitude | fp16 | sink − incumbent |
+|---|---|---|---|---|---|
+| 128 | 42.816 | 84.678 | 80.918 | 39.190 | **+3.759** |
+| 256 | 30.256 | 55.971 | 58.872 | 28.385 | **−2.901** |
+| 512 | 27.713 | 50.081 | 51.235 | 26.081 | **−1.155** |
+
+### The arm's named contrast: mixed, 2 of 3 to the sink image
+
+The incumbent this arm names is `routed_top_magnitude` — the standard KV-quant move — and the two
+routed arms are exactly matched: same 13 protected dimensions' worth of budget, same 3-bit bulk,
+differing ONLY in which dimensions are protected. Sink-image routing wins at contexts 256 and 512
+and loses at 128. **The frozen gate required it at every context and FAILED.** Recorded as a
+NOT-GRADUATED contrast, not as a two-thirds win.
+
+### A DESIGN FLAW IN MY OWN MATCHING, stated plainly
+
+Both routed arms lose badly to uniform 4-bit, and that comparison is **not** the routing result it
+appears to be. Holding 13 of 256 dims at fp16 leaves an exact matched bulk of **3.358 bits**, and
+the bulk width must be an integer, so it floors to **3**. The routed arms therefore run a 3-bit
+bulk over 95% of the dimensions against uniform's 4-bit, and going 4 → 3 bits costs far more than
+protecting 13 dimensions gains. The nominal budgets are matched to within 8.5% (937 vs 1024 bits,
+against the routed arms), but the EFFECTIVE bulk widths are not, and the bulk is what dominates.
+
+So: `uniform` is a REFERENCE POINT at a different effective bulk width, not a matched incumbent,
+and the uniform-versus-routed gap in the table above is dominated by 3-vs-4-bit quantization rather
+than by routing. The comparison that IS matched is sink-image versus top-magnitude, and that is
+what the arm's gate was written against — correctly, as it turns out.
+
+The fix for a future run is to choose the protected count so the exact matched bulk lands on an
+integer, or to compare at equal bulk width and charge the fp16 dimensions as declared extra budget.
+Recorded rather than re-run now, because the matched contrast the arm exists for did run and did
+report.
+
+### Defect ledger
+
+- **M-D16.** M-E3's matched-bits construction floors the bulk width, which at j=13 of 256 turns a
+  nominally matched comparison into 3-bit-bulk versus 4-bit-uniform. The routed-versus-uniform
+  column of this arm measures bit width, not routing. The arm's own named contrast (sink-image vs
+  top-magnitude) is unaffected and is the one the gate reads.
