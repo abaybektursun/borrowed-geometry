@@ -1,0 +1,126 @@
+{
+  "branch": "science/mercator",
+  "commit_sha": "0c176626633170ec7482141f25ef61d6cbf7e484",
+  "expectations": {
+    "M-5": {
+      "id": "M-5::1dab83d99b",
+      "source": "queue item 5 + M-A3 stage 2",
+      "state": "logged"
+    },
+    "M-6": {
+      "id": "M-6::c45c20cb28",
+      "source": "queue item 6",
+      "state": "logged"
+    },
+    "M-7": {
+      "id": "M-7::be8f559fd8",
+      "source": "queue item 7",
+      "state": "logged"
+    },
+    "M-C1": {
+      "id": "M-C1::7dd71f5b05",
+      "source": "queue C1",
+      "state": "logged"
+    },
+    "M-C2": {
+      "id": "M-C2::b3334454f2",
+      "source": "queue C2",
+      "state": "logged"
+    },
+    "M-C3": {
+      "id": "M-C3::7d0f9777bf",
+      "source": "queue C3",
+      "state": "logged"
+    },
+    "M-C7": {
+      "id": "M-C7::860dc771c1",
+      "source": "queue C7",
+      "state": "logged"
+    },
+    "M-C8": {
+      "id": "M-C8::cae9487043",
+      "source": "queue C8",
+      "state": "logged"
+    },
+    "M-C9": {
+      "id": "M-C9::38a63aa1e5",
+      "source": "queue C9",
+      "state": "logged"
+    }
+  },
+  "program": "mercator",
+  "queue": "queue 2026-08-14_successor_round_queue.md",
+  "spec": "spec 2026-08-14_mercator_program_spec.md",
+  "tag": null,
+  "totals": {
+    "by_disposition": {
+      "ARM": 46,
+      "CLOSEOUT": 1,
+      "DIRECTOR-DECISION": 2,
+      "PARKED": 1,
+      "RIDES-INSIDE": 3
+    },
+    "by_register": {
+      "ATLAS": 39,
+      "GRAD": 9
+    },
+    "by_wave": {
+      "K": 1,
+      "W0": 13,
+      "W1": 17,
+      "W2": 8,
+      "WP": 9
+    },
+    "curiosity_reserve_l40s_h": 25.0,
+    "n_arms": 48,
+    "n_queue_items": 53,
+    "n_uncovered": 0,
+    "queue": "queue 2026-08-14_successor_round_queue.md",
+    "spec": "spec 2026-08-14_mercator_program_spec.md",
+    "total_cap_l40s_h": 329.0
+  },
+  "utc": "2026-08-15T18:20:40Z",
+  "wave": "WP",
+  "wave_cap_audit": [
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 1,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 0.0,
+      "wave": "K",
+      "wave_cap_l40s_h": 0.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 13,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 4.0,
+      "wave": "W0",
+      "wave_cap_l40s_h": 4.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 17,
+      "oversubscribed_by_l40s_h": 8.0,
+      "sum_arm_caps_l40s_h": 118.0,
+      "wave": "W1",
+      "wave_cap_l40s_h": 110.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 8,
+      "oversubscribed_by_l40s_h": 13.0,
+      "sum_arm_caps_l40s_h": 143.0,
+      "wave": "W2",
+      "wave_cap_l40s_h": 130.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 9,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 60.0,
+      "wave": "WP",
+      "wave_cap_l40s_h": 60.0
+    }
+  ]
+}

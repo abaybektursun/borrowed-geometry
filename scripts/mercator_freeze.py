@@ -96,6 +96,51 @@ DIRECTIONS = {
              "advantage grows with context length", "queue E3 / item 7c"),
     "M-D2": ("a gemma-1-compatible dictionary exists and at least one of its directions aligns "
              "with the core above the twin band", "queue D2"),
+    # ---- Wave 2 ----
+    # Pre-logged before the wave runs and before any Wave-2 arm has produced a row. The Wave-1
+    # results (M-Q's gauge dependence, M-A3's denominator dependence) are already in hand, so
+    # where a direction follows from them the source says so rather than pretending the spec
+    # anticipated it — a prediction that borrows a measured result must name the loan.
+    "M-10": ("a sanctioned register block is adopted: the adoption angle leaves the Haar band when "
+             "the second moment is computed per block rather than per coordinate",
+             "spec §4/W2 + M-A3 stage 2 (the denominator's shape is the lever)"),
+    "M-11": ("the rotation-equivariant twin has no spiky leverage structure, because M-Q stage 2 "
+             "found the sink's address is a property of the coordinate frame",
+             "spec §4/W2 + M-Q stage 2"),
+    "M-B2": ("evicting the core moves the emergent sink onto a different block rather than "
+             "abolishing it", "queue B2"),
+    "M-B3": ("an output-only student grows its sink at coordinates that overlap the teacher's "
+             "above chance", "queue B3"),
+    "M-B4": ("a transplanted core persists and accelerates crystallization relative to a "
+             "matched-random transplant", "queue B4"),
+    "M-B5": ("quality-late curriculum shifts the crystallization step without changing the final "
+             "loss at matched budget", "queue B5"),
+    "M-B6": ("some batch class scores above the shuffled-attribution null; no direction is stated "
+             "for WHICH class, and inventing one would be the finding", "queue B6"),
+    "M-A5": ("non-supervised regimes move the sink LESS than supervised at matched realized "
+             "motion", "queue A5"),
+    # ---- Wave P ----
+    "M-C1": ("the linter's damage forecast beats the no-model baseline by the pre-set factor on "
+             "held-out fine-tunes", "queue C1"),
+    "M-C2": ("highway-collision profile predicts TIES-merge damage better than the norm-product "
+             "baseline", "queue C2"),
+    "M-C3": ("the r-ladder streaming format beats the own-SVD incumbent on capability-per-byte",
+             "queue C3"),
+    "M-5": ("sink-excluded top-k converges better than naive top-k at matched bandwidth, because "
+            "M-A3 stage 2 measured the sink's delivery ratio at ~0.2 against ~7 for a random "
+            "subspace — bytes spent there buy motion that does not happen",
+            "queue item 5 + M-A3 stage 2"),
+    "M-6": ("the rate-of-change format costs fewer bytes than the own-SVD incumbent at matched "
+            "capability", "queue item 6"),
+    "M-7": ("the protection list transfers: it beats outlier-column selection on Llama and Qwen "
+            "too", "queue item 7"),
+    "M-C7": ("1-in-N sampled telemetry detects the planted drift at an overhead the full ladder "
+             "does not justify", "queue C7"),
+    "M-C8": ("no direction: this is a release arm whose deliverable is the packaged artifact and "
+             "its manifest, and a release has no refuter to be right or wrong about",
+             "queue C8"),
+    "M-C9": ("core readers beat twin readers on wild models with documented lost faculties, as "
+             "M-G tests on the pi0 re-shell", "queue C9"),
 }
 
 
