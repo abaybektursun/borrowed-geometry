@@ -959,3 +959,61 @@ and is a re-run, not a result.
 The pre-logged refuter — *spiky structure in the equivariant twin* — does not fire: SGD is the
 flattest arm measured. But that reading rests on the corrected scale, so it is stated with the
 correction rather than banked on the gate that fired.
+
+---
+
+## M-A4 and M-12b first run — two readings survive the contaminated clock, and one of them is a negative
+
+`results/mercator_ontogeny`, OLMo-2-0425-1B, 267 step revisions, 8 frames.
+
+### The contamination is confirmed, exactly as D26 predicted
+
+Crystallization curve (mean cos² of the window's bottom-32 against the FINAL window's):
+
+    195000 → 0.0623    391000 → 0.1360    586926 → 0.1672    960000 → 0.2930    1338679 → 1.0000
+
+That last point is the reference window compared with itself. The half-rise target is therefore
+0.531, reached nowhere but there, so **the crystallization clock reads "at the last window" by
+construction** and both arms' headline — *clock A predates crystallization* — is trivially true and
+is **not a finding**. Superseded by the re-run, as recorded before these numbers were seen.
+
+### Reading that survives: the sink's activation traffic is real, and its timing is not specific
+
+Sink-coordinate activation share on fixed inputs, per checkpoint (isotropic level = 32/2048 =
+0.0156):
+
+| step | 0 | 12000 | 23852 | 390000 | 770000 | 1150000 | 1530000 | 1907359 |
+|---|---|---|---|---|---|---|---|---|
+| **core32** | 0.0163 | 0.1133 | 0.1145 | 0.1022 | 0.1003 | 0.1210 | 0.1206 | 0.1163 |
+| topenergy32 | 0.0153 | **0.3078** | 0.3096 | 0.2638 | 0.2715 | 0.3028 | 0.3088 | 0.3076 |
+| haar32_s0/s1/s2 | ~0.0155 | ~0.0150 | ~0.0147 | ~0.0150 | ~0.0148 | ~0.0146 | ~0.0148 | ~0.0152 |
+
+The sink carries **7× the isotropic activation share**, and the three Haar controls never leave
+the isotropic level at any checkpoint — so the traffic is real and it is not what any 32-dimensional
+subspace would show.
+
+**But the structured control kills the timing claim.** The plain top-32 energy coordinates carry
+nearly **three times more** traffic than the sink and rise at the same checkpoint. The gate
+`a4_timing_is_not_shared_with_top_energy_coordinates` **FAILS**: core head start 1081076 steps
+against topenergy's 1081511 — indistinguishable. Whatever this arm timed, it timed "the coordinates
+that carry the most activation energy", not "the sink" specifically.
+
+That reading is **uncontaminated by D26**, because both clock-A curves are compared to the *same*
+clock B, so the bias cancels in the difference. It is the Haar-only version of this arm that would
+have looked like a result; the structured control is what makes it a measurement. (House rule:
+structured control, not just Haar.)
+
+### Reading that survives: induction heads form very early
+
+Max prefix-matching score per checkpoint: **0.036 at step 0 → 0.928 by step 12000**, then flat
+(0.923–0.939) for the remaining 1.9M steps. Induction is finished inside the first 0.6% of
+training.
+
+### Defect ledger
+
+- **M-D33.** Both second clocks had already saturated by frame 2. `pick_frames` spaces evenly over
+  the revision INDEX and OLMo's revisions are roughly linear in step, so an 8-frame grid over 1.9M
+  steps puts its second frame at 12000 — and sink traffic goes 0.016 → 0.113 and prefix-matching
+  0.036 → 0.928 across that one interval, with no resolution inside it. The onset numbers are
+  honest about this (`grid_resolution` 12000 on the row) but a clock with one usable interval is
+  not a clock. Fixed: `log_frames` spaces by STEP NUMBER, and the re-run takes 12 frames.

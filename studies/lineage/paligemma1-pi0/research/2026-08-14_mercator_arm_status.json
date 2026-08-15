@@ -10,7 +10,7 @@
   },
   "M-12": {
     "arm": "M-12",
-    "note": "stage identify done; stage c: copy damage core32 +0.359 / anti32 +0.438 / topsigma32 +0.406 vs haar <=0.06, but position at floor (0.031) so the DISCRIMINATOR is VOID-READOUT and the waived label stays waived | stage b (two-clock, in the ontogeny pipeline): running on PRE-D26 code; superseded by a re-run on the fixed clock",
+    "note": "stage identify done; stage c: copy damage core32 +0.359 / anti32 +0.438 / topsigma32 +0.406 vs haar <=0.06, but position at floor (0.031) so the DISCRIMINATOR is VOID-READOUT and the waived label stays waived | stage b first run: induction max prefix-match 0.036 -> 0.928 by step 12000 then flat; clock contaminated by D26, grid by D33, re-running",
     "outcome": "VOID-readout (stage c discriminator)",
     "queue_item": "12",
     "s3_prefix": "results/mercator_m12c",
@@ -185,7 +185,7 @@
   "M-A4": {
     "status": "running",
     "wave": "W1",
-    "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock"
+    "note": "first run: sink traffic 7x isotropic and haar flat, but the STRUCTURED control (top-32 energy coords) carries 3x more and rises at the same checkpoint -- timing gate FAILS. Clock contaminated by D26 and the grid by D33; re-running as mercator_ontogeny2"
   },
   "M-G": {
     "status": "running",
