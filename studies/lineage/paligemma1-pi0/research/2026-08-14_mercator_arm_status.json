@@ -62,6 +62,15 @@
     "status": "complete",
     "wave": "W0"
   },
+  "M-AB": {
+    "arm": "M-AB",
+    "note": "stage i PASSES: copy task lift +0.406 CI [+0.302,+0.510] vs screen 0.10; control -0.031. W1-A/B VOID was task choice, not absence of ICL. Stages ii-iv now have a substrate",
+    "outcome": null,
+    "queue_item": "S-W1-AB",
+    "s3_prefix": "results/mercator_ab_screen",
+    "status": "running",
+    "wave": "W1"
+  },
   "M-B1": {
     "arm": "M-B1",
     "note": null,

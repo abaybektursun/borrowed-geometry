@@ -262,5 +262,16 @@
     "run_id": "results/mercator_a3b",
     "wall_clock_hours": 0.18570735194444446,
     "wave": "W1"
+  },
+  {
+    "arm": "M-AB",
+    "counts_against_l40s_cap": true,
+    "curiosity": false,
+    "hours": 0.2183342611111111,
+    "instance_shared_by": 1,
+    "instance_type": "g6e.2xlarge",
+    "run_id": "results/mercator_ab_screen",
+    "wall_clock_hours": 0.2183342611111111,
+    "wave": "W1"
   }
 ]

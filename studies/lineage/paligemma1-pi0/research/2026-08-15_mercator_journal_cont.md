@@ -163,3 +163,31 @@ Both numbers are recorded. The superseded one is 0.538 by the wrong statistic; t
   elementwise, which inverted the arm's answer. Blast radius: one run, superseded before any claim
   left the artifact, and the direction reversal is what exposed it — a diagnostic that contradicted
   a measured mechanism was more likely to be wrong than the mechanism.
+
+## M-AB stage (i) (queue standing W1-A/B) — the ICL screen PASSES, and W1-A/B's VOID is explained
+
+`results/mercator_ab_screen`. 96 items per task, shots drawn from a held-out pool with the query
+item asserted out of its own prompt, paired bootstrap over items.
+
+| task | 0-shot | 1-shot | 2-shot | 4-shot | lift (4 − 0) | 95% CI | min detectable | screen |
+|---|---|---|---|---|---|---|---|---|
+| **copy** (induction) | 0.1042 | 0.2500 | 0.5312 | 0.5104 | **+0.4062** | [+0.3021, +0.5104] | 0.2083 | **PASS** |
+| position (control) | 0.0312 | 0.0521 | 0.0000 | 0.0000 | **−0.0312** | [−0.0729, 0.0000] | 0.0729 | fail |
+
+**Both gates pass.** A task shows real in-context lift far above the frozen 0.10 screen, and the
+control separates from it — position retrieval carries its own answer key in the prompt, so
+demonstrations can only teach format, and its lift is slightly NEGATIVE (demonstrations actively
+hurt it, dropping it to 0.000 at 2 and 4 shots).
+
+### What this settles about W1-A/B
+
+DARWIN recorded W1-A and W1-B VOID-INSTRUMENT because their task showed no real ICL lift at 2B, so
+neither the context-burning nor the amplifier arm could have detected anything. **The absence was in
+the TASK, not in the model**: PG1 shows a +0.41 in-context lift on repeat-copy, with a CI whose
+lower bound is three times the screen threshold. Stages (ii)-(iv) of the chain — burning, the
+amplifier, prompt priming, adapter stacking — now have a valid substrate, which they did not have
+before.
+
+Recorded alongside: the lift **saturates at two shots** (0.531 at n=2 against 0.510 at n=4), so a
+downstream arm that assumes more shots means more lift would be assuming something this measurement
+does not support.
