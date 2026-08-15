@@ -152,6 +152,14 @@ def main():
     geom = DC.base_geometry(AutoConfig.from_pretrained(WT.PG1_REPO, revision=base_sha))
     accepted, log = DC.select_derivatives(api, WT.PG1_REPO, geom, n_accept=a.n_models, out=out)
     shas = {r["id"]: api.model_info(r["id"]).sha for r in accepted}
+    # HEADER PREFLIGHT. This arm LOADS every derivative to score its perplexity, so a checkpoint
+    # that cannot be instantiated into the base architecture takes it down mid-roster — it died 17
+    # of 24 in on a repo whose vision tower is 768-wide against PG1's 1152. That is the defect
+    # M-D54 added the loadability check for; the check went into validate_candidate and was wired
+    # into a DIFFERENT arm, leaving the one that exposed it still unguarded (M-D66).
+    accepted, prevalid_log = DC.preflight_roster(WT.PG1_REPO, base_sha, accepted, shas,
+                                                 types, layers, tag="M-C1")
+    M.write_json(out, "preflight.json", prevalid_log)
     print(f"[M-C1] roster: {len(accepted)} of {log['n_candidates']} candidates accepted",
           flush=True)
     M.write_json(out, "roster.json", {"accepted": [r["id"] for r in accepted],

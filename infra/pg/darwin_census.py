@@ -305,6 +305,31 @@ def _lm_scoped(hits):
     return lm if lm else list(hits)
 
 
+def preflight_roster(base_repo, base_sha, accepted, shas, types, layers, *, tag="preflight"):
+    """Header-validate an accepted roster, returning (kept, log). ONE implementation, because
+    three arms need it and the two that had it were the two that did not crash.
+
+    `select_derivatives` accepts on the roster's own criteria — declared base, shape family, recency
+    — none of which say whether a checkpoint will LOAD. Every arm that then instantiates the model
+    (M-C1 scores perplexity, M-B1-distinct streams weights) can meet a repo whose vision tower is a
+    different width, and finds out mid-stream after the earlier models have been downloaded. This
+    asks the shard headers first: kilobytes, and the answer is the same one `validate_candidate`
+    gives per candidate.
+    """
+    base_shapes = decoder_shapes(base_repo, base_sha, types, layers)
+    kept, log = [], []
+    for rec in accepted:
+        ok, why = validate_candidate(rec["id"], shas[rec["id"]], base_shapes, types, layers)
+        log.append({"id": rec["id"], "ok": ok, "reason": why})
+        if ok:
+            kept.append(rec)
+        else:
+            print(f"[{tag}] DROP {rec['id']}: {why}", flush=True)
+    print(f"[{tag}] {len(kept)}/{len(accepted)} derivatives passed the header preflight",
+          flush=True)
+    return kept, log
+
+
 def resolve_key(available, t: str, layer: int) -> str:
     """Find the checkpoint key holding one decoder matrix.
 

@@ -641,6 +641,36 @@ def ensure_pycocoevalcap():
     return True
 
 
+def retry_transport(fn, *, what: str, attempts: int = 4):
+    """Call `fn()`, retrying a TRANSPORT failure a bounded number of times. Returns (value, n_retry).
+
+    A SYSTEM boundary, not a scientific one — the same carve-out `mercator_rowgram` documents and
+    the only kind this program guards. An arm that streams a dozen multi-gigabyte checkpoints will
+    eventually meet `peer closed connection without sending complete message body` mid-file, and
+    M-D2 lost a run to one after it had already trained its dictionary to FVU 0.4372 (M-D67).
+
+    Only transport errors are caught. A missing repo, a gated repo, a shape mismatch or anything
+    scientific still propagates on the first occurrence, and the retry count is returned so a flaky
+    run is visible in the artifact rather than indistinguishable from a clean one.
+    """
+    import time
+    import httpx
+    from huggingface_hub.errors import HfHubHTTPError
+    transient = (httpx.RemoteProtocolError, httpx.ReadError, httpx.ConnectError,
+                 httpx.ReadTimeout, httpx.WriteError, HfHubHTTPError, ConnectionError)
+    last = None
+    for i in range(attempts):
+        try:
+            return fn(), i
+        except transient as e:            # noqa: PERF203 - a bounded transport retry, counted
+            last = e
+            print(f"[retry] transport failure on {what} (attempt {i + 1}/{attempts}): "
+                  f"{type(e).__name__}: {str(e)[:160]}", flush=True)
+            time.sleep(5 * (i + 1))
+    raise RuntimeError(f"{what}: {attempts} transport attempts failed; last was "
+                       f"{type(last).__name__}: {last}")
+
+
 def ensure_lerobot():
     """The π0/π0.5 policies live in `lerobot`, which the AWS AMI does not carry — M-A5 died on the
     import after its supervised reference had already trained for 600 steps.

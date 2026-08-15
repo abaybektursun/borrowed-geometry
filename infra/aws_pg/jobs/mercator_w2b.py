@@ -149,7 +149,8 @@ def main():
         if transplant is not None:
             # Plant a subspace in the writers: give each writer a component that writes INTO the
             # transplanted subspace, matched in Frobenius norm to what it already has there.
-            Ub = torch.as_tensor(transplant, device="cuda", dtype=torch.float32)
+            Ub = torch.as_tensor(np.ascontiguousarray(transplant), device="cuda",
+                                 dtype=torch.float32)
             g = torch.Generator(device="cpu").manual_seed(seed + 77)
             with torch.no_grad():
                 for layer in model.model.layers:
@@ -180,9 +181,11 @@ def main():
         rng = np.random.default_rng(H.cell_seed(seed, a.arm, str(evict is not None),
                                                 str(scramble)))
         every = max(1, a.steps // (a.n_snapshots - 1))
-        # np.ascontiguousarray because the eviction basis arrives as a REVERSED eigenvector view
-        # (ascending eigenvalues read from the small end), and a negative-stride array cannot be
-        # wrapped as a tensor at all — torch says so and stops (M-D56).
+        # np.ascontiguousarray because these bases arrive as REVERSED eigenvector views (ascending
+        # eigenvalues read from the small end), and a negative-stride array cannot be wrapped as a
+        # tensor at all — torch says so and stops. Fixed here first (M-D56) and then again at the
+        # transplant site three steps later (M-D65): the hazard belongs to every basis this job
+        # takes from an eigendecomposition, not to one call.
         Ue = (torch.as_tensor(np.ascontiguousarray(evict), device="cuda", dtype=torch.float32)
               if evict is not None else None)
         snaps, losses, attrib = [], [], []

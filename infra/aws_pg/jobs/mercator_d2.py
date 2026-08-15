@@ -195,9 +195,16 @@ def main():
     results = {}
     for ft in fts:
         ft_sha = api.model_info(ft).sha
-        m = PaliGemmaForConditionalGeneration.from_pretrained(
-            ft, revision=ft_sha, torch_dtype=torch.bfloat16, device_map="cuda",
-            attn_implementation="eager").eval()
+        # Bounded, counted transport retry: this loop streams several multi-gigabyte checkpoints
+        # and the first run died on a truncated body (2.74 GB of 4.95 GB) AFTER training the
+        # dictionary to FVU 0.4372 — hours of work thrown away by one dropped connection.
+        m, n_retry = M.retry_transport(
+            lambda: PaliGemmaForConditionalGeneration.from_pretrained(
+                ft, revision=ft_sha, torch_dtype=torch.bfloat16, device_map="cuda",
+                attn_implementation="eager").eval(),
+            what=ft)
+        if n_retry:
+            print(f"[M-D2] {ft} loaded after {n_retry} transport retries", flush=True)
         acts_ft = harvest(m, eval_w)
         del m
         gc.collect()

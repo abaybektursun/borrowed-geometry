@@ -81,17 +81,9 @@ def main():
     # the job down mid-stream, after the earlier derivatives have already been downloaded and
     # accumulated. Validating from the shard headers costs kilobytes and turns that into a
     # recorded rejection.
-    base_shapes = DC.decoder_shapes(W.PG1_REPO, base_sha, types, layers)
-    prevalid, prevalid_log = [], []
-    for rec in accepted:
-        ok, why = DC.validate_candidate(rec["id"], shas[rec["id"]], base_shapes, types, layers)
-        prevalid_log.append({"id": rec["id"], "ok": ok, "reason": why})
-        if ok:
-            prevalid.append(rec)
-        else:
-            print(f"[M-B1d] DROP {rec['id']}: {why}", flush=True)
+    accepted, prevalid_log = DC.preflight_roster(W.PG1_REPO, base_sha, accepted, shas,
+                                                 types, layers, tag="M-B1d")
     M.write_json(out, "preflight.json", prevalid_log)
-    accepted = prevalid
     assert len(accepted) >= DC.MIN_FTS_FOR_CENSUS, (
         f"only {len(accepted)} of {len(prevalid_log)} derivatives survived the header preflight, "
         f"below the census threshold {DC.MIN_FTS_FOR_CENSUS}")
