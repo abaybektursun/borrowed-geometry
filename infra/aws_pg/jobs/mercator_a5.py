@@ -70,6 +70,11 @@ def main():
     ap.add_argument("--target-motion", type=float, default=0.0,
                     help="0 = take the supervised reference's realized motion as the target")
     ap.add_argument("--max-steps", type=int, default=600)
+    ap.add_argument("--match-steps", type=int, default=0,
+                    help="step budget for the regimes CHASING the reference's motion; 0 means "
+                         "4 x --max-steps. They need more than the reference, not the same: the "
+                         "reference sets the target BY running max_steps, so an equal cap makes a "
+                         "slower-moving regime structurally unable to match (M-D78)")
     ap.add_argument("--ref-steps", type=int, default=120)
     ap.add_argument("--lr", type=float, default=1e-5)
     ap.add_argument("--n-train", type=int, default=200)
@@ -145,7 +150,8 @@ def main():
         rng = np.random.default_rng(H.cell_seed(a.seed, ARM, regime, "train"))
         baseline, steps, reached = None, 0, False
         model.train()
-        for step in range(a.max_steps):
+        budget = a.max_steps if target is None else match_steps
+        for step in range(budget):
             b = batches[int(rng.integers(0, len(batches)))]
             opt.zero_grad()
             if regime == "supervised":
@@ -164,7 +170,7 @@ def main():
                 ((r - baseline) * -logp).backward()
             opt.step()
             steps = step + 1
-            if step % 10 == 0 or step == a.max_steps - 1:
+            if step % 10 == 0 or step == budget - 1:
                 with torch.no_grad():
                     tot = float(np.sqrt(sum(
                         float(((m.weight.detach().to(torch.float32) - pristine[k]) ** 2).sum())
@@ -219,7 +225,8 @@ def main():
         steps, reached = 0, False
         policy.train()
         it = iter(loader)
-        for step in range(a.max_steps):
+        budget = a.max_steps if target is None else match_steps
+        for step in range(budget):
             try_batch = next(it, None)
             if try_batch is None:
                 it = iter(loader)
@@ -232,7 +239,7 @@ def main():
             loss_fn(batch).backward()
             opt.step()
             steps = step + 1
-            if step % 10 == 0 or step == a.max_steps - 1:
+            if step % 10 == 0 or step == budget - 1:
                 with torch.no_grad():
                     tot = float(np.sqrt(sum(
                         float(((m.weight.detach().to(torch.float32) - pristine[k]) ** 2).sum())
@@ -256,6 +263,13 @@ def main():
 
     # ---- the reference sets the target -------------------------------------------------------
     assert "supervised" in regimes, "the supervised reference defines the matched-motion target"
+    # THE TARGET IS SET BY THE REFERENCE'S OWN BUDGET, so giving the chasers the same budget is a
+    # design that cannot work for any regime slower than supervised. Two runs showed it: at 600
+    # steps flow-matching reached 1.96 of 3.03, at 2000 it reached 3.64 of 5.47 — the same 65-67%
+    # both times, because raising --max-steps moved the target too. The chasers now get their own,
+    # larger budget; reinforce reaches the target in about 60% of the reference's steps and is
+    # unaffected.
+    match_steps = a.match_steps if a.match_steps > 0 else 4 * a.max_steps
     ref = run_pg1("supervised", None if a.target_motion <= 0 else a.target_motion)
     target = a.target_motion if a.target_motion > 0 else ref["total_motion"]
     print(f"[M-A5] supervised reference: {ref['steps']} steps, motion {ref['total_motion']:.5g}; "
@@ -294,7 +308,7 @@ def main():
     gates.record("a5_regimes_reached_matched_motion",
                  bool(set(matched) == set(regimes)), matched=matched,
                  total_motion={r: cells[r]["total_motion"] for r in regimes},
-                 target=target, max_steps=a.max_steps,
+                 target=target, max_steps=a.max_steps, match_steps=match_steps,
                  outcome=None if set(matched) == set(regimes) else M.VOID_INSTRUMENT,
                  note=("a regime that never reached the target moved a different distance, and a "
                        "share comparison across different distances is not matched"))
@@ -331,7 +345,8 @@ def main():
                   "expected_ref": expected_ref, "provenance": M.provenance(), "utc": M.utc_now(),
                   "atlas": info, "base_repo": WT.PG1_REPO, "base_sha": base_sha,
                   "types": list(types), "layers": layers, "lr": a.lr,
-                  "max_steps": a.max_steps, "target_motion": target, "regimes": regimes,
+                  "max_steps": a.max_steps, "match_steps": match_steps,
+                  "target_motion": target, "regimes": regimes,
                   "optimizer": optinfo, "cells": cells, "matched": matched,
                   "core_share_by_regime": core, "differing_regimes": differs,
                   "naming": ("the reinforce arm is REINFORCE with a baseline, not clipped-ratio "
