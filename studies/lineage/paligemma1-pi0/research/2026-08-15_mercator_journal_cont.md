@@ -2139,3 +2139,82 @@ but a ladder that overshoots the thing it prices cannot price it.
   that *changed*; an empty file has no schema to change.
 - **M-D91** — the GPU lane spent hours re-attempting a prefix that already held a STATUS. The
   retry loop is for capacity contention, which clears; the launcher's refusals never do.
+
+---
+
+## Consolidated defect ledger, M-D37 – M-D92
+
+The mechanical critic (C8) found the journal's defect numbering full of gaps and it was right:
+nineteen defects existed only in commit messages. Commits are searchable but the journal is the
+record, so the full ledger is here. Each line is the mechanism, not the symptom.
+
+| id | arm / layer | what was wrong |
+|---|---|---|
+| M-D32 | M-11 | `scalar_adam` diverged (loss 163-272 against Adam's 2.3) and its emergent subspace was the geometry of divergence; a convergence gate now voids the instrument |
+| M-D36 | M-G | the supervised target was guessed as `row["answer"]`, a key VQAv2 does not have, so the arm built zero batches after two task evaluations |
+| M-D37 | 5 jobs | `darwin_census.resolve_key` is ambiguous on PaliGemma — SigLIP shares the decoder's key tail |
+| M-D38 | launcher | `pg run` without `--detach`: the queue serialized on job completion, not launch |
+| M-D39 | launcher | launches stamped `dirty`; `pg run` tars the tree, so the recorded commit lacked the shipped code |
+| M-D40 | M-6, M-C3 | the format was priced against an fp16 backbone while quantizing its own to 4 bits — the gate could not fail |
+| M-D41 | M-B1d | five matrix types at once needed 118 GB; arrived as a bare SIGKILL |
+| M-D42 | M-G | a flat loss was read as damage without ever showing the objective could descend |
+| M-D43 | M-5 | a dose grid that reads log-spaced and has ratios 10/5/4 |
+| M-D44 | re-census | `complement_subspace` projected then QR'd, and QR undoes the projection |
+| M-D45 | M-E2 | PaliGemma's trailing newline merges into the final token; the block anchor missed by one id |
+| M-D46 | M-B2 | the corpus loop broke on the TOTAL, leaving one half 332 tokens short |
+| M-D47 | M-A5 | `lerobot` imported 600 steps in, and it pins its own transformers |
+| M-D48 | M-G | the ceiling trained at 1e-5 while the readers trained at 1e-3 — not a ceiling |
+| M-D49 | M-E2 | KL between a 257216-wide teacher and a 257153-wide student |
+| M-D50 | launcher | two instances in one prefix: the used-prefix check only saw STATUS, not a running job |
+| M-D51 | M-D2 | the M-D45 newline fix was made in one job, not in the shared helper |
+| M-D52 | M-C7 | a bank count globbed a cumulative cache dir and saw 126 + 90 |
+| M-D53 | M-A4 | a 188k-step separation measured on a 248k-step grid |
+| M-D54 | M-C1 | a checkpoint whose vision tower is 768-wide passed a decoder-only preflight |
+| M-D55 | M-A5 | PaliGemma refuses a training forward without `token_type_ids` |
+| M-D56 | M-B2 | a reversed eigenvector view cannot become a tensor — fixed at one of two call sites |
+| M-D57 | M-B1d | the M-D54 preflight was wired into a different arm than the one that exposed it |
+| M-D58 | M-E2 | **my error**: I called a loss-scale difference a confound without checking Adam absorbs it |
+| M-D59 | M-G | forty cells at exactly 0.0000 is a readout floor; the reader losses were ordered |
+| M-D60 | census | one NaN derivative poisoned every Gram; the failure surfaced far from the repo that caused it |
+| M-D61 | census | the SigLIP tail again, at a call site I added while fixing M-D57 |
+| M-D62 | M-C7 | the N ladder's top rung yielded 7 samples against a detector needing 8 |
+| M-D63 | M-A5 | the LIBERO suite filter matches instructions; the suite lives in the environment |
+| M-D64 | M-D2 | `wandb` imported at module top, discovered after 41k activations were harvested |
+| M-D65 | M-B4 | the M-D56 stride fix applied to the evict site, not the transplant site |
+| M-D66 | M-C1 | the M-D54 preflight still not wired into the arm that exposed it |
+| M-D67 | M-D2 | a truncated checkpoint download after the dictionary had trained |
+| M-D68 | M-A5 | `build_loader` returns a 3-tuple bound to one name |
+| M-D69 | M-D2 | a two-sided band gate that never recorded which side it landed on |
+| M-D70 | M-A5 | the raw LeRobot batch is not the policy's input; the pre-processor makes the language tokens |
+| M-D71 | M-B2/3/4 | three arms recorded a fired refuter on a comparison of two empty sets |
+| M-D72 | re-census | `verticality` averaged in the NaN that means "undefined" |
+| M-D73 | re-census | the positive control's gate was `bool(dict)` — it could not fail |
+| M-D74 | M-A5 | torch inductor needs `Python.h`; a compiled kernel may reassociate the motion being measured |
+| M-D75 | M-A5 | a share comparison read the runs the matched-motion gate had just invalidated |
+| M-D76 | M-C1 | `surprise()` given a one-element control, after all 23 fine-tunes were measured |
+| M-D77 | M-C3 | a key renamed in M-D40 and missed in a closeout line |
+| M-D78 | M-A5 | the reference sets the target BY running the cap, so an equal cap can never be matched |
+| M-D79 | M-B1d | the second placeholder `surprise` control; I fixed one of two |
+| M-D80 | queue | `while read < file` stops at the EOF it started with |
+| M-D81 | M-A5 | the comparison gate tested the twins' LOCATION, so anything near supervised "differed" |
+| M-D82 | queue | an empty pass is not the end either — a row appended after quiet still stranded |
+| M-D83 | M-C2 | a declared win over the rival baseline while losing to the null |
+| M-D84 | report | the verdict came from the union of every prefix, so a superseded void outranked a clean re-run |
+| M-D85 | report | the ontogeny arms were absent from the refuter registry; the void had masked it |
+| M-D86 | report | a duplicate dict key — Python keeps the last, silently |
+| M-D87 | report | M-B1 had an artifact and no mapping |
+| M-D88 | report | **my own M-D84 fix, corrected**: latest PREFIX is wrong for an arm whose stages span prefixes |
+| M-D89 | M-3 | a size probe that returned 0 for every base would have made a failed probe look like a coverage verdict |
+| M-D90 | M-B2 | a VOID is a result, not a crash — asserting it took four working arms down with it |
+| M-D91 | queue | six hours retrying a refusal that is identical every time |
+| M-D92 | atlas | an empty atlas read as column drift — and the guard exists in **three** copies, of which I fixed one |
+
+**The pattern worth carrying forward.** Six of these are the same mistake: M-D51, M-D56/65,
+M-D57/66, M-D79, M-D80/82, M-D92 are all *"fixed the instance, missed the class"*. In each case the
+mechanism was one grep away and I edited first. The habit that would have caught every one of them
+is to search the tree for the symptom before writing the fix, not after the second failure.
+
+Three more are worth separating because they are failures of *judgement* rather than of coverage:
+M-D58 (I proposed a mechanism without checking the optimizer already cancelled it), M-D88 (I
+over-corrected M-D84), and the M-3 ledger entry where I wrote that two stages had banked when one
+had. Those are not caught by grep; they are caught by reading the artifact before writing the claim.

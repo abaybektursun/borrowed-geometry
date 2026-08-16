@@ -1,25 +1,28 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-15T19:04:08Z",
+  "utc": "2026-08-16T06:28:25Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "73475ceb8459bf3c9598ac756f57110eb8c41319",
+    "commit_sha": "01cfd1addc13682482909c0eb1b29c4ed1f01e1d",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
     "dirty_files": [
-      "tudies/lineage/paligemma1-pi0/research/2026-08-14_mercator_coverage.md"
+      "tudies/lineage/paligemma1-pi0/research/2026-08-15_mercator_completion_report.json",
+      "studies/lineage/paligemma1-pi0/research/2026-08-15_mercator_journal_cont.md",
+      "studies/lineage/paligemma1-pi0/research/mercator_critic_packet.json",
+      "studies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
     ],
-    "stamped_utc": "2026-08-15T18:49:04Z",
+    "stamped_utc": "2026-08-16T06:26:37Z",
     "source": "scripts/mercator_stamp.py"
   },
   "mechanical_findings": [],
   "mechanical_checks": {
     "C1_arms_with_expectations": 48,
     "C2_arms_in_ledger": 48,
-    "C2_complete": 20,
-    "C2_atlas_files_on_s3": 106,
-    "C2_result_files_on_s3": 39,
+    "C2_complete": 26,
+    "C2_atlas_files_on_s3": 155,
+    "C2_result_files_on_s3": 91,
     "C2_document_only_arms": [
       "M-K1"
     ],
@@ -33,8 +36,8 @@
       "PARKED": 1
     },
     "C5_uncovered": 0,
-    "C7_journal_prefixes": 28,
-    "C8_defects": 30
+    "C7_journal_prefixes": 34,
+    "C8_defects": 92
   },
   "arms": {
     "M-1": {
@@ -47,14 +50,94 @@
         "k_proj shows the avoidance effect in a non-MQA family too, i.e. the sink's q_proj concentration is NOT explained by multi-query asymmetry  [source: queue item 1]"
       ]
     },
+    "M-10": {
+      "status": "built",
+      "note": null,
+      "refuter": "adoption angle stays at the Haar band (the network ignores the sanctioned block)",
+      "wave": "W2",
+      "register": "ATLAS",
+      "expectation": [
+        "a sanctioned register block is adopted: the adoption angle leaves the Haar band when the second moment is computed per block rather than per coordinate  [source: spec \u00a74/W2 + M-A3 stage 2 (the denominator's shape is the lever)]"
+      ]
+    },
+    "M-11": {
+      "status": "built",
+      "note": null,
+      "refuter": "of the grid theory: spiky structure in the equivariant twin (then the leak hunt IS the result)",
+      "wave": "W2",
+      "register": "ATLAS",
+      "expectation": [
+        "the rotation-equivariant twin has no spiky leverage structure, because M-Q stage 2 found the sink's address is a property of the coordinate frame  [source: spec \u00a74/W2 + M-Q stage 2]"
+      ]
+    },
     "M-12": {
-      "status": "running",
-      "note": "stage identify done; stage c: copy damage core32 +0.359 / anti32 +0.438 / topsigma32 +0.406 vs haar <=0.06, but position at floor (0.031) so the DISCRIMINATOR is VOID-READOUT and the waived label stays waived | stage b (two-clock, in the ontogeny pipeline): running on PRE-D26 code; superseded by a re-run on the fixed clock",
+      "status": "complete",
+      "note": "mercator_ontogeny3 M-12b exit=0; separability PASS at 12.15 grid units.",
       "refuter": "induction heads' read overlap with sink within twin band",
       "wave": "W1",
       "register": "ATLAS",
       "expectation": [
         "induction heads read the sink MORE than the twin band \u2014 they are principal readers of it, and the induction bump and the crystallization step coincide on the same OLMo suite  [source: queue item 12]"
+      ]
+    },
+    "M-2": {
+      "status": "complete",
+      "note": "mercator_m2b exit=0, COVERAGE-IMPOSSIBLE on the pre-registered gate (one family produced a fraction). The measurement underneath is stronger: crystallization reaches the frozen 0.9 threshold in 1 of 12 cells; OLMo tops out at 0.02-0.46 and the layer that crystallizes in pythia-1b is the worst cell in both OLMo suites.",
+      "refuter": "of 'forms late': wild variance across families",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "crystallization stays late across Pythia sizes, so 'forms late' survives replication  [source: queue item 2]"
+      ]
+    },
+    "M-3": {
+      "status": "running",
+      "note": "CORRECTION of my earlier entry: mercator_m2m3 banked the ROSTER stage only (M-3-roster/gates.json, 2 gates) \u2014 the census stage never ran, so 'both stages banked' was wrong. The roster itself is unusable: n_params=0 and est_params=0 for all six Muon bases, so size_feasible was False everywhere and 'no censusable Muon base' would have been a failed probe, not a fact about the Hub (M-D89). Derivative counts ARE readable and are the real constraint: Kimi-K2-Instruct 36 (but ~1T params), Moonlight-16B-A3B-Instruct 10, Moonlight-16B-A3B 8, Pleias-350m 5, Motif-2.6B 3, rope-8b 0, against a minimum of 12. Re-running the roster with a config fallback and an explicit unknown-size gate.",
+      "refuter": "of TENANT-universality: full-strength sink in a Muon-trained base",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "a Muon-trained base shows a weak or absent sink \u2014 no per-coordinate second moment, no gradient sink  [source: queue item 3]"
+      ]
+    },
+    "M-4": {
+      "status": "complete",
+      "note": "mercator_m4d exit=0.",
+      "refuter": "of the amplitude story: large stamps still die everywhere; of engineering: no monotone traffic-erosion relation",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "stamps at matched EDIT-SCALE amplitude still survive better in the sink than in the highway (the mark-vs-function confound does not explain W1-L), and erosion rate is monotone in subspace write traffic  [source: queue item 4]"
+      ]
+    },
+    "M-5": {
+      "status": "built",
+      "note": null,
+      "refuter": "no convergence gain at matched bandwidth",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "sink-excluded top-k converges better than naive top-k at matched bandwidth, because M-A3 stage 2 measured the sink's delivery ratio at ~0.2 against ~7 for a random subspace \u2014 bytes spent there buy motion that does not happen  [source: queue item 5 + M-A3 stage 2]"
+      ]
+    },
+    "M-6": {
+      "status": "built",
+      "note": null,
+      "refuter": "format costs more bytes than the own-SVD incumbent at matched capability",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "the rate-of-change format costs fewer bytes than the own-SVD incumbent at matched capability  [source: queue item 6]"
+      ]
+    },
+    "M-7": {
+      "status": "built",
+      "note": null,
+      "refuter": "protection list no better than outlier-column selection on the foreign families",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "the protection list transfers: it beats outlier-column selection on Llama and Qwen too  [source: queue item 7]"
       ]
     },
     "M-8": {
@@ -77,6 +160,26 @@
         "verticality and q_proj scoping hold cross-family; the Llama published outlier indices do NOT coincide with our spike list  [source: queue item 9]"
       ]
     },
+    "M-9b": {
+      "status": "built",
+      "note": null,
+      "refuter": "per cell: ablation within matched-random band; energy at chance; search fails to beat twin-search",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "the foreign base is load-bearing, carries elevated activation share, and is input-addressable \u2014 the three GPU universals hold outside Gemma  [source: queue item 9]"
+      ]
+    },
+    "M-A2": {
+      "status": "complete",
+      "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3",
+      "refuter": "no damage onset within the swept ladder (the ceiling is unbounded in range) OR damage onset not tracked by the REFEREE power law",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "the breathe ladder has a damage onset above W1-S's swept range, and the onset tracks REFEREE's motion power law  [source: queue A2]"
+      ]
+    },
     "M-A3": {
       "status": "complete",
       "note": "stage 2: scalar denominator raises core delivery 27.7x (0.223->6.18) while haar twins move 0.94-1.05x; eps monotonicity gate FAILS, 3 of 4 rungs below the sqrt(v) crossover",
@@ -85,6 +188,26 @@
       "register": "ATLAS",
       "expectation": [
         "the per-coordinate Var(g)/m^2 diagnostic separates sink coordinates from twins, and scalar-denominator normalized SGD does not suppress them  [source: queue A3]"
+      ]
+    },
+    "M-A4": {
+      "status": "complete",
+      "note": "mercator_ontogeny3 exit=0. Refined grid 248074->25000 steps: separation 0.76 -> 12.15 grid units, both separability gates PASS. Induction 651 steps precedes the agreement rise at 304476. But the top-energy control shares the head start to 5.35 steps out of 303825 and carries 3x the traffic -- not sink-specific.",
+      "refuter": "sink-coordinate activation traffic does not predate crystallization",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "sink-coordinate activation traffic is already high in EARLY OLMo checkpoints, before avoidance crystallizes \u2014 the address story needs the two-stage form  [source: queue A4]"
+      ]
+    },
+    "M-A5": {
+      "status": "built",
+      "note": null,
+      "refuter": "non-supervised regimes show the same sink motion as supervised at matched realized motion",
+      "wave": "W2",
+      "register": "ATLAS",
+      "expectation": [
+        "non-supervised regimes move the sink LESS than supervised at matched realized motion  [source: queue A5]"
       ]
     },
     "M-A6": {
@@ -118,323 +241,13 @@
       ]
     },
     "M-B1": {
-      "status": "running",
-      "note": null,
+      "status": "complete",
+      "note": "narrow types 90/90 cells: row-side avoidance q_proj 0.0255, o_proj 0.114, k_proj 0.169, down_proj 0.206, v_proj 0.354 (1.0 = flat). DISTINCTNESS half unaddressed: needs input-side per-cell avoidance beside these. Wide types (m=16384) still owed",
       "refuter": "of 'second sink': bottom row-space at matched-rotation-null levels everywhere",
       "wave": "W0",
       "register": "ATLAS",
       "expectation": [
         "the row space carries a second, distinct suppressed subspace \u2014 not merely the input-side spectrum re-read  [source: queue B1]"
-      ]
-    },
-    "M-B7": {
-      "status": "complete",
-      "note": "anomaly replicates (core CV 0.00456 vs haar band [0.00076,0.00154]) and survives script+tokenization covariates (R2 0.277); BUT anti32 varies more (0.00637) - structured, not core-specific",
-      "refuter": "per-language variance within the twin band (the anomaly is instrument noise)",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "per-language sink-energy variance exceeds the twin band and is NOT explained by script or tokenization covariates  [source: queue B7 / HUMBOLDT F9a]"
-      ]
-    },
-    "M-C6": {
-      "status": "complete",
-      "note": "baseline recomputed: 0.69 is 1 of 196 cells (anti32/vqav2_real); mean 0.5102, p95 0.5407",
-      "refuter": "resonance-informed features no better than the recomputed baseline AUC",
-      "wave": "W0",
-      "register": "ATLAS",
-      "expectation": [
-        "resonance-informed features beat the recomputed OOD AUC baseline  [source: queue C6]"
-      ]
-    },
-    "M-D1": {
-      "status": "complete",
-      "note": null,
-      "refuter": "n/a (hygiene arm; deliverable = the diff)",
-      "wave": "W0",
-      "register": "ATLAS",
-      "expectation": [
-        "at least one DARWIN summary carries a verdict field contradicting its own artifact (W2-F's composition_passes is the known instance)  [source: queue D1]"
-      ]
-    },
-    "M-D3": {
-      "status": "complete",
-      "note": null,
-      "refuter": "spike times unpredicted at the pre-set margin; pivot: logs genuinely absent -> COVERAGE-IMPOSSIBLE with evidence",
-      "wave": "W0",
-      "register": "ATLAS",
-      "expectation": [
-        "OLMo's published loss-spike times are retrodicted above chance by sink motion  [source: queue D3]"
-      ]
-    },
-    "M-D4": {
-      "status": "complete",
-      "note": null,
-      "refuter": "n/a (probe arm; deliverable = the roster count, unparking W0-10 or recording the probe)",
-      "wave": "W0",
-      "register": "ATLAS",
-      "expectation": [
-        "no base yet has >=2 held-out minority-recipe fine-tunes, so W0-10 stays parked  [source: queue D4]"
-      ]
-    },
-    "M-D5": {
-      "status": "complete",
-      "note": "0 predicted-by, 3 consistent-with, 2 scope-limit, 1 absent",
-      "refuter": "n/a (cite-verify gate; deliverable = the claim table)",
-      "wave": "W0",
-      "register": "ATLAS",
-      "expectation": [
-        "the Ruscio claims we would cite are consistent-with rather than predicted-by  [source: queue D5]"
-      ]
-    },
-    "M-E3": {
-      "status": "complete",
-      "note": "gate FAILED: sink-image beats top-magnitude at ctx 256/512 but not 128. uniform-vs-routed column confounded by a 3-vs-4-bit bulk (defect M-D16)",
-      "refuter": "routed KV quantization no better than uniform KV quantization at matched bits",
-      "wave": "W1",
-      "register": "GRAD",
-      "expectation": [
-        "routed KV-cache quantization beats uniform KV quantization at matched bits, and the advantage grows with context length  [source: queue E3 / item 7c]"
-      ]
-    },
-    "M-K1": {
-      "status": "complete",
-      "note": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md",
-      "refuter": "n/a (gate arm; deliverable = the critic report + the fold)",
-      "wave": "K",
-      "register": "ATLAS",
-      "expectation": [
-        "critic returns validity findings; the fold amends this spec pre-freeze or does not  [source: spec \u00a74 Wave K]"
-      ]
-    },
-    "M-Q": {
-      "status": "complete",
-      "note": "stage 2: refuter does NOT fire. core motion share 0.0137 unrotated -> 0.1805 hadamard at gauge-invariant gradient share; delivery spread 0.181-vs-8.56 collapses to ~2.1-2.6 under rotation",
-      "refuter": "of the TENANT reading: Hadamard arm moves the sink no more than unrotated",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "the Hadamard-rotated arm moves the sink MORE than the unrotated arm at the same recipe and seeds \u2014 the sink's address is a property of the Adam basis, not of the function  [source: queue standing W1-Q / spec \u00a74 M-Q]"
-      ]
-    },
-    "M-V": {
-      "status": "complete",
-      "note": null,
-      "refuter": "of sink universality in the VLA family: full-strength sink absent where the roster supports a census; if no roster qualifies, COVERAGE-IMPOSSIBLE with the count",
-      "wave": "W0",
-      "register": "ATLAS",
-      "expectation": [
-        "no VLA base has >=12 key-aligned full-FT derivatives, so the census is COVERAGE-IMPOSSIBLE and the count is the deliverable  [source: queue standing W0-5]"
-      ]
-    },
-    "M-mine": {
-      "status": "complete",
-      "note": null,
-      "refuter": "n/a (standing mining arm; expected-pattern row pre-logged: Muon moves the sink; damage follows the motion power law)",
-      "wave": "W0",
-      "register": "ATLAS",
-      "expectation": [
-        "Muon moves the sink, and the damage that follows tracks the motion power law  [source: spec \u00a74 M-mine, pre-logged prediction]"
-      ]
-    },
-    "M-A2": {
-      "status": "complete",
-      "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3",
-      "refuter": "no damage onset within the swept ladder (the ceiling is unbounded in range) OR damage onset not tracked by the REFEREE power law",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "the breathe ladder has a damage onset above W1-S's swept range, and the onset tracks REFEREE's motion power law  [source: queue A2]"
-      ]
-    },
-    "M-E4": {
-      "status": "complete",
-      "note": "REFUTER FIRES: drop_core_top ppl 24.617 vs random band [24.198,24.503]; reversal and twin-score both retain better; every 90% arm beats the 100% arm",
-      "refuter": "dropping the top-decile-aligned examples does not change retention vs a random-decile drop",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "dropping the top-decile gradient-sink-aligned examples improves retention on a recipe that actually damages, relative to a random-decile drop  [source: queue E4]"
-      ]
-    },
-    "M-4": {
-      "status": "running",
-      "note": "confound COMPLETE: core32 retains 0.828 at 0.10x edit scale vs haar band [0.661,0.668]; refuter false (large stamps LIVE everywhere). curve re-running at durations inside the erosion",
-      "refuter": "of the amplitude story: large stamps still die everywhere; of engineering: no monotone traffic-erosion relation",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "stamps at matched EDIT-SCALE amplitude still survive better in the sink than in the highway (the mark-vs-function confound does not explain W1-L), and erosion rate is monotone in subspace write traffic  [source: queue item 4]"
-      ]
-    },
-    "M-A4": {
-      "status": "running",
-      "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock",
-      "refuter": "sink-coordinate activation traffic does not predate crystallization",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "sink-coordinate activation traffic is already high in EARLY OLMo checkpoints, before avoidance crystallizes \u2014 the address story needs the two-stage form  [source: queue A4]"
-      ]
-    },
-    "M-G": {
-      "status": "running",
-      "note": "relaunched with the pycocoevalcap shim",
-      "refuter": "core readers <= twin readers",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "rank-32 core readers recover more caption/VQA capability from a frozen pi0 re-shell than equal-capacity readers on complement/haar/anti banks  [source: queue standing W1-G]"
-      ]
-    },
-    "M-2": {
-      "status": "running",
-      "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock",
-      "refuter": "of 'forms late': wild variance across families",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "crystallization stays late across Pythia sizes, so 'forms late' survives replication  [source: queue item 2]"
-      ]
-    },
-    "M-3": {
-      "status": "running",
-      "note": "roster: only Kimi-K2-Instruct clears the derivative floor and it is 1 TB -- size feasibility folded into the search (D27)",
-      "refuter": "of TENANT-universality: full-strength sink in a Muon-trained base",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "a Muon-trained base shows a weak or absent sink \u2014 no per-coordinate second moment, no gradient sink  [source: queue item 3]"
-      ]
-    },
-    "M-7": {
-      "status": "built",
-      "note": null,
-      "refuter": "protection list no better than outlier-column selection on the foreign families",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "the protection list transfers: it beats outlier-column selection on Llama and Qwen too  [source: queue item 7]"
-      ]
-    },
-    "M-C9": {
-      "status": "built",
-      "note": null,
-      "refuter": "core readers <= twin readers on the wild models",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "core readers beat twin readers on wild models with documented lost faculties, as M-G tests on the pi0 re-shell  [source: queue C9]"
-      ]
-    },
-    "M-9b": {
-      "status": "built",
-      "note": null,
-      "refuter": "per cell: ablation within matched-random band; energy at chance; search fails to beat twin-search",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "the foreign base is load-bearing, carries elevated activation share, and is input-addressable \u2014 the three GPU universals hold outside Gemma  [source: queue item 9]"
-      ]
-    },
-    "M-C4": {
-      "status": "built",
-      "note": null,
-      "refuter": "profiles no more stable within family than across",
-      "wave": "W1",
-      "register": "ATLAS",
-      "expectation": [
-        "resonance profiles are more stable within a family than across families, so they work as an API-level lineage probe  [source: queue C4]"
-      ]
-    },
-    "M-5": {
-      "status": "built",
-      "note": null,
-      "refuter": "no convergence gain at matched bandwidth",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "sink-excluded top-k converges better than naive top-k at matched bandwidth, because M-A3 stage 2 measured the sink's delivery ratio at ~0.2 against ~7 for a random subspace \u2014 bytes spent there buy motion that does not happen  [source: queue item 5 + M-A3 stage 2]"
-      ]
-    },
-    "M-6": {
-      "status": "built",
-      "note": null,
-      "refuter": "format costs more bytes than the own-SVD incumbent at matched capability",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "the rate-of-change format costs fewer bytes than the own-SVD incumbent at matched capability  [source: queue item 6]"
-      ]
-    },
-    "M-C1": {
-      "status": "built",
-      "note": null,
-      "refuter": "forecasts no closer than the no-model baseline at the pre-set factor",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "the linter's damage forecast beats the no-model baseline by the pre-set factor on held-out fine-tunes  [source: queue C1]"
-      ]
-    },
-    "M-C2": {
-      "status": "built",
-      "note": null,
-      "refuter": "prediction no better than the norm-product baseline",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "highway-collision profile predicts TIES-merge damage better than the norm-product baseline  [source: queue C2]"
-      ]
-    },
-    "M-C3": {
-      "status": "built",
-      "note": null,
-      "refuter": "capability-vs-bytes no better than the own-SVD incumbent",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "the r-ladder streaming format beats the own-SVD incumbent on capability-per-byte  [source: queue C3]"
-      ]
-    },
-    "M-C7": {
-      "status": "built",
-      "note": null,
-      "refuter": "sampled telemetry cannot detect the planted drift at the overhead the ladder buys",
-      "wave": "WP",
-      "register": "GRAD",
-      "expectation": [
-        "1-in-N sampled telemetry detects the planted drift at an overhead the full ladder does not justify  [source: queue C7]"
-      ]
-    },
-    "M-C8": {
-      "status": "built",
-      "note": null,
-      "refuter": "n/a (release arm; deliverable = the packaged artifact + manifest)",
-      "wave": "WP",
-      "register": "ATLAS",
-      "expectation": [
-        "no direction: this is a release arm whose deliverable is the packaged artifact and its manifest, and a release has no refuter to be right or wrong about  [source: queue C8]"
-      ]
-    },
-    "M-10": {
-      "status": "built",
-      "note": null,
-      "refuter": "adoption angle stays at the Haar band (the network ignores the sanctioned block)",
-      "wave": "W2",
-      "register": "ATLAS",
-      "expectation": [
-        "a sanctioned register block is adopted: the adoption angle leaves the Haar band when the second moment is computed per block rather than per coordinate  [source: spec \u00a74/W2 + M-A3 stage 2 (the denominator's shape is the lever)]"
-      ]
-    },
-    "M-11": {
-      "status": "built",
-      "note": null,
-      "refuter": "of the grid theory: spiky structure in the equivariant twin (then the leak hunt IS the result)",
-      "wave": "W2",
-      "register": "ATLAS",
-      "expectation": [
-        "the rotation-equivariant twin has no spiky leverage structure, because M-Q stage 2 found the sink's address is a property of the coordinate frame  [source: spec \u00a74/W2 + M-Q stage 2]"
       ]
     },
     "M-B2": {
@@ -487,14 +300,104 @@
         "some batch class scores above the shuffled-attribution null; no direction is stated for WHICH class, and inventing one would be the finding  [source: queue B6]"
       ]
     },
-    "M-A5": {
-      "status": "built",
-      "note": null,
-      "refuter": "non-supervised regimes show the same sink motion as supervised at matched realized motion",
-      "wave": "W2",
+    "M-B7": {
+      "status": "complete",
+      "note": "anomaly replicates (core CV 0.00456 vs haar band [0.00076,0.00154]) and survives script+tokenization covariates (R2 0.277); BUT anti32 varies more (0.00637) - structured, not core-specific",
+      "refuter": "per-language variance within the twin band (the anomaly is instrument noise)",
+      "wave": "W1",
       "register": "ATLAS",
       "expectation": [
-        "non-supervised regimes move the sink LESS than supervised at matched realized motion  [source: queue A5]"
+        "per-language sink-energy variance exceeds the twin band and is NOT explained by script or tokenization covariates  [source: queue B7 / HUMBOLDT F9a]"
+      ]
+    },
+    "M-C1": {
+      "status": "built",
+      "note": null,
+      "refuter": "forecasts no closer than the no-model baseline at the pre-set factor",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "the linter's damage forecast beats the no-model baseline by the pre-set factor on held-out fine-tunes  [source: queue C1]"
+      ]
+    },
+    "M-C2": {
+      "status": "built",
+      "note": null,
+      "refuter": "prediction no better than the norm-product baseline",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "highway-collision profile predicts TIES-merge damage better than the norm-product baseline  [source: queue C2]"
+      ]
+    },
+    "M-C3": {
+      "status": "built",
+      "note": null,
+      "refuter": "capability-vs-bytes no better than the own-SVD incumbent",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "the r-ladder streaming format beats the own-SVD incumbent on capability-per-byte  [source: queue C3]"
+      ]
+    },
+    "M-C4": {
+      "status": "built",
+      "note": null,
+      "refuter": "profiles no more stable within family than across",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "resonance profiles are more stable within a family than across families, so they work as an API-level lineage probe  [source: queue C4]"
+      ]
+    },
+    "M-C6": {
+      "status": "complete",
+      "note": "baseline recomputed: 0.69 is 1 of 196 cells (anti32/vqav2_real); mean 0.5102, p95 0.5407",
+      "refuter": "resonance-informed features no better than the recomputed baseline AUC",
+      "wave": "W0",
+      "register": "ATLAS",
+      "expectation": [
+        "resonance-informed features beat the recomputed OOD AUC baseline  [source: queue C6]"
+      ]
+    },
+    "M-C7": {
+      "status": "built",
+      "note": null,
+      "refuter": "sampled telemetry cannot detect the planted drift at the overhead the ladder buys",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "1-in-N sampled telemetry detects the planted drift at an overhead the full ladder does not justify  [source: queue C7]"
+      ]
+    },
+    "M-C8": {
+      "status": "built",
+      "note": null,
+      "refuter": "n/a (release arm; deliverable = the packaged artifact + manifest)",
+      "wave": "WP",
+      "register": "ATLAS",
+      "expectation": [
+        "no direction: this is a release arm whose deliverable is the packaged artifact and its manifest, and a release has no refuter to be right or wrong about  [source: queue C8]"
+      ]
+    },
+    "M-C9": {
+      "status": "built",
+      "note": null,
+      "refuter": "core readers <= twin readers on the wild models",
+      "wave": "WP",
+      "register": "GRAD",
+      "expectation": [
+        "core readers beat twin readers on wild models with documented lost faculties, as M-G tests on the pi0 re-shell  [source: queue C9]"
+      ]
+    },
+    "M-D1": {
+      "status": "complete",
+      "note": null,
+      "refuter": "n/a (hygiene arm; deliverable = the diff)",
+      "wave": "W0",
+      "register": "ATLAS",
+      "expectation": [
+        "at least one DARWIN summary carries a verdict field contradicting its own artifact (W2-F's composition_passes is the known instance)  [source: queue D1]"
       ]
     },
     "M-D2": {
@@ -507,6 +410,36 @@
         "a gemma-1-compatible dictionary exists and at least one of its directions aligns with the core above the twin band  [source: queue D2]"
       ]
     },
+    "M-D3": {
+      "status": "complete",
+      "note": null,
+      "refuter": "spike times unpredicted at the pre-set margin; pivot: logs genuinely absent -> COVERAGE-IMPOSSIBLE with evidence",
+      "wave": "W0",
+      "register": "ATLAS",
+      "expectation": [
+        "OLMo's published loss-spike times are retrodicted above chance by sink motion  [source: queue D3]"
+      ]
+    },
+    "M-D4": {
+      "status": "complete",
+      "note": null,
+      "refuter": "n/a (probe arm; deliverable = the roster count, unparking W0-10 or recording the probe)",
+      "wave": "W0",
+      "register": "ATLAS",
+      "expectation": [
+        "no base yet has >=2 held-out minority-recipe fine-tunes, so W0-10 stays parked  [source: queue D4]"
+      ]
+    },
+    "M-D5": {
+      "status": "complete",
+      "note": "0 predicted-by, 3 consistent-with, 2 scope-limit, 1 absent",
+      "refuter": "n/a (cite-verify gate; deliverable = the claim table)",
+      "wave": "W0",
+      "register": "ATLAS",
+      "expectation": [
+        "the Ruscio claims we would cite are consistent-with rather than predicted-by  [source: queue D5]"
+      ]
+    },
     "M-E2": {
       "status": "built",
       "note": null,
@@ -515,6 +448,76 @@
       "register": "ATLAS",
       "expectation": [
         "sink-activation matching beats hidden-state and logit matching at equal distillation budget  [source: queue E2]"
+      ]
+    },
+    "M-E3": {
+      "status": "complete",
+      "note": "gate FAILED: sink-image beats top-magnitude at ctx 256/512 but not 128. uniform-vs-routed column confounded by a 3-vs-4-bit bulk (defect M-D16)",
+      "refuter": "routed KV quantization no better than uniform KV quantization at matched bits",
+      "wave": "W1",
+      "register": "GRAD",
+      "expectation": [
+        "routed KV-cache quantization beats uniform KV quantization at matched bits, and the advantage grows with context length  [source: queue E3 / item 7c]"
+      ]
+    },
+    "M-E4": {
+      "status": "complete",
+      "note": "REFUTER FIRES: drop_core_top ppl 24.617 vs random band [24.198,24.503]; reversal and twin-score both retain better; every 90% arm beats the 100% arm",
+      "refuter": "dropping the top-decile-aligned examples does not change retention vs a random-decile drop",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "dropping the top-decile gradient-sink-aligned examples improves retention on a recipe that actually damages, relative to a random-decile drop  [source: queue E4]"
+      ]
+    },
+    "M-G": {
+      "status": "complete",
+      "note": "mercator_gf exit=0. Ceiling LADDER (M-D48): q_proj@1e-5 recovers nothing, same params @1e-3 drive loss 35.0->10.3 and vqav2 to 0.1198. Refuter FIRED: every bank reader at every rank scores exactly 0.0000. Reader losses are ordered where the task readout is at its floor -- core32 14.11, anti32 14.53, topsigma32 16.53, haar 28.17.",
+      "refuter": "core readers <= twin readers",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "rank-32 core readers recover more caption/VQA capability from a frozen pi0 re-shell than equal-capacity readers on complement/haar/anti banks  [source: queue standing W1-G]"
+      ]
+    },
+    "M-K1": {
+      "status": "complete",
+      "note": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md",
+      "refuter": "n/a (gate arm; deliverable = the critic report + the fold)",
+      "wave": "K",
+      "register": "ATLAS",
+      "expectation": [
+        "critic returns validity findings; the fold amends this spec pre-freeze or does not  [source: spec \u00a74 Wave K]"
+      ]
+    },
+    "M-Q": {
+      "status": "complete",
+      "note": "stage 2: refuter does NOT fire. core motion share 0.0137 unrotated -> 0.1805 hadamard at gauge-invariant gradient share; delivery spread 0.181-vs-8.56 collapses to ~2.1-2.6 under rotation",
+      "refuter": "of the TENANT reading: Hadamard arm moves the sink no more than unrotated",
+      "wave": "W1",
+      "register": "ATLAS",
+      "expectation": [
+        "the Hadamard-rotated arm moves the sink MORE than the unrotated arm at the same recipe and seeds \u2014 the sink's address is a property of the Adam basis, not of the function  [source: queue standing W1-Q / spec \u00a74 M-Q]"
+      ]
+    },
+    "M-V": {
+      "status": "complete",
+      "note": null,
+      "refuter": "of sink universality in the VLA family: full-strength sink absent where the roster supports a census; if no roster qualifies, COVERAGE-IMPOSSIBLE with the count",
+      "wave": "W0",
+      "register": "ATLAS",
+      "expectation": [
+        "no VLA base has >=12 key-aligned full-FT derivatives, so the census is COVERAGE-IMPOSSIBLE and the count is the deliverable  [source: queue standing W0-5]"
+      ]
+    },
+    "M-mine": {
+      "status": "complete",
+      "note": null,
+      "refuter": "n/a (standing mining arm; expected-pattern row pre-logged: Muon moves the sink; damage follows the motion power law)",
+      "wave": "W0",
+      "register": "ATLAS",
+      "expectation": [
+        "Muon moves the sink, and the damage that follows tracks the motion power law  [source: spec \u00a74 M-mine, pre-logged prediction]"
       ]
     }
   },

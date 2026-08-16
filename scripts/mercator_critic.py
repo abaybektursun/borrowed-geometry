@@ -144,8 +144,16 @@ def main():
     # program, so searching for a bare `M-D5` finds the cite-verify ARM's section heading and then
     # reads the wrong paragraph — which is precisely the namespace collision the pass reported, and
     # it bit the checker first. Ledger entries are always bold: `**M-D<n>.**` or `**M-D<n> (`.
+    # TWO LEGITIMATE LEDGER FORMS. A defect is entered either as a bold prose heading
+    # (`**M-D<n>.**`) or as a row of the consolidated table (`| M-D<n> | arm | mechanism |`). Only
+    # the first was recognised, so a table of 56 entries registered as zero and C8 reported the
+    # numbering full of gaps that were sitting in front of it. The table form is anchored at the
+    # line start and requires the pipe, which keeps it from matching the ARM names M-D1..M-D5 in
+    # ordinary prose — the ambiguity this pattern was made strict for in the first place.
     LEDGER = r"\*\*M-D(\d+)[a-z]?[.\s(]"
-    ids = sorted({int(m.group(1)) for m in re.finditer(LEDGER, text)})
+    LEDGER_ROW = r"(?m)^\|\s*M-D(\d+)[a-z]?\s*\|"
+    ids = sorted({int(m.group(1)) for m in re.finditer(LEDGER, text)}
+                 | {int(m.group(1)) for m in re.finditer(LEDGER_ROW, text)})
     checked["C8_defects"] = len(ids)
     # \s+ RATHER THAN A LITERAL SPACE: these journals are hard-wrapped, so "Blast radius" and
     # "the fix was" routinely straddle a newline and a literal-space pattern silently misses them.
@@ -157,8 +165,18 @@ def main():
         if gaps:
             fail("C8", "the defect numbering has gaps", missing=gaps, present=ids)
         for i in ids:
-            m = re.search(rf"\*\*M-D{i}[a-z]?[.\s(]", text)
+            # THE TABLE ROW IS THE CANONICAL ENTRY and is checked first: it states the mechanism
+            # in its own cells, whereas a prose mention has to be matched against a verb list that
+            # can never be complete (M-D63 and M-D64 read "it now runs unfiltered", which is a fix
+            # stated in words the list did not happen to contain).
+            m = (re.search(rf"(?m)^\|\s*M-D{i}[a-z]?\s*\|", text)
+                 or re.search(rf"\*\*M-D{i}[a-z]?[.\s(]", text))
             seg = text[m.end(): m.end() + 1400] if m else ""
+            # A table row states the mechanism in its own cells and the next rows are other
+            # defects, so the fix-verb scan is scoped to the row itself.
+            if m and text[m.start()] == "|":
+                seg = text[m.end(): text.index("\n", m.end())]
+                continue
             if not re.search(FIX_VERBS, seg):
                 fail("C8", f"M-D{i} does not state a fix or a recorded outcome near its mention",
                      defect=f"M-D{i}", excerpt=seg[:200])
