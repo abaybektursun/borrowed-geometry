@@ -2296,3 +2296,36 @@ beside it is that the statistic it reads is not interpretable across types of di
 that the one type it would have flagged is invisible inside the pooled number. A successor should
 read the per-type row first — and the figure `M-B1__input_row_avoidance_spearman.png` now draws
 all four rather than the aggregate.
+
+---
+
+## M-B1's wide half: gate_proj's row side avoids far harder than the attention types
+
+`mercator_b1_gate` banked all 18 gate_proj cells after about ten hours — the 16384-wide dense
+eigendecomposition the instrument note warned costs O(n³) and has no cheaper path. All three gates
+pass (`all_cells_banked`, `memory_budget` at 90 GB, `planted_rowspace_smoke`).
+
+Row-side avoidance ratio by depth, where **1.0 is the null** (bottom-k energy over the flat
+expectation k/m):
+
+| L0 | L1 | L2 | L4 | L8 | L12 | L16 | **L17** |
+|---|---|---|---|---|---|---|---|
+| 0.061 | 0.073 | 0.072 | 0.065 | 0.054 | 0.045 | 0.041 | **0.013** |
+
+Two things read straight off it.
+
+**The avoidance is deep.** The bottom-32 of gate_proj's row Gram holds 1.3–7.3% of the energy a
+flat spectrum would put there. Against the attention types measured in the same instrument
+(`q_proj` 0.35–0.42, `o_proj` 0.38–0.43, `k_proj`/`v_proj` 0.61–0.76 on the row side), gate_proj
+avoids five to fifty times harder.
+
+**It deepens monotonically with depth**, 0.073 at L1 down to 0.041 at L16 — and then falls by a
+further factor of three at **L17, the last layer, to 0.0129**. The last-layer discontinuity is not
+part of the trend; it is a different regime, and it is the kind of endpoint anomaly PRAGNANZ
+already logged once at rank-32.
+
+Recorded as a measurement, not a claim. The comparison across types is between numbers produced by
+one instrument on one cloud of 24 fine-tunes, which is the comparison the arm was built to make;
+what it means that the MLP write path avoids its own bottom subspace this much harder than the
+attention path is a successor question. `up_proj` is still running and is the check on whether this
+is an MLP property or a gate_proj one.
