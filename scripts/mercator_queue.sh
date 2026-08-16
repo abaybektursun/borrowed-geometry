@@ -21,7 +21,17 @@ QUEUE="${1:?usage: mercator_queue.sh queue.tsv}"
 MAX_TRIES="${MAX_TRIES:-60}"
 SLEEP="${SLEEP:-60}"
 
-while IFS=$'\t' read -r NAME MODULE BUDGET ARGS ITYPE; do
+# A PASS, NOT A ONE-SHOT READ. `while read < file` stops at the EOF it saw when it started, so a
+# row appended while the driver is working is never seen — the driver simply exits "done" with the
+# new row untouched. That cost two launches (mercator_recensus4 and mercator_a5i) before it was
+# obvious, because the symptom is a prefix with no job.log and a driver log that says it finished.
+# The outer loop re-reads the file after every pass and stops only when a whole pass launches
+# nothing new, so appending to the queue is safe at any time.
+PASS=0
+while :; do
+  PASS=$((PASS + 1))
+  LAUNCHED=0
+  while IFS=$'\t' read -r NAME MODULE BUDGET ARGS ITYPE; do
     ITYPE="${ITYPE:-g6e.2xlarge}"
     [ -z "${NAME:-}" ] && continue
     case "$NAME" in \#*) continue ;; esac
@@ -46,10 +56,14 @@ while IFS=$'\t' read -r NAME MODULE BUDGET ARGS ITYPE; do
                >"/tmp/mercator_queue_$NAME.log" 2>&1; then
             echo "[queue] OK $NAME on attempt $i"
             ok=1
+            LAUNCHED=$((LAUNCHED + 1))
             break
         fi
         sleep "$SLEEP"
     done
     [ "$ok" = 1 ] || echo "[queue] GAVE UP $NAME after $MAX_TRIES tries: $(tail -1 "/tmp/mercator_queue_$NAME.log")"
-done < "$QUEUE"
-echo "[queue] done"
+  done < "$QUEUE"
+  [ "$LAUNCHED" = 0 ] && break
+  echo "[queue] pass $PASS launched $LAUNCHED; re-reading $QUEUE for appended rows"
+done
+echo "[queue] done after $PASS pass(es)"
