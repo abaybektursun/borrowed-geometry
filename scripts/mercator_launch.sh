@@ -84,6 +84,26 @@ if [ -n "$DIRTY_INFRA" ]; then
     exit 1
 fi
 
+# CLAIM THE PREFIX BEFORE LAUNCHING. The STATUS and job.log checks above are time-of-check to
+# time-of-use: `pg run` takes tens of seconds to boot an instance and minutes more before
+# run_job.sh writes the first job.log, so two launches inside that window both pass every check and
+# both proceed. That is not hypothetical — results/mercator_recensus6 got TWO instances 37 seconds
+# apart, the same two-instances-one-prefix data loss M-D50 was written to stop, arriving through
+# the race M-D50 did not close (M-D98).
+#
+# The claim marker shrinks the window from minutes to the round-trip of one PUT. S3 has no
+# compare-and-swap, so this is not a lock and does not pretend to be; it is the difference between
+# a window a human can lose a run in and one they cannot hit by hand.
+CLAIM="s3://pg-lineage-769063704696/results/$NAME/CLAIM"
+if aws s3 ls "$CLAIM" --profile fuelos --region us-east-1 >/dev/null 2>&1; then
+    echo "[launch] REFUSED: results/$NAME is already CLAIMED by another launch in flight." >&2
+    echo "         If that launch died before booting, clear it deliberately:" >&2
+    echo "         aws s3 rm $CLAIM --profile fuelos --region us-east-1" >&2
+    exit 1
+fi
+printf 'claimed %s by pid %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" \
+    | aws s3 cp - "$CLAIM" --profile fuelos --region us-east-1 >/dev/null
+
 echo "[launch] stamped: $(python3 -c "import json;d=json.load(open('infra/pg/mercator_provenance.json'));print(d['commit_sha'][:12], 'dirty' if d['dirty'] else 'clean', d['tags_at_head'])")"
 
 # MERCATOR_DETACH=1 returns after the LAUNCH instead of watching to completion. A queue driver
