@@ -2702,3 +2702,29 @@ M-C4   --banks-s3 results/mercator_recensus6/out/banks,results/mercator_recensus
 Each arm drops, on its own, any base whose census did not return. So an arm launched before its
 census finishes does not produce a wrong answer — it produces a narrower one, and says which bases
 it dropped and why.
+
+### Preflight on the M-D99 fix, against the real prefix rather than a mock
+
+The fix that matters is the one whose failure mode is silence, so `load_recensus_banks` was run
+against live S3 before it could cost a GPU run:
+
+```
+[banks] results/mercator_recensus6/out/banks: 133 files indexed,
+        complete bases ['google/gemma-2b', 'meta-llama/Llama-3.2-3B']
+    google/gemma-2b          63 files   =  9 cells x 7
+    meta-llama/Llama-3.2-3B  70 files   = 10 cells x 7
+```
+
+Seven files per cell is the full battery (`core32`, `anti32`, `complement32`, three Haar draws) plus
+`spike_coords`, and the counts divide exactly, so no cell is half-written. The layer counts are the
+census's own stride — `range(0, n_layers, n_layers // 8)` gives 9 for gemma-2b's 18 and 10 for
+Llama's 28. Both bases appear in `recensus_partial.json`, which is what makes them usable rather
+than merely present.
+
+The three launch argument strings were also parsed through each module's real `main()`, because a
+comma-list that silently arrives as one string is exactly the class of bug that put these arms here
+in the first place. All three resolve as intended, including M-C4's two-prefix `--banks-s3` and its
+four-base roster.
+
+This is the check the original defect never got: the old constant was never exercised against S3
+until an arm ran on a GPU and reported a scientific verdict.
