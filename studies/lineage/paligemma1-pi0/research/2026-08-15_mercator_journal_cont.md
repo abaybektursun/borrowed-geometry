@@ -2728,3 +2728,38 @@ four-base roster.
 
 This is the check the original defect never got: the old constant was never exercised against S3
 until an arm ran on a GPU and reported a scientific verdict.
+
+### The class sweep for M-D99, run before being forced to
+
+The stated habit is to search the tree for the symptom *before* writing the fix. Every MERCATOR
+module that reads another run's prefix:
+
+| module | dependency | status |
+|---|---|---|
+| `mercator_foreign.py` | `results/mercator_recensus/out/banks` | **broken** — the M-D99 instance |
+| `mercator_m7.py` | `results/mercator_recensus/out/banks` | **broken** — the M-D99 instance |
+| `mercator_c9.py` | `results/mercator_gb/out/M-G_result.json` | clean |
+| `mercator_a2.py` | `results/mercator_preflight3/…/anchors.json` | clean |
+| `mercator_anchors.py` | `darwin/darwin_figs2/atlas.parquet` | clean |
+
+`mercator_c9`'s constant is the more alarming-looking of the three: `results/mercator_gb` holds only
+a STATUS, a log and a **zero-byte** atlas — it is an aborted run, and `out/M-G_result.json` does not
+exist there. It did not matter, because `--mg-result` is a CLI argument and the queue row overrides
+it with `results/mercator_gf`, M-G's actual deciding prefix. Same for `mercator_a2`, whose
+`--anchors-s3` default does resolve (21 KB of anchors on `preflight3`).
+
+**So the pattern was already right in three modules out of five, and the two that departed from it
+are exactly the two that failed.** The fix was not a new idea; it was a regression back to a
+convention this codebase already had.
+
+The sharper difference is what each does with nothing:
+
+```python
+mercator_anchors.py:  assert len(df) > 0, f"{ATLAS_S3} is empty"
+mercator_anchors.py:  assert len(d), f"no rows for arm={arm} statistic={statistic}"
+mercator_foreign.py:  # (no assertion — zero files became a scientific verdict)
+```
+
+The three clean modules all **assert** on an empty dependency. The two broken ones treated an empty
+dependency as an observation about the world. That is the whole of M-D99, and it is the same
+sentence as critic check C9: *a gate that looked at nothing must say so, not score.*
