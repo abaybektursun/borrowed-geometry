@@ -2531,3 +2531,47 @@ already cancelled), M-D97 (a stall that was a timezone error), and now a tally I
 Each was one command away from being checked. The pattern is not carelessness about *facts*; it is
 carelessness about *summaries*, which is harder to notice because a summary feels like something I
 already verified when I first wrote it.
+
+---
+
+## M-B1's wide half complete: two MLP projections that disagree everywhere and agree at L17
+
+`mercator_b1_up` banked all 18 up_proj cells (gates `all_cells_banked` and `memory_budget` both
+PASS, 38.65 GB of Grams against a 90 GB budget). With gate_proj already done, the two 16384-wide
+MLP write paths can be compared cell by cell. Row-side avoidance ratio, **null = 1.0**:
+
+| layer | gate_proj | up_proj |
+|---|---|---|
+| L0 | 0.0611 | 0.0405 |
+| L1 | 0.0728 | — |
+| L6 | 0.0597 | **0.0231** |
+| L14 | 0.045516 | 0.034453 |
+| L15 | 0.046079 | 0.038019 |
+| L16 | 0.041016 | 0.033137 |
+| **L17** | **0.012912** | **0.012908** |
+
+**The two disagree through the whole stack and land on the same number at the last layer.**
+gate_proj falls monotonically from 0.073 at L1; up_proj dips to 0.023 at L6 and climbs back to
+0.038 by L15. At L14–L16 they are 25–30% apart. At L17 they differ by **0.000004 — three parts in
+ten thousand.**
+
+These are two independently accumulated 16384×16384 row Grams, over the same 24-fine-tune cloud but
+on different matrices, each reduced by its own dense eigendecomposition. Agreement to four decimal
+places at exactly one layer is not a rounding artifact and not a floor — 0.0129 is the *lowest*
+value either profile reaches, so nothing is clipping.
+
+Two readings, and I do not have the evidence to choose:
+
+* **A shared constraint at the output boundary.** The last decoder layer writes into a residual
+  stream that goes straight to the final norm and the unembedding. If that coupling dominates both
+  matrices' row structure at L17, the avoidance it produces would be a property of the boundary
+  rather than of either projection.
+* **A shared artifact.** If one derivative's ΔW dominates the L17 Gram for both — a fine-tune that
+  moved the last layer far more than the rest — both would inherit its spectrum, and the agreement
+  would say nothing about the model.
+
+The discriminator is cheap and stated here so it is not lost: recompute L17 for both types with
+each derivative held out in turn. If the agreement survives leave-one-out it is structural; if one
+repo carries it, it is that repo. Recorded as a successor question, not a finding. Premature
+unification is this program's named failure mode, and "two different matrices agree to four
+decimals" is exactly the kind of elegance that has been wrong here before.

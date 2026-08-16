@@ -113,7 +113,7 @@
   "wave": "W1"
  },
  "M-B1": {
-  "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Distinctness half mercator_b1d5: overall spearman -0.6425 but that is a POOLING ARTIFACT \u2014 per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162, with the MQA types at low-input/high-row and q/o at the opposite corner. Wide half: gate_proj banked (18 cells, avoidance 0.013-0.073 against a null of 1.0, monotone in depth with an L17 discontinuity); up_proj still running.",
+  "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Wide half COMPLETE: gate_proj and up_proj both 18/18 (mercator_b1_gate, mercator_b1_up). The two MLP profiles differ 25-30% at L14-L16 and agree to 0.03% at L17 (0.012912 vs 0.012908) \u2014 successor question, leave-one-out discriminates. Distinctness: overall spearman -0.6425 is a POOLING ARTIFACT (per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162). mercator_b1d5 still computing the wide distinctness steps.",
   "status": "running",
   "wave": "W0"
  },
