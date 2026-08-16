@@ -2218,3 +2218,41 @@ Three more are worth separating because they are failures of *judgement* rather 
 M-D58 (I proposed a mechanism without checking the optimizer already cancelled it), M-D88 (I
 over-corrected M-D84), and the M-3 ledger entry where I wrote that two stages had banked when one
 had. Those are not caught by grep; they are caught by reading the artifact before writing the claim.
+
+---
+
+## M-3 answered: the Hub does not contain the natural experiment
+
+M-3 asked whether the gradient sink appears at full strength in a **Muon-trained** base — a
+natural experiment for TENANT-universality, since Muon has no per-coordinate second moment. The
+answer is COVERAGE-IMPOSSIBLE, and the run that produced it can now be trusted, which took two
+attempts to earn.
+
+The first roster reported `censusable: [Kimi-K2-Instruct]` and passed its gate. Every base had
+`n_params = 0` — the size probe returned nothing for all six — so the size filter was inert
+(M-D89). Had that been read as an answer it would have routed the arm to census a **1-terabyte**
+model. With a config fallback and an explicit unknown-size gate:
+
+| Muon base | derivatives | parameters | censusable |
+|---|---|---|---|
+| moonshotai/Kimi-K2-Instruct | **36** | **1.026e12** | no — 85× the limit |
+| moonshotai/Moonlight-16B-A3B-Instruct | 10 | 1.60e10 | no — too few *and* over |
+| moonshotai/Moonlight-16B-A3B | 8 | 1.60e10 | no |
+| PleIAs/Pleias-350m-Preview | 5 | 3.53e8 | no — too few |
+| Motif-Technologies/Motif-2.6B | 3 | 2.60e9 | no — too few |
+| essential-ai/rope-8b | 0 | — | repo does not resolve |
+
+Threshold 12 derivatives, size limit 1.2e10. **The only Muon base with enough derivatives is
+eighty-five times too large to census, and every base small enough has at most five.** The three
+Adam references have 217–246.
+
+`m3_no_qualifying_base_was_dropped_for_an_unknown_size` **PASSES** with real parameter counts —
+which is the part that matters. It says the verdict is a fact about what the Hub contains, not a
+measurement failure wearing a coverage verdict. That distinction is the whole reason M-D89 was
+worth fixing rather than accepting the first roster's answer.
+
+**M-D93**, found on the way: `probe()`'s early return for an unresolvable repo built its record by
+listing keys, so adding a field to the full path left that literal behind and one nonexistent
+candidate took the roster down at the gate after every base had been probed. Every derived key now
+has a default at the top of the function. Same shape as the duplicate dict key in the report — a
+literal kept in sync by hand, and not.

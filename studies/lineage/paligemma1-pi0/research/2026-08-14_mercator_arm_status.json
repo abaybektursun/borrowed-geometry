@@ -31,8 +31,8 @@
   "wave": "W1"
  },
  "M-3": {
-  "note": "CORRECTION of my earlier entry: mercator_m2m3 banked the ROSTER stage only (M-3-roster/gates.json, 2 gates) \u2014 the census stage never ran, so 'both stages banked' was wrong. The roster itself is unusable: n_params=0 and est_params=0 for all six Muon bases, so size_feasible was False everywhere and 'no censusable Muon base' would have been a failed probe, not a fact about the Hub (M-D89). Derivative counts ARE readable and are the real constraint: Kimi-K2-Instruct 36 (but ~1T params), Moonlight-16B-A3B-Instruct 10, Moonlight-16B-A3B 8, Pleias-350m 5, Motif-2.6B 3, rope-8b 0, against a minimum of 12. Re-running the roster with a config fallback and an explicit unknown-size gate.",
-  "status": "running",
+  "note": "mercator_m3c exit=0. COVERAGE-IMPOSSIBLE with evidence, and the evidence is now trustworthy: the M-D89 unknown-size gate PASSES (nothing dropped for an unreadable size) with real parameter counts, so this is a fact about the Hub and not a failed probe. Kimi-K2-Instruct has 36 derivatives at 1.026e12 params \u2014 85x the 1.2e10 census limit; every base inside the limit has too few (Pleias-350m 5 at 3.5e8, Motif-2.6B 3 at 2.6e9); Moonlight-16B fails both (8 and 10 derivatives at 1.6e10). route=null, censusable=[].",
+  "status": "complete",
   "wave": "W1"
  },
  "M-4": {
