@@ -2813,3 +2813,29 @@ precisely the matrix it concerns.
 
 If step 3 is also reaped, `gate_proj` distinctness gets the same treatment. The reaper ending a job
 is the designed path; the response to it is another launch, not an intervention in a running one.
+
+### The first M-D99 re-run is in flight
+
+`Qwen/Qwen2.5-3B` returned at 9 cells, so the re-census now has three completed bases and both
+M-9b's and M-7's dependencies are fully satisfied:
+
+```
+google/gemma-2b           cells=9    (base 1)
+meta-llama/Llama-3.2-3B   cells=10   (base 2)
+Qwen/Qwen2.5-3B           cells=9    (base 3)
+```
+
+`recensus6` has moved on to Mistral (base 4) and will be reaped part-way through it. That costs
+nothing: the four bases M-7, M-9b and M-C4 actually name are 1, 2, 3 and 5, and base 5 is
+`recensus7`'s whole job. Base 4 was never on the critical path — which is only true because the
+census order was examined rather than assumed.
+
+M-9b launched as `mercator_9b2` against all three bases. The G bucket is now at 32/32 vCPU
+(`b1d5`, `recensus6`, `b1dup`, `9b2` — `recensus7` is on r7i and sits in the Standard bucket
+instead), so **M-7 waits for capacity** rather than racing for it. `b1d5` reaps at 22:06Z and
+`recensus6` at 22:37Z, so the slot opens on its own within the hour.
+
+I did not put the M-7 launch inside the background timer that is watching for that slot. A timer
+that launches is a second launcher running concurrently with me, which is precisely the
+time-of-check-to-time-of-use race that put two instances on one prefix in M-D98. The timer polls;
+launching stays in one place.
