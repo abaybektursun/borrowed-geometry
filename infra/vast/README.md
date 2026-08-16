@@ -42,9 +42,10 @@ measurement. Billed non-compute time = seconds of asserts + small artifact uploa
 
 `verified=true reliability>0.98 inet_down_cost<=0.0001 inet_up_cost<=0.0001` —
 bandwidth-charging hosts would bill the (large) image pull bytes; we only rent hosts
-where bytes are free. `inet_down>=500` keeps the unbilled loading phase short (wall
-clock only). `geolocation in [US,CA]` keeps the ECR pull fast. `storage_cost<=0.30`
-caps the cents. GPU RAM / num_gpus / disk come from the rental manifest.
+where bytes are free. `inet_down>=200` keeps the unbilled loading phase reasonable
+(wall clock only). No geolocation filter: geography costs wall clock, not dollars,
+and dropping it halved $/hr in the 2026-08-16 pool. `storage_cost<=0.30` caps the
+cents. GPU RAM / num_gpus / cuda_vers / disk come from the rental manifest.
 
 ## Runbook (per rental)
 

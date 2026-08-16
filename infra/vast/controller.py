@@ -19,10 +19,12 @@ LEDGER = os.path.join(os.path.dirname(__file__), "..", "..",
                       "studies/lineage/paligemma1-pi0/research/shackleton_spend.json")
 S3_BASE = "s3://pg-lineage-769063704696/results"
 AWS = ["aws", "--profile", "fuelos"]
-# why each term exists: see README.md "Offer filter"
+# why each term exists: see README.md "Offer filter". No geolocation filter:
+# image pull is unbilled, so geography costs wall clock, not dollars —
+# and dropping it halves $/hr (measured 2026-08-16: A6000 $0.47 vs US $1.12)
 BASE_QUERY = ("verified=true rentable=true reliability>0.98 "
-              "inet_down>=500 inet_down_cost<=0.0001 inet_up_cost<=0.0001 "
-              "storage_cost<=0.30 geolocation in [US,CA]")
+              "inet_down>=200 inet_down_cost<=0.0001 inet_up_cost<=0.0001 "
+              "storage_cost<=0.30")
 
 
 def vast(*args, raw=True):

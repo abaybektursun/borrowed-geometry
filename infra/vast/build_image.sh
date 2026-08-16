@@ -25,10 +25,15 @@ export HF_HUB_ENABLE_HF_TRANSFER=1 HF_HUB_DISABLE_XET=1
 python3 -m pip install -q -U --break-system-packages "huggingface_hub[hf_transfer,cli]" \
   || python3 -m pip install -q -U "huggingface_hub[hf_transfer,cli]"
 
+python3 -m pip install -q --break-system-packages datasets transformers numpy \
+  || python3 -m pip install -q datasets transformers numpy
+
 mkdir -p build/models
 for m in $MODELS; do
   hf download "$m" --local-dir "build/models/${m//\//_}" \
     --exclude "*.bin" --exclude "*.pth" --exclude "*.gguf" --exclude "original/*"
+  # freeze + tokenize the V1 corpus into the model dir (baked into the image)
+  python3 prepare_corpus.py "build/models/${m//\//_}"
 done
 aws s3 cp "$CODE_TAR" build/repo.tar.gz
 
