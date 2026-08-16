@@ -76,3 +76,47 @@ local docker state removed. Memory updated.
 rehearsal-then-builder. This is also the better order: the image bakes already-validated
 lifecycle code, avoiding a 30 GB rebuild. Rehearsal EC2 `i-0576ed10319ae27bf` launched
 at code `08786762`.
+
+## E3 — 2026-08-16 — compute re-target: the Ubuntu box; defect D2
+
+**Director directives:** (1) the local Ubuntu box `abay@192.168.1.95` (32 cores, 62 GB
+RAM, 2.8 TB free NVMe, docker 26) is the designated build/rehearsal machine; (2) the
+MacBook must never be loaded (tiny, crash-prone); (3) EC2 Standard quota is shared with
+another research lane — stop using EC2 builders. All builds/rehearsals now run on the box
+via `run_on_ubuntu.sh` (persistent per-purpose workdirs: weights and docker layer cache
+survive across runs, so post-fix rebuilds never re-download a model).
+
+**Defect D2:** EC2 rehearsal at `08786762` FAILED in the lifecycle smoke cell —
+`device_map` requires `accelerate`, absent from the image pip list. Blast radius: one
+EC2 rehearsal run, $0 vast. Fix: `accelerate` (+ `sentencepiece` for the PG/V2 images)
+added to `gen_dockerfile.py` defaults. The failure also EXERCISED the trap path: the
+lifecycle uploaded its job.log to S3 and stub-destroyed exactly as designed.
+The in-image dry-run gate (added at `9973d7ad`, after that launch) would have caught D2
+pre-flight; it now gates every image push. Both EC2 instances confirmed terminated;
+quota returned to the other lane. Rehearsal re-running on the box at `861ac870`.
+
+## E4 — 2026-08-16 — §9.1 gates GREEN; defects D3, D4
+
+**Rehearsal PASSED on the box** (code `a9fd96b0`): full lifecycle with real S3 banking
+(3 cells, checksums, re-read verify, completion marker, job.log, stub destroy), then
+kill-mid-cell → restart skipped the banked cell, redid only the killed one, completed.
+The §9.1 resume claim is now exercised, not assumed.
+
+**GPU smoke PASSED on the box 4090** (code `b730ad3f`): `v1_actstats` on Qwen2.5-0.5B,
+CUDA bf16, 24 layers x 3 sites, dtype asserts on hooked tensors, fp64 accumulators,
+frozen corpus sha `e7ab370437e8...`. The instrument's CUDA path is validated pre-rental.
+
+**Defect D3** (caught by rehearsal): the code tar wrote into the directory being tarred
+and included build/ (would also have baked weights into /app). Fix: tar to /tmp with
+`--exclude infra/vast/build`. **Defect D4** (caught by GPU smoke): bare `wikitext` is no
+longer a valid dataset id — `Salesforce/wikitext`, revision-pinned. The second EC2
+builder failed on D4 exactly as diagnosed (log at 14:43) — the in-image dry-run gate
+would now catch this class before push. Blast radius both: $0 vast, wall clock only.
+
+**Director directive:** the box's RTX 4090 Laptop (16 GB) is blessed for GPU smoke
+tests. Economics note recorded: box push to ECR ≈ hours (home uplink); EC2 builder
+pushes same-region in minutes — builders stay on EC2 with a pre-launch quota check
+(launch only when the other lane's standard-quota footprint leaves ≥8 vCPUs).
+
+Third builder launched at `b730ad3f`. Rentals remain blocked until: image pushed with
+in-image dry-run green → freeze tag + §0.4 → MDE rental.
