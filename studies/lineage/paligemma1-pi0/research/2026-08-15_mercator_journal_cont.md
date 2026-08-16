@@ -2839,3 +2839,50 @@ I did not put the M-7 launch inside the background timer that is watching for th
 that launches is a second launcher running concurrently with me, which is precisely the
 time-of-check-to-time-of-use race that put two instances on one prefix in M-D98. The timer polls;
 launching stays in one place.
+
+## M-D100 — a mapped refuter gate that matches nothing decides the arm without saying so
+
+Preflighting the re-runs (checking that the report would actually *read* their gates) turned up a
+third instance of the class M-D99 and critic C9 both belong to.
+
+`mercator_report.REFUTER_GATES` maps each arm to the gate names that decide it, and the lookup is
+`mine.get(name)` — an exact match. A map entry naming a gate the job never writes therefore
+contributes **nothing, silently**: `fired` stays `None`, the arm is decided by whatever else is
+mapped, and no output anywhere says a gate was expected and missing.
+
+Two live consequences:
+
+* **M-9b has three pre-registered cells and the map carried one.** Its refuter reads *"per cell:
+  ablation within matched-random band; energy at chance; search fails to beat twin-search"*, and the
+  job writes one gate per cell through an f-string, `m9b_{cellname}_transfers`. A grep for literal
+  gate names does not see f-strings, which is exactly how two of the three went unmapped. The arm
+  would have been decided on a third of its own evidence.
+* **M-C9's map can never match.** It names `c9_core_readers_beat_twins`; the job writes
+  `c9_core_readers_beat_twins__<repo>`, one per wild model. No literal name can address the arm.
+
+Both were fixed *before* any re-run produced a number. Changing a gate map after seeing results is
+the post-unblind rule swap this program does not do, and the only reason that was available here is
+that the check was run while the jobs were still in flight.
+
+The structural fix is the one that generalises: the report now prints a WARNING for every mapped
+gate name that matched nothing in an arm that produced artifacts, and records it in the arm's
+evidence as `mapped_gates_not_found`. Five fire today, and the distinction between them matters:
+
+| arm | mapped gate not found | why |
+|---|---|---|
+| M-7, M-9b, M-C4 | their refuter gates | the M-D99 runs never reached them; the re-runs will |
+| M-3 | `m3_muon_base_has_a_full_strength_sink` | genuinely never reached — no base had enough derivatives to census |
+| M-C9 | `c9_core_readers_beat_twins` | **a name mismatch** — now fixed with an arm-level rollup |
+
+Four are benign and one was a latent wrong-verdict waiting for the arm to unblock. Without the
+warning they were indistinguishable, and all five were invisible.
+
+M-C9's fix is the same shape as the five C9 findings: an arm-level rollup carrying its inputs
+(`per_repo`, `n_repos`), with `any` rather than `all` because the refuter is that the core beats no
+twin *anywhere* in the wild.
+
+**Three defects, one sentence.** M-D99 (an empty `s3 sync` read as absent data), critic C9 (a gate
+scoring with no N), and M-D100 (a gate lookup that found nothing) are the same failure: *an empty
+result reaching a verdict without announcing that it was empty.* Every one exited 0, produced a
+well-formed artifact, and read as a fact about the world. The fix is never a smarter gate — it is
+making emptiness loud at the point it occurs.

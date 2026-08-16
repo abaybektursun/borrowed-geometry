@@ -75,7 +75,16 @@ REFUTER_GATES = {
              ("m12c_core_discriminator_outside_twin_band", False)],
     "M-D2": [("d2_core_frame_outside_matched_random_band", False)],
     "M-E2": [("e2_sink_projection_teaches_better_than_twin_projections", False)],
-    "M-9b": [("m9b_ablation_transfers", False)],
+    # M-9b HAS THREE PRE-REGISTERED CELLS, NOT ONE. Its refuter reads "per cell: ablation within
+    # matched-random band; energy at chance; search fails to beat twin-search", and the job writes
+    # one gate per cell via an f-string (`m9b_{cellname}_transfers`) — which is why a grep for
+    # literal gate names missed two of them and this map carried only `ablation`. Reading a
+    # three-cell arm's verdict off one cell decides it on a third of its own evidence.
+    # Fixed BEFORE the re-run produced numbers; changing a gate map after seeing results is the
+    # post-unblind rule swap this program does not do.
+    "M-9b": [("m9b_ablation_transfers", False),
+             ("m9b_activation_transfers", False),
+             ("m9b_addressability_transfers", False)],
     "M-C4": [("c4_profiles_more_stable_within_family", False)],
     # ---- Wave 0, read from the gate names the arms actually wrote --------------------------
     "M-1": [("m1_refuter_evaluable", False)],
@@ -194,6 +203,24 @@ def main():
                 ok = bool(g.get("ok"))
                 fired = (ok == want) if fired is None else (fired or (ok == want))
                 evidence[name] = {"ok": ok, "fires_when": want, "prefix": g["prefix"]}
+        # A MAPPED GATE THAT MATCHES NOTHING IS SILENT, and that silence has already cost this
+        # program a verdict. `mine.get(name)` is an exact lookup, so a map entry naming a gate the
+        # job never wrote simply contributes nothing and the arm is decided on whatever else is
+        # mapped — M-9b's three pre-registered cells are written through an f-string
+        # (`m9b_{cellname}_transfers`) and only one of the three was in the map, so its verdict
+        # would have come from a third of its own evidence. M-C9's entry names
+        # `c9_core_readers_beat_twins` while the job writes `c9_core_readers_beat_twins__<repo>`,
+        # which can never match at all.
+        #
+        # This is the same shape as critic check C9 and as M-D99: an empty lookup flowing into a
+        # verdict without announcing itself. An arm with NO runs is not the case — nothing is
+        # expected to match yet — so the warning is raised only when the arm produced artifacts.
+        unmatched = [n for n, _ in REFUTER_GATES.get(arm, []) if n not in mine]
+        if unmatched and runs:
+            evidence["mapped_gates_not_found"] = unmatched
+            print(f"  WARNING {arm}: mapped refuter gate(s) {unmatched} matched nothing in "
+                  f"{[r['prefix'] for r in runs]} — the verdict below does not use them",
+                  file=sys.stderr)
         # AN ARM STILL RUNNING DOES NOT BORROW A VERDICT FROM A FINISHED STAGE. M-3's roster
         # stage produced an artifact while its census stage had not run; without this the report
         # would have called the arm decided on half its evidence.

@@ -290,6 +290,22 @@ def main():
                 statistic="wild_repair_score/core32",
                 s=M.surprise(best["core32"], float(np.mean(twins)), twins))
 
+    # THE ARM-LEVEL ROLLUP, WITH ITS INPUTS. The per-repo gates above carry a repo suffix, so no
+    # literal name can address the arm as a whole — `mercator_report.REFUTER_GATES` mapped
+    # `c9_core_readers_beat_twins` and would have matched nothing forever, silently deciding the arm
+    # on whatever else was mapped. (Caught by the report's new unmatched-gate warning, before this
+    # arm ever got past its dependency gate, so no verdict was affected.)
+    #
+    # `any`, not `all`: the refuter is that the core is no better than a twin ANYWHERE in the wild,
+    # so one wild model where it wins is enough to not refute.
+    if summary:
+        gates.record("c9_core_readers_beat_twins",
+                     any(v["core_beats_twins"] for v in summary.values()),
+                     per_repo={r: v["core_beats_twins"] for r, v in summary.items()},
+                     n_repos=len(summary),
+                     note=("arm-level rollup of the per-repo gates; `any` because the refuter is "
+                           "that the core beats no twin anywhere in the wild"))
+
     info = at.to_parquet()
     sur.to_parquet()
     M.write_json(out, f"{ARM}_result.json",
