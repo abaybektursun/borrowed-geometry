@@ -2095,3 +2095,47 @@ too large. That is the shape of M-3's answer, pending a roster re-run that can a
   that already held a STATUS: 250 retries at 90 seconds, over six hours, on a refusal that is
   identical every time. The retry loop is for capacity contention, which clears; the launcher's
   refusals never do. The driver now reads its own REFUSED line and moves on.
+
+---
+
+## M-C3 powered: the format loses at low rank and wins at high, and the crossing is the result
+
+The n_eval=256 re-run cleared both readout-validity gates — the fine-tunes now separate from the
+base with non-overlapping intervals (vqav2 0.7135 [0.660, 0.764] against base 0.5573
+[0.496, 0.617]; coco 0.5284 [0.466, 0.592] against 0.3509 [0.306, 0.397]). The arm is no longer
+VOID-readout, and the byte-matched curve is readable:
+
+| rank | vqav2 gain | coco gain |
+|---|---|---|
+| 4 | −0.0911 | −0.0748 |
+| 8 | −0.0703 | −0.0508 |
+| 16 | −0.0495 | −0.0166 |
+| 32 | −0.0299 | **+0.0177** |
+| 64 | −0.0182 | **+0.0265** |
+| 128 | **+0.0013** | **+0.0177** |
+
+**The format is worse than the byte-matched incumbent at every low rank and better at high rank**,
+crossing at r=32 on coco and only at r=128 on vqav2. That crossing is the arm's actual content, and
+it is invisible against the fp16 incumbent the arm shipped with, where every one of these twelve
+cells reads as a win at ratio 0.55–0.60. M-D40 is what made the negative half of this curve
+visible.
+
+The practical reading is narrow and worth stating that way: at the ranks where a streaming format
+is *interesting* — the first few bytes, r=4 to r=16 — spending the same bytes on a plain
+quantized backbone with more motion rank beats it, by 5 to 9 accuracy points. The format's win
+arrives only once the stream is long.
+
+M-6 remains **VOID-INSTRUMENT** on the same reading as before: `m6_ladder_reaches_the_true_finetune`
+fails with a relative gap of **−0.394**, the decoded model at r=128 being *better* on the task than
+the fine-tune it reconstructs. Its byte comparison passes (capability gain +0.024 at every rank),
+but a ladder that overshoots the thing it prices cannot price it.
+
+### Two more, one layer under the last
+
+- **M-D90** fixed the void path to exit 0 so the arms behind it run. **M-D92** is the line after:
+  `to_parquet()` asserted "parquet column order drift: []" because an arm reaching a recorded
+  outcome before adding a row leaves an empty file, and pandas gives an empty frame no columns.
+  The clean exit became a pipeline abort again, one line later. The column check is about a schema
+  that *changed*; an empty file has no schema to change.
+- **M-D91** — the GPU lane spent hours re-attempting a prefix that already held a STATUS. The
+  retry loop is for capacity contention, which clears; the launcher's refusals never do.
