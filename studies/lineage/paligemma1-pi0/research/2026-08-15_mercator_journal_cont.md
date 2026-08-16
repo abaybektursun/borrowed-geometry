@@ -1891,3 +1891,67 @@ matched-random control while the top end runs far above it:
 Read plainly, the bottom-of-spectrum subspace is not where the motion, the drift, or the energy
 concentrates — its mirror is. The one arm pushing the other way remains M-E2, where a control with
 1.8x the sink's energy still fits 2.5x worse. Recorded as the standing tension, not resolved.
+
+---
+
+## Wave P: four practical arms, and the clearest diagnostic-vs-practical split yet
+
+`mercator_wpa4` and `mercator_wpb4` both completed their measurements and then crashed writing
+them down (M-D76, M-D77 — a one-element control sample and a key I renamed in M-D40 and missed in
+a closeout line). The science is in the logs and is worth having.
+
+### M-5 — the concentration is real and exploiting it makes things worse
+
+| gate | result |
+|---|---|
+| `m5_sink_energy_share_is_elevated` | **PASS** — sink energy ratio **11.46, 11.84, 13.98, 12.71** against a flat expectation of 1.0 |
+| `m5_index_cost_is_amortised` | PASS — index payload 669 ints, 6.6e-05 to 0.013 steps |
+| `m5_sink_exclusion_beats_naive_and_random_at_some_bandwidth` | **FAIL at every bandwidth** |
+
+Gradient energy really is 11–14× concentrated in the sink columns. And excluding those columns
+from the compressed payload makes the result **worse than naive top-k and worse than excluding a
+random column set of the same size**: at keep=0.001, task loss 3.0934 (sink-excluded) against
+3.0798 (random-excluded) and 3.0697 (naive). Every bandwidth, same ordering.
+
+This is the cleanest statement the program has produced of a distinction it keeps running into: a
+diagnostic quantity can be strongly, reproducibly elevated and carry no practical lever. The
+concentration is not in dispute — it is 11–14× — and the compression scheme built on it loses to
+doing nothing clever.
+
+### M-C7 — the detector does not discriminate
+
+`c7_sampled_telemetry_detects_the_drift` FAILS, and the reason is in the false-positive column, not
+the power column: at N=1 power is 1.00 and the **false-positive rate is also 1.00** — it fires on
+every control run too. Excess power over the whole ladder is 0.00–0.25, and
+`cheapest_usable_n` is null. A detector that fires on everything detects nothing.
+
+### M-6 — the format wins the byte-matched comparison, on a ladder the gate voids
+
+`m6_format_is_cheaper_at_matched_capability` **PASSES**: capability gain positive at every rank
+(0.0244–0.0253 lower task loss than the byte-matched incumbent). That is the comparison M-D40 was
+built to make honest, and the format wins it.
+
+But `m6_ladder_reaches_the_true_finetune` is **VOID-INSTRUMENT** with a relative gap of **-0.394** —
+the decoded model at r=128 is *better* on the task than the fine-tune it is supposed to be
+reconstructing. The ladder does not bracket the thing it prices, so the frozen gate voids the run
+regardless of the byte comparison passing. Recorded as void; the overshoot is its own question.
+
+### M-C3 — VOID-readout, and the byte-matched incumbent bites
+
+Both readout-validity gates fail, and on power rather than on effect: vqav2 base 0.578
+[0.464, 0.698] against fine-tune 0.667 [0.557, 0.771]; coco base 0.388 [0.293, 0.470] against
+0.579 [0.457, 0.667]. The fine-tunes are ahead on the point estimate both times and the intervals
+overlap at **n_eval = 64**. VOID-readout is the correct record at this n; the arm is underpowered,
+not refuted, and a re-run at larger n is a power fix rather than a rule change.
+
+Where the curve was computed, M-D40's incumbent does exactly what it was built to do:
+
+```
+r=  8  coco 0.4132  incumbent(r=312) 0.5114   gain -0.098
+r= 32  coco 0.5143  incumbent(r=336) 0.5106   gain +0.004
+r=128  coco 0.5503  incumbent(r=432) 0.5057   gain +0.045
+```
+
+At r=8 the format's bytes buy the incumbent **rank 312**, and the incumbent wins by a wide margin.
+The format only pulls ahead from r=32. Against the old fp16 incumbent every one of these rows would
+have read as a win at ratio ~0.55.
