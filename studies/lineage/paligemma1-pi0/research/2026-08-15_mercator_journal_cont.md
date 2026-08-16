@@ -2480,3 +2480,54 @@ count now stands: M-A4, M-D2, M-G, M-A5 and M-2 against M-E2 alone the other way
 
 **Ledger: 48 arms, 53 queue items, 0 uncovered, 0 incomplete.** One arm in flight — M-B1, whose
 `up_proj` row-Grams and `b1d5` wide steps are still computing.
+
+---
+
+## Correction: the cross-arm tally was wrong, and the largest effect in the program favours the core
+
+I have written "five arms where a structured control takes the result away from the core, against
+M-E2 alone the other way" four times. I never verified it against the artifacts — I assembled it
+from the arms I had most recently read. A script that pulls every banked gate carrying BOTH a core
+value and a structured control found the omission in seconds.
+
+**M-A3's `a3b_scalar_denominator_releases_core`.** Replace Adam's per-coordinate denominator with
+one scalar per matrix, and measure how much each bank's delivery changes:
+
+| bank | delivery ratio |
+|---|---|
+| **core32** | **27.69** |
+| bottomsigma32 | 2.18 |
+| topsigma32 | 1.60 |
+| anti32 | 1.18 |
+| haar32_s0 | 1.05 |
+| haar32_s2 | 0.95 |
+| haar32_s1 | 0.94 |
+| complement32 | 0.83 |
+
+The core is released **27.7×** while every other bank in the battery — including both structured
+controls — sits between 0.83 and 2.18. That is a 13–33× separation from its nearest control, and
+the gate's own note names the confound it rules out: *"a rule that raises delivery everywhere has
+not released the CORE, it has changed the step size."* It did not raise delivery everywhere.
+
+This is the largest single effect MERCATOR has produced, it sits on the GRAD register rather than
+ATLAS, and it is exactly the gradient-sink mechanism: the core is the subspace Adam's
+per-coordinate second moment suppresses, and scalarising the denominator releases it.
+
+### The corrected tally
+
+| direction | arms |
+|---|---|
+| **core is specific** | **M-A3** (27.7× against a 0.83–2.18 battery), **M-E2** (sink beats a control carrying 1.8× its energy) |
+| **control matches or beats the core** | M-A4 / M-12 (timing shared to within one grid step, top-energy traffic 3× the core), M-D2 (`anti32` 0.213 above `core32` 0.182; core below the twin band per unit energy), M-G (topsigma 16.53 near core 14.11, `anti32` ties it), M-A5 (core 0.0071 below its own twin band [0.0152, 0.0160]) |
+
+Two for, four against — not one against five. I also miscounted M-2 as evidence in this tally: it
+tests whether *crystallization* replicates across families, which is a different question from
+whether the core is distinguishable from a structured control, and it does not belong in either
+column.
+
+The methodological point is the one that keeps recurring. This is the third time in this session I
+have asserted something without taking it back to the artifact — M-D58 (a mechanism the optimizer
+already cancelled), M-D97 (a stall that was a timezone error), and now a tally I never counted.
+Each was one command away from being checked. The pattern is not carelessness about *facts*; it is
+carelessness about *summaries*, which is harder to notice because a summary feels like something I
+already verified when I first wrote it.
