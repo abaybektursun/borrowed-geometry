@@ -75,15 +75,21 @@ def probe(api, repo: str) -> dict:
     """
     import re
     from infra.aws_pg.jobs.mercator_w0_roster import _classify, _derivatives
-    rec = {"repo": repo}
+    # EVERY DERIVED KEY GETS A DEFAULT HERE, so the absent-repo early return below cannot drift
+    # away from the full path. It already had: adding `blocked_by_unknown_size` to the tail left
+    # the early return without it, and one nonexistent Muon candidate (essential-ai/rope-8b) then
+    # took the whole roster down with a KeyError after every base had been probed (M-D93).
+    rec = {"repo": repo, "exists": True, "n_derivatives": 0, "n_census_shortlist": 0,
+           "n_declared_full": 0, "n_step_revisions": 0, "shortlist": [], "weight_bytes": 0,
+           "n_params": 0, "est_params": 0.0, "size_source": None, "size_known": False,
+           "size_feasible": False, "census_possible": False,
+           "blocked_by_unknown_size": False, "checkpoint_variant_possible": False}
     # A CANDIDATE THAT DOES NOT RESOLVE IS DATA. `repo_exists` answers without raising, so the
     # search records the miss and keeps going instead of aborting the roster on the first gated or
     # renamed repo — which is the M-D3 failure mode, and the outcome of a mechanical search must
     # not depend on the order the candidates happen to be listed in.
     if not api.repo_exists(repo):
-        return {**rec, "exists": False, "n_derivatives": 0, "n_census_shortlist": 0,
-                "n_declared_full": 0, "n_step_revisions": 0, "shortlist": [],
-                "census_possible": False, "checkpoint_variant_possible": False,
+        return {**rec, "exists": False,
                 "why": "repo does not resolve on the Hub (absent, renamed, or gated)"}
     info = api.model_info(repo)
     rec["exists"] = True
