@@ -1792,3 +1792,61 @@ core is special". It is closer to: **the extreme ends of the consensus spectrum 
 are where the activation energy and the change live, and the bottom end is not privileged over the
 top.** That is a hypothesis with three supporting arms and one live counterexample (M-E2), written
 down here so a successor tests it rather than rediscovering it.
+
+---
+
+## Wave 2 completed all five switches, and three of them measured nothing
+
+`mercator_w2b4` ran M-B2 through M-B6 to completion. The log says the same thing ten times:
+
+```
+[M-B2] reference s1337: loss=2.3394 sink coords [0, 0, 0, 0]
+[M-B3] reference s1337: loss=2.3141 sink coords [0, 0, 0, 0]
+[M-B4] reference s1338: loss=2.2755 sink coords [0, 0, 0, 0]
+...
+```
+
+**No coordinate, in any layer, of any seed, of any arm, exceeded the spike criterion.** The Wave-2
+substrate is a 4-layer, 256-wide model trained a few thousand steps, and it grows no spiky sink at
+all.
+
+M-B2 (evict the core), M-B3 (distillation inheritance) and M-B4 (core transplant) all compare SETS
+of sink coordinates. Comparing two empty sets gives a Jaccard of 0.0 against a chance level of
+0.0 — and all three recorded that as their refuter **firing**:
+
+| arm | reported | actually |
+|---|---|---|
+| M-B2 | FAIL — eviction does not move the sink | empty vs empty |
+| M-B3 | FAIL — student does not inherit coordinates | empty vs empty |
+| M-B4 | FAIL — transplant does not persist | empty vs empty |
+
+A decided negative where nothing was measured is worse than a crash, because a crash does not enter
+the ledger. There is now a substrate gate before any coordinate-set comparison, and the three arms
+record VOID-INSTRUMENT instead (M-D71).
+
+That the substrate grows no sink is itself worth having. It is consistent with M-2 — crystallization
+reaching threshold in 1 of 12 cells across two families — and it says every sink-INTERVENTION arm
+in Wave 2 is untestable at this scale. That is a coverage fact about the wave, not a null about the
+hypotheses, and scaling the substrate is the successor question.
+
+**Two arms do not depend on sink coordinates and stand:**
+
+- **M-B5 PASSES with a large effect.** Curriculum order changes the loss: quality-late reaches
+  **1.283 / 1.098** against quality-early's **2.318 / 2.194** across two seeds. Roughly half the
+  loss, from reordering the same tokens.
+- **M-B6 sits at chance.** Per-batch gradient-sink attribution gives shares of 0.0654–0.0667 for
+  both batch classes, p = 0.193 and 0.401. No batch class drives the sink more than the shuffled
+  null — measured on the subspace rather than on coordinates, so this one is a real null.
+
+### Three more instrument defects, same family
+
+- **M-D72** — the re-census cleared a 15/15 census of Qwen2.5-3B and then died on
+  `recensus_verticality: NaN`. `shared_coordinate_fraction` correctly returns NaN when a layer has
+  no spiky coordinates; `verticality` averaged the NaNs in. Undefined pairs are now counted and
+  excluded, exactly as M-D71 handles an empty sink set.
+- **M-D73** — the re-census positive control's gate was `bool(per_type)`: a non-empty dict. It
+  could not fail, on the one base where failing is the point. It now requires a defined verticality.
+- **M-D74** — M-A5 reached torch inductor, which shells out to gcc for `cuda_utils.c` and needs
+  `Python.h` the AMI does not carry. Installing headers would be wrong twice over: this arm
+  measures realized motion, and a compiled kernel may reassociate the arithmetic that produces it.
+  It runs eager now, like the rest of the program.

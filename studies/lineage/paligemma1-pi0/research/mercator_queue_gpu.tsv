@@ -27,3 +27,5 @@ mercator_w2b4	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-76906370
 mercator_wpa4	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpa4/steps.json	g6e.2xlarge
 mercator_d2d	infra.aws_pg.jobs.mercator_d2	420	--out /opt/pg/out	g6e.2xlarge
 mercator_a5e	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
+mercator_a5f	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
+mercator_a5g	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
