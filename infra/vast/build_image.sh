@@ -40,7 +40,7 @@ aws s3 cp "$CODE_TAR" build/repo.tar.gz
 # generate from inside the context so walked paths == emitted COPY paths
 (cd build && python3 ../gen_dockerfile.py --base "$BASE_DIGEST" \
   --models-dir models --code-tar repo.tar.gz > Dockerfile)
-(cd build && docker build -t "$ECR/$REPO:$TAG" .)
+(cd build && DOCKER_BUILDKIT=1 docker build -t "$ECR/$REPO:$TAG" .)
 
 # §9.1 gate: the instrument dry-run must pass INSIDE the image before push
 docker run --rm "$ECR/$REPO:$TAG" python3 /app/infra/vast/dryrun_v1.py
