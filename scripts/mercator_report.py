@@ -56,6 +56,11 @@ REFUTER_GATES = {
     "M-B4": [("b4_core_transplant_persists_more_than_random", False)],
     "M-B6": [("b6_a_batch_class_beats_the_shuffled_null", False)],
     "M-A5": [("a5_a_nonsupervised_regime_differs_from_supervised", False)],
+    # M-B1 had an artifact and no mapping, so the report called it COMPLETE-NO-REFUTER-GATE — a gap
+    # in the report reading as a property of the arm (M-D87). M-3 and M-4 are already mapped above;
+    # they read NO-REFUTER-GATE for a different reason worth keeping distinct, namely that their
+    # LATEST run did not reach the mapped gate.
+    "M-B1": [("b1_row_side_is_distinct_from_input_side", False)],
     # The ontogeny arms' refuter is "the two clocks are not separable" — the gate fires the refuter
     # when separability is FALSE. They were absent from this registry entirely, so both fell
     # through to COMPLETE-NO-REFUTER-GATE once their re-run cleared the void that had been
@@ -168,15 +173,24 @@ def main():
         runs = sorted(results_by_arm.get(arm, []), key=lambda r: (r.get("utc") or ""))
         latest = runs[-1]["prefix"] if runs else None
         superseded = [r["prefix"] for r in runs[:-1]]
-        voids = [g for name, gl in gates_by_arm.items() for g in gl
+        # LATEST PER GATE, not latest prefix. Taking the newest PREFIX alone was right for a
+        # re-run and wrong for an arm whose stages live in different prefixes: M-3's census and
+        # M-4's onset stage never appeared in the prefix that happened to be newest, so both
+        # reported "no refuter gate" while their gate sat in an earlier one (M-D88). Each gate is
+        # resolved to its own most recent occurrence, so a re-run supersedes the same gate and a
+        # gate only ever produced by an earlier stage still counts.
+        when = {r["prefix"]: (r.get("utc") or "") for r in runs}
+        mine = {name: max((g for g in gl if g["prefix"] in when),
+                          key=lambda g: when[g["prefix"]], default=None)
+                for name, gl in gates_by_arm.items()}
+        mine = {k: v for k, v in mine.items() if v is not None}
+        voids = [g for g in mine.values()
                  if g.get("outcome") in (M.VOID_INSTRUMENT, M.VOID_READOUT,
-                                         M.COVERAGE_IMPOSSIBLE)
-                 and g["prefix"] == latest]
+                                         M.COVERAGE_IMPOSSIBLE)]
         fired = None
         for name, want in REFUTER_GATES.get(arm, []):
-            for g in gates_by_arm.get(name, []):
-                if g["prefix"] != latest:
-                    continue
+            g = mine.get(name)
+            if g is not None:
                 ok = bool(g.get("ok"))
                 fired = (ok == want) if fired is None else (fired or (ok == want))
                 evidence[name] = {"ok": ok, "fires_when": want, "prefix": g["prefix"]}

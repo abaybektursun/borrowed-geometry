@@ -109,9 +109,35 @@ def probe(api, repo: str) -> dict:
     # bf16 shards are 2 bytes per parameter; the byte count is the fallback when the repo does not
     # publish a parameter total.
     est_params = rec["n_params"] or rec["weight_bytes"] / 2
+    rec["size_source"] = ("safetensors_total" if rec["n_params"] else
+                          ("weight_bytes" if rec["weight_bytes"] else None))
+    if not est_params:
+        # THE PROBE RETURNED NOTHING FOR EVERY BASE in the first roster run — n_params 0 and
+        # weight_bytes 0 across all six Muon repos — so `size_feasible` was False everywhere and
+        # the arm would have concluded "no Muon base can be censused" from a FAILED PROBE rather
+        # than from the Hub's contents (M-D89). A filter fed by a probe that always returns zero
+        # rejects everything and looks like a finding. The config is the fallback: dense parameter
+        # arithmetic, which under-counts an MoE and is still worth orders of magnitude more than 0.
+        try:
+            from transformers import AutoConfig
+            c = AutoConfig.from_pretrained(repo, trust_remote_code=False)
+            h = int(getattr(c, "hidden_size", 0) or 0)
+            L = int(getattr(c, "num_hidden_layers", 0) or 0)
+            v = int(getattr(c, "vocab_size", 0) or 0)
+            i = int(getattr(c, "intermediate_size", 0) or 4 * h)
+            est_params = (v * h) + L * (4 * h * h + 3 * h * i)
+            rec["size_source"] = "config_dense_arithmetic"
+        except Exception as e:                       # noqa: BLE001 — a Hub metadata boundary
+            rec["size_probe_error"] = f"{type(e).__name__}: {str(e)[:120]}"
     rec["est_params"] = float(est_params)
+    rec["size_known"] = bool(est_params > 0)
     rec["size_feasible"] = bool(0 < est_params <= MAX_CENSUS_PARAMS)
     rec["census_possible"] = bool(rec["n_census_shortlist"] >= MIN_FTS and rec["size_feasible"])
+    # A base with enough derivatives whose SIZE could not be determined is an open question, not a
+    # rejection: it is reported separately so "no base qualifies" can never be a probe failure
+    # wearing a coverage verdict.
+    rec["blocked_by_unknown_size"] = bool(rec["n_census_shortlist"] >= MIN_FTS
+                                          and not rec["size_known"])
     rec["checkpoint_variant_possible"] = bool(rec["n_step_revisions"] >= 4)
     return rec
 
@@ -165,6 +191,15 @@ def main():
         route = ("census" if censusable else ("checkpoint_delta" if ckpt else None))
         by_count = sorted(k for k, v in muon.items()
                           if v["n_census_shortlist"] >= MIN_FTS)
+        unsized = sorted(k for k, v in muon.items() if v["blocked_by_unknown_size"])
+        gates.record("m3_no_qualifying_base_was_dropped_for_an_unknown_size", not unsized,
+                     blocked_by_unknown_size=unsized,
+                     size_sources={k: v.get("size_source") for k, v in muon.items()},
+                     est_params={k: v.get("est_params") for k, v in muon.items()},
+                     outcome=None if not unsized else M.VOID_INSTRUMENT,
+                     note=("a base with enough derivatives but no readable size is an open "
+                           "question; if any appears here, 'no Muon base is censusable' is a "
+                           "probe failure and not a fact about the Hub (M-D89)"))
         gates.record("m3_a_muon_base_supports_the_census", bool(censusable),
                      censusable=censusable,
                      above_derivative_floor=by_count,
