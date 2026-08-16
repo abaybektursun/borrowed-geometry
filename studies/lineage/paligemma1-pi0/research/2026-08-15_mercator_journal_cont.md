@@ -2451,3 +2451,32 @@ The deeper error is one I have made before in this session and named at M-D58: I
 mechanism and acted on it without verifying the observation underneath. There the optimizer
 already cancelled the effect I claimed; here the clock never showed what I read off it. Both times
 the artifact was one command away.
+
+---
+
+## Both ontogeny clocks, decided on one trajectory
+
+`mercator_ontogeny4` finished. Both arms pass all their gates on `stage1-` alone, and the two
+induction clocks are different objects that both precede crystallization:
+
+| arm | induction object | onset | grid | crystallization | separation |
+|---|---|---|---|---|---|
+| M-12b | induction-head prefix matching | **5,159** | 9,700 | 318,747 | 313,588 = **7.84 grid units** |
+| M-A4 | sink activation traffic | **129,812** | 80,000 | 318,747 | 188,935 = **2.36 grid units** |
+
+Both `ontogeny_clocks_are_separable` and `ontogeny_clock_a_predates_crystallization` PASS on each,
+and `ontogeny_frames_are_one_trajectory` PASSES on both. Induction-head formation is the earlier
+and better-resolved of the two: prefix matching reaches half-rise at about 5k steps, sink traffic
+at about 130k, and the subspace-agreement curve at about 319k.
+
+**The structured control still refuses M-A4 its interpretation.** `a4_timing_is_not_shared_with_
+top_energy_coordinates` FAILS on the clean axis as it did on the contaminated one: core separation
+188,935 against top-energy 167,002, a gap of 21,933 well inside the 80,000-step grid, with
+top-energy traffic at 0.3076 against the core's 0.1044. Whatever the sink-traffic clock times, the
+plain top-energy coordinates do it at the same moment and three times harder.
+
+That is the fifth arm where a structured control takes the result away from the core, and the
+count now stands: M-A4, M-D2, M-G, M-A5 and M-2 against M-E2 alone the other way.
+
+**Ledger: 48 arms, 53 queue items, 0 uncovered, 0 incomplete.** One arm in flight — M-B1, whose
+`up_proj` row-Grams and `b1d5` wide steps are still computing.

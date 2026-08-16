@@ -1,26 +1,26 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T10:56:14Z",
+  "utc": "2026-08-16T13:26:21Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "6fde1f721f9ce76dfdbe24236b0ca73921260b1e",
+    "commit_sha": "53b7a2a50347a035b0ae78af48207ed6e9cbd39e",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
     "dirty_files": [
-      "tudies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
+      "tudies/lineage/paligemma1-pi0/research/2026-08-14_mercator_arm_status.json"
     ],
-    "stamped_utc": "2026-08-16T10:54:12Z",
+    "stamped_utc": "2026-08-16T13:25:57Z",
     "source": "scripts/mercator_stamp.py"
   },
   "n_arms": 48,
   "by_verdict": {
-    "REFUTER-DID-NOT-FIRE": 16,
-    "IN-FLIGHT": 3,
+    "REFUTER-DID-NOT-FIRE": 18,
     "COVERAGE-IMPOSSIBLE": 7,
     "VOID-INSTRUMENT": 7,
     "REFUTER-FIRED": 7,
     "COMPLETE-NO-SINGLE-GATE": 7,
+    "IN-FLIGHT": 1,
     "COMPLETE-DOCUMENT": 1
   },
   "coverage": {
@@ -102,8 +102,8 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "12",
-      "ledger_status": "running",
-      "verdict": "IN-FLIGHT",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
       "refuter": "induction heads' read overlap with sink within twin band",
       "artifacts": [
         "mercator_m12_id2",
@@ -111,26 +111,28 @@
         "mercator_m12c",
         "mercator_ontogeny",
         "mercator_ontogeny2",
-        "mercator_ontogeny3"
+        "mercator_ontogeny3",
+        "mercator_ontogeny4"
       ],
-      "decided_by": "mercator_ontogeny3",
+      "decided_by": "mercator_ontogeny4",
       "superseded": [
         "mercator_m12_id2",
         "mercator_m12_probe",
         "mercator_m12c",
         "mercator_ontogeny",
-        "mercator_ontogeny2"
+        "mercator_ontogeny2",
+        "mercator_ontogeny3"
       ],
       "evidence": {
         "ontogeny_clocks_are_separable": {
           "ok": true,
           "fires_when": false,
-          "prefix": "mercator_ontogeny3"
+          "prefix": "mercator_ontogeny4"
         },
         "ontogeny_clock_a_predates_crystallization": {
           "ok": true,
           "fires_when": false,
-          "prefix": "mercator_ontogeny3"
+          "prefix": "mercator_ontogeny4"
         },
         "m12c_core_discriminator_outside_twin_band": {
           "ok": true,
@@ -138,7 +140,7 @@
           "prefix": "mercator_m12c"
         }
       },
-      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory."
+      "note": "mercator_ontogeny4 M-12b exit=0, one trajectory. All three gates PASS: induction-head prefix-matching half-rise at 5159 steps (grid 9700), crystallization at 318747 (grid 40000), separation 313588 = 7.84 grid units. A different induction object from M-A4's sink traffic, and it precedes crystallization by more."
     },
     {
       "arm": "M-2",
@@ -401,32 +403,34 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "A4",
-      "ledger_status": "running",
-      "verdict": "IN-FLIGHT",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
       "refuter": "sink-coordinate activation traffic does not predate crystallization",
       "artifacts": [
         "mercator_ontogeny",
         "mercator_ontogeny2",
-        "mercator_ontogeny3"
+        "mercator_ontogeny3",
+        "mercator_ontogeny4"
       ],
-      "decided_by": "mercator_ontogeny3",
+      "decided_by": "mercator_ontogeny4",
       "superseded": [
         "mercator_ontogeny",
-        "mercator_ontogeny2"
+        "mercator_ontogeny2",
+        "mercator_ontogeny3"
       ],
       "evidence": {
         "ontogeny_clocks_are_separable": {
           "ok": true,
           "fires_when": false,
-          "prefix": "mercator_ontogeny3"
+          "prefix": "mercator_ontogeny4"
         },
         "ontogeny_clock_a_predates_crystallization": {
           "ok": true,
           "fires_when": false,
-          "prefix": "mercator_ontogeny3"
+          "prefix": "mercator_ontogeny4"
         }
       },
-      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory."
+      "note": "mercator_ontogeny4 exit=0, ONE TRAJECTORY (stage1-, 195 revisions kept, 72 dropped across three stage-2 anneals). Separability PASS at 2.36 grid units: sink-traffic induction onset 129812, crystallization 318747, separation 188935 on an 80000 grid. The contaminated axis had put induction at 651 \u2014 a factor of 200 out (M-D94). Structured control STILL fails: core separation 188935 vs topenergy 167002, a gap of 21933 inside one grid step, and topenergy traffic 0.3076 against core 0.1044."
     },
     {
       "arm": "M-A5",
