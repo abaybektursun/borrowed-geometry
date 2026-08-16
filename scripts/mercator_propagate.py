@@ -93,6 +93,42 @@ INSTRUMENT_NOTES = {
 }
 
 
+# GATE-DESIGN LESSONS, as opposed to instruments. Each one is a case where MERCATOR's frozen gate
+# returned the right answer to the question it was asked and the artifact underneath said something
+# the verdict did not carry. They are written as rules for the SUCCESSOR's gates, because the only
+# honest moment to change a gate is before it has a number, and every one of these was found after.
+GATE_LESSONS = [
+    ("every cell of a multi-cell arm must be in the verdict map",
+     "M-9b has three pre-registered cells and the report mapped one. Its gates are written through "
+     "an f-string (`m9b_{cellname}_transfers`), so a grep for literal gate names does not find them. "
+     "Mapped: ablation ok=True. Unmapped: addressability ok=False. The arm would have been recorded "
+     "REFUTER-DID-NOT-FIRE when the full map gives REFUTER-FIRED — the opposite verdict from a third "
+     "of its own evidence (M-D100)."),
+    ("a selection-rule arm needs `none` and `random` in its gate, not only the rival rule",
+     "M-7's gate compares the sink protection list against the outlier list and nothing else. It "
+     "passes. But on Llama-3.2-3B protecting NOTHING beats every list (none 11.8558 < sink 11.8571 "
+     "< outlier 11.8605), and on Qwen2.5-3B the RANDOM null wins outright (12.0427 < 12.0464 < "
+     "12.0487). A treatment-vs-treatment gate can pass while both treatments lose to doing nothing. "
+     "M-G already had a floor gate for exactly this; M-7 did not."),
+    ("adjudicate against the structured control, not only the Haar band",
+     "M-9b's per-cell gates compare core32 against the Haar twin band. On Llama the core clears it "
+     "in the fourth decimal (1.0006 vs a band topping at 1.0003) and reads as a transfer — while "
+     "topsigma32, in the same row, does 107.92x the damage. A Haar twin is big nowhere, so beating "
+     "it is weak evidence. On this arm the two rules disagree about two of three cells."),
+    ("a gate must state its own N, and refuse to score at N=0",
+     "The program's most expensive defect class, three times: M-D71 (a refuter compared two empty "
+     "coordinate sets), M-D90/92 (an empty atlas read as schema drift), M-D99 (an empty `s3 sync` "
+     "read as absent data). Each exited 0 with a well-formed artifact and a verdict that read as a "
+     "fact about the world. Critic check C9 enforces it mechanically."),
+    ("name the producer prefix as an argument, and assert on an empty dependency",
+     "A consumer that spells its producer's S3 prefix as a constant goes stale by construction, "
+     "because the launcher refuses to reuse a prefix that already holds a STATUS, so every retry of "
+     "the dependency moves it. Three arms recorded COVERAGE-IMPOSSIBLE against banks that existed "
+     "two prefixes over (M-D99). The three modules that got this right all `assert` on an empty "
+     "dependency; the two that failed did not."),
+]
+
+
 def main():
     ap = argparse.ArgumentParser(description="MERCATOR closeout propagation draft")
     ap.add_argument("--research-dir", required=True)
@@ -138,6 +174,18 @@ def main():
     ]
     for name, note in sorted(INSTRUMENT_NOTES.items()):
         lines.append(f"- **`{name}`** — {note}")
+    lines += [
+        "",
+        "## Gate-design rules for the successor's gates",
+        "",
+        "Each of these is a case where a MERCATOR gate returned the right answer to the question it "
+        "was asked, and the artifact underneath said something the verdict did not carry. They are "
+        "written as rules for the NEXT spec because the only honest moment to change a gate is "
+        "before it has produced a number, and every one of these was noticed after.",
+        "",
+    ]
+    for rule, why in GATE_LESSONS:
+        lines += [f"- **{rule}**  \n  {why}", ""]
     lines += [
         "",
         "## Propagation targets",
