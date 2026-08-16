@@ -2256,3 +2256,43 @@ listing keys, so adding a field to the full path left that literal behind and on
 candidate took the roster down at the gate after every base had been probed. Every derived key now
 has a default at the top of the function. Same shape as the duplicate dict key in the report — a
 literal kept in sync by hand, and not.
+
+---
+
+## M-B1's distinctness: the pooled statistic reverses its own components
+
+The re-run banked all 72 attention cells plus the 200-draw permutation null (M-D79). The gate
+PASSES — and the number it passes on should not be read as the arm's answer.
+
+```
+b1_row_side_is_distinct_from_input_side: PASS   distinct=true
+  overall spearman  -0.6425
+  per type:  v_proj +0.9484   o_proj +0.5769   q_proj +0.4407   k_proj -0.1620
+```
+
+**The pooled correlation is negative and three of its four components are positive.** That is a
+sign reversal between the aggregate and the parts, and the cells show why:
+
+| type | input avoidance | row avoidance |
+|---|---|---|
+| k_proj | 0.000 – 0.087 | 0.643 – 0.710 |
+| v_proj | 0.000 – 0.080 | 0.609 – 0.757 |
+| q_proj | 0.000 – 0.436 | 0.354 – 0.415 |
+| o_proj | 0.124 – 0.425 | 0.378 – 0.428 |
+
+`k_proj` and `v_proj` are the MQA types — 256×2048, rank-deficient on the input side by
+construction — so they sit at *low input, high row*, while `q_proj` and `o_proj` sit at
+*high input, low row*. Pooling four types whose shapes put them in opposite corners produces a
+strong negative slope out of four weakly positive ones. Simpson's paradox, structural in origin.
+
+So the arm's headline "distinct" rests on |−0.64| < 0.8, a threshold comparison against a
+quantity that is an artifact of pooling. The per-type numbers are the interpretable ones, and they
+say something more specific and less tidy than the gate: the row side is **distinct** from the
+input side for k_proj, q_proj and o_proj, and for **v_proj it is essentially the same object**
+(+0.948, above the arm's own 0.8 "same object under a transpose" threshold).
+
+The frozen gate stays as written and its verdict stands as recorded. What goes in the ledger
+beside it is that the statistic it reads is not interpretable across types of different shape, and
+that the one type it would have flagged is invisible inside the pooled number. A successor should
+read the per-type row first — and the figure `M-B1__input_row_avoidance_spearman.png` now draws
+all four rather than the aggregate.
