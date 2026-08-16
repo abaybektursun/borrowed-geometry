@@ -113,9 +113,27 @@ echo "[launch] stamped: $(python3 -c "import json;d=json.load(open('infra/pg/mer
 DETACH_FLAG=""
 [ "${MERCATOR_DETACH:-0}" = "1" ] && DETACH_FLAG="--detach"
 
-exec ./infra/aws_pg/pg run "$MODULE" \
+# NOT `exec`. A CLAIM THAT IS NEVER RELEASED TURNS ONE CAPACITY ERROR INTO A BRICKED PREFIX.
+# The claim above is written before `pg run`, which is the whole point — the race it closes is the
+# gap between the checks and the instance appearing. But `pg run` can fail for reasons that have
+# nothing to do with another launcher: `VcpuLimitExceeded` when a quota bucket is full is routine
+# and expected. With `exec`, the shell is replaced and nothing can run afterwards, so the marker
+# survives a launch that never happened and every later attempt at that prefix is refused until a
+# human deletes it by hand. Observed immediately: the r7i Standard bucket was full (another
+# project's instance held half of it), the launch failed, and the retry on g6e was refused by the
+# corpse of the failed attempt (M-D102).
+#
+# A failed launch releases its own claim. A SUCCESSFUL one keeps it: from then on the prefix is
+# legitimately taken, and `job.log` takes over as the in-flight marker.
+./infra/aws_pg/pg run "$MODULE" \
     --args "$ARGS" \
     --type "$TYPES" \
     --no-weights \
     --s3-prefix "results/$NAME" \
     --budget-min "$BUDGET" $DETACH_FLAG
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    aws s3 rm "$CLAIM" --profile fuelos --region us-east-1 >/dev/null 2>&1
+    echo "[launch] pg run exited $rc — CLAIM released, results/$NAME is free to retry" >&2
+fi
+exit "$rc"
