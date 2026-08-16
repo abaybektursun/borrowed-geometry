@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Emit a Dockerfile baking deps, model weights, and repo code.
+
+Weights ride docker layers because vast bills GPU time only in `running`;
+the image pull happens in unbilled `loading`. One COPY per large file keeps
+every layer under registry caps and lets the host pull layers in parallel.
+Layer order: deps -> weights (stable) -> code (volatile) so a code fix only
+rebuilds the last, tiny layer.
+"""
+import argparse
+import os
+
+BIG = 1 << 30  # files >= 1 GiB get their own layer
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--base", required=True, help="base image (digest-pinned)")
+    p.add_argument("--models-dir", required=True,
+                   help="dir INSIDE the build context holding models/<name>/...")
+    p.add_argument("--code-tar", required=True,
+                   help="repo tar.gz INSIDE the build context (ADD auto-extracts)")
+    p.add_argument("--pip", default="transformers safetensors awscli vastai boto3 numpy",
+                   help="pip packages baked into the image")
+    p.add_argument("--pip-extra", default="",
+                   help="extra pip args line, e.g. CPU torch for rehearsal")
+    args = p.parse_args()
+
+    lines = [f"FROM {args.base}"]
+    if args.pip_extra:
+        lines.append(f"RUN pip install --no-cache-dir {args.pip_extra}")
+    lines.append(f"RUN pip install --no-cache-dir {args.pip}")
+
+    root = args.models_dir
+    for model in sorted(os.listdir(root)):
+        mdir = os.path.join(root, model)
+        if not os.path.isdir(mdir):
+            continue
+        small = []
+        for dirpath, _, files in os.walk(mdir):
+            for f in sorted(files):
+                fp = os.path.join(dirpath, f)
+                rel = os.path.relpath(fp, root)
+                if os.path.getsize(fp) >= BIG:
+                    lines.append(f"COPY {root}/{rel} /models/{rel}")
+                else:
+                    small.append(rel)
+        # small files (configs, tokenizer): one layer each; counts stay far
+        # below docker's layer cap even at the 72B rung (~37 shards + ~10 small)
+        for rel in small:
+            lines.append(f"COPY {root}/{rel} /models/{rel}")
+
+    lines.append(f"ADD {args.code_tar} /app/")
+    lines.append("RUN pip freeze > /app/pip_freeze.txt")
+    lines.append("ENV PYTHONPATH=/app HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "
+                 "HF_HUB_DISABLE_XET=1 PYTHONUNBUFFERED=1")
+    lines.append("WORKDIR /app")
+    print("\n".join(lines))
+
+if __name__ == "__main__":
+    main()

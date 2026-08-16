@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Build + push one rental-group image. Runs on the EC2 builder (amd64) — or
+# anywhere with docker and AWS creds. All of this is off-meter (§9.10: the
+# image is built and pushed BEFORE any rental).
+#
+# Usage:
+#   MODELS="Qwen/Qwen2.5-14B" TAG=v1-14b BASE=vastai/pytorch:<tag> \
+#   CODE_TAR=s3://.../code/shackleton/repo_<sha>.tar.gz bash build_image.sh
+set -euo pipefail
+: "${MODELS:?}" "${TAG:?}" "${BASE:?}" "${CODE_TAR:?}"
+REGION=us-east-1
+ACCT=$(aws sts get-caller-identity --query Account --output text)
+ECR="$ACCT.dkr.ecr.$REGION.amazonaws.com"
+REPO=shackleton
+S3_CODE_PREFIX="s3://pg-lineage-769063704696/code/shackleton"
+
+aws ecr describe-repositories --repository-names $REPO --region $REGION \
+  >/dev/null 2>&1 || aws ecr create-repository --repository-name $REPO --region $REGION
+
+# pin the base by digest so the image manifest records exactly what shipped
+docker pull "$BASE"
+BASE_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$BASE")
+
+export HF_HUB_ENABLE_HF_TRANSFER=1 HF_HUB_DISABLE_XET=1
+python3 -m pip install -q -U --break-system-packages "huggingface_hub[hf_transfer,cli]" \
+  || python3 -m pip install -q -U "huggingface_hub[hf_transfer,cli]"
+
+mkdir -p build/models
+for m in $MODELS; do
+  hf download "$m" --local-dir "build/models/${m//\//_}" \
+    --exclude "*.bin" --exclude "*.pth" --exclude "*.gguf" --exclude "original/*"
+done
+aws s3 cp "$CODE_TAR" build/repo.tar.gz
+
+# generate from inside the context so walked paths == emitted COPY paths
+(cd build && python3 ../gen_dockerfile.py --base "$BASE_DIGEST" \
+  --models-dir models --code-tar repo.tar.gz > Dockerfile)
+(cd build && docker build -t "$ECR/$REPO:$TAG" .)
+
+aws ecr get-login-password --region $REGION \
+  | docker login --username AWS --password-stdin "$ECR"
+docker push "$ECR/$REPO:$TAG"
+DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$ECR/$REPO:$TAG")
+
+VERSIONS=$(docker run --rm "$ECR/$REPO:$TAG" python3 - <<'EOF'
+import json, torch, transformers
+print(json.dumps({"torch": torch.__version__,
+                  "transformers": transformers.__version__}))
+EOF
+)
+cat > "image_${TAG}.json" <<EOF
+{"tag": "$TAG", "image": "$ECR/$REPO:$TAG", "digest": "$DIGEST",
+ "base_digest": "$BASE_DIGEST", "models": "$MODELS",
+ "code_tar": "$CODE_TAR", "versions": $VERSIONS,
+ "built_utc": "$(date -u +%FT%TZ)"}
+EOF
+aws s3 cp "image_${TAG}.json" "$S3_CODE_PREFIX/images/image_${TAG}.json"
+echo "[build] pushed $DIGEST and banked its manifest"
