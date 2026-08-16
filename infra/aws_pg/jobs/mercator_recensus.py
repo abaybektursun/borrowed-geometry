@@ -103,6 +103,27 @@ def census_one(base_repo, api, out, at, gates, a) -> dict:
     geom = CEN.base_geometry(cfg)
     accepted, log = CEN.select_derivatives(api, base_repo, geom, n_accept=a.n_accept,
                                            n_examine=a.n_examine, out=out)
+    # A ROSTER IS A DETERMINISTIC HUB QUERY, WHICH IS WHY RELAUNCHING IS NOT A HEDGE. The same
+    # base selects the same repos in the same order every time, so a census that wedges on a repo's
+    # download wedges there again on a fresh instance — "just run it again" fixes nothing. A hang is
+    # also not an exception: `HF_HUB_DOWNLOAD_TIMEOUT` is a per-read socket timeout and a connection
+    # that trickles never trips it, so `retry_transport` never sees a failure to retry.
+    #
+    # `--exclude-repos` makes the second attempt actually DIFFER from the first. The excluded set is
+    # recorded on the atlas row, because a census over a hand-trimmed cloud is a different estimand
+    # from a census over the selected one and the artifact has to say so.
+    excluded = [r.strip() for r in a.exclude_repos.split(",") if r.strip()]
+    if excluded:
+        before = len(accepted)
+        accepted = [r for r in accepted if r["id"] not in excluded]
+        hit = [r for r in excluded if r not in {x["id"] for x in accepted}]
+        print(f"[recensus] {base_repo}: excluded {before - len(accepted)} of {before} "
+              f"({excluded})", flush=True)
+        at.add("recensus_roster_excluded", value=float(before - len(accepted)),
+               model_id=base_repo, model_sha=base_sha,
+               flags={"excluded": excluded, "matched": hit, "n_before": before,
+                      "why": ("operator exclusion: the census is over a hand-trimmed cloud, not "
+                              "the selected one")})
     n_full = len(accepted)
     print(f"[recensus] {base_repo}: {n_full} accepted of {log['n_candidates']} candidates",
           flush=True)
@@ -219,6 +240,9 @@ def main():
     ap.add_argument("--bases", default="")
     ap.add_argument("--types", default="q_proj")
     ap.add_argument("--layers", default="")
+    ap.add_argument("--exclude-repos", default="",
+                    help="comma-list of derivative repo ids to drop from the selected roster; the "
+                         "exclusion is recorded on the atlas because it changes the estimand")
     ap.add_argument("--n-accept", type=int, default=16)
     ap.add_argument("--n-examine", type=int, default=80)
     ap.add_argument("--seed", type=int, default=1337)
