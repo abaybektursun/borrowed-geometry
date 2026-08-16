@@ -3139,3 +3139,28 @@ that the pre-registered gate and the artifact point in different directions (M-9
 which is worth saying plainly: **this program's gates are mostly written to catch a specific
 refuter, and a gate that fires correctly can still sit next to a table that says the practical
 claim is dead.** Reporting only the verdict would have been true and useless.
+
+### Correcting my own description of the M-D99 completeness hazard
+
+`recensus6` was reaped (exit=137) part-way through its fourth base, which is the case I built the
+`recensus_partial.json` completeness gate for. What it actually left:
+
+```
+recensus_partial.json:  gemma-2b cells=9,  Llama-3.2-3B cells=10,  Qwen2.5-3B cells=9
+banks/ on S3:           gemma-2b 63,       Llama-3.2-3B 70,        Qwen2.5-3B 63
+                        (Mistral-7B: nothing at all)
+```
+
+I described the hazard as *"a census killed part-way leaves banks on S3 that are indistinguishable
+from finished ones on the file listing."* On the evidence, the reaped base left **zero** banks, not
+partial ones — because `census_one` accumulates every Gram first and only then writes the nine
+cells, so a reaper landing during accumulation (which is nearly all of a base's wall-clock) writes
+nothing at all.
+
+The gate is still correct and still necessary: the bank-writing loop is a real window, just a narrow
+one, and a reaper can land inside it. But the sentence I wrote overstated what had been observed,
+and the artifact says so. Recording the correction rather than leaving the stronger claim standing,
+since it was the justification I gave for the gate and the gate deserves its true justification.
+
+Incidentally this is also why M-C4's two-prefix load cannot collide: `recensus6` holds three bases,
+`recensus8` holds only `gemma-7b`, and the reaped fourth base contributed no filenames to argue over.
