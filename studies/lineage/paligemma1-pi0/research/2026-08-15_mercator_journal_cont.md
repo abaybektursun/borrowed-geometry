@@ -2016,3 +2016,39 @@ So the honest reading is narrower than the gate's: flow-matching puts measurably
 in the core than supervised does at matched distance; REINFORCE does not differ from supervised at
 all. And the fact that dwarfs both — every regime, including the reference, puts **less** of its
 motion in the core than a random 32-dim subspace does, while `anti` takes 15–21× the core's share.
+
+---
+
+## Wave P-a, clean: the damage linter works, and the sink is not why
+
+`mercator_wpa5` completed both steps.
+
+### M-C1 — the linter forecasts damage, and drops the sink feature without losing anything
+
+| gate | result |
+|---|---|
+| `c1_forecast_beats_no_model_baseline` | **PASS** — MAE **0.03492** against no-model **0.05639**, factor **1.61** (required 1.25), n=23 |
+| `c1_sink_feature_carries_forecast_value` | **FAIL** — MAE without the sink feature **0.03441**, *better* than the 0.03492 with it |
+
+The practical instrument works: leave-one-out, it predicts a fine-tune's damage 1.6× better than
+knowing nothing. And removing the core32 share — the program's central object — makes the forecast
+**slightly better, not worse**. The linter is real and the sink is not carrying it.
+
+This is the same shape as M-5, one step further along. M-5 found a 14× diagnostic concentration
+with no exploitable lever; M-C1 finds a working practical tool that does not need the object the
+program is about.
+
+### M-C2 — beat the rival baseline, lost to the null
+
+| gate | result |
+|---|---|
+| `c2_any_model_beats_knowing_nothing` | **FAIL** — MAE 0.005041 against **0.004725** for predicting the mean |
+| `c2_collision_profile_beats_norm_product` | PASS — 0.005041 against 0.005049 |
+
+The second number is a **0.16% margin on 20 pairs**, and it is a comparison between two models that
+both lose to predicting the mean. A model that loses to knowing nothing has not earned a comparison
+with a rival model, so the rival gate now carries `beats_no_model_baseline` and goes
+VOID-INSTRUMENT when the null wins (M-D83) — the same dependency stamp M-A5 and M-G needed.
+
+The arm also flags `leave_one_out_is_optimistic: true` in its own note, because merge pairs share
+parents. Both arms are therefore upper bounds, and the upper bound loses to the mean.
