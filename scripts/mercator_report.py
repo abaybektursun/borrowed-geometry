@@ -219,6 +219,16 @@ def main():
             verdict = "COMPLETE-NO-REFUTER-GATE"
             evidence["warning"] = ("this arm has an artifact but no refuter gate is mapped for "
                                    "it; that is a gap in this report, not a property of the arm")
+        # A VERDICT KNOWN TO BE A HARNESS ARTIFACT MUST NOT KEEP ASSERTING ITSELF. M-7, M-9b and
+        # M-C4 each banked a well-formed COVERAGE-IMPOSSIBLE produced by a stale producer prefix
+        # (M-D99), and their gates still say so, because the gates are honest about what the job
+        # saw. The ledger is where "we now know that job was reading the wrong place" lives.
+        # The superseded verdict is CARRIED, not dropped — deleting it would hide that the program
+        # once reported it, which is the opposite of the point.
+        if led.get("status") == "rerunning":
+            evidence["superseded_verdict"] = verdict
+            evidence["superseded_reason"] = led.get("superseded_reason", "")
+            verdict = "SUPERSEDED-RERUNNING"
         rows.append({"arm": arm, "wave": spec["wave"], "register": spec["register"],
                      "queue_item": spec["queue_item"], "ledger_status": led.get("status"),
                      "verdict": verdict, "refuter": spec["refuter"],

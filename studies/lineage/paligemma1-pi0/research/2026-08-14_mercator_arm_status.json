@@ -45,8 +45,10 @@
   "wave": "?"
  },
  "M-7": {
-  "status": "built",
-  "wave": "?"
+  "status": "rerunning",
+  "wave": "?",
+  "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands.",
+  "superseded_reason": "M-D99"
  },
  "M-8": {
   "arm": "M-8",
@@ -67,8 +69,10 @@
   "wave": "W0"
  },
  "M-9b": {
-  "status": "built",
-  "wave": "?"
+  "status": "rerunning",
+  "wave": "?",
+  "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands.",
+  "superseded_reason": "M-D99"
  },
  "M-A2": {
   "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3",
@@ -164,8 +168,10 @@
   "wave": "?"
  },
  "M-C4": {
-  "status": "built",
-  "wave": "?"
+  "status": "rerunning",
+  "wave": "?",
+  "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands.",
+  "superseded_reason": "M-D99"
  },
  "M-C6": {
   "arm": "M-C6",

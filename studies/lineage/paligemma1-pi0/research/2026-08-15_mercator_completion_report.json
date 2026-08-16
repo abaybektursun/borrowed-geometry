@@ -1,23 +1,25 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T13:26:21Z",
+  "utc": "2026-08-16T18:02:11Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "53b7a2a50347a035b0ae78af48207ed6e9cbd39e",
+    "commit_sha": "d4633e4eff43e5ce39174f2c22d226c3f4662d33",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
     "dirty_files": [
-      "tudies/lineage/paligemma1-pi0/research/2026-08-14_mercator_arm_status.json"
+      "tudies/lineage/paligemma1-pi0/research/2026-08-14_director_mining_b1_rowside.md",
+      "studies/lineage/paligemma1-pi0/research/2026-08-14_queue_addendum_post_start.md"
     ],
-    "stamped_utc": "2026-08-16T13:25:57Z",
+    "stamped_utc": "2026-08-16T17:43:38Z",
     "source": "scripts/mercator_stamp.py"
   },
   "n_arms": 48,
   "by_verdict": {
     "REFUTER-DID-NOT-FIRE": 18,
-    "COVERAGE-IMPOSSIBLE": 7,
+    "COVERAGE-IMPOSSIBLE": 4,
     "VOID-INSTRUMENT": 7,
+    "SUPERSEDED-RERUNNING": 3,
     "REFUTER-FIRED": 7,
     "COMPLETE-NO-SINGLE-GATE": 7,
     "IN-FLIGHT": 1,
@@ -274,16 +276,19 @@
       "wave": "WP",
       "register": "GRAD",
       "queue_item": "7",
-      "ledger_status": "built",
-      "verdict": "COVERAGE-IMPOSSIBLE",
+      "ledger_status": "rerunning",
+      "verdict": "SUPERSEDED-RERUNNING",
       "refuter": "protection list no better than outlier-column selection on the foreign families",
       "artifacts": [
         "mercator_m7"
       ],
       "decided_by": "mercator_m7",
       "superseded": [],
-      "evidence": {},
-      "note": null
+      "evidence": {
+        "superseded_verdict": "COVERAGE-IMPOSSIBLE",
+        "superseded_reason": "M-D99"
+      },
+      "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands."
     },
     {
       "arm": "M-8",
@@ -333,16 +338,19 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "9",
-      "ledger_status": "built",
-      "verdict": "COVERAGE-IMPOSSIBLE",
+      "ledger_status": "rerunning",
+      "verdict": "SUPERSEDED-RERUNNING",
       "refuter": "per cell: ablation within matched-random band; energy at chance; search fails to beat twin-search",
       "artifacts": [
         "mercator_9b"
       ],
       "decided_by": "mercator_9b",
       "superseded": [],
-      "evidence": {},
-      "note": null
+      "evidence": {
+        "superseded_verdict": "COVERAGE-IMPOSSIBLE",
+        "superseded_reason": "M-D99"
+      },
+      "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands."
     },
     {
       "arm": "M-A2",
@@ -545,11 +553,15 @@
       "artifacts": [
         "mercator_b1_gate",
         "mercator_b1_narrow",
+        "mercator_b1_up",
+        "mercator_b1d5",
         "mercator_b1d5"
       ],
-      "decided_by": "mercator_b1_gate",
+      "decided_by": "mercator_b1_up",
       "superseded": [
         "mercator_b1_narrow",
+        "mercator_b1d5",
+        "mercator_b1_gate",
         "mercator_b1d5"
       ],
       "evidence": {
@@ -559,7 +571,7 @@
           "prefix": "mercator_b1d5"
         }
       },
-      "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Distinctness half mercator_b1d5: overall spearman -0.6425 but that is a POOLING ARTIFACT \u2014 per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162, with the MQA types at low-input/high-row and q/o at the opposite corner. Wide half: gate_proj banked (18 cells, avoidance 0.013-0.073 against a null of 1.0, monotone in depth with an L17 discontinuity); up_proj still running."
+      "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Wide half COMPLETE: gate_proj and up_proj both 18/18 (mercator_b1_gate, mercator_b1_up). The two MLP profiles differ 25-30% at L14-L16 and agree to 0.03% at L17 (0.012912 vs 0.012908) \u2014 successor question, leave-one-out discriminates. Distinctness: overall spearman -0.6425 is a POOLING ARTIFACT (per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162). mercator_b1d5 still computing the wide distinctness steps."
     },
     {
       "arm": "M-B2",
@@ -780,16 +792,19 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "C4",
-      "ledger_status": "built",
-      "verdict": "COVERAGE-IMPOSSIBLE",
+      "ledger_status": "rerunning",
+      "verdict": "SUPERSEDED-RERUNNING",
       "refuter": "profiles no more stable within family than across",
       "artifacts": [
         "mercator_c4"
       ],
       "decided_by": "mercator_c4",
       "superseded": [],
-      "evidence": {},
-      "note": null
+      "evidence": {
+        "superseded_verdict": "COVERAGE-IMPOSSIBLE",
+        "superseded_reason": "M-D99"
+      },
+      "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands."
     },
     {
       "arm": "M-C6",
