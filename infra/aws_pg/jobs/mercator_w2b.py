@@ -259,6 +259,34 @@ def main():
         torch.cuda.empty_cache()
         M.s3_sync_incremental(out)
 
+    # ---- DID THE SUBSTRATE GROW A SINK AT ALL? (defect M-D71) ----------------------------------
+    # M-B2, M-B3 and M-B4 all compare SETS OF SINK COORDINATES — evicted against emergent,
+    # student against teacher, transplanted against random. The first Wave-2 run produced
+    # `sink coords [0, 0, 0, 0]` for every arm, every seed and every layer: no coordinate anywhere
+    # exceeded the spike criterion. Comparing two empty sets yields Jaccard 0.0 against a chance
+    # level of 0.0, and all three arms recorded that as their refuter FIRING — a decided negative
+    # where nothing had been measured. A false negative in the ledger is worse than a crash.
+    #
+    # The substrate is a 4-layer, 256-wide model trained for a few thousand steps. That it grows no
+    # spiky sink is itself informative — and it makes every sink-INTERVENTION arm untestable here,
+    # which is a coverage fact about the wave rather than a null result about the hypotheses.
+    n_coords = {f"s{seed}": [int(len(v)) for v in ref_by_seed[seed]["coords"].values()]
+                for seed in seeds}
+    grew_a_sink = any(sum(v) > 0 for v in n_coords.values())
+    gates.record("w2_substrate_grew_a_sink", grew_a_sink, n_sink_coords=n_coords,
+                 spike_multiple=SPIKE_MULT, d_model=a.d_model, n_layers=a.n_layers,
+                 steps=a.steps,
+                 outcome=None if grew_a_sink else M.VOID_INSTRUMENT,
+                 note=("the coordinate-set arms (M-B2/B3/B4) compare sink coordinates; with none "
+                       "found, a Jaccard of 0 against a chance of 0 is an undefined comparison "
+                       "and not evidence about eviction, inheritance or transplantation"))
+    COORD_SET_ARMS = ("M-B2", "M-B3", "M-B4")
+    assert grew_a_sink or a.arm not in COORD_SET_ARMS, (
+        f"{a.arm} compares sets of sink coordinates and the reference runs produced none "
+        f"({n_coords}) at spike multiple {SPIKE_MULT} on a {a.n_layers}x{a.d_model} model over "
+        f"{a.steps} steps. VOID-INSTRUMENT: this substrate has no sink to intervene on, and the "
+        f"comparison below would report empty-vs-empty as a fired refuter")
+
     # ---- the arm's own switch -----------------------------------------------------------------
     results = {}
     for seed in seeds:
