@@ -185,9 +185,20 @@ def main():
                        "the row side is the input spectrum re-read; the two sides live in "
                        "different spaces so their SUBSPACES cannot be compared, but their "
                        "avoidance numbers can"))
+    # A PERMUTATION NULL, not the placeholder [0.0]. `surprise` takes its band from the SPREAD of
+    # the control sample, and a one-element list has none — the arm crashed here with all 72 cells
+    # measured and its gate already recorded (M-D79, the same crash M-D76 fixed in M-C1). The
+    # matched null for "do these two columns co-vary across cells" is the same correlation with one
+    # column shuffled: same values, same marginal distribution, pairing destroyed.
+    prng = np.random.default_rng(a.seed)
+    null_rhos = [float(_spearman(x, prng.permutation(y))) for _ in range(200)]
+    at.add("input_row_avoidance_spearman_null", value=float(np.mean(null_rhos)), n=len(null_rhos),
+           flags={"std": float(np.std(null_rhos, ddof=1)), "n_cells": len(rows),
+                  "definition": ("mean of 200 cell-shuffled recomputations of the same rank "
+                                 "correlation; the band the observed value is judged against")})
     sur.add(arm=ARM, expected_ref=expected_ref, cell="input_vs_row",
             statistic="input_row_avoidance_spearman",
-            s=M.surprise(rho_all, 0.0, [0.0]))
+            s=M.surprise(rho_all, float(np.mean(null_rhos)), null_rhos))
 
     info = at.to_parquet()
     sur.to_parquet()
