@@ -281,11 +281,29 @@ def main():
                        "found, a Jaccard of 0 against a chance of 0 is an undefined comparison "
                        "and not evidence about eviction, inheritance or transplantation"))
     COORD_SET_ARMS = ("M-B2", "M-B3", "M-B4")
-    assert grew_a_sink or a.arm not in COORD_SET_ARMS, (
-        f"{a.arm} compares sets of sink coordinates and the reference runs produced none "
-        f"({n_coords}) at spike multiple {SPIKE_MULT} on a {a.n_layers}x{a.d_model} model over "
-        f"{a.steps} steps. VOID-INSTRUMENT: this substrate has no sink to intervene on, and the "
-        f"comparison below would report empty-vs-empty as a fired refuter")
+    if not grew_a_sink and a.arm in COORD_SET_ARMS:
+        # A VOID IS A RESULT, NOT A CRASH. Fail-loud is for defects; VOID-INSTRUMENT is one of the
+        # program's own outcome literals, and asserting it took the whole five-step pipeline down
+        # at step 1 — losing M-B5 and M-B6, which do not touch sink coordinates and had already
+        # produced real results (M-D90). The arm records its verdict, writes its artifact, and
+        # exits 0 so the arms behind it run.
+        print(f"[{a.arm}] VOID-INSTRUMENT: no sink coordinates in any reference run ({n_coords}) "
+              f"at spike multiple {SPIKE_MULT} on a {a.n_layers}x{a.d_model} model over {a.steps} "
+              f"steps. This substrate has no sink to intervene on; the comparison this arm makes "
+              f"would report empty-vs-empty as a fired refuter.", flush=True)
+        info = at.to_parquet()
+        sur.to_parquet()
+        M.write_json(out, f"{a.arm}_result.json",
+                     {"arm": a.arm, "queue_item": meta["queue_item"], "refuter": meta["refuter"],
+                      "expected_ref": expected_ref, "provenance": M.provenance(),
+                      "utc": M.utc_now(), "atlas": info, "outcome": M.VOID_INSTRUMENT,
+                      "n_sink_coords": n_coords, "spike_multiple": SPIKE_MULT,
+                      "d_model": a.d_model, "n_layers": a.n_layers, "steps": a.steps,
+                      "why": ("the substrate grew no spiky sink, so a coordinate-set comparison "
+                              "has nothing to compare")})
+        print(f"{a.arm.replace('-', '')}_OK " + json.dumps({"outcome": M.VOID_INSTRUMENT,
+                                                            "n_sink_coords": n_coords}))
+        return 0
 
     # ---- the arm's own switch -----------------------------------------------------------------
     results = {}
