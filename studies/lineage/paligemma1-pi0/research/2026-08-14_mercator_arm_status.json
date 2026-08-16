@@ -18,11 +18,11 @@
  },
  "M-12": {
   "arm": "M-12",
-  "note": "mercator_ontogeny3 M-12b exit=0; separability PASS at 12.15 grid units.",
+  "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory.",
   "outcome": "VOID-readout (stage c discriminator)",
   "queue_item": "12",
   "s3_prefix": "results/mercator_m12c",
-  "status": "complete",
+  "status": "running",
   "wave": "W1"
  },
  "M-2": {
@@ -85,8 +85,8 @@
   "wave": "W1"
  },
  "M-A4": {
-  "note": "mercator_ontogeny3 exit=0. Refined grid 248074->25000 steps: separation 0.76 -> 12.15 grid units, both separability gates PASS. Induction 651 steps precedes the agreement rise at 304476. But the top-energy control shares the head start to 5.35 steps out of 303825 and carries 3x the traffic -- not sink-specific.",
-  "status": "complete",
+  "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory.",
+  "status": "running",
   "wave": "W1"
  },
  "M-A5": {
