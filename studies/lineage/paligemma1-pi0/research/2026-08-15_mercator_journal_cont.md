@@ -2052,3 +2052,46 @@ VOID-INSTRUMENT when the null wins (M-D83) — the same dependency stamp M-A5 an
 
 The arm also flags `leave_one_out_is_optimistic: true` in its own note, because merge pairs share
 parents. Both arms are therefore upper bounds, and the upper bound loses to the mean.
+
+---
+
+## Taking stock: 48 arms, and four defects in the layer that decides what gets claimed
+
+Reconciling the arm ledger against S3 — six arms were still marked `running` after finishing —
+turned up four defects in the **report**, which is worth separating from the arm defects above.
+An arm defect costs a run; a report defect costs a *claim*.
+
+| id | defect |
+|---|---|
+| M-D84 | the verdict came from the UNION of every prefix an arm ever wrote, so a void from a superseded run outranked a clean re-run. M-A4, M-12 and M-A5 all read VOID-INSTRUMENT while their re-runs had passed |
+| M-D88 | my own fix, corrected: "latest prefix decides" is right for a re-run and wrong for an arm whose stages live in different prefixes. Each gate now resolves to its own most recent occurrence |
+| M-D86 | a duplicate `"M-12"` key in the gate registry — Python keeps the last binding, so its ontogeny refuter was silently overridden by its m12c refuter. The source is now checked, and the check caught my own duplicate on the very next edit |
+| M-D89 | M-3's roster read `n_params=0` for all six Muon bases, so `size_feasible` was False everywhere and "no Muon base is censusable" would have been a **failed probe** wearing a coverage verdict |
+
+**Current state: 48 arms, 53 queue items, 0 uncovered.**
+
+```
+REFUTER-DID-NOT-FIRE      18      COVERAGE-IMPOSSIBLE        4
+REFUTER-FIRED             12      VOID-readout               3
+COMPLETE-NO-SINGLE-GATE    7      unmapped / incomplete      4
+```
+
+### A correction to my own ledger entry
+
+I recorded that `mercator_m2m3` banked M-3's roster **and** census stages. It banked the roster
+only — two gates, no census. The derivative counts it did read are the real constraint and they
+are worth stating: Kimi-K2-Instruct **36** (but ~1T parameters), Moonlight-16B-A3B-Instruct **10**,
+Moonlight-16B-A3B **8**, Pleias-350m **5**, Motif-2.6B **3**, rope-8b **0**, against a minimum of
+**12**. Every Muon base small enough to census has too few derivatives; the only one with enough is
+too large. That is the shape of M-3's answer, pending a roster re-run that can actually read sizes.
+
+### Two infrastructure defects that cost wall-clock, not correctness
+
+- **M-D90** — the M-D71 substrate gate fired correctly and then ASSERTED, aborting the five-step
+  Wave-2 pipeline at step 1 and taking M-B5 and M-B6 with it. Neither touches sink coordinates;
+  M-B5 had already produced a large effect. Fail-loud is for defects; VOID-INSTRUMENT is one of the
+  program's own outcome literals. Those arms now write their artifact and exit 0.
+- **M-D91** — the GPU lane sat idle with a single instance running while it re-attempted a prefix
+  that already held a STATUS: 250 retries at 90 seconds, over six hours, on a refusal that is
+  identical every time. The retry loop is for capacity contention, which clears; the launcher's
+  refusals never do. The driver now reads its own REFUSED line and moves on.
