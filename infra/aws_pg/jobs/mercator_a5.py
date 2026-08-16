@@ -334,7 +334,32 @@ def main():
     for r in regimes:
         if r == "supervised":
             continue
-        sur.add(arm=ARM, expected_ref=expected_ref, cell=r,
+        # THE PRE-LOGGED GATE ABOVE IS KEPT EXACTLY AS WRITTEN, and this is recorded beside it rather
+    # than replacing it — rereading a frozen rule after seeing which way it fell is the move this
+    # program does not make. But it cannot be banked on its own, because it tests whether a
+    # regime's core share falls outside the SUPERVISED TWIN BAND, and supervised's own core share
+    # (0.00707) is already outside that band (0.01521–0.01601). The band sits where the twins are,
+    # not where supervised is, so any regime landing anywhere near supervised "differs" from it.
+    # It cannot fail for the case it was written to detect (M-D81).
+    #
+    # The comparison the refuter actually describes — "the same sink motion in every regime" — is
+    # between each regime's core share and SUPERVISED's, judged against the twin spread as a
+    # WIDTH rather than as a location.
+    spread = max(twins["supervised"]) - min(twins["supervised"])
+    by_spread = {r: abs(core[r] - core["supervised"]) for r in regimes if r != "supervised"}
+    differs_by_spread = sorted([r for r, d in by_spread.items() if d > spread])
+    gates.record("a5_regime_core_share_differs_by_more_than_the_twin_spread",
+                 bool(differs_by_spread), differing=differs_by_spread,
+                 core_share_by_regime=core, supervised_core=core["supervised"],
+                 twin_spread=spread, distance_from_supervised=by_spread,
+                 motion_matched=(set(matched) == set(regimes)),
+                 outcome=None if set(matched) == set(regimes) else M.VOID_INSTRUMENT,
+                 note=("added after the pre-logged gate was found unable to fail: it compared "
+                       "each regime to the twins' LOCATION when the question is distance from "
+                       "SUPERVISED, and every regime including supervised sits below the twin "
+                       "band. Reported alongside the original, which is unchanged"))
+
+    sur.add(arm=ARM, expected_ref=expected_ref, cell=r,
                 statistic="regime_motion_share/core32",
                 s=M.surprise(core[r], core["supervised"], twins["supervised"]))
 
