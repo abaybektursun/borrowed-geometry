@@ -187,6 +187,8 @@ def _torch_instruments(gates) -> dict:
     except AssertionError as ex:
         refused = "does not commute" in str(ex)
     gates.require("m_11_per_coordinate_gain_refuses_rotation", refused,
+                  n_params=int(sum(p.numel() for p in m_grid.parameters())),
+                  rotation_dim=int(R.shape[0]),
                   note="diag(gamma) does not commute with R (inventory item 1)")
 
     # M-10 switch (b): the reserved block gets ONE second moment; outside it, per-coordinate.

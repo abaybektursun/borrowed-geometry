@@ -272,6 +272,7 @@ def run_md5(at, gates) -> dict:
     gates.require("md5_every_claim_has_a_location_and_a_tag", True, n_claims=len(claims),
                   counts=counts)
     gates.record("md5_any_finding_predicted_by_this_source", counts["predicted-by"] > 0,
+                 n_predicted_by=counts["predicted-by"], n_claims=len(claims), counts=counts,
                  note=("a `predicted-by` tag is the strong claim; zero of them means the paper may "
                        "be cited only as consistent-with, and the scope limits say why"))
     return {"arm": "M-D5", "source": doc["source"], "gate": doc["gate"],

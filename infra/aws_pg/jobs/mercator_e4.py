@@ -238,7 +238,10 @@ def main():
                  note=("same procedure scored against a matched-random subspace: separates "
                        "'structured gradients' from 'the CORE'"))
     usable = bool(retains_better and task_not_worse)
+    # The arm's headline gate is a conjunction; recording only the conjunction leaves the artifact
+    # unable to say which half failed (critic check C9).
     gates.record("e4_selection_is_usable", usable,
+                 retains_better=bool(retains_better), task_not_worse=bool(task_not_worse),
                  note=("the practical claim needs both: better retention AND no worse task "
                        "performance than the random-drop control"))
     s = M.surprise(treat["ppl"], ctrl["ppl"], vals("drop_random", "ppl"))

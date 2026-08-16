@@ -181,6 +181,9 @@ def run_probe(model, processor, device, at, gates, a, base_sha) -> dict:
                       k: v["n_items"] for k, v in out.items()})
     gates.require("m12_shuffle_control_is_a_permutation",
                   all(v["shuffle_control_is_a_permutation"] for v in out.values()),
+                  per_corpus={k: bool(v["shuffle_control_is_a_permutation"])
+                              for k, v in out.items()},
+                  n_corpora=len(out),
                   note="a control that is not a permutation of the labels cannot fail honestly")
     return {"stage": "probe", "corpora": out,
             "note": ("the corpora and their shuffle control are built and verified here; the "

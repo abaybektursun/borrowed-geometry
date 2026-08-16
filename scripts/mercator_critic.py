@@ -181,6 +181,63 @@ def main():
                 fail("C8", f"M-D{i} does not state a fix or a recorded outcome near its mention",
                      defect=f"M-D{i}", excerpt=seg[:200])
 
+    # ---- C9: no gate scores a comparison it had nothing to compare -----------------------------
+    # THE PROGRAM'S MOST EXPENSIVE DEFECT CLASS, three times over:
+    #   M-D71  three arms recorded REFUTER-FIRED comparing two EMPTY coordinate sets
+    #   M-D90  an empty atlas read as column-order drift and aborted a pipeline
+    #   M-D99  an empty `s3 sync` read as "this base cannot be censused"
+    # Every one produced a well-formed artifact, an exit code of 0, and a verdict that read as a
+    # fact about the world. A better gate does not catch this; the check is structural — a gate that
+    # scored True or False must be able to say how many things it looked at, and a gate that looked
+    # at nothing must carry an explicit COVERAGE-IMPOSSIBLE or VOID outcome instead of a boolean.
+    #
+    # Deliberately NOT fatal on its own: some gates are genuinely about presence ("did any base
+    # produce banks") and record an empty list as the answer, which is honest. Those carry an
+    # `outcome`. The finding is raised only when a gate scored a boolean AND every countable field
+    # it carries is empty AND it declared no outcome — i.e. a verdict with no N behind it.
+    EMPTY_OK = ("outcome", "note", "_required", "why", "definition")
+
+    def has_evidence(node):
+        """Did this gate record anything it could have measured?
+
+        A NUMBER AND A CONTAINER ARE NOT THE SAME EVIDENCE, and conflating them is how the first
+        version of this check produced four false alarms. A recorded number is evidence *whatever
+        its magnitude*: M-G's `core: 0.0` against `floor: 0.0` is the arm's actual result (every
+        reader scored exactly zero), and M-4's `spearman: -0.77` is a strong measurement that is
+        merely negative. Testing `value > 0` called both of them empty — the same
+        magnitude-without-polarity error as M-D40, reintroduced in the tool written to catch that
+        class. So: any numeric field counts as evidence, and only CONTAINERS have to be non-empty.
+        """
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in EMPTY_OK or k == "ok" or isinstance(v, bool):
+                    continue
+                if isinstance(v, (int, float)):
+                    return True                       # a measured number, any value
+                if isinstance(v, (list, tuple, dict, str)) and len(v) > 0:
+                    return True
+        elif isinstance(node, list):
+            return any(has_evidence(v) for v in node)
+        return False
+
+    cache = rd / ".mercator_report_cache"
+    n_gates, n_scored_empty = 0, 0
+    for gpath in sorted(cache.rglob("gates.json")):
+        for name, v in (json.loads(gpath.read_text()) or {}).items():
+            if not isinstance(v, dict) or not isinstance(v.get("ok"), bool):
+                continue
+            n_gates += 1
+            if v.get("outcome"):                      # already declared itself uncomparable
+                continue
+            if has_evidence(v):
+                continue
+            n_scored_empty += 1
+            fail("C9", f"gate `{name}` recorded ok={v['ok']} carrying no quantity and no inputs, "
+                       f"and declared no outcome — the artifact alone cannot say what it looked at",
+                 prefix=gpath.parent.name, gate=name, payload_keys=sorted(v))
+    checked["C9_gates_with_a_boolean"] = n_gates
+    checked["C9_scored_on_nothing"] = n_scored_empty
+
     # ---- the packet the other half needs -------------------------------------------------------
     packet = {
         "program": "MERCATOR", "utc": M.utc_now(), "provenance": M.provenance(),

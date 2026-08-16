@@ -2213,11 +2213,24 @@ record, so the full ledger is here. Each line is the mechanism, not the symptom.
 | M-D96 | M-C9 | the dependency gate asserted after recording itself; a recorded COVERAGE-IMPOSSIBLE is a result, fixed BEFORE launching rather than after a crash |
 | M-D97 | **MY ERROR, not a defect** | I read a LOCAL-time `aws s3 ls` stamp against a UTC clock, called a 12-second-old log five hours stale, and killed a healthy census 11/16 through its base. The timeout added is defensible on its own terms; the incident was not real |
 | M-D92 | atlas | an empty atlas read as column drift — and the guard exists in **three** copies, of which I fixed one |
+| M-D98 | launcher | STATUS/job.log checks are time-of-check-to-time-of-use; two launches 37 s apart both passed. A CLAIM marker shrinks the window from minutes to one PUT — not a lock, and it says so |
+| M-D99 | M-7, M-9b, M-C4 | the producer's S3 prefix was a consumer-side **constant**, so the launcher's own no-reuse rule made it stale by construction; an empty `s3 sync` exits 0 and three arms recorded COVERAGE-IMPOSSIBLE against banks that existed two prefixes over. Also: a reaped census streams half-written banks that look finished — completeness now comes from `recensus_partial.json` |
 
 **The pattern worth carrying forward.** Six of these are the same mistake: M-D51, M-D56/65,
 M-D57/66, M-D79, M-D80/82, M-D92 are all *"fixed the instance, missed the class"*. In each case the
 mechanism was one grep away and I edited first. The habit that would have caught every one of them
 is to search the tree for the symptom before writing the fix, not after the second failure.
+
+M-D99 is the first one where I applied that habit *before* being forced to: the fix had two call
+sites on the day it was written, so it went into `mercator_core` as one function rather than into
+two files as two copies. That is the only reason it is not number seven.
+
+**And a second pattern, which M-D99 is the clearest instance of.** M-D71 (three arms comparing two
+empty coordinate sets), M-D90/92 (an empty atlas read as schema drift) and M-D99 (an empty sync read
+as absent data) are all the same shape: **an empty result flowing into a gate that cannot tell
+"nothing to measure" from "measured nothing."** In every case the artifact was well-formed, the job
+exited 0, and the verdict read like a fact about the world. The check that catches this class is not
+a better gate — it is requiring every gate to state its own N, and refusing to score at N=0.
 
 Three more are worth separating because they are failures of *judgement* rather than of coverage:
 M-D58 (I proposed a mechanism without checking the optimizer already cancelled it), M-D88 (I
@@ -2575,3 +2588,98 @@ each derivative held out in turn. If the agreement survives leave-one-out it is 
 repo carries it, it is that repo. Recorded as a successor question, not a finding. Premature
 unification is this program's named failure mode, and "two different matrices agree to four
 decimals" is exactly the kind of elegance that has been wrong here before.
+
+---
+
+## M-D99 — three arms recorded COVERAGE-IMPOSSIBLE against a dependency that existed
+
+M-7, M-9b and M-C4 each ran a job, synced their re-census banks, found **zero files**, and recorded
+`COVERAGE-IMPOSSIBLE` with the honest-sounding reason *"no re-census banks for this base."* All
+three were reading `results/mercator_recensus/out/banks`. The banks they wanted were being written,
+at that moment, to `results/mercator_recensus6/out/banks`.
+
+The prefix was a module constant in two files:
+
+```python
+RECENSUS_S3 = "results/mercator_recensus/out/banks"   # mercator_foreign.py, mercator_m7.py
+```
+
+**The constant does not merely go stale — it goes stale by construction, and the launcher's own
+safety rule is the mechanism.** `mercator_launch.sh` refuses to relaunch into a prefix that already
+holds a `STATUS` (the M-D20 data-loss rule, and it is right). So a dependency that has to be retried
+*cannot* reuse its name: recensus → recensus2 → … → recensus6. Every retry moves the producer, and
+nothing moves the consumer. A rule that protects the producer's artifacts silently invalidates every
+consumer that spells the producer's location.
+
+The failure mode is the bad kind. `aws s3 sync` of a prefix with no objects **succeeds**, exit 0,
+zero files. There is no error anywhere. The arm then writes a verdict that reads like a finding
+about the world — *this base could not be censused* — when it is a fact about a string.
+
+Fixed:
+
+* `--banks-s3` on both consumers, a comma-list, defaulting to the old constant.
+* The logic lives **once**, in `M.load_recensus_banks()`. Two copies is how the six
+  fixed-the-instance-missed-the-class repeats this session happened; this one had two call sites on
+  the day it was written, so it went into `mercator_core` immediately.
+* Each prefix syncs into its own subdirectory and a filename found in two prefixes is **asserted**,
+  not resolved by precedence. These files are not interchangeable across runs: the census roster is
+  a live Hub query, so two re-census runs of one base can sum over different derivative sets and
+  write different eigenvectors under identical names. Last-sync-wins would mix two Grams.
+
+### The second defect, found while fixing the first
+
+A census that the reaper kills leaves banks on S3 that **look complete**. `run_job.sh` streams `out/`
+every 30 s, so the `.npy` files of a base that was half-processed are already uploaded, and nothing
+in the file listing distinguishes them from a finished base. A consumer reading bare file presence
+would report a result for a base whose Gram was never finished.
+
+`recensus_partial.json` is written only *after* `census_one` returns, so it — not the files — is the
+completeness signal. Both consumers now read it and drop any base that is not in it. This is not
+hypothetical: `mercator_recensus6` has a 600-minute budget, five bases, and is on base 2 at 5.1 h. It
+**will** be reaped mid-base.
+
+### What this cost, and what it does not change
+
+Three arms carry a verdict produced by a string bug. They are re-runnable and are being re-run. The
+verdict distribution in the completion report changes only if the re-runs land, and the re-runs are
+recorded as superseding, not as corrections to a number.
+
+Worth stating plainly: the coverage table said **0 uncovered** the whole time. It was counting
+whether every queue item had a recorded outcome, which was true. "Every item has an outcome" and
+"no outcome is an artifact of the harness" are different claims, and only the first one was ever
+checked mechanically.
+
+## M-C4's answerability is decided by census ORDER, not census budget
+
+While re-running the three arms I checked what M-C4 actually needs, and the gate reduces to one
+line in `mercator_foreign.py`:
+
+```python
+def fam(b):
+    return b.split("/")[0]          # the HF org
+```
+
+The census roster is `google/gemma-2b`, `meta-llama/Llama-3.2-3B`, `Qwen/Qwen2.5-3B`,
+`mistralai/Mistral-7B-v0.3`, `google/gemma-7b` — so the **only** within-family pair in the entire
+roster is `gemma-2b` + `gemma-7b`, which are bases **1 and 5**. The census walks its bases in order
+under a wall-clock budget. The one pair that makes the arm answerable at all is the pair a truncated
+census is guaranteed to miss.
+
+With bases 1–3 banked, `within` is empty, `across` has three pairs, and the gate records
+COVERAGE-IMPOSSIBLE — correctly, and for a reason that has nothing to do with the science. The arm
+would have looked budget-limited when it was **order**-limited.
+
+So `mercator_recensus7` was launched on `google/gemma-7b` alone (`r7i.2xlarge`, CPU — the re-census
+touches no CUDA — which also keeps the G quota free for the GPU arms). One base, chosen because it
+is the one that changes what can be asked. It cannot collide with `recensus6`, which will never
+reach base 5.
+
+Note on the positive control: `recensus7` does not run `google/gemma-2b`, so its
+`POSITIVE_CONTROL` block is skipped. `recensus6` runs that control on the same commit and the same
+code path, and that is what licenses `recensus7`'s output. Stated here rather than left implicit,
+because a skipped control that nobody writes down is a control that was never run.
+
+I am not changing `fam()`. Splitting on the HF org is a weak proxy for a model family — same-family
+repos under different orgs would be misread — but it is the frozen definition, it is correct for
+this particular roster, and rewriting an instrument's rule while its arm is undecided is the
+post-unblind rule swap this program does not do.

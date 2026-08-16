@@ -280,9 +280,15 @@ def main():
                  note=("the dose leg: if the denominator is what suppresses the core, drowning it "
                        "in eps should release the core monotonically"))
     refuted = bool(not released_scalar and not monotone)
+    # A ROLLUP MUST CARRY ITS INPUTS. `refuted` is a conjunction of two other gates' booleans, and
+    # recording only the conjunction means the artifact cannot say WHICH leg drove the verdict —
+    # a reader has to re-derive it from neighbouring gates and trust that they are the right two
+    # (critic check C9).
     gates.record("a3b_refuter_fires", refuted,
+                 released_scalar=bool(released_scalar), delivery_rises_with_eps=monotone,
                  note=("the settling ratio separates the sink but intervening on it changes "
-                       "nothing, which would make it a correlate rather than the cause"))
+                       "nothing, which would make it a correlate rather than the cause; "
+                       "refuted = NOT released_scalar AND NOT delivery_rises_with_eps"))
     s = M.surprise(delivery[scalar_key], delivery[incumbent],
                    [twin_delivery[incumbent][b]
                     for b in ("haar32_s0", "haar32_s1", "haar32_s2")])
