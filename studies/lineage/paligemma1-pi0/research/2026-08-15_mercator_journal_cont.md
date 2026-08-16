@@ -2943,3 +2943,44 @@ Relaunched as `mercator_9b3`. M-C4's resonance profile also becomes eight-dimens
 six, which changes the cosine the C4 gate reads — permissible only because C4 has never produced a
 profile (its prior run was the M-D99 COVERAGE-IMPOSSIBLE), so this is a change to an instrument
 before it has a result, not after.
+
+### recensus7 shows a stall signature; the rule is written before the action
+
+`mercator_recensus7` (the `gemma-7b` census, the base M-C4's within-family pair depends on) has held
+a **byte-identical** `job.log` at 10311 B for over an hour. Its `LastModified` keeps advancing —
+21:32:03Z, 21:33:37Z — but that means nothing: `run_job.sh` re-uploads the log every 30 s whether or
+not it changed. Size is the signal, and size is pinned.
+
+The content ends mid-download:
+
+```
+[census] li-muyang/zephyr-7b-gemma-sft (11/16)
+Fetching 8 files:  25%|██▌  | 2/8 [05:14<13:13, ...]
+```
+
+Thirteen minutes of ETA, then an hour of nothing. Models 1–10 averaged ~21 min each.
+
+Both house mitigations are already applied — `hf_setup()` sets `HF_HUB_DISABLE_XET=1` and
+`HF_HUB_DOWNLOAD_TIMEOUT=60`, and the comment there documents the M-D97 hang that motivated them —
+so this is not the known Xet wedge, and the download timeout is a per-read socket timeout that a
+trickling connection never trips.
+
+**What I am not doing is killing it.** That is the M-D97 mistake exactly, and the reaper (05:53Z,
+about 8 h out) is the mechanism that ends jobs.
+
+**And a blind duplicate would not help either**, which is the part worth writing down: the census
+roster is a deterministic Hub query, so a second `gemma-7b` census selects the same 16 repos in the
+same order and wedges on the same one at position 11. "Launch another" is only a hedge when the
+second attempt differs from the first.
+
+So the rule, fixed now rather than improvised later:
+
+* Re-check the log SIZE at ~22:15Z.
+* **Grown** → healthy, merely slow; do nothing.
+* **Still 10311 B** → the wedge is real and repo-specific. Add an `--exclude-repos` flag to the
+  re-census (small, clean, and useful to any future census), and launch a hedge that skips
+  `li-muyang/zephyr-7b-gemma-sft`. `MIN_FTS_FOR_CENSUS` still has to be met by the remaining
+  roster, or the honest outcome is a recorded census-impossible rather than a thinned census.
+
+Writing the branch down before the evidence arrives is the point: the alternative is deciding what
+counts as "stalled" *after* seeing whether I want to relaunch.
