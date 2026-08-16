@@ -1978,3 +1978,41 @@ So the aggregate verdict "distinct" is carried by three types out of four, and r
 aggregate would hide that the claim fails outright on one of them. The re-run banks the overall
 number and a 200-draw permutation null beside it; the per-type breakdown is what a successor should
 read first.
+
+---
+
+## M-A5, valid at last — and its comparison gate could not fail
+
+With the chase budget separated from the reference's (M-D78), all three regimes reached the same
+realized motion:
+
+| regime | steps to target | motion | core share | anti share |
+|---|---|---|---|---|
+| supervised | 600 (sets the target) | 3.0282 | 0.00707 | — |
+| flow_matching | **1421** | 3.0337 | 0.00830 | 0.1084 |
+| reinforce | **281** | 3.0610 | 0.00635 | 0.1360 |
+
+`a5_regimes_reached_matched_motion` PASSES. Flow-matching needs 2.4× the reference's steps to move
+the same distance and reinforce needs 0.47× — which is exactly why an equal budget could never work
+and why two runs at 600 and 2000 steps both stalled at 65–67%.
+
+**Then the comparison gate passed, and it could not have done otherwise.** It asks whether a
+regime's core share falls outside the *supervised twin band* [0.01521, 0.01601]. Supervised's own
+core share is **0.00707 — already outside that band**. The band sits where the twins are, not where
+supervised is, so any regime landing anywhere near supervised satisfies it. Every regime,
+supervised included, is below its own twin band, and the gate reads that as "differs from
+supervised".
+
+The pre-logged gate stays exactly as written. The comparison its refuter actually describes —
+distance from supervised, judged against the twin spread as a *width* — is recorded beside it, and
+on this run it discriminates instead of waving both through:
+
+```
+flow_matching  |core - core_sup| = 0.00123  vs twin spread 0.00080  -> differs
+reinforce      |core - core_sup| = 0.00072  vs twin spread 0.00080  -> does NOT differ
+```
+
+So the honest reading is narrower than the gate's: flow-matching puts measurably more of its motion
+in the core than supervised does at matched distance; REINFORCE does not differ from supervised at
+all. And the fact that dwarfs both — every regime, including the reference, puts **less** of its
+motion in the core than a random 32-dim subspace does, while `anti` takes 15–21× the core's share.
