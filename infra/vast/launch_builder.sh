@@ -29,7 +29,7 @@ UD=$(cat <<EOF
 set -euxo pipefail
 exec > /var/log/shackleton_build.log 2>&1
 export AWS_ACCESS_KEY_ID=$AKID AWS_SECRET_ACCESS_KEY=$ASEC AWS_DEFAULT_REGION=us-east-1
-apt-get update && apt-get install -y docker.io python3-pip unzip
+apt-get update && apt-get install -y docker.io python3-pip python3-venv unzip
 curl -s https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/a.zip
 unzip -q /tmp/a.zip -d /tmp && /tmp/aws/install
 mkdir -p /build && cd /build
