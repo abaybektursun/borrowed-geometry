@@ -19,7 +19,8 @@ def main():
                    help="dir INSIDE the build context holding models/<name>/...")
     p.add_argument("--code-tar", required=True,
                    help="repo tar.gz INSIDE the build context (ADD auto-extracts)")
-    p.add_argument("--pip", default="transformers safetensors awscli vastai boto3 numpy",
+    p.add_argument("--pip", default="transformers accelerate safetensors awscli "
+                                    "vastai boto3 numpy sentencepiece",
                    help="pip packages baked into the image")
     p.add_argument("--pip-extra", default="",
                    help="extra pip args line, e.g. CPU torch for rehearsal")
