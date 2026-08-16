@@ -1,14 +1,16 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T11:26:00Z",
+  "utc": "2026-08-16T12:56:11Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "50132ba939f0b65ae56f172b5b942efbf4bd10c1",
+    "commit_sha": "6b904564b884814b733961e11da0441b2368bbee",
     "branch": "science/mercator",
     "tags_at_head": [],
-    "dirty": false,
-    "dirty_files": [],
-    "stamped_utc": "2026-08-16T11:25:21Z",
+    "dirty": true,
+    "dirty_files": [
+      "tudies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
+    ],
+    "stamped_utc": "2026-08-16T12:54:26Z",
     "source": "scripts/mercator_stamp.py"
   },
   "mechanical_findings": [],
@@ -16,8 +18,8 @@
     "C1_arms_with_expectations": 48,
     "C2_arms_in_ledger": 48,
     "C2_complete": 30,
-    "C2_atlas_files_on_s3": 159,
-    "C2_result_files_on_s3": 97,
+    "C2_atlas_files_on_s3": 160,
+    "C2_result_files_on_s3": 98,
     "C2_document_only_arms": [
       "M-K1"
     ],
@@ -32,7 +34,7 @@
     },
     "C5_uncovered": 0,
     "C7_journal_prefixes": 34,
-    "C8_defects": 96
+    "C8_defects": 97
   },
   "arms": {
     "M-1": {

@@ -2211,6 +2211,7 @@ record, so the full ledger is here. Each line is the mechanism, not the symptom.
 | M-D94 | M-A4, M-12b | the frame picker pooled FOUR training trajectories — stage1 plus three stage-2 anneals, each restarting its step numbering — onto one axis |
 | M-D95 | figures | the layer was missing from the series key, so three layers drew as one zig-zagging line and manufactured oscillation on top of a real discontinuity |
 | M-D96 | M-C9 | the dependency gate asserted after recording itself; a recorded COVERAGE-IMPOSSIBLE is a result, fixed BEFORE launching rather than after a crash |
+| M-D97 | **MY ERROR, not a defect** | I read a LOCAL-time `aws s3 ls` stamp against a UTC clock, called a 12-second-old log five hours stale, and killed a healthy census 11/16 through its base. The timeout added is defensible on its own terms; the incident was not real |
 | M-D92 | atlas | an empty atlas read as column drift — and the guard exists in **three** copies, of which I fixed one |
 
 **The pattern worth carrying forward.** Six of these are the same mistake: M-D51, M-D56/65,
@@ -2404,3 +2405,49 @@ The lesson for the ledger is not the arithmetic. Six gates passed on the contami
 including two I had just refined and reported as a clean resolution. What caught it was plotting
 the sweep with every series separated and looking at the shape — the collapse at 1e4 and 6e4 that
 no training curve makes. The figure was generated as a closeout deliverable, not as a check.
+
+---
+
+## Correction: M-D97 was my error. The re-census was not stalled and I killed a healthy job.
+
+The entry above says the re-census "held a live instance with a frozen log for five hours". That
+is false, and the mistake is entirely mine.
+
+`aws s3 ls` renders timestamps in **LOCAL** time. This machine is CDT, UTC−5. I read
+
+```
+2026-08-16 07:25:02   job.log        <- aws s3 ls, LOCAL
+2026-08-16 12:25:20 UTC (now)        <- date -u
+```
+
+and concluded a five-hour gap. The two numbers are the same instant. Confirmed against the API,
+which returns UTC:
+
+```
+aws s3 ls        ->  2026-08-16 07:55:11
+s3api head-object ->  2026-08-16T12:55:11+00:00
+```
+
+The log had been written **twelve seconds** before I called it five hours stale. The job was
+working: 11 of 16 fine-tunes into the gemma-7b base, streaming normally, with about 1.5 hours of
+budget left. **I killed it**, and threw away roughly five hours of census work — five bases
+already complete — on a unit error.
+
+What actually happened is the opposite of what I wrote: `pg reconcile` reported RUNNING for five
+hours because the job *was* running. The registry was right and I overrode it.
+
+**The code change stands; the reasoning for it does not.** `HF_HUB_DOWNLOAD_TIMEOUT=60` plus a
+bounded retry is defensible on its own terms — a stalled shard genuinely can hang
+`snapshot_download`, and a hang genuinely raises nothing for a retry to catch — but nothing in this
+program has yet demonstrated that failure, and M-D97's evidence for it was a timezone mistake. The
+ledger entry is corrected to say so rather than leaving a fabricated incident as the justification.
+
+**The rule that would have caught it**, and which the next reader should take: never use
+`aws s3 ls` timestamps to reason about staleness. Use `s3api head-object --query LastModified`,
+which returns UTC, or compare against `date` in the same zone. A monitoring check that is wrong
+about *when* is worse than no check, because it licenses destructive action.
+
+The deeper error is one I have made before in this session and named at M-D58: I proposed a
+mechanism and acted on it without verifying the observation underneath. There the optimizer
+already cancelled the effect I claimed; here the clock never showed what I read off it. Both times
+the artifact was one command away.

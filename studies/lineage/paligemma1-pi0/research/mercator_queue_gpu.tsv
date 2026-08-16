@@ -44,3 +44,4 @@ mercator_m3b	infra.aws_pg.jobs.mercator_m3	300	--out /opt/pg/out	g6e.xlarge
 mercator_m3c	infra.aws_pg.jobs.mercator_m3	300	--out /opt/pg/out	g6e.xlarge
 mercator_ontogeny4	infra.aws_pg.jobs.pipeline	480	--steps-s3 s3://pg-lineage-769063704696/results/mercator_ontogeny4/steps.json	g6e.xlarge
 mercator_c9	infra.aws_pg.jobs.mercator_c9	420	--out /opt/pg/out --mg-result s3://pg-lineage-769063704696/results/mercator_gf/out/M-G_result.json	g6e.2xlarge
+mercator_recensus6	infra.aws_pg.jobs.mercator_recensus	600	--out /opt/pg/out	g6e.2xlarge
