@@ -52,7 +52,17 @@ INSTRUMENT_NOTES = {
                         "gate cannot pass. Spend its surplus on the incumbent's motion rank and "
                         "measure both capabilities there (M-D40)"),
     "mercator_critic": ("the mechanical half of a critic pass, run against banked artifacts; the "
-                        "defect ids M-D<n> COLLIDE with the arm names M-D1..M-D5"),
+                        "defect ids M-D<n> COLLIDE with the arm names M-D1..M-D5, and a ledger "
+                        "entry has TWO forms (bold prose, table row) that the checker must both "
+                        "know or a 58-row table registers as zero"),
+    "mercator_assemble_wave": ("per-wave figures. Draw the WHOLE battery on every axis: a "
+                               "core-only plot of M-D2 shows 0.181 and reads as a clean positive, "
+                               "while the full battery puts anti32 at 0.213 above it. Pull with "
+                               "`*atlas.jsonl` — the unanchored pattern misses the "
+                               "out/<step>/ path every pipeline writes to"),
+    "mercator_report": ("resolve each gate to its OWN latest occurrence, not the latest prefix: a "
+                        "re-run supersedes the same gate, but an arm whose stages live in "
+                        "different prefixes needs the older one too"),
 }
 
 
