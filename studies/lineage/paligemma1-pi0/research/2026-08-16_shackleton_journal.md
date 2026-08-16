@@ -43,3 +43,36 @@ manifests (rehearsal; r_v1_14b skeleton — instrument cells pending the Qwen
 generalization, dry-run gated before that manifest is rentable).
 
 **Ledger** initialized empty at `shackleton_spend.json`. No rentals yet; realized $0.
+
+## E2 — 2026-08-16 — gates, defects, and the no-local directive
+
+**Roster gate (§2d) RAN, all rungs PASS:** 14B 12/12, 32B 12/12, 72B 12/12 key-aligned
+full fine-tunes (safetensors index-key equality against base; artifacts
+`infra/vast/roster_gate_{14B,32B,72B}.json`). (a)/(d) cells are coverage-possible at
+every rung; census-bank computation from HF deltas remains a later off-meter CPU job.
+Two instrument defects found+fixed by fail-loud: HF `/raw/` returns LFS pointer text for
+some repos (→ `/resolve/`); gated repos need the HF token header.
+
+**V1 instrument built and frozen:** `cells/v1_actstats.py` banks per-coordinate /
+per-position energy sums (fp64) at the three humboldt sites, all layers, one forward
+sweep over the frozen 98x512-token wikitext window set. Because V1 banks are coordinate
+sets, every share statistic and twin band is an exact offline function of these sums —
+billed GPU time is a single forward sweep. Offline analysis (`analysis_v1.py`) written
+BEFORE any data exists (blind-analysis order); V1 expectation row pre-logged in
+`shackleton_expectations.jsonl`.
+
+**Builder defect D1:** first 14B image build failed on Ubuntu 24.04 PEP-668 (Debian-owned
+`rich` blocks `--break-system-packages`; `huggingface_hub` 1.x also dropped the
+`hf_transfer` extra). Blast radius: one EC2 builder run, $0 vast. Fix: venv for all
+Python tooling on EC2; XET stays disabled (house rule), plain HTTP off-meter.
+
+**Director directive (2026-08-16): nothing heavy runs on the local Mac — including
+docker and "local container" rehearsals.** §9.1's "LOCAL container" is now read as
+"off-meter container": the rehearsal runs on an ephemeral self-terminating EC2 box
+(`launch_rehearsal.sh`), log to S3. The half-run local rehearsal was killed and all
+local docker state removed. Memory updated.
+
+**Sequencing note:** Standard-quota ceiling (16 vCPU, 8 in use by another lane) forces
+rehearsal-then-builder. This is also the better order: the image bakes already-validated
+lifecycle code, avoiding a 30 GB rebuild. Rehearsal EC2 `i-0576ed10319ae27bf` launched
+at code `08786762`.

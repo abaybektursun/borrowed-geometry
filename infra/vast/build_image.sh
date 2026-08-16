@@ -42,6 +42,9 @@ aws s3 cp "$CODE_TAR" build/repo.tar.gz
   --models-dir models --code-tar repo.tar.gz > Dockerfile)
 (cd build && docker build -t "$ECR/$REPO:$TAG" .)
 
+# §9.1 gate: the instrument dry-run must pass INSIDE the image before push
+docker run --rm "$ECR/$REPO:$TAG" python3 /app/infra/vast/dryrun_v1.py
+
 aws ecr get-login-password --region $REGION \
   | docker login --username AWS --password-stdin "$ECR"
 docker push "$ECR/$REPO:$TAG"

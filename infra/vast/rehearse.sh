@@ -32,6 +32,8 @@ tar czf build/repo.tar.gz -C "$ROOT" infra
   --models-dir models --code-tar repo.tar.gz \
   --pip-extra "torch --index-url https://download.pytorch.org/whl/cpu" > Dockerfile)
 (cd build && docker build -q -t shackleton-rehearsal .)
+# §9.1: weight-free instrument dry-run inside the container
+docker run --rm shackleton-rehearsal python3 /app/infra/vast/dryrun_v1.py
 
 echo "== [2/5] full lifecycle run (stubbed destroy, real S3 banking) =="
 docker run --rm "${ENVS[@]}" -e S3_BASE="$S3_P1" \
