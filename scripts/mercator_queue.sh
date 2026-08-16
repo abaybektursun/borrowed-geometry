@@ -65,6 +65,15 @@ while :; do
             LAUNCHED=$((LAUNCHED + 1))
             break
         fi
+        # A REFUSAL IS NOT A CAPACITY PROBLEM. The retry loop exists for InsufficientInstanceCapacity
+        # and quota contention, which clear on their own. The launcher's REFUSALS -- a used prefix,
+        # a dirty tree, a forbidden instance type -- never clear, and retrying one burns the whole
+        # budget: the GPU lane sat idle re-attempting a prefix that already held a STATUS, 250 tries
+        # at 90s apart, while one instance ran (M-D91). Stop on a refusal and move to the next row.
+        if grep -q "REFUSED" "/tmp/mercator_queue_$NAME.log" 2>/dev/null; then
+            echo "[queue] REFUSED $NAME (permanent, not retried): $(grep -m1 REFUSED "/tmp/mercator_queue_$NAME.log")"
+            break
+        fi
         sleep "$SLEEP"
     done
     [ "$ok" = 1 ] || echo "[queue] GAVE UP $NAME after $MAX_TRIES tries: $(tail -1 "/tmp/mercator_queue_$NAME.log")"
