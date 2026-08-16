@@ -47,7 +47,11 @@ while :; do
     # `job.log` matters as much as STATUS: a job that is merely SLOW has no STATUS, so a driver
     # that checked only for STATUS would relaunch it and put a second instance in its prefix. That
     # happened — two instances on results/mercator_wpb2, 0.60h and 0.02h in.
-    for MARK in STATUS job.log; do
+    # CLAIM covers the window before STATUS or job.log exists: `pg run` boots for tens of
+    # seconds and run_job.sh writes no job.log for minutes after, so two launches inside that
+    # gap both passed every check. results/mercator_recensus6 got two instances 37 seconds
+    # apart that way (M-D98).
+    for MARK in STATUS job.log CLAIM; do
         if aws s3 ls "s3://pg-lineage-769063704696/results/$NAME/$MARK" \
                --profile fuelos --region us-east-1 >/dev/null 2>&1; then
             echo "[queue] SKIP $NAME (already has a $MARK)"
