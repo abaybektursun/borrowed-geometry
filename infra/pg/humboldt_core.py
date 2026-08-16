@@ -431,6 +431,12 @@ def hf_setup():
     transformers/datasets. HF_HUB_DISABLE_XET=1 is the house fix for the Xet download wedge
     (reference_hf_xet_wedge); hf_online_setup authenticates the gated Gemma/PaliGemma repos."""
     os.environ["HF_HUB_DISABLE_XET"] = "1"
+    # A DOWNLOAD THAT HANGS IS WORSE THAN ONE THAT FAILS. Without a timeout `snapshot_download`
+    # can sit on a stalled connection indefinitely: the re-census wedged mid-shard on a 7B model
+    # and held a live instance with a frozen log for five hours until the reaper took it, and a
+    # retry cannot help because a hang raises nothing (M-D97). Set HERE rather than in the one job
+    # that hung, so every downloading job in the program gets it.
+    os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
 

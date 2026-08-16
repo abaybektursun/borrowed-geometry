@@ -365,8 +365,18 @@ def load_decoder_matrices(repo: str, sha: str, types, layers) -> dict:
     from huggingface_hub import snapshot_download
     from safetensors import safe_open
 
-    d = snapshot_download(repo, revision=sha,
-                          allow_patterns=["*.safetensors", "*.safetensors.index.json"])
+    # A BOUNDED, COUNTED TRANSPORT RETRY WITH A TIMEOUT. A census streams dozens of multi-gigabyte
+    # checkpoints and `snapshot_download` will eventually hang rather than fail: the re-census wedged
+    # mid-"Fetching 8 files" on a 7B shard and sat with a live instance and a frozen log for five
+    # hours, until the reaper. A stall is not an exception, so a retry alone does not help — the
+    # per-file timeout (set once in hf_setup) is what turns the hang into a retryable error
+    # (M-D97). This is the same
+    # system-boundary carve-out `mercator_rowgram` documents; nothing scientific is caught.
+    from infra.pg.mercator_core import retry_transport
+    d, _n_retry = retry_transport(
+        lambda: snapshot_download(repo, revision=sha,
+                                  allow_patterns=["*.safetensors", "*.safetensors.index.json"]),
+        what=f"snapshot_download({repo})")
     shards = sorted(pathlib.Path(d).glob("*.safetensors"))
     assert shards, f"{repo}: no safetensors shards under {d}"
     index = {}
