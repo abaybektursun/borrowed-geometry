@@ -20,7 +20,10 @@ N_WINDOWS, WINDOW = 98, 512
 
 model_dir = sys.argv[1]
 tok = AutoTokenizer.from_pretrained(model_dir)
-ds = load_dataset("wikitext", "wikitext-103-raw-v1", split="test")
+# namespaced id (bare "wikitext" is invalid in current datasets — D4);
+# revision pinned so the baked corpus is deterministic across builds
+ds = load_dataset("Salesforce/wikitext", "wikitext-103-raw-v1", split="test",
+                  revision="b08601e04326c79dfdd32d625aee71d232d685c3")
 text = "\n".join(r["text"] for r in ds)
 ids = tok(text, return_tensors="np").input_ids[0]
 need = N_WINDOWS * WINDOW
