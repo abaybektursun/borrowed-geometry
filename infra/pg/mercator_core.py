@@ -565,6 +565,66 @@ def s3_sync(out_dir, s3_prefix: str):
                     "--region", "us-east-1"], check=True)
 
 
+def load_recensus_banks(prefixes, dest):
+    """Index the re-census eigenvector banks held under one or more S3 prefixes.
+
+    Returns `(index, origin, complete_bases)`: filename -> local path, filename -> the prefix it
+    came from, and the set of bases whose census actually FINISHED.
+
+    THREE THINGS THIS EXISTS TO PREVENT, all of them observed:
+
+    1. A STALE PRODUCER PREFIX. `mercator_launch.sh` refuses a prefix that already holds a STATUS,
+       so a dependency that has to be retried lands under a new name each time (recensus, recensus2,
+       … recensus6). A consumer that spells the prefix as a constant is wrong at the first retry and
+       fails silently, because `aws s3 sync` of an empty prefix succeeds with zero files and the arm
+       then records a truthful-looking COVERAGE-IMPOSSIBLE naming a dependency that was in fact
+       being produced two prefixes over. That is exactly how M-7, M-9b and M-C4 were decided (M-D99).
+
+    2. A COLLISION BETWEEN TWO PRODUCERS. Each prefix syncs into its own subdirectory and a repeated
+       filename is asserted rather than resolved by precedence. The bank files are NOT
+       interchangeable across runs: the census roster is a live Hub query, so two re-census runs of
+       one base can sum over different derivative sets and produce different eigenvectors under
+       identical names. Letting the later sync win would silently mix two Grams.
+
+    3. A REAPED CENSUS THAT LOOKS COMPLETE. The EventBridge reaper terminates the instance outright,
+       and `run_job.sh` streams `out/` every 30 s, so a census killed part-way through its base list
+       leaves banks on S3 with no STATUS and no way to tell from the `.npy` files alone which bases
+       finished. `recensus_partial.json` is written only AFTER a base returns, so it — not the
+       presence of the files — is the completeness signal. A consumer must read it, or it will
+       report a result for a base whose Gram was never finished.
+
+    Fail-loud: a prefix whose sibling `recensus_partial.json` is unreadable raises. A prefix with no
+    completed base is a broken dependency, and a crash naming the missing file is more use than a
+    silent zero that reads as a scientific null.
+    """
+    dest = pathlib.Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    index, origin, complete = {}, {}, {}
+    for pfx in [p.strip() for p in (prefixes.split(",") if isinstance(prefixes, str)
+                                    else prefixes) if p.strip()]:
+        sub = dest / pfx.replace("/", "_")
+        sub.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["aws", "s3", "sync", f"s3://{BUCKET}/{pfx}", str(sub),
+                        "--region", "us-east-1"], check=True)
+        for p in sorted(sub.glob("*.npy")):
+            assert p.name not in index, (
+                f"bank {p.name} is present in BOTH {origin[p.name]} and {pfx}; two re-census runs "
+                f"banked the same cell and they may sum over different rosters — pass only one")
+            index[p.name], origin[p.name] = p, pfx
+        # the sibling of the banks directory, i.e. `<run>/out/recensus_partial.json`
+        sib = pfx.rsplit("/banks", 1)[0].rstrip("/") + "/recensus_partial.json"
+        raw = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{sib}", "-",
+                              "--region", "us-east-1"], check=True, capture_output=True, text=True)
+        for base, rec in json.loads(raw.stdout).items():
+            # `n_cells_banked` is written by `census_one` on the success path only; a base that
+            # returned COVERAGE-IMPOSSIBLE carries an `outcome` and no cell count.
+            if isinstance(rec, dict) and rec.get("n_cells_banked"):
+                complete[base] = pfx
+        print(f"[banks] {pfx}: {len(index)} files indexed, complete bases so far "
+              f"{sorted(complete)}", flush=True)
+    return index, origin, complete
+
+
 def load_decoder_matrices(repo: str, sha: str, types, layers) -> dict:
     """{(type, layer): tensor} for a PaliGemma checkpoint's LANGUAGE-MODEL decoder.
 

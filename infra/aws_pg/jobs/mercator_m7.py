@@ -38,6 +38,9 @@ from infra.pg import mercator_program as P
 
 ARM = "M-7"
 BASES = ("meta-llama/Llama-3.2-3B", "Qwen/Qwen2.5-3B")
+# A CONSTANT HERE GOES STALE BY CONSTRUCTION — see the long note in `mercator_foreign.py`. The
+# launcher refuses a prefix that already has a STATUS, so a retried dependency always lands under a
+# new name, and an empty `s3 sync` succeeds silently. Overridden with `--banks-s3` (M-D99).
 RECENSUS_S3 = "results/mercator_recensus/out/banks"
 BITS = 4
 SPIKE_MULT = 5.0
@@ -66,6 +69,8 @@ def main():
     ap = argparse.ArgumentParser(description="M-7 — quantization continuation")
     ap.add_argument("--out", required=True)
     ap.add_argument("--bases", default=",".join(BASES))
+    ap.add_argument("--banks-s3", default=RECENSUS_S3,
+                    help="comma-list of re-census bank prefixes, synced in the order given")
     ap.add_argument("--bits", type=int, default=BITS)
     ap.add_argument("--n-seq", type=int, default=16)
     ap.add_argument("--window", type=int, default=512)
@@ -86,7 +91,6 @@ def main():
     gates = H.Gates(out)
 
     import gc
-    import subprocess
     import torch
     from datasets import load_dataset
     from huggingface_hub import HfApi
@@ -97,8 +101,13 @@ def main():
     api = HfApi()
     bank_dir = H.cache_dir(out, "recensus_banks")
     bank_dir.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["aws", "s3", "sync", f"s3://{M.BUCKET}/{RECENSUS_S3}", str(bank_dir),
-                    "--region", "us-east-1"], check=True)
+    bank_index, bank_origin, complete_bases = M.load_recensus_banks(a.banks_s3, bank_dir)
+    # A census killed by the reaper streams half-written banks to S3 that look finished on the file
+    # listing; `recensus_partial.json` is the completeness signal, so an unfinished base is dropped.
+    skipped_incomplete = [b for b in bases if b not in complete_bases]
+    bases = [b for b in bases if b in complete_bases]
+    if skipped_incomplete:
+        print(f"[M-7] SKIP (census did not complete): {skipped_incomplete}", flush=True)
     ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="test")
     text = "\n\n".join(t for t in ds["text"] if t.strip())
 
@@ -120,8 +129,8 @@ def main():
         n_layers = int(getattr(cfg, "num_hidden_layers", 0))
         sink_by_layer = {}
         for L in range(n_layers):
-            p = bank_dir / bank_name(base, "q_proj", L, "core32")
-            if p.exists():
+            p = bank_index.get(bank_name(base, "q_proj", L, "core32"))
+            if p is not None:
                 U = np.load(p)
                 lev = H.leverage(U)
                 sink_by_layer[L] = np.flatnonzero(
@@ -257,6 +266,10 @@ def main():
                  {"arm": ARM, "queue_item": meta["queue_item"], "refuter": meta["refuter"],
                   "expected_ref": expected_ref, "provenance": M.provenance(), "utc": M.utc_now(),
                   "atlas": info, "bases": bases, "bits": a.bits, "lists": list(LISTS),
+                  "banks_source": a.banks_s3, "n_bank_files": len(bank_index),
+                  "banks_by_prefix": dict(bank_origin),
+                  "complete_census_bases": sorted(complete_bases),
+                  "skipped_incomplete_census": skipped_incomplete,
                   "quantizer": "per-column absmax, written out in this job", "results": results})
     print("M7_OK " + json.dumps({"rows": info["n_rows"], "bases": sorted(got)}))
     return 0

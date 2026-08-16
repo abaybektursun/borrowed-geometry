@@ -40,6 +40,15 @@ ARMS = {"M-9b": "M-9b", "M-C4": "M-C4"}
 BANKS = ("core32", "anti32", "complement32", "haar32_s0", "haar32_s1", "haar32_s2")
 # The re-census banks these; the bank file naming is `mercator_recensus.bank_name`.
 FOREIGN_BASES = ("meta-llama/Llama-3.2-3B", "Qwen/Qwen2.5-3B", "google/gemma-2b")
+# THE BANKS PREFIX IS AN ARGUMENT, NOT A CONSTANT, AND THE LAUNCHER IS WHY. `mercator_launch.sh`
+# refuses to relaunch into a prefix that already holds a STATUS, so a dependency that has to be
+# retried lands under a NEW prefix every time — recensus, recensus2, … recensus6. A consumer that
+# spells its producer's prefix as a constant therefore goes stale BY CONSTRUCTION at the first
+# retry, and it fails in the worst possible way: `aws s3 sync` of an empty prefix succeeds, zero
+# files arrive, and the arm records a truthful-looking COVERAGE-IMPOSSIBLE naming a dependency that
+# was in fact being produced two prefixes over. M-7, M-9b and M-C4 all recorded that verdict against
+# `results/mercator_recensus` while `results/mercator_recensus6` was banking the very cells they
+# wanted (M-D99).
 RECENSUS_S3 = "results/mercator_recensus/out/banks"
 N_PROMPTS = 32
 
@@ -84,6 +93,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--arm", required=True, choices=sorted(ARMS))
     ap.add_argument("--bases", default=",".join(FOREIGN_BASES))
+    ap.add_argument("--banks-s3", default=RECENSUS_S3,
+                    help="comma-list of re-census bank prefixes, synced in the order given")
     ap.add_argument("--n-seq", type=int, default=16)
     ap.add_argument("--window", type=int, default=512)
     ap.add_argument("--resonance-steps", type=int, default=150)
@@ -106,7 +117,6 @@ def main():
     gates = H.Gates(out)
 
     import gc
-    import subprocess
     import torch
     from datasets import load_dataset
     from huggingface_hub import HfApi
@@ -116,17 +126,31 @@ def main():
     api = HfApi()
     bank_dir = H.cache_dir(out, "recensus_banks")
     bank_dir.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["aws", "s3", "sync", f"s3://{M.BUCKET}/{RECENSUS_S3}", str(bank_dir),
-                    "--region", "us-east-1"], check=True)
-    have = sorted(p.name for p in bank_dir.glob("*.npy"))
-    print(f"[{a.arm}] {len(have)} re-census bank files available", flush=True)
+    bank_index, bank_origin, complete_bases = M.load_recensus_banks(a.banks_s3, bank_dir)
+    have = sorted(bank_index)
+    print(f"[{a.arm}] {len(have)} re-census bank files available; complete bases "
+          f"{sorted(complete_bases)}", flush=True)
+    # A BASE WHOSE CENSUS DID NOT FINISH IS NOT A BASE. The reaper kills the census instance
+    # outright while `out/` is being streamed every 30 s, so half-written banks reach S3 looking
+    # exactly like finished ones; `recensus_partial.json` is the only completeness signal.
+    skipped_incomplete = [b for b in bases if b not in complete_bases]
+    bases = [b for b in bases if b in complete_bases]
+    if skipped_incomplete:
+        print(f"[{a.arm}] SKIP (census did not complete): {skipped_incomplete}", flush=True)
+    gates.record("foreign_bases_with_a_completed_census", bool(bases),
+                 complete=sorted(complete_bases), requested_but_incomplete=skipped_incomplete,
+                 note=("a base is usable only if its census RETURNED; banks streamed from a reaped "
+                       "instance are indistinguishable from finished ones on the file listing"))
 
     from infra.aws_pg.jobs.mercator_recensus import bank_name
 
     def bank_path(base, t, L, bid):
         # THE RE-CENSUS'S OWN NAMING, imported rather than re-spelled: a job that guesses the file
         # name finds nothing and reports coverage-impossible on a base that was in fact banked.
-        return bank_dir / bank_name(base, t, L, bid)
+        # A name that no prefix supplied resolves to a path under `bank_dir` that does not exist,
+        # which is what the callers' `.exists()` checks already expect.
+        nm = bank_name(base, t, L, bid)
+        return bank_index.get(nm, bank_dir / nm)
 
     def load_banks(base, n_layers):
         """Every layer that has a full battery banked for this base. A partial battery is a
@@ -364,7 +388,8 @@ def main():
                  {"arm": arm, "stage": a.arm, "queue_item": meta["queue_item"],
                   "refuter": meta["refuter"], "expected_ref": expected_ref,
                   "provenance": M.provenance(), "utc": M.utc_now(), "atlas": info,
-                  "bases": bases, "banks_source": RECENSUS_S3, "n_bank_files": len(have),
+                  "bases": bases, "banks_source": a.banks_s3, "n_bank_files": len(have),
+                  "banks_by_prefix": {k: bank_origin[k] for k in have},
                   "n_seq": a.n_seq, "window": a.window, "results": results})
     print(f"{a.arm.replace('-', '')}_OK " + json.dumps(
         {"rows": info["n_rows"], "bases_with_banks": sorted(got)}))
