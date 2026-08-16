@@ -2763,3 +2763,16 @@ mercator_foreign.py:  # (no assertion — zero files became a scientific verdict
 The three clean modules all **assert** on an empty dependency. The two broken ones treated an empty
 dependency as an observation about the world. That is the whole of M-D99, and it is the same
 sentence as critic check C9: *a gate that looked at nothing must say so, not score.*
+
+### C9 will keep reporting six findings, and that is correct
+
+`scripts/mercator_critic.py` returns non-zero for as long as those six gate rows exist, because the
+rows are **banked** — the recording sites are fixed, but a `gates.json` already on S3 cannot change
+without re-running the arm, and re-running five arms to enrich gate provenance is not worth the GPU.
+
+I deliberately did not add a suppression list. A "known and accepted" file is how a check stops
+being read, and the finding is true: those six artifacts cannot state what they looked at. The right
+resolution is that the next run of each arm clears it by itself.
+
+`C9_gates_with_a_boolean` moves (325 → 329) as the report cache pulls new prefixes; the count of
+findings is the number to watch, not the denominator.
