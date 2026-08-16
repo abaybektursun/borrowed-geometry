@@ -1,28 +1,23 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T06:28:25Z",
+  "utc": "2026-08-16T11:26:00Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "01cfd1addc13682482909c0eb1b29c4ed1f01e1d",
+    "commit_sha": "50132ba939f0b65ae56f172b5b942efbf4bd10c1",
     "branch": "science/mercator",
     "tags_at_head": [],
-    "dirty": true,
-    "dirty_files": [
-      "tudies/lineage/paligemma1-pi0/research/2026-08-15_mercator_completion_report.json",
-      "studies/lineage/paligemma1-pi0/research/2026-08-15_mercator_journal_cont.md",
-      "studies/lineage/paligemma1-pi0/research/mercator_critic_packet.json",
-      "studies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
-    ],
-    "stamped_utc": "2026-08-16T06:26:37Z",
+    "dirty": false,
+    "dirty_files": [],
+    "stamped_utc": "2026-08-16T11:25:21Z",
     "source": "scripts/mercator_stamp.py"
   },
   "mechanical_findings": [],
   "mechanical_checks": {
     "C1_arms_with_expectations": 48,
     "C2_arms_in_ledger": 48,
-    "C2_complete": 26,
-    "C2_atlas_files_on_s3": 155,
-    "C2_result_files_on_s3": 91,
+    "C2_complete": 30,
+    "C2_atlas_files_on_s3": 159,
+    "C2_result_files_on_s3": 97,
     "C2_document_only_arms": [
       "M-K1"
     ],
@@ -37,7 +32,7 @@
     },
     "C5_uncovered": 0,
     "C7_journal_prefixes": 34,
-    "C8_defects": 92
+    "C8_defects": 96
   },
   "arms": {
     "M-1": {
@@ -71,8 +66,8 @@
       ]
     },
     "M-12": {
-      "status": "complete",
-      "note": "mercator_ontogeny3 M-12b exit=0; separability PASS at 12.15 grid units.",
+      "status": "running",
+      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory.",
       "refuter": "induction heads' read overlap with sink within twin band",
       "wave": "W1",
       "register": "ATLAS",
@@ -91,8 +86,8 @@
       ]
     },
     "M-3": {
-      "status": "running",
-      "note": "CORRECTION of my earlier entry: mercator_m2m3 banked the ROSTER stage only (M-3-roster/gates.json, 2 gates) \u2014 the census stage never ran, so 'both stages banked' was wrong. The roster itself is unusable: n_params=0 and est_params=0 for all six Muon bases, so size_feasible was False everywhere and 'no censusable Muon base' would have been a failed probe, not a fact about the Hub (M-D89). Derivative counts ARE readable and are the real constraint: Kimi-K2-Instruct 36 (but ~1T params), Moonlight-16B-A3B-Instruct 10, Moonlight-16B-A3B 8, Pleias-350m 5, Motif-2.6B 3, rope-8b 0, against a minimum of 12. Re-running the roster with a config fallback and an explicit unknown-size gate.",
+      "status": "complete",
+      "note": "mercator_m3c exit=0. COVERAGE-IMPOSSIBLE with evidence, and the evidence is now trustworthy: the M-D89 unknown-size gate PASSES (nothing dropped for an unreadable size) with real parameter counts, so this is a fact about the Hub and not a failed probe. Kimi-K2-Instruct has 36 derivatives at 1.026e12 params \u2014 85x the 1.2e10 census limit; every base inside the limit has too few (Pleias-350m 5 at 3.5e8, Motif-2.6B 3 at 2.6e9); Moonlight-16B fails both (8 and 10 derivatives at 1.6e10). route=null, censusable=[].",
       "refuter": "of TENANT-universality: full-strength sink in a Muon-trained base",
       "wave": "W1",
       "register": "ATLAS",
@@ -191,8 +186,8 @@
       ]
     },
     "M-A4": {
-      "status": "complete",
-      "note": "mercator_ontogeny3 exit=0. Refined grid 248074->25000 steps: separation 0.76 -> 12.15 grid units, both separability gates PASS. Induction 651 steps precedes the agreement rise at 304476. But the top-energy control shares the head start to 5.35 steps out of 303825 and carries 3x the traffic -- not sink-specific.",
+      "status": "running",
+      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory.",
       "refuter": "sink-coordinate activation traffic does not predate crystallization",
       "wave": "W1",
       "register": "ATLAS",
@@ -241,8 +236,8 @@
       ]
     },
     "M-B1": {
-      "status": "complete",
-      "note": "narrow types 90/90 cells: row-side avoidance q_proj 0.0255, o_proj 0.114, k_proj 0.169, down_proj 0.206, v_proj 0.354 (1.0 = flat). DISTINCTNESS half unaddressed: needs input-side per-cell avoidance beside these. Wide types (m=16384) still owed",
+      "status": "running",
+      "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Distinctness half mercator_b1d5: overall spearman -0.6425 but that is a POOLING ARTIFACT \u2014 per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162, with the MQA types at low-input/high-row and q/o at the opposite corner. Wide half: gate_proj banked (18 cells, avoidance 0.013-0.073 against a null of 1.0, monotone in depth with an L17 discontinuity); up_proj still running.",
       "refuter": "of 'second sink': bottom row-space at matched-rotation-null levels everywhere",
       "wave": "W0",
       "register": "ATLAS",
@@ -251,8 +246,8 @@
       ]
     },
     "M-B2": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT: the 4x256 substrate grew NO sink coordinates in any reference run, so the eviction comparison had two empty sets. Corrects the earlier false REFUTER-FIRED (M-D71).",
       "refuter": "eviction does not move the emergent sink off the evicted block",
       "wave": "W2",
       "register": "ATLAS",
@@ -261,8 +256,8 @@
       ]
     },
     "M-B3": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the inheritance comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED.",
       "refuter": "student sink coordinates at chance overlap with teacher coordinates",
       "wave": "W2",
       "register": "ATLAS",
@@ -271,8 +266,8 @@
       ]
     },
     "M-B4": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the transplant comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED.",
       "refuter": "transplanted core neither persists nor accelerates crystallization vs matched-random transplant",
       "wave": "W2",
       "register": "ATLAS",
@@ -281,8 +276,8 @@
       ]
     },
     "M-B5": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_w2b8 exit=0. PASS and independent of sink coordinates: quality-late reaches loss 1.283/1.098 against quality-early 2.318/2.194 across two seeds \u2014 about half the loss from reordering the same tokens.",
       "refuter": "quality-late placement changes neither the sink nor the loss vs quality-early at matched budget",
       "wave": "W2",
       "register": "ATLAS",
@@ -291,8 +286,8 @@
       ]
     },
     "M-B6": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_w2b8 exit=0. Real null, independent of sink coordinates: per-batch gradient-sink attribution gives 0.0654-0.0667 for both batch classes, p=0.193/0.401.",
       "refuter": "no batch class scores above the shuffled-attribution null",
       "wave": "W2",
       "register": "ATLAS",
@@ -381,8 +376,8 @@
       ]
     },
     "M-C9": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_c9 exit=0. COVERAGE-IMPOSSIBLE on the dependency gate, read from M-G's banked artifact with the numbers on the row: core 0.0 against a twin band of [0.0, 0.0] on BOTH tasks, so core_beats_twins is False and there is no reader to carry to the wild models. The arm ran, checked, and recorded why it cannot proceed.",
       "refuter": "core readers <= twin readers on the wild models",
       "wave": "WP",
       "register": "GRAD",

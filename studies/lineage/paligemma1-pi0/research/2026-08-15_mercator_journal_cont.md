@@ -2207,6 +2207,10 @@ record, so the full ledger is here. Each line is the mechanism, not the symptom.
 | M-D89 | M-3 | a size probe that returned 0 for every base would have made a failed probe look like a coverage verdict |
 | M-D90 | M-B2 | a VOID is a result, not a crash — asserting it took four working arms down with it |
 | M-D91 | queue | six hours retrying a refusal that is identical every time |
+| M-D93 | M-3 | `probe()`'s early return built its record by listing keys, so a new field left it behind and one unresolvable repo crashed the roster at the gate |
+| M-D94 | M-A4, M-12b | the frame picker pooled FOUR training trajectories — stage1 plus three stage-2 anneals, each restarting its step numbering — onto one axis |
+| M-D95 | figures | the layer was missing from the series key, so three layers drew as one zig-zagging line and manufactured oscillation on top of a real discontinuity |
+| M-D96 | M-C9 | the dependency gate asserted after recording itself; a recorded COVERAGE-IMPOSSIBLE is a result, fixed BEFORE launching rather than after a crash |
 | M-D92 | atlas | an empty atlas read as column drift — and the guard exists in **three** copies, of which I fixed one |
 
 **The pattern worth carrying forward.** Six of these are the same mistake: M-D51, M-D56/65,
@@ -2329,3 +2333,27 @@ one instrument on one cloud of 24 fine-tunes, which is the comparison the arm wa
 what it means that the MLP write path avoids its own bottom subspace this much harder than the
 attention path is a successor question. `up_proj` is still running and is the check on whether this
 is an MLP property or a gate_proj one.
+
+
+### Correction to M-D94: it was four trajectories, not two
+
+The re-run's own gate reports the families it dropped, and the count is worse than the entry above
+says:
+
+```
+[M-A4] trajectory 'stage1-': kept 195 revisions, dropped 72 from other families
+       {'stage1-': 195, 'stage2-ingredient1-': 24, 'stage2-ingredient2-': 24,
+        'stage2-ingredient3-': 24}
+```
+
+OLMo-2 publishes **three** separate stage-2 anneals — ingredient1, ingredient2 and ingredient3 —
+each with 24 checkpoints and each restarting its step numbering. The old axis pooled all four
+families: 195 stage-1 revisions and 72 from three different annealing runs, sorted together by a
+step number that means something different in each. I wrote "two families" from the frame list I
+happened to look at, which showed only ingredient1; the gate that now reports every family shows
+four.
+
+That is the same error the gate was built to prevent, made one level up: I read the sample rather
+than the population. The correction does not change the verdict — the axis was invalid either way,
+and both clocks are already retracted pending this run — but the size of what was pooled belongs
+on the record accurately.
