@@ -1955,3 +1955,26 @@ r=128  coco 0.5503  incumbent(r=432) 0.5057   gain +0.045
 At r=8 the format's bytes buy the incumbent **rank 312**, and the incumbent wins by a wide margin.
 The format only pulls ahead from r=32. Against the old fp16 incumbent every one of these rows would
 have read as a win at ratio ~0.55.
+
+---
+
+## M-B1's distinctness half: the aggregate passes and one type fails it
+
+`mercator_b1d4` measured all 72 attention cells and recorded its gate before dying on the same
+placeholder surprise control as M-C1 (M-D79 — there were exactly two and I fixed one). The gate:
+
+```
+b1_row_side_is_distinct_from_input_side: PASS   n_cells=72
+  per_type:  k_proj -0.1620   q_proj +0.4407   o_proj +0.5769   v_proj +0.9484
+```
+
+The overall correlation was cut off mid-print when the process died and comes back with the re-run.
+But the per-type spread is the part worth having, and it is not uniform in the way a single number
+would suggest. The arm's own frozen threshold for "these two are the same object under a transpose"
+is **0.8**. `v_proj` is at **0.948** — above it. For v_proj the row-side avoidance IS the input
+spectrum re-read; for k_proj the two are mildly *anti*-correlated.
+
+So the aggregate verdict "distinct" is carried by three types out of four, and reporting only the
+aggregate would hide that the claim fails outright on one of them. The re-run banks the overall
+number and a 200-draw permutation null beside it; the per-type breakdown is what a successor should
+read first.
