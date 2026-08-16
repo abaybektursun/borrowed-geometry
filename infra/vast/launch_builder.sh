@@ -20,6 +20,9 @@ git -C "$ROOT" archive --format=tar.gz HEAD infra > "/tmp/repo_${SHA}.tar.gz"
 
 AKID=$(aws configure get aws_access_key_id --profile fuelos)
 ASEC=$(aws configure get aws_secret_access_key --profile fuelos)
+# HF token: authenticated downloads get higher rate limits (memory: reference_hf_token)
+HF_TOKEN="${HF_TOKEN:-$(grep -o 'hf_[A-Za-z0-9]*' \
+  ~/.claude/projects/-Users-abaybektursun-projects-ntm-frozen-gemma/memory/reference_hf_token.md | head -1)}"
 AMI=$("${AWS[@]}" ssm get-parameter --name \
   /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id \
   --query Parameter.Value --output text)
@@ -28,7 +31,7 @@ UD=$(cat <<EOF
 #!/bin/bash
 set -euxo pipefail
 exec > /var/log/shackleton_build.log 2>&1
-export AWS_ACCESS_KEY_ID=$AKID AWS_SECRET_ACCESS_KEY=$ASEC AWS_DEFAULT_REGION=us-east-1
+export AWS_ACCESS_KEY_ID=$AKID AWS_SECRET_ACCESS_KEY=$ASEC AWS_DEFAULT_REGION=us-east-1 HF_TOKEN=$HF_TOKEN
 apt-get update && apt-get install -y docker.io python3-pip python3-venv unzip
 curl -s https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/a.zip
 unzip -q /tmp/a.zip -d /tmp && /tmp/aws/install
