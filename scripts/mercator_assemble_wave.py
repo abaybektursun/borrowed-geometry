@@ -45,12 +45,24 @@ def pull_atlas(prefix, dest):
 
 
 def series_key(row):
-    """What distinguishes one curve from another on the same axis: the bank, else the incumbent,
-    else the matrix type. Returns None when the row carries no series label at all."""
+    """What distinguishes one curve from another on the same axis.
+
+    THE LAYER IS PART OF THE SERIES. Without it, an arm sweeping a dose at three layers draws all
+    three into ONE line per bank, and the line zig-zags between layers at every dose — M-A4's
+    traffic figure looked like an unstable measurement when it is three clean monotone curves. A
+    figure that manufactures oscillation is worse than no figure.
+    """
+    parts = []
     for k in ("bank_id", "incumbent_id", "type"):
         v = row.get(k)
         if v:
-            return f"{k}={v}"
+            parts.append(f"{k}={v}")
+            break
+    lay = row.get("layer")
+    if lay is not None:
+        parts.append(f"L{lay}")
+    if parts:
+        return " ".join(parts)
     # `flags` is written as a dict but round-trips through JSONL as a STRING in some arms, so it
     # arrives either way and both are read. Guessing wrong here silently drops every series label
     # an arm carries in its flags.

@@ -86,6 +86,35 @@ def residual_energy(model, layers_idx, input_ids, banks, device):
     return out
 
 
+def one_trajectory(revs):
+    """Keep only the branches belonging to a SINGLE training trajectory, and say which.
+
+    `checkpoint_revisions` accepts every branch carrying `stepN` and sorts by N. OLMo-2 publishes
+    two families — `stage1-stepN` (the pretraining run) and `stage2-ingredient1-stepN` (a separate
+    mid-training anneal whose step numbering RESTARTS) — so the pooled list interleaves two
+    incomparable series on one axis. M-A4's frames came back as stage1 at 0 and 300, stage2 at
+    1000/2000/4000, stage1 at 10000, stage2 at 23852, stage1 from 60000 on: the "collapse" at
+    1e4 and 6e4 in the traffic figure is the picker alternating between two different runs, and
+    every clock computed on that axis timed a mixture (M-D94).
+
+    The trajectory kept is the one with the most revisions, which is the main pretraining run for
+    every suite this program uses; the choice and the drop count are returned so the artifact
+    records them rather than leaving a reader to infer the axis.
+    """
+    import collections
+    import re as _re
+    groups = collections.defaultdict(list)
+    for step, branch in revs:
+        # everything before the `stepN` token names the family: "stage1-", "stage2-ingredient1-"
+        groups[_re.split(r"step\d+", branch)[0]][:] = groups[_re.split(r"step\d+", branch)[0]] + \
+            [(step, branch)]
+    best = max(groups, key=lambda k: len(groups[k]))
+    kept = sorted(groups[best])
+    return kept, {"trajectory": best or "(unprefixed)", "n_kept": len(kept),
+                  "n_dropped": len(revs) - len(kept),
+                  "families": {k: len(v) for k, v in sorted(groups.items())}}
+
+
 def refine_frames(revs, chosen, lo: float, hi: float, n_extra: int):
     """Add `n_extra` checkpoints inside [lo, hi], for resolving a crossing the coarse grid brackets.
 
@@ -222,6 +251,10 @@ def main():
     assert torch.cuda.is_available(), "no CUDA"
     api = HfApi()
     repo, revs = a.suite, checkpoint_revisions(api, a.suite)
+    revs, traj = one_trajectory(revs)
+    print(f"[{a.arm}] trajectory {traj['trajectory']!r}: kept {traj['n_kept']} revisions, "
+          f"dropped {traj['n_dropped']} from other families {traj['families']}", flush=True)
+    _traj_info = traj
     for alt in SUITE_FALLBACKS:
         if len(revs) >= 2 * a.window:
             break
@@ -230,6 +263,12 @@ def main():
     assert len(revs) >= a.window + 1, (
         f"no suite exposes >= {a.window + 1} step revisions (tried "
         f"{[a.suite] + list(SUITE_FALLBACKS)}) — this arm is suite-absent")
+    # THE AXIS IS PART OF THE INSTRUMENT. Recorded as a gate so a reader can see which trajectory
+    # every clock in this run was timed on, and how many revisions were dropped to get one.
+    gates.record("ontogeny_frames_are_one_trajectory", True, **_traj_info,
+                 note=("OLMo-2 publishes stage1 and stage2-ingredient1 branches whose step "
+                       "numbering restarts; pooling them puts two incomparable series on one "
+                       "axis and every clock then times a mixture (M-D94)"))
     frames = (pick_frames(revs, a.n_frames) if a.frame_spacing == "even"
               else log_frames(revs, a.n_frames))
     if a.refine_bracket:
