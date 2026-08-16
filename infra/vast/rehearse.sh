@@ -27,7 +27,10 @@ python3 -m venv /tmp/hfvenv
 /tmp/hfvenv/bin/pip install -q -U huggingface_hub
 HF_HUB_DISABLE_XET=1 /tmp/hfvenv/bin/hf download EleutherAI/pythia-70m \
   --local-dir build/models/EleutherAI_pythia-70m
-tar czf build/repo.tar.gz -C "$ROOT" infra
+# tar OUTSIDE the tree and exclude build/ — tarring into the tarred dir both
+# races on itself and would bake the downloaded weights into /app (D3)
+tar czf /tmp/shk_code.tar.gz --exclude='infra/vast/build' -C "$ROOT" infra
+cp /tmp/shk_code.tar.gz build/repo.tar.gz
 (cd build && python3 ../gen_dockerfile.py --base python:3.12-slim \
   --models-dir models --code-tar repo.tar.gz \
   --pip-extra "torch --index-url https://download.pytorch.org/whl/cpu" > Dockerfile)
