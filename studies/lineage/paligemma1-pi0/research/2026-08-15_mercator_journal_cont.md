@@ -2683,3 +2683,22 @@ I am not changing `fam()`. Splitting on the HF org is a weak proxy for a model f
 repos under different orgs would be misread — but it is the frozen definition, it is correct for
 this particular roster, and rewriting an instrument's rule while its arm is undecided is the
 post-unblind rule swap this program does not do.
+
+### The re-run plan, written down before the dependencies land
+
+M-7 and M-9b need only bases 1–3 (`gemma-2b` ✓ banked, `Llama-3.2-3B`, `Qwen2.5-3B`), all from
+`recensus6`. M-C4 additionally needs `gemma-7b` from `recensus7`, and it must be launched with that
+base named explicitly — the module's default `--bases` is the three foreign bases, which contain no
+within-family pair, so accepting the default would reproduce the COVERAGE-IMPOSSIBLE for a third
+time from a different cause:
+
+```
+M-7    --banks-s3 results/mercator_recensus6/out/banks
+M-9b   --banks-s3 results/mercator_recensus6/out/banks
+M-C4   --banks-s3 results/mercator_recensus6/out/banks,results/mercator_recensus7/out/banks
+       --bases meta-llama/Llama-3.2-3B,Qwen/Qwen2.5-3B,google/gemma-2b,google/gemma-7b
+```
+
+Each arm drops, on its own, any base whose census did not return. So an arm launched before its
+census finishes does not produce a wrong answer — it produces a narrower one, and says which bases
+it dropped and why.
