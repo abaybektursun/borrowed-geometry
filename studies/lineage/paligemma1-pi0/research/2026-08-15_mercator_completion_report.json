@@ -1,29 +1,26 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T10:29:59Z",
+  "utc": "2026-08-16T10:56:14Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "f8fe77bc442bc9801e7c8dc39d63c4bca6fee213",
+    "commit_sha": "6fde1f721f9ce76dfdbe24236b0ca73921260b1e",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
     "dirty_files": [
-      "nfra/aws_pg/jobs/mercator_c9.py",
-      "scripts/mercator_report.py",
-      "studies/lineage/paligemma1-pi0/research/2026-08-14_mercator_arm_status.json"
+      "tudies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
     ],
-    "stamped_utc": "2026-08-16T10:29:48Z",
+    "stamped_utc": "2026-08-16T10:54:12Z",
     "source": "scripts/mercator_stamp.py"
   },
   "n_arms": 48,
   "by_verdict": {
     "REFUTER-DID-NOT-FIRE": 16,
     "IN-FLIGHT": 3,
-    "COVERAGE-IMPOSSIBLE": 5,
+    "COVERAGE-IMPOSSIBLE": 7,
     "VOID-INSTRUMENT": 7,
-    "REFUTER-FIRED": 8,
+    "REFUTER-FIRED": 7,
     "COMPLETE-NO-SINGLE-GATE": 7,
-    "INCOMPLETE": 1,
     "COMPLETE-DOCUMENT": 1
   },
   "coverage": {
@@ -856,14 +853,16 @@
       "wave": "WP",
       "register": "GRAD",
       "queue_item": "C9",
-      "ledger_status": "built",
-      "verdict": "INCOMPLETE",
+      "ledger_status": "complete",
+      "verdict": "COVERAGE-IMPOSSIBLE",
       "refuter": "core readers <= twin readers on the wild models",
-      "artifacts": [],
-      "decided_by": null,
+      "artifacts": [
+        "mercator_c9"
+      ],
+      "decided_by": "mercator_c9",
       "superseded": [],
       "evidence": {},
-      "note": null
+      "note": "mercator_c9 exit=0. COVERAGE-IMPOSSIBLE on the dependency gate, read from M-G's banked artifact with the numbers on the row: core 0.0 against a twin band of [0.0, 0.0] on BOTH tasks, so core_beats_twins is False and there is no reader to carry to the wild models. The arm ran, checked, and recorded why it cannot proceed."
     },
     {
       "arm": "M-D1",
@@ -1060,13 +1059,16 @@
       "register": "ATLAS",
       "queue_item": "S-W1-G",
       "ledger_status": "complete",
-      "verdict": "REFUTER-FIRED",
+      "verdict": "COVERAGE-IMPOSSIBLE",
       "refuter": "core readers <= twin readers",
       "artifacts": [
+        "mercator_c9",
         "mercator_gf"
       ],
       "decided_by": "mercator_gf",
-      "superseded": [],
+      "superseded": [
+        "mercator_c9"
+      ],
       "evidence": {
         "g_core_readers_beat_twin_readers_vqav2": {
           "ok": false,
