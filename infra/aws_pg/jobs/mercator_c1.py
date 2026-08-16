@@ -244,8 +244,14 @@ def main():
                  mae_with_sink=mae, mae_without_sink=mae_ns,
                  note=("dropping the core32 share and refitting: if the forecast does not get "
                        "worse, the linter works without the program's central object"))
+    # THE CONTROL COLUMN IS THE PER-FOLD BASELINE ERRORS, not the single number they average to.
+    # `surprise` derives its band from the spread of the control sample, and a one-element list has
+    # no spread — the arm crashed there with both gates already recorded and all 23 fine-tunes
+    # measured (M-D76). The no-model arm's own leave-one-out errors are the matched control: same
+    # folds, same targets, one prediction rule apart.
+    base_errs = np.abs(base_pred - y)
     sur.add(arm=ARM, expected_ref=expected_ref, cell="loo", statistic="linter_forecast_mae",
-            s=M.surprise(mae, mae_base, [mae_base]))
+            s=M.surprise(mae, mae_base, base_errs))
 
     info = at.to_parquet()
     sur.to_parquet()

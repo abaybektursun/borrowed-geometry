@@ -260,7 +260,7 @@ def main():
                   "deliveries": {r: t for r, t in DELIVERIES}, "results": results,
                   "valid_tasks": valid_tasks})
     print("C3_OK " + json.dumps({"rows": info["n_rows"], "valid_tasks": valid_tasks,
-                                 "cheaper": {r: v["ranks_cheaper"]
+                                 "pareto_wins": {r: v["pareto_wins"]
                                              for r, v in results.items()}}))
     return 0
 
