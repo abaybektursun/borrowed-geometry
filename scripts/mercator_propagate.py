@@ -63,6 +63,33 @@ INSTRUMENT_NOTES = {
     "mercator_report": ("resolve each gate to its OWN latest occurrence, not the latest prefix: a "
                         "re-run supersedes the same gate, but an arm whose stages live in "
                         "different prefixes needs the older one too"),
+    "mercator_recensus": ("the foreign-family census WITH eigenvectors banked, which DARWIN's "
+                          "census discarded. Two things cost real runs to learn. (1) A consumer "
+                          "must never spell its producer's S3 prefix as a constant: the launcher "
+                          "refuses a prefix that already holds a STATUS, so a retried dependency "
+                          "always lands under a new name, and an empty `aws s3 sync` exits 0 — "
+                          "three arms recorded COVERAGE-IMPOSSIBLE against banks that existed two "
+                          "prefixes over. Take the prefix as an argument and ASSERT on an empty "
+                          "dependency. (2) The census walks its bases in ORDER under a wall-clock "
+                          "budget while `run_job.sh` streams `out/` every 30s, so a reaped run "
+                          "leaves banks that are indistinguishable from finished ones; "
+                          "`recensus_partial.json` is the completeness signal. Corollary: put the "
+                          "base that decides answerability FIRST — M-C4's only within-family pair "
+                          "was bases 1 and 5, so a truncated census could never answer it"),
+    "mercator_core.load_recensus_banks": ("indexes bank prefixes, refuses a filename that appears "
+                                          "in two of them (rosters are live Hub queries, so two "
+                                          "runs of one base can write different eigenvectors under "
+                                          "identical names), and reports which bases actually "
+                                          "finished"),
+    "mercator_critic.C9": ("the check for this program's most expensive defect class — an empty "
+                           "result flowing into a gate that cannot tell 'nothing to measure' from "
+                           "'measured nothing' (M-D71, M-D90/92, M-D99). Scans every banked gate "
+                           "boolean and reports any that scored with no quantity, no non-empty "
+                           "container, and no declared outcome. Write it carefully: a measured "
+                           "NUMBER is evidence at any value (0.0 and -0.77 both are), only "
+                           "CONTAINERS have to be non-empty — testing `value > 0` reintroduces "
+                           "M-D40's magnitude-without-polarity error inside the tool meant to "
+                           "catch it"),
 }
 
 
