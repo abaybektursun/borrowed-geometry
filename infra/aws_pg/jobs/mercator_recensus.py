@@ -76,11 +76,22 @@ def verticality(coords_by_layer: dict) -> dict:
         for b in layers[i + 1:]:
             f = W0.shared_coordinate_fraction(coords_by_layer[a], coords_by_layer[b])
             pairs[f"L{a}-L{b}"] = float(f)
-            vals.append(f)
-    assert vals, "verticality needs at least two layers"
-    return {"mean_shared_fraction": float(np.mean(vals)), "min": float(np.min(vals)),
-            "max": float(np.max(vals)), "n_pairs": len(vals), "pairwise": pairs,
-            "layers": layers}
+            # `shared_coordinate_fraction` returns NaN when either layer has NO spiky coordinates,
+            # which is the correct signal for "undefined", not a value. Averaging it in makes the
+            # whole summary NaN and the atlas refuses the row — which is how the re-census died on
+            # a foreign base after a clean 15/15 census (defect M-D72). Undefined pairs are counted
+            # and excluded, the same way M-D71 handles an empty sink set in Wave 2.
+            if f == f:
+                vals.append(f)
+    assert pairs, "verticality needs at least two layers"
+    n_undef = len(pairs) - len(vals)
+    return {"mean_shared_fraction": (float(np.mean(vals)) if vals else None),
+            "min": (float(np.min(vals)) if vals else None),
+            "max": (float(np.max(vals)) if vals else None),
+            "n_pairs": len(pairs), "n_defined_pairs": len(vals),
+            "n_undefined_pairs": n_undef, "pairwise": pairs, "layers": layers,
+            "note": ("an undefined pair is one where a layer had no spiky coordinates at all; "
+                     "mean_shared_fraction is None when no pair is defined")}
 
 
 def census_one(base_repo, api, out, at, gates, a) -> dict:
@@ -187,6 +198,13 @@ def census_one(base_repo, api, out, at, gates, a) -> dict:
             v = verticality(coords_by_layer)
             per_type[t] = {"verticality": v,
                            "spike_counts": {L: len(c) for L, c in coords_by_layer.items()}}
+            # A base whose layers have no spiky coordinates has no verticality to record. The
+            # per-type entry is still banked in the result body with its undefined-pair count.
+            if v["mean_shared_fraction"] is None:
+                print(f"[recensus] {base_repo} {t}: verticality undefined "
+                      f"({v['n_undefined_pairs']}/{v['n_pairs']} pairs have an empty layer)",
+                      flush=True)
+                continue
             at.add("recensus_verticality", value=v["mean_shared_fraction"], type=t,
                    model_id=base_repo, model_sha=base_sha, bank_id="core32",
                    flags={k2: v[k2] for k2 in ("min", "max", "n_pairs", "layers")})
@@ -229,10 +247,21 @@ def main():
     # developed on, or a foreign-base number is uninterpretable.
     if POSITIVE_CONTROL in results and results[POSITIVE_CONTROL].get("outcome") is None:
         pt = results[POSITIVE_CONTROL]["per_type"]
-        gates.require("recensus_positive_control_recovers_structure", bool(pt),
-                      base=POSITIVE_CONTROL,
-                      verticality={t: v["verticality"]["mean_shared_fraction"]
-                                   for t, v in pt.items()})
+        # `bool(pt)` was the whole test, and a non-empty dict is not a recovered structure — the
+        # gate could not fail on the one base where failing is the point (M-D73). A positive
+        # control that cannot fail certifies nothing about the foreign bases it licenses. The
+        # pipeline must produce a DEFINED verticality for at least one type: undefined means the
+        # layers had no spiky coordinates, which on the house family is instrument failure.
+        vert = {t: v["verticality"]["mean_shared_fraction"] for t, v in pt.items()}
+        defined = {t: x for t, x in vert.items() if x is not None}
+        gates.require("recensus_positive_control_recovers_structure", bool(defined),
+                      base=POSITIVE_CONTROL, verticality=vert,
+                      n_types=len(vert), n_types_defined=len(defined),
+                      undefined_pairs={t: v["verticality"]["n_undefined_pairs"]
+                                       for t, v in pt.items()},
+                      note=("the family the pipeline was developed on must yield a defined "
+                            "cross-layer verticality, or a foreign-base number has nothing to "
+                            "be interpreted against"))
 
     at.check_controls_per_statistic([])       # the battery here is 6 of 8 by construction (no
     #                                           sigma twins: those need the base matrix per family)

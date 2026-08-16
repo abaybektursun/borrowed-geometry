@@ -76,6 +76,15 @@ def main():
     ap.add_argument("--libero-batch", type=int, default=2)
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
+    # NO torch.compile ON THIS ARM. The pi0.5 policy compiles part of its forward, and inductor
+    # shells out to gcc to build cuda_utils.c — which needs Python.h, and the AMI carries no
+    # python3.12-dev, so the run died with 'fatal error: Python.h: No such file or directory'
+    # (M-D74). Installing headers is the wrong fix twice over: this arm MEASURES REALIZED MOTION
+    # across training regimes, and a compiled kernel is free to reassociate the arithmetic that
+    # produces it. Eager is the configuration whose numerics the rest of the program uses.
+    import os as _os
+    _os.environ["TORCHDYNAMO_DISABLE"] = "1"
+    _os.environ["TORCHINDUCTOR_COMPILE_THREADS"] = "1"
     H.hf_setup()
     # BEFORE ANY MODEL IS LOADED. The flow-matching regime needs lerobot, which the AMI lacks, and
     # `lerobot[libero,pi]` pins its own transformers — installing it once the PG1 regimes have
