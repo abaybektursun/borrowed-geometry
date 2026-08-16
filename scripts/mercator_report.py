@@ -197,7 +197,14 @@ def main():
         # AN ARM STILL RUNNING DOES NOT BORROW A VERDICT FROM A FINISHED STAGE. M-3's roster
         # stage produced an artifact while its census stage had not run; without this the report
         # would have called the arm decided on half its evidence.
-        if led.get("status") == "running":
+        # A DOCUMENT ARM HAS NO S3 ARTIFACT BY DESIGN. M-K1 is the Wave-K critic fold: its
+        # deliverable is the freeze record and the fold section of the journal, and it never had an
+        # EC2 job. Reporting it INCOMPLETE because nothing was pulled from S3 confuses "no job" with
+        # "not done", and leaves a permanent hole in a coverage table that is otherwise honest.
+        if led.get("outcome") and not results_by_arm.get(arm):
+            verdict = led["outcome"]
+            evidence["document_arm"] = led.get("note", "")[:400]
+        elif led.get("status") == "running":
             verdict = "IN-FLIGHT"
         elif arm in NO_SINGLE_GATE and results_by_arm.get(arm):
             verdict = "COMPLETE-NO-SINGLE-GATE"

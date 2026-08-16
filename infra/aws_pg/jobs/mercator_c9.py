@@ -81,9 +81,26 @@ def main():
                  outcome=None if passes else M.COVERAGE_IMPOSSIBLE,
                  note=("MERCATOR's only dependency gate; read from M-G's banked artifact rather "
                        "than assumed, with the numbers on the row"))
-    assert passes, (
-        f"M-G did not graduate its refuter on any task ({graduated}); §6 gates this arm on that, "
-        f"so it does not run and the gate row above records why")
+    if not passes:
+        # A RECORDED COVERAGE-IMPOSSIBLE IS A RESULT, NOT A CRASH — the M-D90 lesson, applied here
+        # before this arm ever ran rather than after it took a pipeline down. M-G's readers scored
+        # exactly 0.0000 at every rank and bank, so `core_beats_twins` is False on both tasks and
+        # this arm has no instrument to carry to the wild models. It writes that verdict and exits
+        # 0; an arm that crashes leaves INCOMPLETE in the ledger, which is a worse record of the
+        # same fact.
+        print(f"[M-C9] COVERAGE-IMPOSSIBLE: M-G did not clear its refuter on any task "
+              f"({graduated}). §6 gates this arm on that, so there is no reader to try on the "
+              f"wild models.", flush=True)
+        info = at.to_parquet()
+        M.write_json(out, f"{ARM}_result.json",
+                     {"arm": ARM, "queue_item": meta["queue_item"], "refuter": meta["refuter"],
+                      "expected_ref": expected_ref, "provenance": M.provenance(),
+                      "utc": M.utc_now(), "atlas": info, "outcome": M.COVERAGE_IMPOSSIBLE,
+                      "m_g_summary": graduated, "m_g_source": a.mg_result,
+                      "why": ("M-G's bank readers scored 0.0000 at every rank on both tasks, so "
+                              "core_beats_twins is False and there is no instrument to port")})
+        print("C9_OK " + json.dumps({"outcome": M.COVERAGE_IMPOSSIBLE, "m_g": graduated}))
+        return 0
 
     import gc
     import torch

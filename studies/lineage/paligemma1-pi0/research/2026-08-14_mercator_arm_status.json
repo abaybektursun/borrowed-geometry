@@ -258,7 +258,7 @@
  "M-K1": {
   "arm": "M-K1",
   "note": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md",
-  "outcome": null,
+  "outcome": "COMPLETE-DOCUMENT",
   "queue_item": "gate",
   "s3_prefix": "results/mercator_preflight3",
   "status": "complete",

@@ -1,31 +1,30 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T06:57:47Z",
+  "utc": "2026-08-16T10:29:59Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "eec6ef8f15e3029e7b69f8a61d6f24f479ff1abf",
+    "commit_sha": "f8fe77bc442bc9801e7c8dc39d63c4bca6fee213",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
     "dirty_files": [
-      "tudies/lineage/paligemma1-pi0/research/2026-08-14_mercator_arm_status.json",
-      "studies/lineage/paligemma1-pi0/research/2026-08-15_mercator_completion_report.json",
-      "studies/lineage/paligemma1-pi0/research/mercator_queue_cpu.tsv",
-      "studies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
+      "nfra/aws_pg/jobs/mercator_c9.py",
+      "scripts/mercator_report.py",
+      "studies/lineage/paligemma1-pi0/research/2026-08-14_mercator_arm_status.json"
     ],
-    "stamped_utc": "2026-08-16T06:57:41Z",
+    "stamped_utc": "2026-08-16T10:29:48Z",
     "source": "scripts/mercator_stamp.py"
   },
   "n_arms": 48,
   "by_verdict": {
-    "REFUTER-DID-NOT-FIRE": 18,
-    "COVERAGE-IMPOSSIBLE": 4,
-    "IN-FLIGHT": 1,
+    "REFUTER-DID-NOT-FIRE": 16,
+    "IN-FLIGHT": 3,
+    "COVERAGE-IMPOSSIBLE": 5,
     "VOID-INSTRUMENT": 7,
     "REFUTER-FIRED": 8,
     "COMPLETE-NO-SINGLE-GATE": 7,
-    "COMPLETE-NO-REFUTER-GATE": 1,
-    "INCOMPLETE": 2
+    "INCOMPLETE": 1,
+    "COMPLETE-DOCUMENT": 1
   },
   "coverage": {
     "queue_items": 53,
@@ -106,8 +105,8 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "12",
-      "ledger_status": "complete",
-      "verdict": "REFUTER-DID-NOT-FIRE",
+      "ledger_status": "running",
+      "verdict": "IN-FLIGHT",
       "refuter": "induction heads' read overlap with sink within twin band",
       "artifacts": [
         "mercator_m12_id2",
@@ -142,7 +141,7 @@
           "prefix": "mercator_m12c"
         }
       },
-      "note": "mercator_ontogeny3 M-12b exit=0; separability PASS at 12.15 grid units."
+      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory."
     },
     {
       "arm": "M-2",
@@ -174,16 +173,19 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "3",
-      "ledger_status": "running",
-      "verdict": "IN-FLIGHT",
+      "ledger_status": "complete",
+      "verdict": "COVERAGE-IMPOSSIBLE",
       "refuter": "of TENANT-universality: full-strength sink in a Muon-trained base",
       "artifacts": [
+        "mercator_m2m3",
+        "mercator_m3c"
+      ],
+      "decided_by": "mercator_m3c",
+      "superseded": [
         "mercator_m2m3"
       ],
-      "decided_by": "mercator_m2m3",
-      "superseded": [],
       "evidence": {},
-      "note": "CORRECTION of my earlier entry: mercator_m2m3 banked the ROSTER stage only (M-3-roster/gates.json, 2 gates) \u2014 the census stage never ran, so 'both stages banked' was wrong. The roster itself is unusable: n_params=0 and est_params=0 for all six Muon bases, so size_feasible was False everywhere and 'no censusable Muon base' would have been a failed probe, not a fact about the Hub (M-D89). Derivative counts ARE readable and are the real constraint: Kimi-K2-Instruct 36 (but ~1T params), Moonlight-16B-A3B-Instruct 10, Moonlight-16B-A3B 8, Pleias-350m 5, Motif-2.6B 3, rope-8b 0, against a minimum of 12. Re-running the roster with a config fallback and an explicit unknown-size gate."
+      "note": "mercator_m3c exit=0. COVERAGE-IMPOSSIBLE with evidence, and the evidence is now trustworthy: the M-D89 unknown-size gate PASSES (nothing dropped for an unreadable size) with real parameter counts, so this is a fact about the Hub and not a failed probe. Kimi-K2-Instruct has 36 derivatives at 1.026e12 params \u2014 85x the 1.2e10 census limit; every base inside the limit has too few (Pleias-350m 5 at 3.5e8, Motif-2.6B 3 at 2.6e9); Moonlight-16B fails both (8 and 10 derivatives at 1.6e10). route=null, censusable=[]."
     },
     {
       "arm": "M-4",
@@ -402,8 +404,8 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "A4",
-      "ledger_status": "complete",
-      "verdict": "REFUTER-DID-NOT-FIRE",
+      "ledger_status": "running",
+      "verdict": "IN-FLIGHT",
       "refuter": "sink-coordinate activation traffic does not predate crystallization",
       "artifacts": [
         "mercator_ontogeny",
@@ -427,7 +429,7 @@
           "prefix": "mercator_ontogeny3"
         }
       },
-      "note": "mercator_ontogeny3 exit=0. Refined grid 248074->25000 steps: separation 0.76 -> 12.15 grid units, both separability gates PASS. Induction 651 steps precedes the agreement rise at 304476. But the top-energy control shares the head start to 5.35 steps out of 303825 and carries 3x the traffic -- not sink-specific."
+      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory."
     },
     {
       "arm": "M-A5",
@@ -536,18 +538,27 @@
       "wave": "W0",
       "register": "ATLAS",
       "queue_item": "B1",
-      "ledger_status": "complete",
-      "verdict": "COMPLETE-NO-REFUTER-GATE",
+      "ledger_status": "running",
+      "verdict": "IN-FLIGHT",
       "refuter": "of 'second sink': bottom row-space at matched-rotation-null levels everywhere",
       "artifacts": [
-        "mercator_b1_narrow"
+        "mercator_b1_gate",
+        "mercator_b1_narrow",
+        "mercator_b1d5"
       ],
-      "decided_by": "mercator_b1_narrow",
-      "superseded": [],
+      "decided_by": "mercator_b1_gate",
+      "superseded": [
+        "mercator_b1_narrow",
+        "mercator_b1d5"
+      ],
       "evidence": {
-        "warning": "this arm has an artifact but no refuter gate is mapped for it; that is a gap in this report, not a property of the arm"
+        "b1_row_side_is_distinct_from_input_side": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_b1d5"
+        }
       },
-      "note": "narrow types 90/90 cells: row-side avoidance q_proj 0.0255, o_proj 0.114, k_proj 0.169, down_proj 0.206, v_proj 0.354 (1.0 = flat). DISTINCTNESS half unaddressed: needs input-side per-cell avoidance beside these. Wide types (m=16384) still owed"
+      "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Distinctness half mercator_b1d5: overall spearman -0.6425 but that is a POOLING ARTIFACT \u2014 per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162, with the MQA types at low-input/high-row and q/o at the opposite corner. Wide half: gate_proj banked (18 cells, avoidance 0.013-0.073 against a null of 1.0, monotone in depth with an L17 discontinuity); up_proj still running."
     },
     {
       "arm": "M-B2",
@@ -1076,12 +1087,14 @@
       "register": "ATLAS",
       "queue_item": "gate",
       "ledger_status": "complete",
-      "verdict": "INCOMPLETE",
+      "verdict": "COMPLETE-DOCUMENT",
       "refuter": "n/a (gate arm; deliverable = the critic report + the fold)",
       "artifacts": [],
       "decided_by": null,
       "superseded": [],
-      "evidence": {},
+      "evidence": {
+        "document_arm": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md"
+      },
       "note": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md"
     },
     {
