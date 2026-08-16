@@ -3080,3 +3080,62 @@ Two launch defects surfaced while doing this:
 * The Standard bucket being full is not a MERCATOR problem to solve — `shackleton-builder-v1-14b`
   is someone else's running work and is left alone. The hedge went to the G bucket instead, where
   the census runs identically (it touches no CUDA; `recensus6` is already on that shape).
+
+## M-7 landed: the gate says the refuter did not fire, and the table says the claim is dead
+
+`mercator_m7b` exit=0, on Llama-3.2-3B and Qwen2.5-3B, 4-bit, 196 bank files, both bases confirmed
+complete by `recensus_partial.json`.
+
+The frozen gate `m7_protection_list_beats_outlier_selection` is **ok=True** (Llama only, 1 of 2
+bases), so by the pre-registered rule the refuter **did not fire**. That is the verdict and it
+stands.
+
+Now the full table, which the gate does not look at. Perplexity, lower is better:
+
+| base | none | sink | outlier | random | sink+outlier |
+|---|---|---|---|---|---|
+| Llama-3.2-3B | **11.8558** | 11.8571 | 11.8605 | 11.8665 | 11.8691 |
+| Qwen2.5-3B | 12.0568 | 12.0487 | 12.0464 | **12.0427** | 12.0453 |
+
+Two things the gate cannot see, because it compares `sink` against `outlier` and nothing else:
+
+* **On Llama, protecting nothing is best.** Every protection list is worse than `none`, and the
+  arm's own `recovery` field says so in sign: outlier −0.0573, sink −0.0158, sink+outlier −0.1631,
+  all negative. "Sink beats outlier" there means only that it is the *less harmful* of two things
+  that both lose to doing nothing.
+* **On Qwen, the null wins.** Protection does help — every list beats `none` — but `random` is the
+  best of them. The sink list loses to its own matched control.
+
+The margins are ~0.03% of perplexity in both directions.
+
+This is the same shape as M-G's floor gate (`g_readers_beat_the_floor_*`), which exists precisely
+because a treatment-vs-treatment comparison can pass while both treatments lose to doing nothing.
+M-7 has no floor gate and no null gate. **I am not adding one now.** The numbers are on the row,
+the observation is recorded here, and the successor spec gets it as a named question:
+*a selection-rule arm needs `none` and `random` in its gate, not only the rival rule.*
+
+### The composition mechanism is refuted, and that is the more interesting half
+
+`m7_composition_shortfall_is_positive` is ok=True on both bases — protecting both lists recovers
+less than the sum of protecting each:
+
+| base | mean list Jaccard | additive prediction | measured | shortfall |
+|---|---|---|---|---|
+| Qwen2.5-3B | **0.000** | 0.2700 | 0.1683 | 0.1016 |
+| Llama-3.2-3B | 0.173 | −0.0732 | −0.1631 | 0.0900 |
+
+The arm proposed a mechanism for the shortfall: *the two lists share coordinates, so the second
+list's marginal contribution is only its non-shared part.* **Qwen has a mean list Jaccard of exactly
+zero — the two lists are disjoint at every layer — and still shows a shortfall of 0.1016**, which is
+the larger of the two. `shortfall_over_overlap` is literally `NaN` there because the denominator is
+zero.
+
+Shared coordinates cannot explain a shortfall that appears when nothing is shared. The mechanism
+this arm was built to demonstrate is refuted by its own measurement, on the base where the test is
+cleanest. Composition fails for some other reason.
+
+That is a proper result and it belongs to the record, not to me. It is also the second time today
+that the pre-registered gate and the artifact point in different directions (M-9b was the first),
+which is worth saying plainly: **this program's gates are mostly written to catch a specific
+refuter, and a gate that fires correctly can still sit next to a table that says the practical
+claim is dead.** Reporting only the verdict would have been true and useless.

@@ -45,10 +45,9 @@
   "wave": "?"
  },
  "M-7": {
-  "status": "rerunning",
-  "wave": "?",
-  "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands.",
-  "superseded_reason": "M-D99"
+  "status": "complete",
+  "wave": "WP",
+  "note": "mercator_m7b exit=0, re-run after M-D99. Frozen gate m7_protection_list_beats_outlier_selection ok=True on 1 of 2 bases (Llama only), so the refuter did not fire AS WRITTEN. The gate compares sink vs outlier ONLY and sees neither the no-protection floor nor the random null: on Llama nothing beats `none` (none 11.8558 < sink 11.8571 < outlier 11.8605 < random 11.8665 < sink+outlier 11.8691, all recoveries NEGATIVE); on Qwen protection helps but RANDOM wins (random 12.0427 < outlier 12.0464 < sink 12.0487 < none 12.0568). Margins ~0.03% of ppl. Recorded as observation, gate NOT rewritten. Composition: shortfall positive on both (Qwen 0.1016, Llama 0.0900) but Qwen has mean_list_jaccard=0.0 -- a shortfall with ZERO shared coordinates refutes the arms proposed overlap mechanism."
  },
  "M-8": {
   "arm": "M-8",

@@ -40,7 +40,7 @@
    "step": 7,
    "desc": "Waves 1 -> 2 -> P",
    "done": false,
-   "evidence": "32/34 arms decided; OPEN ['M-C4', 'M-7']"
+   "evidence": "33/34 arms decided; OPEN ['M-C4']"
   },
   {
    "step": 8,
@@ -66,13 +66,13 @@
   7
  ],
  "by_verdict": {
-  "REFUTER-DID-NOT-FIRE": 18,
+  "REFUTER-DID-NOT-FIRE": 19,
   "COVERAGE-IMPOSSIBLE": 4,
   "VOID-INSTRUMENT": 7,
-  "SUPERSEDED-RERUNNING": 2,
   "REFUTER-FIRED": 8,
   "COMPLETE-NO-SINGLE-GATE": 7,
   "IN-FLIGHT": 1,
+  "SUPERSEDED-RERUNNING": 1,
   "COMPLETE-DOCUMENT": 1
  },
  "coverage": {
