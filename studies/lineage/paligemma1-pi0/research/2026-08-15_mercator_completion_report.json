@@ -1,9 +1,9 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T20:36:36Z",
+  "utc": "2026-08-16T22:21:14Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "75d96d1484743a64e89ecb5e80d10be1ab82a584",
+    "commit_sha": "3da8e0ebae53b22129616ce386536cd2a2043773",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
@@ -12,7 +12,7 @@
       "studies/lineage/paligemma1-pi0/research/2026-08-14_queue_addendum_post_start.md",
       "studies/lineage/paligemma1-pi0/research/mercator_critic_packet.json"
     ],
-    "stamped_utc": "2026-08-16T20:26:53Z",
+    "stamped_utc": "2026-08-16T22:20:01Z",
     "source": "scripts/mercator_stamp.py"
   },
   "n_arms": 48,
@@ -20,8 +20,8 @@
     "REFUTER-DID-NOT-FIRE": 18,
     "COVERAGE-IMPOSSIBLE": 4,
     "VOID-INSTRUMENT": 7,
-    "SUPERSEDED-RERUNNING": 3,
-    "REFUTER-FIRED": 7,
+    "SUPERSEDED-RERUNNING": 2,
+    "REFUTER-FIRED": 8,
     "COMPLETE-NO-SINGLE-GATE": 7,
     "IN-FLIGHT": 1,
     "COMPLETE-DOCUMENT": 1
@@ -346,24 +346,35 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "9",
-      "ledger_status": "rerunning",
-      "verdict": "SUPERSEDED-RERUNNING",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
       "refuter": "per cell: ablation within matched-random band; energy at chance; search fails to beat twin-search",
       "artifacts": [
+        "mercator_9b",
+        "mercator_9b3"
+      ],
+      "decided_by": "mercator_9b3",
+      "superseded": [
         "mercator_9b"
       ],
-      "decided_by": "mercator_9b",
-      "superseded": [],
       "evidence": {
-        "mapped_gates_not_found": [
-          "m9b_ablation_transfers",
-          "m9b_activation_transfers",
-          "m9b_addressability_transfers"
-        ],
-        "superseded_verdict": "COVERAGE-IMPOSSIBLE",
-        "superseded_reason": "M-D99"
+        "m9b_ablation_transfers": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_9b3"
+        },
+        "m9b_activation_transfers": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_9b3"
+        },
+        "m9b_addressability_transfers": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_9b3"
+        }
       },
-      "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands."
+      "note": "mercator_9b3 exit=0, re-run after M-D99 (stale banks prefix) and M-D101 (the two sigma twins were never built). Three pre-registered cells, all three now mapped (M-D100): ablation ok=True (2/3 bases), activation ok=True (1/3), addressability ok=False (0/3) -> REFUTER FIRED on addressability. The gates compare core32 against the HAAR twin band only; against the STRUCTURED controls the core is inert on every base and every cell -- Llama ablation core32=1.0006 vs topsigma32=107.92, activation core32=1.48x chance vs topsigma32=10.3x, addressability core32 inside the twin band everywhere. Recorded as an observation, NOT folded into the frozen gate."
     },
     {
       "arm": "M-A2",

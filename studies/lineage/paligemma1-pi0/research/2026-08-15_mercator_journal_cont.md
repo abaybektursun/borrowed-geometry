@@ -2984,3 +2984,67 @@ So the rule, fixed now rather than improvised later:
 
 Writing the branch down before the evidence arrives is the point: the alternative is deciding what
 counts as "stalled" *after* seeing whether I want to relaunch.
+
+## M-9b landed: REFUTER FIRED, and both of today's fixes changed what it says
+
+`mercator_9b3` exit=0 — the first of the three M-D99 arms to produce data. Three pre-registered
+cells on three foreign bases, full eight-bank battery.
+
+```
+m9b_ablation_transfers        ok=True    passing: Llama-3.2-3B, gemma-2b
+m9b_activation_transfers      ok=True    passing: Llama-3.2-3B
+m9b_addressability_transfers  ok=False   passing: (none)
+```
+
+Verdict **REFUTER-FIRED**, on the addressability cell.
+
+### The M-D100 fix flipped this verdict
+
+Before today the report mapped exactly one of the three gates, `m9b_ablation_transfers`, whose
+`ok=True` means the refuter did *not* fire. Had that map stood, M-9b would have been recorded
+**REFUTER-DID-NOT-FIRE** — the opposite verdict — from one third of its own evidence. The gap was
+found by checking that the report could read the re-runs' gates *before* they produced numbers,
+which is the only reason fixing it was legitimate rather than a post-hoc rule swap.
+
+### The M-D101 fix changed what the table shows
+
+Ablation damage (perplexity ratio; 1.0 = no damage), with the Haar twin band the gate actually uses:
+
+| base | core32 | twin band | anti32 | topsigma32 | gate |
+|---|---|---|---|---|---|
+| Llama-3.2-3B | 1.0006 | [0.9992, 1.0003] | 9.50 | **107.92** | outside |
+| gemma-2b | 1.0034 | [0.9641, 0.9927] | 6.87 | 6.01 | outside |
+| Qwen2.5-3B | 0.9998 | [1.0016, 1.0041] | 1.12 | 1.14 | inside |
+
+Activation share (chance = k/n):
+
+| base | chance | core32 | anti32 | topsigma32 |
+|---|---|---|---|---|
+| Llama-3.2-3B | 0.01042 | 0.0154 (1.48×) | 0.0374 | **0.1073 (10.3×)** |
+| gemma-2b | 0.01563 | 0.0116 (0.74×) | 0.1459 | 0.0731 |
+| Qwen2.5-3B | 0.01563 | 0.0054 (0.35×) | 0.1548 | 0.0497 |
+
+**`topsigma32` and `bottomsigma32` are in these tables only because of the M-D101 fix.** Without
+them the Llama ablation row reads `core32 = 1.0006` against a twin band topping out at `1.0003` —
+a clean "the core transfers", decided in the fourth decimal place. With the structured control
+present, the same row says the core does 1.0006× damage where the top singular subspace does
+**107.92×**. That is the entire reason the house rule demands a control that is big *somewhere*: a
+Haar twin is big nowhere, so beating it is not evidence of much.
+
+### What I am recording, and what I am not
+
+The frozen gates compare `core32` against the **Haar twin band only**. By that rule: ablation
+transfers on two bases, activation on one, addressability on none, refuter fired. That is the
+verdict, and it stands as written.
+
+Separately, and as an observation rather than a gate: **against the structured controls the core is
+inert on every base in every cell.** Its ablation damage is within 0.4% of doing nothing while
+`anti32` and `topsigma32` are 6×–108×; its activation share is *below chance* on two of three bases;
+its addressability sits inside the twin band everywhere.
+
+I am not folding that into the gate. Noticing after unblinding that a different comparator would
+have been more informative, and then adjudicating on it, is precisely the post-unblind rule swap
+this program forbids — and the temptation is strongest exactly here, because the observation is more
+interesting than the verdict. It goes to the successor spec as a named question: *should the
+per-cell refuters adjudicate against the structured control rather than the Haar band?* On this
+evidence the two rules disagree about two of three cells.
