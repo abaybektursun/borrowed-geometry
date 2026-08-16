@@ -303,7 +303,15 @@ def main():
              for r in regimes}
     differs = [r for r in regimes if r != "supervised"
                and (core[r] < min(twins["supervised"]) or core[r] > max(twins["supervised"]))]
+    # THE COMPARISON INHERITS THE MATCHING GATE'S VERDICT. `differs` is a share comparison across
+    # regimes, and the gate above just recorded whether those regimes moved the SAME DISTANCE. When
+    # it did not, this one is comparing shares at different motions and cannot mean what it says —
+    # the first run reported PASS here while the matching gate beside it read VOID-INSTRUMENT
+    # (M-D75). The dependency is stamped rather than inferred by whoever reads the two rows.
     gates.record("a5_a_nonsupervised_regime_differs_from_supervised", bool(differs),
+                 motion_matched=(set(matched) == set(regimes)),
+                 unmatched_regimes=sorted(set(regimes) - set(matched)),
+                 outcome=None if set(matched) == set(regimes) else M.VOID_INSTRUMENT,
                  differing=differs, core_share_by_regime=core,
                  supervised_twin_band=[min(twins["supervised"]), max(twins["supervised"])],
                  note=("the refuter fires when this is False: the same sink motion in every "
