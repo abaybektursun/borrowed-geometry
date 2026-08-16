@@ -2886,3 +2886,60 @@ scoring with no N), and M-D100 (a gate lookup that found nothing) are the same f
 result reaching a verdict without announcing that it was empty.* Every one exited 0, produced a
 well-formed artifact, and read as a fact about the world. The fix is never a smarter gate — it is
 making emptiness loud at the point it occurs.
+
+## M-D101 — the re-census said who would build the sigma twins, and that arm did not
+
+`mercator_9b2` exited 1. The good half first: **the M-D99 fix worked.** The log shows
+`m9b_any_foreign_base_had_banks: PASS` with all three bases present, so the banks that three arms
+had been recorded COVERAGE-IMPOSSIBLE against loaded correctly on the first attempt.
+
+Then it aborted:
+
+```
+AssertionError: M-9b: per-statistic control battery incomplete:
+  {'foreign_ablation_damage':   ['bottomsigma32', 'topsigma32'],
+   'foreign_activation_share':  ['bottomsigma32', 'topsigma32'],
+   'foreign_addressability':    ['bottomsigma32', 'topsigma32']}
+```
+
+The re-census banks **six** of the eight standing banks, deliberately, and says so in its own result
+blob: *"the two sigma twins need each family's own base matrix and are added by the arm that
+consumes them."* `mercator_foreign` is the consuming arm. It loads the base model anyway. It simply
+never held up that end — its `BANKS` tuple was the six file-backed banks and nothing else.
+
+So the contract was written down, in the producer, in the artifact, and the consumer still did not
+honour it. A note in a result blob is not an interface.
+
+**This is not a cosmetic gap.** `topsigma32` is the *structured* control — big somewhere by
+construction. The house rule exists precisely because a Haar twin is big *nowhere*, so a battery of
+core + anti + complement + three Haar draws is missing the one control that actually competes with
+the core. M-9b would have measured its three cells against twins alone.
+
+Fixed: `BANKS = RECENSUS_BANKS (6, from files) + SIGMA_BANKS (2, derived here)`, using
+`H.sigma_subspaces` — the same house derivation DARWIN's W0-0 gated against HUMBOLDT's banked
+`bottomsigma32` — reused rather than re-spelled, so a foreign base's structured control means what
+PG1's means. These checkpoints are natively bf16, so reading the weights off the loaded model is the
+checkpoint's own precision and not a downgrade; the fp64 cast happens inside `sigma_subspaces`
+before the SVD.
+
+Verified offline at all three foreign `q_proj` shapes before relaunching:
+
+| base | shape | orthonormality | topsigma energy | bottomsigma | Haar ref |
+|---|---|---|---|---|---|
+| Llama-3.2-3B | 3072×3072 | 7.1e-15 | 0.03961 | 0.00000 | 0.01042 |
+| gemma-2b | 2048×2048 | 5.1e-15 | 0.05846 | 0.00000 | 0.01562 |
+| Qwen2.5-3B | 2048×2048 | 4.0e-15 | 0.05855 | 0.00000 | 0.01562 |
+
+`topsigma32` carries about four times the Haar reference and `bottomsigma32` essentially none, which
+is the "big somewhere by construction" property that makes the pair a control rather than another
+twin.
+
+M-7 needs no equivalent change, and it is worth saying why rather than assuming: its contrast is
+between protection **lists** (`none`, `sink`, `outlier`, `random`, `sink+outlier`), not between bank
+treatments. `outlier` is its structured control — the field's own selection rule — and `random` is
+its twin, so the eight-bank battery is not the right instrument there and its absence is not a gap.
+
+Relaunched as `mercator_9b3`. M-C4's resonance profile also becomes eight-dimensional rather than
+six, which changes the cosine the C4 gate reads — permissible only because C4 has never produced a
+profile (its prior run was the M-D99 COVERAGE-IMPOSSIBLE), so this is a change to an instrument
+before it has a result, not after.
