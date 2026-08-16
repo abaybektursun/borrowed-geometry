@@ -1850,3 +1850,44 @@ hypotheses, and scaling the substrate is the successor question.
   `Python.h` the AMI does not carry. Installing headers would be wrong twice over: this arm
   measures realized motion, and a compiled kernel may reassociate the arithmetic that produces it.
   It runs eager now, like the rest of the program.
+
+---
+
+## M-A5 ran, and both its gates matter
+
+Six iterations to get the regime probe onto real data (M-D63 suite filter, M-D68 loader tuple,
+M-D70 pre-processor, M-D74 inductor). It then ran:
+
+```
+supervised reference: 600 steps, motion 3.0282; target = 3.0282
+flow_matching  600 steps motion 1.9633 (target 3.0282, reached False) core=0.00812 anti=0.11660
+reinforce      281 steps motion 3.0610 (target 3.0282, reached True)  core=0.00635 anti=0.13596
+```
+
+`a5_regimes_reached_matched_motion` is **VOID-INSTRUMENT**: flow-matching moved 1.96 against a
+target of 3.03 inside its 600-step cap, so the three regimes did not move the same distance.
+Requeued at 2000 steps.
+
+The second gate reported PASS — and it was reading the runs the first gate had just invalidated. A
+share comparison across regimes that moved different distances is not a matched comparison, and the
+verdict now propagates onto the comparison gate rather than sitting two rows away for a reader to
+join up (M-D75).
+
+**What the shares say, subject to that caveat.** Core share by regime: flow-matching 0.00812,
+reinforce 0.00635, supervised 0.00707 — against the supervised twin band of **[0.01521, 0.01601]**.
+Every regime, including supervised itself, puts LESS of its motion in the core than a random
+32-dim subspace does. And `anti` takes 0.117–0.136, an order of magnitude above core.
+
+That is the fourth arm in which the bottom end of the consensus spectrum comes in below its
+matched-random control while the top end runs far above it:
+
+| arm | core vs twins | anti / top-end |
+|---|---|---|
+| M-D2 (per unit energy) | 3.83 vs band [7.25, 7.27] — **below** | anti32 0.213 > core32 0.182 |
+| M-A4 | passes vs Haar (0.104 vs 0.015) | top-energy 0.308, 3x core; timing identical |
+| M-G | core 14.11 ≈ anti 14.53 | topsigma 16.53 close behind |
+| M-A5 | 0.0071 vs band [0.0152, 0.0160] — **below** | anti 0.117–0.136 |
+
+Read plainly, the bottom-of-spectrum subspace is not where the motion, the drift, or the energy
+concentrates — its mirror is. The one arm pushing the other way remains M-E2, where a control with
+1.8x the sink's energy still fits 2.5x worse. Recorded as the standing tension, not resolved.

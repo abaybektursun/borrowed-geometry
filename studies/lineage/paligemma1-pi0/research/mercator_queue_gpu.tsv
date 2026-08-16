@@ -29,3 +29,4 @@ mercator_d2d	infra.aws_pg.jobs.mercator_d2	420	--out /opt/pg/out	g6e.2xlarge
 mercator_a5e	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
 mercator_a5f	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
 mercator_a5g	infra.aws_pg.jobs.mercator_a5	480	--out /opt/pg/out	g6e.2xlarge
+mercator_a5h	infra.aws_pg.jobs.mercator_a5	600	--out /opt/pg/out --max-steps 2000	g6e.2xlarge
