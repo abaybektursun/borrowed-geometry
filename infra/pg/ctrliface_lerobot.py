@@ -26,6 +26,25 @@ def load_policy(repo=POLICY_REPO, device="cuda"):
     return PI05Policy.from_pretrained(repo).to(device).eval()
 
 
+def build_preprocessor(repo=POLICY_REPO, meta=None):
+    """The policy's own pre-processor, which is what turns a raw LeRobot batch into a batch the
+    policy can consume.
+
+    THE RAW BATCH IS NOT THE MODEL'S INPUT. `LeRobotDataset` yields the recorded episode fields;
+    the policy needs `observation.language.tokens`, which the pre-processor produces from the task
+    string. Feeding the raw batch straight to `policy.forward` raises KeyError on that key — which
+    is how M-A5 died once the loader was finally returning episodes (M-D70). Gate-0c established
+    this recipe and asserted the key appears after `pre(raw)`; this is the same call, shared so a
+    third caller does not rediscover it.
+    """
+    from lerobot.policies.factory import make_pre_post_processors
+    from lerobot.policies.pi05.configuration_pi05 import PI05Config
+    md = meta if meta is not None else dataset_meta()
+    cfg = PI05Config.from_pretrained(repo)
+    pre, post = make_pre_post_processors(cfg, pretrained_path=repo, dataset_stats=md.stats)
+    return pre, post
+
+
 def get_backbone(policy):
     """(backbone_module, layers ModuleList, hidden_dim d). Fail-loud on the 18-layer Gemma-1 spine
     and that the container is the language_model backbone, not the action expert."""

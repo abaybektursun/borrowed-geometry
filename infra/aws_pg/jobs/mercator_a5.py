@@ -203,6 +203,9 @@ def main():
         loader, n_episodes, filtered = CL.build_loader(CL.DATASET_REPO, dt, suites=None,
                                                        batch_size=a.libero_batch, shuffle=True)
         print(f"[M-A5] LIBERO loader: {n_episodes} episodes, suite-filtered={filtered}", flush=True)
+        # The policy consumes a PRE-PROCESSED batch: the raw LeRobot fields carry the task string,
+        # not `observation.language.tokens`, and the pre-processor is what produces it (M-D70).
+        pre, _post = CL.build_preprocessor(meta=meta_ds)
         loss_fn = CL.loss_fn_factory(policy)
         steps, reached = 0, False
         policy.train()
@@ -212,7 +215,10 @@ def main():
             if try_batch is None:
                 it = iter(loader)
                 try_batch = next(it)
-            batch = CL.to_device(try_batch, "cuda")
+            # PRE-PROCESS, THEN MOVE. The pre-processor tokenizes the task string and builds new
+            # CPU tensors, so running it after to_device would mix CPU and CUDA tensors in one
+            # batch. Gate-0c's recipe is pre(raw) first, and this follows it.
+            batch = CL.to_device(pre(try_batch), "cuda")
             opt.zero_grad()
             loss_fn(batch).backward()
             opt.step()
