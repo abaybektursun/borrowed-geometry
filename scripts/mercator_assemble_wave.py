@@ -148,11 +148,21 @@ def main():
         f"arm -> deciding-prefix map from it, so a superseded run cannot be plotted as a result")
     rep = json.loads(rep_path.read_text())
     decided_by = {r["arm"]: r.get("decided_by") for r in rep["arms"] if r.get("decided_by")}
+    # A FIGURE OF A HARNESS ARTIFACT IS WORSE THAN NO FIGURE, because a plot reads as data. M-7,
+    # M-9b and M-C4 each banked an atlas whose only row was `banks_available = 0.0` for every base
+    # — the value a stale producer prefix produces (M-D99), not a measurement. Those three drew
+    # cleanly and would have sat in the figure set looking like a foreign-base null result.
+    superseded = {r["arm"]: r["evidence"].get("superseded_reason", "superseded")
+                  for r in rep["arms"] if r["verdict"] == "SUPERSEDED-RERUNNING"}
 
     made, skipped, per_wave = [], [], collections.Counter()
     for arm, prefix in sorted(decided_by.items()):
         wave = P.ARMS.get(arm, {}).get("wave", "?")
         if a.wave and wave != a.wave:
+            continue
+        if arm in superseded:
+            skipped.append((arm, prefix, f"SUPERSEDED-RERUNNING ({superseded[arm]}) — its rows are "
+                                         f"the artifact of a defect, not a measurement"))
             continue
         rows = []
         for f in pull_atlas(prefix, cache / prefix):
@@ -189,7 +199,9 @@ def main():
     for w in sorted(per_wave):
         index.append(f"| {w} | {per_wave[w]} |")
     if skipped:
-        index += ["", "## Arms with no atlas rows to plot", ""]
+        # NOT "arms with no atlas rows": a superseded arm HAS rows and they plot cleanly, which is
+        # exactly the problem. The heading has to cover both reasons or it misdescribes half of them.
+        index += ["", "## Arms not plotted, and why", ""]
         for arm, pfx, why in skipped:
             index.append(f"- `{arm}` ({pfx}) — {why}")
     index += ["", "## Figures", ""]
