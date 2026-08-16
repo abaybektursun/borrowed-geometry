@@ -3048,3 +3048,35 @@ this program forbids — and the temptation is strongest exactly here, because t
 interesting than the verdict. It goes to the successor spec as a named question: *should the
 per-cell refuters adjudicate against the structured control rather than the Haar band?* On this
 evidence the two rules disagree about two of three cells.
+
+### The 22:15Z check fired, and the hedge is running
+
+`recensus7`'s log was still **10311 B** at 22:14:56Z — byte-identical for two and a half hours,
+content still ending at "Fetching 8 files: 2/8". The pre-committed branch was "still 10311 → launch
+a hedge that skips the wedged repo", so that is what happened. `recensus7` was **not** killed; its
+reaper has it at 05:53Z.
+
+`mercator_recensus8` is running with the exclusion, and it is constituted as intended:
+
+```
+[recensus] google/gemma-7b: excluded 1 of 16 (['li-muyang/zephyr-7b-gemma-sft'])
+[recensus] google/gemma-7b: 15 accepted of 138 candidates
+recensus_roster_excluded = 1.0  {"matched": ["li-muyang/zephyr-7b-gemma-sft"], "n_before": 16,
+  "why": "operator exclusion: the census is over a hand-trimmed cloud, not the selected one"}
+```
+
+15 ≥ `MIN_FTS_FOR_CENSUS` (12), so the thinned roster clears the frozen threshold on its own terms
+rather than by my say-so, and `matched` confirms the exclusion hit the intended repo rather than
+silently matching nothing — which is the same empty-lookup failure as M-D99 and M-D100, so it is
+recorded rather than assumed.
+
+Two launch defects surfaced while doing this:
+
+* **M-D102 — a CLAIM that is never released bricks a prefix.** The r7i launch failed with
+  `VcpuLimitExceeded` (another project's `m7i` held half the Standard bucket), and because the
+  launcher ended in `exec`, the claim marker written just before it survived a launch that never
+  happened. The retry on g6e was then refused by the corpse of the failed attempt. A failed launch
+  now releases its own claim; a successful one keeps it.
+* The Standard bucket being full is not a MERCATOR problem to solve — `shackleton-builder-v1-14b`
+  is someone else's running work and is left alone. The hedge went to the G bucket instead, where
+  the census runs identically (it touches no CUDA; `recensus6` is already on that shape).
