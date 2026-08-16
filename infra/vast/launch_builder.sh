@@ -35,6 +35,8 @@ unzip -q /tmp/a.zip -d /tmp && /tmp/aws/install
 mkdir -p /build && cd /build
 aws s3 cp "$S3_CODE/repo_${SHA}.tar.gz" repo.tar.gz && tar xzf repo.tar.gz
 cd infra/vast
+# incremental observability (D5): stream the build log to S3 every 2 minutes
+( while true; do aws s3 cp /var/log/shackleton_build.log "$S3_CODE/build_logs/${TAG}_progress.log" >/dev/null 2>&1 || true; sleep 120; done ) &
 MODELS="$MODELS" TAG="$TAG" BASE="$BASE" \
   CODE_TAR="$S3_CODE/repo_${SHA}.tar.gz" bash build_image.sh \
   && STATUS=ok || STATUS=failed
