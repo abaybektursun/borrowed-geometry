@@ -27,7 +27,13 @@ SLEEP="${SLEEP:-60}"
 # obvious, because the symptom is a prefix with no job.log and a driver log that says it finished.
 # The outer loop re-reads the file after every pass and stops only when a whole pass launches
 # nothing new, so appending to the queue is safe at any time.
+# An empty pass is not the end either. M-D80 fixed appends made WHILE the driver was working; a row
+# appended after it had gone quiet still stranded (mercator_a5j). The driver now tolerates
+# IDLE_MAX consecutive empty passes, sleeping between them, so a queue can be appended to at any
+# time and is picked up within one sleep interval. It still terminates rather than polling forever.
+IDLE_MAX="${IDLE_MAX:-20}"
 PASS=0
+IDLE=0
 while :; do
   PASS=$((PASS + 1))
   LAUNCHED=0
@@ -63,7 +69,13 @@ while :; do
     done
     [ "$ok" = 1 ] || echo "[queue] GAVE UP $NAME after $MAX_TRIES tries: $(tail -1 "/tmp/mercator_queue_$NAME.log")"
   done < "$QUEUE"
-  [ "$LAUNCHED" = 0 ] && break
-  echo "[queue] pass $PASS launched $LAUNCHED; re-reading $QUEUE for appended rows"
+  if [ "$LAUNCHED" = 0 ]; then
+      IDLE=$((IDLE + 1))
+      [ "$IDLE" -ge "$IDLE_MAX" ] && break
+      sleep "$SLEEP"
+  else
+      IDLE=0
+      echo "[queue] pass $PASS launched $LAUNCHED; re-reading $QUEUE for appended rows"
+  fi
 done
-echo "[queue] done after $PASS pass(es)"
+echo "[queue] done after $PASS pass(es), $IDLE idle"
