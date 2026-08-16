@@ -37,7 +37,18 @@ from infra.pg import mercator_core as M
 from infra.pg import mercator_program as P
 
 ARMS = {"M-9b": "M-9b", "M-C4": "M-C4"}
-BANKS = ("core32", "anti32", "complement32", "haar32_s0", "haar32_s1", "haar32_s2")
+RECENSUS_BANKS = ("core32", "anti32", "complement32", "haar32_s0", "haar32_s1", "haar32_s2")
+# THE TWO SIGMA TWINS ARE THIS ARM'S JOB TO BUILD, and not building them is why M-9b aborted on
+# `check_controls_per_statistic` after its banks loaded correctly (M-D101). The re-census banks six
+# of the eight standing banks and says so in its own result blob: "the two sigma twins need each
+# family's own base matrix and are added by the arm that consumes them". This is the consuming arm,
+# it loads the base model anyway, and it simply never held up that end.
+#
+# The omission is not cosmetic. `topsigma32` is the STRUCTURED control — big somewhere by
+# construction — and the house rule exists because a Haar twin is big nowhere, so a battery of
+# core + anti + complement + three Haar draws is missing the control that actually competes.
+SIGMA_BANKS = ("topsigma32", "bottomsigma32")
+BANKS = RECENSUS_BANKS + SIGMA_BANKS
 # The re-census banks these; the bank file naming is `mercator_recensus.bank_name`.
 FOREIGN_BASES = ("meta-llama/Llama-3.2-3B", "Qwen/Qwen2.5-3B", "google/gemma-2b")
 # THE BANKS PREFIX IS AN ARGUMENT, NOT A CONSTANT, AND THE LAUNCHER IS WHY. `mercator_launch.sh`
@@ -157,12 +168,33 @@ def main():
         partial control, so a layer missing any bank is dropped and the count is recorded."""
         got, missing = {}, []
         for L in range(n_layers):
-            paths = {b: bank_path(base, "q_proj", L, b) for b in BANKS}
+            # only the SIX file-backed banks are looked for on disk; the two sigma twins are
+            # derived from the base matrix below, once the model is in memory.
+            paths = {b: bank_path(base, "q_proj", L, b) for b in RECENSUS_BANKS}
             if all(p.exists() for p in paths.values()):
-                got[L] = {b: np.load(paths[b]) for b in BANKS}
+                got[L] = {b: np.load(paths[b]) for b in RECENSUS_BANKS}
             else:
                 missing.append(L)
         return got, missing
+
+    def add_sigma_twins(banks, model):
+        """Derive `topsigma32` / `bottomsigma32` per layer from this family's own q_proj.
+
+        `H.sigma_subspaces` is the house derivation (DARWIN W0-0 gated it against HUMBOLDT's banked
+        `bottomsigma32`), reused rather than re-spelled so a foreign base's structured control means
+        the same thing as PG1's. These checkpoints are natively bf16, so reading the weights off the
+        loaded model is the checkpoint's own precision and not a downgrade; the fp64 cast happens
+        inside `sigma_subspaces` before the SVD.
+        """
+        for L, banks_L in banks.items():
+            W0 = model.model.layers[L].self_attn.q_proj.weight.detach().to(
+                torch.float64).cpu().numpy()
+            bot, top, sigma = H.sigma_subspaces(W0, H.BANK_K)
+            H.orthonormal_check(top)
+            H.orthonormal_check(bot)
+            banks_L["topsigma32"], banks_L["bottomsigma32"] = top, bot
+            del W0
+        return banks
 
     ds = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="test")
     text = "\n\n".join(t for t in ds["text"] if t.strip())
@@ -198,6 +230,10 @@ def main():
         model = AutoModelForCausalLM.from_pretrained(
             base, revision=sha, torch_dtype=torch.bfloat16, device_map="cuda",
             attn_implementation="eager").eval()
+        # the battery is completed HERE, from this family's own base matrix — see SIGMA_BANKS
+        banks = add_sigma_twins(banks, model)
+        print(f"[{a.arm}] {base}: battery = {len(BANKS)} banks over {len(banks)} layers "
+              f"({len(RECENSUS_BANKS)} banked + {len(SIGMA_BANKS)} derived here)", flush=True)
         layers = model.model.layers
         d_model = int(banks[next(iter(banks))]["core32"].shape[0])
         base_ppl = ppl(model, tok, a.n_seq, a.window)
