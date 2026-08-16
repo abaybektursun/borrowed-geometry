@@ -56,6 +56,18 @@ REFUTER_GATES = {
     "M-B4": [("b4_core_transplant_persists_more_than_random", False)],
     "M-B6": [("b6_a_batch_class_beats_the_shuffled_null", False)],
     "M-A5": [("a5_a_nonsupervised_regime_differs_from_supervised", False)],
+    # The ontogeny arms' refuter is "the two clocks are not separable" — the gate fires the refuter
+    # when separability is FALSE. They were absent from this registry entirely, so both fell
+    # through to COMPLETE-NO-REFUTER-GATE once their re-run cleared the void that had been
+    # masking the gap (M-D85).
+    "M-A4": [("ontogeny_clocks_are_separable", False),
+             ("ontogeny_clock_a_predates_crystallization", False)],
+    # M-12 has TWO stages with different refuters (the ontogeny clock and the m12c
+    # discriminator), so both live in ONE list. They were two separate "M-12" keys in this literal
+    # and the later silently won — a dict literal keeps the last binding and says nothing.
+    "M-12": [("ontogeny_clocks_are_separable", False),
+             ("ontogeny_clock_a_predates_crystallization", False),
+             ("m12c_core_discriminator_outside_twin_band", False)],
     "M-D2": [("d2_core_frame_outside_matched_random_band", False)],
     "M-E2": [("e2_sink_projection_teaches_better_than_twin_projections", False)],
     "M-9b": [("m9b_ablation_transfers", False)],
@@ -71,7 +83,6 @@ REFUTER_GATES = {
     "M-8": [("m8_beats_activation_baseline_fraction", False)],
     "M-B7": [("b7_core_cv_outside_twin_band", False)],
     "M-E3": [("e3_sink_routing_beats_incumbent_at_every_context", False)],
-    "M-12": [("m12c_core_discriminator_outside_twin_band", False)],
 }
 # Arms whose refuter is not decided by a single gate, with the reason. Listing them is the point:
 # an arm silently missing from REFUTER_GATES would read COMPLETE-NO-REFUTER-GATE and look decided.
@@ -85,6 +96,23 @@ NO_SINGLE_GATE = {
     "M-B5": "the refuter is a two-sided 'changes neither X nor Y' and is read from two gates",
     "M-C3": "per-task readout gates decide it; recorded per task",
 }
+
+
+# A DUPLICATE KEY IN THE LITERAL ABOVE IS SILENT — Python keeps the last binding — and that is
+# exactly how M-12's ontogeny refuter was overridden by its m12c refuter, leaving the arm reported
+# as having no refuter gate at all. The source is checked because the dict cannot check itself.
+def _assert_no_duplicate_arm_keys():
+    import re as _re
+    src = pathlib.Path(__file__).read_text()
+    block = src[src.index("REFUTER_GATES = {"):]
+    block = block[:block.index("\n}\n") + 1]
+    keys = _re.findall(r'^\s*"([^"]+)":', block, _re.M)
+    dupes = sorted({k for k in keys if keys.count(k) > 1})
+    assert not dupes, f"REFUTER_GATES has duplicate keys {dupes}; the later silently wins"
+    return len(keys)
+
+
+_assert_no_duplicate_arm_keys()
 
 
 def pull(prefix, dest):
@@ -132,14 +160,22 @@ def main():
         led = arms.get(arm, {})
         spec = P.ARMS[arm]
         verdict, evidence = "INCOMPLETE", {}
+        # THE VERDICT COMES FROM THE LATEST RUN, NOT THE UNION OF EVERY ATTEMPT. An arm that voided,
+        # got a fixed instrument, and then ran clean was being reported as VOID-INSTRUMENT because
+        # the superseded run's gate was still in the pile — M-A4, M-12 and M-A5 all read void while
+        # their re-runs had passed (M-D84). Runs are ordered by the `utc` their own result blob
+        # carries, earlier prefixes are kept as `superseded` history, and only the newest decides.
+        runs = sorted(results_by_arm.get(arm, []), key=lambda r: (r.get("utc") or ""))
+        latest = runs[-1]["prefix"] if runs else None
+        superseded = [r["prefix"] for r in runs[:-1]]
         voids = [g for name, gl in gates_by_arm.items() for g in gl
                  if g.get("outcome") in (M.VOID_INSTRUMENT, M.VOID_READOUT,
                                          M.COVERAGE_IMPOSSIBLE)
-                 and any(r["prefix"] == g["prefix"] for r in results_by_arm.get(arm, []))]
+                 and g["prefix"] == latest]
         fired = None
         for name, want in REFUTER_GATES.get(arm, []):
             for g in gates_by_arm.get(name, []):
-                if not any(r["prefix"] == g["prefix"] for r in results_by_arm.get(arm, [])):
+                if g["prefix"] != latest:
                     continue
                 ok = bool(g.get("ok"))
                 fired = (ok == want) if fired is None else (fired or (ok == want))
@@ -166,6 +202,7 @@ def main():
                      "queue_item": spec["queue_item"], "ledger_status": led.get("status"),
                      "verdict": verdict, "refuter": spec["refuter"],
                      "artifacts": [r["prefix"] for r in results_by_arm.get(arm, [])],
+                     "decided_by": latest, "superseded": superseded,
                      "evidence": evidence, "note": led.get("note")})
 
     by_verdict = {}

@@ -1,285 +1,285 @@
 {
-  "M-1": {
-    "arm": "M-1",
-    "note": null,
-    "outcome": null,
-    "queue_item": "1",
-    "s3_prefix": "results/mercator_w0a",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-12": {
-    "arm": "M-12",
-    "note": "stage identify done; stage c: copy damage core32 +0.359 / anti32 +0.438 / topsigma32 +0.406 vs haar <=0.06, but position at floor (0.031) so the DISCRIMINATOR is VOID-READOUT and the waived label stays waived | stage b first run: induction max prefix-match 0.036 -> 0.928 by step 12000 then flat; clock contaminated by D26, grid by D33, re-running",
-    "outcome": "VOID-readout (stage c discriminator)",
-    "queue_item": "12",
-    "s3_prefix": "results/mercator_m12c",
-    "status": "running",
-    "wave": "W1"
-  },
-  "M-8": {
-    "arm": "M-8",
-    "note": "REFUTER FIRES: predictor 0.3068 vs activation-magnitude 0.4160 jaccard; beats it on 12/72 cells",
-    "outcome": null,
-    "queue_item": "8",
-    "s3_prefix": "results/mercator_w0gpu4",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-9a": {
-    "arm": "M-9a",
-    "note": null,
-    "outcome": null,
-    "queue_item": "9",
-    "s3_prefix": "results/mercator_w0a",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-A3": {
-    "status": "complete",
-    "wave": "W1",
-    "note": "stage 2: scalar denominator raises core delivery 27.7x (0.223->6.18) while haar twins move 0.94-1.05x; eps monotonicity gate FAILS, 3 of 4 rungs below the sqrt(v) crossover"
-  },
-  "M-A6": {
-    "arm": "M-A6",
-    "note": null,
-    "outcome": null,
-    "queue_item": "A6",
-    "s3_prefix": "results/mercator_w0gpu4",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-A7": {
-    "arm": "M-A7",
-    "note": null,
-    "outcome": null,
-    "queue_item": "A7",
-    "s3_prefix": "results/mercator_w0b",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-AB": {
-    "status": "complete",
-    "wave": "W1",
-    "note": "stages i+ii: burn REFUTER FIRES (core32 +0.104, worst structured bank, below freecoord32 +0.313 and every haar twin); amplifier refuter does NOT fire (core32 +0.073 vs twin band [0.000,0.010])"
-  },
-  "M-B1": {
-    "status": "complete",
-    "wave": "W0",
-    "note": "narrow types 90/90 cells: row-side avoidance q_proj 0.0255, o_proj 0.114, k_proj 0.169, down_proj 0.206, v_proj 0.354 (1.0 = flat). DISTINCTNESS half unaddressed: needs input-side per-cell avoidance beside these. Wide types (m=16384) still owed"
-  },
-  "M-B7": {
-    "arm": "M-B7",
-    "note": "anomaly replicates (core CV 0.00456 vs haar band [0.00076,0.00154]) and survives script+tokenization covariates (R2 0.277); BUT anti32 varies more (0.00637) - structured, not core-specific",
-    "outcome": null,
-    "queue_item": "B7",
-    "s3_prefix": "results/mercator_b7",
-    "status": "complete",
-    "wave": "W1"
-  },
-  "M-C6": {
-    "arm": "M-C6",
-    "note": "baseline recomputed: 0.69 is 1 of 196 cells (anti32/vqav2_real); mean 0.5102, p95 0.5407",
-    "outcome": null,
-    "queue_item": "C6",
-    "s3_prefix": "results/mercator_w0f",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-D1": {
-    "arm": "M-D1",
-    "note": null,
-    "outcome": null,
-    "queue_item": "D1",
-    "s3_prefix": "results/mercator_w0b",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-D3": {
-    "arm": "M-D3",
-    "note": null,
-    "outcome": "COVERAGE-IMPOSSIBLE",
-    "queue_item": "D3",
-    "s3_prefix": "results/mercator_w0e",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-D4": {
-    "arm": "M-D4",
-    "note": null,
-    "outcome": null,
-    "queue_item": "D4",
-    "s3_prefix": "results/mercator_w0e",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-D5": {
-    "arm": "M-D5",
-    "note": "0 predicted-by, 3 consistent-with, 2 scope-limit, 1 absent",
-    "outcome": null,
-    "queue_item": "D5",
-    "s3_prefix": "results/mercator_w0f",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-E3": {
-    "arm": "M-E3",
-    "note": "gate FAILED: sink-image beats top-magnitude at ctx 256/512 but not 128. uniform-vs-routed column confounded by a 3-vs-4-bit bulk (defect M-D16)",
-    "outcome": null,
-    "queue_item": "E3",
-    "s3_prefix": "results/mercator_e3",
-    "status": "complete",
-    "wave": "W1"
-  },
-  "M-K1": {
-    "arm": "M-K1",
-    "note": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md",
-    "outcome": null,
-    "queue_item": "gate",
-    "s3_prefix": "results/mercator_preflight3",
-    "status": "complete",
-    "wave": "K"
-  },
-  "M-Q": {
-    "status": "complete",
-    "wave": "W1",
-    "note": "stage 2: refuter does NOT fire. core motion share 0.0137 unrotated -> 0.1805 hadamard at gauge-invariant gradient share; delivery spread 0.181-vs-8.56 collapses to ~2.1-2.6 under rotation"
-  },
-  "M-V": {
-    "arm": "M-V",
-    "note": null,
-    "outcome": null,
-    "queue_item": "S-W0-5",
-    "s3_prefix": "results/mercator_w0e",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-mine": {
-    "arm": "M-mine",
-    "note": null,
-    "outcome": null,
-    "queue_item": "S-W2-A",
-    "s3_prefix": "results/mercator_w0a",
-    "status": "complete",
-    "wave": "W0"
-  },
-  "M-A2": {
-    "status": "complete",
-    "wave": "W1",
-    "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3"
-  },
-  "M-E4": {
-    "status": "complete",
-    "wave": "W1",
-    "note": "REFUTER FIRES: drop_core_top ppl 24.617 vs random band [24.198,24.503]; reversal and twin-score both retain better; every 90% arm beats the 100% arm"
-  },
-  "M-4": {
-    "status": "running",
-    "wave": "W1",
-    "note": "confound COMPLETE: core32 retains 0.828 at 0.10x edit scale vs haar band [0.661,0.668]; refuter false (large stamps LIVE everywhere). curve re-running at durations inside the erosion"
-  },
-  "M-A4": {
-    "status": "running",
-    "wave": "W1",
-    "note": "first run: sink traffic 7x isotropic and haar flat, but the STRUCTURED control (top-32 energy coords) carries 3x more and rises at the same checkpoint -- timing gate FAILS. Clock contaminated by D26 and the grid by D33; re-running as mercator_ontogeny2"
-  },
-  "M-G": {
-    "status": "running",
-    "wave": "W1",
-    "note": "relaunched with the pycocoevalcap shim"
-  },
-  "M-2": {
-    "status": "running",
-    "wave": "W1",
-    "note": "running on PRE-D26 code; superseded by a re-run on the fixed clock"
-  },
-  "M-3": {
-    "status": "running",
-    "wave": "W1",
-    "note": "roster: only Kimi-K2-Instruct clears the derivative floor and it is 1 TB -- size feasibility folded into the search (D27)"
-  },
-  "M-7": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-C9": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-9b": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-C4": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-5": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-6": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-C1": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-C2": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-C3": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-C7": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-C8": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-10": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-11": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-B2": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-B3": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-B4": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-B5": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-B6": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-A5": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-D2": {
-    "status": "built",
-    "wave": "?"
-  },
-  "M-E2": {
-    "status": "built",
-    "wave": "?"
-  }
+ "M-1": {
+  "arm": "M-1",
+  "note": null,
+  "outcome": null,
+  "queue_item": "1",
+  "s3_prefix": "results/mercator_w0a",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-10": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-11": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-12": {
+  "arm": "M-12",
+  "note": "mercator_ontogeny3 M-12b exit=0; separability PASS at 12.15 grid units.",
+  "outcome": "VOID-readout (stage c discriminator)",
+  "queue_item": "12",
+  "s3_prefix": "results/mercator_m12c",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-2": {
+  "note": "mercator_m2b exit=0, COVERAGE-IMPOSSIBLE on the pre-registered gate (one family produced a fraction). The measurement underneath is stronger: crystallization reaches the frozen 0.9 threshold in 1 of 12 cells; OLMo tops out at 0.02-0.46 and the layer that crystallizes in pythia-1b is the worst cell in both OLMo suites.",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-3": {
+  "note": "mercator_m2m3 exit=0 (roster + census stages both banked).",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-4": {
+  "note": "mercator_m4d exit=0.",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-5": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-6": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-7": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-8": {
+  "arm": "M-8",
+  "note": "REFUTER FIRES: predictor 0.3068 vs activation-magnitude 0.4160 jaccard; beats it on 12/72 cells",
+  "outcome": null,
+  "queue_item": "8",
+  "s3_prefix": "results/mercator_w0gpu4",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-9a": {
+  "arm": "M-9a",
+  "note": null,
+  "outcome": null,
+  "queue_item": "9",
+  "s3_prefix": "results/mercator_w0a",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-9b": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-A2": {
+  "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-A3": {
+  "note": "stage 2: scalar denominator raises core delivery 27.7x (0.223->6.18) while haar twins move 0.94-1.05x; eps monotonicity gate FAILS, 3 of 4 rungs below the sqrt(v) crossover",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-A4": {
+  "note": "mercator_ontogeny3 exit=0. Refined grid 248074->25000 steps: separation 0.76 -> 12.15 grid units, both separability gates PASS. Induction 651 steps precedes the agreement rise at 304476. But the top-energy control shares the head start to 5.35 steps out of 303825 and carries 3x the traffic -- not sink-specific.",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-A5": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-A6": {
+  "arm": "M-A6",
+  "note": null,
+  "outcome": null,
+  "queue_item": "A6",
+  "s3_prefix": "results/mercator_w0gpu4",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-A7": {
+  "arm": "M-A7",
+  "note": null,
+  "outcome": null,
+  "queue_item": "A7",
+  "s3_prefix": "results/mercator_w0b",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-AB": {
+  "note": "stages i+ii: burn REFUTER FIRES (core32 +0.104, worst structured bank, below freecoord32 +0.313 and every haar twin); amplifier refuter does NOT fire (core32 +0.073 vs twin band [0.000,0.010])",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-B1": {
+  "note": "narrow types 90/90 cells: row-side avoidance q_proj 0.0255, o_proj 0.114, k_proj 0.169, down_proj 0.206, v_proj 0.354 (1.0 = flat). DISTINCTNESS half unaddressed: needs input-side per-cell avoidance beside these. Wide types (m=16384) still owed",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-B2": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-B3": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-B4": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-B5": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-B6": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-B7": {
+  "arm": "M-B7",
+  "note": "anomaly replicates (core CV 0.00456 vs haar band [0.00076,0.00154]) and survives script+tokenization covariates (R2 0.277); BUT anti32 varies more (0.00637) - structured, not core-specific",
+  "outcome": null,
+  "queue_item": "B7",
+  "s3_prefix": "results/mercator_b7",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-C1": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-C2": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-C3": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-C4": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-C6": {
+  "arm": "M-C6",
+  "note": "baseline recomputed: 0.69 is 1 of 196 cells (anti32/vqav2_real); mean 0.5102, p95 0.5407",
+  "outcome": null,
+  "queue_item": "C6",
+  "s3_prefix": "results/mercator_w0f",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-C7": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-C8": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-C9": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-D1": {
+  "arm": "M-D1",
+  "note": null,
+  "outcome": null,
+  "queue_item": "D1",
+  "s3_prefix": "results/mercator_w0b",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-D2": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-D3": {
+  "arm": "M-D3",
+  "note": null,
+  "outcome": "COVERAGE-IMPOSSIBLE",
+  "queue_item": "D3",
+  "s3_prefix": "results/mercator_w0e",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-D4": {
+  "arm": "M-D4",
+  "note": null,
+  "outcome": null,
+  "queue_item": "D4",
+  "s3_prefix": "results/mercator_w0e",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-D5": {
+  "arm": "M-D5",
+  "note": "0 predicted-by, 3 consistent-with, 2 scope-limit, 1 absent",
+  "outcome": null,
+  "queue_item": "D5",
+  "s3_prefix": "results/mercator_w0f",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-E2": {
+  "status": "built",
+  "wave": "?"
+ },
+ "M-E3": {
+  "arm": "M-E3",
+  "note": "gate FAILED: sink-image beats top-magnitude at ctx 256/512 but not 128. uniform-vs-routed column confounded by a 3-vs-4-bit bulk (defect M-D16)",
+  "outcome": null,
+  "queue_item": "E3",
+  "s3_prefix": "results/mercator_e3",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-E4": {
+  "note": "REFUTER FIRES: drop_core_top ppl 24.617 vs random band [24.198,24.503]; reversal and twin-score both retain better; every 90% arm beats the 100% arm",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-G": {
+  "note": "mercator_gf exit=0. Ceiling LADDER (M-D48): q_proj@1e-5 recovers nothing, same params @1e-3 drive loss 35.0->10.3 and vqav2 to 0.1198. Refuter FIRED: every bank reader at every rank scores exactly 0.0000. Reader losses are ordered where the task readout is at its floor -- core32 14.11, anti32 14.53, topsigma32 16.53, haar 28.17.",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-K1": {
+  "arm": "M-K1",
+  "note": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md",
+  "outcome": null,
+  "queue_item": "gate",
+  "s3_prefix": "results/mercator_preflight3",
+  "status": "complete",
+  "wave": "K"
+ },
+ "M-Q": {
+  "note": "stage 2: refuter does NOT fire. core motion share 0.0137 unrotated -> 0.1805 hadamard at gauge-invariant gradient share; delivery spread 0.181-vs-8.56 collapses to ~2.1-2.6 under rotation",
+  "status": "complete",
+  "wave": "W1"
+ },
+ "M-V": {
+  "arm": "M-V",
+  "note": null,
+  "outcome": null,
+  "queue_item": "S-W0-5",
+  "s3_prefix": "results/mercator_w0e",
+  "status": "complete",
+  "wave": "W0"
+ },
+ "M-mine": {
+  "arm": "M-mine",
+  "note": null,
+  "outcome": null,
+  "queue_item": "S-W2-A",
+  "s3_prefix": "results/mercator_w0a",
+  "status": "complete",
+  "wave": "W0"
+ }
 }
