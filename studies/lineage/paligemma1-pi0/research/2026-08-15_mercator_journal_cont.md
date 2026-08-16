@@ -2776,3 +2776,40 @@ resolution is that the next run of each arm clears it by itself.
 
 `C9_gates_with_a_boolean` moves (325 → 329) as the report cache pulls new prefixes; the count of
 findings is the number to watch, not the denominator.
+
+### The b1d5 reaper race, and why the answer was a launch and not a kill
+
+`mercator_b1d5` is a four-step pipeline — distinctness for the attention types, then `down_proj`,
+`gate_proj`, `up_proj`, 23 fine-tunes each. Steps 1 and 2 are `ok`; step 3 is running at 18/23; step
+4 has not started.
+
+The arithmetic, with both clocks in UTC because that is the mistake this session already made
+(M-D97):
+
+```
+launch                 2026-08-16T06:56:52Z    (budget 900 min)
+reaper                 2026-08-16T22:06:52Z
+now                    2026-08-16T19:39:08Z    -> 2.45 h left
+step 3 remaining        5 fine-tunes
+step 4 total           23 fine-tunes
+```
+
+Even on the optimistic rate — total units done divided by elapsed, about 5.6 min per (type,
+fine-tune) — step 3 needs ~28 min and step 4 needs ~2.1 h, which is 2.6 h against 2.45 h available.
+On the rate actually observed between the last two polls (one fine-tune per ~50 min) step 4 is not
+close. **Step 4 will be reaped.**
+
+There were three options and only one of them is allowed. Killing the job to relaunch it wider is
+what cost a healthy census five hours earlier today. Extending the budget is not possible after
+launch; the reaper schedule is already written. So the third: leave `b1d5` alone to finish whatever
+it finishes, and launch step 4's work *separately, now*, as `mercator_b1dup`
+(`--types up_proj --n-fts 24`, 900 min). Nothing is killed, nothing is lost, and the two jobs cannot
+collide because they write to different prefixes.
+
+This is worth the run rather than an accepted gap: `up_proj` is exactly where M-B1's open question
+lives — the L17 agreement between `gate_proj` and `up_proj` to three parts in ten thousand. Leaving
+`up_proj` unmeasured on the distinctness axis would leave that question with less evidence on
+precisely the matrix it concerns.
+
+If step 3 is also reaped, `gate_proj` distinctness gets the same treatment. The reaper ending a job
+is the designed path; the response to it is another launch, not an intervention in a running one.
