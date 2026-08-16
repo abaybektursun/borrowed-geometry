@@ -37,3 +37,7 @@ mercator_a5j	infra.aws_pg.jobs.mercator_a5	720	--out /opt/pg/out --max-steps 600
 mercator_w2b5	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2b5/steps.json	g6e.2xlarge
 mercator_w2b6	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2b6/steps.json	g6e.2xlarge
 mercator_w2b7	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2b7/steps.json	g6e.2xlarge
+mercator_w2b8	infra.aws_pg.jobs.pipeline	600	--steps-s3 s3://pg-lineage-769063704696/results/mercator_w2b8/steps.json	g6e.2xlarge
+mercator_b1d5	infra.aws_pg.jobs.pipeline	900	--steps-s3 s3://pg-lineage-769063704696/results/mercator_b1d5/steps.json	g6e.2xlarge
+mercator_recensus5	infra.aws_pg.jobs.mercator_recensus	420	--out /opt/pg/out	g6e.2xlarge
+mercator_m3b	infra.aws_pg.jobs.mercator_m3	300	--out /opt/pg/out	g6e.xlarge

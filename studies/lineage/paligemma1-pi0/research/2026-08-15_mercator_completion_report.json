@@ -1,29 +1,30 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T04:33:27Z",
+  "utc": "2026-08-16T06:57:47Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "b6dfb9754fa989ce7610d0843b97cc5ecf5f831a",
+    "commit_sha": "eec6ef8f15e3029e7b69f8a61d6f24f479ff1abf",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
     "dirty_files": [
-      "cripts/mercator_report.py",
-      "studies/lineage/paligemma1-pi0/research/2026-08-14_mercator_arm_status.json",
+      "tudies/lineage/paligemma1-pi0/research/2026-08-14_mercator_arm_status.json",
       "studies/lineage/paligemma1-pi0/research/2026-08-15_mercator_completion_report.json",
+      "studies/lineage/paligemma1-pi0/research/mercator_queue_cpu.tsv",
       "studies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
     ],
-    "stamped_utc": "2026-08-16T04:33:02Z",
+    "stamped_utc": "2026-08-16T06:57:41Z",
     "source": "scripts/mercator_stamp.py"
   },
   "n_arms": 48,
   "by_verdict": {
-    "REFUTER-DID-NOT-FIRE": 17,
+    "REFUTER-DID-NOT-FIRE": 18,
     "COVERAGE-IMPOSSIBLE": 4,
-    "COMPLETE-NO-REFUTER-GATE": 3,
-    "VOID-INSTRUMENT": 3,
-    "REFUTER-FIRED": 12,
+    "IN-FLIGHT": 1,
+    "VOID-INSTRUMENT": 7,
+    "REFUTER-FIRED": 8,
     "COMPLETE-NO-SINGLE-GATE": 7,
+    "COMPLETE-NO-REFUTER-GATE": 1,
     "INCOMPLETE": 2
   },
   "coverage": {
@@ -134,6 +135,11 @@
           "ok": true,
           "fires_when": false,
           "prefix": "mercator_ontogeny3"
+        },
+        "m12c_core_discriminator_outside_twin_band": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_m12c"
         }
       },
       "note": "mercator_ontogeny3 M-12b exit=0; separability PASS at 12.15 grid units."
@@ -168,18 +174,16 @@
       "wave": "W1",
       "register": "ATLAS",
       "queue_item": "3",
-      "ledger_status": "complete",
-      "verdict": "COMPLETE-NO-REFUTER-GATE",
+      "ledger_status": "running",
+      "verdict": "IN-FLIGHT",
       "refuter": "of TENANT-universality: full-strength sink in a Muon-trained base",
       "artifacts": [
         "mercator_m2m3"
       ],
       "decided_by": "mercator_m2m3",
       "superseded": [],
-      "evidence": {
-        "warning": "this arm has an artifact but no refuter gate is mapped for it; that is a gap in this report, not a property of the arm"
-      },
-      "note": "mercator_m2m3 exit=0 (roster + census stages both banked)."
+      "evidence": {},
+      "note": "CORRECTION of my earlier entry: mercator_m2m3 banked the ROSTER stage only (M-3-roster/gates.json, 2 gates) \u2014 the census stage never ran, so 'both stages banked' was wrong. The roster itself is unusable: n_params=0 and est_params=0 for all six Muon bases, so size_feasible was False everywhere and 'no censusable Muon base' would have been a failed probe, not a fact about the Hub (M-D89). Derivative counts ARE readable and are the real constraint: Kimi-K2-Instruct 36 (but ~1T params), Moonlight-16B-A3B-Instruct 10, Moonlight-16B-A3B 8, Pleias-350m 5, Motif-2.6B 3, rope-8b 0, against a minimum of 12. Re-running the roster with a config fallback and an explicit unknown-size gate."
     },
     {
       "arm": "M-4",
@@ -187,7 +191,7 @@
       "register": "ATLAS",
       "queue_item": "4",
       "ledger_status": "complete",
-      "verdict": "COMPLETE-NO-REFUTER-GATE",
+      "verdict": "REFUTER-DID-NOT-FIRE",
       "refuter": "of the amplitude story: large stamps still die everywhere; of engineering: no monotone traffic-erosion relation",
       "artifacts": [
         "mercator_m4",
@@ -202,7 +206,11 @@
         "mercator_m4b"
       ],
       "evidence": {
-        "warning": "this arm has an artifact but no refuter gate is mapped for it; that is a gap in this report, not a property of the arm"
+        "m4_large_stamps_still_die_everywhere": {
+          "ok": false,
+          "fires_when": true,
+          "prefix": "mercator_m4b"
+        }
       },
       "note": "mercator_m4d exit=0."
     },
@@ -546,16 +554,18 @@
       "wave": "W2",
       "register": "ATLAS",
       "queue_item": "B2",
-      "ledger_status": "built",
-      "verdict": "REFUTER-FIRED",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
       "refuter": "eviction does not move the emergent sink off the evicted block",
       "artifacts": [
         "mercator_w2b3",
-        "mercator_w2b4"
+        "mercator_w2b4",
+        "mercator_w2b8"
       ],
-      "decided_by": "mercator_w2b4",
+      "decided_by": "mercator_w2b8",
       "superseded": [
-        "mercator_w2b3"
+        "mercator_w2b3",
+        "mercator_w2b4"
       ],
       "evidence": {
         "b2_eviction_moves_the_sink_off_the_evicted_block": {
@@ -564,23 +574,25 @@
           "prefix": "mercator_w2b4"
         }
       },
-      "note": null
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT: the 4x256 substrate grew NO sink coordinates in any reference run, so the eviction comparison had two empty sets. Corrects the earlier false REFUTER-FIRED (M-D71)."
     },
     {
       "arm": "M-B3",
       "wave": "W2",
       "register": "ATLAS",
       "queue_item": "B3",
-      "ledger_status": "built",
-      "verdict": "REFUTER-FIRED",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
       "refuter": "student sink coordinates at chance overlap with teacher coordinates",
       "artifacts": [
         "mercator_w2b3",
-        "mercator_w2b4"
+        "mercator_w2b4",
+        "mercator_w2b8"
       ],
-      "decided_by": "mercator_w2b4",
+      "decided_by": "mercator_w2b8",
       "superseded": [
-        "mercator_w2b3"
+        "mercator_w2b3",
+        "mercator_w2b4"
       ],
       "evidence": {
         "b3_student_inherits_teacher_sink_coordinates": {
@@ -589,21 +601,24 @@
           "prefix": "mercator_w2b4"
         }
       },
-      "note": null
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the inheritance comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED."
     },
     {
       "arm": "M-B4",
       "wave": "W2",
       "register": "ATLAS",
       "queue_item": "B4",
-      "ledger_status": "built",
-      "verdict": "REFUTER-FIRED",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
       "refuter": "transplanted core neither persists nor accelerates crystallization vs matched-random transplant",
       "artifacts": [
+        "mercator_w2b4",
+        "mercator_w2b8"
+      ],
+      "decided_by": "mercator_w2b8",
+      "superseded": [
         "mercator_w2b4"
       ],
-      "decided_by": "mercator_w2b4",
-      "superseded": [],
       "evidence": {
         "b4_core_transplant_persists_more_than_random": {
           "ok": false,
@@ -611,50 +626,55 @@
           "prefix": "mercator_w2b4"
         }
       },
-      "note": null
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the transplant comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED."
     },
     {
       "arm": "M-B5",
       "wave": "W2",
       "register": "ATLAS",
       "queue_item": "B5",
-      "ledger_status": "built",
+      "ledger_status": "complete",
       "verdict": "COMPLETE-NO-SINGLE-GATE",
       "refuter": "quality-late placement changes neither the sink nor the loss vs quality-early at matched budget",
       "artifacts": [
+        "mercator_w2b4",
+        "mercator_w2b8"
+      ],
+      "decided_by": "mercator_w2b8",
+      "superseded": [
         "mercator_w2b4"
       ],
-      "decided_by": "mercator_w2b4",
-      "superseded": [],
       "evidence": {
         "why": "the refuter is a two-sided 'changes neither X nor Y' and is read from two gates"
       },
-      "note": null
+      "note": "mercator_w2b8 exit=0. PASS and independent of sink coordinates: quality-late reaches loss 1.283/1.098 against quality-early 2.318/2.194 across two seeds \u2014 about half the loss from reordering the same tokens."
     },
     {
       "arm": "M-B6",
       "wave": "W2",
       "register": "ATLAS",
       "queue_item": "B6",
-      "ledger_status": "built",
-      "verdict": "REFUTER-FIRED",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
       "refuter": "no batch class scores above the shuffled-attribution null",
       "artifacts": [
         "mercator_w2b3",
-        "mercator_w2b4"
+        "mercator_w2b4",
+        "mercator_w2b8"
       ],
-      "decided_by": "mercator_w2b4",
+      "decided_by": "mercator_w2b8",
       "superseded": [
-        "mercator_w2b3"
+        "mercator_w2b3",
+        "mercator_w2b4"
       ],
       "evidence": {
         "b6_a_batch_class_beats_the_shuffled_null": {
           "ok": false,
           "fires_when": false,
-          "prefix": "mercator_w2b4"
+          "prefix": "mercator_w2b8"
         }
       },
-      "note": null
+      "note": "mercator_w2b8 exit=0. Real null, independent of sink coordinates: per-batch gradient-sink attribution gives 0.0654-0.0667 for both batch classes, p=0.193/0.401."
     },
     {
       "arm": "M-B7",
@@ -731,10 +751,13 @@
       "verdict": "COMPLETE-NO-SINGLE-GATE",
       "refuter": "capability-vs-bytes no better than the own-SVD incumbent",
       "artifacts": [
+        "mercator_wpb4",
+        "mercator_wpb5"
+      ],
+      "decided_by": "mercator_wpb5",
+      "superseded": [
         "mercator_wpb4"
       ],
-      "decided_by": "mercator_wpb4",
-      "superseded": [],
       "evidence": {
         "why": "per-task readout gates decide it; recorded per task"
       },

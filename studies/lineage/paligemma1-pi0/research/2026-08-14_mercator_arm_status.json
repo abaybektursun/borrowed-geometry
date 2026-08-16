@@ -122,23 +122,28 @@
   "wave": "W0"
  },
  "M-B2": {
-  "status": "built",
+  "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT: the 4x256 substrate grew NO sink coordinates in any reference run, so the eviction comparison had two empty sets. Corrects the earlier false REFUTER-FIRED (M-D71).",
+  "status": "complete",
   "wave": "?"
  },
  "M-B3": {
-  "status": "built",
+  "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the inheritance comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED.",
+  "status": "complete",
   "wave": "?"
  },
  "M-B4": {
-  "status": "built",
+  "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the transplant comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED.",
+  "status": "complete",
   "wave": "?"
  },
  "M-B5": {
-  "status": "built",
+  "note": "mercator_w2b8 exit=0. PASS and independent of sink coordinates: quality-late reaches loss 1.283/1.098 against quality-early 2.318/2.194 across two seeds \u2014 about half the loss from reordering the same tokens.",
+  "status": "complete",
   "wave": "?"
  },
  "M-B6": {
-  "status": "built",
+  "note": "mercator_w2b8 exit=0. Real null, independent of sink coordinates: per-batch gradient-sink attribution gives 0.0654-0.0667 for both batch classes, p=0.193/0.401.",
+  "status": "complete",
   "wave": "?"
  },
  "M-B7": {
