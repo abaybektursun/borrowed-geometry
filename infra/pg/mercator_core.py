@@ -306,6 +306,15 @@ class Atlas(H.Atlas):
         import pandas as pd
         self.close()
         df = pd.read_json(self.path, lines=True)
+        # AN EMPTY ATLAS IS A LEGITIMATE OUTCOME, NOT DRIFT (M-D92). An arm that reaches a
+        # recorded outcome — VOID-INSTRUMENT, COVERAGE-IMPOSSIBLE — before adding a row leaves an
+        # empty file, and pandas gives an empty frame no columns at all, so the drift assert fires
+        # with `[]`. The column-order check is about a schema that CHANGED; an empty file has no
+        # schema to change. Guarded in ALL THREE copies of this method: fixing only darwin_core's
+        # left mercator_core's to abort the same pipeline one run later.
+        if df.empty:
+            return {"n_rows": 0, "path": str(self.path), "parquet": None,
+                    "note": "atlas empty: the arm recorded an outcome before adding any row"}
         assert list(df.columns) == list(ATLAS_COLUMNS), \
             f"parquet column order drift: {list(df.columns)}"
         for c in ("model_id", "model_sha", "type", "bank_id", "vector_ref", "corpus_id",
