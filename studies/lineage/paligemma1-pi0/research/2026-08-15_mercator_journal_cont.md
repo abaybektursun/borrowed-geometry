@@ -2357,3 +2357,50 @@ That is the same error the gate was built to prevent, made one level up: I read 
 than the population. The correction does not change the verdict — the axis was invalid either way,
 and both clocks are already retracted pending this run — but the size of what was pooled belongs
 on the record accurately.
+
+---
+
+## M-A4 on one trajectory: the ordering survives, the magnitude was a factor of 200 out
+
+`mercator_ontogeny4` re-ran both clocks on `stage1-` alone (195 revisions kept, 72 dropped across
+three stage-2 anneals). The verdicts hold. The numbers I reported do not.
+
+| | contaminated axis (ontogeny3) | one trajectory (ontogeny4) |
+|---|---|---|
+| induction onset | **651** | **129,812** |
+| crystallization onset | 304,476 | 318,747 |
+| separation | 303,825 steps | 188,935 steps |
+| grid resolution there | 25,000 | 80,000 |
+| **separation in grid units** | **12.15** | **2.36** |
+
+**The induction onset moved by a factor of 200.** It sat at step 651 because the early frames were
+stage-2 checkpoints whose step numbering restarts — a checkpoint labelled `step1000` from a
+mid-training anneal was being read as the thousandth step of pretraining. On the real trajectory
+induction's half-rise is at ~130k steps.
+
+So the claim I made two rounds ago — "induction precedes the agreement rise by a factor of about
+470" — was an artifact end to end. The true ratio is **2.5** (129,812 against 318,747). The
+*ordering* is unchanged and both separability gates still PASS, but at **2.36 grid units** rather
+than 12.15: the contaminated axis inflated the resolution roughly fivefold on top of inflating the
+onset two-hundredfold.
+
+**The structured control still shares the timing**, which is the one conclusion the axis fix did
+not touch:
+
+```
+a4_timing_is_not_shared_with_top_energy_coordinates: FAIL
+    core_separation      188,935
+    topenergy_separation 167,002
+    grid_resolution       80,000
+```
+
+The two head starts now differ by 21,933 steps rather than by 5.35 — a real gap, and still well
+inside one grid step, so the gate fails as it did before. Whatever the induction clock times, it is
+not specific to the consensus subspace. `a4_core_traffic_exceeds_matched_random` also still passes
+against the Haar twins (core 0.1044 against 0.0145–0.0162) while the top-energy control sits at
+0.3076, three times the core.
+
+The lesson for the ledger is not the arithmetic. Six gates passed on the contaminated axis,
+including two I had just refined and reported as a clean resolution. What caught it was plotting
+the sweep with every series separated and looking at the shape — the collapse at 1e4 and 6e4 that
+no training curve makes. The figure was generated as a closeout deliverable, not as a check.
