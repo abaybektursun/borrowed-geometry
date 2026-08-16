@@ -4,6 +4,9 @@
 # resume path exercised by killing the container mid-cell and restarting.
 # "A pipeline that has never resumed does not get to claim it can."
 set -euo pipefail
+# clean docker config: Docker Desktop's credsStore helper hangs non-interactive
+# builds on macOS; an empty config pulls anonymously and never prompts
+export DOCKER_CONFIG="$(mktemp -d)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 TS=$(date -u +%Y%m%dT%H%M%S)
