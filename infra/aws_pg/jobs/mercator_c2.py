@@ -209,9 +209,18 @@ def main():
            flags={"mae_norm_product": mae_norm, "mae_no_model": mae_mean,
                   "features": feat_names, "alpha": a.alpha, "n_pairs": len(rows),
                   "cv": "leave-one-out; both arms refit identically"})
+    # BEATING THE PRACTITIONER'S BASELINE MEANS NOTHING IF BOTH LOSE TO THE NULL. The first run
+    # had this gate PASS on 0.005041 against 0.005049 — a 0.16% margin on 20 pairs — while
+    # `c2_any_model_beats_knowing_nothing` FAILED at 0.005041 against the 0.004725 you get by
+    # predicting the mean. A model that loses to knowing nothing has not earned a comparison with
+    # a rival model, and a reader seeing PASS two rows below FAIL should not have to join them up
+    # (M-D83, the same shape as M-A5's motion_matched and M-G's denominator gates).
+    beats_null = bool(mae < mae_mean)
     gates.record("c2_collision_profile_beats_norm_product", beats,
                  mae=mae, mae_norm_product=mae_norm, mae_no_model=mae_mean, n_pairs=len(rows),
-                 leave_one_out_is_optimistic=True,
+                 leave_one_out_is_optimistic=True, beats_no_model_baseline=beats_null,
+                 margin_over_norm_product=float(mae_norm - mae),
+                 outcome=None if beats_null else M.VOID_INSTRUMENT,
                  note=("the practitioner's baseline is scale: big edits collide. The collision "
                        "features have to beat that, not beat zero. NOTE: pairs share parents, so "
                        "leave-one-out over PAIRS is optimistic for both arms — it is a fair "
