@@ -549,3 +549,30 @@ orders of magnitude, even though §2.1 states in the same breath that "saturatio
 So the frozen rule can void an arm whose underlying measurement is intact and whose ordering is
 unambiguous. `scripts/copernicus_a1_reading.py` exists to make sure the ordering ships anyway, from
 the banked per-window rows, whichever branch the verdict takes.
+
+## 2026-08-17 — a SECOND possible VOID path in CO-A1, also recorded pre-C
+
+The D half's twin cells: `twin_core` +0.1006 against dense references +0.0976, +0.0796, +0.0943 —
+comfortably inside. `twin_topenergy` **+0.2025** against one-hot references +0.1144, +0.0937,
++0.0686 — roughly twice the largest reference so far, with two draws still to land.
+
+§6.1.6 requires each permutation twin to sit inside its OWN same-construction reference band, so if
+the remaining draws stay in that range the twin gate fails, `instrument_ok` is False, and the arm
+VOIDs on the instrument-gate path BEFORE the saturation question is even reached. Recorded now, in
+advance, for the same reason as the saturation branch.
+
+The construction is genuinely exchangeable, which is what makes the failure interesting rather than
+a bug: `coordinate_permutation_twin` reindexes the rows of a one-hot bank, so its support is a
+uniformly random 128-subset of the 2048 coordinates — exactly what `twinref_onehot` draws directly.
+Verified by reading the routine, not assumed.
+
+What that leaves is a statistical property of the gate itself, worth naming: the damage from
+removing 128 RANDOM coordinates is heavy-tailed on this model, because a draw that happens to catch
+one of the massive-activation coordinates jumps. Comparing ONE twin against a band built from FIVE
+draws of a heavy-tailed quantity has a substantial false-failure rate, and §6.1.6 spends the whole
+arm on it. The house has a name for the mirror of this — a gate that cannot fail is a defect; a
+gate that fails on a draw is the same defect wearing the other sign.
+
+Not changed, and not going to be: the rule is frozen and the data is now in view. Named here so the
+successor can re-specify it (more reference draws, or a quantile of the twin's own distribution)
+before spending another arm on it.
