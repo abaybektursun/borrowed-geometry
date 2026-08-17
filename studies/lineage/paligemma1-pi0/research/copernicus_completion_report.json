@@ -8,9 +8,9 @@
       "kind": "PRIM",
       "item": "27+87",
       "wave": "W0",
-      "state": "RUNNING",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "results/copernicus_a1_banks",
+      "artifact_note": "results/copernicus_a1_banks (522 banks, hashes verified)",
       "provenance": {
         "branch": "science/copernicus",
         "commit_sha": "b69c64b64d0d68f900039463c6a56b21b6931191",
@@ -38,10 +38,122 @@
       "kind": "PRIM",
       "item": "27+87",
       "wave": "W0",
-      "state": "PLANNED",
-      "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "state": "BANKED",
+      "verdict": "VOID-INSTRUMENT",
+      "artifact_note": "results/copernicus_a1 (twin gate + no unflagged k; reading shipped)",
+      "provenance": {
+        "branch": "science/copernicus",
+        "commit_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18",
+        "dirty": false,
+        "dirty_files": [],
+        "program": "copernicus",
+        "source": "scripts/copernicus_stamp.py",
+        "stamped_utc": "2026-08-17T20:43:05Z",
+        "tags_at_head": []
+      },
+      "utc": "2026-08-17T20:50:15Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a1/out",
+      "verdict_from_artifact": "VOID-INSTRUMENT",
+      "gates": {
+        "a1_anchor_reproduction": {
+          "ok": true,
+          "band": "anchor bootstrap CI x3 on the damage leg; 15% on clean ppl"
+        },
+        "a1_bottomsigma_floor": {
+          "ok": true,
+          "band": "frozen D-half band (thresholds.json): 2.5-97.5 quantile interval over 5 draws"
+        },
+        "a1_equal_k_adjudicating": {
+          "ok": true,
+          "band": "frozen ceiling c*=0.25 (\u00a72.1)"
+        },
+        "a1_permutation_twins_inside_reference": {
+          "ok": false,
+          "band": "each twin against its OWN same-construction reference draws (\u00a76.1.2)"
+        },
+        "a1_primary": {
+          "ok": false,
+          "band": "\u00a76.1.5 branch set + precedence table, scored against the frozen D-half bands in thresholds.json"
+        },
+        "a1_sane_ppl": {
+          "ok": true,
+          "band": "frozen 2x the anchor's clean value"
+        },
+        "a1_topsigma_dynamic_range": {
+          "ok": true,
+          "band": "frozen D-half band (thresholds.json): 2.5-97.5 quantile interval over 5 draws"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A1::primary",
+          "arm": "CO-A1",
+          "gate": "primary",
+          "prediction": "director \u00a711: TRAFFIC at the decisive k=128 on the equal-ENERGY contrast (topenergy >= core); the small-k residual fires",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T20:46:34Z",
+          "logged_at_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18",
+          "gate_alias": null,
+          "outcome": {
+            "a1_primary": false
+          }
+        },
+        {
+          "id": "CO-A1::small_k",
+          "arm": "CO-A1",
+          "gate": "small_k",
+          "prediction": "core-minus-topenergy at k=8 exits its random band by > m_sup(8)",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T20:46:34Z",
+          "logged_at_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18",
+          "gate_alias": null,
+          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
+        },
+        {
+          "gate": "a1_anchor_reproduction",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_anchor_reproduction": true
+          }
+        },
+        {
+          "gate": "a1_bottomsigma_floor",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_bottomsigma_floor": true
+          }
+        },
+        {
+          "gate": "a1_equal_k_adjudicating",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_equal_k_adjudicating": true
+          }
+        },
+        {
+          "gate": "a1_permutation_twins_inside_reference",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_permutation_twins_inside_reference": false
+          }
+        },
+        {
+          "gate": "a1_sane_ppl",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_sane_ppl": true
+          }
+        },
+        {
+          "gate": "a1_topsigma_dynamic_range",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_topsigma_dynamic_range": true
+          }
+        }
+      ],
+      "status": "COMPLETE",
+      "ledger_matches_artifact": true
     },
     {
       "arm": "A2",
@@ -693,19 +805,28 @@
     "copernicus_m4b": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)"
   },
   "summary": {
-    "banked": 4,
-    "complete": 2,
+    "banked": 5,
+    "complete": 3,
     "incomplete": 3,
-    "not_run": 38,
+    "not_run": 37,
     "verdicts": {
+      "A1": "VOID-INSTRUMENT",
       "A2": "MECHANISM-CLEAN",
       "B3": "REFUTER-FIRED",
       "M4": "REFUTER-FIRED",
       "F1": "REFUTER-FIRED"
     },
     "ledger_disagreements": [],
-    "unspent_expectations": [],
+    "unspent_expectations": [
+      "A1:CO-A1::small_k"
+    ],
     "unpredicted_gates": [
+      "A1:a1_anchor_reproduction",
+      "A1:a1_bottomsigma_floor",
+      "A1:a1_equal_k_adjudicating",
+      "A1:a1_permutation_twins_inside_reference",
+      "A1:a1_sane_ppl",
+      "A1:a1_topsigma_dynamic_range",
       "A2:a2_anchor_recompute",
       "A2:a2_vhat_gate_fails_on_hadamard",
       "B3:a2_anchor_recompute",

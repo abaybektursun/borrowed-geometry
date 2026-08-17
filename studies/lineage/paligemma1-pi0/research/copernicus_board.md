@@ -14,31 +14,17 @@ State lives here + `copernicus_arms.tsv`. Narrative lives in the journal.
 
 ## NOW
 
-- [x] CO-M4 BANKED (REFUTER-FIRED) · [x] CO-F1 BANKED (REFUTER-FIRED)
-- [x] CO-A2 first invocation banked; ladders do NOT bracket -> §2.2's ONE lr bisection (lr:8e-5) in flight
-- [ ] `copernicus_a1_banks` streaming deltas (18/24); CO-A1 launches on completion
+- [x] **W-0 COMPLETE.** CO-A1 BANKED (VOID-INSTRUMENT) · CO-A2 BANKED (MECHANISM-CLEAN) · CO-B3 (REFUTER-FIRED)
+- [x] W-F so far: CO-M4 (REFUTER-FIRED) · CO-F1 (REFUTER-FIRED)
+- [ ] Remaining W-F/W-1/W-2 arms unrun — see the completion report for the exact ledger
 
 ## NEXT (in order)
 
-1. `copernicus_a1` (GPU) the moment banks land -> preflight -> ACT-D -> thresholds -> C -> verdict.
-2. `copernicus_a2_score` (CPU) with `--extend-s3 …/copernicus_a2ext/out` -> A2 verdict + CO-B3 depth gate.
-3. `scripts/copernicus_rederive.py --all` (§9.7 second process) then `copernicus_report.py`.
-4. Remaining W-F arms as each passes its own dry-run gate.
-
-## FREEZE-DEBT (§14.1 ⟦BIND-AT-FREEZE⟧ — resolved 2026-08-17, see journal)
-
-- [x] SGD lag_bank — EXISTS (`tenant_x4/out/sgd_s0`, `sgd_s1`, each with `lag_bank_rand.npz`).
-      CO-M4 runs from banked data on CPU; no fallback run; item 63 → DEFERRED-with-unlock.
-- [x] X4 short-run deltas — DO NOT EXIST (scalars only, zero vector refs). CO-X4 PARKED with
-      unlock per §6.4; no substitute population improvised.
-- [x] V3 anchor `results/mercator_m7/out/M-7_result.json`
-- [x] F3 `humboldt/humboldt_b1/`  ·  [x] M5 `results/xgen_fperp_pg1/out/`
-- [x] A1 anchor `results/invcore_func/out/`  ·  [x] A2 anchors `mercator_mq2` + `mercator_a3s2`
-- [x] 24-delta manifest → `infra/pg/copernicus_delta_manifest.json` (sha256 ca2aa04b…)
-- [ ] V4: W1-M code resolves (`darwin_w1_edit.py`); its banked RESULT prefix does not — W-2
-      precondition, not a W-0 blocker.
-- [ ] B2 lm_head/final-norm loader surface — W-F precondition.
-- [ ] V6 Neuronpedia J-lens availability — W-2 precondition.
+1. Director decision on CO-A1: the arm VOIDED on two frozen instrument gates while its measurement
+   is intact and both §11 directional predictions landed. Re-specifying either gate (twin band from
+   more draws; a cap_sat defined on ΔNLL rather than ppl) is a SPEC change, not an executor call.
+2. Remaining arms, each gated by its own dry-run at launch.
+3. Program closeout: different-model critic packet before any propagation (§9.7).
 
 ## DIRECTOR AMENDMENTS (2026-08-17 ACK)
 
