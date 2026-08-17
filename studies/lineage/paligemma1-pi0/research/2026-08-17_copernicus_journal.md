@@ -260,3 +260,35 @@ Also found by reading, while `copernicus_a1_banks` streamed its deltas:
    visible yet — the visible-instance check is exactly the time-of-check/time-of-use gap the marker
    exists to cover.* Carries its incident (two instances, one prefix, 2026-08-17) and the companion
    launcher fix (`set -e` made the claim-release unreachable on a failed launch).
+
+## 2026-08-17 — CO-F1 BANKED (item 74, the γ retrofit)
+
+Artifact: `s3://…/results/copernicus_f1/out/copernicus_f1.json`. CPU only, 5 min.
+γ = 1 + norm.weight; o_proj excluded (it reads the attention output, so no input-side gain exists),
+and the banked comparison distribution restricted to the same five sites — 54 activation cells
+against 90 γ cells.
+
+**(b), the scored gate — `f1b_gamma2_matches_activation_scorer` FAILS → REFUTER-FIRED.**
+γ² as a sink-address predictor scores mean Jaccard **0.0273 [0.0197, 0.0352]** against the
+activation-magnitude scorer's **0.4764 [0.4371, 0.5161]** over its own banked cells — roughly
+seventeen-fold worse, with no overlap. The companion gate `f1b_gamma2_above_random` PASSES
+(0.0197 > the random scorer's 0.0100), so γ² is not literally uninformative; it is simply nowhere
+near the incumbent address.
+
+**(a) γ² vs sink leverage, per site (medians):** gate_proj −0.331, up_proj −0.330, q_proj −0.087,
+k_proj −0.028, v_proj +0.008. Negative or null at every site — γ² does not track sink leverage, and
+at the two MLP sites it leans the other way.
+
+**(d) the pass-through cell, γ² ON the sink address ÷ OFF it:** median below 1 at EVERY site —
+gate_proj 0.536, up_proj 0.540, v_proj 0.835, q_proj 0.843, k_proj 0.881. The sink coordinates
+carry LESS gain than the coordinates around them.
+
+§11 logged "γ² correlates with topenergy, not with sink coordinates; sink is tiny-γ at most reader
+sites (pass-through)", low-mid. The sink half of that prediction is confirmed in direction by both
+(a) and (d). The topenergy half is NOT measured here — topenergy is a D-half readout object built
+in `copernicus_a1`, which banks a γ-corrected twin beside the raw bank precisely so that clause can
+be closed against a real artifact rather than asserted.
+
+**A threat that did not materialise:** §8 warned that γ-correction manufactures spikes at tiny γ.
+Bottom-decile-γ flagged cells: **0**. No corrected cell in this arm sits in the regime where the
+correction could invent structure.

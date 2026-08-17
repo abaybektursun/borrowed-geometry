@@ -18,7 +18,7 @@ M3	VERD	16	W1	PLANNED	-	-
 M4	VERD	54	WF	BANKED	REFUTER-FIRED	results/copernicus_m4c (numbers = m4b; label corrected to §6.3)
 M4r	RIDE	63	-	PARKED	-	DEFERRED-with-unlock: M4 runs from banked data, no SGD run
 M5	VERD	78	W1	PLANNED	-	-
-F1	VERD	74	WF	PLANNED	-	gated; awaiting CPU quota
+F1	VERD	74	WF	BANKED	REFUTER-FIRED	results/copernicus_f1
 F2	VERD	76	WF	PLANNED	-	-
 F3	VERD	15	WF	PLANNED	-	-
 F4	CHART	49	WF	PLANNED	-	-
@@ -27,7 +27,7 @@ F6	VERD	80	WF	PLANNED	-	-
 F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
 F8	CHART	62	RES	PLANNED	-	-
 F9	CHART	39	WF	PLANNED	-	-
-F10	CHART	51	WF	PLANNED	-	unlock = recensus eigenvectors verified banked
+F10	CHART	51	WF	PLANNED	-	unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs
 X1a	CHART	40	WF	PLANNED	-	shape validation
 X1b	VERD	40	W1	PLANNED	-	census; runs iff >=12 repos survive X1a
 X2	VERD	53+82	WF	PLANNED	-	-

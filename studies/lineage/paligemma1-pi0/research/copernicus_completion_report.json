@@ -31,7 +31,30 @@
       "state": "RUNNING",
       "verdict": "-",
       "artifact_note": "results/copernicus_a2c",
-      "status": "NO-ARTIFACT"
+      "provenance": {
+        "branch": "science/copernicus",
+        "commit_sha": "597d83930d476759b09428b28480cf66f90eb488",
+        "dirty": false,
+        "dirty_files": [],
+        "program": "copernicus",
+        "source": "scripts/copernicus_stamp.py",
+        "stamped_utc": "2026-08-17T19:20:48Z",
+        "tags_at_head": []
+      },
+      "utc": "2026-08-17T19:31:46Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2c/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "a2_function_preserved__hadamard": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
+        "a2_function_preserved__unrotated": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        }
+      },
+      "status": "COMPLETE"
     },
     {
       "arm": "B1",
@@ -178,10 +201,34 @@
       "kind": "VERD",
       "item": "74",
       "wave": "WF",
-      "state": "PLANNED",
-      "verdict": "-",
-      "artifact_note": "gated; awaiting CPU quota",
-      "status": "NOT-RUN"
+      "state": "BANKED",
+      "verdict": "REFUTER-FIRED",
+      "artifact_note": "results/copernicus_f1",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "9ad0df46867796d5d450a54d9a3a50a10f3c9f06",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T19:25:30Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T19:31:53Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_f1/out",
+      "verdict_from_artifact": "REFUTER-FIRED",
+      "gates": {
+        "f1b_gamma2_above_random": {
+          "ok": true,
+          "band": "M-8's own random scorer over the same sites"
+        },
+        "f1b_gamma2_matches_activation_scorer": {
+          "ok": false,
+          "band": "bootstrap CI of the mean over the banked same-site cells; BEATS/MATCHES = gamma-squared's mean lies within or above it (\u00a76.3)"
+        }
+      },
+      "status": "COMPLETE",
+      "ledger_matches_artifact": true
     },
     {
       "arm": "F2",
@@ -270,7 +317,7 @@
       "wave": "WF",
       "state": "PLANNED",
       "verdict": "-",
-      "artifact_note": "unlock = recensus eigenvectors verified banked",
+      "artifact_note": "unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs",
       "status": "NOT-RUN"
     },
     {
@@ -461,12 +508,13 @@
     "copernicus_m4b": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)"
   },
   "summary": {
-    "banked": 1,
-    "complete": 1,
+    "banked": 2,
+    "complete": 3,
     "incomplete": 0,
-    "not_run": 40,
+    "not_run": 39,
     "verdicts": {
-      "M4": "REFUTER-FIRED"
+      "M4": "REFUTER-FIRED",
+      "F1": "REFUTER-FIRED"
     },
     "ledger_disagreements": []
   }
