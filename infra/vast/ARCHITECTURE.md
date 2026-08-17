@@ -15,7 +15,7 @@ defect to investigate. Silence is made impossible: every layer emits heartbeats,
 | layer | lives | detects | acts |
 |---|---|---|---|
 | 1. instance traps | inside the rental (`lifecycle.sh`) | its own exit, any code | uploads timings+log, self-destroys (piped confirm + label fallback) |
-| 2. watchdog daemon | operator side (`watchdog.py`, persistent) | see signal table | destroys immediately, emits EVENT/WARN/ACTION lines |
+| 2. watchdog daemon | operator side (`python3 -u watchdog.py`, persistent — `-u` is REQUIRED: buffered stdout silently starves layer 3) | see signal table | destroys immediately, emits EVENT/WARN/ACTION lines |
 | 3. session monitor | Claude session (Monitor over the daemon's stdout) | every daemon line | wakes the operator; anomalies acted on within one poll |
 
 Layer 2 is the authority; layer 1 is the fast path; layer 3 is the human/agent loop.
