@@ -387,7 +387,10 @@ def main():
                       "tolerance_ci_x3": anchor_tol}}
 
     def save():
-        (out / "copernicus_a1.json").write_text(json.dumps(rep, indent=2, sort_keys=True))
+        # default=float so a stray numpy scalar cannot kill a multi-hour run at its final
+        # write; every value in this report is genuinely numeric.
+        (out / "copernicus_a1.json").write_text(
+            json.dumps(rep, indent=2, sort_keys=True, default=float))
 
     # ---- corpus + D/C -------------------------------------------------------------------
     windows, cinfo = build_corpus(processor, a.ppl_window)
@@ -492,7 +495,10 @@ def main():
                                                  for L in layers})
 
     def energy_frac(Qby):
-        return float(np.mean([act_energy(gram[L], Qby[L]) for L in layers]))
+        # Over the ARM's OWN layers, not all 18: the layer-group cells are defined on 6, and
+        # averaging over layers they do not define would raise rather than mislead — but only at
+        # run time, hours in.
+        return float(np.mean([act_energy(gram[L], Qby[L]) for L in Qby]))
 
     # energy-matched random draws at the decisive k (conserved_core precedent)
     eig = {L: np.linalg.eigh(gram[L]) for L in layers}
@@ -702,12 +708,17 @@ def main():
 
     # ---- instrument gates (§6.1.6) ------------------------------------------------------
     pwC = {n: np.asarray(v["per_window"]) for n, v in {**Cres["arms"], **Cres2["arms"]}.items()}
+    # THE SCORED BAND IS THE FROZEN ONE. §6.1.2 calibrates the matched-random band on D and
+    # freezes it to thresholds.json before C is computed; scoring against a band recomputed from
+    # C's own draws would quietly return the confirmation half's own noise to the decision and
+    # defeat the blind. The C-half draws are measured anyway and ship as a context row.
+    bandD = {k: thresholds["bands"][str(k)] for k in k_grid}
     bandC = {k: C.band([Cres["arms"][f"random{d}/{k}"]["dnll"] for d in range(N_RAND_DRAWS)])
              for k in k_grid}
     w_rand_dec = thresholds["bands"][str(DECISIVE_K)]["width"]
     g_dyn = bool(Cres["arms"][f"topsigma/{DECISIVE_K}"]["dnll"]
-                 > bandC[DECISIVE_K]["hi"] + C.TOPSIGMA_DYNAMIC_RANGE * w_rand_dec)
-    g_floor = bool(Cres["arms"][f"bottomsigma/{DECISIVE_K}"]["dnll"] <= bandC[DECISIVE_K]["hi"])
+                 > bandD[DECISIVE_K]["hi"] + C.TOPSIGMA_DYNAMIC_RANGE * w_rand_dec)
+    g_floor = bool(Cres["arms"][f"bottomsigma/{DECISIVE_K}"]["dnll"] <= bandD[DECISIVE_K]["hi"])
     g_sane = bool(Cres["clean_ppl"] < C.SANE_PPL_MULT * anchor_clean)
     g_twin_core = bool(Cres["arms"][f"twin_core/{DECISIVE_K}"]["dnll"]
                        <= thresholds["twin_ref_band_dense"]["hi"])
@@ -715,12 +726,13 @@ def main():
                      <= thresholds["twin_ref_band_onehot"]["hi"])
     gates.record("a1_topsigma_dynamic_range", g_dyn,
                  topsigma_dnll=Cres["arms"][f"topsigma/{DECISIVE_K}"]["dnll"],
-                 random_band_hi=bandC[DECISIVE_K]["hi"], w_rand=w_rand_dec,
+                 random_band_hi=bandD[DECISIVE_K]["hi"], w_rand=w_rand_dec,
                  required_excess=C.TOPSIGMA_DYNAMIC_RANGE * w_rand_dec,
-                 band=bandC[DECISIVE_K]["construction"])
+                 band="frozen D-half band (thresholds.json): " + bandD[DECISIVE_K]["construction"])
     gates.record("a1_bottomsigma_floor", g_floor,
                  bottomsigma_dnll=Cres["arms"][f"bottomsigma/{DECISIVE_K}"]["dnll"],
-                 random_band_hi=bandC[DECISIVE_K]["hi"], band=bandC[DECISIVE_K]["construction"])
+                 random_band_hi=bandD[DECISIVE_K]["hi"],
+                 band="frozen D-half band (thresholds.json): " + bandD[DECISIVE_K]["construction"])
     gates.record("a1_sane_ppl", g_sane, clean_ppl=Cres["clean_ppl"], anchor_clean=anchor_clean,
                  bound=C.SANE_PPL_MULT * anchor_clean, band="frozen 2x the anchor's clean value")
     gates.record("a1_permutation_twins_inside_reference", bool(g_twin_core and g_twin_te),
@@ -771,7 +783,7 @@ def main():
         vd = C.a1_verdict({
             "instrument_ok": instrument_ok, "unflagged_k": unflagged, "dec_k": dec_k,
             "dnll": {b: {k: Cres["arms"][f"{b}/{k}"]["dnll"] for k in k_grid} for b in adjudicated},
-            "bands": bandC, "m_sup": m_sup, "m_eq": m_eq,
+            "bands": bandD, "m_sup": m_sup, "m_eq": m_eq,
             "non_adjudicating": non_adjudicating, "anti_non_adjudicating": anti_non_adjudicating,
             "sd_dnll_core": Cres2["arms"][f"core_minus_topenergy/{sd_dim}"]["dnll"],
             "sd_band": sd_band, "sd_m_sup": sd_m["m_sup"], "te_sd_outside": te_sd_out,
@@ -831,7 +843,7 @@ def main():
                    flags={"k": k, "half": "C", "site": "q/k read-path",
                           "removed_energy_D": rep["arm_energy_D"][f"{b}/{k}"],
                           "cap_sat": Cres["arms"][f"{b}/{k}"]["cap_sat"],
-                          "band": bandC[k]["construction"]})
+                          "band": "frozen D: " + bandD[k]["construction"]})
     at.close()
     at.to_parquet()
     save()
