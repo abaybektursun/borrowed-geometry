@@ -30,6 +30,12 @@
    "gate": "b1_row_side_is_distinct_from_input_side",
    "path": "mercator_b1d5/b1d_down/gates.json"
   },
+  "gate_proj": {
+   "rho": -0.005159958720330237,
+   "threshold": 0.8,
+   "gate": "b1_row_side_is_distinct_from_input_side__gate",
+   "path": "mercator_b1dgate/gates.json"
+  },
   "up_proj": {
    "rho": 0.45717234262125905,
    "threshold": 0.8,
@@ -72,6 +78,16 @@
    "n_cells": 18,
    "types": [
     "down_proj"
+   ]
+  },
+  {
+   "gate": "b1_row_side_is_distinct_from_input_side__gate",
+   "prefix": "mercator_b1dgate",
+   "ok": true,
+   "spearman": -0.005159958720330237,
+   "n_cells": 18,
+   "types": [
+    "gate_proj"
    ]
   },
   {

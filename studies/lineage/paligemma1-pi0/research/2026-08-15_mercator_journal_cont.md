@@ -2215,6 +2215,13 @@ record, so the full ledger is here. Each line is the mechanism, not the symptom.
 | M-D92 | atlas | an empty atlas read as column drift — and the guard exists in **three** copies, of which I fixed one |
 | M-D98 | launcher | STATUS/job.log checks are time-of-check-to-time-of-use; two launches 37 s apart both passed. A CLAIM marker shrinks the window from minutes to one PUT — not a lock, and it says so |
 | M-D99 | M-7, M-9b, M-C4 | the producer's S3 prefix was a consumer-side **constant**, so the launcher's own no-reuse rule made it stale by construction; an empty `s3 sync` exits 0 and three arms recorded COVERAGE-IMPOSSIBLE against banks that existed two prefixes over. Also: a reaped census streams half-written banks that look finished — completeness now comes from `recensus_partial.json` |
+| M-D100 | report | a mapped refuter gate that matches nothing contributes silently; M-9b's three pre-registered cells are written through an f-string and only ONE was mapped, which would have flipped its verdict. Fixed: map all three, and WARN on every mapped gate that matched nothing |
+| M-D101 | M-9b, M-C4 | `mercator_foreign` never built the two sigma twins the re-census explicitly delegated to it, so the battery ran without its STRUCTURED control. Fixed: derive `topsigma32`/`bottomsigma32` from each family's own base matrix via `H.sigma_subspaces`; verified orthonormal to 7e-15 at all three foreign shapes |
+| M-D102 | launcher | the M-D98 CLAIM marker was never released when `pg run` itself failed, so one `VcpuLimitExceeded` bricked a prefix; `exec` made cleanup impossible. Fixed: a failed launch releases its own claim, a successful one keeps it |
+| M-D103 | aws_pg | liveness was inferred from the job's stdout, which is silent inside a download or an eigendecomposition — a working job and a dead one produced identical silence. Fixed: `/proc` heartbeat from the supervisor, `pg liveness`, and `pg kill` REFUSING a demonstrably-working instance without `--force` |
+| M-D104 | M-C4 | the gate passed on a readout invalid on 3 of 4 bases (gemma-7b at ppl 1.85e7; Qwen and Llama profiles constant to 1e-6). Fixed: recorded VOID-INSTRUMENT with a **mandatory** `void_reason`, gate arithmetic preserved as `gate_derived_verdict` |
+| M-D105 | M-B1 | one unscoped gate name written once per matrix type, so two disagreeing answers tied under a single prefix and `max()` picked by dict order — the arm's verdict was drawn, not computed. Fixed: scope the gate name; report refuses to let one tied occurrence decide |
+| M-D106 | aws_pg | **the M-D103 guard failed open.** `pgrep -f …/python \| head -1` matched the `timeout` wrapper, so `cpu_seconds` was pinned at 0 and a compute-bound job would classify NO-PROGRESS — the exact case the guard existed for. Fixed: select on `/proc/<pid>/comm`, and an unresolved pid classifies UNKNOWN, never NO-PROGRESS |
 
 **The pattern worth carrying forward.** Six of these are the same mistake: M-D51, M-D56/65,
 M-D57/66, M-D79, M-D80/82, M-D92 are all *"fixed the instance, missed the class"*. In each case the
@@ -3490,3 +3497,86 @@ here: `b1dgate`'s DOWNLOADING classification was **correct in outcome and partly
 evidence**, and the 2.09 GB figure is a whole-instance number rather than the job's. The design
 claim of M-D103 is unaffected in principle and was *not* actually demonstrated by that reading. It
 will be demonstrated by the next job launched after this fix, and not before.
+
+---
+
+# M-B1 closes, and with it the runbook
+
+`mercator_b1dgate` exit=0, writing `b1_row_side_is_distinct_from_input_side__gate` — the first gate
+banked under the scoped name, so the M-D105 fix is confirmed in production and not just in a test.
+
+All seven decoder matrix types, computed by `scripts/mercator_b1_types.py` from banked gates and at
+no point transcribed by hand:
+
+| type | spearman | threshold | verdict |
+|---|---|---|---|
+| gate_proj | **−0.0052** | 0.8 | distinct |
+| k_proj | −0.1620 | 0.8 | distinct |
+| q_proj | +0.4407 | 0.8 | distinct |
+| up_proj | +0.4572 | 0.8 | distinct |
+| o_proj | +0.5769 | 0.8 | distinct |
+| v_proj | +0.9484 | 0.8 | **NOT distinct** |
+| down_proj | +0.9773 | 0.8 | **NOT distinct** |
+
+Recorded **COMPLETE-NO-SINGLE-GATE**, the disposition entered *before* the last two types reported.
+The reason is on the row: the answer ranges from ρ ≈ 0 to ρ ≈ +0.98 across matrices of one model,
+and the arm-level boolean the attention run gated on is a pooled ρ of −0.6425 that disagrees in sign
+with three of the four types it pools. One number cannot carry this.
+
+Two types — `v_proj` and `down_proj` — have a row side that IS the input spectrum re-read. Five do
+not, and `gate_proj` is uncorrelated to four decimal places. That is a per-type structure the arm
+was never going to see through a single pooled statistic, and it is handed forward as measured
+rather than resolved here.
+
+## §8 runbook: COMPLETE
+
+```
+[DONE]  1. worktree + queue-file copy + spec-fork diff
+[DONE]  2. Wave K: DARWIN stage-1 critic + fold + amendments
+[DONE]  3. reuse-ledger verification + weight-free dry-runs + ceq 8/8
+[DONE]  4. freeze: tag+SHA+UTC, coverage table, expected-pattern rows
+[DONE]  5. Wave 0                       13/13 arms decided
+[DONE]  6. battery/base_ppl preflights + offline gates
+[DONE]  7. Waves 1 -> 2 -> P            34/34 arms decided
+[DONE]  8. figures + coverage + surprise log + defect ledger
+[DONE]  9. critic pass -> completion report
+[DONE] 10. closeout propagation draft
+RUNBOOK COMPLETE — every step resolves to an artifact.     exit 0
+```
+
+48 arms · 53 queue items · **0 uncovered** · 0 in flight · fleet empty, $0 GPU spend.
+
+| verdict | n |
+|---|---|
+| REFUTER-DID-NOT-FIRE | 19 |
+| VOID-INSTRUMENT | 8 |
+| REFUTER-FIRED | 8 |
+| COMPLETE-NO-SINGLE-GATE | 8 |
+| COVERAGE-IMPOSSIBLE | 4 |
+| COMPLETE-DOCUMENT | 1 |
+
+106 defects in the ledger, dense, each naming its fix. The mechanical critic is down to its six
+standing C9 findings, which are banked artifacts that cannot change without re-running five arms and
+are documented as permanent rather than suppressed.
+
+## What the last stretch actually cost, stated plainly
+
+Of the eight defects found after the program was first called complete, **three were mine, made
+while fixing the others**: a checker that would have destroyed two correct verdicts (M-8, M-A4) had
+I trusted its first output; a heartbeat that measured the `timeout` wrapper and so failed open in
+precisely the scenario it was built for (M-D106); and a per-type table that printed "6 of 6" while
+listing a missing type. Each was caught the same way — by reading the artifact the tool produced
+instead of the exit code it returned.
+
+The one that matters most is M-D106, because it is the shape this whole session kept circling: a
+plausible answer masking a broken instrument. `DOWNLOADING` was the right classification, arrived at
+from one valid counter and two invalid ones, and it looked completely coherent. The reason to pull
+raw samples from a sensor that has just told you what you wanted to hear is that coherence is not
+correctness, and this program has now paid for that lesson at four separate levels — the arm, the
+gate, the report, and the monitor watching all three.
+
+**The one thing still outstanding is not mine to do.** `mercator_critic_packet.json` holds the
+non-mechanical half of §8 step 9 — whether each refuter was the right refuter, whether each control
+was the right control, whether any two arms report one measurement twice — and the house rule
+requires a *different model* to run it. The mechanical half passes; that is not the same as the
+pass being done, and it is recorded as outstanding rather than quietly counted as complete.

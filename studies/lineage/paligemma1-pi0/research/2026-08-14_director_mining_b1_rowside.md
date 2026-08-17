@@ -82,6 +82,133 @@ BELOW the twin band) and R1-d are both "readers avoid what writers anchor"-shape
 objects entirely (attention q-slices vs weight-delta Grams); recorded as a rhyme to check,
 not a unification. House rule: elegance raises scrutiny.
 
+## K1 ADJUDICATED 2026-08-16 (prediction logged 2026-08-15T02:06Z, before any o_proj row cell existed)
+
+**The prediction was CONFIRMED.** From `results/mercator_b1_narrow` banks (executor's run of
+record), recomputed by the director from raw .npy:
+
+- o_proj row core32 at L0 IS pinned: leverage max 0.264 vs Haar 0.031 (8.5x). Pinning grows
+  with depth: 0.376 (L9, at coordinate 1967) -> 0.796 (L17).
+- o_row vs down_row top-32 coordinate overlap: **20/32 at L0**, 28/32 at L9, 23/32 at L17
+  (chance 0.5). The attention writer and the MLP writer share one avoided coordinate set at
+  every depth, including L0. The "MLP-writer column" collapse branch named in K1 is dead:
+  it is a WRITER column.
+- Coordinate 1967 is rank 8 in o_row L0 and rank 1 in o_row L9 — the same coordinate that is
+  rank 1 in down_row L0 and L9.
+- The read-side dissociation replicates against the second writer: q_proj INPUT core32 vs
+  o_row top-32 overlap is **0/32 at L0**, 26/32 at L9, 17/32 at L17 — same shape as vs
+  down_row.
+- Writer-writer subspace alignment grows with depth: mean cos² 0.134 (L0) -> 0.199 (L9) ->
+  **0.469 (L17**, top principal cosines 0.96) — by the last layer the two writers' avoided
+  subspaces are nearly one object.
+- Cross-run replication is exact: down_row L0 core32 b1_narrow vs b1b — 32/32 same top
+  coordinates, leverage max identical to 3 decimals.
+
+## R3 (hypothesis-to-kill) — the address is activation-born and shared; the dynamics are optimizer-born and core-specific
+
+Proposed as the reconciliation of MERCATOR's standing tension (core-specific in M-A3 27.7x /
+M-Q 13x / M-E2, control-matched in M-A4 / M-D2 / M-G / M-A5). Classification rule: every arm
+where the structured control matches the core is measuring an ACTIVATION-SIDE quantity
+(traffic timing, SAE drift, motion share, repair fit); every arm where the core separates
+13-33x is an INTERVENTION ON THE OPTIMIZER'S DENOMINATOR (scalarize it, rotate its basis).
+Mechanism chain consistent with all of it: high activation energy -> large per-coordinate
+second moment in the matrices touching those coordinates -> Adam suppression where gradient
+consistency is low. The sink = high-energy ∩ high-noise (M-A3 stage 1's settling ratio); the
+highway = high-energy ∩ high-consistency. Top-energy controls share the ADDRESS family, so
+they match on every address-side statistic; only the core has the suppression DYNAMICS, so
+denominator interventions separate it.
+
+Named killer: a two-stage predictor (filter by activation energy, then split sink-vs-highway
+by sign-consistency) should beat BOTH of M-8's scorers on address overlap AND assign the
+highway correctly. If the consistency split adds nothing over the energy filter, R3's second
+clause dies. M-E2's counterexample (sink beats a 1.8x-energy control at learnability) is the
+standing anomaly R3 does not yet explain — flagged, not absorbed.
+
+## Recurring endpoint anomaly, logged as a pattern
+
+L17 is a different regime in every row-side census: down_proj avoidance 0.048 (4x below its
+own depth trend), gate_proj 0.0129 (3x drop from L16), o_row pinning maximal (0.796), writer-
+writer alignment maximal (0.469). PRAGNANZ logged a rank-32 endpoint anomaly once before.
+The last layer's write machinery — everything feeding the final norm and lm_head — behaves
+unlike the rest of the stack, consistently across instruments.
+
+## The L17 gate/up agreement, adjudicated at coordinate level (director, 2026-08-16)
+
+Executor's numbers verified exact in both atlases (gate 0.012912 / up 0.012908 at L17).
+Added measurement from the raw banks: the two avoided row subspaces are UNRELATED mid-stack
+and substantially ONE OBJECT at the last layer —
+
+- L6: top-32 coordinate overlap 0/32, subspace mean cos² 0.0022 (Haar = 0.00195).
+- L17: top-32 overlap **14/32** (chance 0.06), top-128 **86/128** (chance 1.0), mean cos²
+  **0.1958** = 100x Haar, top principal cosines 0.885/0.851.
+
+So the four-decimal agreement is not two independent profiles coinciding: at L17 the two
+matrices' avoided subspaces merge onto shared MLP-hidden coordinates. Elementwise GeGLU
+pair-coupling alone cannot explain it — the coupling exists at every layer but the alignment
+appears only at L17. This is the same shape as the residual side (o_row/down_row alignment
+cos² 0.134 at L0 -> 0.469 at L17): **at the output boundary, avoided structure converges
+across matrices, in both the residual space and the hidden space.** Strengthens the
+endpoint-regime pattern; the executor's leave-one-out discriminator remains the right next
+check (a single repo could still drive it), with this coordinate-level result as its second
+discriminator: if LOO survives AND the alignment persists, the boundary regime is structural.
+
+## THE REFRAME (2026-08-16, user-blessed: "We follow the truth")
+
+Milestone entry. After M-9b (core near-inert vs structured controls on all three foreign
+bases), M-7 (protection lists lose to none/random on foreign bases; composition mechanism
+refuted at zero overlap), and the six-arm structured-control pattern, the program adjusts:
+
+- **Bedrock, untouched:** the gradient sink as a DYNAMICAL object — Adam second-moment
+  suppression, basis-dependent, causally released (M-Q 13x, M-A3 27.7x), universal in
+  Adam families, address predictable from the base. Proven by intervention.
+- **Demoted to three-world hypothesis:** the PAYLOAD (precious cargo / protocol layer /
+  load-bearing content). Worlds: cargo-everywhere / cargo-in-founding-lineage-only /
+  parking-lot. Deciders: item 27 (FUNC vs top-energy on PG1 k=128) + structured-control
+  re-adjudication. PG1 counterweights that keep world-1/2 alive: M-E2 (learnability vs a
+  1.8x-energy control) and the M-AB amplifier (core-specific ICL carrier).
+- **The flip worth remembering:** the deflationary world STRENGTHENS the durable-install
+  lever — an empty, optimizer-defended subspace is a better vault than a full one.
+- **Standing rule from the convergence:** every payload claim adjudicates against the
+  structured control, never the Haar band alone. (Director R3 + executor M-9b/M-7
+  observations, reached independently.)
+
+## TWO LOAD-BEARING MATH CATCHES (director audit 2026-08-16, verified on banked spectra)
+
+1. **The avoidance ratio's null cannot fail.** Bottom-k eigenspace share <= k/m for any
+   PSD matrix; "vs a null of 1.0" is one-sided-tautological. All ratio rows are spectrum-
+   decay descriptions. Claims that survive on proper nulls: pinning vs twins, convergence
+   overlaps, causal cells, relative cross-type/layer/model comparisons (re-labeled as
+   spectrum-shape). R1-b's "avoidance deepens with depth" re-reads as "the write spectrum
+   concentrates with depth" — same numbers, honest name.
+2. **The L17 discontinuity is a CONCENTRATION story.** Effective rank of down_proj row
+   Grams: 929 (L0) -> 503 (L9) -> 273 (L16) -> **54 (L17)**; full numerical rank
+   throughout. At L17, fine-tune writes live in ~54 effective dimensions (top-54 = 47%
+   of energy). The tiny bottom shares follow arithmetically; the boundary object is the
+   concentrated top + its unlit complement. Gate/up's four-decimal agreement gains a
+   candidate mechanical route (GeGLU-shared backprop spans through the funnel). The
+   L17 bottom-32 block spans a 3x eigenvalue range — NOT degenerate — so the banked
+   pinning and my K1/L17 overlap results are numerically determined; LOO (item 22) and
+   the shadow test (23) stay decisive. Wide-type cells cannot be rank-audited (extremes
+   only banked) — a named gap; future cells bank tr^2/tr(G^2).
+
+## CATCH 4 — the b1d distinctness statistic is biased toward +1 by construction
+(director, 2026-08-16, on b1d5's banked result)
+
+b1d_down verdict: distinct=False, input-vs-row Spearman **+0.977** (threshold 0.8 = "same
+object under a transpose"). Before this travels: for a SINGLE delta, the row Gram
+(dW dW^T) and the column Gram (dW^T dW) share their nonzero spectrum EXACTLY — identical
+eigenvalues, different bases. The consensus sum over 24 deltas breaks the identity only
+through cross-delta basis mixing, so the input-vs-row avoidance-profile correlation is
+pulled toward +1 by construction for every type. The proper null for "same object" is
+NOT zero correlation — it is the correlation induced by 24 random-basis deltas with the
+SAME per-delta spectra. Consequences: down_proj's "not distinct" (0.977) is partly
+forced; the informative content is the SPREAD across types (down 0.977 > v 0.948 >
+o 0.577 > q 0.441 > k −0.162) — why the attention types escape the construction pull is
+the real question (MQA shapes for k/v; cross-delta alignment differences for q/o).
+Successor requirement: a same-spectrum random-basis null for any input-vs-row
+comparison. Filed alongside catches 1-3; same family (a null that the construction
+pre-loads).
+
 ## Reconciliations closed in the same pass
 
 - The W0-7 AUC p95 discrepancy (director 0.566 vs M-C6 0.5407) is a UNIT difference, both

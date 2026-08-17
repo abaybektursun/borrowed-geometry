@@ -1,25 +1,95 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-16T12:56:11Z",
+  "utc": "2026-08-17T08:42:01Z",
   "provenance": {
     "program": "mercator",
-    "commit_sha": "6b904564b884814b733961e11da0441b2368bbee",
+    "commit_sha": "fdfd4c7c549b97e5b0ed4739dc1db3d87ad5dcd6",
     "branch": "science/mercator",
     "tags_at_head": [],
     "dirty": true,
     "dirty_files": [
-      "tudies/lineage/paligemma1-pi0/research/mercator_queue_gpu.tsv"
+      "tudies/lineage/paligemma1-pi0/research/2026-08-14_director_mining_b1_rowside.md",
+      "studies/lineage/paligemma1-pi0/research/2026-08-14_queue_addendum_post_start.md",
+      "studies/lineage/paligemma1-pi0/research/mercator_critic_packet.json",
+      "studies/lineage/paligemma1-pi0/research/mercator_runbook_status.json"
     ],
-    "stamped_utc": "2026-08-16T12:54:26Z",
+    "stamped_utc": "2026-08-17T03:39:32Z",
     "source": "scripts/mercator_stamp.py"
   },
-  "mechanical_findings": [],
+  "mechanical_findings": [
+    {
+      "check": "C9",
+      "detail": "gate `a3b_refuter_fires` recorded ok=False carrying no quantity and no inputs, and declared no outcome \u2014 the artifact alone cannot say what it looked at",
+      "prefix": "mercator_a3s2",
+      "gate": "a3b_refuter_fires",
+      "payload_keys": [
+        "_required",
+        "note",
+        "ok"
+      ]
+    },
+    {
+      "check": "C9",
+      "detail": "gate `e4_selection_is_usable` recorded ok=False carrying no quantity and no inputs, and declared no outcome \u2014 the artifact alone cannot say what it looked at",
+      "prefix": "mercator_e4",
+      "gate": "e4_selection_is_usable",
+      "payload_keys": [
+        "_required",
+        "note",
+        "ok"
+      ]
+    },
+    {
+      "check": "C9",
+      "detail": "gate `m12_shuffle_control_is_a_permutation` recorded ok=True carrying no quantity and no inputs, and declared no outcome \u2014 the artifact alone cannot say what it looked at",
+      "prefix": "mercator_m12_probe",
+      "gate": "m12_shuffle_control_is_a_permutation",
+      "payload_keys": [
+        "_required",
+        "note",
+        "ok"
+      ]
+    },
+    {
+      "check": "C9",
+      "detail": "gate `m_11_per_coordinate_gain_refuses_rotation` recorded ok=True carrying no quantity and no inputs, and declared no outcome \u2014 the artifact alone cannot say what it looked at",
+      "prefix": "dryrun",
+      "gate": "m_11_per_coordinate_gain_refuses_rotation",
+      "payload_keys": [
+        "_required",
+        "note",
+        "ok"
+      ]
+    },
+    {
+      "check": "C9",
+      "detail": "gate `m_11_per_coordinate_gain_refuses_rotation` recorded ok=True carrying no quantity and no inputs, and declared no outcome \u2014 the artifact alone cannot say what it looked at",
+      "prefix": "dryrun",
+      "gate": "m_11_per_coordinate_gain_refuses_rotation",
+      "payload_keys": [
+        "_required",
+        "note",
+        "ok"
+      ]
+    },
+    {
+      "check": "C9",
+      "detail": "gate `md5_any_finding_predicted_by_this_source` recorded ok=False carrying no quantity and no inputs, and declared no outcome \u2014 the artifact alone cannot say what it looked at",
+      "prefix": "M-D5",
+      "gate": "md5_any_finding_predicted_by_this_source",
+      "payload_keys": [
+        "_required",
+        "note",
+        "ok"
+      ]
+    }
+  ],
   "mechanical_checks": {
     "C1_arms_with_expectations": 48,
     "C2_arms_in_ledger": 48,
-    "C2_complete": 30,
-    "C2_atlas_files_on_s3": 160,
-    "C2_result_files_on_s3": 98,
+    "C2_complete": 35,
+    "C2_atlas_files_on_s3": 173,
+    "C2_result_files_on_s3": 109,
     "C2_document_only_arms": [
       "M-K1"
     ],
@@ -33,8 +103,10 @@
       "PARKED": 1
     },
     "C5_uncovered": 0,
-    "C7_journal_prefixes": 34,
-    "C8_defects": 97
+    "C7_journal_prefixes": 39,
+    "C8_defects": 106,
+    "C9_gates_with_a_boolean": 350,
+    "C9_scored_on_nothing": 6
   },
   "arms": {
     "M-1": {
@@ -68,8 +140,8 @@
       ]
     },
     "M-12": {
-      "status": "running",
-      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory.",
+      "status": "complete",
+      "note": "mercator_ontogeny4 M-12b exit=0, one trajectory. All three gates PASS: induction-head prefix-matching half-rise at 5159 steps (grid 9700), crystallization at 318747 (grid 40000), separation 313588 = 7.84 grid units. A different induction object from M-A4's sink traffic, and it precedes crystallization by more.",
       "refuter": "induction heads' read overlap with sink within twin band",
       "wave": "W1",
       "register": "ATLAS",
@@ -128,8 +200,8 @@
       ]
     },
     "M-7": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_m7b exit=0, re-run after M-D99. Frozen gate m7_protection_list_beats_outlier_selection ok=True on 1 of 2 bases (Llama only), so the refuter did not fire AS WRITTEN. The gate compares sink vs outlier ONLY and sees neither the no-protection floor nor the random null: on Llama nothing beats `none` (none 11.8558 < sink 11.8571 < outlier 11.8605 < random 11.8665 < sink+outlier 11.8691, all recoveries NEGATIVE); on Qwen protection helps but RANDOM wins (random 12.0427 < outlier 12.0464 < sink 12.0487 < none 12.0568). Margins ~0.03% of ppl. Recorded as observation, gate NOT rewritten. Composition: shortfall positive on both (Qwen 0.1016, Llama 0.0900) but Qwen has mean_list_jaccard=0.0 -- a shortfall with ZERO shared coordinates refutes the arms proposed overlap mechanism.",
       "refuter": "protection list no better than outlier-column selection on the foreign families",
       "wave": "WP",
       "register": "GRAD",
@@ -158,8 +230,8 @@
       ]
     },
     "M-9b": {
-      "status": "built",
-      "note": null,
+      "status": "complete",
+      "note": "mercator_9b3 exit=0, re-run after M-D99 (stale banks prefix) and M-D101 (the two sigma twins were never built). Three pre-registered cells, all three now mapped (M-D100): ablation ok=True (2/3 bases), activation ok=True (1/3), addressability ok=False (0/3) -> REFUTER FIRED on addressability. The gates compare core32 against the HAAR twin band only; against the STRUCTURED controls the core is inert on every base and every cell -- Llama ablation core32=1.0006 vs topsigma32=107.92, activation core32=1.48x chance vs topsigma32=10.3x, addressability core32 inside the twin band everywhere. Recorded as an observation, NOT folded into the frozen gate.",
       "refuter": "per cell: ablation within matched-random band; energy at chance; search fails to beat twin-search",
       "wave": "W1",
       "register": "ATLAS",
@@ -188,8 +260,8 @@
       ]
     },
     "M-A4": {
-      "status": "running",
-      "note": "RETRACTED pending mercator_ontogeny4. The ontogeny3 clocks (induction 651, crystallization 304476, separation 12.15 grid units, both gates PASS) were computed on a step axis that INTERLEAVES OLMo-2's stage1 and stage2-ingredient1 branches, whose step numbering restarts \u2014 M-D94. The grid refinement was real; the axis was not. Re-running on one trajectory.",
+      "status": "complete",
+      "note": "mercator_ontogeny4 exit=0, ONE TRAJECTORY (stage1-, 195 revisions kept, 72 dropped across three stage-2 anneals). Separability PASS at 2.36 grid units: sink-traffic induction onset 129812, crystallization 318747, separation 188935 on an 80000 grid. The contaminated axis had put induction at 651 \u2014 a factor of 200 out (M-D94). Structured control STILL fails: core separation 188935 vs topenergy 167002, a gap of 21933 inside one grid step, and topenergy traffic 0.3076 against core 0.1044.",
       "refuter": "sink-coordinate activation traffic does not predate crystallization",
       "wave": "W1",
       "register": "ATLAS",
@@ -238,8 +310,8 @@
       ]
     },
     "M-B1": {
-      "status": "running",
-      "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Distinctness half mercator_b1d5: overall spearman -0.6425 but that is a POOLING ARTIFACT \u2014 per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162, with the MQA types at low-input/high-row and q/o at the opposite corner. Wide half: gate_proj banked (18 cells, avoidance 0.013-0.073 against a null of 1.0, monotone in depth with an L17 discontinuity); up_proj still running.",
+      "status": "complete",
+      "note": "All 7 decoder matrix types measured for row-vs-input distinctness (threshold 0.8, the jobs own frozen SAME_OBJECT). Per-type spearman: gate_proj -0.0052, k_proj -0.1620, q_proj +0.4407, up_proj +0.4572, o_proj +0.5769 (all distinct); v_proj +0.9484 and down_proj +0.9773 (NOT distinct). Computed by scripts/mercator_b1_types.py from banked gates, never transcribed. Recorded COMPLETE-NO-SINGLE-GATE because the answer is type-dependent: the arm-level boolean the attention run gated on is a POOLED rho of -0.6425 that disagrees in sign with three of the four types it pools (M-D105). Provenance: mercator_b1d5 (attn, down), mercator_b1dup (up, re-run after the reaper took b1d5 step 4), mercator_b1dgate (gate, re-run after the reaper took b1d5 step 3; first run under the scoped gate name).",
       "refuter": "of 'second sink': bottom row-space at matched-rotation-null levels everywhere",
       "wave": "W0",
       "register": "ATLAS",
@@ -338,8 +410,8 @@
       ]
     },
     "M-C4": {
-      "status": "built",
-      "note": null,
+      "status": "void-instrument",
+      "note": "M-D99 re-run finally ran the arm (gemma-7b census landed via recensus7). The arm is now answerable in principle -- the within-family pair exists -- and the instrument is not valid enough to answer it. Successor: fix the gemma-7b readout and give the resonance probe a positive control that must produce a NON-constant profile before the arm scores.",
       "refuter": "profiles no more stable within family than across",
       "wave": "W1",
       "register": "ATLAS",

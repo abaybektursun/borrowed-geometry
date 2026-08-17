@@ -27,8 +27,8 @@
   {
    "step": 5,
    "desc": "Wave 0",
-   "done": false,
-   "evidence": "12/13 arms decided; OPEN ['M-B1']"
+   "done": true,
+   "evidence": "13/13 arms decided"
   },
   {
    "step": 6,
@@ -39,8 +39,8 @@
   {
    "step": 7,
    "desc": "Waves 1 -> 2 -> P",
-   "done": false,
-   "evidence": "33/34 arms decided; OPEN ['M-C4']"
+   "done": true,
+   "evidence": "34/34 arms decided"
   },
   {
    "step": 8,
@@ -61,18 +61,13 @@
    "evidence": "2026-08-15_mercator_propagation_draft.md"
   }
  ],
- "open_steps": [
-  5,
-  7
- ],
+ "open_steps": [],
  "by_verdict": {
   "REFUTER-DID-NOT-FIRE": 19,
   "COVERAGE-IMPOSSIBLE": 4,
-  "VOID-INSTRUMENT": 7,
+  "VOID-INSTRUMENT": 8,
   "REFUTER-FIRED": 8,
-  "COMPLETE-NO-SINGLE-GATE": 7,
-  "IN-FLIGHT": 1,
-  "SUPERSEDED-RERUNNING": 1,
+  "COMPLETE-NO-SINGLE-GATE": 8,
   "COMPLETE-DOCUMENT": 1
  },
  "coverage": {
