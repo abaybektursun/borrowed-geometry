@@ -169,3 +169,37 @@ by $/hr for overhead-bound rentals and by $/dlperf-hr for compute-bound ones
 $1.01/hr = 3.59 m$/dlperf-hr (best work price), RTX 6000Ada $0.49/hr (best rate);
 H100 NVL 7.29m, H100 SXM bid 8.34m — H100/H200 are NOT currently the cheap end on vast
 under our filters. Noted for the 72B rung: 2x RTX PRO 6000 = 192 GB at $2.24/hr.
+
+## E7 — 2026-08-17 — V1 MDE BANKED: Qwen2.5-14B cells (b)+(c)
+
+**Execution:** attempt 2 (instance 47908484, RTX 6000Ada $0.517/hr) ran clean end-to-end:
+qualification 6.7s; smoke (load 10.0s, forward 0.44s, argmax " Paris"); actstats load
+11.5s + SWEEP 15.8s for all 48 layers x 3 sites x 50k frozen tokens; verify+bank; 68.1s
+total billed lifecycle; self-destroy WORKED (D9 fix). Artifacts: actstats.npz (14.8 MB
+of fp64 sufficient statistics), flags, timings.tsv, job.log, completion marker — all
+checksummed on S3. Realized program spend so far $0.16 (ledger reconciled per invoice
+category; attempt-2 line may still be partial on vast's side).
+
+**Loading-unbilled VERIFIED (director demand):** attempt-1 invoice shows GPU billed
+0.272h vs 0.458h lifetime — 0.186h of image-pull time billed only as storage ($0.009).
+The weights-in-image design is priced correctly.
+
+**Readout (DISCOVERY register; frozen analysis `analysis_v1.py`; full battery
+distributions in `shackleton_atlas_v1_14b.jsonl`, 144 rows):**
+1. Coordinate concentration PERSISTS at 14B: top-32 share med 0.372 (max 0.715) at
+   q_proj_in; 7.3-7.6x median excess over the random-32 p99 twin band at every site
+   (max 16.3x, gate_proj_in L11). No twin absorption. No sign flip → no paradigm alarm.
+   Matches the pre-logged direction "persist, magnitudes drift".
+2. Position-0 share is SMALL at 14B: med 0.0002-0.0032 per site, max 0.0695
+   (o_proj_in L47). INSTRUMENT CAVEAT, logged before any cross-family claim: Qwen2.5
+   tokenization prepends NO BOS token, so cell (c) here measures first-content-token
+   share, not BOS-token share as in the gemma/PG certified regime. Cross-family
+   comparison of (c) requires the anchor recomputed on a BOS-family model with the SAME
+   statistic — planned as a cheap gemma-2b rental on this pipeline, never quoted from
+   prose.
+3. Heavy-tail note: gate_proj_in top-coordinate kurtosis max 488 (med 2) — one MLP-path
+   coordinate family is extremely spiky; coordinates named in the atlas.
+
+**Next in value order (§3):** 14B (a) ablation cells need the Qwen census banks
+(>=12 aligned FTs, CPU job, off-meter) + the FUNC ablation generalization; 32B (b)/(c)
+needs only the 32B image on the now-proven build pipeline.
