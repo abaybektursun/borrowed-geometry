@@ -482,6 +482,37 @@ def main():
         topen_g[k] = {L: C.topenergy_bank(gram[L], k, gains=gains[L])[0] for L in layers}
     rep["topenergy_hashes"] = {str(k): {str(L): C.bank_hash(topen[k][L]) for L in layers}
                                for k in k_grid}
+
+    # PUBLISHED FOR CONSUMPTION, not just hashed (§13 propagation note (b); director request
+    # 2026-08-17). SHACKLETON's V1(a) cells must CONSUME this artifact and never rebuild it: a
+    # rebuilt topenergy bank would be a different object unless the consumer reproduced this exact
+    # corpus half, this exact ACT Gram and this exact γ convention, and "same name, two objects" is
+    # the f_perp lesson the program already paid for once.
+    np.savez_compressed(out / "topenergy_banks.npz",
+                        **{f"topenergy/{k}/{L}": topen[k][L] for k in k_grid for L in layers},
+                        **{f"topenergy_gamma/{k}/{L}": topen_g[k][L] for k in k_grid for L in layers})
+    topen_manifest = {
+        "object": "copernicus_topenergy_banks_v1", "arm": ARM, "program": C.PROGRAM,
+        "base_repo": PG1_REPO, "base_sha": base_sha, "k_grid": k_grid, "layers": layers,
+        "site": "q_proj input (post-input_layernorm residual)",
+        "construction": ("one-hot top-k coordinates by activation energy, i.e. the diagonal of the "
+                         "ACT Gram at the q_proj input; the mercator_e2 construction"),
+        "corpus": ("READOUT corpus wikitext-2 test, D HALF ONLY — an activation-derived bank built "
+                   "on the full corpus would leak the confirmation half"),
+        "corpus_detail": {**rep["corpus"], "n_act_windows": len(Dw[:a.n_act])},
+        "gamma_convention": ("gamma = 1 + norm.weight (Gemma family). The RAW bank is the one the "
+                            "verdicts read; the gamma-corrected twin is banked beside it so a "
+                            "consumer's interpretation does not ride on CO-F1's outcome"),
+        "hashes": {"topenergy": rep["topenergy_hashes"],
+                   "topenergy_gamma": {str(k): {str(L): C.bank_hash(topen_g[k][L]) for L in layers}
+                                       for k in k_grid}},
+        "consumption_contract": ("consume these arrays by hash; do NOT regenerate. A regenerated "
+                                 "bank is only the same object if the corpus half, the ACT Gram "
+                                 "and the gamma convention all match exactly"),
+        "provenance": C.provenance(), "utc": C.utc_now()}
+    (out / "topenergy_manifest.json").write_text(json.dumps(topen_manifest, indent=2, default=float))
+    print(f"[a1] topenergy banks PUBLISHED: {len(k_grid) * len(layers) * 2} arrays "
+          f"(raw + gamma twin) + manifest with hashes", flush=True)
     save()
 
     # ---- the arm table -----------------------------------------------------------------
