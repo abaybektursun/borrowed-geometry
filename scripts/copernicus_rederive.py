@@ -62,10 +62,34 @@ def rederive_f1(d):
 
 
 def rederive_a1(d):
-    """§6.1.5 precedence, re-applied from the stored branch set."""
+    """§6.1.5 precedence, re-applied from the stored branch set.
+
+    The VOID path is re-derived from the STORED QUANTITIES — the instrument-gate booleans and the
+    per-(bank, k) saturation flags — and not by reading back the verdict field. Reproducing a
+    verdict by quoting it proves nothing, and the VOID path is the one this arm is most likely to
+    take, so it is the one that most needs an independent check.
+    """
     fired = d.get("verdict_branches_fired", [])
-    if d.get("verdict") == "VOID-INSTRUMENT":
-        return "VOID-INSTRUMENT", {"reason": "instrument gate or saturation", "fired": fired}
+    gates = d.get("instrument_gates") or {}
+    flags = d.get("saturation_flags") or {}
+    if gates and not gates.get("all_ok", True):
+        return "VOID-INSTRUMENT", {"reason": "an §6.1.6 instrument gate did not pass",
+                                   "gates": gates}
+    if flags:
+        # decisive k = largest k at which EVERY adjudicated bank is unflagged (§6.1.4)
+        ks = sorted({int(key.split("/")[1]) for key in flags})
+        unflagged = [k for k in ks
+                     if not any(flags.get(f"{b}/{k}") for b in ("core", "anti", "topenergy"))]
+        dec = 128 if 128 in unflagged else (max(unflagged) if unflagged else None)
+        if dec is None:
+            return "VOID-INSTRUMENT", {
+                "reason": "no k leaves every adjudicated bank below the saturation flag",
+                "unflagged_k": unflagged,
+                "flagged": {b: [k for k in ks if flags.get(f"{b}/{k}")]
+                            for b in ("core", "anti", "topenergy")}}
+        if d.get("decisive_k_used") is not None and dec != d.get("decisive_k_used"):
+            return "MISMATCH", {"rederived_decisive_k": dec,
+                                "recorded_decisive_k": d.get("decisive_k_used")}
     if "ARTIFACT" in fired:
         v = "ARTIFACT"
     elif "SINK-SPECIFIC" in fired and set(fired) <= {"SINK-SPECIFIC", "EXTREMES"}:
