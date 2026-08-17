@@ -130,12 +130,19 @@ def main():
                     help="wikitext windows for final ppl; the ladder regression reads this number, "
                          "so it is raised well above mq2's 8")
     ap.add_argument("--n-gate-seq", type=int, default=4)
+    ap.add_argument("--calibration", action="store_true",
+                    help="v0.8 §A2 calibration sweep: 1 seed permitted, no thresholds written "
+                         "(a single seed cannot form a band, and a calibration run must not be "
+                         "mistakable for a scored one)")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     arms = parse_arms(a.arms)
     seeds = [int(s) for s in a.seeds.split(",") if s.strip()]
-    assert len(seeds) >= 3, f"the arm compares at matched seeds; got {seeds}"
+    if a.calibration:
+        assert len(seeds) >= 1, f"calibration needs at least one seed; got {seeds}"
+    else:
+        assert len(seeds) >= 3, f"the arm compares at matched seeds; got {seeds}"
 
     H.hf_setup()
     import torch
@@ -220,6 +227,7 @@ def main():
            "arms": [x["name"] for x in arms], "seeds": seeds, "steps": a.steps,
            "reference_lr": a.lr, "trainable": "q_proj x 18 layers", "optimizer": optinfo,
            "noise_floor": floor, "banks": list(MOTION_BANKS), "ppl_corpus": corpus_info,
+           "calibration": bool(a.calibration),
            "excluded_controls": {
                "gradient_noise": "lifts v-hat by sigma^2 everywhere — a diluted dose of the treatment",
                "weight_decay": ("decoupled wd injects -lr*lambda*W into net dW with no gradient "
@@ -410,7 +418,10 @@ def main():
         # §9.1b — A2 has no D/C split, so thresholds.json IS its blind. The unrotated reference
         # runs FIRST and its seed spread fixes the admissibility band; the file is written and
         # hashed HERE, before any ladder arm's delivery has been read.
-        if kind == "unrotated":
+        #
+        # A CALIBRATION sweep (v0.8 §A2) writes no thresholds: one seed cannot form a band, and a
+        # calibration artifact must not be mistakable for a scored one.
+        if kind == "unrotated" and not a.calibration:
             # ρ_min is CALIBRATED, never invented: the reference band is the PAIRWISE
             # seed-to-seed Spearman of the unrotated replicas' column profiles. Three seeds give
             # three pairs, which is exactly the >=3 draws a band requires.

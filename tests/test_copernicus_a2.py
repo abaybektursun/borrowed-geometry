@@ -96,3 +96,31 @@ def test_delta_manifest_detects_a_tampered_roster(tmp_path):
     p.write_text(json.dumps(m))
     with pytest.raises(AssertionError, match="self-hash mismatch"):
         B.load_manifest(p, m["sha256"])
+
+
+# ---------------------------------------------------------------------------
+# v0.8 §A2 — calibration mode
+# ---------------------------------------------------------------------------
+def test_calibration_mode_guards_exist_in_source():
+    """A calibration sweep runs 1 seed and must write NO thresholds — one seed cannot form a band,
+    and a calibration artifact must not be mistakable for a scored one. Asserted against the
+    source because the guards sit inside a GPU main() that a dry-run cannot execute."""
+    import pathlib
+    s = pathlib.Path("infra/aws_pg/jobs/copernicus_a2.py").read_text()
+    assert '"--calibration"' in s
+    assert "calibration needs at least one seed" in s
+    assert 'kind == "unrotated" and not a.calibration' in s, (
+        "the thresholds write must be suppressed under --calibration")
+
+
+def test_noise_ladder_extrapolation_target_is_above_the_v07_points():
+    """The v0.7 noise arms are FLAT in ppl (19.475-19.565 over a 10x magnitude range) against a
+    hadamard target of 20.639, so the calibration must probe well ABOVE 1e-2 — extrapolating
+    within the old range would spend the sweep where nothing happens."""
+    v07 = {1e-3: 19.548, 3e-3: 19.565, 1e-2: 19.475}
+    target = 20.639
+    assert max(v07.values()) < target
+    span = max(v07.values()) - min(v07.values())
+    assert span < 0.1, "if this ever shows a real trend, re-derive the sweep from it"
+    sweep = [3e-2, 1e-1, 3e-1, 1.0]
+    assert len(sweep) <= 4 and min(sweep) > max(v07)

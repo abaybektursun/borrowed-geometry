@@ -709,3 +709,25 @@ precision clause is what removes k=8 and, on C2, probably k=4.
 This is not a request to change the rule — it is frozen and I am implementing it verbatim. It is
 recorded here, before the run, because the director should be able to see that the decisive width
 moved for a stated reason rather than discover it in the verdict.
+
+## 2026-08-17 — CO-A1r launched; CO-A2n calibration sweep derived
+
+**CO-A1r** launched (`i-0dc364f8`, g6e.xlarge, prefix `results/copernicus_a1r`, budget 240 min,
+clean tree at `b5d2d999`). It consumes the published topenergy banks BY HASH under their
+do-not-regenerate contract, inherits the v0.7 `thresholds.json` by hash, reconstructs the stage-2
+banks and asserts them against the frozen v0.7 hashes, and scores on C2 — asserted disjoint from
+v0.7's D ∪ C. Three expectations logged before any C2 window is scored.
+
+**CO-A2n calibration sweep, derived from the v0.7 noise points as §A2 requires.** Those points are
+FLAT: σ = 1e-3 → ppl 19.548, 3e-3 → 19.565, 1e-2 → 19.475, a span of 0.09 across a tenfold
+magnitude range, against a hadamard target of 20.639 and an unrotated reference of 19.533. There is
+no trend inside that range to extrapolate along — the honest reading is that isotropic init noise
+at ≤1e-2 does not perturb this recipe measurably at all, so the informative region lies strictly
+above it. The 4-point log sweep is therefore **σ ∈ {3e-2, 1e-1, 3e-1, 1.0}**, one seed, thresholds
+suppressed (a single seed cannot form a band, and a calibration artifact must not be mistakable for
+a scored one — enforced in code, not by habit).
+
+Pre-named per §A2: if these four cannot bracket 20.639, CO-A2n is COVERAGE-IMPOSSIBLE with the dose
+curve shipped, and no extension is taken. σ = 1.0 perturbs each trainable matrix by noise of the
+same Frobenius scale as the matrix itself, so if THAT does not reach the target, "isotropic init
+noise cannot reach hadamard's ppl cost in this recipe" is the finding rather than a shortfall.
