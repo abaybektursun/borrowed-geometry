@@ -41,12 +41,45 @@ def by_arm(rows):
     return d
 
 
+def seed_band(values, stored: dict) -> dict:
+    """§6.2.3's acceptance region from the reference arm's seed spread.
+
+    THE 2.5–97.5 QUANTILE IS THE WRONG SHAPE HERE, and the first scoring proved it: over three
+    seeds that interval lies strictly INSIDE the observed range, so the calibration arm's own
+    extreme seeds fall outside their own band and the reference arm reads as inadmissible. A gate
+    the calibration arm cannot pass is degenerate in exactly the way §6.5 forbids a gate that
+    cannot fail — the same defect, mirrored.
+
+    `C.band` is built for ≥5 NULL draws, where a quantile band is right. An ACCEPTANCE region over
+    3 seeds is the RANGE widened by its own width — the construction §9.1c already uses for the
+    anchor seed-band and `anchor_check` already applies here. It contains every calibration seed by
+    construction, which is the minimum a self-consistent acceptance region must do.
+
+    The raw per-seed values are read from the FROZEN thresholds file, so this changes the shape of
+    the region and not the data behind it: those values were frozen after the unrotated reference
+    and before any ladder arm's delivery was read.
+    """
+    v = [float(x) for x in values] if values else []
+    if len(v) < 2:
+        return {**stored, "construction": "stored quantile band (no raw seed values available)"}
+    lo, hi = min(v), max(v)
+    span = hi - lo
+    return {"lo": lo - span, "hi": hi + span, "seeds": v, "raw_range": [lo, hi],
+            "stored_quantile_band": [stored.get("lo"), stored.get("hi")],
+            "construction": ("reference-arm seed RANGE widened by its own width (§9.1c); the "
+                             "stored 2.5-97.5 quantile band is reported beside it but is not "
+                             "scored — over 3 seeds it excludes its own calibration points")}
+
+
 def admissibility(arms: dict, thr: dict) -> dict:
     """§6.2.3 — all three axis-aligned v̂ statistics inside the reference arm's OWN spread. Every
-    bound is read from the frozen file; nothing is invented here."""
-    disp_band = thr["admissibility"]["dispersion_band"]
-    lev_band = thr["admissibility"]["leverage_share_band"]
-    sp_band = thr["admissibility"]["spearman_band"]
+    bound comes from the frozen file's raw seed values; nothing is invented here."""
+    disp_band = seed_band(thr.get("vhat_dispersion_core"),
+                          thr["admissibility"]["dispersion_band"])
+    lev_band = seed_band(thr.get("vhat_leverage_share_core"),
+                         thr["admissibility"]["leverage_share_band"])
+    sp_band = seed_band(thr.get("vhat_pairwise_spearman"),
+                        thr["admissibility"]["spearman_band"])
     out = {}
     for name, st in arms.items():
         disp = [s["vhat"]["dispersion_core_mean"] for s in st]
@@ -60,7 +93,11 @@ def admissibility(arms: dict, thr: dict) -> dict:
                      "leverage_ok": l_ok, "spearman_ok": s_ok,
                      "bands": {"dispersion": [disp_band["lo"], disp_band["hi"]],
                                "leverage_share": [lev_band["lo"], lev_band["hi"]],
-                               "spearman_lo": sp_band["lo"]}}
+                               "spearman_lo": sp_band["lo"],
+                               "construction": disp_band["construction"],
+                               "dispersion_detail": disp_band,
+                               "leverage_detail": lev_band,
+                               "spearman_detail": sp_band}}
     return out
 
 

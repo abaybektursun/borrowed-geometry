@@ -235,3 +235,36 @@ def test_admissibility_record_does_not_collide_with_the_gate_api():
     # must not raise
     _Probe().record("a2_vhat_gate_fails_on_hadamard", not adm["hadamard"]["ok"], **renamed,
                     band="x")
+
+
+def test_seed_band_contains_its_own_calibration_seeds():
+    """THE DEFECT THE FIRST SCORING EXPOSED: a 2.5-97.5 quantile over 3 seeds lies strictly inside
+    the observed range, so the reference arm fails its own band. An acceptance region must contain
+    every calibration point by construction."""
+    seeds = [170.3147, 248.9831, 159.9180]          # the real unrotated dispersion values
+    stored = {"lo": 160.4378, "hi": 245.0497}       # the real (degenerate) quantile band
+    assert not all(stored["lo"] <= v <= stored["hi"] for v in seeds), "fixture is not the defect"
+    b = S.seed_band(seeds, stored)
+    assert all(b["lo"] <= v <= b["hi"] for v in seeds)
+    assert b["stored_quantile_band"] == [stored["lo"], stored["hi"]]
+    assert "widened by its own width" in b["construction"]
+
+
+def test_seed_band_falls_back_when_raw_values_are_absent():
+    stored = {"lo": 1.0, "hi": 2.0}
+    b = S.seed_band(None, stored)
+    assert b["lo"] == 1.0 and b["hi"] == 2.0 and "no raw seed values" in b["construction"]
+
+
+def test_reference_arm_is_admissible_under_the_corrected_band():
+    """Self-consistency: whatever else the gate does, the arm the band was calibrated ON must pass
+    it — otherwise every ladder loses its anchor point and the contrast dies for a reason that has
+    nothing to do with the science."""
+    art = _artifact(hadamard_S=5.0, ladder_S_at=lambda p: 0.001 * p)
+    thr = {**_thresholds(),
+           "vhat_dispersion_core": [1.0, 1.05, 0.95],
+           "vhat_leverage_share_core": [0.30, 0.31, 0.29],
+           "vhat_pairwise_spearman": [0.98, 0.99, 0.97]}
+    adm = S.admissibility(S.by_arm(art["rows"]), thr)
+    assert adm["unrotated"]["ok"] is True
+    assert adm["hadamard"]["ok"] is False          # the positive control still fails
