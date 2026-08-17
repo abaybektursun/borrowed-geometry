@@ -576,3 +576,33 @@ gate that fails on a draw is the same defect wearing the other sign.
 Not changed, and not going to be: the rule is frozen and the data is now in view. Named here so the
 successor can re-specify it (more reference draws, or a quantile of the twin's own distribution)
 before spending another arm on it.
+
+## 2026-08-17 — TOPENERGY BANKS PUBLISHED (director item 4, part 2) — SHACKLETON consumes this
+
+**ARTIFACT — consume by hash, do NOT rebuild:**
+`s3://pg-lineage-769063704696/results/copernicus_a1/out/`
+· `topenergy_banks.npz` (252 arrays: 7 k × 18 layers, raw + γ-corrected twin)
+· `topenergy_manifest.json` (per-bank sha256 + full provenance)
+
+| field | value |
+|---|---|
+| object | `copernicus_topenergy_banks_v1` |
+| site | q_proj input (post-input_layernorm residual) |
+| construction | one-hot top-k coordinates by activation energy — the `mercator_e2` construction |
+| corpus | READOUT wikitext-2 test, **D HALF ONLY** (120 ACT windows of the 181 D windows, 62 article blocks) |
+| γ convention | γ = 1 + norm.weight (Gemma family); the RAW bank is what the verdicts read |
+| k-grid | 2, 4, 8, 16, 32, 64, 128 · layers 0–17 |
+| hashes | 126 raw + 126 γ-twin, all distinct |
+
+| bank | layer | raw sha256 | γ-corrected twin sha256 |
+|---|---|---|---|
+| topenergy-2 | L0 | `214aa78116762c87d738c6fd…` | `2477bf34a421be0268e66214…` |
+| topenergy-8 | L0 | `3db54a96177fbe21fdb2c462…` | `eb5508322564b5ca5fa7b74b…` |
+| topenergy-128 | L0 | `125f5da9488d738e281f3aa5…` | `26fb4c00d17b0689bcc58f4a…` |
+
+The consumption contract is in the manifest itself: a regenerated bank is the SAME OBJECT only if
+the corpus half, the ACT Gram and the γ convention all match exactly. Rebuilding it from the full
+corpus would leak the confirmation half; rebuilding it from MMLU prompts (the instrument's stock ACT
+pass) would divide a wikitext numerator by an MMLU denominator, which §2.1 names as the error to
+avoid. Both γ variants ship so that a consumer's interpretation does not have to wait on CO-F1's
+outcome — and CO-F1 has since landed REFUTER-FIRED, with γ² not tracking the sink address at all.
