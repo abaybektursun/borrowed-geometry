@@ -186,3 +186,41 @@ failing `pg run`, so the claim-release written below it was unreachable. A capac
 therefore left a corpse CLAIM that refuses every later attempt at that prefix — observed when the
 first `copernicus_a2c` launch was refused because the two killed instances were still draining the
 32-vCPU G quota (skill gotcha 13).
+
+## 2026-08-17 — CO-F10 unlock condition VERIFIED (item 51 carry-forward)
+
+§3 makes CO-F10 conditional on "FIRST verify the recensus banked eigenvectors (the unlock
+condition — never assume)". Verified, not assumed: `results/mercator_recensus6/out/banks/` holds
+196 objects of the form `<model>__q_proj__L<k>__<bank>.npy` at 524416 bytes each, i.e. 2048×32
+fp64 bases, for the four preflighted bases (Qwen2.5-3B, gemma-2b, Llama-3.2-3B, Mistral-7B-v0.3).
+The eigenvector banks exist and the arm is UNLOCKED.
+
+It is not run in this session. What a successor needs is not data but two definitions bound to
+their artifact: M-9a's "cross-layer verticality" and its "published-outlier-index" statistic. Both
+must be read from the M-9a artifact rather than reconstructed from the queue prose, in the same way
+CO-F1 reuses `mercator_predict`'s address machinery verbatim so its numbers stay comparable to the
+72 banked M-8 cells. Recorded here so the unlock is not re-litigated.
+
+## 2026-08-17 — CO-A2 scorer: a KeyError that would have killed the primary
+
+Found by writing the scorer's dry-run gate rather than by running it. `copernicus_core.a2_verdict`
+reads `above_net` / `above_path` / `inside_net` / `inside_path` at the TOP level of each ladder
+entry; the builder wrote them nested under `S_net` / `S_path`. The verdict would have raised
+KeyError at the very last step of a primary, AFTER the GPU run that produced its inputs.
+
+Scoring is now a pure function of (artifact, thresholds, anchor rows), and the §14.2 gate plants
+both substantive outcomes — MECHANISM-CLEAN and DEGRADATION-DRIVEN — plus VOID (the validity gate
+cannot fail), the COVERAGE-IMPOSSIBLE precedence, anchor failure, whole-battery VOID-FOR-CONFOUND,
+and the CO-B3 depth gate in both directions. Nine tests.
+
+## 2026-08-17 — CO-A1: two correctness fixes before the decisive run
+
+Also found by reading, while `copernicus_a1_banks` streamed its deltas:
+
+1. `energy_frac` averaged over all 18 layers, but the layer-group context cells are defined on 6 —
+   a KeyError hours into the job.
+2. The branch evaluation and the instrument gates compared against a matched-random band recomputed
+   from the C half's OWN draws. §6.1.2 calibrates that band on D and freezes it to thresholds.json
+   BEFORE C is computed; scoring against a C-half band returns the confirmation half's own noise to
+   the decision and defeats the blind. Every scored comparison now reads the frozen D band, and the
+   C-half draws ship as a context row.
