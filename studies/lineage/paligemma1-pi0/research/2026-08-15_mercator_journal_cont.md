@@ -3164,3 +3164,53 @@ since it was the justification I gave for the gate and the gate deserves its tru
 
 Incidentally this is also why M-C4's two-prefix load cannot collide: `recensus6` holds three bases,
 `recensus8` holds only `gemma-7b`, and the reaped fourth base contributed no filenames to argue over.
+
+## Correction: recensus7 was not wedged. It finished.
+
+`mercator_recensus7` — the job I diagnosed as stuck, wrote a pre-committed branch around, and
+launched a hedge against — **exited 0 with all 70 gemma-7b bank files.** It recovered on its own.
+
+```
+mercator_recensus7   STATUS exit=0   log 35104 B   banks 70   (google/gemma-7b, 16-repo roster)
+mercator_recensus8   STATUS exit=0   log 35250 B   banks 70   (google/gemma-7b, 15-repo roster)
+```
+
+The evidence I acted on was real: the log held byte-identical at 10311 B for two and a half hours,
+content frozen mid-download at "Fetching 8 files: 2/8", against a ~21 min average for the ten
+models before it. The inference from that evidence — *the download is wedged and will not recover* —
+was wrong. It was slow, on one repo's shards, and then it finished.
+
+**This is the M-D97 error shape again: reading a stall out of a monitoring signal.** The difference,
+and it is the only thing that makes this an acceptable outcome rather than a repeat, is what I did
+with the inference. In M-D97 I killed a healthy job and destroyed five hours of work. Here I killed
+nothing. `recensus7` ran to completion untouched, and the cost of being wrong was one `g6e.xlarge`
+for two hours. **The rule "never kill on a monitoring inference" did its job precisely on the
+occasion when my judgement did not.** That is what the rule is for; it is not there for the cases
+where I turn out to be right.
+
+I am not revising the "wedge" language in the earlier entries to look better in hindsight. The
+diagnosis is on the record, and so is this.
+
+### Which census M-C4 should read, and why it is not the hedge
+
+Having both is now a decision rather than a convenience, and my own comment in
+`mercator_recensus.py` settles it:
+
+> the census is over a hand-trimmed cloud, not the selected one
+
+`recensus7` censuses the **full selected roster** (16 accepted, the estimand §4 defines).
+`recensus8` censuses 15, because I removed a repo. Using the trimmed one when the canonical one
+exists would deviate from the frozen estimand for no reason other than the order I happened to
+receive the results in.
+
+So `mercator_c4c` is launched against `recensus6 + recensus7` and is the **deciding** run.
+`mercator_c4b` (already in flight against `recensus6 + recensus8`) is left to finish rather than
+killed — it costs nothing more, and it turns my mistake into a free **roster-sensitivity check**:
+the same arm, same code, same four bases, over two censuses of gemma-7b that differ by one
+derivative. If the C4 within-family verdict is stable across those, that is worth more than the
+hedge cost.
+
+The duplicate-name assertion in `load_recensus_banks` is what makes this safe to reason about at
+all: `recensus7` and `recensus8` both hold `google__gemma-7b__q_proj__L*` files, so passing both
+prefixes to one job would abort rather than silently mix two Grams over different rosters. Each run
+gets exactly one gemma-7b census.
