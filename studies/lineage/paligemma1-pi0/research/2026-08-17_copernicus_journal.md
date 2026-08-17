@@ -478,3 +478,31 @@ into `copernicus_expectations.jsonl` BEFORE the per-layer field existed anywhere
 carries `layer=null` on all 397 rows, which is why this rider was chartered at all. The release is
 not concentrated in the interior in the pre-registered sense: exactly half the interior layers beat
 the boundary layer, in every seed.
+
+## 2026-08-17 — CO-A1 in flight: an anticipated branch, recorded BEFORE the C half exists
+
+Preflight passed exactly: clean ppl 22.4258 against the anchor's 22.4258 (|d| = 0.0000) and
+core-k128 damage +49.454 against +49.138 (|d| = 0.315, tolerance 9.822). Corpus 400 windows →
+D = 181, C = 219 over **62 article blocks**, which is itself a check on the §15 v0.7 splitter fix:
+62 is an article count, not the several-hundred a section-heading match would have produced.
+Projector residue fp32 7.9e-07 versus bf16 1.26e-02 — four orders of magnitude, which is the
+measured justification for the fp32 change rather than an assertion of it.
+
+**The observation, logged now because the C half is not computed yet.** In the D battery,
+`anti/8` reads ΔNLL +4.8391 at ppl 2899.7 against a clean 22.9. The saturation flag is
+cap_sat = 10× clean ≈ 229, so **anti is saturation-flagged at k = 8** and, being monotone in k,
+presumably above it at every larger width too. core/8 by contrast reads +1.0591 (ppl 66.2),
+reproducing the anchor's k=8 core value.
+
+The pre-registered consequence, stated before the numbers that will trigger it: §6.1.4 makes
+cap_sat a REPORTING flag and sets "decisive k ≡ 128; if any ADJUDICATED bank is flagged at 128, the
+decisive k falls to the largest unflagged k and BOTH readings are journaled". anti IS an adjudicated
+bank (the round-1 fix made the adjudicated set {core, anti, topenergy}), so this fallback is the
+live branch, and if anti is flagged at every k on the C half then `unflagged` is empty and §6.1.4's
+own rule yields VOID-INSTRUMENT. That is a pre-registered outcome, not a surprise to be argued
+around, and the stage-2 cells are pinned at k=128 by construction — the `a1_stage2_decisive_k_mismatch`
+gate added earlier exists precisely to make that visible if the decisive k falls.
+
+Worth naming for the successor either way: the spec anticipated the instrument CONTROL (topsigma)
+saturating — "that is their job" — but the adjudicated rival `anti` saturating is a different
+matter, because it is the fallback trigger rather than an expected flag.
