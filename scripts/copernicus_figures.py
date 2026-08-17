@@ -33,9 +33,12 @@ def s3_json(uri):
 
 def _footer(fig, d, tag):
     p = (d.get("provenance") or {})
+    # A scoring artifact carries no base_sha of its own (it scores another job's run), so name the
+    # producer prefix instead of printing "base=None" and calling it provenance.
+    src = d.get("base_sha") or d.get("a2_s3") or d.get("bank_s3") or "see artifact"
     fig.text(0.005, 0.005,
              f"run={d.get('object','?')} · sha={str(p.get('commit_sha'))[:12]} "
-             f"· base={str(d.get('base_sha'))[:12]} · utc={d.get('utc')} · {tag}",
+             f"· source={str(src)[:60]} · utc={d.get('utc')} · {tag}",
              fontsize=5.5, color="#555555", ha="left", va="bottom")
 
 
