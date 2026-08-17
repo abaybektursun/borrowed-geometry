@@ -119,6 +119,14 @@ def main():
             rows.append({"arm": arm, "status": "NO-ARTIFACT", "prefix": meta["prefix"]})
             continue
         banked = d.get("verdict")
+        if banked is None:
+            # The jobs save incrementally, so a partial artifact exists long before a verdict does.
+            # An arm mid-flight is NOT a disagreement — calling it one would cry wolf on every
+            # closeout run made while anything is still running.
+            rows.append({"arm": arm, "prefix": meta["prefix"], "status": "NO-VERDICT-YET",
+                         "note": "artifact present but unscored (arm running, or it halted early)",
+                         "commit_sha": (d.get("provenance") or {}).get("commit_sha")})
+            continue
         got, evidence = REDERIVERS[arm](d)
         ok = (got == banked)
         rows.append({"arm": arm, "prefix": meta["prefix"], "banked_verdict": banked,
