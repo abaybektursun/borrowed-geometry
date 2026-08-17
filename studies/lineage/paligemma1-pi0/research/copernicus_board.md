@@ -14,14 +14,16 @@ State lives here + `copernicus_arms.tsv`. Narrative lives in the journal.
 
 ## NOW
 
-- [ ] W-0: CO-A1 banks producer running, then CO-A1 scoring, then CO-A2 (+B3 rider).
+- [x] CO-M4 BANKED (REFUTER-FIRED) · [x] CO-F1 BANKED (REFUTER-FIRED)
+- [x] CO-A2 first invocation banked; ladders do NOT bracket -> §2.2's ONE lr bisection (lr:8e-5) in flight
+- [ ] `copernicus_a1_banks` streaming deltas (18/24); CO-A1 launches on completion
 
 ## NEXT (in order)
 
-1. `copernicus_a1_banks` (CPU r7i) → hashed grid banks to S3.
-2. `copernicus_a1` (GPU) → preflight → ACT-D → thresholds → C → verdict.
-3. `copernicus_a2` (GPU, 9 arms x 3 seeds) → `copernicus_a2_score` (CPU) → verdict + B3 depth gate.
-4. W-F tier as each arm's own dry-run gate passes.
+1. `copernicus_a1` (GPU) the moment banks land -> preflight -> ACT-D -> thresholds -> C -> verdict.
+2. `copernicus_a2_score` (CPU) with `--extend-s3 …/copernicus_a2ext/out` -> A2 verdict + CO-B3 depth gate.
+3. `scripts/copernicus_rederive.py --all` (§9.7 second process) then `copernicus_report.py`.
+4. Remaining W-F arms as each passes its own dry-run gate.
 
 ## FREEZE-DEBT (§14.1 ⟦BIND-AT-FREEZE⟧ — resolved 2026-08-17, see journal)
 

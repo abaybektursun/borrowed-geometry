@@ -350,3 +350,17 @@ Recorded now, unblinded to nothing: every ladder arm's release signature sits wi
 unrotated reference (−3.62 to −3.73 against −3.69) while hadamard sits 3.645 above it, and no
 ladder arm's core delivery leaves 0.169–0.183 against unrotated's 0.170 and hadamard's 2.319. What
 that means for the primary is the director's call and depends on the extension.
+
+## 2026-08-17 — CO-A2 anchor pre-check (independent of the scorer)
+
+Checked by hand against `results/mercator_mq2/out/M-Q_stage2_result.json` before the scorer runs it
+formally, because a failed anchor voids the arm and I would rather know now than after the
+extension: banked core32 delivery_ratio is [0.1521, 0.2090] unrotated and [2.1478, 2.4037]
+hadamard; COPERNICUS recomputed [0.1544, 0.1755, 0.1801] and [2.1444, 2.2495, 2.5645]. Both sit
+inside the banked seed band widened by its own width, so §6.2.1 reproduces.
+
+Perplexity is NOT compared across the two: mq2 read 8 windows through the anchor's legacy
+tokenisation and this arm reads 32 through the corrected one (§15 v0.7 finding i), so its ppl
+(~19.53 unrotated) is a different measurement from mq2's (~22.98). That is why §6.2.1's anchor
+comparison is defined on delivery_ratio and not on ppl, and why this job re-derives its own ppl
+axis rather than importing one.
