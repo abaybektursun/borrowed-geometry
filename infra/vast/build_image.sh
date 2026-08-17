@@ -51,7 +51,7 @@ aws ecr get-login-password --region $REGION \
 docker push "$ECR/$REPO:$TAG"
 DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$ECR/$REPO:$TAG")
 
-VERSIONS=$(docker run --rm --entrypoint python3 "$ECR/$REPO:$TAG" - <<'EOF'
+VERSIONS=$(docker run --rm -i --entrypoint python3 "$ECR/$REPO:$TAG" - <<'EOF'
 import json, torch, transformers
 print(json.dumps({"torch": torch.__version__,
                   "transformers": transformers.__version__}))
