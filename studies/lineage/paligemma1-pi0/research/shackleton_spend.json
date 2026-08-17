@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "rental": "r_v1_14b",
+    "instance_id": 47904823,
+    "offer_id": "25318164",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T00:34:04Z",
+    "status": "open",
+    "realized_usd": null
+  }
+]

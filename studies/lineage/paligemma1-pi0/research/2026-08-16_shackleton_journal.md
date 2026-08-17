@@ -120,3 +120,24 @@ pushes same-region in minutes — builders stay on EC2 with a pre-launch quota c
 
 Third builder launched at `b730ad3f`. Rentals remain blocked until: image pushed with
 in-image dry-run green → freeze tag + §0.4 → MDE rental.
+
+## E5 — 2026-08-16/17 — image banked, FREEZE, first rental
+
+**v1-14b image banked in ECR** (38.3 GB, digest `cf78ac99ba01...`, base pinned by
+digest, manifest in S3 `images/image_v1-14b.json`). In-image dry-run PASSED before push.
+Builder timeline lessons: legacy docker builder was the "wedge" (~8 min/4 GB layer,
+serial); BuildKit rebuilt the same image in ~10 min. Defects D5 (no incremental build
+logs — fixed: 2-min S3 streaming), D6 (vast base entrypoint swallows `docker run`
+commands and hangs — fixed: `--entrypoint python3`), D7 (`docker run` needs `-i` for the
+versions heredoc; manifest's `versions` field empty this once — versions re-banked by
+the smoke cell at rental).
+
+**FROZEN**: tag `shackleton-freeze` at `e1ed8d0a`; §0.4 written;
+`shackleton_manifest.json` pins model SHA, image digest, base digest, corpus recipe +
+revision. Scope at freeze: V1 MDE (14B, b+c). Later arms enter by pre-registered
+manifest additions before their first rentals, same pipeline.
+
+**First rental placed**: instance 47904823, offer 25318164 (1x RTX 6000Ada, Japan,
+$0.519/hr on-demand, rel 0.999, 852 Mb/s down, disk $0.20/GB/mo), ledger row open.
+Expected billed profile: qualification seconds + 14B smoke + one actstats forward sweep
++ small uploads; the 38 GB image pull rides the unbilled loading state.
