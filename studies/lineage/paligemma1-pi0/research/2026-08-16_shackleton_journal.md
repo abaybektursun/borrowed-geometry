@@ -227,3 +227,30 @@ is the internal γ-free control. Check ran off-meter via HTTP byte-range fetches
 **Pipeline consequence:** γ-correction becomes a standard column of the V1 offline
 analysis for every rung (32B/72B) before any cross-rung comparison; 13/96 normed cells
 at 14B are γ-dominated (overlap@32 > 0.5) and are flagged in the check artifact.
+
+## E9 — 2026-08-17 — V1 rung 2 BANKED: Qwen2.5-32B; ladder at two points
+
+**Execution:** 32B attempt 1 hit D11 (rental manifests were baked into images; the 32B
+manifest postdated the 32B image) — cost 3.4s billed; fixed structurally: manifests now
+ship from the controller at rent time via S3 (also gives every future rental live
+job_live.log streaming, added this session on director request). Attempt 2 (instance
+47913319, A100-80 $0.961/hr): image already host-cached → loading instant; billed
+lifecycle 64.0s (qual 1.6s; smoke load 16.8s, argmax " Paris"; actstats load 16.3s +
+sweep 18.9s over 64 layers x 3 sites); self-destroy clean. Corpus hash identical to 14B
+(family-shared tokenizer) — cross-rung comparability by construction.
+
+**Cross-rung readout (both atlases + γ-corrected columns banked, S3 + research dir):**
+1. Concentration PERSISTS 14B→32B at every site, same magnitude class: raw median
+   excess 5.2-8.7x (14B: 7.3-7.6x); γ-corrected 4.6-6.8x (14B: 4.8-7.3x). No sign
+   flip → no alarm. Matches pre-logged direction.
+2. LATE-LAYER RELOCATION REPLICATES: strongest γ-corrected cells sit in the last ~15%
+   of depth at both rungs (14B: L40-47/48 at 25-42x; 32B: L53-61/64 at 20-40x) —
+   depth-fraction-stable structure, descriptive, discovery register.
+3. γ-audit catches a 123x raw gate_proj_in cell at 32B that corrects to ≤26.5x —
+   the standard γ column is load-bearing.
+4. pos0 share stays small at both rungs (max 0.07-0.09 at the last o_proj_in layer);
+   the no-BOS caveat from E7 applies unchanged.
+
+**Ledger:** realized total to date per invoices (attempt-2 lines may lag): ~$0.18 of
+$50. Next in §3 order: 72B (b)/(c) via 2x RTX PRO 6000 (192 GB), image building; 14B
+(a) awaits the off-meter census-bank job.

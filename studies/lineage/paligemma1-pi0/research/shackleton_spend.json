@@ -28,15 +28,15 @@
     "interruptible_bid": null,
     "created_utc": "2026-08-17T01:46:52Z",
     "status": "open",
-    "realized_usd": 0.019,
+    "realized_usd": 0.031,
     "billing": {
       "gpu": {
-        "usd": 0.015,
-        "hours": 0.031
+        "usd": 0.026,
+        "hours": 0.052
       },
       "storage": {
-        "usd": 0.004,
-        "hours": 0.227
+        "usd": 0.005,
+        "hours": 0.248
       }
     },
     "unbilled_loading_hours": 0.196
@@ -49,6 +49,34 @@
     "interruptible_bid": null,
     "created_utc": "2026-08-17T02:52:04Z",
     "status": "open",
-    "realized_usd": null
+    "realized_usd": 0.012,
+    "billing": {
+      "storage": {
+        "usd": 0.012,
+        "hours": 0.418
+      }
+    },
+    "unbilled_loading_hours": 0.418
+  },
+  {
+    "rental": "r_v1_32b",
+    "instance_id": 47913319,
+    "offer_id": "41127639",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-32b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T03:18:12Z",
+    "status": "open",
+    "realized_usd": 0.064,
+    "billing": {
+      "gpu": {
+        "usd": 0.062,
+        "hours": 0.067
+      },
+      "storage": {
+        "usd": 0.002,
+        "hours": 0.071
+      }
+    },
+    "unbilled_loading_hours": 0.004
   }
 ]
