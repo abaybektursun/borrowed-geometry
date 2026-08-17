@@ -27,6 +27,5 @@ else
   echo "[check] pyflakes unavailable — skipped" >&2
 fi
 
-python3 -m pytest tests/test_copernicus_core.py tests/test_copernicus_a1.py \
-                  tests/test_copernicus_a2.py -q
+python3 -m pytest tests/test_copernicus_*.py -q
 echo "[check] §14.2 dry-run gate ok"
