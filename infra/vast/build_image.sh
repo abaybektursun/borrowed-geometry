@@ -30,16 +30,24 @@ python3 -m venv /tmp/hfvenv
 
 mkdir -p build/models
 for m in $MODELS; do
-  /tmp/hfvenv/bin/hf download "$m" --local-dir "build/models/${m//\//_}" \
-    --exclude "*.bin" --exclude "*.pth" --exclude "*.gguf" --exclude "original/*"
-  # freeze + tokenize the V1 corpus into the model dir (baked into the image)
-  /tmp/hfvenv/bin/python3 prepare_corpus.py "build/models/${m//\//_}"
+  if [ "${BAKE_MODE:-dir}" = "cache" ]; then
+    # HF-cache layout: from_pretrained(repo_id) resolves offline-fast (V2 path)
+    HF_HOME=$PWD/build/hf_home /tmp/hfvenv/bin/hf download "$m" \
+      --exclude "*.bin" --exclude "*.pth" --exclude "*.gguf" --exclude "original/*"
+  else
+    /tmp/hfvenv/bin/hf download "$m" --local-dir "build/models/${m//\//_}" \
+      --exclude "*.bin" --exclude "*.pth" --exclude "*.gguf" --exclude "original/*"
+    # freeze + tokenize the V1 corpus into the model dir (baked into the image)
+    /tmp/hfvenv/bin/python3 prepare_corpus.py "build/models/${m//\//_}"
+  fi
 done
 aws s3 cp "$CODE_TAR" build/repo.tar.gz
 
 # generate from inside the context so walked paths == emitted COPY paths
+PIP_ARGS=()
+[ -n "${PIP_PKGS:-}" ] && PIP_ARGS=(--pip "$PIP_PKGS")
 (cd build && python3 ../gen_dockerfile.py --base "$BASE_DIGEST" \
-  --models-dir models --code-tar repo.tar.gz > Dockerfile)
+  --models-dir models --code-tar repo.tar.gz "${PIP_ARGS[@]}" > Dockerfile)
 (cd build && DOCKER_BUILDKIT=1 docker build -t "$ECR/$REPO:$TAG" .)
 
 # §9.1 gate: the instrument dry-run must pass INSIDE the image before push

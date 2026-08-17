@@ -54,6 +54,11 @@ def main():
         for rel in small:
             lines.append(f"COPY {root}/{rel} /models/{rel}")
 
+    # HF-cache bake (V2 path): one layer, internal symlinks preserved;
+    # blobs for PG1+gemma total ~17GB, under registry layer caps
+    if os.path.isdir(os.path.join(os.path.dirname(args.models_dir) or ".", "hf_home")):
+        lines.append("COPY hf_home /hf_home")
+        lines.append("ENV HF_HOME=/hf_home")
     lines.append(f"ADD {args.code_tar} /app/")
     lines.append("RUN pip freeze > /app/pip_freeze.txt")
     lines.append("ENV PYTHONPATH=/app HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "
