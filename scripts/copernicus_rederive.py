@@ -27,6 +27,8 @@ ARMS = {
     "F1": {"prefix": "copernicus_f1", "file": "copernicus_f1.json"},
     "A1": {"prefix": "copernicus_a1", "file": "copernicus_a1.json"},
     "A2": {"prefix": "copernicus_a2_score4", "file": "copernicus_a2_score.json"},
+    "A1r": {"prefix": "copernicus_a1r2", "file": "copernicus_a1r.json"},
+    "A2n": {"prefix": "copernicus_a2n_score", "file": "copernicus_a2_score.json"},
 }
 
 
@@ -72,6 +74,13 @@ def rederive_a1(d):
     fired = d.get("verdict_branches_fired", [])
     gates = d.get("instrument_gates") or {}
     flags = d.get("saturation_flags") or {}
+    if not flags and d.get("valid_k") is not None:
+        # v0.8 arms record MEASUREMENT-VALIDITY instead of saturation flags
+        vk = d["valid_k"]
+        dec = 128 if 128 in vk else (max(vk) if vk else None)
+        if dec != d.get("decisive_k_used"):
+            return "MISMATCH", {"rederived_decisive_k": dec,
+                                "recorded_decisive_k": d.get("decisive_k_used")}
     if gates and not gates.get("all_ok", True):
         return "VOID-INSTRUMENT", {"reason": "an §6.1.6 instrument gate did not pass",
                                    "gates": gates}
@@ -126,7 +135,8 @@ def rederive_a2(d):
     return "AMBIGUOUS", {"surviving": sorted(surviving)}
 
 
-REDERIVERS = {"M4": rederive_m4, "F1": rederive_f1, "A1": rederive_a1, "A2": rederive_a2}
+REDERIVERS = {"M4": rederive_m4, "F1": rederive_f1, "A1": rederive_a1, "A2": rederive_a2,
+              "A1r": rederive_a1, "A2n": rederive_a2}
 
 
 def main():

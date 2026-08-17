@@ -881,3 +881,56 @@ CO-A2's scope; DEGRADATION-DRIVEN would have reopened item 86. COVERAGE-IMPOSSIB
 CO-A2's verdict stands exactly as banked — "learning-rate degradation does not explain the
 release" — and the noise axis stays open, now with a measured obstruction rather than an unreached
 target.
+
+## 2026-08-17 — CO-A1r run 2 BANKED: the instrument is repaired, the verdict is AMBIGUOUS
+
+Artifact `results/copernicus_a1r2` (exit=0). C2 = 165 windows, clean ppl 21.0079.
+Register: CONFIRMATORY-WITH-DISCLOSURE.
+
+**Every instrument gate PASSES.** Twin batteries both pass after the seed fix — core p = 0.548
+(twin median 0.0786 vs reference 0.0893), topenergy p = 0.690 (0.0905 vs 0.0921). Compare run 1's
+topenergy p = 0.032 with twin median 0.161: with independent seeds the twin population sits right
+on its reference, which is what confirms the run-1 failure was the seeding and not the model.
+topsigma dynamic range, bottomsigma floor, sane ppl, and `a1r_decisive_k_exists` all PASS.
+MEASUREMENT-VALID k = [2, 4] → **decisive k = 4**, as predicted before the run.
+
+**The verdict is AMBIGUOUS — no branch fired — and here is exactly why.**
+
+`a1r_equal_k_adjudicating` **FAILED**: mean cos²(core, topenergy) at k = 4 is **0.4790**, well over
+the frozen ceiling c* = 0.25, so the equal-k contrast is NON-ADJUDICATING and §6.1.5's fallback
+hands the topenergy leg to the set-difference cells. (cos²(core, anti) = 0.0000 — orthogonal
+extremes of one Gram, exactly as §6.1.5 assumed when it let the anti leg stand.)
+
+At k = 4 on C2: core +0.9877, anti +4.4603, topenergy +3.9998. The decisive cells:
+
+| cell | point | 95% CI | one-sided lower |
+|---|---|---|---|
+| core vs random | +0.9882 | [+0.9657, +1.0104] | +0.9690 |
+| core − topenergy | −3.0121 | [−3.0953, −2.9319] | −3.0841 |
+| core − anti | −3.4726 | [−3.5436, −3.4012] | −3.5340 |
+| **equal-ENERGY: core − k_b topenergy** (k_b = 2) | **−0.7299** | **[−0.7616, −0.6988]** | −0.7556 |
+| **core⊖topenergy vs matched-dim random** | **−0.0451** | **[−0.0489, −0.0413]** | −0.0483 |
+| core⊖topenergy − topenergy⊖core | −14.1553 | [−14.5477, −13.7785] | −14.4905 |
+
+SINK-SPECIFIC cannot fire: under the fallback its topenergy leg needs core⊖topenergy separated
+ABOVE random, and it is below; its anti leg needs core above anti, and core is 3.47 below.
+EXTREMES cannot fire: anti − core = +3.4726 against an equivalence band of ±0.2426. ARTIFACT cannot
+fire: core sits 0.99 outside the random band.
+
+TRAFFIC did not fire either, and the reason is a genuine gap in the branch's coverage rather than a
+close call. TRAFFIC's fallback form requires core⊖topenergy INSIDE the matched-dimension random
+band; the measured cell is **BELOW** it — the part of core that is not in topenergy does LESS damage
+than a random subspace of the same width. "Below the band" is a third state the branch set does not
+name, so nothing fires and the frozen precedence returns AMBIGUOUS.
+
+**§11 / §A1.3 both ways.** The director's §A1.3 row predicted TRAFFIC; TRAFFIC did not fire, for the
+coverage reason above, even though the equal-ENERGY contrast (−0.7299, interval strictly negative)
+points hard in the traffic direction and replicates the v0.7 C-half sign on unseen windows. The
+small-k row predicted the residual would replicate and fire on C2: **`a1r_small_k_residual_sink_specific`
+PASSES** (one-sided lower bound +0.3084). So one pre-registered prediction landed, one did not, and
+the headline verdict is neither.
+
+**Item 27 remains UNDECIDED.** An AMBIGUOUS arm decides nothing, and the payload register does not
+move. What CO-A1r did settle is that the v0.8 repairs work: the arm now scores instead of voiding,
+the twin battery survives a hot draw and still catches a real defect, and the measurement-validity
+rule produces a decisive k rather than an empty set.
