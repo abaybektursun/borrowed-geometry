@@ -665,3 +665,47 @@ item 27 is not decided by this run.
 
 Re-derived independently (§9.7) from the stored gate quantities rather than the verdict field:
 VOID-INSTRUMENT, agrees, zero disagreements across all four banked arms.
+
+---
+
+# SESSION 2 (v0.8 amendment)
+
+## 2026-08-17 — v0.8 received and committed; CO-A1r feasibility computed BEFORE implementing
+
+Amendment `2026-08-17_copernicus_amendment_v08.md` committed unchanged; frozen v0.7 text untouched.
+No banked verdict moves.
+
+**A consequence of §A1.1's frozen numbers, computed from the ALREADY-PUBLISHED v0.7 C half and
+recorded before CO-A1r is written or run.** MEASUREMENT-VALID requires (i) paired-bootstrap ΔNLL CI
+half-width ≤ 0.10 nats and (ii) ΔNLL < ln(1000) ≈ 6.908. Applying it to the v0.7 C-half table:
+
+| k | core | anti | topenergy | all valid? |
+|---|---|---|---|---|
+| 2 | 0.876 / hw 0.0143 | 4.317 / 0.0663 | 1.699 / 0.0272 | **yes** |
+| 4 | 0.990 / 0.0153 | 4.528 / 0.0688 | 3.881 / 0.0925 | **yes** |
+| 8 | 1.081 / 0.0178 | 4.946 / 0.0852 | 5.756 / **hw 0.1416** | no |
+| 16 | 1.120 / 0.0190 | 5.395 / 0.0919 | **8.385** / 0.2242 | no |
+| 32 | 1.227 / 0.0212 | 6.217 / 0.0967 | **13.198** / 0.4286 | no |
+| 64 | 1.264 / 0.0218 | 6.121 / 0.0987 | **20.919** / 1.0916 | no |
+| 128 | 1.218 / 0.0212 | 4.796 / **hw 0.1112** | **20.536** / 1.0420 | no |
+
+So **k = 128 is NOT MEASUREMENT-VALID**: topenergy breaches BOTH clauses there and anti breaches the
+precision clause. §A1.1's "decisive k ≡ 128 unconditionally, provided core, anti, topenergy are all
+MEASUREMENT-VALID there" therefore does not bind, and the arm falls back per v0.7's rule. On the
+v0.7 C half the largest all-valid width is **k = 4**.
+
+C2 will be the 165 unused windows (corpus holds 565; v0.7 scanned 400 as D=181 ∪ C=219), which is
+above the amendment's 120 floor so no corpus extension is triggered. Fewer windows means wider
+intervals — scaling by √(219/165) ≈ 1.15, k=4's topenergy half-width goes 0.0925 → ≈0.107, over the
+0.10 bound — so the decisive k on C2 is most likely **2**, possibly 4.
+
+Stated plainly so it is not a surprise later: the repaired instrument will SCORE rather than void,
+which is what the amendment was for, but its headline will sit at k=2–4 rather than at 128, and the
+v0.7 rationale for pinning 128 ("anchor continuity") does not survive the new validity rule. The
+ΔNLL < ln(1000) clause is breached by `topenergy` at every k ≥ 16 BY CONSTRUCTION, for the same
+reason the old ppl cap was: removing the top activation-energy coordinates destroys the model. The
+precision clause is what removes k=8 and, on C2, probably k=4.
+
+This is not a request to change the rule — it is frozen and I am implementing it verbatim. It is
+recorded here, before the run, because the director should be able to see that the decisive width
+moved for a stated reason rather than discover it in the verdict.
