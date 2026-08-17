@@ -391,6 +391,114 @@ def bh_adjust(pvals):
 
 
 # ---------------------------------------------------------------------------
+# §2.2 / §6.2 — CO-A2: the release signature, the ladder regression, the seed permutation.
+# ---------------------------------------------------------------------------
+def release_signature(delivery: dict, core_bank: str = "core32") -> float:
+    """S = log delivery(core) − median over the OTHER banks of log delivery.
+
+    The bedrock finding is "core rises while the others fall", so S — not raw core delivery — is
+    what a degradation account has to explain. A ladder arm whose whole battery rises together is
+    a global-motion artifact and lands in the VOID-FOR-CONFOUND branch instead.
+    """
+    assert core_bank in delivery, f"{core_bank} missing from {sorted(delivery)}"
+    others = [v for b, v in delivery.items() if b != core_bank]
+    assert len(others) >= 3, f"S needs a battery, got {len(others)} other banks"
+    assert all(v > 0 for v in delivery.values()), f"non-positive delivery: {delivery}"
+    return float(np.log(delivery[core_bank]) - np.median(np.log(others)))
+
+
+def whole_battery_rose(delivery: dict, reference: dict, tol: float = 1.0) -> bool:
+    """§6.2.4 branch 1 — every bank's delivery above the reference arm's means the arm moved
+    globally, so its release signature is uninterpretable (that arm is inadmissible)."""
+    return all(delivery[b] > tol * reference[b] for b in reference if b in delivery)
+
+
+def linear_prediction_interval(x, y, x0: float, alpha: float = 0.05) -> dict:
+    """OLS of y on x with the (1−alpha) PREDICTION interval at x0 — the §2.2 summary measure.
+
+    A prediction interval, not a confidence interval: the question is whether the hadamard
+    replicas' OWN release signature is a plausible draw from the ladder's relationship, which is
+    about where a NEW point would fall, not about where the line is.
+    """
+    from scipy import stats
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    assert x.shape == y.shape and x.size >= 4, (
+        f"a prediction interval needs >=4 ladder points, got {x.size}")
+    n = x.size
+    sxx = float(((x - x.mean()) ** 2).sum())
+    assert sxx > 0, "ladder has no spread in ppl — the regression is undefined"
+    slope = float(((x - x.mean()) * (y - y.mean())).sum() / sxx)
+    intercept = float(y.mean() - slope * x.mean())
+    resid = y - (intercept + slope * x)
+    s = float(np.sqrt((resid ** 2).sum() / (n - 2)))
+    se = s * float(np.sqrt(1.0 + 1.0 / n + (x0 - x.mean()) ** 2 / sxx))
+    t = float(stats.t.ppf(1.0 - alpha / 2.0, n - 2))
+    fit = intercept + slope * x0
+    return {"slope": slope, "intercept": intercept, "fit_at_x0": float(fit),
+            "pi_lo": float(fit - t * se), "pi_hi": float(fit + t * se),
+            "half_width": float(t * se), "resid_sd": s, "n": int(n), "x0": float(x0),
+            "construction": f"OLS + {int((1 - alpha) * 100)}% prediction interval at x0"}
+
+
+def exact_permutation_p(a, b) -> dict:
+    """Exact two-group permutation test on the difference of means. At n=3 vs 3 the smallest
+    attainable one-sided p is 1/C(6,3) = 0.05 — that floor IS the pre-registered test (§2.2), and
+    a bootstrap over three seeds would be a fiction."""
+    from itertools import combinations
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    pool = np.concatenate([a, b])
+    n = a.size
+    obs = float(a.mean() - b.mean())
+    ge = 0
+    total = 0
+    for idx in combinations(range(pool.size), n):
+        g1 = pool[list(idx)]
+        g2 = np.delete(pool, list(idx))
+        total += 1
+        if float(g1.mean() - g2.mean()) >= obs - 1e-12:
+            ge += 1
+    return {"observed_diff": obs, "p_one_sided": ge / total, "n_perm": total,
+            "complete_separation": bool(ge == 1),
+            "floor": 1.0 / total,
+            "construction": f"exact permutation, {n} vs {b.size}, one-sided"}
+
+
+def a2_verdict(c: dict) -> dict:
+    """§6.2.4 — evaluate all branches, then the frozen precedence.
+
+    Keys: anchor_ok, ladders {name: {admissible, brackets, pi_ok, above_net, above_path,
+    inside_net, inside_path}}, void_for_confound (list of arm names), permutation
+    {complete_separation}.
+
+    COVERAGE-IMPOSSIBLE OUTRANKS the two substantive branches: if no ladder survives, the
+    confirmatory positive must not be allowed to rest on the permutation test alone.
+    """
+    if not c["anchor_ok"]:
+        return {"verdict": VOID_INSTRUMENT, "reason": "§6.2.1 anchor recompute did not reproduce"}
+    surviving = {n: L for n, L in c["ladders"].items()
+                 if L["admissible"] and L["brackets"] and L["pi_ok"]}
+    if not surviving:
+        return {"verdict": COVERAGE_IMPOSSIBLE, "surviving": [],
+                "reason": ("no ladder bracketed hadamard's ppl with an adequate prediction "
+                           "interval; the confound stays OPEN and named, and the bedrock cannot "
+                           "enter the seal"),
+                "void_for_confound": c.get("void_for_confound", [])}
+    # SPLIT is checked BEFORE the clean/degradation branches.
+    split = any(L["above_net"] != L["above_path"] for L in surviving.values())
+    if split:
+        return {"verdict": A2_SPLIT, "surviving": sorted(surviving),
+                "reason": "net and path delivery disagree on the above/inside call"}
+    if (all(L["above_net"] and L["above_path"] for L in surviving.values())
+            and c["permutation"]["complete_separation"]):
+        return {"verdict": A2_MECHANISM_CLEAN, "surviving": sorted(surviving)}
+    if any(L["inside_net"] and L["inside_path"] for L in surviving.values()):
+        return {"verdict": A2_DEGRADATION_DRIVEN, "surviving": sorted(surviving)}
+    return {"verdict": A2_AMBIGUOUS, "surviving": sorted(surviving)}
+
+
+# ---------------------------------------------------------------------------
 # §2.1 — bank construction. Every derivation runs on the fp32 checkpoint path; the callers own
 # that, these are pure array routines.
 # ---------------------------------------------------------------------------

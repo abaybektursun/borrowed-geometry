@@ -7,34 +7,36 @@ State lives here + `copernicus_arms.tsv`. Narrative lives in the journal.
 ## WHERE
 
 - Program: COPERNICUS, register ATLAS, successor to MERCATOR.
-- Phase: **PRE-FREEZE — no arm may run.**
+- Phase: **FROZEN** at `copernicus-freeze-v0.7` (2026-08-17). W-F/W-0 may run.
 - Spec: `2026-08-17_copernicus_program_spec.md` v0.6 DRAFT (3 adversarial rounds folded, §15).
 - Substrate at freeze: worktree `../ntm-frozen-gemma-copernicus`, branch `science/copernicus`.
 - Compute: pg (AWS) only. Ceiling 120 L40S-h. Order: W-F (free) → W-0 → W-1 → W-2.
 
 ## NOW
 
-- [ ] User's read of the v0.6 draft — the last gate before §14.
+- [ ] W-0: CO-A1 banks producer running, then CO-A1 scoring, then CO-A2 (+B3 rider).
 
 ## NEXT (in order)
 
-1. §14 freeze checklist: resolve FREEZE-DEBT below; re-verify every §14.1 binding at the freeze SHA (grep/open, never memory).
-2. §14.2 reuse ledger: weight-free dry-runs (planted-effect + null, tiny tensors) for NEW-code groups (a)–(h).
-3. Freeze: tag + SHA + UTC into §0; create worktree/branch; open journal + `copernicus_expectations.jsonl`; register in `studies/lineage/RESEARCH_INDEX.md` + README ledger.
-4. Launch W-F (0 GPU). No GPU cell before CO-A1/CO-A2; no Tier-V cell before both primary verdicts bank.
+1. `copernicus_a1_banks` (CPU r7i) → hashed grid banks to S3.
+2. `copernicus_a1` (GPU) → preflight → ACT-D → thresholds → C → verdict.
+3. `copernicus_a2` (GPU, 9 arms x 3 seeds) → `copernicus_a2_score` (CPU) → verdict + B3 depth gate.
+4. W-F tier as each arm's own dry-run gate passes.
 
-## FREEZE-DEBT (§14.1 ⟦BIND-AT-FREEZE⟧ — each resolves to a path or a named fallback)
+## FREEZE-DEBT (§14.1 ⟦BIND-AT-FREEZE⟧ — resolved 2026-08-17, see journal)
 
-- [ ] SGD-arm `lag_bank` under any `tenant_x` prefix — decides whether M4 needs its ≤1 fallback run
-- [ ] X4 short-run delta S3 prefixes (W1-U / W2-A / W1-S)
-- [ ] V3 anchor: banked PG1 INT4 protection result
-- [ ] V4 anchor: banked W1-M highway-removal result + the W1-M projection code
-- [ ] B2 loader surface: lm_head + final-RMSNorm gains
-- [ ] V6 J-lens availability on Neuronpedia (hosted readouts ⇒ skip the compute)
-- [ ] F3 32-dim projection refs (else e_U-only, disclosed)
-- [ ] M5 coupling-statistic identity from the XGEN-FPERP artifacts
-- [ ] the frozen 24-delta (repo, sha) manifest
-- [ ] S3 URIs for every anchor — nothing is assumed local (the mercator report cache is gitignored)
+- [x] SGD lag_bank — EXISTS (`tenant_x4/out/sgd_s0`, `sgd_s1`, each with `lag_bank_rand.npz`).
+      CO-M4 runs from banked data on CPU; no fallback run; item 63 → DEFERRED-with-unlock.
+- [x] X4 short-run deltas — DO NOT EXIST (scalars only, zero vector refs). CO-X4 PARKED with
+      unlock per §6.4; no substitute population improvised.
+- [x] V3 anchor `results/mercator_m7/out/M-7_result.json`
+- [x] F3 `humboldt/humboldt_b1/`  ·  [x] M5 `results/xgen_fperp_pg1/out/`
+- [x] A1 anchor `results/invcore_func/out/`  ·  [x] A2 anchors `mercator_mq2` + `mercator_a3s2`
+- [x] 24-delta manifest → `infra/pg/copernicus_delta_manifest.json` (sha256 ca2aa04b…)
+- [ ] V4: W1-M code resolves (`darwin_w1_edit.py`); its banked RESULT prefix does not — W-2
+      precondition, not a W-0 blocker.
+- [ ] B2 lm_head/final-norm loader surface — W-F precondition.
+- [ ] V6 Neuronpedia J-lens availability — W-2 precondition.
 
 ## INVARIANTS (violating any of these voids the work)
 

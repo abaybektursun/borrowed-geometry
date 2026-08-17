@@ -662,7 +662,6 @@ def main():
 
     # ---- instrument gates (§6.1.6) ------------------------------------------------------
     pwC = {n: np.asarray(v["per_window"]) for n, v in {**Cres["arms"], **Cres2["arms"]}.items()}
-    pw_clean_C = np.asarray(Cres["clean_per_window"])
     bandC = {k: C.band([Cres["arms"][f"random{d}/{k}"]["dnll"] for d in range(N_RAND_DRAWS)])
              for k in k_grid}
     w_rand_dec = thresholds["bands"][str(DECISIVE_K)]["width"]

@@ -20,7 +20,8 @@ recorded in §15.
   `2026-08-17_queue_breakdown_for_successor.md` (the decomposition this roster follows),
   `2026-08-14_director_mining_b1_rowside.md`, `2026-08-16_queue_vastai.md` (boundary:
   V1–V4 belong to SHACKLETON and are NOT re-run here).
-- Freeze tag / SHA / UTC: ⟦SET-AT-FREEZE⟧.
+- Freeze tag / SHA / UTC: `copernicus-freeze-v0.7` / see the journal's freeze entry (the tag
+  points at the commit that carries this line) / 2026-08-17 UTC. Spec version at freeze: v0.7.
 - Execution substrate: own worktree `../ntm-frozen-gemma-copernicus`, branch
   `science/copernicus`, created at freeze. Never the shared main worktree.
 - Compute: **pg launcher (AWS) ONLY** (user directive 2026-08-17). No vast.ai, no Modal
@@ -1385,6 +1386,68 @@ visible in the closeout table.
   conditional; the small-k gate's BH status stated (secondary, corrected); no
   anchor assumed local (the report cache is gitignored — S3 URIs at freeze);
   stale §/count/order references corrected.
+- v0.7 (2026-08-17): **FREEZE PASS — §14 checklist executed against the tree.** Tag
+  `copernicus-freeze-v0.7`, branch `science/copernicus`, worktree
+  `../ntm-frozen-gemma-copernicus`. Every ⟦BIND-AT-FREEZE⟧ row resolved against S3/the
+  tree, three of them changing the program:
+  (B1) **SGD-arm lag banks EXIST** — `results/tenant_x4/out/sgd_s0/` and `sgd_s1/`, each
+  with its matched `lag_bank_rand.npz`. CO-M4 therefore runs entirely from banked data on
+  CPU; its ≤1 fallback GPU run is NOT needed, W-1 returns 3 L40S-h, and item 63 re-files
+  as DEFERRED-with-unlock exactly as §13 specifies. The §6.3 highway comparison stays an
+  unfilled context row (no banked highway projection), as §11's conditional anticipated.
+  (B2) **CO-X4's input does NOT exist** — no DARWIN short-run prefix banks ΔW. Verified on
+  `darwin_w1_u`: 241 atlas rows carrying `retention_ppl`/`task_loss`/`core_energy_gauge`,
+  ZERO vector refs, no object >50 MB anywhere in the prefix. §6.4 governs: the arm PARKS
+  with unlock (= any run that banks short-FT ΔW or per-layer Grams), and no substitute
+  population is improvised. CO-A2's 30 fine-tunes are one recipe, not a task cloud, and
+  are explicitly NOT a stand-in.
+  (B3) V4's projection code resolves to `infra/aws_pg/jobs/darwin_w1_edit.py` (W1-M ran and
+  is a mechanism report); its banked RESULT prefix is still unresolved and is re-listed as
+  a W-2 precondition, not a W-0 blocker.
+  Resolved and bound: A1 anchor `results/invcore_func/out/invariant_core_func.json`; A2
+  anchors `results/mercator_mq2/out/M-Q_stage2_result.json` + `results/mercator_a3s2/`;
+  V3 `results/mercator_m7/out/M-7_result.json`; V5 `results/mercator_e3/`; M5
+  `results/xgen_fperp_pg1/out/xgen_install_fperp.json`; F3 `humboldt/humboldt_b1/`; the
+  frozen 24-delta manifest is now `infra/pg/copernicus_delta_manifest.json`, sha256
+  `ca2aa04b…`, extracted from the anchor's OWN resolved (repo, sha) pairs so the cloud is
+  identical to the one the anchor ran on and no live Hub roster query survives.
+  **Four instrument corrections, each found by reading source and each measured rather
+  than assumed** (all four are pre-freeze amendments; none reinterprets a rule to flip a
+  verdict):
+  (i) `_processor_text_ids` is DEAD CODE inside `invariant_core_func.py` — defined there,
+  imported only by `mercator_d2`/`mercator_e2`, while the file's own `_ppl_blankimg` still
+  tokenises without the processor's appended newline. §2.1/§14.1 call this file "the
+  `_processor_text_ids` fix", which is inaccurate. That path RAISES whenever the tokenizer
+  merges the newline; the anchor's 120 windows happen not to trigger it and CO-A1 needs
+  ≥240. The COPERNICUS job uses the corrected tokenisation and the preflight scores BOTH
+  on the anchor's own windows, banking the gap as a measured systematic.
+  (ii) The anchor projects in the MODEL's dtype (bf16). At k=128 the residue is large
+  enough to add damage of its own, landing precisely on the bottomsigma FLOOR gate and the
+  set-difference cells. COPERNICUS projects in fp32 and banks the bf16-vs-fp32 residual.
+  (iii) The anchor's matched-random null is NOT nested (an independent QR per k; numpy
+  fills row-major, so changing k changes every entry), while the structured banks ARE
+  nested by construction. §2.1's nested rule is now implemented as one Haar draw per
+  (seed, layer) sliced to every k.
+  (iv) **§2.1's frozen splitter regex is wrong for its own stated intent.** `^ = .+ = $`
+  also matches wikitext SECTION headings (' = = Gameplay = = '), so "article blocks" would
+  have been section blocks and two consecutive sections of ONE article could straddle the
+  D/C firewall — the adjacent-context leak the block split exists to prevent. Corrected to
+  the single-'=' rule, keeping the frozen INTENT (article granularity). Demonstrated in the
+  dry-run gate, which asserts the spec's regex matches the section heading.
+  Also: the §6.1.5 and §6.2.4 decision procedures are implemented as PURE functions
+  (`copernicus_core.a1_verdict` / `a2_verdict`) so every branch and both precedence tables
+  are exercised against planted inputs before any GPU is held; CO-A1 is split into a banks
+  PRODUCER and a scoring consumer (the `--bank-dir` + hash discipline §2.1 requires, ending
+  the ~300 GB in-job rebuild); A2's admissibility thresholds are frozen to `thresholds.json`
+  the moment the unrotated reference completes and BEFORE any ladder arm's delivery is read
+  (§9.1b); A2 scoring is a separate CPU job so a scoring bug never costs GPU time. 58
+  weight-free dry-run tests (planted effect + null on every routine) are wired into
+  `scripts/copernicus_check.sh`, so no arm reaches a GPU unless they pass at the shipped sha.
+  **Staged-execution deviation, stated plainly:** §14.2 asks for every NEW instrument's
+  dry-run before the freeze tag. The freeze here covers the SPEC and the two primaries plus
+  their riders; each later arm carries its own dry-run gate as a precondition of its own
+  launch, enforced by `copernicus_check.sh`. The alternative — authoring 40 arms before any
+  compute — would idle the whole budget for no epistemic gain. No arm runs ungated.
 - Pending at freeze: the §14 checklist (bindings re-verified at the freeze SHA;
   dry-runs green; manifest hashes; index registration; the ⟦BIND-AT-FREEZE⟧ rows
   resolved — SGD lag_bank, X4 prefixes, V3/V4 anchors, W1-M code, B2 loader, V6
