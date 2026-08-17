@@ -193,11 +193,50 @@ def main():
                           key=lambda g: when[g["prefix"]], default=None)
                 for name, gl in gates_by_arm.items()}
         mine = {k: v for k, v in mine.items() if v is not None}
+        # ONE GATE NAME, SEVERAL ANSWERS, AND `max` PICKING BY DICT ORDER. A job run once per
+        # matrix type writes the SAME gate name each time, so an arm can bank several occurrences
+        # that disagree — and when they share a prefix the `when[...]` key is identical, `max`
+        # returns whichever the iteration reached first, and the arm's verdict is decided by
+        # dictionary ordering. M-B1 was exactly this: `b1_row_side_is_distinct_from_input_side` is
+        # banked ok=True (attention types, rho=-0.6425, 72 cells) AND ok=False (down_proj,
+        # rho=+0.9773, 18 cells) under one prefix (M-D105).
+        #
+        # Silently collapsing them is the bug. Choosing a collapse RULE now — any/all/latest —
+        # would also be wrong, because the rule would be chosen after seeing which types said what.
+        # So the disagreement is surfaced and carried, and an arm whose mapped gate disagrees with
+        # itself is not allowed to be decided by one of its own occurrences.
+        # ONLY A TIE IS AMBIGUOUS. Disagreement ACROSS prefixes is the normal, correct case: a
+        # re-run supersedes an earlier answer and `max` picks it by utc — M-8 (w0gpu3 True ->
+        # w0gpu4 False) and M-A4 (ontogeny2 False -> ontogeny4 True) are both legitimate
+        # supersessions, and flagging them would break two correct verdicts. The defect is
+        # disagreement among the occurrences that TIE for latest, because there `max` returns
+        # whichever the iteration reached first and no rule is being applied at all.
+        ambiguous = {}
+        for name, gl in gates_by_arm.items():
+            occ = [g for g in gl if g["prefix"] in when and isinstance(g.get("ok"), bool)]
+            if not occ:
+                continue
+            newest = max(when[g["prefix"]] for g in occ)
+            tied = [g for g in occ if when[g["prefix"]] == newest]
+            if len({bool(g["ok"]) for g in tied}) > 1:
+                ambiguous[name] = [{"ok": bool(g["ok"]), "prefix": g["prefix"],
+                                    **{k: g[k] for k in ("spearman", "n_cells", "per_type")
+                                       if k in g}}
+                                   for g in tied]
         voids = [g for g in mine.values()
                  if g.get("outcome") in (M.VOID_INSTRUMENT, M.VOID_READOUT,
                                          M.COVERAGE_IMPOSSIBLE)]
         fired = None
         for name, want in REFUTER_GATES.get(arm, []):
+            if name in ambiguous:
+                evidence[name] = {"AMBIGUOUS": ambiguous[name], "fires_when": want,
+                                  "why": ("this gate is banked with disagreeing answers; no single "
+                                          "occurrence may decide the arm")}
+                print(f"  WARNING {arm}: gate `{name}` is banked "
+                      f"{len(ambiguous[name])}x with disagreeing ok values "
+                      f"{[o['ok'] for o in ambiguous[name]]} — not letting one decide the arm",
+                      file=sys.stderr)
+                continue
             g = mine.get(name)
             if g is not None:
                 ok = bool(g.get("ok"))

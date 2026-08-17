@@ -179,12 +179,22 @@ def main():
     # statistics that are the same object under a transpose would track at |rho| near 1.
     SAME_OBJECT = 0.8
     distinct = bool(abs(rho_all) < SAME_OBJECT)
-    gates.record("b1_row_side_is_distinct_from_input_side", distinct,
+    # THE GATE NAME CARRIES THE TYPES IT WAS COMPUTED OVER. This job is invoked once per matrix
+    # type (`--types q_proj,k_proj,v_proj,o_proj`, then `down_proj`, then `gate_proj`, then
+    # `up_proj`), and it used to write ONE unscoped name every time. Several runs then banked the
+    # same gate with different answers — attention ok=True (rho=-0.6425) and down_proj ok=False
+    # (rho=+0.9773) — under a single prefix, where the report's latest-per-gate resolver has no
+    # timestamp to separate them and returns whichever the iteration reached first. The arm's
+    # verdict was decided by dict ordering (M-D105). A scoped name cannot collide, so per-type
+    # answers stay per-type and an arm-level claim has to be assembled deliberately.
+    scope = "_".join(t.replace("_proj", "") for t in types)
+    gates.record(f"b1_row_side_is_distinct_from_input_side__{scope}", distinct,
                  spearman=rho_all, per_type=per_type, threshold=SAME_OBJECT, n_cells=len(rows),
-                 note=("M-B1's pre-logged direction. A high rank correlation across cells means "
-                       "the row side is the input spectrum re-read; the two sides live in "
-                       "different spaces so their SUBSPACES cannot be compared, but their "
-                       "avoidance numbers can"))
+                 types=list(types),
+                 note=("M-B1's pre-logged direction, scoped to the types this run covered. A high "
+                       "rank correlation across cells means the row side is the input spectrum "
+                       "re-read; the two sides live in different spaces so their SUBSPACES cannot "
+                       "be compared, but their avoidance numbers can"))
     # A PERMUTATION NULL, not the placeholder [0.0]. `surprise` takes its band from the SPREAD of
     # the control sample, and a one-element list has none — the arm crashed here with all 72 cells
     # measured and its gate already recorded (M-D79, the same crash M-D76 fixed in M-C1). The

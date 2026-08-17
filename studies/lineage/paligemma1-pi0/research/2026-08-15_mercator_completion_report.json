@@ -1,6 +1,6 @@
 {
   "program": "MERCATOR",
-  "utc": "2026-08-17T01:31:35Z",
+  "utc": "2026-08-17T02:37:32Z",
   "provenance": {
     "program": "mercator",
     "commit_sha": "09c52d1feb4335829bdabcb0fa532b93f9e69e05",
@@ -592,9 +592,31 @@
       ],
       "evidence": {
         "b1_row_side_is_distinct_from_input_side": {
-          "ok": true,
+          "AMBIGUOUS": [
+            {
+              "ok": true,
+              "prefix": "mercator_b1d5",
+              "spearman": -0.6425493600874654,
+              "n_cells": 72,
+              "per_type": {
+                "k_proj": -0.16202270381836945,
+                "o_proj": 0.5768833849329206,
+                "q_proj": 0.4406604747162023,
+                "v_proj": 0.9484004127966976
+              }
+            },
+            {
+              "ok": false,
+              "prefix": "mercator_b1d5",
+              "spearman": 0.977296181630547,
+              "n_cells": 18,
+              "per_type": {
+                "down_proj": 0.977296181630547
+              }
+            }
+          ],
           "fires_when": false,
-          "prefix": "mercator_b1d5"
+          "why": "this gate is banked with disagreeing answers; no single occurrence may decide the arm"
         }
       },
       "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Wide half COMPLETE: gate_proj and up_proj both 18/18 (mercator_b1_gate, mercator_b1_up). The two MLP profiles differ 25-30% at L14-L16 and agree to 0.03% at L17 (0.012912 vs 0.012908) \u2014 successor question, leave-one-out discriminates. Distinctness: overall spearman -0.6425 is a POOLING ARTIFACT (per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162). mercator_b1d5 still computing the wide distinctness steps."
