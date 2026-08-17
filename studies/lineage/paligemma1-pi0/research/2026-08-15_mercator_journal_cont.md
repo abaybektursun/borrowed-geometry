@@ -3378,3 +3378,58 @@ Harmless, not safe. Those thirteen sit on the same broken precondition and would
 silent coin-flip the first time a re-run made two copies disagree. That is why the fix went into the
 **report** as well as into `mercator_b1_distinct`: the scoped gate name closes the one job that
 demonstrably had the problem, and the tie detector closes the class for every arm that still could.
+
+## The heartbeat's first real reading is the exact case it was built for
+
+`mercator_b1dgate` is the first job launched after M-D103, so it carries `heartbeat.jsonl`. Its
+first classified reading:
+
+```
+state       DOWNLOADING
+delta       cpu_seconds  0
+            net_rx_bytes 2,089,759,195      (2.09 GB in 32 seconds)
+            read_bytes   0
+            write_bytes  0
+log_bytes   14488  (unchanged)
+n_samples   108
+```
+
+**Zero CPU. A frozen log. Two gigabytes of network in half a minute.**
+
+That is `recensus7` exactly — the job I diagnosed as wedged, wrote a pre-committed branch around,
+and launched a redundant hedge against, which then finished on its own. Under the old regime the
+observable state was "log has not grown", and the only two hypotheses available were *slow* and
+*dead*. With the sensor there is no inference to make: the process is pulling 65 MB/s and saying
+nothing, because a `snapshot_download` has nothing to print.
+
+The root-cause claim was that liveness was being read off an application channel and the fix was a
+sensor rather than a discipline. This is that claim tested against reality rather than argued: the
+very next job produced the ambiguous signature, and the ambiguity is gone.
+
+`pg kill` would now also refuse to terminate this instance without `--force`, printing those deltas
+as its reason. The failure mode that destroyed five hours of census work in M-D97 is no longer
+reachable by the reasoning that caused it.
+
+## M-B1: up_proj lands
+
+`mercator_b1dup` exit=0 — the step the reaper took from `b1d5`, re-run standalone.
+
+```
+b1_row_side_is_distinct_from_input_side   ok=True   spearman=+0.4572   18 cells   up_proj
+```
+
+Per-type rank correlations across all six decoder matrices, five measured:
+
+| type | rho | vs threshold 0.8 |
+|---|---|---|
+| k_proj | −0.162 | distinct |
+| q_proj | +0.441 | distinct |
+| up_proj | **+0.457** | distinct |
+| o_proj | +0.577 | distinct |
+| v_proj | +0.948 | **not distinct** |
+| down_proj | +0.977 | **not distinct** |
+| gate_proj | pending (`mercator_b1dgate`) | — |
+
+The spread runs from −0.16 to +0.98 across matrix types of one model. No single number describes
+this, which is what the NO_SINGLE_GATE disposition — entered before these two types reported —
+was recording.
