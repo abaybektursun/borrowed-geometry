@@ -49,11 +49,124 @@
           "ok": true,
           "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
         },
+        "a2_function_preserved__lr:2.5e-6": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
+        "a2_function_preserved__lr:2e-5": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
+        "a2_function_preserved__lr:4e-5": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
+        "a2_function_preserved__lr:5e-6": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
+        "a2_function_preserved__noise:1e-2": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
+        "a2_function_preserved__noise:1e-3": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
+        "a2_function_preserved__noise:3e-3": {
+          "ok": true,
+          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        },
         "a2_function_preserved__unrotated": {
           "ok": true,
           "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
         }
       },
+      "prediction_grid": [
+        {
+          "id": "CO-A2::primary",
+          "arm": "CO-A2",
+          "gate": "primary",
+          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
+        },
+        {
+          "id": "CO-B3::depth",
+          "arm": "CO-B3",
+          "gate": "depth",
+          "prediction": "release strong in the interior (L1-L16), weak at L17",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
+        },
+        {
+          "gate": "a2_function_preserved__hadamard",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__hadamard": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__lr:2.5e-6",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__lr:2.5e-6": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__lr:2e-5",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__lr:2e-5": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__lr:4e-5",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__lr:4e-5": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__lr:5e-6",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__lr:5e-6": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__noise:1e-2",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__noise:1e-2": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__noise:1e-3",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__noise:1e-3": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__noise:3e-3",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__noise:3e-3": true
+          }
+        },
+        {
+          "gate": "a2_function_preserved__unrotated",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_function_preserved__unrotated": true
+          }
+        }
+      ],
       "status": "COMPLETE"
     },
     {
@@ -173,6 +286,20 @@
           "band": "paired block bootstrap of D(core)-D(random) on a SHARED 25-step resample, 2000 draws"
         }
       },
+      "prediction_grid": [
+        {
+          "id": "CO-M4::diffusive_core",
+          "arm": "CO-M4",
+          "gate": "diffusive_core",
+          "prediction": "core motion under SGD is substantially diffusive (net << path), i.e. D(core) below the SGD arm's own matched-random band",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:21:21Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "outcome": {
+            "m4_diffusive_core": false
+          }
+        }
+      ],
       "status": "COMPLETE",
       "ledger_matches_artifact": true
     },
@@ -227,6 +354,32 @@
           "band": "bootstrap CI of the mean over the banked same-site cells; BEATS/MATCHES = gamma-squared's mean lies within or above it (\u00a76.3)"
         }
       },
+      "prediction_grid": [
+        {
+          "id": "CO-F1::gamma_predicts_address",
+          "arm": "CO-F1",
+          "gate": "gamma_predicts_address",
+          "prediction": "\u03b3\u00b2 correlates with topenergy, NOT with the sink coordinates; the sink is tiny-\u03b3 at most reader sites (pass-through)",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T19:26:46Z",
+          "logged_at_sha": "9ad0df46867796d5d450a54d9a3a50a10f3c9f06",
+          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
+        },
+        {
+          "gate": "f1b_gamma2_above_random",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "f1b_gamma2_above_random": true
+          }
+        },
+        {
+          "gate": "f1b_gamma2_matches_activation_scorer",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "f1b_gamma2_matches_activation_scorer": false
+          }
+        }
+      ],
       "status": "COMPLETE",
       "ledger_matches_artifact": true
     },
@@ -516,6 +669,24 @@
       "M4": "REFUTER-FIRED",
       "F1": "REFUTER-FIRED"
     },
-    "ledger_disagreements": []
+    "ledger_disagreements": [],
+    "unspent_expectations": [
+      "A2:CO-A2::primary",
+      "A2:CO-B3::depth",
+      "F1:CO-F1::gamma_predicts_address"
+    ],
+    "unpredicted_gates": [
+      "A2:a2_function_preserved__hadamard",
+      "A2:a2_function_preserved__lr:2.5e-6",
+      "A2:a2_function_preserved__lr:2e-5",
+      "A2:a2_function_preserved__lr:4e-5",
+      "A2:a2_function_preserved__lr:5e-6",
+      "A2:a2_function_preserved__noise:1e-2",
+      "A2:a2_function_preserved__noise:1e-3",
+      "A2:a2_function_preserved__noise:3e-3",
+      "A2:a2_function_preserved__unrotated",
+      "F1:f1b_gamma2_above_random",
+      "F1:f1b_gamma2_matches_activation_scorer"
+    ]
   }
 }

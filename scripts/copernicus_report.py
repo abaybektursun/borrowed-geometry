@@ -46,6 +46,39 @@ def s3_json(uri):
     return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
 
 
+def s3_jsonl(uri):
+    r = subprocess.run(["aws", "s3", "cp", uri, "-", "--profile", "fuelos",
+                        "--region", "us-east-1"], capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        return []
+    return [json.loads(l) for l in r.stdout.splitlines() if l.strip()]
+
+
+def prediction_grid(prefix: str, gates: dict):
+    """§11, filled 1:1. Pairs each PRE-LOGGED expectation with the gate that spent it.
+
+    The prediction is read from the arm's own `copernicus_expectations.jsonl`, written before the
+    cell it concerns was computed — not from the spec table, and not from memory. A gate with no
+    pre-logged expectation is reported as UNPREDICTED rather than quietly scored, and an
+    expectation with no gate is reported as UNSPENT.
+    """
+    exp = s3_jsonl(f"s3://{BUCKET}/results/{prefix}/out/copernicus_expectations.jsonl")
+    rows, used = [], set()
+    for e in exp:
+        hit = {g: v for g, v in (gates or {}).items() if e["gate"] in g or g.endswith(e["gate"])}
+        used.update(hit)
+        rows.append({"id": e["id"], "arm": e["arm"], "gate": e["gate"],
+                     "prediction": e["prediction"], "confidence": e.get("confidence"),
+                     "logged_utc": e.get("utc"), "logged_at_sha": e.get("commit_sha"),
+                     "outcome": ({g: bool(v.get("ok")) for g, v in hit.items()} if hit
+                                 else "UNSPENT — no gate consumed this expectation")})
+    for g, v in (gates or {}).items():
+        if g not in used:
+            rows.append({"gate": g, "prediction": "UNPREDICTED — gate carries no pre-logged "
+                                                  "expectation", "outcome": {g: bool(v.get("ok"))}})
+    return rows
+
+
 def collect(prefix: str):
     """Pull an arm's result + gates. Returns None when the prefix holds no result yet — the caller
     reports that as not-run, which is a different thing from a null result."""
@@ -89,6 +122,7 @@ def main():
         entry["s3_prefix"] = f"s3://{BUCKET}/results/{got['prefix']}/out"
         entry["verdict_from_artifact"] = (res or {}).get("verdict")
         entry["gates"] = {g: {"ok": v.get("ok"), "band": v.get("band")} for g, v in gates.items()}
+        entry["prediction_grid"] = prediction_grid(got["prefix"], gates)
         # (b) the note wins: a row with no gates, or with a gate lacking its band, is INCOMPLETE
         missing_band = [g for g, v in gates.items() if not v.get("band")]
         entry["status"] = ("COMPLETE" if gates and not missing_band else "INCOMPLETE")
@@ -108,7 +142,14 @@ def main():
         "not_run": sum(1 for r in report["rows"] if r["status"] == "NOT-RUN"),
         "verdicts": {r["arm"]: r["verdict_from_artifact"] for r in banked},
         "ledger_disagreements": [r["arm"] for r in report["rows"]
-                                 if r.get("ledger_matches_artifact") is False]}
+                                 if r.get("ledger_matches_artifact") is False],
+        "unspent_expectations": [f"{r['arm']}:{g['id']}" for r in report["rows"]
+                                 for g in r.get("prediction_grid", [])
+                                 if isinstance(g.get("outcome"), str) and "UNSPENT" in g["outcome"]],
+        "unpredicted_gates": [f"{r['arm']}:{g['gate']}" for r in report["rows"]
+                              for g in r.get("prediction_grid", [])
+                              if isinstance(g.get("prediction"), str)
+                              and g["prediction"].startswith("UNPREDICTED")]}
     p = pathlib.Path(a.out) / "copernicus_completion_report.json"
     p.write_text(json.dumps(report, indent=2, default=str))
     print(json.dumps(report["summary"], indent=2))

@@ -85,12 +85,12 @@ def main():
 
     m8 = load_m8(a.m8_s3, pathlib.Path(H.cache_dir(out, "m8")) / "atlas.jsonl")
     exp = C.Expectations(out / "copernicus_expectations.jsonl")
-    exp.log(ARM, "gamma_predicts_address",
+    exp.log(ARM, "f1b_gamma2_matches_activation_scorer",
             "γ² correlates with topenergy, NOT with the sink coordinates; the sink is tiny-γ at "
             "most reader sites (pass-through)", confidence="low-mid",
             basis="spec §11 row CO-F1", family="mechanism")
     at = C.Atlas(out, arm=ARM, run_id="copernicus_f1", wave=WAVE, queue_item=QUEUE_ITEM,
-                 expected_ref=exp.require(ARM, "gamma_predicts_address"))
+                 expected_ref=exp.require(ARM, "f1b_gamma2_matches_activation_scorer"))
     gates = C.Gates(out)
 
     api = HfApi()

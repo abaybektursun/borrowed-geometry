@@ -867,6 +867,16 @@ def main():
                      band=sband["construction"], prediction="fires (§11, low-mid)")
         detail["small_k_gate"] = {"fired": bool(small_fired), "ci": ci_small}
 
+    # The primary verdict is a RECORDED GATE with its quantities, not just a field: §6.5.8 forbids
+    # bare-flag verdicts, and the §11 grid pairs each pre-logged expectation with the gate that
+    # spends it — a verdict that is not a gate leaves its expectation unspendable.
+    gates.record("a1_primary", verdict == C.A1_SINK_SPECIFIC, verdict=verdict, fired=fired,
+                 decisive_k=dec_k, legs=detail.get("legs"),
+                 m_sup=detail.get("m_sup"), m_eq=detail.get("m_eq"),
+                 non_adjudicating_equal_k=non_adjudicating,
+                 band=("§6.1.5 branch set + precedence table, scored against the frozen D-half "
+                       "bands in thresholds.json"),
+                 prediction="TRAFFIC at the decisive k on the equal-ENERGY contrast (§11, low-mid)")
     rep["verdict"] = verdict
     rep["verdict_branches_fired"] = fired
     rep["verdict_detail"] = detail
