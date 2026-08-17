@@ -141,7 +141,14 @@ def main():
     import torch
     from huggingface_hub import HfApi
     from transformers import PaliGemmaForConditionalGeneration, PaliGemmaProcessor
-    from infra.aws_pg.jobs.invariant_core_func import _blank_image, _decoder_layers, _ppl_blankimg
+    from infra.aws_pg.jobs.invariant_core_func import _blank_image, _decoder_layers
+    # The final ppl is the regression's x-axis, so it must not be able to CRASH the run. The
+    # anchor's `_ppl_blankimg` tokenises without the processor's appended newline and raises
+    # whenever the tokenizer merges it (§15 v0.7 finding i); mq2 scored 8 windows and never hit
+    # it, this arm scores several times more. CO-A1's corrected, dry-run-tested routine is reused
+    # instead. Anchor continuity does not apply here: A2's anchor recompute is on delivery_ratio,
+    # not on ppl.
+    from infra.aws_pg.jobs.copernicus_a1 import build_corpus, ppl_windows
     from infra.aws_pg.jobs.darwin_w1_u import build_batches, eval_task_loss, text_task_rows
     from infra.aws_pg.jobs.mercator_mq import (_layers, _reference_logits, _untie_lm_head,
                                                fold_model, rotate_model, scale_gauge_model)
@@ -158,6 +165,12 @@ def main():
                   "Water boils at one hundred degrees",
                   "The quick brown fox jumps over the lazy"][: a.n_gate_seq]
     train_rows, eval_rows = text_task_rows(a.n_train, a.n_eval, seeds[0])
+    ppl_all, corpus_info = build_corpus(processor, 512)
+    ppl_wins = ppl_all[:a.n_seq]
+    assert len(ppl_wins) == a.n_seq, f"corpus yielded {len(ppl_wins)} windows, need {a.n_seq}"
+
+    def final_ppl(m):
+        return float(C.ppl(ppl_windows(m, processor, "cuda", ppl_wins)))
     bank_dir = M.fetch_all_banks(H.cache_dir(out, "banks"))
     layers_idx = list(range(H.N_LAYERS))
     raw_banks = {L: {b: WT.load_bank(bank_dir, "q_proj", L, b) for b in MOTION_BANKS}
@@ -206,7 +219,7 @@ def main():
            "queue_item": QUEUE_ITEM, "base_repo": WT.PG1_REPO, "base_sha": base_sha,
            "arms": [x["name"] for x in arms], "seeds": seeds, "steps": a.steps,
            "reference_lr": a.lr, "trainable": "q_proj x 18 layers", "optimizer": optinfo,
-           "noise_floor": floor, "banks": list(MOTION_BANKS),
+           "noise_floor": floor, "banks": list(MOTION_BANKS), "ppl_corpus": corpus_info,
            "excluded_controls": {
                "gradient_noise": "lifts v-hat by sigma^2 everywhere — a diluted dose of the treatment",
                "weight_decay": ("decoupled wd injects -lr*lambda*W into net dW with no gradient "
@@ -314,7 +327,7 @@ def main():
                             v_by_layer, U_np,
                             ref_cols=(ref_vcols if ref_vcols is not None else None)))
             model.eval()
-            ppl = float(_ppl_blankimg(model, processor, "cuda", n_seq=a.n_seq)["ppl"])
+            ppl = final_ppl(model)
             task = eval_task_loss(model, eval_b)
 
             move_in = {(L, b): 0.0 for L in layers_idx for b in MOTION_BANKS}

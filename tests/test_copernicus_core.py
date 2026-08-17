@@ -199,6 +199,110 @@ def test_bank_hash_is_content_addressed():
 
 
 # ---------------------------------------------------------------------------
+# §2.2 / §6.2 — CO-A2 statistics and decision procedure
+# ---------------------------------------------------------------------------
+def test_release_signature_is_core_against_the_battery():
+    """S must reward 'core rises while the others fall' and IGNORE a uniform rescaling — that is
+    the whole reason the outcome is S and not raw core delivery."""
+    d = {"core32": 2.0, "anti32": 1.0, "topsigma32": 1.0, "bottomsigma32": 1.0}
+    s = C.release_signature(d)
+    assert s == pytest.approx(math.log(2.0))
+    scaled = {k: 10.0 * v for k, v in d.items()}
+    assert C.release_signature(scaled) == pytest.approx(s)      # uniform motion cancels
+    flat = {k: 1.0 for k in d}
+    assert C.release_signature(flat) == pytest.approx(0.0)
+
+
+def test_release_signature_refuses_a_degenerate_battery():
+    with pytest.raises(AssertionError):
+        C.release_signature({"core32": 1.0, "anti32": 1.0})
+    with pytest.raises(AssertionError, match="non-positive"):
+        C.release_signature({"core32": 1.0, "a": 0.0, "b": 1.0, "c": 1.0})
+
+
+def test_whole_battery_rose_detects_global_motion():
+    ref = {"core32": 1.0, "anti32": 1.0, "topsigma32": 1.0}
+    assert C.whole_battery_rose({k: 2.0 for k in ref}, ref) is True
+    assert C.whole_battery_rose({"core32": 2.0, "anti32": 0.5, "topsigma32": 0.5}, ref) is False
+
+
+def test_prediction_interval_planted_and_null():
+    """PLANTED: a point far off a tight line falls outside. NULL: a point on the line falls
+    inside. The PI must also widen with residual scatter, or the §2.2 precision floor is fake."""
+    x = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    y = 2.0 * x + 1.0
+    tight = C.linear_prediction_interval(x, y, x0=3.0)
+    assert tight["slope"] == pytest.approx(2.0) and tight["half_width"] < 1e-6
+    noisy = C.linear_prediction_interval(x, y + np.array([0.5, -0.5, 0.5, -0.5, 0.5]), x0=3.0)
+    assert noisy["half_width"] > tight["half_width"]
+    assert not (noisy["pi_lo"] <= 20.0 <= noisy["pi_hi"])        # a far point is outside
+    assert noisy["pi_lo"] <= 7.0 <= noisy["pi_hi"]               # the on-line point is inside
+
+
+def test_prediction_interval_refuses_degenerate_ladders():
+    with pytest.raises(AssertionError, match=">=4 ladder points"):
+        C.linear_prediction_interval([1.0, 2.0], [1.0, 2.0], x0=1.0)
+    with pytest.raises(AssertionError, match="no spread"):
+        C.linear_prediction_interval([2.0] * 5, [1.0, 2.0, 3.0, 4.0, 5.0], x0=2.0)
+
+
+def test_exact_permutation_floor_is_reachable_and_is_the_floor():
+    """3-vs-3 complete separation gives exactly 1/20 = 0.05, the pre-registered floor."""
+    r = C.exact_permutation_p([10.0, 11.0, 12.0], [1.0, 2.0, 3.0])
+    assert r["n_perm"] == 20 and r["p_one_sided"] == pytest.approx(0.05)
+    assert r["complete_separation"] is True and r["floor"] == pytest.approx(0.05)
+    overlap = C.exact_permutation_p([1.0, 5.0, 9.0], [2.0, 6.0, 10.0])
+    assert overlap["p_one_sided"] > 0.05 and overlap["complete_separation"] is False
+
+
+def _ladder(**over):
+    L = {"admissible": True, "brackets": True, "pi_ok": True,
+         "above_net": True, "above_path": True, "inside_net": False, "inside_path": False}
+    L.update(over)
+    return L
+
+
+def test_a2_mechanism_clean_needs_both_ladders_and_the_permutation():
+    base = {"anchor_ok": True, "ladders": {"lr": _ladder(), "noise": _ladder()},
+            "permutation": {"complete_separation": True}}
+    assert C.a2_verdict(base)["verdict"] == C.A2_MECHANISM_CLEAN
+    no_perm = {**base, "permutation": {"complete_separation": False}}
+    assert C.a2_verdict(no_perm)["verdict"] != C.A2_MECHANISM_CLEAN
+
+
+def test_a2_coverage_impossible_outranks_the_substantive_branches():
+    """The v0.6 fix: with no surviving ladder the confirmatory positive must NOT be reachable
+    through the permutation test alone."""
+    v = C.a2_verdict({"anchor_ok": True,
+                      "ladders": {"lr": _ladder(brackets=False), "noise": _ladder(pi_ok=False)},
+                      "permutation": {"complete_separation": True}})
+    assert v["verdict"] == C.COVERAGE_IMPOSSIBLE and v["surviving"] == []
+
+
+def test_a2_split_is_checked_before_clean_or_degradation():
+    v = C.a2_verdict({"anchor_ok": True, "ladders": {"lr": _ladder(above_path=False)},
+                      "permutation": {"complete_separation": True}})
+    assert v["verdict"] == C.A2_SPLIT
+
+
+def test_a2_degradation_and_ambiguous():
+    deg = C.a2_verdict({"anchor_ok": True,
+                        "ladders": {"lr": _ladder(above_net=False, above_path=False,
+                                                  inside_net=True, inside_path=True)},
+                        "permutation": {"complete_separation": False}})
+    assert deg["verdict"] == C.A2_DEGRADATION_DRIVEN
+    amb = C.a2_verdict({"anchor_ok": True,
+                        "ladders": {"lr": _ladder(above_net=False, above_path=False)},
+                        "permutation": {"complete_separation": False}})
+    assert amb["verdict"] == C.A2_AMBIGUOUS
+
+
+def test_a2_void_on_anchor_failure():
+    assert C.a2_verdict({"anchor_ok": False, "ladders": {}, "permutation": {}})["verdict"] \
+        == C.VOID_INSTRUMENT
+
+
+# ---------------------------------------------------------------------------
 # §9.1b threshold enforcement
 # ---------------------------------------------------------------------------
 def test_thresholds_roundtrip_and_tamper_detection(tmp_path):
