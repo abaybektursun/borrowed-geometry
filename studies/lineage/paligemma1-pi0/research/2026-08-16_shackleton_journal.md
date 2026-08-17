@@ -323,3 +323,23 @@ disk must be ~3x model bytes — 500 GB died at shard 37/37, relaunched at 850 G
 
 Parallel state: V2 image (PG1 HF-cache bake) building; V2a anchor pre-logged; ledger
 realized ≈ $0.26 of $50 (7B/anchor invoice lines pending vast's billing lag).
+
+## E13 — 2026-08-17 — parallel-tracks board (director: track parallel jobs here)
+
+Convention from this entry on: every journal entry records the concurrent-state
+snapshot at write time. Ledger `shackleton_spend.json` remains the per-rental record
+(instance ids, offers, invoice categories); this board is the orchestration view.
+
+| track | vehicle | state at E13 | monitor |
+|---|---|---|---|
+| V1 7B rung | vast 47915980, RTX 3090 $0.158/hr | DONE, banked (E12), 51.9s billed | closed |
+| V1 14B rung | vast 47908484 | DONE, banked (E7), 68.1s billed | closed |
+| V1 32B rung | vast 47913319 | DONE, banked (E9), 64.0s billed | closed |
+| gemma BOS anchor | vast 47914911, 4060Ti $0.10/hr | DONE, banked (E11), 21.3s billed | closed |
+| V1 72B image | EC2 builder #2 (850 GB disk, D12 fix) | building | armed |
+| V2 gauge image | EC2 builder | DONE 23:29 (v2-gauge_ok) | closed |
+| V2a MDE | vast 47916813, RTX PRO 6000 WS $0.996/hr (best work-price) | loading (unbilled) → smoke → 2 gauges x 3 fresh seeds x 120 steps | armed, persistent, 2-min cadence |
+
+Pending after these: 72B rental (scores the director's pre-registration on both
+metrics), V2b checkpoint-continuation manifest, 14B (a)/(d) census (off-meter CPU),
+V3 ladder, V4 substrate. Realized spend at E13: ~$0.26 of $50.
