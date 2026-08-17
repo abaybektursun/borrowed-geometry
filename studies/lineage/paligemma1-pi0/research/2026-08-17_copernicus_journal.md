@@ -606,3 +606,62 @@ corpus would leak the confirmation half; rebuilding it from MMLU prompts (the in
 pass) would divide a wikitext numerator by an MMLU denominator, which §2.1 names as the error to
 avoid. Both γ variants ship so that a consumer's interpretation does not have to wait on CO-F1's
 outcome — and CO-F1 has since landed REFUTER-FIRED, with γ² not tracking the sink address at all.
+
+## 2026-08-17 — CO-A1 BANKED (items 27 + 87): VOID-INSTRUMENT
+
+Artifact `s3://…/results/copernicus_a1/out/copernicus_a1.json`, exit=0, ~2.6 h on g6e.2xlarge.
+D = 181 windows, C = 219, over 62 article blocks. Full recovered reading in
+`copernicus_a1_reading.json`; figures in `figures/copernicus_a1_dose_{D,C}.{png,pdf}`.
+
+**Gates.** anchor_reproduction PASS (clean ppl 22.42582860877315 against the anchor's
+22.42582860877315, Δ = 0.0000; core-k128 damage Δ = 0.3154 against a tolerance of 9.8222) ·
+equal_k_adjudicating PASS (mean cos²(core, topenergy) = 0.2300, just under the frozen c* = 0.25) ·
+topsigma_dynamic_range PASS (5.2927 against a required excess of 0.3670) · bottomsigma_floor PASS
+(0.0495 ≤ 0.1026) · sane_ppl PASS (21.118 < 44.852) · **permutation_twins_inside_reference FAIL**.
+
+**Why it voided, twice over.** `twin_core` 0.10092 sits inside its dense reference band (hi
+0.11682), but `twin_topenergy` **0.19843** sits above its one-hot reference band (hi **0.14436**),
+so §6.1.6's twin gate fails and `instrument_ok` is False. Independently, `decisive_k` is None:
+`anti` is saturation-flagged at every width including k=2, so no k leaves all three adjudicated
+banks unflagged. Either condition alone voids the arm; both held. Both were recorded in this
+journal BEFORE the C half was computed.
+
+**The measurement, which is intact and which §6.1.4/§6.1.5/§5 require be shipped anyway.**
+Recomputed from the banked per-window rows on the C half (clean ppl 21.1182):
+
+| k | core | anti | topenergy |
+|---|---|---|---|
+| 2 | +0.8764 | +4.3165 SAT | +1.6991 |
+| 8 | +1.0807 | +4.9457 SAT | +5.7561 SAT |
+| 32 | +1.2275 | +6.2171 SAT | +13.1984 SAT |
+| 128 | +1.2178 | +4.7963 SAT | +20.5357 SAT |
+
+Matched-random draws sit at −0.001 to +0.10 across k. core is the ONLY adjudicated bank that never
+saturates, and at every width both rivals damage the model more than core does.
+
+The two adjudicating cells, which are the ones §2.1 built to decide this:
+* **equal-ENERGY.** k_b resolved to **2** — the top TWO activation-energy coordinates already carry
+  as much D-half energy as core-128, which is the massive-activation structure stating itself.
+  core − kb_topenergy = **−0.4813 [−0.5101, −0.4540]**: at equal removed energy core damages LESS,
+  with the interval strictly negative.
+* **set difference (dim 128).** core⊖topenergy = **+0.0361**, below its own matched-dimension random
+  draw (+0.0669); topenergy⊖core = **+12.8830**; contrast −12.8469 [−13.2399, −12.4366].
+
+**§6.1.7's scored small-k gate FIRES.** core⊖topenergy at k=8 (realised dim 8): ΔNLL +0.3195,
+contrast against matched-dimension random +0.3180, one-sided lower bound +0.3104 against
+m_sup 0.1059. Recomputed with the frozen rule from banked rows, because the in-job gate sits inside
+the branch a VOID skips.
+
+Context rows: SCOPE (full residual stream) core 12.8508 vs topenergy 42.9030 — both far above their
+q/k-only counterparts, as expected when the projection reaches v/o/MLP too. Layer groups at the
+decisive width: 6 highest-ACT-ratio layers 0.5274 against 6 lowest 0.2916.
+
+**§11 both ways.** The director logged "at the decisive k the equal-ENERGY contrast lands
+topenergy ≥ core (TRAFFIC direction); at k≤8 core⊖topenergy exits the random band", low-mid. Both
+halves are borne out by the measurement. The VERDICT OF RECORD is nevertheless VOID-INSTRUMENT,
+because §6.1.6 and §6.1.4 are frozen gates and they did not pass. Those are different statements and
+this journal keeps them apart: the payload register does not open or close on a voided arm, and
+item 27 is not decided by this run.
+
+Re-derived independently (§9.7) from the stored gate quantities rather than the verdict field:
+VOID-INSTRUMENT, agrees, zero disagreements across all four banked arms.

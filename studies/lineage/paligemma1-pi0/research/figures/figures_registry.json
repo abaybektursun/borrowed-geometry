@@ -1,5 +1,7 @@
 {
   "figures": [
+    "copernicus_a1_dose_D",
+    "copernicus_a1_dose_C",
     "copernicus_a2_ladder"
   ],
   "a1_prefix": "copernicus_a1",
