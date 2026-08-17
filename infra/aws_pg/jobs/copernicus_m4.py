@@ -204,16 +204,22 @@ def main():
     # SCORED: every SGD cell's PAIRED contrast must sit wholly below zero. Paired because the
     # marginal bootstrap carries a known upward bias for diffusive series (see diffusivity_ci);
     # pairing makes that bias common to both arms so it cancels instead of tilting the gate.
+    # §6.3's frozen partition, applied per cell: DIFFUSIVE-CORE requires every SGD cell's paired
+    # interval wholly BELOW zero; the refuter fires as soon as any cell's core sits INSIDE or above
+    # its own random reference — "inside" counts as refutation, because a core indistinguishable
+    # from a matched-random subspace is not a diffusive CORE, it is a diffusive subspace.
     diffusive = bool(contrasts and all(c["hi"] < 0.0 for c in contrasts))
-    refuted = bool(any(c["lo"] >= 0.0 for c in contrasts))
+    refuted = bool(contrasts and any(c["hi"] >= 0.0 for c in contrasts))
     gates.record("m4_diffusive_core", diffusive,
                  core_D=core_D, random_D=rand_D,
                  paired_contrast=[c["contrast"] for c in contrasts],
                  paired_ci_hi=[c["hi"] for c in contrasts],
                  marginal_random_band=[band["lo"], band["hi"]], n_random_draws=band["n_draws"],
                  band=contrasts[0]["construction"] if contrasts else "n/a",
-                 rule=("fires iff EVERY SGD cell's paired D(core)-D(random) 95% interval lies "
-                       "wholly below 0, against that arm's OWN random reference"),
+                 rule=("DIFFUSIVE-CORE fires iff EVERY SGD cell's paired D(core)-D(random) 95% "
+                       "interval lies wholly below 0, against that arm's OWN random reference; "
+                       "the refuter fires as soon as any cell's interval reaches or crosses 0 "
+                       "(§6.3: 'refuted iff D(core) sits inside/above that band')"),
                  prediction="core net << path under SGD (§11, mid)")
 
     rep = {"object": "copernicus_m4_v1", "arm": ARM, "program": C.PROGRAM,
