@@ -51,9 +51,13 @@ def cmd_plan(man, bid):
     q = f"{BASE_QUERY} {man['gpu_query']} disk_space>={man['disk']}"
     offers = vast("search", "offers", q, "--storage", str(man["disk"]),
                   *(["--type", "bid"] if bid else []), "-o", "dph")
+    # efficiency rule: overhead-bound rentals rank by $/hr; compute-bound by
+    # $ per unit work ($/dlperf-hr) — the metric the ledger audits
+    if man.get("bound", "overhead") == "compute":
+        offers.sort(key=lambda o: o["dph_total"] / max(o.get("dlperf", 1), 1))
     for o in offers[:8]:
         print(f"offer {o['id']:>10}  {o['num_gpus']}x {o['gpu_name']:<18} "
-              f"${o['dph_total']:.3f}/hr  min_bid=${o.get('min_bid', 0):.3f}  "
+              f"${o['dph_total']:.3f}/hr  work=${1000*o['dph_total']/max(o.get('dlperf',1),1):.2f}m  min_bid=${o.get('min_bid', 0):.3f}  "
               f"down={o['inet_down']:.0f}Mb/s  disk=${o['storage_cost']:.2f}/GB/mo  "
               f"rel={o.get('reliability2', o.get('reliability', 0)):.3f}  "
               f"{o['geolocation']}")
