@@ -90,3 +90,48 @@ Staged-execution deviation, stated plainly: the freeze covers the spec and the t
 their riders. Each later arm carries its own dry-run gate as a precondition of its own launch.
 Authoring 40 arms before any compute would idle the whole budget for no epistemic gain. No arm
 runs ungated.
+
+## 2026-08-17 — W-0 launched
+
+`copernicus_a1_banks` (r7i.2xlarge, prefix `results/copernicus_a1_banks`) and `copernicus_a2`
+(g6e.2xlarge) launched through `scripts/copernicus_launch.sh`, which stamps provenance, runs the
+§14.2 dry-run gate, refuses a dirty tree, and claims the S3 prefix before booting. `copernicus_m4`
+followed on the CPU quota.
+
+CO-A2 wrote `copernicus_expectations.jsonl` in its first seconds — both its own primary prediction
+and CO-B3's depth prediction are logged BEFORE the per-layer field they concern exists. The blind
+is holding by construction, not by discipline.
+
+## 2026-08-17 — two runs killed and relaunched, both for defects found while they were in flight
+
+Recorded in full because a caught error is a win of the process, and because the artifacts of both
+killed runs remain in S3 under their original prefixes.
+
+**CO-M4, first launch (`results/copernicus_m4`) — killed on performance.** After ~900 CPU-seconds
+it had not printed a single cell. Cause, found by reading rather than by waiting: each banked cell
+is 500 steps × 65536 components, so the block bootstrap's `V[idx]` materialised a 262 MB array PER
+DRAW. D over any concatenation of blocks is exactly ‖Σ S‖ / Σ P for per-block sums S and path
+lengths P, so the resample now costs O(n_blocks × d) instead of O(T × d). Measured on the real
+shape afterwards: 2.1 minutes for all nine cells, against a projected hour-plus. The seven dry-run
+tests pass unchanged — the statistic is identical, only the arithmetic is not wasteful. Relaunched
+as `results/copernicus_m4b`.
+
+**CO-A2, first launch (`results/copernicus_a2`) — killed on a calibration defect.** Reading the
+threshold block while the job downloaded, two problems in a PRIMARY's admissibility gate:
+(1) the dispersion and leverage bands were built from a DUPLICATED list, `[a,b,c] * 2`, which
+narrows the quantiles toward min/max for no stated reason; (2) the scorer hardcoded ρ_min = 0.9 —
+an invented threshold, which §0.1 forbids outright. Both bands now come from the unrotated
+reference arm's own spread, and ρ gets a real band from the PAIRWISE seed-to-seed Spearman of its
+column profiles (three seeds give three pairs, exactly the ≥3 draws a band requires). The scorer
+reads every bound from the frozen file. Relaunched as `results/copernicus_a2b`.
+
+Neither defect would have announced itself in the artifact: the first would have looked like a slow
+job, the second like a passing gate.
+
+## 2026-08-17 — W-F implementation
+
+CO-F1 (item 74) written and gated: γ = 1 + norm.weight, o_proj EXCLUDED from the (b) gate rather
+than given a borrowed gain it does not have at its input, and the banked comparison distribution
+restricted to the same sites so the contrast compares like with like. It reuses `mercator_predict`'s
+`measured_address` / `predict_address` / `score_prediction` verbatim — a re-implementation would
+make the comparison against M-8's 72 banked cells meaningless.
