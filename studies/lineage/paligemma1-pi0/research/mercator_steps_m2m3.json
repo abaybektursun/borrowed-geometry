@@ -1,0 +1,4 @@
+[
+  {"name": "M-3-roster", "module": "infra.aws_pg.jobs.mercator_m3", "args": "--stage roster"},
+  {"name": "M-2",        "module": "infra.aws_pg.jobs.mercator_m2", "args": ""}
+]

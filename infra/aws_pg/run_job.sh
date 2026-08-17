@@ -22,8 +22,72 @@ LOG=/var/log/pg-job.log
 # route ALL output to the streamed log so weight-sync + everything is visible via `pg logs`.
 exec > >(tee -a "$LOG") 2>&1
 
+# ---------------------------------------------------------------------------------------------
+# HEARTBEAT — liveness measured by the SUPERVISOR, not inferred from what the job prints.
+#
+# The failure this closes: for the whole life of this harness the only signal reaching S3 was the
+# job's own stdout, so "is it alive" could only be answered when the science code happened to
+# speak. It does not speak inside a `snapshot_download` of a 5 GB shard or a 16384-wide
+# eigendecomposition — precisely the operations you most want to watch. A healthy job mid-download
+# and a dead one produce byte-identical silence, and `run_job.sh` re-uploads job.log every 30 s
+# regardless, so even mtime says nothing.
+#
+# That gap cost two wrong calls. In M-D97 a census was killed 11/16 through its base because a
+# frozen log read as a stall; five hours of work destroyed. In the recensus7 case a job that was
+# merely slow (one repo's shards, >2.5 h) was diagnosed as wedged and a redundant hedge launched —
+# the job then finished on its own. Both times the response was to write a comment saying you
+# cannot tell from outside. A comment is not a sensor.
+#
+# These four counters make the question DECIDABLE rather than a judgement call:
+#   cpu_seconds   advancing -> the process is computing
+#   net_rx_bytes  advancing -> the process is downloading (the recensus7 case exactly)
+#   read/write_bytes advancing -> the process is doing disk I/O
+#   none advancing across several samples -> genuinely stuck, and now that is EVIDENCE
+#
+# Read from /proc via the pid rather than reported by the job, so a wedged interpreter cannot
+# fake it and a silent-but-working one cannot be mistaken for dead. Every field defaults to 0 and
+# the whole thing is `|| true` — a heartbeat must never be able to kill the run it observes.
+HB=/var/log/pg-heartbeat.jsonl
+: > "$HB"
+heartbeat() {
+  local pid cpu rss rb wb net rx tx p comm
+  # PICK THE INTERPRETER, NOT ITS WRAPPER. The job runs as
+  #   timeout --signal=KILL <n>s /opt/pg/venv/bin/python -m <module>
+  # so `pgrep -f /opt/pg/venv/bin/python` matches BOTH the python process and the `timeout` parent,
+  # whose command line contains that same path — and `head -1` takes the lowest pid, which is the
+  # parent. The first version of this heartbeat did exactly that and reported the wrapper's
+  # counters: cpu_seconds pinned at 0 and rss at 1900 KB while the job was mid-computation.
+  #
+  # That is a fail-OPEN bug in the guard, not a cosmetic one. With cpu_seconds permanently 0, a
+  # compute-bound job (the M-D97 case — a long eigendecomposition with no network traffic) would
+  # classify NO-PROGRESS, and `pg kill` would have happily terminated the exact job the guard exists
+  # to protect. Matching on /proc/<pid>/comm is what separates them: the wrapper's comm is
+  # `timeout`, the interpreter's is `python3`.
+  pid=""
+  for p in $(pgrep -f '/opt/pg/venv/bin/python' 2>/dev/null); do
+    comm=$(cat "/proc/$p/comm" 2>/dev/null || echo "")
+    case "$comm" in python*) pid="$p"; break ;; esac
+  done
+  cpu=0; rss=0; rb=0; wb=0
+  if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
+    # /proc/<pid>/stat fields 14,15 = utime,stime in clock ticks (100/s on Linux)
+    cpu=$(awk '{printf "%d", ($14+$15)/100}' "/proc/$pid/stat" 2>/dev/null || echo 0)
+    rss=$(awk '/^VmRSS:/{print $2}' "/proc/$pid/status" 2>/dev/null || echo 0)
+    rb=$(awk '/^read_bytes:/{print $2}' "/proc/$pid/io" 2>/dev/null || echo 0)
+    wb=$(awk '/^write_bytes:/{print $2}' "/proc/$pid/io" 2>/dev/null || echo 0)
+  fi
+  net=$(awk 'NR>2 {gsub(/:/," "); if ($1!="lo") {r+=$2; t+=$10}} END{printf "%d %d", r+0, t+0}' \
+        /proc/net/dev 2>/dev/null || echo "0 0")
+  rx=${net%% *}; tx=${net##* }
+  printf '{"utc":"%s","pid":"%s","cpu_seconds":%s,"rss_kb":%s,"read_bytes":%s,"write_bytes":%s,"net_rx_bytes":%s,"net_tx_bytes":%s,"log_bytes":%s}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${pid:-none}" "${cpu:-0}" "${rss:-0}" "${rb:-0}" "${wb:-0}" \
+    "${rx:-0}" "${tx:-0}" "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" >> "$HB"
+}
+
 ( while true; do
+    heartbeat || true
     aws s3 cp "$LOG" "$S3/job.log" --region us-east-1 >/dev/null 2>&1
+    aws s3 cp "$HB" "$S3/heartbeat.jsonl" --region us-east-1 >/dev/null 2>&1
     aws s3 sync "$OUT" "$S3/out/" --region us-east-1 >/dev/null 2>&1
     sleep 30
   done ) &
@@ -32,6 +96,8 @@ STREAMER=$!
 finish() {
   code=$?
   kill "$STREAMER" 2>/dev/null || true
+  heartbeat || true
+  aws s3 cp "$HB" "$S3/heartbeat.jsonl" --region us-east-1 || true
   aws s3 cp "$LOG" "$S3/job.log" --region us-east-1 || true
   aws s3 sync "$OUT" "$S3/out/" --region us-east-1 || true
   printf 'exit=%s\n' "$code" > /tmp/STATUS && aws s3 cp /tmp/STATUS "$S3/STATUS" --region us-east-1 || true
@@ -47,8 +113,13 @@ if [ -n "$WEIGHTS_S3" ]; then
   time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --region us-east-1
 fi
 
+# PG_S3_PREFIX lets a long job push `out/` to S3 as it goes. Without it the only upload is the
+# EXIT trap, so a job killed by the EventBridge reaper (which terminates the instance outright,
+# trap or no trap) loses every row it produced. A job that runs for hours per cell has to be able
+# to be crash-safe, and it cannot be without knowing where to write.
 export HF_HOME=/opt/hf-cache/hf HF_HUB_CACHE=/opt/hf-cache/hf/hub HF_HUB_OFFLINE=1 \
-       PYTHONUNBUFFERED=1 PYTHONPATH=/opt/pg/repo TORCHINDUCTOR_CACHE_DIR=/work/jit
+       PYTHONUNBUFFERED=1 PYTHONPATH=/opt/pg/repo TORCHINDUCTOR_CACHE_DIR=/work/jit \
+       PG_S3_PREFIX="$S3PREFIX"
 cd /opt/pg/repo
 # fail-loud: no try/except around the science; a crash exits non-zero and the trap tears down.
 timeout --signal=KILL "${BUDGET}s" /opt/pg/venv/bin/python -m "$JOB_MODULE" $JOB_ARGS --out "$OUT"

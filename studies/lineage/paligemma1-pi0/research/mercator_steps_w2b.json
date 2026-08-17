@@ -1,0 +1,7 @@
+[
+  {"name": "M-B2", "module": "infra.aws_pg.jobs.mercator_w2b", "args": "--arm M-B2"},
+  {"name": "M-B3", "module": "infra.aws_pg.jobs.mercator_w2b", "args": "--arm M-B3"},
+  {"name": "M-B6", "module": "infra.aws_pg.jobs.mercator_w2b", "args": "--arm M-B6"},
+  {"name": "M-B4", "module": "infra.aws_pg.jobs.mercator_w2b", "args": "--arm M-B4"},
+  {"name": "M-B5", "module": "infra.aws_pg.jobs.mercator_w2b", "args": "--arm M-B5"}
+]

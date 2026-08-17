@@ -203,6 +203,14 @@ def matrix_key(t: str, layer: int) -> str:
     return f"layers.{int(layer)}.{sub}.{t}.weight"
 
 
+# Tensors OUTSIDE the decoder that a candidate must still match for the whole model to LOAD. The
+# decoder check below is about the matrices a census reads; this one is about whether the checkpoint
+# can be instantiated at all. M-C1 loads each derivative to score perplexity and died 17 of 24
+# fine-tunes in on a repo whose vision tower is 768-wide against PG1's 1152 — a mismatch the decoder
+# check cannot see, because the decoder was fine (defect M-D54).
+LOADABILITY_TAILS = ("multi_modal_projector.linear.weight",)
+
+
 def decoder_shapes(repo: str, sha: str, types, layers) -> dict:
     """{(type, layer): shape} from the safetensors HEADERS — no weights downloaded.
 
@@ -220,6 +228,12 @@ def decoder_shapes(repo: str, sha: str, types, layers) -> dict:
     for t in types:
         for L in layers:
             out[(t, L)] = shapes[resolve_key(shapes, t, L)]
+    # The loadability tensors are keyed by their STRING tail alongside the (type, layer) tuples, so
+    # `validate_candidate` can look them up without a second metadata fetch.
+    for tail in LOADABILITY_TAILS:
+        hits = [k for k in shapes if k.endswith(tail)]
+        if len(hits) == 1:
+            out[hits[0]] = shapes[hits[0]]
     return out
 
 
@@ -254,14 +268,66 @@ def validate_candidate(repo: str, sha: str, base_shapes: dict, types, layers):
     for t in types:
         for L in layers:
             tail = matrix_key(t, L)
-            hits = [k for k in shapes if k.endswith(tail)]
+            hits = _lm_scoped([k for k in shapes if k.endswith(tail)])
             if len(hits) != 1:
                 return False, f"expected exactly 1 key ending {tail!r}, found {len(hits)}"
             got, want = shapes[hits[0]], tuple(base_shapes[(t, L)])
             if got != want:
                 return False, (f"{tail}: shape {got} != base {want} "
                                f"(undeclared packing/quantisation or reshaped head)")
+    for tail in LOADABILITY_TAILS:
+        hits = [k for k in shapes if k.endswith(tail)]
+        base_hits = [k for k in base_shapes if isinstance(k, str) and k.endswith(tail)]
+        if not base_hits:
+            continue                      # the base does not carry it; nothing to match against
+        want = tuple(base_shapes[base_hits[0]])
+        if len(hits) != 1:
+            return False, f"expected exactly 1 key ending {tail!r}, found {len(hits)}"
+        if shapes[hits[0]] != want:
+            return False, (f"{tail}: shape {shapes[hits[0]]} != base {want} — the checkpoint "
+                           f"cannot be loaded into the base architecture (different vision tower)")
     return True, f"all {len(types) * len(layers)} decoder matrices present at base shapes"
+
+
+def _lm_scoped(hits):
+    """Drop vision-tower keys when a decoder key is also present.
+
+    PaliGemma's SigLIP tower carries the SAME `layers.N.self_attn.q_proj.weight` tail as the
+    language model, so a suffix match returns two keys and every caller that assumed one has
+    failed on it — journal M-D6, M-D37, and again at M-D57 when a new call site was added. The
+    disambiguation is not a guess: the vision keys are under `vision_tower.`, and a census of a
+    language decoder never wants them. Bases without a vision tower return a single hit and are
+    untouched.
+    """
+    if len(hits) <= 1:
+        return list(hits)
+    lm = [k for k in hits if "vision_tower" not in k and "vision_model" not in k]
+    return lm if lm else list(hits)
+
+
+def preflight_roster(base_repo, base_sha, accepted, shas, types, layers, *, tag="preflight"):
+    """Header-validate an accepted roster, returning (kept, log). ONE implementation, because
+    three arms need it and the two that had it were the two that did not crash.
+
+    `select_derivatives` accepts on the roster's own criteria — declared base, shape family, recency
+    — none of which say whether a checkpoint will LOAD. Every arm that then instantiates the model
+    (M-C1 scores perplexity, M-B1-distinct streams weights) can meet a repo whose vision tower is a
+    different width, and finds out mid-stream after the earlier models have been downloaded. This
+    asks the shard headers first: kilobytes, and the answer is the same one `validate_candidate`
+    gives per candidate.
+    """
+    base_shapes = decoder_shapes(base_repo, base_sha, types, layers)
+    kept, log = [], []
+    for rec in accepted:
+        ok, why = validate_candidate(rec["id"], shas[rec["id"]], base_shapes, types, layers)
+        log.append({"id": rec["id"], "ok": ok, "reason": why})
+        if ok:
+            kept.append(rec)
+        else:
+            print(f"[{tag}] DROP {rec['id']}: {why}", flush=True)
+    print(f"[{tag}] {len(kept)}/{len(accepted)} derivatives passed the header preflight",
+          flush=True)
+    return kept, log
 
 
 def resolve_key(available, t: str, layer: int) -> str:
@@ -273,7 +339,7 @@ def resolve_key(available, t: str, layer: int) -> str:
     wrong matrix.
     """
     tail = matrix_key(t, layer)
-    hits = [k for k in available if k.endswith(tail)]
+    hits = _lm_scoped([k for k in available if k.endswith(tail)])
     assert len(hits) == 1, (
         f"expected exactly 1 key ending in {tail!r}, found {len(hits)}: {hits[:4]}")
     return hits[0]
@@ -299,8 +365,18 @@ def load_decoder_matrices(repo: str, sha: str, types, layers) -> dict:
     from huggingface_hub import snapshot_download
     from safetensors import safe_open
 
-    d = snapshot_download(repo, revision=sha,
-                          allow_patterns=["*.safetensors", "*.safetensors.index.json"])
+    # A BOUNDED, COUNTED TRANSPORT RETRY WITH A TIMEOUT. A census streams dozens of multi-gigabyte
+    # checkpoints and `snapshot_download` will eventually hang rather than fail: the re-census wedged
+    # mid-"Fetching 8 files" on a 7B shard and sat with a live instance and a frozen log for five
+    # hours, until the reaper. A stall is not an exception, so a retry alone does not help — the
+    # per-file timeout (set once in hf_setup) is what turns the hang into a retryable error
+    # (M-D97). This is the same
+    # system-boundary carve-out `mercator_rowgram` documents; nothing scientific is caught.
+    from infra.pg.mercator_core import retry_transport
+    d, _n_retry = retry_transport(
+        lambda: snapshot_download(repo, revision=sha,
+                                  allow_patterns=["*.safetensors", "*.safetensors.index.json"]),
+        what=f"snapshot_download({repo})")
     shards = sorted(pathlib.Path(d).glob("*.safetensors"))
     assert shards, f"{repo}: no safetensors shards under {d}"
     index = {}
@@ -358,12 +434,31 @@ def census_grams(base_repo, base_sha, accepted, shas, types, layers, delete_cach
             if delete_cache is not None:
                 delete_cache(repo)
             continue
+        # A SINGLE NON-FINITE DERIVATIVE POISONS EVERY CELL IT TOUCHES. The Gram is a running sum,
+        # so one NaN or inf in one delta makes the whole accumulator NaN and the failure surfaces
+        # much later, in whatever first tries to use the eigenvectors — the re-census died in
+        # `complement_subspace` with 65504 of 65536 basis entries non-finite, which names the
+        # symptom and not the repo (defect M-D60). Checked here, where the offending model can be
+        # named and dropped like any other rejection.
+        bad_cells = [k for k in keys
+                     if not torch.isfinite(ft[k].to(torch.float64)).all()]
+        if bad_cells:
+            why = (f"non-finite weights in {len(bad_cells)}/{len(keys)} cells "
+                   f"(e.g. {bad_cells[0]}) — a NaN delta would poison every Gram it enters")
+            print(f"[census] DROP {repo}: {why}", flush=True)
+            dropped.append({"id": repo, "reason": why})
+            del ft
+            gc.collect()
+            if delete_cache is not None:
+                delete_cache(repo)
+            continue
         for k in keys:
             A = (ft[k].to(torch.float64) - base[k].to(torch.float64)).numpy()
             fro2 = float((A ** 2).sum())
             if fro2 == 0:
                 fro2_by[k][repo] = 0.0          # a frozen matrix: recorded, contributes nothing
                 continue
+            assert np.isfinite(fro2), f"{repo} {k}: non-finite Frobenius norm {fro2}"
             G[k] += (A.T @ A) / fro2
             fro2_by[k][repo] = fro2
             n_terms[k] += 1

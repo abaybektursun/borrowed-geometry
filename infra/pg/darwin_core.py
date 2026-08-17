@@ -313,6 +313,14 @@ class Atlas(H.Atlas):
         import pandas as pd
         self.close()
         df = pd.read_json(self.path, lines=True)
+        # AN EMPTY ATLAS IS A LEGITIMATE OUTCOME, NOT DRIFT. An arm that reaches a recorded void
+        # before adding a row has nothing to write, and pandas gives an empty frame no columns at
+        # all — so the drift assert fired with `[]` and turned a clean VOID-INSTRUMENT exit back
+        # into a pipeline abort (M-D92, one layer under M-D90). The column-order check is about a
+        # schema that CHANGED, and there is no schema in an empty file to change.
+        if df.empty:
+            return {"n_rows": 0, "path": str(self.path), "parquet": None,
+                    "note": "atlas empty: the arm recorded an outcome before adding any row"}
         assert list(df.columns) == list(ATLAS_COLUMNS), \
             f"parquet column order drift: {list(df.columns)}"
         for c in ("model_id", "model_sha", "type", "bank_id", "vector_ref", "corpus_id",
@@ -564,11 +572,18 @@ def fetch_all_banks(dest, *, require_topsigma: bool = True):
     d = pathlib.Path(dest)
     WT.fetch_banks(d)                                   # fails loud if HUMBOLDT's library is empty
     subprocess.run(["aws", "s3", "sync", BANKS_S3, str(d), "--region", "us-east-1"], check=True)
-    n_top = len(list(d.glob("*__topsigma32.npy")))
+    # COUNT THE INPUT-SIDE BANKS ONLY. `dest` is a persistent cache directory shared by every step
+    # of a pipeline, and MERCATOR syncs its OUTPUT-side banks into the same directory — so by the
+    # second arm in a pipeline this glob was seeing DARWIN's 126 plus MERCATOR's 90 and refusing a
+    # library that was complete. The row banks are a different object with a different name
+    # (`{type}__L{n}__row__topsigma32.npy`), so the count can name what it actually means instead of
+    # assuming the directory holds only what this function just synced (M-D52).
+    n_top = len([p for p in d.glob("*__topsigma32.npy") if "__row__" not in p.name])
     if require_topsigma:
         assert n_top == len(H.TYPES) * H.N_LAYERS, (
-            f"{n_top} topsigma32 banks at {BANKS_S3}, expected {len(H.TYPES) * H.N_LAYERS} — "
-            f"W0-0 must publish them before any arm that uses the structured control (§7)")
+            f"{n_top} input-side topsigma32 banks at {BANKS_S3}, expected "
+            f"{len(H.TYPES) * H.N_LAYERS} — W0-0 must publish them before any arm that uses the "
+            f"structured control (§7)")
     print(f"[darwin] bank library: {len(list(d.glob('*.npy')))} objects "
           f"({n_top} DARWIN-derived topsigma32)", flush=True)
     return d

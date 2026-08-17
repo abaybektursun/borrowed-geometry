@@ -1,0 +1,166 @@
+{
+  "branch": "science/mercator",
+  "commit_sha": "8a5d168448c04540ca4fbbe4f4274a72839a9bcf",
+  "expectations": {
+    "M-12": {
+      "id": "M-12::c92e004ad7",
+      "source": "queue item 12",
+      "state": "logged"
+    },
+    "M-2": {
+      "id": "M-2::a814295671",
+      "source": "queue item 2",
+      "state": "logged"
+    },
+    "M-3": {
+      "id": "M-3::79a11706e4",
+      "source": "queue item 3",
+      "state": "logged"
+    },
+    "M-4": {
+      "id": "M-4::461abab317",
+      "source": "queue item 4",
+      "state": "logged"
+    },
+    "M-9b": {
+      "id": "M-9b::2f8e126545",
+      "source": "queue item 9",
+      "state": "logged"
+    },
+    "M-A2": {
+      "id": "M-A2::b17bd6fea9",
+      "source": "queue A2",
+      "state": "logged"
+    },
+    "M-A3": {
+      "id": "M-A3::c637723690",
+      "source": "queue A3",
+      "state": "logged"
+    },
+    "M-A4": {
+      "id": "M-A4::9601aaf0db",
+      "source": "queue A4",
+      "state": "logged"
+    },
+    "M-AB": {
+      "id": "M-AB::fc2223459b",
+      "source": "queue standing W1-A/B + C5",
+      "state": "logged"
+    },
+    "M-B7": {
+      "id": "M-B7::a79ce992fe",
+      "source": "queue B7 / HUMBOLDT F9a",
+      "state": "logged"
+    },
+    "M-C4": {
+      "id": "M-C4::37a01b0a13",
+      "source": "queue C4",
+      "state": "logged"
+    },
+    "M-D2": {
+      "id": "M-D2::a34c2198a2",
+      "source": "queue D2",
+      "state": "logged"
+    },
+    "M-E2": {
+      "id": "M-E2::ea9c83189d",
+      "source": "queue E2",
+      "state": "logged"
+    },
+    "M-E3": {
+      "id": "M-E3::fb7f0547d7",
+      "source": "queue E3 / item 7c",
+      "state": "logged"
+    },
+    "M-E4": {
+      "id": "M-E4::bd063ab175",
+      "source": "queue E4",
+      "state": "logged"
+    },
+    "M-G": {
+      "id": "M-G::d863e018dd",
+      "source": "queue standing W1-G",
+      "state": "logged"
+    },
+    "M-Q": {
+      "id": "M-Q::655cf2732e",
+      "source": "queue standing W1-Q / spec \u00a74 M-Q",
+      "state": "logged"
+    }
+  },
+  "program": "mercator",
+  "queue": "queue 2026-08-14_successor_round_queue.md",
+  "spec": "spec 2026-08-14_mercator_program_spec.md",
+  "tag": null,
+  "totals": {
+    "by_disposition": {
+      "ARM": 46,
+      "CLOSEOUT": 1,
+      "DIRECTOR-DECISION": 2,
+      "PARKED": 1,
+      "RIDES-INSIDE": 3
+    },
+    "by_register": {
+      "ATLAS": 39,
+      "GRAD": 9
+    },
+    "by_wave": {
+      "K": 1,
+      "W0": 13,
+      "W1": 17,
+      "W2": 8,
+      "WP": 9
+    },
+    "curiosity_reserve_l40s_h": 25.0,
+    "n_arms": 48,
+    "n_queue_items": 53,
+    "n_uncovered": 0,
+    "queue": "queue 2026-08-14_successor_round_queue.md",
+    "spec": "spec 2026-08-14_mercator_program_spec.md",
+    "total_cap_l40s_h": 329.0
+  },
+  "utc": "2026-08-14T20:18:37Z",
+  "wave": "W1",
+  "wave_cap_audit": [
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 1,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 0.0,
+      "wave": "K",
+      "wave_cap_l40s_h": 0.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 13,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 4.0,
+      "wave": "W0",
+      "wave_cap_l40s_h": 4.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 17,
+      "oversubscribed_by_l40s_h": 8.0,
+      "sum_arm_caps_l40s_h": 118.0,
+      "wave": "W1",
+      "wave_cap_l40s_h": 110.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 8,
+      "oversubscribed_by_l40s_h": 13.0,
+      "sum_arm_caps_l40s_h": 143.0,
+      "wave": "W2",
+      "wave_cap_l40s_h": 130.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 9,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 60.0,
+      "wave": "WP",
+      "wave_cap_l40s_h": 60.0
+    }
+  ]
+}

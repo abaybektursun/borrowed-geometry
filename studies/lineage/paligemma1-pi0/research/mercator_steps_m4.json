@@ -1,0 +1,4 @@
+[
+  {"name": "confound", "module": "infra.aws_pg.jobs.mercator_m4", "args": "--stage confound"},
+  {"name": "curve",    "module": "infra.aws_pg.jobs.mercator_m4", "args": "--stage curve"}
+]
