@@ -52,10 +52,30 @@ def diffusivity(V: np.ndarray) -> float:
     return float(np.linalg.norm(V.sum(axis=0)) / path)
 
 
-def _block_indices(T: int, block: int, rng) -> np.ndarray:
-    nb = max(1, T // block)
+def block_stats(V: np.ndarray, block: int):
+    """Per-block-start sufficient statistics: S[s] = Σ rows in the block, P[s] = Σ row norms.
+
+    D over ANY concatenation of blocks is exactly ‖Σ S‖ / Σ P, so the bootstrap never has to
+    materialise a resampled array. That is not a micro-optimisation at this width: each banked
+    cell is 500 steps × 65536 components, so the naive `V[idx]` copies 262 MB PER DRAW, and the
+    first version of this job was killed after 900 CPU-seconds without finishing a single cell.
+    Cumulative sums make the precompute one pass.
+    """
+    V = np.asarray(V, dtype=np.float64)
+    T, d = V.shape
     starts = np.arange(0, max(1, T - block + 1))
-    return np.concatenate([np.arange(s, min(s + block, T)) for s in rng.choice(starts, nb)])
+    csum = np.concatenate([np.zeros((1, d)), np.cumsum(V, axis=0)], axis=0)
+    cn = np.concatenate([[0.0], np.cumsum(np.linalg.norm(V, axis=1))])
+    ends = np.minimum(starts + block, T)
+    S = csum[ends] - csum[starts]
+    P = cn[ends] - cn[starts]
+    return S, P, starts
+
+
+def _D_from_blocks(S, P, picks) -> float:
+    tot = float(P[picks].sum())
+    assert tot > 0, "zero path length in the resample"
+    return float(np.linalg.norm(S[picks].sum(axis=0)) / tot)
 
 
 def diffusivity_ci(V: np.ndarray, n_boot: int = N_BOOT, block: int = BLOCK,
@@ -74,11 +94,13 @@ def diffusivity_ci(V: np.ndarray, n_boot: int = N_BOOT, block: int = BLOCK,
     """
     V = np.asarray(V, dtype=np.float64)
     T = V.shape[0]
+    S, P, starts = block_stats(V, block)
+    nb = max(1, T // block)
     rng = np.random.default_rng(seed)
-    boots = np.array([diffusivity(V[_block_indices(T, block, rng)]) for _ in range(n_boot)])
+    boots = np.array([_D_from_blocks(S, P, rng.choice(starts.size, nb)) for _ in range(n_boot)])
     lo, hi = np.percentile(boots, [2.5, 97.5])
     return {"D": diffusivity(V), "lo": float(lo), "hi": float(hi), "n_steps": int(T),
-            "block": block, "n_blocks": max(1, T // block), "n_boot": n_boot,
+            "block": block, "n_blocks": nb, "n_boot": n_boot,
             "bootstrap_median": float(np.median(boots)),
             "construction": (f"block bootstrap, {block}-step windows, {n_boot} draws; CONTEXT only "
                              f"— carries a known upward bias for diffusive series")}
@@ -98,11 +120,14 @@ def paired_diffusivity_contrast(V_core: np.ndarray, V_rand: np.ndarray, n_boot: 
     B = np.asarray(V_rand, dtype=np.float64)
     assert A.shape[0] == B.shape[0], (A.shape, B.shape)
     T = A.shape[0]
+    SA, PA, starts = block_stats(A, block)
+    SB, PB, _ = block_stats(B, block)
+    nb = max(1, T // block)
     rng = np.random.default_rng(seed)
     boots = np.empty(n_boot, dtype=np.float64)
     for b in range(n_boot):
-        idx = _block_indices(T, block, rng)
-        boots[b] = diffusivity(A[idx]) - diffusivity(B[idx])
+        picks = rng.choice(starts.size, nb)        # SHARED across both arms — that is the pairing
+        boots[b] = _D_from_blocks(SA, PA, picks) - _D_from_blocks(SB, PB, picks)
     lo, hi = np.percentile(boots, [2.5, 97.5])
     return {"contrast": diffusivity(A) - diffusivity(B), "lo": float(lo), "hi": float(hi),
             "D_core": diffusivity(A), "D_random": diffusivity(B), "n_steps": int(T),
