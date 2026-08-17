@@ -415,3 +415,28 @@ big-image rentals prefer known-good or >=10 Gb/s hosts to shrink the wedge windo
 Parallel board: 72B attempt 4 (measurement-only, D16 fallback) loading on the 14 Gb/s
 Massachusetts host; attempt 3 daemon-killed at the 25-poll stall ceiling (correct call:
 25 min frozen on one layer). Spend ~ $1.5 of $50.
+
+## E19 — 2026-08-17 — V1 LADDER COMPLETE at 4 rungs; the pre-registration dies at its third point
+
+72B (attempt 4, instance 47966320, 2x RTX PRO 6000 S, measurement-only manifest):
+sharded load 18s, full 80-layer sweep banked in 55.5s, clean self-destroy. Attempts
+1-3 cost: D14 wedge ($0.81 storage), D16 crash (~$0.30), one daemon-killed stall (~$0).
+
+**Pre-registration verdict (scored mechanically per the expectations row):** the
+death branch fired on both metrics. Corrected: strongest cells L29/L26 (mid-stack),
+all top-5 rider-flagged; 158/160 normed cells flagged. Floor: depth fractions
+0.30/0.76/0.01/0.31/0.09. "Boundary concentration at a fixed depth fraction" is DEAD
+at the third point — killed by the rider's mirror-artifact discovery before the data
+arrived, confirmed by the data. The refuter was named before the rung ran; no
+reinterpretation.
+
+**What the completed ladder BANKS (4 rungs, 10x of scale, one family):** γ-floor
+concentration is scale-stable: q_proj_in med 7.1/7.9/9.0/8.4x, o_proj_in (γ-free
+control) 6.2/7.2/6.7/7.9x, gate_proj_in 5.4/6.1/4.7/2.9x (downward drift at 72B —
+magnitude drift, no sign flip, logged not smoothed). pos0 share at 72B ≈ 0-0.2x
+uniform — the first-token concentration seen at smaller rungs is effectively absent
+at 72B (descriptive; cell (c) remains VOID for cross-family claims).
+
+V1 (b)/(c) is CLOSED at all four rungs. Remaining V1: (a)/(d) census cells
+(off-meter CPU first). Parallel board: nothing on the vast meter; daemon idling;
+preflight gate live at 4fd8aebb.
