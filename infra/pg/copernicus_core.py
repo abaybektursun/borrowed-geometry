@@ -309,6 +309,58 @@ def tost_within(ci: dict, m_eq: float) -> bool:
     return bool(ci["lo"] > -m_eq and ci["hi"] < m_eq)
 
 
+# ---------------------------------------------------------------------------
+# v0.8 amendment §A1 — measurement validity replaces the ppl-scale saturation cap, and a twin
+# BATTERY replaces the single permutation twin.
+# ---------------------------------------------------------------------------
+MEAS_PRECISION_NATS = 0.10          # §A1.1 (i) — frozen readout precision
+MEAS_SANITY_NATS = float(np.log(1000.0))   # §A1.1 (ii) ≈ 6.908 — frozen readout-sanity bound
+TWIN_ALPHA = 0.05                   # §A1.2 — two-sided rank-sum level
+
+
+def measurement_valid(dnll: float, ci_half_width: float) -> dict:
+    """§A1.1 — a cell is MEASUREMENT-VALID iff it is precisely measured and inside the readout's
+    trusted range.
+
+    This replaces v0.7's `cap_sat = 10× clean`, which voided CO-A1 because `anti` and `topenergy`
+    exceed a ppl-scale cap BY CONSTRUCTION. A devastated model is information, not an invalid
+    readout — but only while the estimator is still trustworthy and the interval is still tight,
+    which is exactly what these two clauses check.
+    """
+    prec_ok = bool(ci_half_width <= MEAS_PRECISION_NATS)
+    sane_ok = bool(dnll < MEAS_SANITY_NATS)
+    return {"valid": bool(prec_ok and sane_ok), "precision_ok": prec_ok, "sanity_ok": sane_ok,
+            "ci_half_width": float(ci_half_width), "dnll": float(dnll),
+            "precision_bound": MEAS_PRECISION_NATS, "sanity_bound": MEAS_SANITY_NATS,
+            "construction": ("§A1.1: half-width <= 0.10 nats AND dNLL < ln(1000); the old cap_sat "
+                             "flag is context only and gates nothing")}
+
+
+def twin_battery_gate(twin_draws, ref_draws, alpha: float = TWIN_ALPHA) -> dict:
+    """§A1.2 — DISTRIBUTION against DISTRIBUTION, two-sided rank-sum.
+
+    v0.7 compared ONE twin draw against a 5-draw band, which on a heavy-tailed statistic fails on a
+    draw: a random 128-coordinate set that happens to catch a massive-activation coordinate jumps.
+    A single hot draw must not be able to void the instrument, while a genuinely displaced twin
+    POPULATION still must. The gate FIRES (i.e. the twin is displaced, which is bad) when the two
+    populations separate at alpha.
+    """
+    from scipy import stats
+    t = np.asarray(twin_draws, dtype=np.float64)
+    r = np.asarray(ref_draws, dtype=np.float64)
+    assert t.size >= 3 and r.size >= 3, (
+        f"a distribution-vs-distribution gate needs >=3 draws a side, got {t.size} vs {r.size}")
+    res = stats.mannwhitneyu(t, r, alternative="two-sided")
+    displaced = bool(res.pvalue < alpha)
+    return {"twin_draws": [float(x) for x in t], "ref_draws": [float(x) for x in r],
+            "u_statistic": float(res.statistic), "p_two_sided": float(res.pvalue),
+            "alpha": alpha, "twin_displaced": displaced, "passes": not displaced,
+            "twin_median": float(np.median(t)), "ref_median": float(np.median(r)),
+            "construction": (f"two-sided Mann-Whitney rank-sum, {t.size} twin draws vs {r.size} "
+                             f"reference draws, alpha={alpha}; passes when the populations do NOT "
+                             f"separate")}
+
+
 def a1_verdict(c: dict) -> dict:
     """§6.1.5 — evaluate ALL branches, then apply the frozen precedence table. Pure function of
     measured quantities so every branch can be exercised against planted inputs before the run.

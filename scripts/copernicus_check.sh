@@ -27,5 +27,25 @@ else
   echo "[check] pyflakes unavailable — skipped" >&2
 fi
 
+# §A3 HANDOFF CONTRACT (v0.8). A session that ends without writing HANDOFF.md leaves the next
+# executor to reconstruct state from a transcript, which is how session 1's scope collapse surfaced
+# only on inquiry. The next session's FIRST launch is refused unless HANDOFF.md exists and is NEWER
+# than the completion report — and `copernicus_session_end.sh` writes them in that order, so the
+# ordering is the mechanism rather than a habit.
+R=studies/lineage/paligemma1-pi0/research
+if [ -f "$R/copernicus_completion_report.json" ]; then
+  if [ ! -f "$R/HANDOFF.md" ]; then
+    echo "[check] REFUSED: a completion report exists but HANDOFF.md does not." >&2
+    echo "        End the previous session properly: bash scripts/copernicus_session_end.sh N '<next action>'" >&2
+    exit 1
+  fi
+  if [ "$R/copernicus_completion_report.json" -nt "$R/HANDOFF.md" ]; then
+    echo "[check] REFUSED: HANDOFF.md is older than the completion report — it is stale." >&2
+    echo "        Regenerate: bash scripts/copernicus_session_end.sh N '<next action>'" >&2
+    exit 1
+  fi
+  echo "[check] handoff contract ok ($R/HANDOFF.md newer than the report)"
+fi
+
 python3 -m pytest tests/test_copernicus_*.py -q
 echo "[check] §14.2 dry-run gate ok"

@@ -202,6 +202,14 @@ def main():
                               for g in r.get("prediction_grid", [])
                               if isinstance(g.get("prediction"), str)
                               and g["prediction"].startswith("UNPREDICTED")]}
+    # §A3: the FIRST emitted line is the roster count over the FULL roster, so a partial
+    # execution can never again read as completion.
+    states = {}
+    for r in report["rows"]:
+        states[r["state"]] = states.get(r["state"], 0) + 1
+    headline = " · ".join(f"{k}={v}" for k, v in sorted(states.items()))
+    report["headline"] = f"ROSTER {len(report['rows'])} arms — {headline}"
+    print(report["headline"])
     p = pathlib.Path(a.out) / "copernicus_completion_report.json"
     p.write_text(json.dumps(report, indent=2, default=str))
     print(json.dumps(report["summary"], indent=2))

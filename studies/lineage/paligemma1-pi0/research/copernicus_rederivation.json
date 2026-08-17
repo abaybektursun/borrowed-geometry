@@ -1,0 +1,73 @@
+{
+  "object": "copernicus_rederivation_v1",
+  "rows": [
+    {
+      "arm": "M4",
+      "prefix": "copernicus_m4c",
+      "banked_verdict": "REFUTER-FIRED",
+      "rederived_verdict": "REFUTER-FIRED",
+      "agrees": true,
+      "evidence": {
+        "n_cells": 6,
+        "paired_hi": [
+          0.024952,
+          0.009321,
+          0.007217,
+          0.068103,
+          0.033638,
+          0.015019
+        ],
+        "all_below_zero": false,
+        "any_reaches_zero": true
+      },
+      "commit_sha": "597d83930d476759b09428b28480cf66f90eb488"
+    },
+    {
+      "arm": "F1",
+      "prefix": "copernicus_f1",
+      "banked_verdict": "REFUTER-FIRED",
+      "rederived_verdict": "REFUTER-FIRED",
+      "agrees": true,
+      "evidence": {
+        "gamma2_mean": 0.02734779053445448,
+        "activation_ci_lo": 0.4370909212231307,
+        "matches": false
+      },
+      "commit_sha": "9ad0df46867796d5d450a54d9a3a50a10f3c9f06"
+    },
+    {
+      "arm": "A1",
+      "prefix": "copernicus_a1",
+      "banked_verdict": "VOID-INSTRUMENT",
+      "rederived_verdict": "VOID-INSTRUMENT",
+      "agrees": true,
+      "evidence": {
+        "reason": "an \u00a76.1.6 instrument gate did not pass",
+        "gates": {
+          "all_ok": false,
+          "bottomsigma_floor": true,
+          "sane_ppl": true,
+          "topsigma_dynamic_range": true,
+          "twin_core": true,
+          "twin_topenergy": false
+        }
+      },
+      "commit_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18"
+    },
+    {
+      "arm": "A2",
+      "prefix": "copernicus_a2_score4",
+      "banked_verdict": "MECHANISM-CLEAN",
+      "rederived_verdict": "MECHANISM-CLEAN",
+      "agrees": true,
+      "evidence": {
+        "surviving": [
+          "lr"
+        ]
+      },
+      "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e"
+    }
+  ],
+  "disagreements": [],
+  "note": "re-applies each arm's frozen rule to its own stored quantities via an independent implementation; does not re-do the arithmetic beneath them"
+}

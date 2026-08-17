@@ -496,3 +496,59 @@ def test_provenance_rejects_foreign_stamp(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "PROVENANCE_FILE", f)
     with pytest.raises(AssertionError, match="foreign stamp"):
         C.provenance()
+
+
+# ---------------------------------------------------------------------------
+# v0.8 §A1 — measurement validity and the twin battery
+# ---------------------------------------------------------------------------
+def test_measurement_valid_both_clauses_bite():
+    """Each clause must be able to invalidate on its own, or the rule is decoration."""
+    assert C.measurement_valid(dnll=1.2, ci_half_width=0.02)["valid"] is True
+    # precise but past the sanity bound (topenergy at large k)
+    v = C.measurement_valid(dnll=20.5, ci_half_width=0.02)
+    assert v["valid"] is False and v["sanity_ok"] is False and v["precision_ok"] is True
+    # inside the sanity bound but imprecisely measured (anti at k=128 on the v0.7 C half)
+    v2 = C.measurement_valid(dnll=4.80, ci_half_width=0.1112)
+    assert v2["valid"] is False and v2["precision_ok"] is False and v2["sanity_ok"] is True
+    assert C.MEAS_SANITY_NATS == pytest.approx(math.log(1000.0))
+
+
+def test_measurement_valid_reproduces_the_v07_c_half_verdict_on_k128():
+    """The real numbers: k=128 must come out INVALID under v0.8, which is why the decisive k
+    falls. If this ever flips, the amendment's feasibility analysis is stale."""
+    assert C.measurement_valid(1.2178, 0.0212)["valid"] is True      # core/128
+    assert C.measurement_valid(4.7963, 0.1112)["valid"] is False     # anti/128 — precision
+    assert C.measurement_valid(20.5357, 1.0420)["valid"] is False    # topenergy/128 — both
+
+
+def test_twin_battery_passes_on_exchangeable_populations():
+    """NULL: twin and reference drawn from the same distribution must NOT separate — this is the
+    v0.7 false-failure the battery exists to prevent."""
+    rng = np.random.default_rng(0)
+    ref = list(rng.lognormal(mean=-2.3, sigma=0.5, size=5))
+    twin = list(rng.lognormal(mean=-2.3, sigma=0.5, size=5))
+    g = C.twin_battery_gate(twin, ref)
+    assert g["passes"] is True and g["twin_displaced"] is False
+
+
+def test_twin_battery_survives_a_single_hot_draw():
+    """THE v0.7 FAILURE, replayed: one twin draw far above the reference band. Under the old rule
+    that voided the arm; the battery must survive it when the rest of the twin population is
+    ordinary."""
+    ref = [0.0686, 0.0937, 0.1144, 0.0990, 0.1050]
+    twin_with_one_hot = [0.0900, 0.1984, 0.0950, 0.1010, 0.0880]     # 0.1984 is the v0.7 draw
+    g = C.twin_battery_gate(twin_with_one_hot, ref)
+    assert g["passes"] is True, g
+
+
+def test_twin_battery_still_fires_on_a_displaced_population():
+    """...and a genuinely displaced twin population must still fire, or the gate cannot fail."""
+    ref = [0.0686, 0.0937, 0.1144, 0.0990, 0.1050]
+    twin_all_high = [0.31, 0.35, 0.29, 0.40, 0.33]
+    g = C.twin_battery_gate(twin_all_high, ref)
+    assert g["passes"] is False and g["twin_displaced"] is True and g["p_two_sided"] < 0.05
+
+
+def test_twin_battery_refuses_too_few_draws():
+    with pytest.raises(AssertionError, match=">=3 draws"):
+        C.twin_battery_gate([0.1], [0.1, 0.2, 0.3])
