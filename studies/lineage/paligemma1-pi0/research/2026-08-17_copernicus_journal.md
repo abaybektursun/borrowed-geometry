@@ -832,3 +832,52 @@ model. A gate that fails on a genuine defect is the gate working.
 now 10000/20000 (far wider than the 18 layers, zero collisions, asserted in the dry-run alongside a
 test that the colliding spacing really did collide). CO-A1r is re-run as the SECOND of §A1.3's two
 permitted jobs. Both runs are reported.
+
+## 2026-08-17 — CO-A2n BANKED: COVERAGE-IMPOSSIBLE, for a MEASURED reason
+
+Artifacts: `results/copernicus_a2n` (6 arms × 3 seeds, 144 rows, 2592 per-layer rows) and
+`results/copernicus_a2n_score`. Thresholds hash `e651582246a783a9…` — byte-identical to CO-A2's,
+which independently confirms the unrotated reference reproduces across runs.
+
+Gates: `a2_anchor_recompute` PASS · `a2_vhat_gate_fails_on_hadamard` PASS (0.018–0.021 against a
+band lower bound of 0.7664 — the positive control fails hard) · `a2_primary` FAIL ·
+`b3_depth_nonuniform` FAIL.
+
+| arm | mean ppl | S_net | core delivery | v̂ Spearman (band lo 0.7664) | admissible |
+|---|---|---|---|---|---|
+| unrotated | 19.533 | −3.6863 | 0.1700 | 0.8119, 0.8464 | yes |
+| noise:3e-2 | 19.561 | −3.7656 | 0.1616 | 0.8623, 0.8279, 0.8453 | yes |
+| noise:1e-1 | 20.050 | −3.5879 | 0.1850 | 0.8582, 0.8181, 0.7824 | yes |
+| noise:1.7e-1 | 20.814 | −3.6790 | 0.1745 | 0.8204, **0.7651**, 0.8441 | **no** |
+| noise:3e-1 | 24.621 | −3.5090 | 0.1946 | **0.7540**, **0.7546**, 0.8015 | **no** |
+| hadamard | 20.639 | −0.0413 | 2.3194 | 0.0181, 0.0203, 0.0205 | no (positive control) |
+
+**Verdict: COVERAGE-IMPOSSIBLE**, and the reason is NOT the one §A2 anticipated. §A2 pre-named the
+branch for "noise-to-ppl saturates below the target"; the calibration showed it does not — σ=3e-1
+reaches ppl 24.6 and σ=1.7e-1 reaches 20.814, ABOVE hadamard's 20.639. The ladder fails to bracket
+because the two arms that DO bracket are excluded by the denominator-intactness gate: admissible
+arms top out at 20.050.
+
+**The finding underneath, which is graded rather than binary.** The v̂ column-profile Spearman
+degrades MONOTONICALLY with init-noise magnitude — 0.85 at σ=3e-2, 0.82 at 1e-1, 0.81 at 1.7e-1,
+0.77 at 3e-1 — walking into the reference band's lower edge exactly as the noise becomes large
+enough to match hadamard's perplexity cost. For this mechanism "denominator-intact" and "damaging
+enough to bracket" are in TENSION: isotropic init noise big enough to cost 1.1 ppl also perturbs
+which coordinates Adam's second moment ranks highest, so it is not a clean control for a claim about
+Adam's denominator. That is a measured property of the noise axis, not a shortfall of the sweep.
+
+Recorded precisely and NOT acted on: `noise:1.7e-1` misses admissibility by **0.0013** on a single
+seed (0.7651 against 0.7664). Had that seed landed a hair higher the ladder would have bracketed.
+The gate is frozen, it was calibrated before any ladder delivery was read, and it is not being
+relaxed after seeing which side of it an arm landed on.
+
+**Context that cannot be scored, stated as such.** Every noise arm's release signature sits between
+−3.51 and −3.77 across a perplexity range of 19.56 → 24.62, while hadamard sits at −0.0413. The
+deflationary account draws no support from these arms either — but two of them are inadmissible, so
+that observation is a context row and not a verdict.
+
+**Consequence for item 86, per §A2's own semantics.** MECHANISM-CLEAN here would have upgraded
+CO-A2's scope; DEGRADATION-DRIVEN would have reopened item 86. COVERAGE-IMPOSSIBLE does neither.
+CO-A2's verdict stands exactly as banked — "learning-rate degradation does not explain the
+release" — and the noise axis stays open, now with a measured obstruction rather than an unreached
+target.

@@ -5,9 +5,9 @@
 #arm	kind	item	wave	state	verdict	artifact
 A1b	PRIM	27+87	W0	BANKED	-	results/copernicus_a1_banks (522 banks, hashes verified)
 A1	PRIM	27+87	W0	BANKED	VOID-INSTRUMENT	results/copernicus_a1 (twin gate + no unflagged k; reading shipped)
-A1r	PRIM	27+87	W0	RUNNING	-	results/copernicus_a1r
+A1r	PRIM	27+87	W0	RUNNING	-	results/copernicus_a1r2 (run 1 VOID: twin-seed collision, fixed)
 A2	PRIM	86	W0	BANKED	MECHANISM-CLEAN	results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)
-A2n	PRIM	86	W0	RUNNING	-	results/copernicus_a2n_cal (calibration sweep)
+A2n	PRIM	86	W0	BANKED	COVERAGE-IMPOSSIBLE	results/copernicus_a2n_score (bracketing arms fail the v-hat gate)
 B1	VERD	22+75	WF	RUNNING	-	results/copernicus_b1
 B2	VERD	23	WF	PLANNED	-	-
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
