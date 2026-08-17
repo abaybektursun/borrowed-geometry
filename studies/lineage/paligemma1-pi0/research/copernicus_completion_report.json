@@ -91,6 +91,7 @@
           "confidence": "mid",
           "logged_utc": "2026-08-17T19:27:33Z",
           "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
           "outcome": "UNSPENT \u2014 no gate consumed this expectation"
         },
         {
@@ -101,6 +102,7 @@
           "confidence": "mid",
           "logged_utc": "2026-08-17T19:27:33Z",
           "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
           "outcome": "UNSPENT \u2014 no gate consumed this expectation"
         },
         {
@@ -295,6 +297,7 @@
           "confidence": "mid",
           "logged_utc": "2026-08-17T19:21:21Z",
           "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
           "outcome": {
             "m4_diffusive_core": false
           }
@@ -363,20 +366,16 @@
           "confidence": "low-mid",
           "logged_utc": "2026-08-17T19:26:46Z",
           "logged_at_sha": "9ad0df46867796d5d450a54d9a3a50a10f3c9f06",
-          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
+          "gate_alias": "f1b_gamma2_matches_activation_scorer",
+          "outcome": {
+            "f1b_gamma2_matches_activation_scorer": false
+          }
         },
         {
           "gate": "f1b_gamma2_above_random",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
             "f1b_gamma2_above_random": true
-          }
-        },
-        {
-          "gate": "f1b_gamma2_matches_activation_scorer",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "f1b_gamma2_matches_activation_scorer": false
           }
         }
       ],
@@ -672,8 +671,7 @@
     "ledger_disagreements": [],
     "unspent_expectations": [
       "A2:CO-A2::primary",
-      "A2:CO-B3::depth",
-      "F1:CO-F1::gamma_predicts_address"
+      "A2:CO-B3::depth"
     ],
     "unpredicted_gates": [
       "A2:a2_function_preserved__hadamard",
@@ -685,8 +683,7 @@
       "A2:a2_function_preserved__noise:1e-3",
       "A2:a2_function_preserved__noise:3e-3",
       "A2:a2_function_preserved__unrotated",
-      "F1:f1b_gamma2_above_random",
-      "F1:f1b_gamma2_matches_activation_scorer"
+      "F1:f1b_gamma2_above_random"
     ]
   }
 }

@@ -54,6 +54,16 @@ def s3_jsonl(uri):
     return [json.loads(l) for l in r.stdout.splitlines() if l.strip()]
 
 
+# Expectations whose pre-logged gate NAME differs from the gate that spent them. CO-F1 ran before
+# the naming discipline was fixed (an expectation must name its gate). The alias is declared here,
+# explicitly and visibly, rather than re-running the arm to manufacture a matching label — the
+# original blind is on the record in that run's own expectations.jsonl, written before the
+# measurement, and re-logging a "prediction" after seeing the result would be worth nothing.
+EXPECTATION_GATE_ALIASES = {
+    "CO-F1::gamma_predicts_address": "f1b_gamma2_matches_activation_scorer",
+}
+
+
 def prediction_grid(prefix: str, gates: dict):
     """§11, filled 1:1. Pairs each PRE-LOGGED expectation with the gate that spent it.
 
@@ -65,11 +75,15 @@ def prediction_grid(prefix: str, gates: dict):
     exp = s3_jsonl(f"s3://{BUCKET}/results/{prefix}/out/copernicus_expectations.jsonl")
     rows, used = [], set()
     for e in exp:
-        hit = {g: v for g, v in (gates or {}).items() if e["gate"] in g or g.endswith(e["gate"])}
+        alias = EXPECTATION_GATE_ALIASES.get(e["id"])
+        def _matches(g):
+            return g == alias if alias else (e["gate"] in g or g.endswith(e["gate"]))
+        hit = {g: v for g, v in (gates or {}).items() if _matches(g)}
         used.update(hit)
         rows.append({"id": e["id"], "arm": e["arm"], "gate": e["gate"],
                      "prediction": e["prediction"], "confidence": e.get("confidence"),
                      "logged_utc": e.get("utc"), "logged_at_sha": e.get("commit_sha"),
+                     "gate_alias": alias,
                      "outcome": ({g: bool(v.get("ok")) for g, v in hit.items()} if hit
                                  else "UNSPENT — no gate consumed this expectation")})
     for g, v in (gates or {}).items():
