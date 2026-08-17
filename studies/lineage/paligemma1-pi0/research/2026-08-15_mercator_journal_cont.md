@@ -3354,3 +3354,27 @@ table with a hole in the interesting column.
 When `b1dup` (up_proj) and `b1dgate` land, M-B1 is recorded **COMPLETE-NO-SINGLE-GATE** with the
 per-type table as its evidence. Not as a dodge: the arm's answer genuinely depends on the matrix
 type, one boolean cannot carry it, and the disposition already exists for exactly that.
+
+### M-D105 class check: how far the defect reaches
+
+Scanned every banked `gates.json` for the precondition — the same gate name written more than once
+under a single prefix, where the resolver has no timestamp to separate the copies:
+
+```
+gate names banked >1x within one prefix : 14
+   ...of those, with DISAGREEING ok      : 1
+
+  DISAGREE  mercator_b1d5 :: b1_row_side_is_distinct_from_input_side
+      ok=True   b1d_attn/gates.json
+      ok=False  b1d_down/gates.json
+```
+
+The blast radius is exactly one arm — M-B1, the one already caught. The other thirteen repeat a
+gate 2–5 times within a prefix and **agree** every time (`mq_bisect`'s three folds, the four
+`ontogeny` prefixes, `w2b8`'s five substrate cells), so the resolver's arbitrary pick happened to be
+harmless there.
+
+Harmless, not safe. Those thirteen sit on the same broken precondition and would produce the same
+silent coin-flip the first time a re-run made two copies disagree. That is why the fix went into the
+**report** as well as into `mercator_b1_distinct`: the scoped gate name closes the one job that
+demonstrably had the problem, and the tie detector closes the class for every arm that still could.
