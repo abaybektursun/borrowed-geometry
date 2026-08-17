@@ -284,3 +284,22 @@ rungs before any 72B data exists.
 
 Superseded corrected tables replaced in-place on S3 and in the research dir; the new
 artifacts carry the flags and floor rows per cell.
+
+## E11 — 2026-08-17 — gemma-2b anchor BANKED; cell (c) VOID-INSTRUMENT verdict
+
+Parallel-track anchor (instance 47914911, RTX 4060Ti $0.10/hr, 21.3s billed ≈ $0.001):
+gemma-2b with per-window BOS, 18 layers, same frozen text. **The pre-logged refuter
+fired**: gemma's BOS-position share (med 0.001-0.009, max 0.013) sits in the same small
+band as — in fact below — Qwen's first-token shares (max 0.09). Verdict per the
+expectation row, no post-unblind reinterpretation: **cell (c), as instrumented
+(position-0 share of residual energy), is VOID-INSTRUMENT for cross-family BOS
+comparison.** It does not reproduce the certified-regime BOS-sink signature on a
+BOS-family model, so no cross-family claim may rest on it. Scoring also surfaced that
+pos0_share's natural null is uniform 1/512 ≈ 0.002; all pos0 numbers are hereafter
+reported as multiples of uniform (Qwen 32B o_proj L63 ≈ 48x uniform remains the
+largest observed first-token concentration — a no-BOS-family observation).
+Gemma γ-correction deliberately NOT applied: gemma RMSNorm uses the (1+w)
+parameterization; the Qwen-style w² division would be wrong. Logged for any future
+gemma corrected column. Concentration cells (b) on gemma: top32 excess med 2.8-5.4x —
+banked in the atlas for the cross-family (b) row, which remains valid (no BOS
+dependence).
