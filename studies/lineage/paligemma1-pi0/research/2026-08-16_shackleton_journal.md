@@ -360,3 +360,18 @@ statistic); the V2b continuation (attractor-vs-scar) designs against them.
 i-0886517c85a7d87f9, 850 GB disk); everything else idle. Realized spend: see ledger —
 V2 rentals ~ $0.45-0.55 total once vast's billing lag posts; program total still well
 under $1 of $50.
+
+## E15 — 2026-08-17 — V2b seed observation from the banked V2a atlas (free)
+
+Run-end delivery into the transported core (core32), fresh seeds: unrotated
+0.167/0.184/0.184 — the veto signature on fresh seeds (gradient in, ~0.18x motion
+out); hadamard 2.555/2.758/2.284 — the transported core OVER-delivered after
+rotation. 14x apart, zero overlap across seeds, gates clean. At the 120-step horizon
+the suppression has not re-formed at the new grid. V2b's three pre-named branches
+(fast re-form / paced by outlier re-growth / scar) adjudicate at long horizon;
+implementation note recorded: mq2 banks no checkpoints, so the continuation re-runs
+the same seeds at full horizon (deterministic re-entry, ~$0.35 of redundant prefix)
+rather than forking checkpoint code into the reused instrument.
+
+Parallel board at E15: 72B rental 47920633 loading (unbilled, ~150 GB image);
+everything else banked. Ledger $0.47 realized.
