@@ -224,3 +224,39 @@ Also found by reading, while `copernicus_a1_banks` streamed its deltas:
    BEFORE C is computed; scoring against a C-half band returns the confirmation half's own noise to
    the decision and defeats the blind. Every scored comparison now reads the frozen D band, and the
    C-half draws ship as a context row.
+
+## 2026-08-17 — DIRECTOR ACK received; five items, dispositions
+
+1. **Staged-freeze deviation ACCEPTED as a dated amendment.** Carried into the closeout as a
+   DEVIATION, not a defect. Wording fixed now so it cannot drift: the freeze tag
+   `copernicus-freeze-v0.7` covers the spec, the two primaries and their riders; every later arm is
+   gated at its own launch by `scripts/copernicus_check.sh`, which runs the full §14.2 dry-run suite
+   at the shipped sha and refuses a dirty tree.
+2. **CO-M4 label correction CONCURRED** as implementation-brought-to-frozen-letter, pending the
+   standard closeout re-derivation. Queued: §9.7's reproducibility test re-derives the M4 headline
+   by a second process from the committed sha + logged config before the result doc ships.
+3. **CO-X4 park and CO-M4's no-GPU resolution accepted.** The 3 L40S-h returned by cancelling the
+   M4 fallback stay in W-1 UNALLOCATED — recorded here and in the board so they are not silently
+   spent by a later arm's overrun.
+4. **Topenergy publication — request accepted, with one precision correction.** The request named
+   `copernicus_a1_banks` as the producer. It is not: topenergy is a function of the READOUT D-half
+   activation energy, which does not exist until the scoring job has run its ACT pass, so
+   `copernicus_a1_banks` explicitly declares it `not_built_here` and it is constructed inside
+   `copernicus_a1.py` (§4: "topenergy is CONSTRUCTED per arm"). Building it in the banks producer
+   would have meant either leaking the confirmation half or deriving the energy from a different
+   corpus — the MMLU-denominator error §2.1 names.
+   So the two artifacts publish separately, both prominently, when their jobs land:
+   * `results/copernicus_a1_banks/out/a1_banks_manifest.json` — the GRID banks (core, anti,
+     topsigma, bottomsigma, complement) with per-bank sha256, k-grid, layers, and the frozen
+     24-delta manifest hash.
+   * `results/copernicus_a1/out/topenergy_banks.npz` + `topenergy_manifest.json` — the topenergy
+     generator's OUTPUT, raw and γ-corrected twin, with per-bank sha256, the D-half corpus
+     provenance, the γ convention, and an explicit do-not-regenerate contract.
+   Hashes alone are not consumable, so the arrays now ship too (committed 86c5243a). SHACKLETON's
+   V1(a) cells consume by hash; a regenerated bank is the same object only if the corpus half, the
+   ACT Gram and the γ convention all match exactly.
+5. **CLAIM-clearing rule adopted program-wide.** Stated for the closeout pack rules: *a CLAIM may
+   be cleared only after confirming the LAUNCHER PROCESS is dead, never merely that no instance is
+   visible yet — the visible-instance check is exactly the time-of-check/time-of-use gap the marker
+   exists to cover.* Carries its incident (two instances, one prefix, 2026-08-17) and the companion
+   launcher fix (`set -e` made the claim-release unreachable on a failed launch).
