@@ -162,5 +162,25 @@
       }
     },
     "unbilled_loading_hours": 0.282
+  },
+  {
+    "rental": "r_v1_72b",
+    "instance_id": 47920633,
+    "offer_id": "47802451",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-72b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T05:41:24Z",
+    "status": "open",
+    "realized_usd": null
+  },
+  {
+    "rental": "r_v1_72b",
+    "instance_id": 47953272,
+    "offer_id": "45468295",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-72b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T15:09:45Z",
+    "status": "open",
+    "realized_usd": null
   }
 ]
