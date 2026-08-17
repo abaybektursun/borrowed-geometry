@@ -392,3 +392,51 @@ phase + elapsed; (2) hard per-phase deadline — loading > 60 min → destroy + 
 (re-rent is a human-visible decision in the alert, not silent); (3) `controller.py
 watch` enforces the same deadline from the instance's start timestamp. Wedged instance
 destroyed; 72B re-rents on a different host.
+
+## E17 — 2026-08-17 — efficiency post-mortem (director: "14 hours went into docker")
+
+Elapsed since freeze ~26h; billed science ~4 min. The wall-clock sinks, quantified:
+12 image-builder cycles ~9-10h (every code fix = full rebuild on a cache-less fresh
+EC2); the D14 overnight wedge ~14h; rental loading + 2 further wedged hosts ~1.5h.
+Three structural causes, named and fixed or adopted:
+1. CODE COUPLED TO WEIGHT IMAGES — most rebuilds existed only to carry a small code
+   fix. FIXED: code now ships at rent time (controller uploads a HEAD archive to the
+   rental prefix; onstart overlays it onto /app). Images are pure weight+dep carriers;
+   the weight layers should rebuild ~never.
+2. LOW-FIDELITY REHEARSAL — the §9.1 rehearsal used a slim base, so environment-class
+   defects (D6 entrypoint, D10 PEP-668, D13 provenance, D16 GPU sharing) were each
+   discovered at production cost. ADOPTED: any new image family is rehearsed on the
+   Ubuntu box against the REAL base image + a small real model before any builder runs.
+3. CACHE-LESS BUILDERS — fresh EC2 per build re-downloads and re-pushes everything.
+   ADOPTED: reuse a persistent builder (stop/start) or --cache-from for iterations on
+   an existing family.
+Also: HOSTS.json (known-good / known-bad machine ledger) now travels with the infra;
+big-image rentals prefer known-good or >=10 Gb/s hosts to shrink the wedge window.
+Parallel board: 72B attempt 4 (measurement-only, D16 fallback) loading on the 14 Gb/s
+Massachusetts host; attempt 3 daemon-killed at the 25-poll stall ceiling (correct call:
+25 min frozen on one layer). Spend ~ $1.5 of $50.
+
+## E19 — 2026-08-17 — V1 LADDER COMPLETE at 4 rungs; the pre-registration dies at its third point
+
+72B (attempt 4, instance 47966320, 2x RTX PRO 6000 S, measurement-only manifest):
+sharded load 18s, full 80-layer sweep banked in 55.5s, clean self-destroy. Attempts
+1-3 cost: D14 wedge ($0.81 storage), D16 crash (~$0.30), one daemon-killed stall (~$0).
+
+**Pre-registration verdict (scored mechanically per the expectations row):** the
+death branch fired on both metrics. Corrected: strongest cells L29/L26 (mid-stack),
+all top-5 rider-flagged; 158/160 normed cells flagged. Floor: depth fractions
+0.30/0.76/0.01/0.31/0.09. "Boundary concentration at a fixed depth fraction" is DEAD
+at the third point — killed by the rider's mirror-artifact discovery before the data
+arrived, confirmed by the data. The refuter was named before the rung ran; no
+reinterpretation.
+
+**What the completed ladder BANKS (4 rungs, 10x of scale, one family):** γ-floor
+concentration is scale-stable: q_proj_in med 7.1/7.9/9.0/8.4x, o_proj_in (γ-free
+control) 6.2/7.2/6.7/7.9x, gate_proj_in 5.4/6.1/4.7/2.9x (downward drift at 72B —
+magnitude drift, no sign flip, logged not smoothed). pos0 share at 72B ≈ 0-0.2x
+uniform — the first-token concentration seen at smaller rungs is effectively absent
+at 72B (descriptive; cell (c) remains VOID for cross-family claims).
+
+V1 (b)/(c) is CLOSED at all four rungs. Remaining V1: (a)/(d) census cells
+(off-meter CPU first). Parallel board: nothing on the vast meter; daemon idling;
+preflight gate live at 4fd8aebb.

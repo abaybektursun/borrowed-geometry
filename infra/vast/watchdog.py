@@ -31,7 +31,10 @@ HEARTBEAT_S = 1800                  # operator-comfort cadence, not detection
 # or a 20 h training run. Anything size-DEPENDENT (total-runtime ceilings,
 # loading backstops) must be declared per-rental in the manifest "watch" block
 # and is never global:  {"watch": {"max_billed_h": 6, "load_backstop_min": 90}}
-LOAD_WARN, LOAD_KILL = 5, 10        # identical-fingerprint polls (~5/10 min)
+# D15 trade-off: grouped 40 GB layers coarsen the pull signal — status_msg
+# freezes for minutes during a single big-layer extraction. Warn early, kill
+# late; the warn is the operator's cue to look, not a death sentence.
+LOAD_WARN, LOAD_KILL = 5, 25        # identical-fingerprint polls (~5/25 min)
 RUN_WARN_S, RUN_KILL_S = 240, 480   # live-log staleness (streamer period 60s)
 S3_BASE = "s3://pg-lineage-769063704696/results"
 AWS = ["aws", "--profile", "fuelos"]

@@ -15,6 +15,9 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 
 # ship the frozen code state (committed tree only — commit before building)
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
+# preflight gate (E18): refuse to ship an unstamped SHA
+[ "$(cat "$HERE/.preflight_pass" 2>/dev/null)" = "$SHA" ] || {
+  echo "BLOCKED: preflight has not passed at $SHA — run: bash run_on_ubuntu.sh preflight.sh"; exit 4; }
 git -C "$ROOT" archive --format=tar.gz HEAD infra > "/tmp/repo_${SHA}.tar.gz"
 "${AWS[@]}" s3 cp "/tmp/repo_${SHA}.tar.gz" "$S3_CODE/repo_${SHA}.tar.gz"
 

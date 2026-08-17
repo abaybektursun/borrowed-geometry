@@ -100,6 +100,13 @@ def main():
             assert hits and listed[hits[0]] == meta["bytes"], \
                 f"S3 verify failed for {cid}/{rel}"
 
+        # D16: cells share one process — free the previous cell's model so
+        # device_map=auto never sees phantom-full GPUs and CPU-offloads
+        import gc
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
         done = {"cell": cid, "utc": time.strftime("%FT%TZ", time.gmtime()),
                 "seconds": round(time.time() - t0, 1), "artifacts": sums}
         dpath = f"/workspace/out/{cid}_done.json"
