@@ -292,3 +292,22 @@ be closed against a real artifact rather than asserted.
 **A threat that did not materialise:** §8 warned that γ-correction manufactures spikes at tiny γ.
 Bottom-decile-γ flagged cells: **0**. No corrected cell in this arm sits in the regime where the
 correction could invent structure.
+
+## 2026-08-17 — §9.7 re-derivation, second process (director item 2)
+
+`scripts/copernicus_rederive.py` re-applies each arm's FROZEN rule to that arm's own stored
+quantities, through an implementation written independently of the job that produced them, and
+asserts the verdict matches. §6.5.8 is what makes this possible: every gate row stores its
+quantities, so the rule can be re-applied without reading the job's own conclusion.
+
+Result on the two banked arms — **zero disagreements**:
+- CO-M4 banked REFUTER-FIRED, re-derived REFUTER-FIRED (all six SGD paired upper bounds ≥ 0:
+  +0.0250, +0.0093, +0.0072, +0.0681, +0.0336, +0.0150) at commit 597d8393.
+- CO-F1 banked REFUTER-FIRED, re-derived REFUTER-FIRED (γ² mean 0.02735 below the activation
+  scorer's CI lower bound 0.43709) at commit 9ad0df46.
+
+Scope stated honestly: this catches a misapplied rule, a mislabelled branch, or a verdict that does
+not follow from its own stored quantities — exactly the class the CO-M4 label defect belonged to.
+It does NOT re-do the arithmetic underneath. For CO-M4 that second check is separately on the
+record: two runs at different shas returned byte-identical paired contrasts. A1 and A2 are wired
+and report NO-ARTIFACT until they land.

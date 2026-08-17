@@ -1,0 +1,138 @@
+"""§9.7 reproducibility test — re-derive a banked headline by a SECOND process.
+
+"The A1 headline is re-derived by a second process from the committed SHA + logged config before
+the result doc ships." Applied to every verdict-bearing arm, not just A1, and requested explicitly
+for CO-M4 in the director ACK of 2026-08-17.
+
+WHAT THIS IS AND IS NOT. It re-applies each arm's FROZEN rule to the arm's own banked quantities
+using an implementation written here, independently of the job that produced them, and compares the
+verdict. It therefore catches a misapplied rule, a mislabelled branch, and a verdict that does not
+follow from its own stored quantities — the CO-M4 label defect was exactly this class. It does NOT
+re-do the arithmetic that produced those quantities; for CO-M4 that check is already on the record
+as two runs at different shas returning byte-identical contrasts.
+
+§6.5.8 is why this can work at all: every gate row stores its quantities, so the rule can be
+re-applied from the artifact without re-reading the job's own conclusion.
+
+    python3 scripts/copernicus_rederive.py --arm M4
+    python3 scripts/copernicus_rederive.py --all
+"""
+import argparse
+import json
+import subprocess
+
+BUCKET = "pg-lineage-769063704696"
+ARMS = {
+    "M4": {"prefix": "copernicus_m4c", "file": "copernicus_m4.json"},
+    "F1": {"prefix": "copernicus_f1", "file": "copernicus_f1.json"},
+    "A1": {"prefix": "copernicus_a1", "file": "copernicus_a1.json"},
+    "A2": {"prefix": "copernicus_a2_score", "file": "copernicus_a2_score.json"},
+}
+
+
+def s3_json(uri):
+    r = subprocess.run(["aws", "s3", "cp", uri, "-", "--profile", "fuelos",
+                        "--region", "us-east-1"], capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+
+
+def rederive_m4(d):
+    """§6.3: DIFFUSIVE-CORE iff EVERY SGD cell's paired interval lies wholly below 0; the refuter
+    fires as soon as any cell's core sits inside or above its own random reference."""
+    cells = [r["paired_contrast"] for r in d["rows"] if r["is_sgd"]]
+    assert cells, "no SGD cells in the artifact"
+    diffusive = all(c["hi"] < 0.0 for c in cells)
+    refuted = any(c["hi"] >= 0.0 for c in cells)
+    verdict = ("REFUTER-DID-NOT-FIRE" if diffusive else
+               ("REFUTER-FIRED" if refuted else "AMBIGUOUS"))
+    return verdict, {"n_cells": len(cells),
+                     "paired_hi": [round(c["hi"], 6) for c in cells],
+                     "all_below_zero": diffusive, "any_reaches_zero": refuted}
+
+
+def rederive_f1(d):
+    """§6.3 CO-F1(b): BEATS/MATCHES iff γ²'s mean sink-address Jaccard lies within or above the
+    activation-magnitude scorer's bootstrap CI over the banked same-site cells."""
+    g = d["gate_b"]
+    matches = g["gamma2"]["mean"] >= g["activation_magnitude"]["ci_lo"]
+    verdict = "REFUTER-DID-NOT-FIRE" if matches else "REFUTER-FIRED"
+    return verdict, {"gamma2_mean": g["gamma2"]["mean"],
+                     "activation_ci_lo": g["activation_magnitude"]["ci_lo"],
+                     "matches": matches}
+
+
+def rederive_a1(d):
+    """§6.1.5 precedence, re-applied from the stored branch set."""
+    fired = d.get("verdict_branches_fired", [])
+    if d.get("verdict") == "VOID-INSTRUMENT":
+        return "VOID-INSTRUMENT", {"reason": "instrument gate or saturation", "fired": fired}
+    if "ARTIFACT" in fired:
+        v = "ARTIFACT"
+    elif "SINK-SPECIFIC" in fired and set(fired) <= {"SINK-SPECIFIC", "EXTREMES"}:
+        v = "SINK-SPECIFIC"
+    elif "TRAFFIC" in fired and "EXTREMES" in fired:
+        v = "compound deflationary"
+    elif len(fired) == 1:
+        v = fired[0]
+    elif len(fired) > 1:
+        v = "AMBIGUOUS-MULTI"
+    else:
+        v = "AMBIGUOUS"
+    return v, {"fired": fired, "decisive_k": d.get("decisive_k_used")}
+
+
+def rederive_a2(d):
+    """§6.2.4 precedence, re-applied from the stored ladder table."""
+    if not d.get("anchor", {}).get("ok", True):
+        return "VOID-INSTRUMENT", {"reason": "anchor recompute"}
+    if d.get("admissibility", {}).get("hadamard", {}).get("ok"):
+        return "VOID-INSTRUMENT", {"reason": "validity gate cannot fail"}
+    lad = d.get("ladders", {})
+    surviving = {n: L for n, L in lad.items()
+                 if L["admissible"] and L["brackets"] and L["pi_ok"]}
+    if not surviving:
+        return "COVERAGE-IMPOSSIBLE", {"surviving": []}
+    if any(L["above_net"] != L["above_path"] for L in surviving.values()):
+        return "SPLIT", {"surviving": sorted(surviving)}
+    if (all(L["above_net"] and L["above_path"] for L in surviving.values())
+            and d.get("permutation", {}).get("complete_separation")):
+        return "MECHANISM-CLEAN", {"surviving": sorted(surviving)}
+    if any(L["inside_net"] and L["inside_path"] for L in surviving.values()):
+        return "DEGRADATION-DRIVEN", {"surviving": sorted(surviving)}
+    return "AMBIGUOUS", {"surviving": sorted(surviving)}
+
+
+REDERIVERS = {"M4": rederive_m4, "F1": rederive_f1, "A1": rederive_a1, "A2": rederive_a2}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--arm", default=None)
+    ap.add_argument("--all", action="store_true")
+    a = ap.parse_args()
+    want = list(ARMS) if a.all or not a.arm else [a.arm]
+    rows, disagreements = [], []
+    for arm in want:
+        meta = ARMS[arm]
+        d = s3_json(f"s3://{BUCKET}/results/{meta['prefix']}/out/{meta['file']}")
+        if d is None:
+            rows.append({"arm": arm, "status": "NO-ARTIFACT", "prefix": meta["prefix"]})
+            continue
+        banked = d.get("verdict")
+        got, evidence = REDERIVERS[arm](d)
+        ok = (got == banked)
+        rows.append({"arm": arm, "prefix": meta["prefix"], "banked_verdict": banked,
+                     "rederived_verdict": got, "agrees": ok, "evidence": evidence,
+                     "commit_sha": (d.get("provenance") or {}).get("commit_sha")})
+        if not ok:
+            disagreements.append(arm)
+    out = {"object": "copernicus_rederivation_v1", "rows": rows,
+           "disagreements": disagreements,
+           "note": ("re-applies each arm's frozen rule to its own stored quantities via an "
+                    "independent implementation; does not re-do the arithmetic beneath them")}
+    print(json.dumps(out, indent=2))
+    assert not disagreements, f"RE-DERIVATION DISAGREES for {disagreements}"
+
+
+if __name__ == "__main__":
+    main()
