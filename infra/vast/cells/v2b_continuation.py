@@ -26,10 +26,13 @@ import time
 
 
 def run(cell, out_dir):
+    # hf_setup MUST precede any huggingface_hub/transformers import — the hub
+    # freezes HF_HUB_OFFLINE into constants at import time (D17, house memory)
+    from infra.pg import humboldt_core as H
+    H.hf_setup()
     import numpy as np
     import torch
     from huggingface_hub import HfApi
-    from infra.pg import humboldt_core as H
     from infra.pg import mercator_gauge as G
     from infra.pg import mercator_arch as AR
     from infra.pg import humboldt_weights as WT
@@ -43,7 +46,6 @@ def run(cell, out_dir):
     from infra.aws_pg.jobs.mercator_mq2 import orth, MOTION_BANKS, BANK
     from transformers import PaliGemmaForConditionalGeneration, PaliGemmaProcessor
 
-    H.hf_setup()
     assert torch.cuda.is_available()
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False

@@ -58,7 +58,10 @@ fi
 stamp qual_ok
 # ---- cells: smoke first (manifest order), per-cell bank+verify, resume-aware ----
 export PYTHONPATH=/app
-if [[ "${HF_ONLINE:-0}" != "1" ]]; then
+if [[ "${HF_ONLINE:-0}" == "1" ]]; then
+  # the image bakes offline=1 as docker ENV; hub freezes it at import (D17)
+  unset HF_HUB_OFFLINE TRANSFORMERS_OFFLINE
+else
   export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 fi
 python3 /app/infra/vast/run_cells.py \
