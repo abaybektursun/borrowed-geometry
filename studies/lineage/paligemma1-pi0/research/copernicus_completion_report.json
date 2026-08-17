@@ -1,0 +1,473 @@
+{
+  "object": "copernicus_completion_report_v1",
+  "program": "copernicus",
+  "arms_total": 43,
+  "rows": [
+    {
+      "arm": "A1b",
+      "kind": "PRIM",
+      "item": "27+87",
+      "wave": "W0",
+      "state": "RUNNING",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_a1_banks",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "A1",
+      "kind": "PRIM",
+      "item": "27+87",
+      "wave": "W0",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "A2",
+      "kind": "PRIM",
+      "item": "86",
+      "wave": "W0",
+      "state": "RUNNING",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_a2c",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "B1",
+      "kind": "VERD",
+      "item": "22+75",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "B2",
+      "kind": "VERD",
+      "item": "23",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "B3",
+      "kind": "RIDE",
+      "item": "24",
+      "wave": "W0",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "rides A2 per-layer banking",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "B4",
+      "kind": "VERD",
+      "item": "25",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "B5",
+      "kind": "VERD",
+      "item": "77",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "B6",
+      "kind": "VERD",
+      "item": "61",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M1",
+      "kind": "VERD",
+      "item": "28",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M2",
+      "kind": "VERD",
+      "item": "31",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M3",
+      "kind": "VERD",
+      "item": "16",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M4",
+      "kind": "VERD",
+      "item": "54",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "REFUTER-FIRED",
+      "artifact_note": "results/copernicus_m4c (numbers = m4b; label corrected to \u00a76.3)",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "597d83930d476759b09428b28480cf66f90eb488",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T19:20:36Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T19:24:16Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_m4c/out",
+      "verdict_from_artifact": "REFUTER-FIRED",
+      "gates": {
+        "m4_diffusive_core": {
+          "ok": false,
+          "band": "paired block bootstrap of D(core)-D(random) on a SHARED 25-step resample, 2000 draws"
+        }
+      },
+      "status": "COMPLETE",
+      "ledger_matches_artifact": true
+    },
+    {
+      "arm": "M4r",
+      "kind": "RIDE",
+      "item": "63",
+      "wave": "-",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "DEFERRED-with-unlock: M4 runs from banked data, no SGD run",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M5",
+      "kind": "VERD",
+      "item": "78",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F1",
+      "kind": "VERD",
+      "item": "74",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "gated; awaiting CPU quota",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F2",
+      "kind": "VERD",
+      "item": "76",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F3",
+      "kind": "VERD",
+      "item": "15",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F4",
+      "kind": "CHART",
+      "item": "49",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F5",
+      "kind": "VERD",
+      "item": "50",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F6",
+      "kind": "VERD",
+      "item": "80",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F7",
+      "kind": "CHART",
+      "item": "43",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "M-6 precondition VOID-INSTRUMENT, carried",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F8",
+      "kind": "CHART",
+      "item": "62",
+      "wave": "RES",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F9",
+      "kind": "CHART",
+      "item": "39",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F10",
+      "kind": "CHART",
+      "item": "51",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "unlock = recensus eigenvectors verified banked",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X1a",
+      "kind": "CHART",
+      "item": "40",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "shape validation",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X1b",
+      "kind": "VERD",
+      "item": "40",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "census; runs iff >=12 repos survive X1a",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X2",
+      "kind": "VERD",
+      "item": "53+82",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X3",
+      "kind": "VERD",
+      "item": "82",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X4",
+      "kind": "VERD",
+      "item": "13",
+      "wave": "-",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "no short-run dW banked anywhere; unlock = a run banking dW/Grams",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X5",
+      "kind": "VERD",
+      "item": "45",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X6a",
+      "kind": "CHART",
+      "item": "51",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "load fix + 2 validity gates",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X6b",
+      "kind": "VERD",
+      "item": "51",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "re-score; runs iff X6a passes",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V1",
+      "kind": "VERD",
+      "item": "14",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V1r",
+      "kind": "RIDE",
+      "item": "64",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "sonification demo; parks with V1",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V2",
+      "kind": "VERD",
+      "item": "33",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V3",
+      "kind": "VERD",
+      "item": "37",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V4",
+      "kind": "VERD",
+      "item": "81",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V5",
+      "kind": "VERD",
+      "item": "52",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V6a",
+      "kind": "VERD",
+      "item": "20",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "runs only if Neuronpedia lacks it",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V6b",
+      "kind": "VERD",
+      "item": "20",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V7",
+      "kind": "VERD",
+      "item": "41",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "DOC75",
+      "kind": "CHART",
+      "item": "75",
+      "wave": "WF",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "avoidance-ratio relabel; must close before any report ships",
+      "status": "NOT-RUN"
+    }
+  ],
+  "superseded": {
+    "copernicus_m4": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)",
+    "copernicus_a2": "copernicus_a2c (killed: uncalibrated bands)",
+    "copernicus_a2b": "copernicus_a2c (killed: two instances, one prefix)",
+    "copernicus_m4b": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)"
+  },
+  "summary": {
+    "banked": 1,
+    "complete": 1,
+    "incomplete": 0,
+    "not_run": 40,
+    "verdicts": {
+      "M4": "REFUTER-FIRED"
+    },
+    "ledger_disagreements": []
+  }
+}
