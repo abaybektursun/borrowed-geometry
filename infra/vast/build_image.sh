@@ -42,6 +42,14 @@ for m in $MODELS; do
   fi
 done
 aws s3 cp "$CODE_TAR" build/repo.tar.gz
+# D13: /app is a tar extract, not a git checkout — stamp the house provenance
+# file with the tar's TRUE frozen SHA (the mercator_launch.sh pattern), so
+# mercator_core.provenance() reads it instead of shelling out to git
+CODE_SHA=$(basename "$CODE_TAR" | sed 's/^repo_//; s/\.tar\.gz$//')
+mkdir -p build/stamp/infra/pg
+printf '{"program": "mercator", "commit_sha": "%s", "dirty": false, "source": "shackleton image build (D13 stamp)"}' \
+  "$CODE_SHA" > build/stamp/infra/pg/mercator_provenance.json
+(cd build/stamp && tar czf ../provenance.tar.gz infra)
 
 # generate from inside the context so walked paths == emitted COPY paths
 PIP_ARGS=()

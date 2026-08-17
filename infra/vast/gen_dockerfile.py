@@ -60,6 +60,10 @@ def main():
         lines.append("COPY hf_home /hf_home")
         lines.append("ENV HF_HOME=/hf_home")
     lines.append(f"ADD {args.code_tar} /app/")
+    # provenance stamp lands AFTER the code tar so it wins the layer overlay
+    if os.path.exists(os.path.join(os.path.dirname(args.models_dir) or ".",
+                                   "provenance.tar.gz")):
+        lines.append("ADD provenance.tar.gz /app/")
     lines.append("RUN pip freeze > /app/pip_freeze.txt")
     lines.append("ENV PYTHONPATH=/app HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "
                  "HF_HUB_DISABLE_XET=1 PYTHONUNBUFFERED=1")
