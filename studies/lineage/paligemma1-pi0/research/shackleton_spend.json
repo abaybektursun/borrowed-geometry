@@ -108,17 +108,59 @@
     "interruptible_bid": null,
     "created_utc": "2026-08-17T04:14:04Z",
     "status": "open",
-    "realized_usd": 0.009,
+    "realized_usd": 0.018,
     "billing": {
       "gpu": {
-        "usd": 0.006,
-        "hours": 0.044
+        "usd": 0.014,
+        "hours": 0.099
       },
       "storage": {
-        "usd": 0.003,
-        "hours": 0.25
+        "usd": 0.004,
+        "hours": 0.305
       }
     },
     "unbilled_loading_hours": 0.206
+  },
+  {
+    "rental": "r_v2_mde",
+    "instance_id": 47916813,
+    "offer_id": "36978025",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T04:30:27Z",
+    "status": "open",
+    "realized_usd": 0.04,
+    "billing": {
+      "gpu": {
+        "usd": 0.031,
+        "hours": 0.032
+      },
+      "storage": {
+        "usd": 0.009,
+        "hours": 0.402
+      }
+    },
+    "unbilled_loading_hours": 0.37
+  },
+  {
+    "rental": "r_v2_mde",
+    "instance_id": 47919082,
+    "offer_id": "36978025",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T05:10:56Z",
+    "status": "open",
+    "realized_usd": 0.155,
+    "billing": {
+      "gpu": {
+        "usd": 0.145,
+        "hours": 0.149
+      },
+      "storage": {
+        "usd": 0.01,
+        "hours": 0.431
+      }
+    },
+    "unbilled_loading_hours": 0.282
   }
 ]

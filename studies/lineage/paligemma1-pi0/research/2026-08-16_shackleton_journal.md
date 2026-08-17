@@ -343,3 +343,20 @@ snapshot at write time. Ledger `shackleton_spend.json` remains the per-rental re
 Pending after these: 72B rental (scores the director's pre-registration on both
 metrics), V2b checkpoint-continuation manifest, 14B (a)/(d) census (off-meter CPU),
 V3 ladder, V4 substrate. Realized spend at E13: ~$0.26 of $50.
+
+## E14 — 2026-08-17 — V2a REPLICATES; parallel board
+
+**V2a MDE (instance 47919082, RTX PRO 6000 WS $0.996/hr):** smoke 234s (full pg-stack
++ fold gates + 2-step train — D13 fix confirmed), then the MDE cell: 2 gauges x 3
+fresh seeds x 120 steps ExactAdam fp32 in ~20 min. Self-destroy clean. Scored with the
+PRE-FROZEN rule (committed before data): **REPLICATES** — matched deltas
+[-0.2812, -0.0640, -0.1680], mean -0.1711 vs band 0.0739 (2.3x clear), all gates
+green. Fresh-seed effect exceeds the anchor's (-0.094). "Rotated arms train to better
+task loss" is now a replicated pre-registered result on the GRAD register. Full
+delivery/motion/grad-share rows for V2b live in the banked atlas (120 rows per
+statistic); the V2b continuation (attractor-vs-scar) designs against them.
+
+**Parallel board at E14:** V2a DONE (this entry); 72B image at unpack->push (builder
+i-0886517c85a7d87f9, 850 GB disk); everything else idle. Realized spend: see ledger —
+V2 rentals ~ $0.45-0.55 total once vast's billing lag posts; program total still well
+under $1 of $50.
