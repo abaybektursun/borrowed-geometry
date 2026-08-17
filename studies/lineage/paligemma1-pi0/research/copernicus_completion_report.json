@@ -156,7 +156,8 @@
       },
       "utc": "2026-08-17T20:50:17Z",
       "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score3/out",
-      "verdict_from_artifact": "MECHANISM-CLEAN",
+      "verdict_from_artifact": "REFUTER-FIRED",
+      "verdict_source": "own gate on a shared artifact (rider)",
       "gates": {
         "a2_anchor_recompute": {
           "ok": true,
@@ -207,7 +208,7 @@
       ],
       "status": "INCOMPLETE",
       "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
-      "ledger_matches_artifact": false
+      "ledger_matches_artifact": true
     },
     {
       "arm": "B4",
@@ -674,13 +675,11 @@
     "not_run": 38,
     "verdicts": {
       "A2": "MECHANISM-CLEAN",
-      "B3": "MECHANISM-CLEAN",
+      "B3": "REFUTER-FIRED",
       "M4": "REFUTER-FIRED",
       "F1": "REFUTER-FIRED"
     },
-    "ledger_disagreements": [
-      "B3"
-    ],
+    "ledger_disagreements": [],
     "unspent_expectations": [],
     "unpredicted_gates": [
       "A2:a2_anchor_recompute",

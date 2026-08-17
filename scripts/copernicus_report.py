@@ -93,6 +93,15 @@ def prediction_grid(prefix: str, gates: dict):
     return rows
 
 
+# Arms that SHARE another arm's artifact need their own verdict field, or they inherit the host
+# arm's verdict — CO-B3 rides CO-A2's prefix and was reported as MECHANISM-CLEAN when its own gate
+# had not fired. The verdict of a rider is its own gate, never its host's headline.
+ARM_VERDICT = {
+    "B3": lambda res: ("REFUTER-DID-NOT-FIRE" if (res.get("b3") or {}).get("fires")
+                       else "REFUTER-FIRED"),
+}
+
+
 def collect(prefix: str):
     """Pull an arm's result + gates. Returns None when the prefix holds no result yet — the caller
     reports that as not-run, which is a different thing from a null result."""
@@ -134,7 +143,11 @@ def main():
         entry["provenance"] = (res or {}).get("provenance")
         entry["utc"] = (res or {}).get("utc")
         entry["s3_prefix"] = f"s3://{BUCKET}/results/{got['prefix']}/out"
-        entry["verdict_from_artifact"] = (res or {}).get("verdict")
+        entry["verdict_from_artifact"] = (ARM_VERDICT[row["arm"]](res or {})
+                                          if row["arm"] in ARM_VERDICT
+                                          else (res or {}).get("verdict"))
+        if row["arm"] in ARM_VERDICT:
+            entry["verdict_source"] = "own gate on a shared artifact (rider)"
         entry["gates"] = {g: {"ok": v.get("ok"), "band": v.get("band")} for g, v in gates.items()}
         entry["prediction_grid"] = prediction_grid(got["prefix"], gates)
         # (b) the note wins: a row with no gates, or with a gate lacking its band, is INCOMPLETE

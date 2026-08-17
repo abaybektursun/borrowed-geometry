@@ -320,7 +320,13 @@ def main():
         ["aws", "s3", "cp", a.mq2_anchor_s3, "-", "--region", "us-east-1"],
         check=True, capture_output=True, text=True).stdout)
 
-    exp = C.Expectations(dest / "copernicus_expectations.jsonl")
+    # The scoring artifact must carry the expectations it SPENT, or the §11 grid cannot pair a
+    # prediction with the gate that consumed it from this prefix alone. Copy, do not re-log: these
+    # rows were written by the training job before any of it was measured.
+    exp_src = dest / "copernicus_expectations.jsonl"
+    if exp_src.exists():
+        (out / "copernicus_expectations.jsonl").write_text(exp_src.read_text())
+    exp = C.Expectations(exp_src)
     at = C.Atlas(out, arm=ARM, run_id="copernicus_a2_score", wave=WAVE, queue_item=QUEUE_ITEM,
                  expected_ref=exp.require(ARM, "primary"))
     gates = C.Gates(out)
