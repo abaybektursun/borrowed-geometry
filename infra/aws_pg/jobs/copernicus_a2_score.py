@@ -291,8 +291,13 @@ def main():
     res = assess(rep_a2, thr, anchor["rows"])
     gates.record("a2_anchor_recompute", bool(res["anchor"]["ok"]),
                  **{k: v for k, v in res["anchor"].items() if k != "ok"})
+    # `ok` is Gates.record's own positional argument, so an evidence dict that carries its own "ok"
+    # key collides with it. The admissibility record does. Rename it rather than splat blindly —
+    # the same bookkeeping-vs-evidence collision the Gates docstring already names three instances of.
+    _had = {("hadamard_admissible" if k == "ok" else k): v
+            for k, v in res["admissibility"]["hadamard"].items()}
     gates.record("a2_vhat_gate_fails_on_hadamard", not res["admissibility"]["hadamard"]["ok"],
-                 **res["admissibility"]["hadamard"],
+                 **_had,
                  band=("the composite denominator-intactness gate MUST fail on the rotated arm; "
                        "a validity gate that cannot fail is a defect (§6.5)"))
     if "ladders" in res:

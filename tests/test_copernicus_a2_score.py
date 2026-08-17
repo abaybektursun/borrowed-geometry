@@ -217,3 +217,21 @@ def test_extension_can_turn_a_non_bracketing_ladder_into_a_bracketing_one():
     res1 = S.assess(merged, _thresholds(), _anchor(had=2.0))
     assert res1["ladders"]["lr"]["brackets"] is True
     assert res1["verdict"] != C.COVERAGE_IMPOSSIBLE
+
+
+def test_admissibility_record_does_not_collide_with_the_gate_api():
+    """REGRESSION: Gates.record(name, ok, **evidence) owns the name `ok`, and the admissibility
+    record carries its own `ok` key. Splatting it raised
+    'got multiple values for argument ok' and killed the scorer AFTER the GPU run."""
+    art = _artifact(hadamard_S=5.0, ladder_S_at=lambda p: 0.001 * p)
+    adm = S.admissibility(S.by_arm(art["rows"]), _thresholds())
+    assert "ok" in adm["hadamard"], "the record is expected to carry its own ok — that is the trap"
+    renamed = {("hadamard_admissible" if k == "ok" else k): v for k, v in adm["hadamard"].items()}
+    assert "ok" not in renamed
+
+    class _Probe:
+        def record(self, name, ok, **evidence):
+            return name, ok, evidence
+    # must not raise
+    _Probe().record("a2_vhat_gate_fails_on_hadamard", not adm["hadamard"]["ok"], **renamed,
+                    band="x")
