@@ -1,0 +1,47 @@
+# COPERNICUS arm ledger. Tab-separated. One line per arm; edit the line, never the layout.
+# kind  PRIM=confirmatory primary (k=2) | VERD=verdict-bearing (gate §6.3) | CHART=charter, no verdict | RIDE=rider, no budget row
+# state PLANNED | BLOCKED | RUNNING | BANKED | VOID | PARKED        wave WF(free/CPU) W0 W1 W2 RES(curiosity)
+# verdict = the frozen token only, never a number. artifact = S3/results prefix.
+#arm	kind	item	wave	state	verdict	artifact
+A1	PRIM	27+87	W0	PLANNED	-	-
+A2	PRIM	86	W0	PLANNED	-	-
+B1	VERD	22+75	WF	PLANNED	-	-
+B2	VERD	23	WF	PLANNED	-	-
+B3	RIDE	24	W0	PLANNED	-	rides A2 per-layer banking
+B4	VERD	25	WF	PLANNED	-	-
+B5	VERD	77	WF	PLANNED	-	-
+B6	VERD	61	WF	PLANNED	-	-
+M1	VERD	28	W1	PLANNED	-	-
+M2	VERD	31	W1	PLANNED	-	-
+M3	VERD	16	W1	PLANNED	-	-
+M4	VERD	54	WF	PLANNED	-	banked lag_bank path; W1 fallback run <=1
+M4r	RIDE	63	W1	PLANNED	-	seismograph; only if the M4 fallback run happens
+M5	VERD	78	W1	PLANNED	-	-
+F1	VERD	74	WF	PLANNED	-	F1b is the gated cell
+F2	VERD	76	WF	PLANNED	-	-
+F3	VERD	15	WF	PLANNED	-	-
+F4	CHART	49	WF	PLANNED	-	-
+F5	VERD	50	WF	PLANNED	-	-
+F6	VERD	80	WF	PLANNED	-	-
+F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
+F8	CHART	62	RES	PLANNED	-	-
+F9	CHART	39	WF	PLANNED	-	-
+F10	CHART	51	WF	PLANNED	-	unlock = recensus eigenvectors verified banked
+X1a	CHART	40	WF	PLANNED	-	shape validation
+X1b	VERD	40	W1	PLANNED	-	census; runs iff >=12 repos survive X1a
+X2	VERD	53+82	WF	PLANNED	-	-
+X3	VERD	82	W1	PLANNED	-	-
+X4	VERD	13	WF	PLANNED	-	-
+X5	VERD	45	W1	PLANNED	-	-
+X6a	CHART	51	W1	PLANNED	-	load fix + 2 validity gates
+X6b	VERD	51	W1	PLANNED	-	re-score; runs iff X6a passes
+V1	VERD	14	W2	PLANNED	-	-
+V1r	RIDE	64	W2	PLANNED	-	sonification demo; parks with V1
+V2	VERD	33	W2	PLANNED	-	-
+V3	VERD	37	W2	PLANNED	-	-
+V4	VERD	81	W2	PLANNED	-	-
+V5	VERD	52	W2	PLANNED	-	-
+V6a	VERD	20	W2	PLANNED	-	runs only if Neuronpedia lacks it
+V6b	VERD	20	WF	PLANNED	-	-
+V7	VERD	41	W2	PLANNED	-	-
+DOC75	CHART	75	WF	PLANNED	-	avoidance-ratio relabel; must close before any report ships
