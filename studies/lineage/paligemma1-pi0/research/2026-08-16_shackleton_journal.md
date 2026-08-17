@@ -141,3 +141,31 @@ manifest additions before their first rentals, same pipeline.
 $0.519/hr on-demand, rel 0.999, 852 Mb/s down, disk $0.20/GB/mo), ledger row open.
 Expected billed profile: qualification seconds + 14B smoke + one actstats forward sweep
 + small uploads; the 38 GB image pull rides the unbilled loading state.
+
+## E6 — 2026-08-17 — first rental autopsy (D8, D9), efficiency rule, rebuild
+
+**Attempt 1 (instance 47904823, RTX 6000Ada, $0.519/hr on-demand):** qualification
+FAILED CORRECTLY in ~1 min of billed time — the vast `cuda-12.8.1-auto` base carries a
+torch that rejects a CUDA 12.8 driver (its "auto" torch-selection runs in the vast
+entrypoint our clean onstart bypasses) = **D8**. The §9.9 promise held: a failed smoke
+is the cheapest possible price for the bug. But the instance then idled ~11 min because
+self-destroy no-oped = **D9**: `vastai destroy instance` interactively prompts
+`[y/N]` and aborts when non-interactive — this single hidden prompt defeated BOTH the
+in-container trap and the controller kill (whose JSON parse of the prose reply also
+threw). Killed manually. Realized cost ≈ $0.20 (exact number enters the ledger from
+invoices). Fixes, all committed: piped confirmation + label-lookup fallback in the trap;
+controller destroy path made prose-tolerant; watchdog now destroys on the terminal
+signature "job.log present without completion marker". Attempt-1 job.log archived to
+`attempts/attempt1_d8_d9_job.log`.
+
+**Rebuild:** base switched to official `pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime`
+(no entrypoint magic; torch/CUDA pinned by tag and matched to the offer filter
+`cuda_vers>=12.8`). torch 2.11 not 2.12: the official cu12.8 runtime line tops at
+2.11.0 — driver compatibility trumps the latest-stable rule here, recorded.
+
+**Efficiency rule (director question, live-market check 2026-08-17):** offers now rank
+by $/hr for overhead-bound rentals and by $/dlperf-hr for compute-bound ones
+(manifest field `bound`), both printed at plan time. Market snapshot: RTX PRO 6000 WS
+$1.01/hr = 3.59 m$/dlperf-hr (best work price), RTX 6000Ada $0.49/hr (best rate);
+H100 NVL 7.29m, H100 SXM bid 8.34m — H100/H200 are NOT currently the cheap end on vast
+under our filters. Noted for the 72B rung: 2x RTX PRO 6000 = 192 GB at $2.24/hr.
