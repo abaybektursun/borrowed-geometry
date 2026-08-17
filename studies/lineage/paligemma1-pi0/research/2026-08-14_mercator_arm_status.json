@@ -115,9 +115,9 @@
   "wave": "W1"
  },
  "M-B1": {
-  "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Wide half COMPLETE: gate_proj and up_proj both 18/18 (mercator_b1_gate, mercator_b1_up). The two MLP profiles differ 25-30% at L14-L16 and agree to 0.03% at L17 (0.012912 vs 0.012908) \u2014 successor question, leave-one-out discriminates. Distinctness: overall spearman -0.6425 is a POOLING ARTIFACT (per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162). mercator_b1d5 still computing the wide distinctness steps.",
   "status": "running",
-  "wave": "W0"
+  "wave": "W0",
+  "note": "narrow row-Grams complete (mercator_b1_narrow, 90 cells). Wide half COMPLETE: gate_proj and up_proj both 18/18 (mercator_b1_gate, mercator_b1_up). The two MLP profiles differ 25-30% at L14-L16 and agree to 0.03% at L17 (0.012912 vs 0.012908) \u2014 successor question, leave-one-out discriminates. Distinctness: overall spearman -0.6425 is a POOLING ARTIFACT (per-type v_proj +0.948, o_proj +0.577, q_proj +0.441, k_proj -0.162). mercator_b1d5 still computing the wide distinctness steps."
  },
  "M-B2": {
   "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT: the 4x256 substrate grew NO sink coordinates in any reference run, so the eviction comparison had two empty sets. Corrects the earlier false REFUTER-FIRED (M-D71).",

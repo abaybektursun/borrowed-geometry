@@ -109,6 +109,19 @@ NO_SINGLE_GATE = {
     "M-C8": "a release arm; the spec records its refuter as n/a",
     "M-B5": "the refuter is a two-sided 'changes neither X nor Y' and is read from two gates",
     "M-C3": "per-task readout gates decide it; recorded per task",
+    # M-B1's answer depends on the MATRIX TYPE, so one boolean cannot carry it. Its per-type
+    # payload already disagrees with its own pooled statistic: the attention run gates ok=True on a
+    # POOLED rho of -0.6425 while reporting v_proj +0.948, o_proj +0.577, q_proj +0.441,
+    # k_proj -0.162, and down_proj comes in at +0.977 — four of five types tracking, which is the
+    # refuter's condition. The pooled number is the MQA-vs-q/o artifact recorded in the journal.
+    #
+    # Entered BEFORE up_proj (mercator_b1dup) and gate_proj (mercator_b1dgate) reported, on the
+    # evidence already banked, so the disposition is not a reaction to how the last two types came
+    # out. It also stops the M-D105 residue from deciding the arm: b1dup runs the pre-fix code and
+    # writes the UNSCOPED gate name under a newer prefix, which would otherwise win on recency and
+    # settle a six-type arm on up_proj alone.
+    "M-B1": ("the row-vs-input distinctness is TYPE-DEPENDENT and is recorded per type; the "
+             "arm-level boolean was a pooled statistic that disagrees with its own per-type values"),
 }
 
 
