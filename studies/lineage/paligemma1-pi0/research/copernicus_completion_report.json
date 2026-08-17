@@ -50,19 +50,19 @@
       "wave": "W0",
       "state": "BANKED",
       "verdict": "MECHANISM-CLEAN",
-      "artifact_note": "results/copernicus_a2_score3 (lr ladder only; noise COVERAGE-IMPOSSIBLE)",
+      "artifact_note": "results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)",
       "provenance": {
         "program": "copernicus",
-        "commit_sha": "c6bfe7c27e992a767d311403d2ff70912516f85f",
+        "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e",
         "branch": "science/copernicus",
         "tags_at_head": [],
         "dirty": false,
         "dirty_files": [],
-        "stamped_utc": "2026-08-17T20:49:33Z",
+        "stamped_utc": "2026-08-17T20:53:06Z",
         "source": "scripts/copernicus_stamp.py"
       },
-      "utc": "2026-08-17T20:50:17Z",
-      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score3/out",
+      "utc": "2026-08-17T20:53:47Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score4/out",
       "verdict_from_artifact": "MECHANISM-CLEAN",
       "gates": {
         "a2_anchor_recompute": {
@@ -84,6 +84,32 @@
       },
       "prediction_grid": [
         {
+          "id": "CO-A2::primary",
+          "arm": "CO-A2",
+          "gate": "primary",
+          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "a2_primary": true
+          }
+        },
+        {
+          "id": "CO-B3::depth",
+          "arm": "CO-B3",
+          "gate": "depth",
+          "prediction": "release strong in the interior (L1-L16), weak at L17",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "b3_depth_nonuniform": false
+          }
+        },
+        {
           "gate": "a2_anchor_recompute",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
@@ -91,24 +117,10 @@
           }
         },
         {
-          "gate": "a2_primary",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "a2_primary": true
-          }
-        },
-        {
           "gate": "a2_vhat_gate_fails_on_hadamard",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
             "a2_vhat_gate_fails_on_hadamard": true
-          }
-        },
-        {
-          "gate": "b3_depth_nonuniform",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "b3_depth_nonuniform": false
           }
         }
       ],
@@ -143,19 +155,19 @@
       "wave": "W0",
       "state": "BANKED",
       "verdict": "REFUTER-FIRED",
-      "artifact_note": "results/copernicus_a2_score3 (depth uniform: 8/16 all seeds)",
+      "artifact_note": "results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)",
       "provenance": {
         "program": "copernicus",
-        "commit_sha": "c6bfe7c27e992a767d311403d2ff70912516f85f",
+        "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e",
         "branch": "science/copernicus",
         "tags_at_head": [],
         "dirty": false,
         "dirty_files": [],
-        "stamped_utc": "2026-08-17T20:49:33Z",
+        "stamped_utc": "2026-08-17T20:53:06Z",
         "source": "scripts/copernicus_stamp.py"
       },
-      "utc": "2026-08-17T20:50:17Z",
-      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score3/out",
+      "utc": "2026-08-17T20:53:47Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score4/out",
       "verdict_from_artifact": "REFUTER-FIRED",
       "verdict_source": "own gate on a shared artifact (rider)",
       "gates": {
@@ -178,6 +190,32 @@
       },
       "prediction_grid": [
         {
+          "id": "CO-A2::primary",
+          "arm": "CO-A2",
+          "gate": "primary",
+          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "a2_primary": true
+          }
+        },
+        {
+          "id": "CO-B3::depth",
+          "arm": "CO-B3",
+          "gate": "depth",
+          "prediction": "release strong in the interior (L1-L16), weak at L17",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "b3_depth_nonuniform": false
+          }
+        },
+        {
           "gate": "a2_anchor_recompute",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
@@ -185,24 +223,10 @@
           }
         },
         {
-          "gate": "a2_primary",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "a2_primary": true
-          }
-        },
-        {
           "gate": "a2_vhat_gate_fails_on_hadamard",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
             "a2_vhat_gate_fails_on_hadamard": true
-          }
-        },
-        {
-          "gate": "b3_depth_nonuniform",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "b3_depth_nonuniform": false
           }
         }
       ],
@@ -683,13 +707,9 @@
     "unspent_expectations": [],
     "unpredicted_gates": [
       "A2:a2_anchor_recompute",
-      "A2:a2_primary",
       "A2:a2_vhat_gate_fails_on_hadamard",
-      "A2:b3_depth_nonuniform",
       "B3:a2_anchor_recompute",
-      "B3:a2_primary",
       "B3:a2_vhat_gate_fails_on_hadamard",
-      "B3:b3_depth_nonuniform",
       "F1:f1b_gamma2_above_random"
     ]
   }
