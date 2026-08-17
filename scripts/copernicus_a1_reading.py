@@ -9,7 +9,7 @@ the banked data.
 It changes NO decision. The verdict stands as the job recorded it; this only prints the ordering,
 the contrasts and their paired CIs at every k, so a reader can see what the run saw.
 
-    python3 scripts/copernicus_a1_reading.py --prefix copernicus_a1
+    PYTHONPATH=. python3 scripts/copernicus_a1_reading.py --prefix copernicus_a1
 """
 import argparse
 import json
