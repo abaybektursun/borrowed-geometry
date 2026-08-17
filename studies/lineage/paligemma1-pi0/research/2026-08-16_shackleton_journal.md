@@ -203,3 +203,27 @@ distributions in `shackleton_atlas_v1_14b.jsonl`, 144 rows):**
 **Next in value order (§3):** 14B (a) ablation cells need the Qwen census banks
 (>=12 aligned FTs, CPU job, off-meter) + the FUNC ablation generalization; 32B (b)/(c)
 needs only the 32B image on the now-proven build pipeline.
+
+## E8 — 2026-08-17 — critic pass on E7 (director: "be aware of bugs, confounds")
+
+**Named confound C1 (RMSNorm gain):** q_proj_in and gate_proj_in read γ ⊙ rmsnorm(x);
+a large γ_j inflates coordinate energy as a WEIGHT property. o_proj_in (no norm ahead)
+is the internal γ-free control. Check ran off-meter via HTTP byte-range fetches of the
+96 tiny norm-gain tensors (no model download); artifacts
+`gamma_check_14b.json` + `atlas_v1_14b_gammacorrected.json` (S3 + research dir).
+
+**Findings, honestly split:**
+1. Raw-atlas early-layer q_proj_in excesses (L1/L3/L4, 11-12x) are substantially
+   γ-mediated (Spearman(sum_sq, γ²) 0.97-0.99) — DEFLATED in the corrected table.
+2. The headline L11 gate_proj_in 16.3x is γ-independent (overlap 0.16, ρ = -0.29).
+3. γ-corrected (energy/γ²) concentration SURVIVES at every site: q_proj_in med 5.8x
+   (max 42.1x at L45), gate_proj_in med 4.8x (max 27.6x at L47), o_proj_in control
+   unchanged (med 7.3x). Correction RELOCATES the strongest structure to late layers
+   (L40-L47, 25-42x) — γ was partially masking it.
+4. Conclusion after audit: 14B activation concentration is real, not a norm-gain
+   artifact; the pre-gain residual stream is most concentrated LATE. Both raw and
+   corrected tables travel together per the dual-basis discipline.
+
+**Pipeline consequence:** γ-correction becomes a standard column of the V1 offline
+analysis for every rung (32B/72B) before any cross-rung comparison; 13/96 normed cells
+at 14B are γ-dominated (overlap@32 > 0.5) and are flagged in the check artifact.
