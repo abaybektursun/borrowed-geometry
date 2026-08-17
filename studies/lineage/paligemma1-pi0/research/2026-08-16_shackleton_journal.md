@@ -440,3 +440,27 @@ at 72B (descriptive; cell (c) remains VOID for cross-family claims).
 V1 (b)/(c) is CLOSED at all four rungs. Remaining V1: (a)/(d) census cells
 (off-meter CPU first). Parallel board: nothing on the vast meter; daemon idling;
 preflight gate live at 4fd8aebb.
+
+## E20 — 2026-08-17 — V2b BANKED: branch (iii), the suppression is a SCAR
+
+Attempt 1 hit D17 (hub freezes baked offline ENV at import; fixed threefold: hf_setup
+ordering per the house gotcha, lifecycle unsets the ENV under HF_ONLINE=1, preflight
+env-contract check). Attempt 2 (instance 47970682, $1.036/hr): smoke + full
+continuation in ~20 min billed (~$0.35) — the "hours-scale" estimate was wrong;
+training was never the bottleneck.
+
+**Verdict (pre-logged branches, scored mechanically):** BRANCH (iii) — historical
+scar. VOID gate passed (unrotated keeps delivery 0.11-0.22 all run). Hadamard arms:
+delivery 1.6-2.9 at all 10 checkpoints x 3 seeds; zero outlier re-growth
+(top-coord share flat 0.0049 vs unrotated 0.81; max|x| 4.5 vs 42); vhat never
+re-concentrates; fresh-bottom motion share declines. No re-formation anywhere by any
+tracker at 10x the replication horizon. The director's branch-(ii) prior is refuted.
+Scope note (§1 verbatim): branch (iii) = "historical scar (and a de-sinking
+product)" — the fold+rotate transform yields a model that trains WITHOUT the veto for
+at least 1200 steps while improving task loss; the practicality leg of the success
+criteria now has a concrete candidate, gated on longer horizons + capability evals
+(open, not claimed).
+
+Parallel board at E20: nothing on the meter; daemon idle; V1 (b,c) CLOSED 4 rungs;
+V2a REPLICATES; V2b branch (iii); remaining: V1 (a)/(d) census (CPU), V2c rider (in
+banked data, unmined), V3, V4. Spend to date (pre-reconcile): ~$2.3 of $50.
