@@ -97,15 +97,38 @@ def draw(arm, statistic, rows, out_dir):
     # above core32 and both sit above the twins; on a single x=0 column that is a smear. One
     # column per series makes the ordering the figure's subject.
     if not doses:
+        # COLOUR BY MODEL, NOT BY SERIES. With no dose the x-axis IS the series (one column per
+        # bank), so colouring by series repeats the x-axis in the legend and throws away the only
+        # dimension left — which model each point came from. That mattered: M-C4's figure showed
+        # two of four points pinned at 1.0 in every column without saying WHICH two, and those two
+        # (Qwen, Llama) are exactly the degenerate profiles that void the arm. A reader has to be
+        # able to see that from the figure, not only from the journal.
+        models = sorted({r.get("model_id") for r in rows if r.get("model_id")})
         for i, name in enumerate(names):
-            vals = [r["value"] for r in by[name] if r.get("value") is not None]
-            ax.scatter([i] * len(vals), vals, s=26, label=name)
+            pts = [r for r in by[name] if r.get("value") is not None]
+            if models:
+                # Deterministic x-jitter per model. Two models with the same value land on the same
+                # pixel and one silently disappears — in M-C4 that hid Llama behind Qwen at 1.0,
+                # showing ONE degenerate profile where there are TWO, which is precisely the fact
+                # the figure exists to convey.
+                span = 0.34
+                off = {m: (span * (2 * k / max(1, len(models) - 1) - 1)) if len(models) > 1 else 0.0
+                       for k, m in enumerate(models)}
+                for r in pts:
+                    mi = models.index(r["model_id"]) if r.get("model_id") in models else 0
+                    ax.scatter([i + off.get(r.get("model_id"), 0.0)], [r["value"]], s=30, zorder=3,
+                               color=f"C{mi % 10}",
+                               label=models[mi] if i == 0 else None)
+            else:
+                ax.scatter([i] * len(pts), [r["value"] for r in pts], s=26, color="C0")
+            vals = [r["value"] for r in pts]
             if vals:
-                ax.hlines(sum(vals) / len(vals), i - 0.3, i + 0.3, lw=1.4, alpha=0.7)
+                ax.hlines(sum(vals) / len(vals), i - 0.3, i + 0.3, lw=1.4, alpha=0.7,
+                          color="0.35")
         ax.set_xticks(range(len(names)))
         ax.set_xticklabels([n.split("=", 1)[-1] for n in names], rotation=30, ha="right",
                            fontsize=8)
-        ax.set_xlabel("series (bar = mean)")
+        ax.set_xlabel("series (bar = mean over models)")
     else:
         for name in names:
             pts = [(r["dose"], r["value"]) for r in by[name]

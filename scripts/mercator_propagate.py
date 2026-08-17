@@ -115,6 +115,19 @@ GATE_LESSONS = [
      "in the fourth decimal (1.0006 vs a band topping at 1.0003) and reads as a transfer — while "
      "topsigma32, in the same row, does 107.92x the damage. A Haar twin is big nowhere, so beating "
      "it is weak evidence. On this arm the two rules disagree about two of three cells."),
+    ("validate the READOUT before scoring the gate, and make a degenerate readout fail loudly",
+     "M-C4's gate passed on a table where gemma-7b evaluates at ppl 1.85e7 and the Qwen and Llama "
+     "resonance profiles are constant vectors (spread 1e-6 and 4.6e-3). A constant profile is not a "
+     "fingerprint, and the cosine of exactly 1.0000 between two flat vectors entered the "
+     "cross-family set as its maximum. Nothing in the arm checked that the probe MOVED anything. A "
+     "profile-comparison arm needs a positive control that the profile is non-constant, and any arm "
+     "reading perplexity needs a sane-ppl bound on the base, before either is allowed to score "
+     "(M-D104)."),
+    ("a reproducibility check validates the pipeline, never the readout",
+     "M-C4 ran twice over two censuses of gemma-7b differing by one derivative and agreed to four "
+     "decimals. That is determinism: two runs of a broken instrument agree with each other. Do not "
+     "let a sensitivity check that was set up honestly be spent as corroboration once it comes out "
+     "convenient."),
     ("a gate must state its own N, and refuse to score at N=0",
      "The program's most expensive defect class, three times: M-D71 (a refuter compared two empty "
      "coordinate sets), M-D90/92 (an empty atlas read as schema drift), M-D99 (an empty `s3 sync` "
