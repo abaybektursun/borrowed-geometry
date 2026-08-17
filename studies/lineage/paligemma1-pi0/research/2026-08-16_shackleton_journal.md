@@ -392,3 +392,26 @@ phase + elapsed; (2) hard per-phase deadline — loading > 60 min → destroy + 
 (re-rent is a human-visible decision in the alert, not silent); (3) `controller.py
 watch` enforces the same deadline from the instance's start timestamp. Wedged instance
 destroyed; 72B re-rents on a different host.
+
+## E17 — 2026-08-17 — efficiency post-mortem (director: "14 hours went into docker")
+
+Elapsed since freeze ~26h; billed science ~4 min. The wall-clock sinks, quantified:
+12 image-builder cycles ~9-10h (every code fix = full rebuild on a cache-less fresh
+EC2); the D14 overnight wedge ~14h; rental loading + 2 further wedged hosts ~1.5h.
+Three structural causes, named and fixed or adopted:
+1. CODE COUPLED TO WEIGHT IMAGES — most rebuilds existed only to carry a small code
+   fix. FIXED: code now ships at rent time (controller uploads a HEAD archive to the
+   rental prefix; onstart overlays it onto /app). Images are pure weight+dep carriers;
+   the weight layers should rebuild ~never.
+2. LOW-FIDELITY REHEARSAL — the §9.1 rehearsal used a slim base, so environment-class
+   defects (D6 entrypoint, D10 PEP-668, D13 provenance, D16 GPU sharing) were each
+   discovered at production cost. ADOPTED: any new image family is rehearsed on the
+   Ubuntu box against the REAL base image + a small real model before any builder runs.
+3. CACHE-LESS BUILDERS — fresh EC2 per build re-downloads and re-pushes everything.
+   ADOPTED: reuse a persistent builder (stop/start) or --cache-from for iterations on
+   an existing family.
+Also: HOSTS.json (known-good / known-bad machine ledger) now travels with the infra;
+big-image rentals prefer known-good or >=10 Gb/s hosts to shrink the wedge window.
+Parallel board: 72B attempt 4 (measurement-only, D16 fallback) loading on the 14 Gb/s
+Massachusetts host; attempt 3 daemon-killed at the 25-poll stall ceiling (correct call:
+25 min frozen on one layer). Spend ~ $1.5 of $50.
