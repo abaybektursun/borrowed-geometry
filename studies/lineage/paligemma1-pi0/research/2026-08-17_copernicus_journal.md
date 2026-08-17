@@ -135,3 +135,54 @@ than given a borrowed gain it does not have at its input, and the banked compari
 restricted to the same sites so the contrast compares like with like. It reuses `mercator_predict`'s
 `measured_address` / `predict_address` / `score_prediction` verbatim — a re-implementation would
 make the comparison against M-8's 72 banked cells meaningless.
+
+## 2026-08-17 — CO-M4 BANKED (item 54)
+
+Ran from banked data, zero GPU, as the freeze sweep predicted. Artifact:
+`s3://…/results/copernicus_m4b/out/copernicus_m4.json` (first scoring) and
+`results/copernicus_m4c/` (identical numbers, corrected verdict label — see below).
+
+The gate, as frozen: DIFFUSIVE-CORE requires every SGD cell's paired D(core) − D(random) interval
+to lie wholly below zero, against that arm's OWN `lag_bank_rand.npz`. Result across all six SGD
+cells (2 seeds × 3 layers): **every interval covers zero.** Core diffusivity 0.2334–0.3921 against
+a matched-random reference of 0.2416–0.3462; the largest single contrast is +0.046 (sgd_s1 L14)
+and the most negative is −0.008 (sgd_s0 L9), none separated.
+
+Verdict: **REFUTER-FIRED.** The §11 prediction was "core net ≪ path under SGD". Net IS far below
+path in absolute terms — D ≈ 0.23–0.39 means the net displacement is a third of the distance
+travelled — but that is equally true of a matched-random subspace of the same width, so the motion
+is diffusive without being *specifically* diffusive in the core. The adamw context rows sit at
+D ≈ 0.23–0.24 with contrasts of +0.0001 to +0.008, also unseparated.
+
+**A label correction, recorded with both readings (§9.7).** The first scoring called this
+AMBIGUOUS because the code's refuter branch required the core to sit strictly ABOVE its random
+band. §6.3's frozen text is "refuted iff D(core) sits inside/above that band" — inside counts. A
+core that a matched-random subspace matches is not a diffusive CORE, it is a diffusive subspace.
+The implementation was corrected to the frozen letter and re-run; the NUMBERS are byte-identical
+and only the label moved, from AMBIGUOUS to REFUTER-FIRED. Both readings are on the record here,
+and the first artifact is retained at `results/copernicus_m4b/`. This is an implementation being
+brought back to the frozen rule, not a rule being reinterpreted to change an outcome.
+
+The highway context row ships EMPTY, as §6.3 pre-registered it would when the fallback SGD run is
+not needed: no banked highway projection exists in the lag banks. Item 63 stays
+DEFERRED-with-unlock.
+
+## 2026-08-17 — a self-inflicted race, and the launcher bug under it
+
+Two `copernicus_a2` instances ran against ONE prefix for about two minutes. Sequence: a
+background launch appeared to produce no output and no instance, so its CLAIM was cleared by hand
+and the arm relaunched — but that first `pg run` was still inside its capacity/AZ retry loop and
+booted afterwards, onto `g6e.xlarge` via the fallback list. Both were killed and the arm relaunched
+to a fresh prefix (`copernicus_a2c`) rather than reasoning about which bytes came from which
+instance; `copernicus_a2b` is abandoned and its artifacts are not read.
+
+The CLAIM marker exists precisely to close this window (M-D98) and it did its job — it was defeated
+by hand. The rule that follows: clearing a CLAIM requires confirming the LAUNCHER PROCESS is dead,
+not merely that no instance is visible yet, because the visible-instance check is exactly the
+time-of-check/time-of-use gap the marker covers.
+
+Underneath it, a real bug in the inherited launcher, now fixed: `set -e` aborts the script at a
+failing `pg run`, so the claim-release written below it was unreachable. A capacity refusal
+therefore left a corpse CLAIM that refuses every later attempt at that prefix — observed when the
+first `copernicus_a2c` launch was refused because the two killed instances were still draining the
+32-vCPU G quota (skill gotcha 13).

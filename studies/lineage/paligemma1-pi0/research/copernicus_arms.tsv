@@ -3,9 +3,9 @@
 # state PLANNED | BLOCKED | RUNNING | BANKED | VOID | PARKED        wave WF(free/CPU) W0 W1 W2 RES(curiosity)
 # verdict = the frozen token only, never a number. artifact = S3/results prefix.
 #arm	kind	item	wave	state	verdict	artifact
-A1b	PRIM	27+87	W0	PLANNED	-	banks producer (Gram + grid banks)
+A1b	PRIM	27+87	W0	RUNNING	-	results/copernicus_a1_banks
 A1	PRIM	27+87	W0	PLANNED	-	-
-A2	PRIM	86	W0	PLANNED	-	-
+A2	PRIM	86	W0	RUNNING	-	results/copernicus_a2c
 B1	VERD	22+75	WF	PLANNED	-	-
 B2	VERD	23	WF	PLANNED	-	-
 B3	RIDE	24	W0	PLANNED	-	rides A2 per-layer banking
@@ -15,10 +15,10 @@ B6	VERD	61	WF	PLANNED	-	-
 M1	VERD	28	W1	PLANNED	-	-
 M2	VERD	31	W1	PLANNED	-	-
 M3	VERD	16	W1	PLANNED	-	-
-M4	VERD	54	WF	PLANNED	-	tenant_x4/out/sgd_s0+sgd_s1 lag banks VERIFIED; no GPU fallback
+M4	VERD	54	WF	BANKED	REFUTER-FIRED	results/copernicus_m4c (numbers = m4b; label corrected to §6.3)
 M4r	RIDE	63	-	PARKED	-	DEFERRED-with-unlock: M4 runs from banked data, no SGD run
 M5	VERD	78	W1	PLANNED	-	-
-F1	VERD	74	WF	PLANNED	-	F1b is the gated cell
+F1	VERD	74	WF	PLANNED	-	gated; awaiting CPU quota
 F2	VERD	76	WF	PLANNED	-	-
 F3	VERD	15	WF	PLANNED	-	-
 F4	CHART	49	WF	PLANNED	-	-
