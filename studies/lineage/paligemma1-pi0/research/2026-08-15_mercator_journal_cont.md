@@ -3294,3 +3294,63 @@ Successor work, named: fix the gemma-7b readout (ppl 1.85e7 is a load/config def
 property), and give the resonance probe a **positive control that must produce a non-constant
 profile before the arm is allowed to score**. M-C4 is answerable now — the within-family pair exists
 — and it is the instrument, not the coverage, that stands in the way.
+
+## M-D105 — M-B1's verdict was being decided by dictionary ordering
+
+`mercator_b1_distinct` runs once per matrix type and wrote **one unscoped gate name** every time.
+Under a single prefix, `mercator_b1d5` banks the same gate twice, with opposite answers:
+
+```
+b1d_attn/gates.json   ok=True    spearman = -0.6425   72 cells   q,k,v,o
+b1d_down/gates.json   ok=False   spearman = +0.9773   18 cells   down_proj
+```
+
+The report resolves each gate to its latest occurrence with `max(..., key=when[prefix])`. Both share
+a prefix, so the sort key **ties**, and `max` returns whichever the iteration reached first. M-B1's
+verdict was not being computed — it was being drawn. And `mercator_b1dup` was about to write a third
+occurrence under a newer prefix, which would have won on recency and decided a six-type arm on
+`up_proj` alone.
+
+Fixed at both ends: the gate name now carries its scope
+(`b1_row_side_is_distinct_from_input_side__q_k_v_o`), and the report detects a tie, refuses to let
+one occurrence decide, and carries all tied occurrences in evidence as `AMBIGUOUS`.
+
+### The first version of the detector was wrong and would have broken two correct verdicts
+
+It flagged four arms. Three of them were fine:
+
+| arm | occurrences | reading |
+|---|---|---|
+| M-8 | `w0gpu3` True → `w0gpu4` False | a re-run superseding an earlier answer |
+| M-A4, M-12 | `ontogeny` T, `ontogeny2` F, `ontogeny3` T, `ontogeny4` T | three re-runs, latest wins |
+| M-B1 | `b1d5` True **and** `b1d5` False | a genuine tie — no rule is being applied |
+
+Disagreement *across* prefixes is the ordinary supersession case that latest-per-gate exists to
+handle. Only a **tie for latest** is unresolvable. Had I taken the check's first output at face
+value, M-8 would have lost REFUTER-FIRED and M-A4 REFUTER-DID-NOT-FIRE — two correct verdicts
+destroyed by a checker written to protect verdicts. Caught by opening the occurrences instead of
+believing the tool I had just written.
+
+### What this does to M-B1's science
+
+The attention gate's `ok=True` rests on a **pooled** ρ = −0.6425, and its own `per_type` payload
+disagrees with the pooled number:
+
+```
+v_proj  +0.948     o_proj  +0.577     q_proj  +0.441     k_proj  −0.162
+down_proj  +0.977
+```
+
+Four of the five types measured so far show a *high positive* rank correlation — the row side
+tracking the input side, which is the refuter's condition. The arm-level `True` came from pooling
+MQA types (k, v) against q/o, the artifact recorded earlier in this journal, and the unscoped gate
+name then let that one pooled boolean stand for the whole arm.
+
+`gate_proj` is missing entirely: `b1d5`'s third step was reaped at 22/23 and, like the census, this
+job writes its result only at the end, so it left nothing. That is the one type where M-B1's open
+L17 question lives, so `mercator_b1dgate` is launched to fill it rather than shipping a per-type
+table with a hole in the interesting column.
+
+When `b1dup` (up_proj) and `b1dgate` land, M-B1 is recorded **COMPLETE-NO-SINGLE-GATE** with the
+per-type table as its evidence. Not as a dodge: the arm's answer genuinely depends on the matrix
+type, one boolean cannot carry it, and the disposition already exists for exactly that.
