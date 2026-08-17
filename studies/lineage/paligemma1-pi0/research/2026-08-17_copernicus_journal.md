@@ -364,3 +364,27 @@ tokenisation and this arm reads 32 through the corrected one (§15 v0.7 finding 
 (~19.53 unrotated) is a different measurement from mq2's (~22.98). That is why §6.2.1's anchor
 comparison is defined on delivery_ratio and not on ppl, and why this job re-derives its own ppl
 axis rather than importing one.
+
+## 2026-08-17 — B-tier cost finding: the L17 ROW banks are already banked
+
+Not an arm result; a finding about what a successor has to pay for. `s3://…/mercator/banks/` holds
+row-side banks for all seven types at every layer, including the two item 22 is about:
+`gate_proj__L17__row__{core32,anti32,topsigma32,bottomsigma32,complement32,haar32_s0,s1,s2}.npy`
+at 4194432 bytes each (16384×32 fp64) and the matching `up_proj__L17__row__*`.
+
+Consequences, stated so the next executor does not re-derive them:
+- The FULL-24 gate/up L17 agreement statistic — item 22's "second discriminator", the one the
+  director note records as 14/32 shared top coordinates and cos² 0.196 ≈ 100× Haar — is computable
+  from banked data alone, with its Haar reference banked beside it. It needs no re-stream, and it
+  should be RECOMPUTED from these artifacts rather than quoted.
+- CO-B5 (item 77) likewise: the "shared L17 concentrated-write top subspace" is the TOP row
+  subspace, `*__L17__row__anti32.npy`, per item 75's reframe that the object at L17 is
+  concentrated-write structure and not avoidance. Its only missing input is the PRAGNANZ rank-32
+  endpoint object.
+- What still REQUIRES the 24-delta re-stream is precisely CO-B1's contamination battery — the
+  jackknife LOO, the disjoint half-split and the subsample-stability curve — because all three need
+  PER-REPO Gram terms, and only the summed consensus is banked. That is the same shape as the CO-B3
+  finding: the sum survives, the addends were discarded before banking.
+
+So the B-tier splits cleanly into a banked-data half that is nearly free and a re-stream half that
+is not, and only the re-stream half was ever the expensive part.
