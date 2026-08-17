@@ -256,6 +256,26 @@ def main():
             evidence["superseded_verdict"] = verdict
             evidence["superseded_reason"] = led.get("superseded_reason", "")
             verdict = "SUPERSEDED-RERUNNING"
+        # A GATE COMPUTED ON AN INVALID READOUT IS ARITHMETIC, NOT A RESULT. M-C4's
+        # `c4_profiles_more_stable_within_family` returns True, and the numbers it consumed are
+        # unusable: gemma-7b evaluates at ppl 1.85e7, and the Qwen and Llama resonance profiles are
+        # constant vectors (spread 1e-6 and 5e-3), so the Qwen|Llama cosine of exactly 1.0000 is two
+        # flat vectors agreeing rather than two families resembling each other (M-D104).
+        #
+        # This is NOT a post-unblind rule swap: the gate's own arithmetic is left exactly as banked
+        # and carried in evidence. What the ledger asserts is the program's standing
+        # instrument-validity requirement, which sits UPSTREAM of every gate — a readout that cannot
+        # see the thing it measures makes any number through it a property of the instrument.
+        # `void_reason` is mandatory so this can never become a quiet way to drop an unwelcome
+        # verdict; the derived verdict stays visible next to it.
+        if led.get("status") == "void-instrument":
+            reason = led.get("void_reason", "")
+            assert reason, (
+                f"{arm}: ledger says void-instrument with no `void_reason`. An override that does "
+                f"not state its evidence is indistinguishable from discarding a result")
+            evidence["gate_derived_verdict"] = verdict
+            evidence["void_reason"] = reason
+            verdict = "VOID-INSTRUMENT"
         rows.append({"arm": arm, "wave": spec["wave"], "register": spec["register"],
                      "queue_item": spec["queue_item"], "ledger_status": led.get("status"),
                      "verdict": verdict, "refuter": spec["refuter"],

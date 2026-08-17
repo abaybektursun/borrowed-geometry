@@ -3214,3 +3214,83 @@ The duplicate-name assertion in `load_recensus_banks` is what makes this safe to
 all: `recensus7` and `recensus8` both hold `google__gemma-7b__q_proj__L*` files, so passing both
 prefixes to one job would abort rather than silently mix two Grams over different rosters. Each run
 gets exactly one gemma-7b census.
+
+## M-D104 / M-C4: the gate passes, the instrument is broken, and the arm is VOID
+
+M-C4 finally ran. Both runs finished — `mercator_c4c` (deciding, `recensus6+recensus7`, the full
+16-repo gemma-7b census) and `mercator_c4b` (`recensus6+recensus8`, the 15-repo hedge) — and both
+report:
+
+```
+c4_profiles_more_stable_within_family: PASS
+  within  [0.9403]                                  n=1
+  across  [0.9659, 0.8763, 1.0000, 0.9659, 0.8767]  n=5
+```
+
+`mean(within)=0.94030 > mean(across)=0.93696`. That is a pass on arithmetic. **It is not a result**,
+and I am recording the arm VOID-INSTRUMENT.
+
+### The readout is invalid on three of four bases
+
+| base | base_ppl | profile spread | usable |
+|---|---|---|---|
+| meta-llama/Llama-3.2-3B | 11.77 | 0.0046 | near-constant profile |
+| Qwen/Qwen2.5-3B | 11.99 | **0.000001** | constant profile |
+| google/gemma-2b | 57.82 | 0.737 | differentiated |
+| google/gemma-7b | **18,503,440** | 0.978 | model is not predicting text |
+
+* **gemma-7b evaluates at a perplexity of 18.5 million.** Whatever that load is doing, it is not
+  language modelling, and every ratio computed against it is a property of the failure. It is also
+  the base that *makes the only within-family pair exist* — the entire reason this arm was
+  unanswerable until tonight.
+* **Qwen's profile is a constant vector**: all eight banks read 1.0000, spread 1e-6. The resonance
+  probe moved nothing. Llama is nearly the same (spread 4.6e-3). A constant vector is not a
+  fingerprint of anything.
+* **The Qwen|Llama cosine of exactly 1.0000** — the single highest similarity in the table, and a
+  *cross-family* pair — is therefore two flat vectors agreeing, not two families resembling each
+  other. It enters `across` at the maximum.
+
+### And the margin was never there anyway
+
+```
+margin        = 0.00334        (n_within = 1: one pair, no spread, no error bar)
+across spread = 0.12370        = 37x the margin
+```
+
+Ranking all six pairs, the only within-family pair comes **fourth of six**:
+
+```
+1. Qwen|Llama                 1.0000   (cross — two degenerate profiles)
+2. Qwen|gemma-2b              0.9659   (cross)
+3. gemma-2b|Llama             0.9659   (cross)
+4. gemma-2b|gemma-7b          0.9403   <- the WITHIN-family pair
+5. gemma-7b|Llama             0.8767   (cross)
+6. Qwen|gemma-7b              0.8763   (cross)
+```
+
+Three cross-family pairs are *more* similar than the within-family pair. The gate passes only
+because the mean of `across` is dragged down by the two pairs containing the broken gemma-7b. Stated
+plainly: **the arm's headline would have been "resonance profiles are more stable within a family",
+and its own table says the opposite.**
+
+### Two things I will not let this look like
+
+**The two runs agreeing to four decimals is determinism, not corroboration.** I set `c4b` up as a
+roster-sensitivity check and said at the time it would be worth something if the verdict held across
+both censuses. It held — and it means nothing here, because two runs of a broken instrument agree
+with each other. A reproducibility check validates the pipeline, never the readout. I am not
+allowed to spend it as evidence now just because it came out convenient.
+
+**This is not a post-unblind rule swap.** The gate's arithmetic is left exactly as banked and is
+carried in the report as `gate_derived_verdict: REFUTER-DID-NOT-FIRE`. What the ledger asserts is
+the program's standing instrument-validity requirement, which sits *upstream* of every gate: a
+readout that cannot see the thing it measures makes any number through it a property of the
+instrument. The report now supports `status: void-instrument` with a **mandatory** `void_reason`,
+asserted — an override that does not state its evidence is indistinguishable from discarding a
+result you dislike, and this program has exactly one defence against that, which is writing the
+reason down where it can be checked.
+
+Successor work, named: fix the gemma-7b readout (ppl 1.85e7 is a load/config defect, not a model
+property), and give the resonance probe a **positive control that must produce a non-constant
+profile before the arm is allowed to score**. M-C4 is answerable now — the within-family pair exists
+— and it is the instrument, not the coverage, that stands in the way.

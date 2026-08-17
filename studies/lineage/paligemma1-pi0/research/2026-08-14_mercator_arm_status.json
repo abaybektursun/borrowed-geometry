@@ -166,10 +166,10 @@
   "wave": "?"
  },
  "M-C4": {
-  "status": "rerunning",
-  "wave": "?",
-  "note": "M-D99: the COVERAGE-IMPOSSIBLE banked for this arm is a HARNESS ARTIFACT, not a fact about the world. The job read a hardcoded producer prefix (results/mercator_recensus) that the launcher's own no-reuse rule had made stale; an empty `aws s3 sync` exits 0, so the arm recorded 'no banks for this base' while results/mercator_recensus6 was banking them. Consumers now take --banks-s3 and read completeness from recensus_partial.json (commit d4633e4e). RE-RUNNING; this verdict is superseded when the re-run lands.",
-  "superseded_reason": "M-D99"
+  "status": "void-instrument",
+  "wave": "W1",
+  "void_reason": "The gate c4_profiles_more_stable_within_family returns True on BOTH runs (mercator_c4c deciding, mercator_c4b roster-sensitivity companion), and the readout it consumed is invalid on 3 of 4 bases. (1) google/gemma-7b evaluates at base_ppl=1.85e7 -- the model is not predicting text at all, and it is the base that MAKES the only within-family pair. (2) The Qwen resonance profile is a constant vector (spread 1e-6, all eight banks 1.0000) and Llama is near-constant (spread 4.6e-3): the probe moved nothing, so those profiles are not measurements. (3) The Qwen|Llama cosine of exactly 1.0000 is therefore two flat vectors agreeing, and it enters `across` as the maximum. Only gemma-2b has a differentiated profile (spread 0.737). The verdict rests on n_within=1 with margin 0.00334 against an across-spread of 0.1237 (37x), and the single within-family pair ranks 4th of 6 -- three CROSS-family pairs are more similar. The two runs agreeing to four decimals is determinism, not corroboration.",
+  "note": "M-D99 re-run finally ran the arm (gemma-7b census landed via recensus7). The arm is now answerable in principle -- the within-family pair exists -- and the instrument is not valid enough to answer it. Successor: fix the gemma-7b readout and give the resonance probe a positive control that must produce a NON-constant profile before the arm scores."
  },
  "M-C6": {
   "arm": "M-C6",
