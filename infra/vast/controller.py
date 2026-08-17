@@ -83,7 +83,12 @@ def cmd_rent(man, offer_id, bid):
     args = ["create", "instance", str(offer_id),
             "--image", man["image"], "--disk", str(man["disk"]),
             "--label", f"shackleton_{man['rental']}",
-            "--onstart-cmd", "bash /app/infra/vast/lifecycle.sh",
+            # live log streaming (director directive): job.log to S3 every
+            # 60s for the whole rental, independent of the in-image code
+            "--onstart-cmd",
+            "( while true; do aws s3 cp /workspace/job.log "
+            f"{S3_BASE}/shackleton_{man['rental']}/job_live.log >/dev/null 2>&1; "
+            "sleep 60; done & ); bash /app/infra/vast/lifecycle.sh",
             "--env", creds_env(man), "--ssh", "--cancel-unavail"]
     if ".ecr." in man["image"]:
         # ECR tokens live 12h; mint at create time — the host pulls immediately,
