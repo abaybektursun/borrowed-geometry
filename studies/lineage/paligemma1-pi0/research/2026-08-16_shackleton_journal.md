@@ -303,3 +303,23 @@ parameterization; the Qwen-style w² division would be wrong. Logged for any fut
 gemma corrected column. Concentration cells (b) on gemma: top32 excess med 2.8-5.4x —
 banked in the atlas for the cross-family (b) row, which remains valid (no BOS
 dependence).
+
+## E12 — 2026-08-17 — 7B rung BANKED; the ladder at three points under the floor metric
+
+7B rental (instance 47915980, RTX 3090 $0.158/hr, 51.9s billed): 28 layers, same frozen
+corpus. Three-rung table under the artifact-robust γ-floor metric (medians/max):
+
+  rung   q_proj_in      o_proj_in      gate_proj_in
+  7B     7.1 / 9.3x     6.2 / 8.8x     5.4 / 7.2x
+  14B    7.9 / 12.5x    7.2 / 9.8x     6.1 / 9.6x
+  32B    9.0 / 11.1x    6.7 / 11.9x    4.7 / 13.1x
+
+**Reading (discovery register):** concentration over matched random-32 bands is STABLE
+across 7B→32B (4.6x of scale) at every site — no attenuation, no amplification trend,
+no sign flip; maxima 7-13x once the γ-division artifact is excluded. The pre-logged V1
+direction ("persist, magnitudes drift") holds at three rungs on the honest statistic.
+72B extends this to 10x of scale when its image lands (rebuild running; D12 = builder
+disk must be ~3x model bytes — 500 GB died at shard 37/37, relaunched at 850 GB).
+
+Parallel state: V2 image (PG1 HF-cache bake) building; V2a anchor pre-logged; ledger
+realized ≈ $0.26 of $50 (7B/anchor invoice lines pending vast's billing lag).
