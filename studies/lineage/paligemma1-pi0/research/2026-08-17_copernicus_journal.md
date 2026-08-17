@@ -794,3 +794,41 @@ Observation, not a verdict: across the whole calibration the noise arms' release
 from −3.72 to −2.83 while their perplexity moves from 19.6 to 12263. Hadamard sits at +0.12 with
 ppl 20.6. Whether that survives the scored ladder's regression and its admissibility gates is what
 CO-A2n is for.
+
+## 2026-08-17 — CO-A1r run 1 BANKED: VOID-INSTRUMENT, and the gate caught a defect in MY code
+
+Artifact `results/copernicus_a1r` (exit=0). C2 = 165 windows, clean ppl 21.0079.
+
+**§A1.1 worked exactly as intended.** `a1r_decisive_k_exists` PASSED: MEASUREMENT-VALID k = [2, 4]
+→ **decisive k = 4**, precisely the fallback predicted from the v0.7 C half before this run
+existed. The arm no longer dies on saturation; the ppl cap is gone and the validity rule carries it.
+topsigma dynamic range, bottomsigma floor and sane-ppl all PASSED.
+
+**§A1.2 also worked — by failing, on a defect I introduced.** `a1r_twin_battery__core` PASSED
+(p = 0.151). `a1r_twin_battery__topenergy` FAILED (p = 0.032, U = 23/25): twin draws
+[0.1331, 0.1613, 0.1866, 0.1391, 0.2258] against references
+[0.1231, 0.0921, 0.0622, 0.0766, 0.1497] — a displaced POPULATION, not one hot draw. So the arm
+voids again, and the verdict of record for run 1 is VOID-INSTRUMENT.
+
+**Diagnosis, run before any fix and confirmed empirically rather than argued.** Two hypotheses: the
+twin construction is not exchangeable with its reference, or my seeding broke the battery's
+independence.
+- Exchangeability HOLDS. Over 4000 draws the twin's support is uniform — marginal coordinate
+  frequency 250.0 ± 14.8 against the reference's 250.0 ± 15.8 (expected 250.0), and overlap with
+  the ORIGINAL topenergy support 3221 vs 3256 against an expected 3200. The constructions are the
+  same object per layer, as v0.7's reading claimed.
+- The SEEDS were the defect. Twin seeds `1337 + 11(r+1) + L` and `1337 + 23(r+1) + L` COLLIDE
+  across draws: 28 of 90 (draw, layer) cells share a seed with another cell, while the references'
+  `900(r+1) + L` spacing gives ZERO collisions. The five twin draws were therefore not
+  independent — one unlucky shared layer-permutation lifts several draws together, which is a
+  mechanism for exactly the correlated upward shift observed, and it breaks the independence a
+  rank-sum assumes.
+
+So the amendment's new gate did its job on its first outing: it detected a displaced twin
+population, and the displacement was real — it just came from my seed spacing rather than from the
+model. A gate that fails on a genuine defect is the gate working.
+
+**Disposition.** Run 1's VOID-INSTRUMENT stands as recorded and is not retro-scored. The spacing is
+now 10000/20000 (far wider than the 18 layers, zero collisions, asserted in the dry-run alongside a
+test that the colliding spacing really did collide). CO-A1r is re-run as the SECOND of §A1.3's two
+permitted jobs. Both runs are reported.

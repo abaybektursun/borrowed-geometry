@@ -179,13 +179,19 @@ def main():
         arms[f"{bid}/{DECISIVE_K}"] = by_layer(banks, bid, DECISIVE_K, layers)
 
     # §A1.2 TWIN BATTERY: 5 twin draws + 5 same-construction reference draws, per structured bank.
+    # SEED SPACING IS PART OF THE GATE. The battery's draws must be INDEPENDENT, so every
+    # (draw, layer) cell needs its own seed. Spacing of 11 and 23 collided across draws — 28 of 90
+    # twin cells shared a seed with another cell while the references had none — which makes the
+    # five twin draws correlated: one unlucky shared layer-permutation lifts several draws
+    # together. The first CO-A1r run's topenergy battery failed on exactly that. Spacing is now
+    # 10000/20000, far wider than the 18 layers, giving zero collisions (asserted in the dry-run).
     for r in range(N_TWIN_DRAWS):
         arms[f"twin_core{r}/{DECISIVE_K}"] = {
             L: C.coordinate_permutation_twin(banks[f"core/{DECISIVE_K}/{L}"],
-                                             a.seed + 11 * (r + 1) + L)[0] for L in layers}
+                                             a.seed + 10000 * (r + 1) + L)[0] for L in layers}
         arms[f"twin_topenergy{r}/{DECISIVE_K}"] = {
             L: C.coordinate_permutation_twin(topen[DECISIVE_K][L],
-                                             a.seed + 23 * (r + 1) + L)[0] for L in layers}
+                                             a.seed + 20000 * (r + 1) + L)[0] for L in layers}
     for r in range(N_TWIN_REF):
         arms[f"twinref_dense{r}/{DECISIVE_K}"] = {
             L: C.coordinate_permutation_twin(banks[f"core/{DECISIVE_K}/{L}"],
