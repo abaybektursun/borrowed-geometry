@@ -29,8 +29,13 @@ BASE_QUERY = ("verified=true rentable=true reliability>0.98 "
 
 def vast(*args, raw=True):
     cmd = ["vastai", *args] + (["--raw"] if raw else [])
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    # destroy prompts [y/N] interactively and replies with prose, not JSON (D9)
+    confirm = args[0] == "destroy"
+    r = subprocess.run(cmd, capture_output=True, text=True,
+                       input="y\n" if confirm else None)
     assert r.returncode == 0, f"vastai {' '.join(args)} failed: {r.stderr or r.stdout}"
+    if confirm:
+        return r.stdout
     return json.loads(r.stdout) if raw else r.stdout
 
 
@@ -99,6 +104,13 @@ def cmd_rent(man, offer_id, bid):
     print(f"[rent] recorded in ledger; instance {res.get('new_contract')}")
 
 
+def joblog_marker(rental):
+    r = subprocess.run([*AWS, "s3", "ls",
+                        f"{S3_BASE}/shackleton_{rental}/job.log"],
+                       capture_output=True, text=True)
+    return r.returncode == 0 and bool(r.stdout.strip())
+
+
 def complete_marker(rental):
     r = subprocess.run([*AWS, "s3", "ls",
                         f"{S3_BASE}/shackleton_{rental}/_rental_complete.json"],
@@ -116,10 +128,12 @@ def cmd_watch(once):
         for i in mine:
             rental = i["label"].removeprefix("shackleton_")
             done = complete_marker(rental)
+            dead = (not done) and joblog_marker(rental)
             print(f"[watch] {i['id']} {i['label']} status={i['actual_status']} "
-                  f"${i.get('dph_total', 0):.3f}/hr complete_marker={done}")
-            if done:
-                print(f"[watch] completion marker present — destroying {i['id']}")
+                  f"${i.get('dph_total', 0):.3f}/hr complete={done} failed={dead}")
+            if done or dead:
+                why = "completion marker" if done else "job.log without marker (lifecycle died)"
+                print(f"[watch] {why} — destroying {i['id']}")
                 vast("destroy", "instance", str(i["id"]))
         if once:
             break

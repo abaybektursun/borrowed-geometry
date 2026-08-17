@@ -25,7 +25,13 @@ finish() {
   fi
   iid="${CONTAINER_ID:-${VAST_CONTAINERLABEL:-}}"
   iid="${iid#C.}"
-  vastai destroy instance "$iid" --api-key "${VAST_API_KEY:?}" --retry 6
+  if [[ -z "$iid" ]]; then
+    # container env absent: find ourselves by rental label via the API (D9)
+    iid=$(vastai show instances --raw --api-key "${VAST_API_KEY:?}" \
+      | python3 -c "import json,sys; d=json.load(sys.stdin); m=[i['id'] for i in d if i.get('label')=='shackleton_${RENTAL}']; print(m[0] if m else '')")
+  fi
+  # the CLI interactively prompts [y/N] — pipe the confirmation (D9 root cause)
+  echo y | vastai destroy instance "$iid" --api-key "${VAST_API_KEY:?}" --retry 6
 }
 trap finish EXIT
 
