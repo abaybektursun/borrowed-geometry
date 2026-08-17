@@ -40,19 +40,30 @@ def main():
         mdir = os.path.join(root, model)
         if not os.path.isdir(mdir):
             continue
-        small = []
-        for dirpath, _, files in os.walk(mdir):
+        # D15: per-file layers exceeded old storage drivers' depth limit
+        # (aufs caps at 42; the 72B image hit "max depth exceeded" on pull).
+        # Group files into layers of <= GROUP_GB so total layer count stays
+        # small on every host while each layer stays under registry caps.
+        GROUP = 40 << 30
+        entries = []
+        for dirpath, dirs, files in os.walk(mdir):
+            # grouped COPY flattens into /models/<model>/, which is only valid
+            # for flat snapshot dirs — prune dot-dirs (HF .cache metadata)
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
             for f in sorted(files):
                 fp = os.path.join(dirpath, f)
-                rel = os.path.relpath(fp, root)
-                if os.path.getsize(fp) >= BIG:
-                    lines.append(f"COPY {root}/{rel} /models/{rel}")
-                else:
-                    small.append(rel)
-        # small files (configs, tokenizer): one layer each; counts stay far
-        # below docker's layer cap even at the 72B rung (~37 shards + ~10 small)
-        for rel in small:
-            lines.append(f"COPY {root}/{rel} /models/{rel}")
+                entries.append((os.path.relpath(fp, root), os.path.getsize(fp)))
+        group, gsize = [], 0
+        for rel, size in sorted(entries):
+            if group and gsize + size > GROUP:
+                srcs = " ".join(f"{root}/{r}" for r in group)
+                lines.append(f"COPY {srcs} /models/{model}/")
+                group, gsize = [], 0
+            group.append(rel)
+            gsize += size
+        if group:
+            srcs = " ".join(f"{root}/{r}" for r in group)
+            lines.append(f"COPY {srcs} /models/{model}/")
 
     # HF-cache bake (V2 path): one layer, internal symlinks preserved;
     # blobs for PG1+gemma total ~17GB, under registry layer caps
