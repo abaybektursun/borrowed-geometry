@@ -80,12 +80,20 @@ def creds_env(man):
 
 
 def cmd_rent(man, offer_id, bid):
+    # the manifest that runs is the one banked at rent time (provenance + D11)
+    subprocess.run([*AWS, "s3", "cp", man["_path"],
+                    f"{S3_BASE}/shackleton_{man['rental']}/manifest.json"],
+                   check=True, capture_output=True)
     args = ["create", "instance", str(offer_id),
             "--image", man["image"], "--disk", str(man["disk"]),
             "--label", f"shackleton_{man['rental']}",
-            # live log streaming (director directive): job.log to S3 every
-            # 60s for the whole rental, independent of the in-image code
+            # onstart does three controller-side things no image bakes in:
+            # fetch the CURRENT rental manifest from S3 (D11 — manifests are
+            # rent-time state, not image state), start the 60s live log
+            # streamer, then hand off to the baked lifecycle
             "--onstart-cmd",
+            f"aws s3 cp {S3_BASE}/shackleton_{man['rental']}/manifest.json "
+            f"/app/infra/vast/manifests/{man['rental']}.json && "
             "( while true; do aws s3 cp /workspace/job.log "
             f"{S3_BASE}/shackleton_{man['rental']}/job_live.log >/dev/null 2>&1; "
             "sleep 60; done & ); bash /app/infra/vast/lifecycle.sh",
@@ -192,6 +200,7 @@ def main():
 
     if a.cmd in ("plan", "rent"):
         man = json.load(open(a.manifest))
+        man["_path"] = a.manifest
     if a.cmd == "plan":
         cmd_plan(man, a.bid)
     elif a.cmd == "rent":
