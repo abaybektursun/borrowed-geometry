@@ -126,6 +126,11 @@ DETACH_FLAG=""
 #
 # A failed launch releases its own claim. A SUCCESSFUL one keeps it: from then on the prefix is
 # legitimately taken, and `job.log` takes over as the in-flight marker.
+# `set -e` WOULD ABORT HERE ON A FAILED LAUNCH, before the claim-release below ever runs — which
+# is how a capacity failure leaves a corpse that refuses every later attempt at the prefix. The
+# inherited script had the release written but unreachable for exactly this reason. Disable the
+# errexit around the launch so the cleanup is actually reached.
+set +e
 ./infra/aws_pg/pg run "$MODULE" \
     --args "$ARGS" \
     --type "$TYPES" \
@@ -133,6 +138,7 @@ DETACH_FLAG=""
     --s3-prefix "results/$NAME" \
     --budget-min "$BUDGET" $DETACH_FLAG
 rc=$?
+set -e
 if [ "$rc" -ne 0 ]; then
     aws s3 rm "$CLAIM" --profile fuelos --region us-east-1 >/dev/null 2>&1
     echo "[launch] pg run exited $rc — CLAIM released, results/$NAME is free to retry" >&2
