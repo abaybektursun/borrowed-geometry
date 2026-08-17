@@ -51,6 +51,18 @@ INSTRUMENT_NOTES = {
                         "same-bits backbone at equal RANK the format is strictly dearer and the "
                         "gate cannot pass. Spend its surplus on the incumbent's motion rank and "
                         "measure both capabilities there (M-D40)"),
+    "aws_pg heartbeat + pg liveness": (
+        "liveness measured from /proc by the SUPERVISOR, not inferred from what the job prints. "
+        "The harness ran for its whole life with the job's stdout as the only channel, so 'is it "
+        "alive' was answerable only when the science code chose to speak — and it does not speak "
+        "inside a snapshot_download or a 16384-wide eigendecomposition. A healthy job mid-download "
+        "and a dead one produce byte-identical silence, and job.log is re-uploaded every 30s "
+        "regardless so mtime says nothing either. That cost a killed census (~5h, M-D97) and a "
+        "redundant hedge (recensus7). run_job.sh now heartbeats cpu_seconds / net_rx / read+write "
+        "bytes every 30s; `pg liveness` classifies COMPUTING / DOWNLOADING / IO / NO-PROGRESS; and "
+        "`pg kill` REFUSES an instance whose counters are advancing without --force. First real "
+        "reading confirmed the design: cpu delta 0, net delta 2.09 GB in 32s, log unchanged — the "
+        "exact signature previously misread as a stall (M-D103)"),
     "mercator_critic": ("the mechanical half of a critic pass, run against banked artifacts; the "
                         "defect ids M-D<n> COLLIDE with the arm names M-D1..M-D5, and a ledger "
                         "entry has TWO forms (bold prose, table row) that the checker must both "
@@ -128,6 +140,13 @@ GATE_LESSONS = [
      "decimals. That is determinism: two runs of a broken instrument agree with each other. Do not "
      "let a sensitivity check that was set up honestly be spent as corroboration once it comes out "
      "convenient."),
+    ("a job run once per cell must SCOPE its gate name to that cell",
+     "mercator_b1_distinct is invoked once per matrix type and wrote one unscoped gate name every "
+     "time. Under a single prefix it banked ok=True (attention, rho=-0.6425) and ok=False "
+     "(down_proj, rho=+0.9773); the report's latest-per-gate resolver keys on the prefix timestamp, "
+     "which TIES, so max() returned whichever the iteration reached first and M-B1's verdict was "
+     "decided by dictionary ordering. Scope the name (…__q_k_v_o) so per-cell answers stay per-cell "
+     "and an arm-level claim has to be assembled deliberately (M-D105)."),
     ("a gate must state its own N, and refuse to score at N=0",
      "The program's most expensive defect class, three times: M-D71 (a refuter compared two empty "
      "coordinate sets), M-D90/92 (an empty atlas read as schema drift), M-D99 (an empty `s3 sync` "
