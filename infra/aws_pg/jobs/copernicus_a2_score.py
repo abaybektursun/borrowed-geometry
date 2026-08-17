@@ -156,6 +156,34 @@ def depth_gate(per_layer_rows) -> dict:
             "rule": ">=12 of 16 interior layers above L17's release in ALL seeds (sign test)"}
 
 
+def merge_extension(primary: dict, ext: dict) -> dict:
+    """Fold §2.2's ONE bisection extension into the primary artifact.
+
+    Only arms the primary does NOT already have are added — that is the new dose point, and it is
+    the only thing the extension exists to provide. The extension's own unrotated and hadamard arms
+    are an INDEPENDENT REPLICATION and are recorded separately, never pooled: the thresholds and the
+    anchor comparison belong to the run they were calibrated on, and silently averaging two runs'
+    reference arms would both move the frozen band and inflate n. Same non-pooling discipline the
+    spec applies to CO-A2 versus SHACKLETON V2a.
+    """
+    for key in ("steps", "reference_lr", "base_sha"):
+        assert primary.get(key) == ext.get(key), (
+            f"extension disagrees with the primary on {key}: {ext.get(key)} vs {primary.get(key)} "
+            f"— it is not the same recipe and cannot sit on the same ladder")
+    have = {r["arm"] for r in primary["rows"]}
+    new_rows = [r for r in ext["rows"] if r["arm"] not in have]
+    assert new_rows, "extension added no new arm — nothing to bracket with"
+    merged = dict(primary)
+    merged["rows"] = list(primary["rows"]) + new_rows
+    merged["extension"] = {
+        "added_arms": sorted({r["arm"] for r in new_rows}),
+        "replicate_arms_not_pooled": sorted({r["arm"] for r in ext["rows"] if r["arm"] in have}),
+        "replicates": [r for r in ext["rows"] if r["arm"] in have],
+        "note": ("§2.2 allows exactly one bisection extension, assigned to the lr ladder; the "
+                 "extension's own reference arms are an independent replication and are NOT pooled")}
+    return merged
+
+
 def assess(rep_a2: dict, thr: dict, anchor_rows: list) -> dict:
     """The whole §6.2 decision procedure as a pure function of banked inputs."""
     rows = rep_a2["rows"]
@@ -233,6 +261,8 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--a2-s3", required=True)
     ap.add_argument("--thresholds-sha256", required=True)
+    ap.add_argument("--extend-s3", default="",
+                    help="comma-separated prefixes holding §2.2's ONE bisection extension")
     ap.add_argument("--mq2-anchor-s3",
                     default="s3://pg-lineage-769063704696/results/mercator_mq2/out/M-Q_stage2_result.json")
     a = ap.parse_args()
@@ -240,7 +270,15 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
 
     rep_a2, dest = fetch(a.a2_s3, out / "_a2")
+    # The thresholds come from the PRIMARY run and only the primary run: they were frozen after its
+    # unrotated reference, before any ladder delivery was read, and an extension cannot move them.
     thr = C.load_thresholds(dest / "thresholds.json", a.thresholds_sha256)
+    for i, ex in enumerate([x.strip() for x in a.extend_s3.split(",") if x.strip()]):
+        rep_ext, _ = fetch(ex, out / f"_ext{i}")
+        rep_a2 = merge_extension(rep_a2, rep_ext)
+        print(f"[a2-score] merged extension {ex}: added {rep_a2['extension']['added_arms']}, "
+              f"replicates not pooled {rep_a2['extension']['replicate_arms_not_pooled']}",
+              flush=True)
     anchor = json.loads(subprocess.run(
         ["aws", "s3", "cp", a.mq2_anchor_s3, "-", "--region", "us-east-1"],
         check=True, capture_output=True, text=True).stdout)
@@ -282,7 +320,9 @@ def main():
                           "per_seed": b3["per_seed_interior_above_L17"]})
 
     res.update({"object": "copernicus_a2_score_v1", "arm": ARM, "program": C.PROGRAM,
-                "a2_s3": a.a2_s3, "thresholds_sha256": a.thresholds_sha256,
+                "a2_s3": a.a2_s3, "extend_s3": a.extend_s3,
+                "thresholds_sha256": a.thresholds_sha256,
+                "extension": rep_a2.get("extension"),
                 "mq2_anchor_s3": a.mq2_anchor_s3,
                 "provenance": C.provenance(), "utc": C.utc_now()})
     (out / "copernicus_a2_score.json").write_text(json.dumps(res, indent=2, default=float))

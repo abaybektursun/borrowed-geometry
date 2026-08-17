@@ -158,3 +158,62 @@ def test_by_arm_groups_rows():
             _row("b", "noise", 1, 1.0, 0.1, 0.1)]
     g = S.by_arm(rows)
     assert sorted(g) == ["a", "b"] and len(g["a"]) == 2
+
+
+# ---------------------------------------------------------------------------
+# §2.2's ONE bisection extension
+# ---------------------------------------------------------------------------
+def _run(arms_ppl, **meta):
+    rows = []
+    for arm, (kind, ppl, s) in arms_ppl.items():
+        for sd in SEEDS:
+            rows.append(_row(arm, kind, sd, ppl, s, s))
+    return {"rows": rows, "banks": BANKS, "steps": 120, "reference_lr": 1e-5,
+            "base_sha": "abc", **meta}
+
+
+def test_extension_adds_only_the_new_arm_and_never_pools_replicates():
+    primary = _run({"unrotated": ("unrotated", 19.5, -3.7), "hadamard": ("hadamard", 20.6, 0.0),
+                    "lr:4e-5": ("lr", 19.9, -3.7)})
+    ext = _run({"unrotated": ("unrotated", 19.6, -3.6), "hadamard": ("hadamard", 20.7, 0.1),
+                "lr:8e-5": ("lr", 20.9, -3.6)})
+    m = S.merge_extension(primary, ext)
+    assert m["extension"]["added_arms"] == ["lr:8e-5"]
+    assert m["extension"]["replicate_arms_not_pooled"] == ["hadamard", "unrotated"]
+    # the reference arms keep exactly their original seed count — nothing was pooled in
+    assert len([r for r in m["rows"] if r["arm"] == "unrotated"]) == len(SEEDS)
+    assert len([r for r in m["rows"] if r["arm"] == "lr:8e-5"]) == len(SEEDS)
+
+
+def test_extension_refuses_a_different_recipe():
+    primary = _run({"unrotated": ("unrotated", 19.5, -3.7)})
+    for bad in ({"steps": 200}, {"reference_lr": 3e-5}, {"base_sha": "zzz"}):
+        ext = _run({"unrotated": ("unrotated", 19.5, -3.7), "lr:8e-5": ("lr", 20.9, -3.6)}, **bad)
+        with pytest.raises(AssertionError, match="not the same recipe|disagrees"):
+            S.merge_extension(primary, ext)
+
+
+def test_extension_that_adds_nothing_fails_loud():
+    primary = _run({"unrotated": ("unrotated", 19.5, -3.7), "lr:4e-5": ("lr", 19.9, -3.7)})
+    with pytest.raises(AssertionError, match="no new arm"):
+        S.merge_extension(primary, dict(primary))
+
+
+def test_extension_can_turn_a_non_bracketing_ladder_into_a_bracketing_one():
+    """The whole point of the frozen extension: one dose point past the endpoint."""
+    line = lambda p: 0.001 * p
+    primary = _artifact(hadamard_S=5.0, ladder_S_at=line)
+    primary.update({"steps": 120, "reference_lr": 1e-5, "base_sha": "abc"})
+    # strip the LADDER down to points below hadamard's ppl so nothing brackets — keeping the
+    # reference arms, which is what the real CO-A2 run looked like
+    primary["rows"] = [r for r in primary["rows"]
+                       if r["kind"] in ("unrotated", "hadamard") or r["ppl"] <= 28.0]
+    res0 = S.assess(primary, _thresholds(), _anchor(had=2.0))
+    assert res0["verdict"] == C.COVERAGE_IMPOSSIBLE
+    ext = _run({"unrotated": ("unrotated", 20.0, line(20.0)),
+                "hadamard": ("hadamard", 30.0, 5.0),
+                "lr:8e-5": ("lr", 40.0, line(40.0))})
+    merged = S.merge_extension(primary, ext)
+    res1 = S.assess(merged, _thresholds(), _anchor(had=2.0))
+    assert res1["ladders"]["lr"]["brackets"] is True
+    assert res1["verdict"] != C.COVERAGE_IMPOSSIBLE
