@@ -38,6 +38,16 @@ State lives here + `copernicus_arms.tsv`. Narrative lives in the journal.
 - [ ] B2 lm_head/final-norm loader surface — W-F precondition.
 - [ ] V6 Neuronpedia J-lens availability — W-2 precondition.
 
+## DIRECTOR AMENDMENTS (2026-08-17 ACK)
+
+- Staged freeze is an ACCEPTED dated amendment — carry it in the closeout as a DEVIATION, not a defect.
+- CO-M4's label correction CONCURRED; owes the §9.7 closeout re-derivation by a second process.
+- The 3 L40S-h returned by cancelling CO-M4's fallback stay in **W-1 UNALLOCATED** — not spendable by an overrun.
+- Topenergy publishes from `copernicus_a1` (NOT the banks producer — it needs the D-half ACT pass):
+  `topenergy_banks.npz` + `topenergy_manifest.json`, consumed by hash, never rebuilt.
+- **CLAIM rule (program-wide):** clear a CLAIM only after confirming the LAUNCHER PROCESS is dead,
+  never merely that no instance is visible — that check is the TOCTOU gap the marker covers.
+
 ## INVARIANTS (violating any of these voids the work)
 
 1. pg (AWS) only; own worktree; never the shared main worktree.
