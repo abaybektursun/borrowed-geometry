@@ -40,5 +40,15 @@
       }
     },
     "unbilled_loading_hours": 0.196
+  },
+  {
+    "rental": "r_v1_32b",
+    "instance_id": 47912043,
+    "offer_id": "41127639",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-32b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T02:52:04Z",
+    "status": "open",
+    "realized_usd": null
   }
 ]
