@@ -390,7 +390,18 @@ clocks timing on a suite that never crystallizes?
 
 **47. The non-mechanical critic pass (different model).** `mercator_critic_packet.json`
 awaits: right-refuter / right-control / double-counting audit. Gates propagation and any
-public claim. Director's seat.
+public claim. Director's seat. **COMPLETE 2026-08-17** — run by a different model
+(Opus-class agent); all six packet questions answered plus the six no-quantity C9 gates
+(CORRECTED 2026-08-17, executor's reverse audit, director-verified: THREE VERDICTS ARE
+DECIDED ON A BARE-FLAG GATE — M-A3 on `a3b_refuter_fires`, M-D5, M-E4 — each the sole
+evidence gate, each banked with payload `ok` only. M-A3's is a conjunction, refuted =
+NOT released_scalar AND NOT delivery_rises_with_eps, with neither leg stored; the
+current job source now records rollup inputs, but the banked rows predate the fix and
+are permanent. The numbers live in sibling rows of the same files; item 89(i) is the
+fix. The earlier phrasing "quantified siblings carry them" was accurate for the files,
+wrong as a clean bill for the verdicts). Director spot-verified 8 of 8 attempted
+verdict-threatening claims from raw gates. Findings folded as items 86–89. Propagation
+(D6) proceeds only after the draft absorbs item 88's errata.
 
 **48. Standing rules reaffirmed in the seal design: no maximum travels without its
 distribution** (the 0.69 lesson), and **every summary is recomputed from the artifact
@@ -420,6 +431,8 @@ these.** Now decided (no longer carried): **M-9b** (REFUTER-FIRED on addressabil
 near-inert vs structured controls — feeds item 27), **M-7** (gate not-fired but the
 practical claim is dead vs none/random — feeds item 37's reorder), **M-C4**
 (VOID-INSTRUMENT: constant profiles on Llama/Qwen + gemma-7b readout defect at ppl 1.85e7).
+ALSO DECIDED 2026-08-17: **M-B1** (COMPLETE-NO-SINGLE-GATE; all 7 decoder types measured;
+per-type record in `mercator_b1_types.json`, computed from banked gates — feeds item 82).
 Still carried forward: **M-C4's successor** (fix the gemma-7b load; non-constant positive
 control before any gate scores), **M-9a's two eigenvector universals** (cross-layer
 verticality + published-outlier-index — unlock IF the re-census banked eigenvectors;
@@ -706,6 +719,165 @@ removal at equal norm damages the skill comparably (then the inertness was norm-
 not structure). Also fold the M-B5 eval-composition caveat into the curriculum follow-up
 (item 57 remainder, dial c): the quality-late win must be read against an eval whose
 composition is fixed and disclosed — part of the gap may be recency, not capability.
+
+## L. Post-MERCATOR closeout landings (director review 2026-08-17; MERCATOR complete —
+## 48 arms, verdict tally recomputed by script from the completion report, ledger dense 1–106)
+
+**82. The per-type row-side account (M-B1 successor; the type split IS the result).**
+M-B1's final record (threshold 0.8, frozen SAME_OBJECT rule; `mercator_b1_types.json`,
+computed from banked gates): gate_proj −0.0052, k_proj −0.1620, q_proj +0.4407, up_proj
++0.4572, o_proj +0.5769 all DISTINCT; v_proj +0.9484 and down_proj +0.9773 NOT distinct —
+their delta row side is the input spectrum re-read. Hypothesis-to-kill: the row side
+re-reads the input spectrum exactly where the backward path inserts no elementwise
+nonlinearity between the layer input and the update's row factor (v_proj, down_proj);
+q/k decouple through the softmax Jacobian, gate/up through the SiLU gate. NAMED KILLER,
+stated in advance: **o_proj is also a linear-path type and sits at only +0.577** — the
+account must explain o_proj or die. Discriminating measurement: o_proj's input is the
+attention-weighted mix of v outputs, so compute the MIXED-input census and re-correlate;
+if the corrected o_proj rises to the v/down band the account survives, if it stays in the
+q/up band the account is dead. Sharpens item 53 (foreign-base row-Gram treatment goes
+per-type from the start). Standing lesson banked with item 48: the arm-level pooled ρ
+(−0.6425) disagreed in SIGN with three of the four types it pooled — mixed-type rank
+pooling is structurally Simpson's-prone; per-type is the reporting unit. MANDATORY
+INSTRUMENT (director catch 4, mining note 2026-08-16): the statistic is pulled toward +1
+by construction (per-delta row/column Grams share spectra; consensus breaks the identity
+only via cross-delta basis mixing), so every cell — including the V2 pre-registration
+below — is read against a SAME-SPECTRUM RANDOM-BASIS null (24 random-basis deltas with
+the measured per-delta spectra), not against zero. The five types that ESCAPE the pull
+are the phenomenon as much as the two that follow it. THIN-REVIEW NOTE (executor,
+2026-08-17, accepted): M-B1 is the thinnest-reviewed arm in the program — its
+instrument changed hours before closeout (scoped gate names) and it has had exactly one
+reviewer (the director verified all seven per-type values from raw gates; the
+different-model critic did not open the b1 prefixes). Bounds in hand: the executor
+swept the M-D105 tie class exhaustively (14 gate names repeat within a prefix; exactly
+one disagreed, M-B1 itself — no other arm has a dict-order-drawn verdict), and the
+planted-rowspace positive control passed. The V2 replication under the same-spectrum
+null is the required second look before this result travels beyond the queue.
+
+**FORWARD PRE-REGISTRATION (director, 2026-08-17, logged before SHACKLETON V2's
+gauge-ensemble deltas exist):** on V2's fresh-seed PG1 fine-tunes, the per-type
+row-vs-input Spearman reproduces MERCATOR's split — v_proj and down_proj are the only
+types ≥ 0.8, and gate_proj remains lowest in magnitude. Death branch: any third type
+crosses 0.8, or v/down fall below it → the linear-path account dies and the split
+re-opens as recipe-dependent (MERCATOR measured one lineage's 24-delta consensus).
+
+**83. Robotics charter (D7/E6) — DIRECTOR-DECISION carry-forward, made explicit.**
+MERCATOR's coverage table left the robotics charter as a post-program director decision
+(not an arm). The decision: whether the π0/VLA thread becomes a chartered program or
+stays census-only (items 18, 40, 59–60 are its current form). Default if undecided at
+the next spec freeze: census-only. Recorded here so the coverage row cannot vanish.
+
+**84. W1-T ladder (E5) — PARKED carry-forward, made explicit.** Stays PARKED; unlock =
+the leak-corrected update-projection is built (named optional sub-arm of M-A3). Enters
+the next spec's coverage map as PARKED-with-unlock, per the carry-forward rule.
+
+**85. Closeout paper-cuts (director artifact audit 2026-08-17; register-level, ZERO
+verdict changes; all three verified from artifacts).** (a) The completion report's
+provenance `dirty_files[0]` reads `"tudies/…"` — a leading character lost by a
+status-prefix strip; same string-handling class as M-D99; fix the report generator
+before it runs again. (b) `mercator_runbook_status.json` records step 9 `done: true`
+while the critic packet's own note records the non-mechanical half as a different
+model's outstanding job — the boolean overstates; the packet note is the record.
+(c) M-B1's completion entry lists `mercator_b1d5` twice under `artifacts` and lists the
+live evidence prefixes (b1d5, b1dup) under `superseded` — field-semantics drift;
+`mercator_b1_types.json` is the artifact of record for the per-type result.
+
+## M. Critic-pass landings (different-model pass 2026-08-17; director spot-verified
+## 8/8 attempted claims from raw gates before filing)
+
+**86. The bedrock, counted once — plus its named confound (the pass's largest finding).**
+M-Q stage 2 and M-A3 stage 2 are ONE causal finding with two legs, not two independent
+confirmations: same base SHA, same recipe scalars, same eight banks, same readout to the
+digit (`delivery_ratio` recomputed on both). Rotation makes per-coordinate v̂
+approximately uniform; the scalar denominator makes it exactly uniform — two
+implementations of one removal. Both legs survive the step-size discipline (core rises
+12.6×/27.7× while all seven other banks FALL) — the finding stands, stated once. NEW
+NAMED CONFOUND, unseparated by the battery: optimizer degradation — across the five
+gauges, core delivery rank-correlates with final ppl at Spearman 0.9 (unrotated 0.181 @
+22.98 → hadamard 2.278 @ 24.52), and the scalar arm is the worst ppl in its ladder.
+The mechanism itself predicts this correlation (uniformizing v̂ costs preconditioning),
+so it does not discriminate; only a control does. QUEUED KILL: a matched-degradation arm
+— match hadamard's ppl cost WITHOUT touching the denominator (lr scale or gradient
+noise); mechanism predicts no core release, degradation account predicts release. Prior
+evidence already cutting against pure degradation (connect, not proof): TENANT's
+convergence-gated SGD still moved the core 16–22×, and SHACKLETON V2a released motion
+with BETTER task loss (2.570 vs 2.741) — though V2a's ppl leg (25.16 vs 22.97) still
+aligns with the confound. Also file: M-10/M-11 are consequences pre-registered FROM the
+frame result (expectations logged 35–41 min after mq2/a3s2 artifacts), not independent
+confirmations. Feeds items 19 (seal counts the bedrock once) and 27.
+
+**87. The extremes pattern (critic's cross-arm find; no single arm claims it).** In four
+of five independent readouts, anti32 matches or beats core32: SAE drift share (d2d:
+anti 0.2127 vs core 0.1818), copy-ablation damage (m12c: 0.4375 vs 0.3594), foreign
+ablation (9b3 Llama: topsigma 107.9×, anti 9.5×, core 1.0006×), per-language CV (b7:
+0.00637 vs 0.00456). Counterexample: M-E2 (sink32 beats topenergy32 at equal width).
+Successor question: is "the core" the lesser member of "the consensus-spectrum
+extremes," with its Haar margin riding on where activation energy lives? MANDATE
+(WIDENED 2026-08-17, executor's reverse audit): item 27's adjudication carries anti32
+AND the sigma twins (topsigma32/bottomsigma32) in every cell — on the foreign-ablation
+row the structured control topsigma32 is the row maximum at 107.9×, 11× above anti32's
+9.5×, and the two answer different questions (top of the consensus Gram vs top of the
+base singular spectrum; the house structured-control rule is about the latter). CAUTION
+for anyone re-pulling M-9b numbers: the sigma twins exist only because of the M-D101
+fix — any M-9b artifact predating it carries a 6-bank battery that silently omits the
+largest number in the row.
+
+**88. Verdict-register errata (frozen verdicts STAND as recorded — no post-unblind
+swaps; both readings recorded per contract; each verified from the named artifact).**
+(a) M-C2: its own M-D83 rule says null-wins → VOID-INSTRUMENT (mae_no_model 0.004725
+beats both models; margin over rival 0.14% with LOO-optimistic flagged); recorded
+REFUTER-DID-NOT-FIRE. Either reading kills the linter's practical claim. (b) M-D3: own
+result outcome = COVERAGE-IMPOSSIBLE (44/45 repos discovered, zero with candidate
+logs); recorded REFUTER-FIRED; the same pivot WAS applied to M-G — inconsistent
+application, not a rule dispute. (c) M-V: sole evidence is the roster-precondition
+gate; the refuter (sink absent where roster supports census) was never measured — and
+the roster PASSING means the census is now unblocked (item 40). (d) M-A5: deciding gate
+cannot fail (supervised core share 0.00707 sits 2.15× BELOW its own twin band
+[0.01521, 0.01601], so everything "differs"); the honest sibling gate: flow_matching
+differs (barely), reinforce does not, and flow moves MORE core motion than supervised —
+opposite of the pre-logged direction. Highest-value expectation-machinery row of the
+pass. (e) M-11: premise gate ok=False on the byte-identical payload the deciding gate
+passes (sgd/adam participation 1.158, declared non-spiky). (f) M-B6: a REAL NULL
+(p 0.19–0.40, class-independent) recorded VOID — hides a negative, inflates the VOID
+count. (g) M-4: report's evidence gate absent from the deciding prefix (m4d holds three
+other gates; the erosion fit is VOID "0 of 8 fittable" and the survives-gate is
+sign-blind: code −0.74 vs wikitext +0.71 both score "survives"). (h) Evidence-block
+contamination: M-12 cites a journal-voided readout (position floor 2/64, M-D19); M-A4's
+failing structured-control gate (timing shared with top-energy, gap inside one grid
+unit; topenergy traffic 2.95× core) and M-D2's low-side per-unit-energy reading (core
+3.83 vs twin band [7.25, 7.27] — core carries LESS drift per unit energy, direction
+opposite the pre-log) are absent from the report rows that cite those arms. (i) M-B5:
+final_loss is the training objective and quality_early is bit-identical to reference —
+the curriculum comparison measures proximity of the last training window to the eval;
+folds into item 57's caveat. (j) M-AB: the amplifier twin band [0, 0.0104] is one item
+wide at n=96 (burn leg's band is 25–40× wider); successor: rebuild the band the burn
+leg's way before the amplifier number travels. (k) M-1: in the only true-MHA family
+(gemma-7b) k/q avoidance = 1.19 vs 1566× in MQA gemma-2b — "q_proj-scoped" may be a
+KV-WIDTH statement; touches ERLANGEN's scoping. (l) W2 substrate: one gate voids four
+arms (B2/B3/B4/B6 share one byte-identical measurement — one fact, four tally rows),
+and the 5× spike detector has no planted-sink positive control at d_model=256 (plant
+one before any W2 successor scores — mirrors item 82's planted-rowspace control).
+(m) ADDED 2026-08-17 (executor's reverse audit; director-verified from
+`mercator_m7b/gates.json`): M-7 belongs in this register twice. First, the frozen gate
+compares sink-list vs outlier-list only, while the full battery inverts the story: on
+Llama, protecting NOTHING beats every list (none 11.8558 < sink 11.8571 < outlier
+11.8605 < random 11.8665); on Qwen, RANDOM wins (12.0427 < outlier 12.0464 < sink
+12.0487 < none 12.0568). Recorded REFUTER-DID-NOT-FIRE — same class as (a). Second,
+the arm's own proposed mechanism is refuted by its own data: the composition shortfall
+was predicted to come from list overlap, but Qwen's lists are disjoint at every layer
+(overlap 0.0000) and show the LARGER shortfall (0.1016 vs Llama's 0.0900) — the
+shortfall/overlap ratio is undefined. Item 37's reorder already assumed the practical
+death; this entry records the register facts behind it.
+
+**89. Report-generator rules (process; feeds the next spec's pack).** (i) The
+completion report's evidence block carries EVERY gate of the deciding prefix with its
+ok flag — the critic found journals consistently under-claim while the single-gate
+report layer is where failing premises, voided readouts, and losing controls vanish.
+(ii) When a journal voids a readout, the banked gates.json gets an outcome stamp in the
+same commit (M-12c carried none). (iii) Every gate that compares to a band names the
+band's construction on the row (M-AB's two legs built bands 25–40× apart). (iv) A
+COVERAGE-IMPOSSIBLE pivot named in a refuter is applied by the tally script, not by
+hand (M-D3 vs M-G divergence).
 
 **Known director debts NOT queued as experiments** (mining, not runs): B1's raw per-token
 series (9.9 GiB) and autocorrelation vectors remain unmined; the 81 HUMBOLDT figures remain
