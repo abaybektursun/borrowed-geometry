@@ -231,7 +231,7 @@ def main():
         (out / "copernicus_a2.json").write_text(json.dumps(rep, indent=2, sort_keys=True,
                                                            default=float))
 
-    rows, per_layer_rows, ref_vcols, ref_stats = [], [], None, []
+    rows, per_layer_rows, ref_vcols, ref_stats, unrot_vcols = [], [], None, [], []
     for arec in arms:
         name, kind, val = arec["name"], arec["kind"], arec["value"]
         lr = val if kind == "lr" else a.lr
@@ -393,8 +393,13 @@ def main():
             if kind == "unrotated":
                 ref_stats.append(stat)
             rep["rows"].append(stat)
-            if kind == "unrotated" and ref_vcols is None:
-                ref_vcols = {L: vhat_ckpts[-1]["v_col"][L] for L in layers_idx}
+            if kind == "unrotated":
+                # Keep EVERY unrotated seed's column profile: the admissibility band for the
+                # Spearman statistic is the reference arm's own seed-to-seed spread, and a band
+                # needs the pairwise values, not one comparison against a single seed.
+                unrot_vcols.append({L: vhat_ckpts[-1]["v_col"][L] for L in layers_idx})
+                if ref_vcols is None:
+                    ref_vcols = unrot_vcols[0]
             print(f"[a2] {name:14s} s{seed}: ppl={ppl:8.3f} task={task:.4f} "
                   f"S_net={S_net:+.4f} S_path={S_path:+.4f} "
                   f"core_delivery={delivery_net[BANK]:.4f}", flush=True)
@@ -406,6 +411,16 @@ def main():
         # runs FIRST and its seed spread fixes the admissibility band; the file is written and
         # hashed HERE, before any ladder arm's delivery has been read.
         if kind == "unrotated":
+            # ρ_min is CALIBRATED, never invented: the reference band is the PAIRWISE
+            # seed-to-seed Spearman of the unrotated replicas' column profiles. Three seeds give
+            # three pairs, which is exactly the >=3 draws a band requires.
+            from scipy import stats as _st
+            pair_rho = []
+            for i in range(len(unrot_vcols)):
+                for j in range(i + 1, len(unrot_vcols)):
+                    pair_rho.append(float(np.mean(
+                        [_st.spearmanr(unrot_vcols[i][L], unrot_vcols[j][L]).statistic
+                         for L in layers_idx])))
             thr = {
                 "reference_arm": "unrotated", "seeds": seeds, "banks": list(MOTION_BANKS),
                 "S_net": [s_["S_net"] for s_ in ref_stats],
@@ -415,17 +430,17 @@ def main():
                 "vhat_dispersion_core": [s_["vhat"]["dispersion_core_mean"] for s_ in ref_stats],
                 "vhat_leverage_share_core": [s_["vhat"]["leverage_share_core_mean"]
                                              for s_ in ref_stats],
-                "rho_min": float(min(1.0, 1.0)),
+                "vhat_pairwise_spearman": pair_rho,
                 "admissibility": {
-                    "spearman_rho_min": "min over unrotated seeds of the self-Spearman (=1.0 by "
-                                        "construction on the reference); a ladder arm must not "
-                                        "fall below the band below",
+                    "spearman_band": C.band(pair_rho),
                     "dispersion_band": C.band([s_["vhat"]["dispersion_core_mean"]
-                                               for s_ in ref_stats] * 2),
+                                               for s_ in ref_stats]),
                     "leverage_share_band": C.band([s_["vhat"]["leverage_share_core_mean"]
-                                                   for s_ in ref_stats] * 2)},
-                "construction": ("bands are the unrotated replicas' own seed spread; the composite "
-                                 "gate MUST fail on hadamard (positive control, §6.2.3)")}
+                                                   for s_ in ref_stats])},
+                "construction": ("every band is the unrotated replicas' OWN spread — pairwise "
+                                 "seed-to-seed Spearman for rho, across-seed spread for the other "
+                                 "two. No threshold is invented here. The composite gate MUST fail "
+                                 "on hadamard (positive control, §6.2.3)")}
             rep["thresholds_sha256"] = C.write_thresholds(out / "thresholds.json", thr)
             rep["thresholds"] = thr
             save()

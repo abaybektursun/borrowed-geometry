@@ -96,17 +96,23 @@ def main():
     # ---- §6.2.3 admissibility, and the positive control that must FAIL on hadamard -----
     disp_band = thr["admissibility"]["dispersion_band"]
     lev_band = thr["admissibility"]["leverage_share_band"]
+    sp_band = thr["admissibility"]["spearman_band"]
 
     def admissible(arm_name):
+        """§6.2.3 — all three axis-aligned v̂ statistics inside the reference arm's OWN spread.
+        Every bound is read from the frozen file; nothing is invented here."""
         st = arms[arm_name]
         disp = [s["vhat"]["dispersion_core_mean"] for s in st]
         lev = [s["vhat"]["leverage_share_core_mean"] for s in st]
         sp = [s["vhat"]["spearman_mean"] for s in st if s["vhat"]["spearman_mean"] is not None]
         d_ok = all(disp_band["lo"] <= x <= disp_band["hi"] for x in disp)
         l_ok = all(lev_band["lo"] <= x <= lev_band["hi"] for x in lev)
-        s_ok = (not sp) or all(x >= 0.9 for x in sp)
+        s_ok = (not sp) or all(x >= sp_band["lo"] for x in sp)
         return {"ok": bool(d_ok and l_ok and s_ok), "dispersion": disp, "leverage_share": lev,
-                "spearman": sp, "dispersion_ok": d_ok, "leverage_ok": l_ok, "spearman_ok": s_ok}
+                "spearman": sp, "dispersion_ok": d_ok, "leverage_ok": l_ok, "spearman_ok": s_ok,
+                "bands": {"dispersion": [disp_band["lo"], disp_band["hi"]],
+                          "leverage_share": [lev_band["lo"], lev_band["hi"]],
+                          "spearman_lo": sp_band["lo"]}}
 
     adm = {name: admissible(name) for name in arms}
     hadamard_fails = not adm["hadamard"]["ok"]
