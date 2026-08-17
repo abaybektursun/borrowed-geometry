@@ -216,41 +216,69 @@ class _InputCapture:
     __exit__ = _InputProject.__exit__
 
 
-def ppl_windows(model, processor, device, windows, legacy_tokenization=False):
-    """Blank-image per-window [nll_sum, n_tok] over an explicit window list.
+def encode_windows(processor, device, windows, legacy_tokenization=False):
+    """Run the processor ONCE per window and cache exactly what the forward needs.
+
+    This job scores ~190 arm-passes over the same windows. Calling the processor inside the scoring
+    loop would re-tokenise and re-run SigLIP's image preprocessing for every window on every pass —
+    tens of thousands of redundant CPU-side preprocessings on an 8-vCPU box, where they, not the
+    GPU, would set the runtime. The blank image is IDENTICAL for every window, so its pixel tensor
+    is built once and shared.
 
     `legacy_tokenization=True` reproduces the anchor's exact target selection (tokenise the window
     WITHOUT the processor's appended newline). That path raises inside `_locate_text_block`
     whenever the tokenizer merges the newline into the final token — the anchor's 120 windows
     happened not to trigger it, and this job scores more than twice as many. The default path uses
-    `_processor_text_ids`, which is correct either way; the preflight scores both so the
-    difference is a measured systematic rather than an assumption.
+    `_processor_text_ids`, which is correct either way; the preflight scores both so the difference
+    is a measured systematic rather than an assumption.
     """
     import torch
     tok = processor.tokenizer
     blank = _blank_image()
-    per_window = []
+    enc = []
+    pixel = None
     for w in windows:
         wtext = w["text"]
         win_ids = (tok(wtext, return_tensors="pt", add_special_tokens=False).input_ids[0]
                    if legacy_tokenization else _processor_text_ids(tok, wtext))
         n_text = int(win_ids.shape[0])
         assert n_text >= 8, f"window {w['idx']} tokenised to {n_text} tokens"
-        inp = processor(text=[wtext], images=[blank], return_tensors="pt", padding=False).to(device)
+        inp = processor(text=[wtext], images=[blank], return_tensors="pt", padding=False)
         in_ids = inp["input_ids"][0]
         assert in_ids.shape[0] > n_text, "text span >= prompt — image prefix missing"
         pos = _locate_text_block(in_ids, win_ids)
+        if pixel is None:
+            pixel = inp["pixel_values"].to(device).to(torch.bfloat16)
+        enc.append({"input_ids": inp["input_ids"].to(device),
+                    "attention_mask": inp["attention_mask"].to(device),
+                    "pos": pos, "n_text": n_text,
+                    "targets": win_ids[1:].to(device), "idx": w["idx"]})
+    assert enc, "no windows encoded"
+    return {"rows": enc, "pixel_values": pixel}
+
+
+def ppl_encoded(model, enc) -> np.ndarray:
+    """Per-window [nll_sum, n_tok] from a cached encoding. Forward only — no CPU preprocessing."""
+    import torch
+    per_window = []
+    pixel = enc["pixel_values"]
+    for r in enc["rows"]:
         with torch.inference_mode():
-            logits = model(input_ids=inp["input_ids"], attention_mask=inp["attention_mask"],
-                           pixel_values=inp["pixel_values"].to(torch.bfloat16)).logits[0]
-        text_logits = logits[pos:pos + n_text - 1, :].float()
-        targets = win_ids[1:].to(device)
-        assert text_logits.shape[0] == targets.shape[0], (text_logits.shape, targets.shape)
-        loss = torch.nn.functional.cross_entropy(text_logits, targets, reduction="sum")
-        per_window.append([float(loss.item()), int(targets.numel())])
+            logits = model(input_ids=r["input_ids"], attention_mask=r["attention_mask"],
+                           pixel_values=pixel).logits[0]
+        text_logits = logits[r["pos"]:r["pos"] + r["n_text"] - 1, :].float()
+        assert text_logits.shape[0] == r["targets"].shape[0], (text_logits.shape, r["targets"].shape)
+        loss = torch.nn.functional.cross_entropy(text_logits, r["targets"], reduction="sum")
+        per_window.append([float(loss.item()), int(r["targets"].numel())])
     a = np.asarray(per_window, dtype=np.float64)
-    assert a.shape[0] == len(windows) and a[:, 1].sum() > 0
+    assert a.shape[0] == len(enc["rows"]) and a[:, 1].sum() > 0
     return a
+
+
+def ppl_windows(model, processor, device, windows, legacy_tokenization=False) -> np.ndarray:
+    """Encode-then-score in one call. Used where a window set is scored ONCE (the preflight legs
+    and CO-A2's final ppl); the battery uses `encode_windows` + `ppl_encoded` instead."""
+    return ppl_encoded(model, encode_windows(processor, device, windows, legacy_tokenization))
 
 
 # ===========================================================================
@@ -529,14 +557,26 @@ def main():
     rep["arm_energy_D"] = {name: energy_frac(Q) for name, Q in arms.items()}
 
     # ---- D half: run every arm, set the bands and the margins -------------------------
+    enc_cache = {}
+
+    def encoding_for(which, wins):
+        """Encode each half ONCE; D/D2 and C/C2 score the same windows."""
+        half = which[0]
+        if half not in enc_cache:
+            enc_cache[half] = encode_windows(processor, device, wins)
+            print(f"[a1] encoded {len(wins)} windows for half {half} (processor run once)",
+                  flush=True)
+        return enc_cache[half]
+
     def run_half(which, wins, arm_table, scope_cells=()):
-        pw_clean = ppl_windows(model, processor, device, wins)
+        enc = encoding_for(which, wins)
+        pw_clean = ppl_encoded(model, enc)
         res = {"clean_ppl": C.ppl(pw_clean), "n_windows": len(wins), "arms": {}}
         print(f"[a1][{which}] clean ppl = {res['clean_ppl']:.4f} over {len(wins)} windows",
               flush=True)
         for i, (name, Qby) in enumerate(arm_table.items()):
             with _InputProject(mlayers, Qby, device):
-                pw = ppl_windows(model, processor, device, wins)
+                pw = ppl_encoded(model, enc)
             ci = C.paired_log_ratio_ci(pw, pw_clean, seed=a.seed)
             res["arms"][name] = {"dnll": ci["point"], "ci": ci, "ppl": C.ppl(pw),
                                  "cap_sat": bool(C.ppl(pw) > C.CAP_SAT_MULT * res["clean_ppl"]),
@@ -545,7 +585,7 @@ def main():
                   f"ppl={C.ppl(pw):.3f}{' SAT' if res['arms'][name]['cap_sat'] else ''}", flush=True)
         for name, Qby in scope_cells:
             with _ResidualProject(mlayers, Qby, device):
-                pw = ppl_windows(model, processor, device, wins)
+                pw = ppl_encoded(model, enc)
             ci = C.paired_log_ratio_ci(pw, pw_clean, seed=a.seed)
             res["arms"][name] = {"dnll": ci["point"], "ci": ci, "ppl": C.ppl(pw),
                                  "cap_sat": bool(C.ppl(pw) > C.CAP_SAT_MULT * res["clean_ppl"]),
