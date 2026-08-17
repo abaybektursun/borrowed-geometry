@@ -375,3 +375,20 @@ rather than forking checkpoint code into the reused instrument.
 
 Parallel board at E15: 72B rental 47920633 loading (unbilled, ~150 GB image);
 everything else banked. Ledger $0.47 realized.
+
+## E16 — 2026-08-17 — D14: the silent-wedge overnight; watcher redesign
+
+**Defect D14 (found by the director, not the executor — recorded as such):** 72B rental
+47920633 sat wedged in `loading` ~14.5 h (created 00:41Z, killed 15:09Z). The host
+never delivered the 150 GB image. Blast radius: $0.807 storage (largest single waste of
+the program; GPU-unbilled held — invoice shows no GPU line), one lost night of wall
+clock, and the executor BLIND the whole time. Root cause is a watcher design flaw, not
+the host: the monitor emitted only on state CHANGES, so a stuck state produced zero
+events and zero session wake-ups — silence was indistinguishable from progress. The §8
+threat row ("preemption/stuck") and §9.4 (controller destroys stuck instances) named
+this exact risk; the implementation never gave the watcher a deadline. Fixes, all
+structural: (1) every rental watcher now emits a HEARTBEAT event every 30 min with
+phase + elapsed; (2) hard per-phase deadline — loading > 60 min → destroy + alert
+(re-rent is a human-visible decision in the alert, not silent); (3) `controller.py
+watch` enforces the same deadline from the instance's start timestamp. Wedged instance
+destroyed; 72B re-rents on a different host.
