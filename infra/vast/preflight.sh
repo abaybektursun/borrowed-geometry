@@ -16,7 +16,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(cd ../.. && pwd)"
-SHA=$(git -C "$ROOT" rev-parse --short HEAD)
+# on the box the tree arrives as a tar, not a git checkout — the launcher
+# passes the SHA it archived (PF_SHA); git is the local-run fallback
+SHA="${PF_SHA:-$(git -C "$ROOT" rev-parse --short HEAD)}"
 BASE="${BASE:-pytorch/pytorch:2.11.0-cuda12.8-cudnn9-runtime}"
 TIER="${TIER:-3}"
 echo "== preflight @ $SHA (tier <= $TIER, base $BASE) =="
