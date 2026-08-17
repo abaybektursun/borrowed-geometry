@@ -311,3 +311,42 @@ not follow from its own stored quantities — exactly the class the CO-M4 label 
 It does NOT re-do the arithmetic underneath. For CO-M4 that second check is separately on the
 record: two runs at different shas returned byte-identical paired contrasts. A1 and A2 are wired
 and report NO-ARTIFACT until they land.
+
+## 2026-08-17 — CO-A2 first invocation complete; the ONE frozen bisection extension fires
+
+Artifact: `s3://…/results/copernicus_a2c/out/copernicus_a2.json` — 27 rows (9 arms × 3 seeds),
+3888 per-layer rows for the CO-B3 rider, thresholds frozen at
+`e651582246a783a9dc24b3914509b86045ddb436cd56962d949dc5e829f8b14d` after the unrotated reference
+and before any ladder delivery was read.
+
+Arm means (ppl · S_net · S_path · core delivery):
+
+| arm | ppl | S_net | S_path | core delivery |
+|---|---|---|---|---|
+| unrotated | 19.533 | −3.6863 | −3.7793 | 0.1700 |
+| hadamard | 20.639 | −0.0413 | −0.1177 | 2.3194 |
+| lr:2.5e-6 | 19.515 | −3.7316 | −3.8903 | 0.1792 |
+| lr:5e-6 | 19.507 | −3.6226 | −3.7585 | 0.1833 |
+| lr:2e-5 | 19.612 | −3.6334 | −3.6900 | 0.1712 |
+| lr:4e-5 | 19.855 | −3.6769 | −3.7163 | 0.1689 |
+| noise:1e-3 | 19.548 | −3.6468 | −3.7607 | 0.1751 |
+| noise:3e-3 | 19.565 | −3.7086 | −3.8311 | 0.1771 |
+| noise:1e-2 | 19.475 | −3.6888 | −3.7908 | 0.1782 |
+
+**The bracketing gate (§6.2.2) does NOT pass.** Ladder ppl spans [19.475, 19.855]; hadamard sits at
+20.639. No degradation arm reached hadamard's perplexity cost, so the regression contrast is not yet
+evaluable on either mechanism.
+
+§2.2 grants exactly ONE bisection extension and assigns it to the LR ladder — "extend past the
+nearest endpoint by one log-step, ×2 in lr" — while "a non-bracketing init-noise ladder is
+COVERAGE-IMPOSSIBLE without extension". The lr grid was ×2-spaced (2.5e-6, 5e-6, ref 1e-5, 2e-5,
+4e-5), its nearest high endpoint is lr:4e-5 at ppl 19.855, so the frozen extension is **lr:8e-5**
+and nothing else. It is launched now, BEFORE its outcome is known, because the rule that triggers
+it is frozen and the trigger — non-bracketing — is already on the record above. The noise ladder
+gets no extension; if the lr ladder still fails to bracket after this one point, the A2 contrast is
+COVERAGE-IMPOSSIBLE overall, which §6.2.4 ranks ABOVE both substantive branches.
+
+Recorded now, unblinded to nothing: every ladder arm's release signature sits within ~0.06 of the
+unrotated reference (−3.62 to −3.73 against −3.69) while hadamard sits 3.645 above it, and no
+ladder arm's core delivery leaves 0.169–0.183 against unrotated's 0.170 and hadamard's 2.319. What
+that means for the primary is the director's call and depends on the extension.
