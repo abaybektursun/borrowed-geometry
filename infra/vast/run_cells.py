@@ -23,6 +23,13 @@ def sh(*args):
     subprocess.run(args, check=True)
 
 
+def stamp(step):
+    path = os.environ.get("TIMINGS")
+    if path:
+        with open(path, "a") as f:
+            f.write(f"{time.time():.3f}\t{step}\n")
+
+
 def s3_has(url):
     r = subprocess.run(["aws", "s3", "ls", url], capture_output=True, text=True)
     return r.returncode == 0 and bool(r.stdout.strip())
@@ -68,6 +75,7 @@ def main():
             print(f"[cells] {cid}: marker exists, skipping (resume)")
             continue
         print(f"[cells] {cid}: running module {cell['module']}")
+        stamp(f"cell_{cid}_start")
         out_dir = f"/workspace/out/{cid}"
         os.makedirs(out_dir, exist_ok=True)
         t0 = time.time()
@@ -97,6 +105,7 @@ def main():
         dpath = f"/workspace/out/{cid}_done.json"
         json.dump(done, open(dpath, "w"), indent=2)
         sh("aws", "s3", "cp", dpath, marker)
+        stamp(f"cell_{cid}_banked")
         print(f"[cells] {cid}: banked {len(files)} artifacts in {done['seconds']}s")
 
     comp = {"rental": man["rental"], "cells": [c["id"] for c in cells],

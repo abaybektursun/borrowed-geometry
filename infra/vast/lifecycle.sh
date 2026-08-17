@@ -12,12 +12,18 @@ set -euo pipefail
 : "${RENTAL:?}" "${S3_BASE:?}"
 S3="$S3_BASE/shackleton_${RENTAL}"
 LOG=/workspace/job.log
+TIMINGS=/workspace/timings.tsv
 mkdir -p /workspace
+stamp() { echo -e "$(date -u +%s.%3N)\t$1" >> "$TIMINGS"; }
+export TIMINGS
 exec > >(tee -a "$LOG") 2>&1
+stamp lifecycle_start
 
 finish() {
   code=$?
   echo "[lifecycle] exit code=$code — uploading log, destroying instance"
+  stamp "finish_enter_code_$code"
+  aws s3 cp "$TIMINGS" "$S3/timings.tsv" || echo "[lifecycle] WARN: timings upload failed"
   aws s3 cp "$LOG" "$S3/job.log" || echo "[lifecycle] WARN: log upload failed"
   if [[ "${VAST_STUB:-0}" == "1" ]]; then
     echo "[lifecycle] STUB destroy (rehearsal)"
@@ -38,6 +44,7 @@ trap finish EXIT
 echo "[lifecycle] rental=$RENTAL start=$(date -u +%FT%TZ)"
 
 # ---- qualification (seconds; a lying host costs cents) ----
+stamp qual_start
 if [[ "${VAST_STUB:-0}" != "1" ]]; then
   nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
   gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
@@ -48,9 +55,11 @@ if [[ "${VAST_STUB:-0}" != "1" ]]; then
   python3 -c "import torch; assert torch.cuda.is_available(), 'no CUDA'"
 fi
 
+stamp qual_ok
 # ---- cells: smoke first (manifest order), per-cell bank+verify, resume-aware ----
 export PYTHONPATH=/app HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 python3 /app/infra/vast/run_cells.py \
   --manifest "/app/infra/vast/manifests/${RENTAL}.json" --s3 "$S3"
 
+stamp all_cells_complete
 echo "[lifecycle] all cells complete and verified"

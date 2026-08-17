@@ -149,11 +149,24 @@ def cmd_ledger():
     rows = load_ledger()
     items = inv if isinstance(inv, list) else inv.get("invoices", inv.get("charges", []))
     for row in rows:
-        iid = str(row.get("instance_id"))
-        spent = sum(float(it.get("amount", 0)) for it in items
-                    if iid and iid in json.dumps(it))
-        if spent:
-            row["realized_usd"] = round(spent, 4)
+        iid = row.get("instance_id")
+        mine = [it for it in items if it.get("instance_id") == iid]
+        if not mine:
+            continue
+        cats = {}
+        for it in mine:
+            kind = "gpu" if "GPU" in it.get("description", "") else \
+                   "storage" if "storage" in it.get("description", "") else "other"
+            cats.setdefault(kind, {"usd": 0.0, "hours": 0.0})
+            cats[kind]["usd"] += float(it.get("amount", 0))
+            cats[kind]["hours"] += float(it.get("quantity", 0))
+        row["billing"] = {k: {kk: round(vv, 4) for kk, vv in v.items()}
+                          for k, v in cats.items()}
+        row["realized_usd"] = round(sum(v["usd"] for v in cats.values()), 4)
+        gpu_h = cats.get("gpu", {}).get("hours", 0)
+        sto_h = cats.get("storage", {}).get("hours", 0)
+        # cross-check of the unbilled-loading claim: lifetime minus GPU-billed
+        row["unbilled_loading_hours"] = round(sto_h - gpu_h, 4)
     save_ledger(rows)
     total = sum(r["realized_usd"] or 0 for r in rows)
     print(f"[ledger] {len(rows)} rentals, realized total ${total:.2f} "

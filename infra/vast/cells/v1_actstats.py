@@ -17,6 +17,7 @@ billed GPU time is one forward sweep. FAIL LOUD: no try/except.
 """
 import json
 import os
+import time
 
 import numpy as np
 import torch
@@ -38,6 +39,7 @@ def run(cell, out_dir):
     tokens = np.load(corpus_path)  # (n_windows, window) int64
     n_win, window = tokens.shape
 
+    t0 = time.time()
     model = AutoModelForCausalLM.from_pretrained(
         model_dir, torch_dtype=dtype,
         device_map=cell.get("device_map", dev),
@@ -46,6 +48,7 @@ def run(cell, out_dir):
     for name, p in model.named_parameters():
         assert p.dtype == dtype, f"non-{dtype} weight in measurement path: {name}"
 
+    t_load = time.time() - t0
     layers = model.model.layers
     n_layers = len(layers)
     acc = {}
@@ -75,6 +78,7 @@ def run(cell, out_dir):
                 a["tokens"] += h.shape[0] * h.shape[1]
             mod.register_forward_pre_hook(hook)
 
+    t1 = time.time()
     with torch.no_grad():
         for i in range(0, n_win, batch):
             ids = torch.from_numpy(tokens[i:i + batch]).to(model.device)
@@ -94,6 +98,7 @@ def run(cell, out_dir):
 
     corpus_hash = __import__("hashlib").sha256(tokens.tobytes()).hexdigest()
     flags = {"cell": cell["id"], "model_dir": model_dir, "n_layers": n_layers,
+             "t_load_s": round(t_load, 2), "t_sweep_s": round(time.time() - t1, 2),
              "n_windows": int(n_win), "window": int(window),
              "corpus_sha256": corpus_hash, "dtype": str(dtype),
              "attn": cell.get("attn", "sdpa"), "torch": torch.__version__,

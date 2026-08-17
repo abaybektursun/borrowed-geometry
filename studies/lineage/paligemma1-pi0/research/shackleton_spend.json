@@ -7,6 +7,17 @@
     "interruptible_bid": null,
     "created_utc": "2026-08-17T00:34:04Z",
     "status": "failed_d8_torch_driver_mismatch; d9_destroy_noop; killed manually ~11min idle",
-    "realized_usd": null
+    "realized_usd": 0.145,
+    "billing": {
+      "gpu": {
+        "usd": 0.136,
+        "hours": 0.272
+      },
+      "storage": {
+        "usd": 0.009,
+        "hours": 0.458
+      }
+    },
+    "unbilled_loading_hours": 0.186
   }
 ]
