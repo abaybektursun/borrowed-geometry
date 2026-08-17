@@ -1,0 +1,8 @@
+{
+  "figures": [
+    "copernicus_a2_ladder"
+  ],
+  "a1_prefix": "copernicus_a1",
+  "a2_prefix": "copernicus_a2_score4",
+  "generator": "scripts/copernicus_figures.py"
+}
