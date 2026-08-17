@@ -11,7 +11,27 @@
       "state": "RUNNING",
       "verdict": "-",
       "artifact_note": "results/copernicus_a1_banks",
-      "status": "NO-ARTIFACT"
+      "provenance": {
+        "branch": "science/copernicus",
+        "commit_sha": "b69c64b64d0d68f900039463c6a56b21b6931191",
+        "dirty": true,
+        "dirty_files": [
+          "ests/test_copernicus_core.py"
+        ],
+        "program": "copernicus",
+        "source": "scripts/copernicus_stamp.py",
+        "stamped_utc": "2026-08-17T18:56:17Z",
+        "tags_at_head": [
+          "copernicus-freeze-v0.7"
+        ]
+      },
+      "utc": "2026-08-17T20:41:24Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a1_banks/out",
+      "verdict_from_artifact": null,
+      "gates": {},
+      "prediction_grid": [],
+      "status": "INCOMPLETE",
+      "incomplete_reason": "artifact present but no gates.json"
     },
     {
       "arm": "A1",
@@ -28,148 +48,73 @@
       "kind": "PRIM",
       "item": "86",
       "wave": "W0",
-      "state": "RUNNING",
-      "verdict": "-",
-      "artifact_note": "results/copernicus_a2c",
+      "state": "BANKED",
+      "verdict": "MECHANISM-CLEAN",
+      "artifact_note": "results/copernicus_a2_score3 (lr ladder only; noise COVERAGE-IMPOSSIBLE)",
       "provenance": {
+        "program": "copernicus",
+        "commit_sha": "c6bfe7c27e992a767d311403d2ff70912516f85f",
         "branch": "science/copernicus",
-        "commit_sha": "597d83930d476759b09428b28480cf66f90eb488",
+        "tags_at_head": [],
         "dirty": false,
         "dirty_files": [],
-        "program": "copernicus",
-        "source": "scripts/copernicus_stamp.py",
-        "stamped_utc": "2026-08-17T19:20:48Z",
-        "tags_at_head": []
+        "stamped_utc": "2026-08-17T20:49:33Z",
+        "source": "scripts/copernicus_stamp.py"
       },
-      "utc": "2026-08-17T19:31:46Z",
-      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2c/out",
-      "verdict_from_artifact": null,
+      "utc": "2026-08-17T20:50:17Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score3/out",
+      "verdict_from_artifact": "MECHANISM-CLEAN",
       "gates": {
-        "a2_function_preserved__hadamard": {
+        "a2_anchor_recompute": {
           "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+          "band": null
         },
-        "a2_function_preserved__lr:2.5e-6": {
+        "a2_primary": {
           "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+          "band": "per-ladder 95% prediction interval at hadamard's own ppl (\u00a72.2)"
         },
-        "a2_function_preserved__lr:2e-5": {
+        "a2_vhat_gate_fails_on_hadamard": {
           "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+          "band": "the composite denominator-intactness gate MUST fail on the rotated arm; a validity gate that cannot fail is a defect (\u00a76.5)"
         },
-        "a2_function_preserved__lr:4e-5": {
-          "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
-        },
-        "a2_function_preserved__lr:5e-6": {
-          "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
-        },
-        "a2_function_preserved__noise:1e-2": {
-          "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
-        },
-        "a2_function_preserved__noise:1e-3": {
-          "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
-        },
-        "a2_function_preserved__noise:3e-3": {
-          "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
-        },
-        "a2_function_preserved__unrotated": {
-          "ok": true,
-          "band": "measured constant-scale reassociation floor (\u00a70.2 gauge rule)"
+        "b3_depth_nonuniform": {
+          "ok": false,
+          "band": "sign-test construction; no seed bootstrap at n=3"
         }
       },
       "prediction_grid": [
         {
-          "id": "CO-A2::primary",
-          "arm": "CO-A2",
-          "gate": "primary",
-          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
-          "confidence": "mid",
-          "logged_utc": "2026-08-17T19:27:33Z",
-          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
-          "gate_alias": null,
-          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
-        },
-        {
-          "id": "CO-B3::depth",
-          "arm": "CO-B3",
-          "gate": "depth",
-          "prediction": "release strong in the interior (L1-L16), weak at L17",
-          "confidence": "mid",
-          "logged_utc": "2026-08-17T19:27:33Z",
-          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
-          "gate_alias": null,
-          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
-        },
-        {
-          "gate": "a2_function_preserved__hadamard",
+          "gate": "a2_anchor_recompute",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
-            "a2_function_preserved__hadamard": true
+            "a2_anchor_recompute": true
           }
         },
         {
-          "gate": "a2_function_preserved__lr:2.5e-6",
+          "gate": "a2_primary",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
-            "a2_function_preserved__lr:2.5e-6": true
+            "a2_primary": true
           }
         },
         {
-          "gate": "a2_function_preserved__lr:2e-5",
+          "gate": "a2_vhat_gate_fails_on_hadamard",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
-            "a2_function_preserved__lr:2e-5": true
+            "a2_vhat_gate_fails_on_hadamard": true
           }
         },
         {
-          "gate": "a2_function_preserved__lr:4e-5",
+          "gate": "b3_depth_nonuniform",
           "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
           "outcome": {
-            "a2_function_preserved__lr:4e-5": true
-          }
-        },
-        {
-          "gate": "a2_function_preserved__lr:5e-6",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "a2_function_preserved__lr:5e-6": true
-          }
-        },
-        {
-          "gate": "a2_function_preserved__noise:1e-2",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "a2_function_preserved__noise:1e-2": true
-          }
-        },
-        {
-          "gate": "a2_function_preserved__noise:1e-3",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "a2_function_preserved__noise:1e-3": true
-          }
-        },
-        {
-          "gate": "a2_function_preserved__noise:3e-3",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "a2_function_preserved__noise:3e-3": true
-          }
-        },
-        {
-          "gate": "a2_function_preserved__unrotated",
-          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
-          "outcome": {
-            "a2_function_preserved__unrotated": true
+            "b3_depth_nonuniform": false
           }
         }
       ],
-      "status": "COMPLETE"
+      "status": "INCOMPLETE",
+      "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
+      "ledger_matches_artifact": true
     },
     {
       "arm": "B1",
@@ -196,10 +141,73 @@
       "kind": "RIDE",
       "item": "24",
       "wave": "W0",
-      "state": "PLANNED",
-      "verdict": "-",
-      "artifact_note": "rides A2 per-layer banking",
-      "status": "NOT-RUN"
+      "state": "BANKED",
+      "verdict": "REFUTER-FIRED",
+      "artifact_note": "results/copernicus_a2_score3 (depth uniform: 8/16 all seeds)",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "c6bfe7c27e992a767d311403d2ff70912516f85f",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T20:49:33Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T20:50:17Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score3/out",
+      "verdict_from_artifact": "MECHANISM-CLEAN",
+      "gates": {
+        "a2_anchor_recompute": {
+          "ok": true,
+          "band": null
+        },
+        "a2_primary": {
+          "ok": true,
+          "band": "per-ladder 95% prediction interval at hadamard's own ppl (\u00a72.2)"
+        },
+        "a2_vhat_gate_fails_on_hadamard": {
+          "ok": true,
+          "band": "the composite denominator-intactness gate MUST fail on the rotated arm; a validity gate that cannot fail is a defect (\u00a76.5)"
+        },
+        "b3_depth_nonuniform": {
+          "ok": false,
+          "band": "sign-test construction; no seed bootstrap at n=3"
+        }
+      },
+      "prediction_grid": [
+        {
+          "gate": "a2_anchor_recompute",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_anchor_recompute": true
+          }
+        },
+        {
+          "gate": "a2_primary",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_primary": true
+          }
+        },
+        {
+          "gate": "a2_vhat_gate_fails_on_hadamard",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_vhat_gate_fails_on_hadamard": true
+          }
+        },
+        {
+          "gate": "b3_depth_nonuniform",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "b3_depth_nonuniform": false
+          }
+        }
+      ],
+      "status": "INCOMPLETE",
+      "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
+      "ledger_matches_artifact": false
     },
     {
       "arm": "B4",
@@ -660,29 +668,29 @@
     "copernicus_m4b": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)"
   },
   "summary": {
-    "banked": 2,
-    "complete": 3,
-    "incomplete": 0,
-    "not_run": 39,
+    "banked": 4,
+    "complete": 2,
+    "incomplete": 3,
+    "not_run": 38,
     "verdicts": {
+      "A2": "MECHANISM-CLEAN",
+      "B3": "MECHANISM-CLEAN",
       "M4": "REFUTER-FIRED",
       "F1": "REFUTER-FIRED"
     },
-    "ledger_disagreements": [],
-    "unspent_expectations": [
-      "A2:CO-A2::primary",
-      "A2:CO-B3::depth"
+    "ledger_disagreements": [
+      "B3"
     ],
+    "unspent_expectations": [],
     "unpredicted_gates": [
-      "A2:a2_function_preserved__hadamard",
-      "A2:a2_function_preserved__lr:2.5e-6",
-      "A2:a2_function_preserved__lr:2e-5",
-      "A2:a2_function_preserved__lr:4e-5",
-      "A2:a2_function_preserved__lr:5e-6",
-      "A2:a2_function_preserved__noise:1e-2",
-      "A2:a2_function_preserved__noise:1e-3",
-      "A2:a2_function_preserved__noise:3e-3",
-      "A2:a2_function_preserved__unrotated",
+      "A2:a2_anchor_recompute",
+      "A2:a2_primary",
+      "A2:a2_vhat_gate_fails_on_hadamard",
+      "A2:b3_depth_nonuniform",
+      "B3:a2_anchor_recompute",
+      "B3:a2_primary",
+      "B3:a2_vhat_gate_fails_on_hadamard",
+      "B3:b3_depth_nonuniform",
       "F1:f1b_gamma2_above_random"
     ]
   }

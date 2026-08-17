@@ -26,7 +26,7 @@ ARMS = {
     "M4": {"prefix": "copernicus_m4c", "file": "copernicus_m4.json"},
     "F1": {"prefix": "copernicus_f1", "file": "copernicus_f1.json"},
     "A1": {"prefix": "copernicus_a1", "file": "copernicus_a1.json"},
-    "A2": {"prefix": "copernicus_a2_score", "file": "copernicus_a2_score.json"},
+    "A2": {"prefix": "copernicus_a2_score3", "file": "copernicus_a2_score.json"},
 }
 
 

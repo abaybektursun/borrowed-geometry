@@ -5,10 +5,10 @@
 #arm	kind	item	wave	state	verdict	artifact
 A1b	PRIM	27+87	W0	RUNNING	-	results/copernicus_a1_banks
 A1	PRIM	27+87	W0	PLANNED	-	-
-A2	PRIM	86	W0	RUNNING	-	results/copernicus_a2c
+A2	PRIM	86	W0	BANKED	MECHANISM-CLEAN	results/copernicus_a2_score3 (lr ladder only; noise COVERAGE-IMPOSSIBLE)
 B1	VERD	22+75	WF	PLANNED	-	-
 B2	VERD	23	WF	PLANNED	-	-
-B3	RIDE	24	W0	PLANNED	-	rides A2 per-layer banking
+B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score3 (depth uniform: 8/16 all seeds)
 B4	VERD	25	WF	PLANNED	-	-
 B5	VERD	77	WF	PLANNED	-	-
 B6	VERD	61	WF	PLANNED	-	-

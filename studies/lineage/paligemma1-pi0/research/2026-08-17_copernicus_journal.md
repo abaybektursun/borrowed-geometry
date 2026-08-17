@@ -435,3 +435,46 @@ admits it.
 `i-09d89d08`, g6e.2xlarge, prefix `results/copernicus_a1`, budget 480 min, tree CLEAN at
 `b65dd029`. Consuming the banks above by prefix with a per-bank hash assertion on load.
 `--n-ppl-seq 400` so that both halves clear §2.1's ≥120-window floor after the article-block split.
+
+## 2026-08-17 — CO-A2 BANKED (item 86): MECHANISM-CLEAN, scoped to the lr ladder
+
+Artifact: `s3://…/results/copernicus_a2_score3/out/copernicus_a2_score.json`, scoring
+`copernicus_a2c` merged with the one frozen bisection extension `copernicus_a2ext`
+(added `lr:8e-5`; its own unrotated/hadamard replicates recorded and NOT pooled).
+
+**Gates:** `a2_anchor_recompute` PASS · `a2_vhat_gate_fails_on_hadamard` PASS (the positive control
+does fail on the rotated arm, so the gate discriminates) · `a2_primary` PASS ·
+`b3_depth_nonuniform` FAIL.
+
+**The release, as measured.** Unrotated S_net −3.6863, hadamard −0.0413 → gap **3.6449**
+(S_path −3.7793 → −0.1177, gap 3.6617). Core delivery 0.170 → 2.319.
+
+**The lr ladder, 18 points over 6 admissible arms, brackets hadamard's ppl 20.639.** Its
+prediction interval at that ppl is **[−4.0716, −3.3438]** on S_net, half-width 0.3639; hadamard sits
+at −0.0413, **above** it. On S_path the interval is [−4.0721, −3.2890] and hadamard −0.1177 is
+above it too, so net and path AGREE and the SPLIT branch does not fire. The §2.2 precision floor
+passes with a factor of ten to spare (0.3639 ≤ 3.6449). The fitted slope is **−0.0433**: across the
+whole lr ladder, MORE degradation goes with a slightly LOWER release signature — the opposite sign
+from what a degradation account of the release requires.
+
+**Seed layer:** exact 3-vs-3 permutation against the nearest-ppl admissible arm (`lr:8e-5`),
+observed difference 3.620, **complete separation, p = 0.05** — the attainable floor at this n, which
+is what §2.2 pre-registered as the test.
+
+**SCOPE, stated plainly and not softened.** ONE ladder survives. The init-noise ladder is
+admissible but never bracketed hadamard's perplexity cost (its arms sit at 19.475–19.565 against
+20.639), and §2.2 forbids extending it — the single bisection belongs to lr. So the verdict is
+"degradation delivered by LEARNING RATE does not explain the release", not "no degradation of any
+kind explains it". The noise mechanism is COVERAGE-IMPOSSIBLE and stays named.
+
+## 2026-08-17 — CO-B3 BANKED (item 24): the depth prediction does NOT survive
+
+Rider on CO-A2's per-layer banking, at zero extra GPU, from 1296+3888 per-layer rows.
+Per-seed count of interior layers whose release exceeds L17's: **[8, 8, 8] of 16**, against a
+frozen requirement of ≥12 in ALL seeds. `b3_depth_nonuniform` does not fire.
+
+§11 logged "release strong interior, weak L17" at mid confidence, and the prediction was written
+into `copernicus_expectations.jsonl` BEFORE the per-layer field existed anywhere — the mq2 atlas
+carries `layer=null` on all 397 rows, which is why this rider was chartered at all. The release is
+not concentrated in the interior in the pre-registered sense: exactly half the interior layers beat
+the boundary layer, in every seed.
