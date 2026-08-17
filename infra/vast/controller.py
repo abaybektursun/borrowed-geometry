@@ -151,6 +151,13 @@ def cmd_watch(once):
             rental = i["label"].removeprefix("shackleton_")
             done = complete_marker(rental)
             dead = (not done) and joblog_marker(rental)
+            # D14: a host wedged in loading bills storage forever and emits no
+            # signal — enforce a hard loading deadline from the start timestamp
+            age_h = (time.time() - float(i.get("start_date", time.time()))) / 3600
+            if i.get("actual_status") in (None, "loading") and age_h > 1.0:
+                print(f"[watch] D14 deadline: {i['id']} stuck loading {age_h:.1f}h — destroying")
+                vast("destroy", "instance", str(i["id"]))
+                continue
             print(f"[watch] {i['id']} {i['label']} status={i['actual_status']} "
                   f"${i.get('dph_total', 0):.3f}/hr complete={done} failed={dead}")
             if done or dead:
