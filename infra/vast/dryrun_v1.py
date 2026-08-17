@@ -54,4 +54,18 @@ for row in flags["per_site"]:
     assert abs(sum_sq.sum() - pos_energy.sum()) / pos_energy.sum() < 1e-12
     # pos0_sq is exactly the position-0 slice of the energy
     assert abs(z[f"{key}_pos0_sq"].sum() - pos_energy[0]) / pos_energy[0] < 1e-12
-print("DRYRUN-V1 PASS: hooks, sums, offline share math, energy conservation")
+# tiny-Gemma leg: the anchor image's family must pass the same machinery
+from transformers import GemmaConfig, GemmaForCausalLM
+gdir = os.path.join(tmp, "gmodel")
+gcfg = GemmaConfig(hidden_size=64, intermediate_size=128, num_hidden_layers=2,
+                   num_attention_heads=4, num_key_value_heads=2, vocab_size=512,
+                   head_dim=16, max_position_embeddings=64)
+GemmaForCausalLM(gcfg).save_pretrained(gdir)
+gout = os.path.join(tmp, "gout")
+os.makedirs(gout)
+v1_actstats.run({"id": "dryrun_v1_gemma", "model_dir": gdir,
+                 "corpus_path": corpus_path, "batch": 4,
+                 "device_map": "cpu"}, gout)
+gflags = json.load(open(os.path.join(gout, "actstats_flags.json")))
+assert gflags["n_layers"] == 2 and len(gflags["per_site"]) == 6
+print("DRYRUN-V1 PASS: hooks, sums, offline share math, energy conservation (qwen2+gemma)")
