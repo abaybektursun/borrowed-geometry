@@ -19,6 +19,19 @@ here from the start), activation share, BOS/position-0 spike, M-8 predictor vali
 property as a function of scale; any sign flip is a paradigm-shift alarm. The CPU census
 half of item 56 (pythia weight-space ladder) STAYS in the main queue.
 
+**PRE-REGISTERED 2026-08-16, before the 72B rung runs (two-point regularity from 14B/32B):**
+after gamma-correction, the strongest concentration cells sit in the LAST ~15% of depth at
+both banked rungs (L40-47 of 48; L53-61 of 64). Prediction for 72B (80 layers): strongest
+corrected cells in ~L68-79. If it holds, "boundary concentration at a fixed depth
+FRACTION" is a three-point cross-scale regularity and joins the boundary program (main
+queue items 22-25, 75-catch-2) as its activation-side, cross-family leg. If the 72B
+maximum sits mid-stack, the regularity dies at the third point.
+**CORRECTION-VALIDITY RIDER (director, same date):** dividing by gamma^2 can MANUFACTURE
+spikes at tiny-gamma coordinates (the mirror of the confound). Every corrected cell
+reports whether its max-coordinate falls in the bottom gamma decile; a corrected max that
+lives on tiny gamma is flagged, and a gamma-floor robustness row (exclude bottom-decile
+gamma coords) ships beside every corrected table.
+
 ## V2 (was items 55 + 29, merged; riders: multiverse tree, regeneration prelude) — the gauge ensemble
 
 One training design, three sciences, all on PG1-3B with exact fp32 Adam (prohibition on

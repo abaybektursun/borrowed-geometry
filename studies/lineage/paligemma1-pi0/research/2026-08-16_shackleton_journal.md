@@ -254,3 +254,33 @@ sweep 18.9s over 64 layers x 3 sites); self-destroy clean. Corpus hash identical
 **Ledger:** realized total to date per invoices (attempt-2 lines may lag): ~$0.18 of
 $50. Next in §3 order: 72B (b)/(c) via 2x RTX PRO 6000 (192 GB), image building; 14B
 (a) awaits the off-meter census-bank job.
+
+## E10 — 2026-08-17 — the correction-validity rider FIRED; E8/E9 relocation claim RETRACTED
+
+Director rider (queue, pre-registered before the 72B rung): dividing by γ² can
+manufacture spikes at tiny-γ coordinates — the mirror of confound C1. Implemented as
+standard columns (`max_coord_gamma_pct`, `tiny_gamma_max_flag`,
+`excess_p99_gamma_floor` = bottom-γ-decile excluded) and RETRO-APPLIED to both banked
+rungs before any 72B data exists.
+
+**Result, reported plainly (a caught error is a win of the process):**
+1. 91/96 (14B) and 124/128 (32B) normed cells have their corrected max on a
+   bottom-decile γ coordinate. The 25-44x corrected maxima — including every cell
+   behind E8/E9's "strongest structure relocates to late layers" — collapse to
+   3.8-9.4x under the γ-floor. **The late-layer relocation claim is RETRACTED as a
+   γ-division artifact.** The two-point depth-fraction regularity (and with it the
+   basis of the 72B L68-79 prediction) does not survive the rider.
+2. Under the floor metric the strongest cells sit MID-STACK at 14B (depth fractions
+   0.50-0.58) and scattered at 32B (0.02, 0.06, 0.58, 0.66) — no cross-rung depth
+   regularity claimable from these two rungs.
+3. **What survives:** raw concentration over random bands (7-16x medians; γ-entangled
+   but real measured energy); γ-floor-robust corrected concentration at 4-9x medians;
+   and the o_proj_in control site (no γ anywhere in front, med ~7x both rungs) as the
+   cleanest signature. pos0 observations unaffected.
+4. The 72B pre-registration stands as written (no post-unblind rule swap): when the
+   72B rung lands, BOTH metrics (corrected and γ-floor) are scored against the
+   prediction; the rider's evidence already points to the pre-named death branch
+   ("the 72B maximum sits mid-stack → the regularity dies at the third point").
+
+Superseded corrected tables replaced in-place on S3 and in the research dir; the new
+artifacts carry the flags and floor rows per cell.

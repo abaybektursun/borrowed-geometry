@@ -44,20 +44,41 @@ def main():
     z = np.load(a.npz)
     flags = json.load(open(a.flags))
     rng = np.random.default_rng(a.seed)
+
+    def excess(vec):
+        d = vec.size
+        tot = vec.sum()
+        top = vec[np.argsort(vec)[::-1][:32]].sum() / tot
+        draws = np.array([vec[rng.choice(d, 32, replace=False)].sum() / tot
+                          for _ in range(1000)])
+        return float(top), float(top / np.quantile(draws, 0.99))
+
     rows = []
     for row in flags["per_site"]:
         li, site = row["layer"], row["site"]
         ss = z[f"L{li:02d}_{site}_sum_sq"].copy()
+        g2 = None
         if site in SITE_NORM:
             g2 = gammas[f"model.layers.{li}.{SITE_NORM[site]}.weight"] ** 2
             ss = ss / np.maximum(g2, 1e-12)
-        d = ss.size
-        tot = ss.sum()
-        top = ss[np.argsort(ss)[::-1][:32]].sum() / tot
-        draws = np.array([ss[rng.choice(d, 32, replace=False)].sum() / tot
-                          for _ in range(1000)])
-        rows.append({"layer": li, "site": site, "corrected_top32": float(top),
-                     "excess_p99": float(top / np.quantile(draws, 0.99))})
+        top, ex = excess(ss)
+        rec = {"layer": li, "site": site, "corrected_top32": top,
+               "excess_p99": ex}
+        if g2 is not None:
+            # director rider (queue, 2026-08-16): dividing by gamma^2 can
+            # MANUFACTURE spikes at tiny-gamma coordinates. Flag a corrected
+            # max living in the bottom gamma decile, and ship a gamma-floor
+            # robustness row (bottom decile excluded) beside every table.
+            mx = int(np.argmax(ss))
+            pct = float((g2 <= g2[mx]).mean())
+            floor = g2 >= np.quantile(g2, 0.10)
+            _, ex_floor = excess(ss[floor])
+            rec.update({"max_coord_gamma_pct": round(pct, 4),
+                        "tiny_gamma_max_flag": pct < 0.10,
+                        "excess_p99_gamma_floor": ex_floor})
+        else:
+            rec.update({"excess_p99_gamma_floor": ex})
+        rows.append(rec)
     json.dump({"repo": a.repo, "rows": rows}, open(a.out, "w"), indent=1)
     ex = [r["excess_p99"] for r in rows]
     print(f"[gamma-corrected] {a.repo}: excess med={np.median(ex):.1f}x max={max(ex):.1f}x -> {a.out}")
