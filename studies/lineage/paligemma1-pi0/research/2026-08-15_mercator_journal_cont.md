@@ -3433,3 +3433,60 @@ Per-type rank correlations across all six decoder matrices, five measured:
 The spread runs from −0.16 to +0.98 across matrix types of one model. No single number describes
 this, which is what the NO_SINGLE_GATE disposition — entered before these two types reported —
 was recording.
+
+## M-D106 — the heartbeat was reading the wrapper, and my first reading of it was half wrong
+
+Two entries above I wrote that `b1dgate`'s first classified heartbeat was the vindication of M-D103:
+
+> **Zero CPU. A frozen log. Two gigabytes of network in half a minute.**
+
+The conclusion (the process was downloading) was right. **Half the evidence I cited for it was not.**
+
+Pulling the raw samples during the per-layer measurement phase showed counters that cannot be true
+of a working PyTorch job:
+
+```
+cpu_seconds  0        frozen
+rss_kb       1900     1.9 MB
+read_bytes   40960    frozen
+```
+
+— while `log_bytes` grew and per-layer lines kept appearing. The job runs as
+
+```
+timeout --signal=KILL <n>s /opt/pg/venv/bin/python -m <module>
+```
+
+so `pgrep -f '/opt/pg/venv/bin/python'` matches **both** the interpreter and the `timeout` parent,
+whose command line contains that same path, and `head -1` returns the lowest pid — the parent. Every
+per-process counter I have quoted from that job is the wrapper's.
+
+`net_rx_bytes` comes from `/proc/net/dev`, which is **system-wide**, so it moved regardless of which
+pid was sampled. That is why the reading looked coherent: the one counter that was still valid
+carried the classification, and the two that were broken read as a plausible "not computing, just
+downloading". **A plausible answer masked a broken sensor**, which is exactly the failure this whole
+sensor was built to stop, reproduced one level down.
+
+### Why this was the dangerous kind of bug
+
+With `cpu_seconds` pinned at 0, a **compute-bound job with no network traffic** classifies
+`NO-PROGRESS`. That is the M-D97 case verbatim — a census sitting in a long eigendecomposition,
+printing nothing, pulling nothing. `pg kill` would not have refused it. The guard I built to make
+that failure unreachable was, for its main scenario, decorative.
+
+Fixed: select the pid whose `/proc/<pid>/comm` starts with `python` (the wrapper's comm is
+`timeout`, so they separate cleanly), and classify an unresolved pid as `UNKNOWN` rather than
+`NO-PROGRESS` — *"I could not find the process"* is not *"the process is stuck"*. That is the same
+measured-nothing / nothing-to-measure conflation as M-D71, M-D99 and M-D100, and here it is what
+made the guard fail open.
+
+Tests are now 9, including the M-D97 case stated directly: CPU climbing, network flat, log frozen →
+`COMPUTING`.
+
+### The correction to the record
+
+The earlier entry stands as written — I am not editing it to look better — but its claim is amended
+here: `b1dgate`'s DOWNLOADING classification was **correct in outcome and partly invalid in
+evidence**, and the 2.09 GB figure is a whole-instance number rather than the job's. The design
+claim of M-D103 is unaffected in principle and was *not* actually demonstrated by that reading. It
+will be demonstrated by the next job launched after this fix, and not before.
