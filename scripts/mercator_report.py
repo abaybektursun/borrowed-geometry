@@ -60,7 +60,13 @@ REFUTER_GATES = {
     # in the report reading as a property of the arm (M-D87). M-3 and M-4 are already mapped above;
     # they read NO-REFUTER-GATE for a different reason worth keeping distinct, namely that their
     # LATEST run did not reach the mapped gate.
-    "M-B1": [("b1_row_side_is_distinct_from_input_side", False)],
+    # Both spellings, deliberately. The unscoped name is what the pre-M-D105 runs banked (attention,
+    # down_proj, up_proj); `__gate` is what `mercator_b1dgate` writes under the fixed code. Mapping
+    # both keeps every type's answer in the arm's evidence instead of only whichever prefix happened
+    # to be newest. M-B1 is in NO_SINGLE_GATE, so these are EVIDENTIARY — they are recorded, and the
+    # verdict does not hang on any one of them.
+    "M-B1": [("b1_row_side_is_distinct_from_input_side", False),
+             ("b1_row_side_is_distinct_from_input_side__gate", False)],
     # The ontogeny arms' refuter is "the two clocks are not separable" — the gate fires the refuter
     # when separability is FALSE. They were absent from this registry entirely, so both fell
     # through to COMPLETE-NO-REFUTER-GATE once their re-run cleared the void that had been
