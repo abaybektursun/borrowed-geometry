@@ -100,6 +100,34 @@ def main():
             print(f"equal-ENERGY (k_b={kb}): core - kb_topenergy = {ci['point']:+.4f} "
                   f"[{ci['lo']:+.4f},{ci['hi']:+.4f}]")
 
+    # §6.1.7's SCORED small-k gate lives inside the branch a VOID skips, so on that path the §11
+    # prediction loses its verdict slot entirely. Every quantity it needs is banked — the
+    # set-difference arm, its matched-DIMENSION null draws, and the frozen margin — so recompute it
+    # here rather than leave a pre-registered gate unscored.
+    thr_doc = s3_json(f"s3://{BUCKET}/results/{a.prefix}/out/thresholds.json")
+    if thr_doc and st2:
+        thr = thr_doc["thresholds"]
+        sdim = st2.get("small_k_set_difference_dim")
+        arm_name = f"core_minus_topenergy_smallk/{sdim}"
+        rnd = [f"randdim_sd_small{i}/{sdim}" for i in range(n_rand)
+               if f"randdim_sd_small{i}/{sdim}" in pw]
+        mkey, bkey = f"sd_small_dim{sdim}", f"sd_small_dim{sdim}"
+        if arm_name in pw and rnd and mkey in thr.get("margins", {}):
+            ci = C.paired_log_ratio_ci(pw[arm_name], np.mean([pw[n] for n in rnd], axis=0),
+                                       seed=a.seed)
+            m_sup = thr["margins"][mkey]["m_sup"]
+            fired = C.ci_separated(ci, m_sup)
+            out["small_k_gate"] = {
+                "k": 8, "realised_dim": sdim, "dnll": allC[arm_name]["dnll"],
+                "contrast_vs_matched_dim_random": ci, "m_sup": m_sup, "fires": bool(fired),
+                "band": thr["bands"][bkey]["construction"],
+                "prediction": "fires — a residual sink-specific component at small k (§11, low-mid)",
+                "note": ("recomputed from banked per-window rows because the in-job gate is inside "
+                         "the branch a VOID verdict skips; the rule and margin are the frozen ones")}
+            print(f"\n§6.1.7 small-k gate (core⊖topenergy at k=8, dim {sdim}): "
+                  f"dNLL={allC[arm_name]['dnll']:+.4f} contrast={ci['point']:+.4f} "
+                  f"lo95_1s={ci['lo_one_sided']:+.4f} vs m_sup={m_sup:.4f} -> FIRES={fired}")
+
     for n in ("scope_core", "scope_topenergy"):
         hit = [k for k in allC if k.startswith(n)]
         if hit:
