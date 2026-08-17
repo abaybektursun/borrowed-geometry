@@ -506,3 +506,46 @@ gate added earlier exists precisely to make that visible if the decisive k falls
 Worth naming for the successor either way: the spec anticipated the instrument CONTROL (topsigma)
 saturating — "that is their job" — but the adjudicated rival `anti` saturating is a different
 matter, because it is the fallback trigger rather than an expected flag.
+
+## 2026-08-17 — CO-A1 D-half saturation, complete picture (still pre-C)
+
+The D battery finished the adjudicated grid. Recorded now, before the C half is scored, because it
+determines which §6.1.4 branch the arm takes and I would rather that be on the record in advance
+than look chosen afterwards. Clean ppl on D ≈ 22.9, so cap_sat = 10× clean ≈ 229.
+
+| k | core ΔNLL (ppl) | anti ΔNLL (ppl) | topenergy ΔNLL (ppl) |
+|---|---|---|---|
+| 2 | +0.8736 (55.0) | +4.1541 (1461.7) **SAT** | +1.6896 (124.3) |
+| 4 | +0.9704 (60.6) | +4.3425 (1764.7) **SAT** | +3.9064 (1141.0) **SAT** |
+| 8 | +1.0591 (66.2) | +4.8391 (2899.7) **SAT** | +5.8559 (8015.2) **SAT** |
+| 16 | +1.1022 (69.1) | +5.2376 (4319.2) **SAT** | +8.7028 (138139.8) **SAT** |
+| 32 | +1.1969 (76.0) | +6.0801 (10030.3) **SAT** | +13.8924 (2.478e7) **SAT** |
+| 64 | +1.2374 (79.1) | +6.1220 (10459.5) **SAT** | +21.8343 (6.970e10) **SAT** |
+
+Matched-random draws sit at ΔNLL ≈ −0.003 to +0.007 across k — the null is flat, as designed.
+
+Two things follow, and they are different in kind.
+
+**The measurement.** core is the ONLY adjudicated bank that never saturates; at every width both
+rivals damage the model far more than core does. core/8 reproduces the anchor's k=8 value (+1.0591
+against +1.054 recomputed earlier), so this is the same instrument reading the same object.
+
+**The rule.** §6.1.4 defines the decisive k as the largest k at which EVERY adjudicated bank is
+below the flag, and `anti` is flagged at every width on this half — including k=2. If C behaves the
+same way, no such k exists, `unflagged` is empty, and the implementation yields VOID-INSTRUMENT. I
+am not going to change that rule now that I can see which way it points; it was frozen, it is what
+the code computes, and §9.7 exists for exactly this moment.
+
+**Named for the successor, as an instrument-design defect rather than a result.** The round-1 review
+moved topsigma OUT of the adjudicated set precisely so a saturating control could not decide the
+arm — and then the adjudicated set it left behind, {core, anti, topenergy}, contains two banks that
+saturate a 10×-clean perplexity cap by construction: `anti` is the most-moved consensus directions
+and `topenergy` is the activation-energy maximiser, i.e. the massive-activation coordinates. A cap
+defined on the PERPLEXITY scale cannot survive contact with banks whose removal costs four to ten
+orders of magnitude, even though §2.1 states in the same breath that "saturation is GRACEFUL on the
+ΔNLL scale" and "cap_sat is a reporting flag, not an exclusion" — which is true, and which the
+ΔNLL column above demonstrates: every entry is finite, ordered and comparable.
+
+So the frozen rule can void an arm whose underlying measurement is intact and whose ordering is
+unambiguous. `scripts/copernicus_a1_reading.py` exists to make sure the ordering ships anyway, from
+the banked per-window rows, whichever branch the verdict takes.
