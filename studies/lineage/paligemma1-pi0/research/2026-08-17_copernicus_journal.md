@@ -388,3 +388,50 @@ Consequences, stated so the next executor does not re-derive them:
 
 So the B-tier splits cleanly into a banked-data half that is nearly free and a re-stream half that
 is not, and only the re-stream half was ever the expensive part.
+
+## 2026-08-17 — CO-A1 STAGE 1 COMPLETE: the grid banks are published (director item 4, part 1)
+
+`copernicus_a1_banks` exit=0 after 1.4 h on r7i.2xlarge, streaming all 24 deltas.
+
+**ARTIFACT — consume this, do not rebuild it:**
+`s3://pg-lineage-769063704696/results/copernicus_a1_banks/out/`
+· `a1_banks.npz` (296 MB, keys `<bank>/<k>/<layer>`) · `a1_banks_manifest.json` (per-bank sha256)
+
+| field | value |
+|---|---|
+| object | `copernicus_a1_banks_v1` |
+| base | `google/paligemma-3b-pt-224` @ `35e4f46485b4` |
+| delta cloud | 24 fine-tunes, frozen manifest sha256 `ca2aa04b0c47531d…` |
+| k-grid | 2, 4, 8, 16, 32, 64, 128 · layers 0–17 |
+| bank rows | **522** = (core, anti, topsigma, bottomsigma) × 7 k × 18 L, plus complement × 18 at k=32 |
+| hash integrity | all 522 sha256 distinct |
+
+Representative hashes (the manifest carries all 522):
+
+| bank | layer | dim | sha256 |
+|---|---|---|---|
+| core-128 | L0 | 128 | `8142254be1c3f71a1e934c8f…` |
+| anti-128 | L0 | 128 | `556aa2787782eb2a5d108684…` |
+| bottomsigma-128 | L0 | 128 | `3f02cfa05206ae30afbd6ea1…` |
+| topsigma-128 | L0 | 128 | `6895d2d4cb2163622a5ae4d5…` |
+| core-128 | L17 | 128 | `6e76bf979641ed641a7e856c…` |
+
+Generating objects, so a consumer can tell what it is holding: core/anti are the bottom-k/top-k
+eigenvectors of the q_proj consensus Gram Σᵢ ΔWᵢᵀΔWᵢ/‖ΔWᵢ‖²_F over the frozen 24; topsigma and
+bottomsigma are right-singular vectors of the **fp32** base q_proj (never the bf16 live model, whose
+σ path §2.1 flags); complement is a random k-subspace inside core's orthogonal complement, k=32 only.
+**topenergy is deliberately NOT here** — the manifest says so in its own `not_built_here` field —
+because it is a D-half readout object and belongs to `copernicus_a1`.
+
+**Provenance discloses `dirty: true`**, and that is the system working rather than failing: at launch
+the tree carried an uncommitted TEST file (`tests/test_copernicus_core.py`, committed shortly after).
+The launcher refuses a dirty `infra/` or `scripts/` and did not, so the shipped science tree was
+clean at `b69c64b6`; the dirty flag names a test, not the code that built these banks. Recorded here
+rather than quietly re-run, because a stamp that hides a dirty tree is worth less than one that
+admits it.
+
+## 2026-08-17 — CO-A1 LAUNCHED (the decisive arm)
+
+`i-09d89d08`, g6e.2xlarge, prefix `results/copernicus_a1`, budget 480 min, tree CLEAN at
+`b65dd029`. Consuming the banks above by prefix with a per-bank hash assertion on load.
+`--n-ppl-seq 400` so that both halves clear §2.1's ≥120-window floor after the article-block split.
