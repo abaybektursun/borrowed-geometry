@@ -102,6 +102,30 @@ ARM_VERDICT = {
 }
 
 
+# Gates RECOMPUTED from banked rows after the fact, because the in-job gate sat inside a branch
+# the verdict skipped. They are merged into the arm's gate set and flagged as recomputed, so a
+# pre-registered gate does not silently go unscored just because the arm voided.
+RECOMPUTED_GATES = {
+    "A1": (RESEARCH / "copernicus_a1_reading.json", "small_k_gate",
+           "a1_small_k_residual_sink_specific"),
+}
+
+
+def recomputed_gates(arm: str):
+    spec = RECOMPUTED_GATES.get(arm)
+    if not spec:
+        return {}
+    path, key, gate_name = spec
+    if not path.exists():
+        return {}
+    d = json.loads(path.read_text())
+    g = d.get(key)
+    if not g:
+        return {}
+    return {gate_name: {"ok": bool(g.get("fires")), "band": g.get("band"),
+                        "_recomputed_from": str(path.name), "quantities": g}}
+
+
 def collect(prefix: str):
     """Pull an arm's result + gates. Returns None when the prefix holds no result yet — the caller
     reports that as not-run, which is a different thing from a null result."""
@@ -138,7 +162,8 @@ def main():
             entry["status"] = "NOT-RUN" if row["state"] in ("PLANNED", "PARKED") else "NO-ARTIFACT"
             report["rows"].append(entry)
             continue
-        res, gates = got["result"], got["gates"] or {}
+        res, gates = got["result"], dict(got["gates"] or {})
+        gates.update(recomputed_gates(row["arm"]))
         # (a) provenance copied as a STRUCTURE — never rebuilt from a formatted string
         entry["provenance"] = (res or {}).get("provenance")
         entry["utc"] = (res or {}).get("utc")

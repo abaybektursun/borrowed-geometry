@@ -61,8 +61,9 @@ questions MERCATOR left open. Spec (frozen v0.7):
 · journal `…/2026-08-17_copernicus_journal.md` · board `…/copernicus_board.md` · arm ledger
 `…/copernicus_arms.tsv`. Primaries: **CO-A1** (item 27 — does the sink carry load-bearing cargo, or
 is it a parking lot?) and **CO-A2** (item 86 — is the release a mechanism, or optimizer degradation
-wearing one?). Landed so far: **CO-M4 REFUTER-FIRED** (item 54 — core motion under SGD is diffusive,
-but no more so than a matched-random subspace of the same width; `results/copernicus_m4c`).
+wearing one?). Landed (W-0 complete): **CO-A2 MECHANISM-CLEAN** (learning-rate degradation does not explain the release; noise ladder COVERAGE-IMPOSSIBLE) · **CO-B3 REFUTER-FIRED** (release depth-uniform) · **CO-A1 VOID-INSTRUMENT** (twin gate + no unflagged k; item 27 NOT decided, full reading shipped) · **CO-F1 REFUTER-FIRED** (γ² is not the sink address) · **CO-M4 REFUTER-FIRED** (item 54 — core motion under SGD is diffusive,
+but no more so than a matched-random subspace of the same width). Result doc:
+[`paligemma1-pi0/research/2026-08-17_copernicus_result.md`](paligemma1-pi0/research/2026-08-17_copernicus_result.md).
 **CO-X4 PARKED** — its stated input, short-run ΔW, is banked nowhere (unlock = any run that banks
 short-FT ΔW or per-layer Grams).
 

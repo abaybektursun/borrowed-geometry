@@ -82,6 +82,10 @@
         "a1_topsigma_dynamic_range": {
           "ok": true,
           "band": "frozen D-half band (thresholds.json): 2.5-97.5 quantile interval over 5 draws"
+        },
+        "a1_small_k_residual_sink_specific": {
+          "ok": true,
+          "band": "2.5-97.5 quantile interval over 5 draws"
         }
       },
       "prediction_grid": [
@@ -107,7 +111,9 @@
           "logged_utc": "2026-08-17T20:46:34Z",
           "logged_at_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18",
           "gate_alias": null,
-          "outcome": "UNSPENT \u2014 no gate consumed this expectation"
+          "outcome": {
+            "a1_small_k_residual_sink_specific": true
+          }
         },
         {
           "gate": "a1_anchor_reproduction",
@@ -817,9 +823,7 @@
       "F1": "REFUTER-FIRED"
     },
     "ledger_disagreements": [],
-    "unspent_expectations": [
-      "A1:CO-A1::small_k"
-    ],
+    "unspent_expectations": [],
     "unpredicted_gates": [
       "A1:a1_anchor_reproduction",
       "A1:a1_bottomsigma_floor",
