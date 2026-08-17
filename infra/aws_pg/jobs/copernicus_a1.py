@@ -839,7 +839,19 @@ def main():
                   "ci_equal_energy_core_minus_kb": ci_eqE,
                   "ci_setdiff_vs_random": ci_sd_rand, "ci_setdiff_core_vs_te": ci_sd_vs,
                   "topenergy_minus_core_outside_band": te_sd_out,
-                  "set_difference_dim": sd_dim, "sd_band": sd_band}
+                  "set_difference_dim": sd_dim, "sd_band": sd_band,
+                  # The stage-2 banks are functions of the D-half energy at k=128 and were hashed
+                  # into thresholds.json before C was touched, so they CANNOT be rebuilt if
+                  # saturation pushes the decisive k below 128. When that happens the equal-energy
+                  # and set-difference cells still speak about k=128 while the grid cells speak
+                  # about dec_k, and the row must say so rather than let the mismatch pass.
+                  "stage2_pinned_at_k": DECISIVE_K,
+                  "stage2_matches_decisive_k": bool(dec_k == DECISIVE_K)}
+        if dec_k != DECISIVE_K:
+            gates.record("a1_stage2_decisive_k_mismatch", False, decisive_k_used=dec_k,
+                         stage2_pinned_at=DECISIVE_K,
+                         band="§6.1.2 subjects stage-2 banks to the decisive-k fallback, but they "
+                              "are frozen pre-C and cannot be rebuilt; the mismatch is flagged")
 
         # §6.1.7 the one SCORED small-k gate
         sdim = thresholds["stage2"]["small_k_set_difference_dim"]
