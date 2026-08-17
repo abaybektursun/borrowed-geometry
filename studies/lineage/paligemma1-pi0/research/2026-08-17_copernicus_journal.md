@@ -731,3 +731,32 @@ Pre-named per §A2: if these four cannot bracket 20.639, CO-A2n is COVERAGE-IMPO
 curve shipped, and no extension is taken. σ = 1.0 perturbs each trainable matrix by noise of the
 same Frobenius scale as the matrix itself, so if THAT does not reach the target, "isotropic init
 noise cannot reach hadamard's ppl cost in this recipe" is the finding rather than a shortfall.
+
+## 2026-08-17 — DOC75 CLOSED (item 75 catch 1, the program-wide relabel)
+
+§13 requires the avoidance-ratio relabel to close before any COPERNICUS report ships. Audited by
+grep across every COPERNICUS module, script, journal and result doc: the string "avoidance-ratio"
+occurs exactly twice, both times inside CO-B1 stating that the label is NOT used in that arm. No
+COPERNICUS output carries an avoidance-ratio row, so there is nothing to recaption — the rule was
+satisfied by construction rather than by a later edit.
+
+The companion clause holds too: "bottom-share claims require a matched-spectrum null or they do not
+ship." CO-B1's bottom-32 agreement is scored against a Haar band over 12 draws, not against a bare
+share. Item 75's reframe (the object at L17 is CONCENTRATED-WRITE structure, not "avoidance") is
+carried in CO-B1's own docstring and in its banked artifact.
+
+DOC75: closed, charter row, no compute.
+
+## 2026-08-17 — CO-B1 launched; A1r validating
+
+CO-B1 launched (`i-0e218c45`, r7i.2xlarge, budget 420 min) — one re-stream of the frozen 24 deltas
+for gate_proj + up_proj at L17, three instruments, planted positive control.
+
+CO-A1r's first checks passed, and two of them are worth recording because they are the ones that
+could have silently gone wrong:
+- **C2 = 165 windows, ASSERTED disjoint** from v0.7's D(181) ∪ C(219). A fresh confirmation slice
+  that quietly overlapped the seen half would have been undetectable in the artifact.
+- **The stage-2 banks reconstructed from core + the consumed topenergy banks HASH-MATCHED the
+  frozen v0.7 set** (k_b = 2, sd_dim = 128, small_dim = 8). That is a strong independent check: it
+  confirms the topenergy arrays consumed under the do-not-regenerate contract really are the
+  published objects, and that the set-difference construction is deterministic across runs.

@@ -5,10 +5,10 @@
 #arm	kind	item	wave	state	verdict	artifact
 A1b	PRIM	27+87	W0	BANKED	-	results/copernicus_a1_banks (522 banks, hashes verified)
 A1	PRIM	27+87	W0	BANKED	VOID-INSTRUMENT	results/copernicus_a1 (twin gate + no unflagged k; reading shipped)
-A1r	PRIM	27+87	W0	PLANNED	-	v0.8 §A1: measurement-validity + twin battery, scored on C2
+A1r	PRIM	27+87	W0	RUNNING	-	results/copernicus_a1r
 A2	PRIM	86	W0	BANKED	MECHANISM-CLEAN	results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)
-A2n	PRIM	86	W0	PLANNED	-	v0.8 §A2: the noise axis, calibration sweep then scored points
-B1	VERD	22+75	WF	PLANNED	-	-
+A2n	PRIM	86	W0	RUNNING	-	results/copernicus_a2n_cal (calibration sweep)
+B1	VERD	22+75	WF	RUNNING	-	results/copernicus_b1
 B2	VERD	23	WF	PLANNED	-	-
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
 B4	VERD	25	WF	PLANNED	-	-
@@ -47,4 +47,4 @@ V5	VERD	52	W2	PLANNED	-	-
 V6a	VERD	20	W2	PLANNED	-	runs only if Neuronpedia lacks it
 V6b	VERD	20	WF	PLANNED	-	-
 V7	VERD	41	W2	PLANNED	-	-
-DOC75	CHART	75	WF	PLANNED	-	avoidance-ratio relabel; must close before any report ships
+DOC75	CHART	75	WF	BANKED	CLOSED	no avoidance-ratio row ships; audited by grep, journaled
