@@ -124,3 +124,73 @@ SHACKLETON V1(a) to consume. A2 thresholds sha256 `e651582246a783a9…`, frozen 
 reference and before any ladder delivery was read.
 
 Figures: `figures/copernicus_a1_dose_{D,C}.{png,pdf}`, `figures/copernicus_a2_ladder.{png,pdf}`.
+
+---
+
+# v0.8 AMENDMENT RESULTS (session 2)
+
+Contract: `2026-08-17_copernicus_amendment_v08.md`. No v0.7 banked verdict moved. All six banked
+arms re-derive by a second process with **zero disagreements**.
+
+| arm | item | verdict | artifact |
+|---|---|---|---|
+| **CO-A1r** | 27 + 87 | **AMBIGUOUS** — item 27 still UNDECIDED | `results/copernicus_a1r2` |
+| **CO-A2n** | 86 | **COVERAGE-IMPOSSIBLE** — for a measured reason | `results/copernicus_a2n_score` |
+| DOC75 | 75 | CLOSED (no avoidance-ratio row ships) | audited, journaled |
+
+## CO-A1r — the repairs work; the verdict does not resolve
+
+Run 1 VOIDED and the new twin battery is why: the topenergy twin population separated from its
+reference (p = 0.032). Diagnosed empirically before any fix — the constructions ARE exchangeable
+per layer (support uniform over 4000 draws, 250.0 ± 14.8 vs 250.0 ± 15.8), but my twin seeds
+`11/23·(r+1)+L` COLLIDED across draws (28 of 90 cells; the references' 900 spacing had none), so the
+five "independent" draws were correlated. **The amendment's own new gate caught a defect in the
+executor's code on its first outing.** Fixed to 10000/20000 spacing, re-run as the second of §A1.3's
+two permitted jobs, both runs reported.
+
+Run 2: every instrument gate PASSES, twin batteries pass (core p = 0.548, topenergy p = 0.690),
+MEASUREMENT-VALID k = [2, 4] → **decisive k = 4**. §A1.1's replacement works — the arm scores
+instead of voiding.
+
+**§A1.1's "decisive k ≡ 128 unconditionally" could not bind**, and this was computed and journaled
+BEFORE the run: on the v0.7 C half `topenergy/128` breaches both clauses (ΔNLL 20.54 > ln 1000;
+half-width 1.042 > 0.10) and `anti/128` breaches precision (0.1112). The largest all-valid width was
+4, and C2's 165 windows widen intervals further.
+
+Decisive cells at k = 4 on C2 (clean ppl 21.0079):
+
+| cell | point | 95% CI |
+|---|---|---|
+| core vs random | +0.9882 | [+0.9657, +1.0104] |
+| equal-ENERGY: core − k_b topenergy (k_b = 2) | **−0.7299** | [−0.7616, −0.6988] |
+| core⊖topenergy vs matched-dim random | **−0.0451** | [−0.0489, −0.0413] |
+| core⊖topenergy − topenergy⊖core | −14.1553 | [−14.5477, −13.7785] |
+
+**Why nothing fired.** `a1r_equal_k_adjudicating` FAILED — mean cos²(core, topenergy) = 0.4790 over
+c* = 0.25 — so the fallback governs. TRAFFIC's fallback form requires core⊖topenergy INSIDE the
+matched-dimension random band; it measured BELOW it. "Below the band" is a third state the branch
+set does not name. SINK-SPECIFIC, EXTREMES and ARTIFACT are all excluded by the numbers above.
+
+§A1.3's director row predicted TRAFFIC — it did not fire, for that coverage reason, though the
+equal-ENERGY contrast points hard in the traffic direction and replicates the v0.7 sign on unseen
+windows. The small-k row DID land: `a1r_small_k_residual_sink_specific` PASSES (+0.3084).
+
+## CO-A2n — the noise axis is obstructed, and now we know by what
+
+The calibration swept σ ∈ {3e-2, 1e-1, 3e-1, 1} and DOES reach the target (σ=1.7e-1 → ppl 20.814,
+3e-1 → 24.621, against hadamard's 20.639), so §A2's anticipated "noise saturates below target"
+branch is not what happened. The scored ladder failed to bracket because **the arms that bracket are
+excluded by the denominator-intactness gate**: the v̂ column Spearman degrades monotonically with
+noise magnitude — 0.85 (3e-2) → 0.82 (1e-1) → 0.81 (1.7e-1) → 0.77 (3e-1) — crossing the reference
+band's lower edge (0.7664) exactly as the noise grows large enough to match hadamard's cost.
+
+For this mechanism, "denominator-intact" and "damaging enough to bracket" are in tension. That is a
+measured property of the noise axis, not a shortfall of the sweep. `noise:1.7e-1` misses by **0.0013
+on one seed** — recorded, and explicitly not acted on.
+
+Context that cannot be scored: every noise arm's release signature sits between −3.51 and −3.77
+across ppl 19.56 → 24.62 while hadamard sits at −0.0413. Two of those arms are inadmissible, so this
+is a context row, not a verdict.
+
+**Item 86:** CO-A2's banked scope stands unchanged. The noise axis stays open with a measured
+obstruction rather than an unreached target.

@@ -1,7 +1,7 @@
 {
   "object": "copernicus_completion_report_v1",
   "program": "copernicus",
-  "arms_total": 43,
+  "arms_total": 45,
   "rows": [
     {
       "arm": "A1b",
@@ -162,6 +162,135 @@
       "ledger_matches_artifact": true
     },
     {
+      "arm": "A1r",
+      "kind": "PRIM",
+      "item": "27+87",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "AMBIGUOUS",
+      "artifact_note": "results/copernicus_a1r2 (dec k=4; equal-k non-adjudicating; small-k FIRES)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a1r2/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "a1r_bottomsigma_floor": {
+          "ok": true,
+          "band": "inherited frozen D-half band (v0.7 thresholds.json)"
+        },
+        "a1r_decisive_k_exists": {
+          "ok": true,
+          "band": "\u00a7A1.1: half-width <= 0.10 nats AND dNLL < ln(1000) on every adjudicated bank; k falls to the largest all-valid width"
+        },
+        "a1r_equal_k_adjudicating": {
+          "ok": false,
+          "band": "frozen ceiling c*=0.25 (\u00a72.1, inherited)"
+        },
+        "a1r_primary": {
+          "ok": false,
+          "band": "\u00a76.1.5 branch set + precedence (inherited verbatim), scored on C2"
+        },
+        "a1r_sane_ppl": {
+          "ok": true,
+          "band": "frozen 2x the anchor's clean value"
+        },
+        "a1r_small_k_residual_sink_specific": {
+          "ok": true,
+          "band": "2.5-97.5 quantile interval over 5 draws"
+        },
+        "a1r_topsigma_dynamic_range": {
+          "ok": true,
+          "band": "inherited frozen D-half band (v0.7 thresholds.json)"
+        },
+        "a1r_twin_battery__core": {
+          "ok": true,
+          "band": "two-sided Mann-Whitney rank-sum, 5 twin draws vs 5 reference draws, alpha=0.05; passes when the populations do NOT separate"
+        },
+        "a1r_twin_battery__topenergy": {
+          "ok": true,
+          "band": "two-sided Mann-Whitney rank-sum, 5 twin draws vs 5 reference draws, alpha=0.05; passes when the populations do NOT separate"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A1r::a1r_primary",
+          "arm": "CO-A1r",
+          "gate": "a1r_primary",
+          "prediction": "director \u00a7A1.3: the repaired instrument PASSES its gates and the verdict lands TRAFFIC on the inherited v0.7 branch rules",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:48:36Z",
+          "logged_at_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+          "gate_alias": null,
+          "outcome": {
+            "a1r_primary": false
+          }
+        },
+        {
+          "id": "CO-A1r::a1r_twin_battery",
+          "arm": "CO-A1r",
+          "gate": "a1r_twin_battery",
+          "prediction": "both twin batteries PASS \u2014 twin and reference are the same construction, so the populations should not separate",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:48:36Z",
+          "logged_at_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+          "gate_alias": null,
+          "outcome": {
+            "a1r_twin_battery__core": true,
+            "a1r_twin_battery__topenergy": true
+          }
+        },
+        {
+          "id": "CO-A1r::a1r_small_k",
+          "arm": "CO-A1r",
+          "gate": "a1r_small_k",
+          "prediction": "the small-k residual (core-minus-topenergy at k=8) replicates on C2 and fires",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T22:48:36Z",
+          "logged_at_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+          "gate_alias": null,
+          "outcome": {
+            "a1r_small_k_residual_sink_specific": true
+          }
+        },
+        {
+          "gate": "a1r_bottomsigma_floor",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_bottomsigma_floor": true
+          }
+        },
+        {
+          "gate": "a1r_decisive_k_exists",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_decisive_k_exists": true
+          }
+        },
+        {
+          "gate": "a1r_equal_k_adjudicating",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_equal_k_adjudicating": false
+          }
+        },
+        {
+          "gate": "a1r_sane_ppl",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_sane_ppl": true
+          }
+        },
+        {
+          "gate": "a1r_topsigma_dynamic_range",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_topsigma_dynamic_range": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
+    },
+    {
       "arm": "A2",
       "kind": "PRIM",
       "item": "86",
@@ -247,14 +376,99 @@
       "ledger_matches_artifact": true
     },
     {
+      "arm": "A2n",
+      "kind": "PRIM",
+      "item": "86",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "COVERAGE-IMPOSSIBLE",
+      "artifact_note": "results/copernicus_a2n_score (bracketing arms fail the v-hat gate)",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T22:59:05Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T22:59:47Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2n_score/out",
+      "verdict_from_artifact": "COVERAGE-IMPOSSIBLE",
+      "gates": {
+        "a2_anchor_recompute": {
+          "ok": true,
+          "band": null
+        },
+        "a2_primary": {
+          "ok": false,
+          "band": "per-ladder 95% prediction interval at hadamard's own ppl (\u00a72.2)"
+        },
+        "a2_vhat_gate_fails_on_hadamard": {
+          "ok": true,
+          "band": "the composite denominator-intactness gate MUST fail on the rotated arm; a validity gate that cannot fail is a defect (\u00a76.5)"
+        },
+        "b3_depth_nonuniform": {
+          "ok": false,
+          "band": "sign-test construction; no seed bootstrap at n=3"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A2::primary",
+          "arm": "CO-A2",
+          "gate": "primary",
+          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:39:47Z",
+          "logged_at_sha": "e694f46228695b44c659eb7a4bebc40d209b93c3",
+          "gate_alias": null,
+          "outcome": {
+            "a2_primary": false
+          }
+        },
+        {
+          "id": "CO-B3::depth",
+          "arm": "CO-B3",
+          "gate": "depth",
+          "prediction": "release strong in the interior (L1-L16), weak at L17",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:39:47Z",
+          "logged_at_sha": "e694f46228695b44c659eb7a4bebc40d209b93c3",
+          "gate_alias": null,
+          "outcome": {
+            "b3_depth_nonuniform": false
+          }
+        },
+        {
+          "gate": "a2_anchor_recompute",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_anchor_recompute": true
+          }
+        },
+        {
+          "gate": "a2_vhat_gate_fails_on_hadamard",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_vhat_gate_fails_on_hadamard": true
+          }
+        }
+      ],
+      "status": "INCOMPLETE",
+      "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
+      "ledger_matches_artifact": true
+    },
+    {
       "arm": "B1",
       "kind": "VERD",
       "item": "22+75",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "RUNNING",
       "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_b1",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "B2",
@@ -798,10 +1012,10 @@
       "kind": "CHART",
       "item": "75",
       "wave": "WF",
-      "state": "PLANNED",
-      "verdict": "-",
-      "artifact_note": "avoidance-ratio relabel; must close before any report ships",
-      "status": "NOT-RUN"
+      "state": "BANKED",
+      "verdict": "CLOSED",
+      "artifact_note": "no avoidance-ratio row ships; audited by grep, journaled",
+      "status": "NO-ARTIFACT"
     }
   ],
   "superseded": {
@@ -811,13 +1025,14 @@
     "copernicus_m4b": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)"
   },
   "summary": {
-    "banked": 5,
-    "complete": 3,
-    "incomplete": 3,
-    "not_run": 37,
+    "banked": 6,
+    "complete": 4,
+    "incomplete": 4,
+    "not_run": 35,
     "verdicts": {
       "A1": "VOID-INSTRUMENT",
       "A2": "MECHANISM-CLEAN",
+      "A2n": "COVERAGE-IMPOSSIBLE",
       "B3": "REFUTER-FIRED",
       "M4": "REFUTER-FIRED",
       "F1": "REFUTER-FIRED"
@@ -831,12 +1046,19 @@
       "A1:a1_permutation_twins_inside_reference",
       "A1:a1_sane_ppl",
       "A1:a1_topsigma_dynamic_range",
+      "A1r:a1r_bottomsigma_floor",
+      "A1r:a1r_decisive_k_exists",
+      "A1r:a1r_equal_k_adjudicating",
+      "A1r:a1r_sane_ppl",
+      "A1r:a1r_topsigma_dynamic_range",
       "A2:a2_anchor_recompute",
       "A2:a2_vhat_gate_fails_on_hadamard",
+      "A2n:a2_anchor_recompute",
+      "A2n:a2_vhat_gate_fails_on_hadamard",
       "B3:a2_anchor_recompute",
       "B3:a2_vhat_gate_fails_on_hadamard",
       "F1:f1b_gamma2_above_random"
     ]
   },
-  "headline": "ROSTER 43 arms \u2014 BANKED=6 \u00b7 PARKED=2 \u00b7 PLANNED=35"
+  "headline": "ROSTER 45 arms \u2014 BANKED=9 \u00b7 PARKED=2 \u00b7 PLANNED=33 \u00b7 RUNNING=1"
 }

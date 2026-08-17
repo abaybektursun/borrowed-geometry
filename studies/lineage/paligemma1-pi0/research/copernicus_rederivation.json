@@ -66,6 +66,29 @@
         ]
       },
       "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e"
+    },
+    {
+      "arm": "A1r",
+      "prefix": "copernicus_a1r2",
+      "banked_verdict": "AMBIGUOUS",
+      "rederived_verdict": "AMBIGUOUS",
+      "agrees": true,
+      "evidence": {
+        "fired": [],
+        "decisive_k": 4
+      },
+      "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb"
+    },
+    {
+      "arm": "A2n",
+      "prefix": "copernicus_a2n_score",
+      "banked_verdict": "COVERAGE-IMPOSSIBLE",
+      "rederived_verdict": "COVERAGE-IMPOSSIBLE",
+      "agrees": true,
+      "evidence": {
+        "surviving": []
+      },
+      "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb"
     }
   ],
   "disagreements": [],

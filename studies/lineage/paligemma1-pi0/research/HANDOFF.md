@@ -1,23 +1,24 @@
-# COPERNICUS HANDOFF — end of session 1
+# COPERNICUS HANDOFF — end of session 2
 
-Written by `scripts/copernicus_session_end.sh` at 2026-08-17T22:14:55Z.
-Commit: 8d2a0d3b7dbaa7d8b7c1b2a0e642f82316991671 on science/copernicus.
+Written by `scripts/copernicus_session_end.sh` at 2026-08-17T23:05:17Z.
+Commit: 10c354be02f0420fcd0911a65a74d9cf5130a992 on science/copernicus.
 
 ## Roster headline
 ```
-ROSTER 43 arms — BANKED=6 · PARKED=2 · PLANNED=35
+ROSTER 45 arms — BANKED=9 · PARKED=2 · PLANNED=33 · RUNNING=1
 ```
 
 ## EXACT NEXT ACTION
 
-Launch CO-A1r (v0.8 §A1), then CO-A2n (§A2), then the W-F CPU tier.
+CO-B1 is in flight (results/copernicus_b1, ~10/24 deltas, self-terminating, budget 420 min) — pull its verdict first. Then continue session 2's W-F CPU tier: B2, B4, B5, B6, F2-F10, X1a, X2, V6b. Session 3 is W-1 (M1, M2, M3, M5, X1b, X3, X5, X6a/b).
 
 ## Open jobs
 ```
 INSTANCE               TYPE           JOB              STATE         UPTIME  COST
-i-06a012e3fc2a67b8f    r7i.2xlarge    darwin_w0_census running        1.23h  (set price)
+i-0e218c455b2657c8e    r7i.2xlarge    copernicus_b1    running        0.71h  (set price)
+i-0f4c8c48d5848208a    r7i.2xlarge    darwin_w0_census running        0.32h  (set price)
 ```
-(in-flight COPERNICUS instances: 0)
+(in-flight COPERNICUS instances: 1)
 
 ## Resume steps
 
@@ -35,8 +36,10 @@ i-06a012e3fc2a67b8f    r7i.2xlarge    darwin_w0_census running        1.23h  (se
 #arm	kind	item	wave	state	verdict	artifact
 A1b	PRIM	27+87	W0	BANKED	-	results/copernicus_a1_banks (522 banks, hashes verified)
 A1	PRIM	27+87	W0	BANKED	VOID-INSTRUMENT	results/copernicus_a1 (twin gate + no unflagged k; reading shipped)
+A1r	PRIM	27+87	W0	BANKED	AMBIGUOUS	results/copernicus_a1r2 (dec k=4; equal-k non-adjudicating; small-k FIRES)
 A2	PRIM	86	W0	BANKED	MECHANISM-CLEAN	results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)
-B1	VERD	22+75	WF	PLANNED	-	-
+A2n	PRIM	86	W0	BANKED	COVERAGE-IMPOSSIBLE	results/copernicus_a2n_score (bracketing arms fail the v-hat gate)
+B1	VERD	22+75	WF	RUNNING	-	results/copernicus_b1
 B2	VERD	23	WF	PLANNED	-	-
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
 B4	VERD	25	WF	PLANNED	-	-
@@ -75,7 +78,7 @@ V5	VERD	52	W2	PLANNED	-	-
 V6a	VERD	20	W2	PLANNED	-	runs only if Neuronpedia lacks it
 V6b	VERD	20	WF	PLANNED	-	-
 V7	VERD	41	W2	PLANNED	-	-
-DOC75	CHART	75	WF	PLANNED	-	avoidance-ratio relabel; must close before any report ships
+DOC75	CHART	75	WF	BANKED	CLOSED	no avoidance-ratio row ships; audited by grep, journaled
 ```
 
 ## Open defects / notes
