@@ -58,8 +58,11 @@ EOF
 
 echo "-- T2 container (real base) --"
 PF=/tmp/pf_ctx; rm -rf $PF; mkdir -p $PF/models
+# host-side model generation needs torch+transformers: reuse the box's venv
+PYBIN=/tmp/gpuvenv/bin/python3
+[ -x "$PYBIN" ] || { python3 -m venv /tmp/gpuvenv && /tmp/gpuvenv/bin/pip install -q torch transformers numpy accelerate; }
 # tiny REAL-architecture model, no downloads
-python3 - <<'EOF'
+$PYBIN - <<'EOF'
 from transformers import Qwen2Config, Qwen2ForCausalLM, GemmaConfig, GemmaForCausalLM
 import numpy as np, torch
 torch.manual_seed(0)
