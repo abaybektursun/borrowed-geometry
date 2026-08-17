@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# SHACKLETON §9.2: one rental = one scripted lifecycle. Runs as the vast onstart.
+# Every exit path — success, crash, assert failure — uploads the log to S3 and
+# DESTROYS this instance (§9.3; stopped instances keep billing storage).
+# Env contract (set at `controller.py rent` time):
+#   RENTAL       rental id, names the manifest and the S3 prefix
+#   S3_BASE      s3://bucket/results
+#   VAST_API_KEY for self-destroy          EXPECTED_GPU  substring assert (optional)
+#   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY   for S3 banking
+#   VAST_STUB=1  rehearsal mode: no GPU asserts, destroy is a no-op
+set -euo pipefail
+: "${RENTAL:?}" "${S3_BASE:?}"
+S3="$S3_BASE/shackleton_${RENTAL}"
+LOG=/workspace/job.log
+TIMINGS=/workspace/timings.tsv
+mkdir -p /workspace
+stamp() { echo -e "$(date -u +%s.%3N)\t$1" >> "$TIMINGS"; }
+export TIMINGS
+exec > >(tee -a "$LOG") 2>&1
+stamp lifecycle_start
+
+finish() {
+  code=$?
+  echo "[lifecycle] exit code=$code — uploading log, destroying instance"
+  stamp "finish_enter_code_$code"
+  aws s3 cp "$TIMINGS" "$S3/timings.tsv" || echo "[lifecycle] WARN: timings upload failed"
+  aws s3 cp "$LOG" "$S3/job.log" || echo "[lifecycle] WARN: log upload failed"
+  if [[ "${VAST_STUB:-0}" == "1" ]]; then
+    echo "[lifecycle] STUB destroy (rehearsal)"
+    exit "$code"
+  fi
+  iid="${CONTAINER_ID:-${VAST_CONTAINERLABEL:-}}"
+  iid="${iid#C.}"
+  if [[ -z "$iid" ]]; then
+    # container env absent: find ourselves by rental label via the API (D9)
+    iid=$(vastai show instances --raw --api-key "${VAST_API_KEY:?}" \
+      | python3 -c "import json,sys; d=json.load(sys.stdin); m=[i['id'] for i in d if i.get('label')=='shackleton_${RENTAL}']; print(m[0] if m else '')")
+  fi
+  # the CLI interactively prompts [y/N] — pipe the confirmation (D9 root cause)
+  echo y | vastai destroy instance "$iid" --api-key "${VAST_API_KEY:?}" --retry 6
+}
+trap finish EXIT
+
+echo "[lifecycle] rental=$RENTAL start=$(date -u +%FT%TZ)"
+
+# ---- qualification (seconds; a lying host costs cents) ----
+stamp qual_start
+if [[ "${VAST_STUB:-0}" != "1" ]]; then
+  nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+  gpu=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
+  if [[ -n "${EXPECTED_GPU:-}" ]] && ! grep -qi "$EXPECTED_GPU" <<<"$gpu"; then
+    echo "[lifecycle] GPU mismatch: got '$gpu' expected '$EXPECTED_GPU'"
+    exit 12
+  fi
+  python3 -c "import torch; assert torch.cuda.is_available(), 'no CUDA'"
+fi
+
+stamp qual_ok
+# ---- cells: smoke first (manifest order), per-cell bank+verify, resume-aware ----
+export PYTHONPATH=/app
+if [[ "${HF_ONLINE:-0}" != "1" ]]; then
+  export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+fi
+python3 /app/infra/vast/run_cells.py \
+  --manifest "/app/infra/vast/manifests/${RENTAL}.json" --s3 "$S3"
+
+stamp all_cells_complete
+echo "[lifecycle] all cells complete and verified"

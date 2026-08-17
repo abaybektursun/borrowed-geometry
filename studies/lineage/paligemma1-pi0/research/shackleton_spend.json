@@ -1,0 +1,186 @@
+[
+  {
+    "rental": "r_v1_14b",
+    "instance_id": 47904823,
+    "offer_id": "25318164",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T00:34:04Z",
+    "status": "failed_d8_torch_driver_mismatch; d9_destroy_noop; killed manually ~11min idle",
+    "realized_usd": 0.145,
+    "billing": {
+      "gpu": {
+        "usd": 0.136,
+        "hours": 0.272
+      },
+      "storage": {
+        "usd": 0.009,
+        "hours": 0.458
+      }
+    },
+    "unbilled_loading_hours": 0.186
+  },
+  {
+    "rental": "r_v1_14b",
+    "instance_id": 47908484,
+    "offer_id": "25318164",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T01:46:52Z",
+    "status": "open",
+    "realized_usd": 0.031,
+    "billing": {
+      "gpu": {
+        "usd": 0.026,
+        "hours": 0.052
+      },
+      "storage": {
+        "usd": 0.005,
+        "hours": 0.248
+      }
+    },
+    "unbilled_loading_hours": 0.196
+  },
+  {
+    "rental": "r_v1_32b",
+    "instance_id": 47912043,
+    "offer_id": "41127639",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-32b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T02:52:04Z",
+    "status": "open",
+    "realized_usd": 0.012,
+    "billing": {
+      "storage": {
+        "usd": 0.012,
+        "hours": 0.418
+      }
+    },
+    "unbilled_loading_hours": 0.418
+  },
+  {
+    "rental": "r_v1_32b",
+    "instance_id": 47913319,
+    "offer_id": "41127639",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-32b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T03:18:12Z",
+    "status": "open",
+    "realized_usd": 0.064,
+    "billing": {
+      "gpu": {
+        "usd": 0.062,
+        "hours": 0.067
+      },
+      "storage": {
+        "usd": 0.002,
+        "hours": 0.071
+      }
+    },
+    "unbilled_loading_hours": 0.004
+  },
+  {
+    "rental": "r_v1_anchor_gemma2b",
+    "instance_id": 47914911,
+    "offer_id": "17335199",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T03:54:35Z",
+    "status": "open",
+    "realized_usd": 0.002,
+    "billing": {
+      "gpu": {
+        "usd": 0.001,
+        "hours": 0.01
+      },
+      "storage": {
+        "usd": 0.001,
+        "hours": 0.096
+      }
+    },
+    "unbilled_loading_hours": 0.086
+  },
+  {
+    "rental": "r_v1_7b",
+    "instance_id": 47915980,
+    "offer_id": "43291715",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-7b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T04:14:04Z",
+    "status": "open",
+    "realized_usd": 0.018,
+    "billing": {
+      "gpu": {
+        "usd": 0.014,
+        "hours": 0.099
+      },
+      "storage": {
+        "usd": 0.004,
+        "hours": 0.305
+      }
+    },
+    "unbilled_loading_hours": 0.206
+  },
+  {
+    "rental": "r_v2_mde",
+    "instance_id": 47916813,
+    "offer_id": "36978025",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T04:30:27Z",
+    "status": "open",
+    "realized_usd": 0.04,
+    "billing": {
+      "gpu": {
+        "usd": 0.031,
+        "hours": 0.032
+      },
+      "storage": {
+        "usd": 0.009,
+        "hours": 0.402
+      }
+    },
+    "unbilled_loading_hours": 0.37
+  },
+  {
+    "rental": "r_v2_mde",
+    "instance_id": 47919082,
+    "offer_id": "36978025",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T05:10:56Z",
+    "status": "open",
+    "realized_usd": 0.155,
+    "billing": {
+      "gpu": {
+        "usd": 0.145,
+        "hours": 0.149
+      },
+      "storage": {
+        "usd": 0.01,
+        "hours": 0.431
+      }
+    },
+    "unbilled_loading_hours": 0.282
+  },
+  {
+    "rental": "r_v1_72b",
+    "instance_id": 47920633,
+    "offer_id": "47802451",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-72b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T05:41:24Z",
+    "status": "open",
+    "realized_usd": null
+  },
+  {
+    "rental": "r_v1_72b",
+    "instance_id": 47953272,
+    "offer_id": "45468295",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-72b",
+    "interruptible_bid": null,
+    "created_utc": "2026-08-17T15:09:45Z",
+    "status": "open",
+    "realized_usd": null
+  }
+]
