@@ -32,8 +32,15 @@ BASES = {
     "W0-3": ("meta-llama/Llama-3.2-3B", "Qwen/Qwen2.5-3B", "mistralai/Mistral-7B-v0.3",
              "google/gemma-2b"),
     "W0-4": ("google/gemma-7b",),
+    # SHACKLETON V1(a)/(d): weight-side census banks for the 14B rung, computed on
+    # CPU from HF deltas before any GPU rental (spec §2; roster gate PASSed 12/12)
+    "SHK-14B": ("Qwen/Qwen2.5-14B",),
 }
 SPEC_EXPECTATIONS = {
+    "SHK-14B": ("the 14B zoo shows no consensus-avoided bottom subspace above its "
+                "matched-rotation null (census yields no usable banks for V1(a)/(d))",
+                "a consensus-avoided, coordinate-spiky subspace exists at 14B and its "
+                "banks feed the V1 ablation cells"),
     "W0-3": ("no consensus-avoided, coordinate-spiky subspace exists outside the Gemma family",
              "at least one non-Gemma base shows a consensus-avoided bottom subspace with leverage "
              "spikiness above its matched-rotation null"),
