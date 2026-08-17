@@ -9,9 +9,15 @@
 # monitoring inference (M-D97). Absence of a not-yet-written file is reported as "(none yet)".
 #
 # LOG SIZE, NOT MTIME. `run_job.sh` re-uploads job.log every 30 s whether or not it changed, so
-# mtime is fresh for a hung job and a working one alike. Size is the closer signal, and it still
-# legitimately plateaus for tens of minutes during an eigendecomposition. Nothing here can separate
-# "computing" from "hung" — the budget and the EventBridge reaper do that, and they should.
+# mtime is fresh for a hung job and a working one alike. Size is closer, and it still legitimately
+# plateaus for tens of minutes during a download or an eigendecomposition.
+#
+# LIVENESS IS NOW MEASURED, NOT INFERRED. This script used to say that nothing available from
+# outside could separate "computing" from "hung". That was true of the LOG, and it was the wrong
+# conclusion to draw: the answer was to add a sensor, not to accept the blindness. `pg liveness`
+# reads /proc counters (CPU, network, disk) that `run_job.sh` now heartbeats every 30 s, so a
+# frozen log next to advancing counters reads as DOWNLOADING or COMPUTING instead of as a stall.
+# Jobs launched before the heartbeat existed report UNKNOWN, which is the honest answer for them.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,7 +35,14 @@ for P in "${PREFIXES[@]}"; do
                --query ContentLength --output text 2>/dev/null)
     LINE=$("${AWS[@]}" s3 cp "s3://$BUCKET/results/$P/job.log" - 2>/dev/null |
            grep -aE '^\[' | grep -avE 'Completed|it/s\]' | tail -1 | cut -c1-70)
-    printf "%-22s %-12s %9sB  %s\n" "$P" "${STATUS:-running}" "${SIZE:--}" "$LINE"
+    LIVE=""
+    if [ -z "$STATUS" ]; then
+        LIVE=$(./infra/aws_pg/pg liveness "results/$P" 2>/dev/null |
+               python3 -c 'import json,sys
+try: print(json.load(sys.stdin)["state"])
+except Exception: print("?")' 2>/dev/null)
+    fi
+    printf "%-22s %-12s %-12s %9sB  %s\n" "$P" "${STATUS:-running}" "${LIVE:--}" "${SIZE:--}" "$LINE"
 
     PARTIAL=$("${AWS[@]}" s3 cp "s3://$BUCKET/results/$P/out/recensus_partial.json" - 2>/dev/null)
     if [ -n "$PARTIAL" ]; then

@@ -22,8 +22,56 @@ LOG=/var/log/pg-job.log
 # route ALL output to the streamed log so weight-sync + everything is visible via `pg logs`.
 exec > >(tee -a "$LOG") 2>&1
 
+# ---------------------------------------------------------------------------------------------
+# HEARTBEAT — liveness measured by the SUPERVISOR, not inferred from what the job prints.
+#
+# The failure this closes: for the whole life of this harness the only signal reaching S3 was the
+# job's own stdout, so "is it alive" could only be answered when the science code happened to
+# speak. It does not speak inside a `snapshot_download` of a 5 GB shard or a 16384-wide
+# eigendecomposition — precisely the operations you most want to watch. A healthy job mid-download
+# and a dead one produce byte-identical silence, and `run_job.sh` re-uploads job.log every 30 s
+# regardless, so even mtime says nothing.
+#
+# That gap cost two wrong calls. In M-D97 a census was killed 11/16 through its base because a
+# frozen log read as a stall; five hours of work destroyed. In the recensus7 case a job that was
+# merely slow (one repo's shards, >2.5 h) was diagnosed as wedged and a redundant hedge launched —
+# the job then finished on its own. Both times the response was to write a comment saying you
+# cannot tell from outside. A comment is not a sensor.
+#
+# These four counters make the question DECIDABLE rather than a judgement call:
+#   cpu_seconds   advancing -> the process is computing
+#   net_rx_bytes  advancing -> the process is downloading (the recensus7 case exactly)
+#   read/write_bytes advancing -> the process is doing disk I/O
+#   none advancing across several samples -> genuinely stuck, and now that is EVIDENCE
+#
+# Read from /proc via the pid rather than reported by the job, so a wedged interpreter cannot
+# fake it and a silent-but-working one cannot be mistaken for dead. Every field defaults to 0 and
+# the whole thing is `|| true` — a heartbeat must never be able to kill the run it observes.
+HB=/var/log/pg-heartbeat.jsonl
+: > "$HB"
+heartbeat() {
+  local pid cpu rss rb wb net rx tx
+  pid=$(pgrep -f '/opt/pg/venv/bin/python' 2>/dev/null | head -1)
+  cpu=0; rss=0; rb=0; wb=0
+  if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
+    # /proc/<pid>/stat fields 14,15 = utime,stime in clock ticks (100/s on Linux)
+    cpu=$(awk '{printf "%d", ($14+$15)/100}' "/proc/$pid/stat" 2>/dev/null || echo 0)
+    rss=$(awk '/^VmRSS:/{print $2}' "/proc/$pid/status" 2>/dev/null || echo 0)
+    rb=$(awk '/^read_bytes:/{print $2}' "/proc/$pid/io" 2>/dev/null || echo 0)
+    wb=$(awk '/^write_bytes:/{print $2}' "/proc/$pid/io" 2>/dev/null || echo 0)
+  fi
+  net=$(awk 'NR>2 {gsub(/:/," "); if ($1!="lo") {r+=$2; t+=$10}} END{printf "%d %d", r+0, t+0}' \
+        /proc/net/dev 2>/dev/null || echo "0 0")
+  rx=${net%% *}; tx=${net##* }
+  printf '{"utc":"%s","pid":"%s","cpu_seconds":%s,"rss_kb":%s,"read_bytes":%s,"write_bytes":%s,"net_rx_bytes":%s,"net_tx_bytes":%s,"log_bytes":%s}\n' \
+    "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${pid:-none}" "${cpu:-0}" "${rss:-0}" "${rb:-0}" "${wb:-0}" \
+    "${rx:-0}" "${tx:-0}" "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" >> "$HB"
+}
+
 ( while true; do
+    heartbeat || true
     aws s3 cp "$LOG" "$S3/job.log" --region us-east-1 >/dev/null 2>&1
+    aws s3 cp "$HB" "$S3/heartbeat.jsonl" --region us-east-1 >/dev/null 2>&1
     aws s3 sync "$OUT" "$S3/out/" --region us-east-1 >/dev/null 2>&1
     sleep 30
   done ) &
@@ -32,6 +80,8 @@ STREAMER=$!
 finish() {
   code=$?
   kill "$STREAMER" 2>/dev/null || true
+  heartbeat || true
+  aws s3 cp "$HB" "$S3/heartbeat.jsonl" --region us-east-1 || true
   aws s3 cp "$LOG" "$S3/job.log" --region us-east-1 || true
   aws s3 sync "$OUT" "$S3/out/" --region us-east-1 || true
   printf 'exit=%s\n' "$code" > /tmp/STATUS && aws s3 cp /tmp/STATUS "$S3/STATUS" --region us-east-1 || true

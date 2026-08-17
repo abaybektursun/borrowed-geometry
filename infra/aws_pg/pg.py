@@ -340,7 +340,56 @@ def ps():
               f"{i['State']['Name']:10} {up_h:8.2f}h  {cost}")
 
 
-def kill(ids=None, job=None, all_=False):
+# A job is "progressing" if any of these counters moved between the two most recent heartbeats.
+# They are cumulative, so a strict increase is unambiguous — there is no threshold to tune and no
+# way for a stuck process to fake one.
+_PROGRESS_COUNTERS = ("cpu_seconds", "net_rx_bytes", "read_bytes", "write_bytes")
+
+
+def liveness(s3_prefix):
+    """Classify a job from its heartbeat: COMPUTING / DOWNLOADING / IO / NO-PROGRESS / UNKNOWN.
+
+    This is the sensor that `job.log` never was. The log only moves when the science code prints,
+    which it does not do inside a shard download or a dense eigendecomposition, so a silent log
+    means nothing at all. These counters come from /proc and move whether or not the job speaks.
+    """
+    try:
+        body = s3.get_object(Bucket=C.BUCKET, Key=f"{s3_prefix}/heartbeat.jsonl")["Body"].read()
+    except s3.exceptions.NoSuchKey:
+        # pre-heartbeat launches, and jobs that have not written one yet
+        return {"state": "UNKNOWN", "why": "no heartbeat.jsonl (job predates the heartbeat, or "
+                                           "has not completed its first 30s cycle)"}
+    rows = [json.loads(ln) for ln in body.decode().splitlines() if ln.strip()]
+    return classify_heartbeats(rows)
+
+
+def classify_heartbeats(rows):
+    """Pure classifier over heartbeat samples — separated from S3 so it can be tested.
+
+    Ordered most-specific first: CPU movement means the process is running code, which is the
+    strongest evidence and subsumes the rest. Network movement with no CPU is the download case
+    that fooled the recensus7 diagnosis. Disk-only movement is a slow write or a cache eviction.
+    """
+    if len(rows) < 2:
+        return {"state": "UNKNOWN",
+                "why": f"only {len(rows)} heartbeat sample(s); need 2 to see a delta",
+                "latest": rows[-1] if rows else None}
+    a, b = rows[-2], rows[-1]
+    delta = {k: int(b.get(k, 0)) - int(a.get(k, 0)) for k in _PROGRESS_COUNTERS}
+    if delta["cpu_seconds"] > 0:
+        state = "COMPUTING"
+    elif delta["net_rx_bytes"] > 0:
+        state = "DOWNLOADING"
+    elif delta["read_bytes"] > 0 or delta["write_bytes"] > 0:
+        state = "IO"
+    else:
+        state = "NO-PROGRESS"
+    return {"state": state, "delta": delta, "from": a["utc"], "to": b["utc"],
+            "pid": b.get("pid"), "rss_kb": b.get("rss_kb"), "n_samples": len(rows),
+            "log_bytes": b.get("log_bytes")}
+
+
+def kill(ids=None, job=None, all_=False, force=False):
     insts = _running()
     if all_:
         targets = [i["InstanceId"] for i in insts]
@@ -352,6 +401,32 @@ def kill(ids=None, job=None, all_=False):
     if not targets:
         print("nothing to kill")
         return
+    # THE GUARD. Twice a healthy job has been diagnosed as stalled from a frozen log — once it was
+    # killed and five hours of work were lost (M-D97). The rule "never kill on a monitoring
+    # inference" was written down and then violated by the same reasoning a second time, which is
+    # the signal that a rule is the wrong mechanism. Now the tool refuses: an instance whose
+    # heartbeat shows CPU, network or disk movement is DEMONSTRABLY working, and terminating it
+    # takes an explicit --force. The reaper and the budget remain the intended way jobs end.
+    if not force:
+        by_id = {i["InstanceId"]: i for i in insts}
+        blocked = []
+        for iid in targets:
+            tags = {t["Key"]: t["Value"] for t in by_id.get(iid, {}).get("Tags", [])}
+            pfx = tags.get("s3prefix")
+            if not pfx:
+                continue
+            live = liveness(pfx)
+            if live["state"] in ("COMPUTING", "DOWNLOADING", "IO"):
+                blocked.append((iid, pfx, live))
+        if blocked:
+            for iid, pfx, live in blocked:
+                print(f"REFUSED {iid} ({pfx}): {live['state']} — "
+                      f"{live['delta']} between {live['from']} and {live['to']}", file=sys.stderr)
+            print("A frozen job.log is not evidence of a stall; these counters are evidence of "
+                  "work. Re-run with --force if you mean it.", file=sys.stderr)
+            targets = [i for i in targets if i not in {b[0] for b in blocked}]
+            if not targets:
+                return
     ec2.terminate_instances(InstanceIds=targets)
     for iid in targets:
         sched.delete_schedule(Name=f"pg-reap-{iid}")  # tidy the now-moot reaper
@@ -572,6 +647,12 @@ def main():
     k.add_argument("ids", nargs="*")
     k.add_argument("--job")
     k.add_argument("--all", action="store_true")
+    k.add_argument("--force", action="store_true",
+                   help="terminate even if the heartbeat shows the job is working. Without this, an instance with advancing CPU/network/disk counters is REFUSED (M-D97).")
+
+    lv = sub.add_parser("liveness",
+                        help="is this job WORKING? classifies from /proc counters in heartbeat.jsonl (COMPUTING/DOWNLOADING/IO/NO-PROGRESS) — job.log going quiet proves nothing")
+    lv.add_argument("s3_prefix")
 
     lg = sub.add_parser("logs")
     lg.add_argument("s3_prefix")
@@ -622,7 +703,9 @@ def main():
     elif a.cmd == "ps":
         ps()
     elif a.cmd == "kill":
-        kill(a.ids, a.job, a.all)
+        kill(a.ids, a.job, a.all, a.force)
+    elif a.cmd == "liveness":
+        print(json.dumps(liveness(a.s3_prefix), indent=1))
     elif a.cmd == "logs":
         logs(a.s3_prefix)
     elif a.cmd == "collect":

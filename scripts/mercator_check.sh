@@ -45,6 +45,18 @@ PYTHONPATH=. "$VENV" infra/pg/tests/test_humboldt_core.py >/dev/null
 PYTHONPATH=. "$VENV" infra/pg/tests/test_darwin_core.py >/dev/null
 echo "[check] humboldt + darwin substrate tests ok"
 
+# The liveness classifier. This one guards a rule that has been broken twice by the same reasoning
+# (M-D97, and the recensus7 misdiagnosis), so it is run on every launch rather than left to a glob
+# that does not reach infra/aws_pg/. A test nothing runs is not a test.
+PYTHONPATH=. "$VENV" -c "
+import infra.aws_pg.tests.test_liveness as T
+fns = [getattr(T, n) for n in dir(T) if n.startswith('test_')]
+for f in fns:
+    f()
+print(len(fns))
+" >/tmp/pg_liveness_n
+echo "[check] liveness classifier tests ok ($(cat /tmp/pg_liveness_n) cases)"
+
 # §11 reuse ledger: the 8-test CEQ dry-run suite, re-run 8/8. It lives under studies/ and `pg run`
 # tars only infra/, so it CANNOT run on an instance — it runs here, before every launch, which is
 # strictly stronger than the spec's "once pre-freeze". M-6 and M-7 both build on these primitives.
