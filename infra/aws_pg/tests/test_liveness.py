@@ -67,3 +67,24 @@ def test_a_frozen_log_alone_never_means_stalled():
         if classify_heartbeats(rows)["state"] != "NO-PROGRESS":
             working += 1
     assert working == 3
+
+
+def test_unresolved_pid_is_unknown_not_stuck():
+    """The fail-open case. The first heartbeat matched the `timeout` wrapper instead of the
+    interpreter (both command lines contain the venv python path, and `head -1` takes the parent),
+    so every per-process counter read 0. A compute-bound job with no network — the M-D97 case —
+    would then classify NO-PROGRESS and `pg kill` would have terminated the exact job the guard
+    exists to protect. Unmeasured must never present as measured-zero."""
+    rows = [hb("T0"), hb("T1")]
+    for r in rows:
+        r["pid"] = "none"
+    r = classify_heartbeats(rows)
+    assert r["state"] == "UNKNOWN", r
+    assert "pid" in r["why"]
+
+
+def test_compute_bound_with_no_network_is_not_stuck():
+    """M-D97 restated as a test: CPU climbing, network flat, log frozen."""
+    r = classify_heartbeats([hb("T0", cpu=100, rx=7), hb("T1", cpu=131, rx=7)])
+    assert r["state"] == "COMPUTING", r
+    assert r["delta"]["net_rx_bytes"] == 0

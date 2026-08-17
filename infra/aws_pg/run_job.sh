@@ -50,8 +50,24 @@ exec > >(tee -a "$LOG") 2>&1
 HB=/var/log/pg-heartbeat.jsonl
 : > "$HB"
 heartbeat() {
-  local pid cpu rss rb wb net rx tx
-  pid=$(pgrep -f '/opt/pg/venv/bin/python' 2>/dev/null | head -1)
+  local pid cpu rss rb wb net rx tx p comm
+  # PICK THE INTERPRETER, NOT ITS WRAPPER. The job runs as
+  #   timeout --signal=KILL <n>s /opt/pg/venv/bin/python -m <module>
+  # so `pgrep -f /opt/pg/venv/bin/python` matches BOTH the python process and the `timeout` parent,
+  # whose command line contains that same path — and `head -1` takes the lowest pid, which is the
+  # parent. The first version of this heartbeat did exactly that and reported the wrapper's
+  # counters: cpu_seconds pinned at 0 and rss at 1900 KB while the job was mid-computation.
+  #
+  # That is a fail-OPEN bug in the guard, not a cosmetic one. With cpu_seconds permanently 0, a
+  # compute-bound job (the M-D97 case — a long eigendecomposition with no network traffic) would
+  # classify NO-PROGRESS, and `pg kill` would have happily terminated the exact job the guard exists
+  # to protect. Matching on /proc/<pid>/comm is what separates them: the wrapper's comm is
+  # `timeout`, the interpreter's is `python3`.
+  pid=""
+  for p in $(pgrep -f '/opt/pg/venv/bin/python' 2>/dev/null); do
+    comm=$(cat "/proc/$p/comm" 2>/dev/null || echo "")
+    case "$comm" in python*) pid="$p"; break ;; esac
+  done
   cpu=0; rss=0; rb=0; wb=0
   if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
     # /proc/<pid>/stat fields 14,15 = utime,stime in clock ticks (100/s on Linux)

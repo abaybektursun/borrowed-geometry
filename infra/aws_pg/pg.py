@@ -375,6 +375,15 @@ def classify_heartbeats(rows):
                 "why": f"only {len(rows)} heartbeat sample(s); need 2 to see a delta",
                 "latest": rows[-1] if rows else None}
     a, b = rows[-2], rows[-1]
+    # "I COULD NOT FIND THE PROCESS" IS NOT "THE PROCESS IS STUCK". Without this, a heartbeat that
+    # failed to resolve the interpreter reports every per-process counter as 0 and the job
+    # classifies NO-PROGRESS — a measured-nothing/nothing-to-measure conflation, the same one that
+    # produced M-D71, M-D99 and M-D100, except here it would make `pg kill`'s guard fail OPEN on the
+    # exact job it exists to protect.
+    if str(b.get("pid", "none")) in ("none", "", "0"):
+        return {"state": "UNKNOWN", "why": "heartbeat could not resolve the job's pid; per-process "
+                                           "counters are unmeasured, not zero",
+                "latest": b, "n_samples": len(rows)}
     delta = {k: int(b.get(k, 0)) - int(a.get(k, 0)) for k in _PROGRESS_COUNTERS}
     if delta["cpu_seconds"] > 0:
         state = "COMPUTING"
