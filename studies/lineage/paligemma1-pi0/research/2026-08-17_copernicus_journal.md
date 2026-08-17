@@ -760,3 +760,37 @@ could have silently gone wrong:
   frozen v0.7 set** (k_b = 2, sd_dim = 128, small_dim = 8). That is a strong independent check: it
   confirms the topenergy arrays consumed under the do-not-regenerate contract really are the
   published objects, and that the set-difference construction is deterministic across runs.
+
+## 2026-08-17 — CO-A2n CALIBRATION complete; scored ladder selected BEFORE it runs
+
+Artifact `results/copernicus_a2n_cal` (exit=0, calibration flag set, thresholds deliberately NOT
+written). One seed, four magnitudes above the flat v0.7 region:
+
+| arm | ppl | S_net | core delivery |
+|---|---|---|---|
+| unrotated | 19.528 | −3.8113 | 0.1544 |
+| hadamard | 20.646 | +0.1206 | 2.5645 |
+| noise:3e-2 | 19.595 | −3.7219 | 0.1614 |
+| noise:1e-1 | 20.230 | −3.5934 | 0.1835 |
+| noise:3e-1 | 24.651 | −3.4678 | 0.1891 |
+| noise:1 | 12263.342 | −2.8303 | 0.2502 |
+
+**The sweep BRACKETS.** σ = 1e-1 sits at 20.230 and σ = 3e-1 at 24.651, straddling hadamard's
+20.646, so §A2's COVERAGE-IMPOSSIBLE branch does not fire and the scored run proceeds.
+
+**Scored ladder, chosen now and stated with its reason before any of it is run:**
+`noise ∈ {3e-2, 1e-1, 1.7e-1, 3e-1}` × 3 seeds, with 1.7e-1 the geometric midpoint of the
+bracketing pair so the fit has a point near the target rather than only either side of it.
+
+**σ = 1 is EXCLUDED from the scored ladder, and this is the reason.** At ppl 12263 it is a
+destroyed model roughly 600× the ladder's range; in a regression of S against ppl it would be a
+leverage monster that alone determines the slope, and the v0.7 machinery fits linearly in ppl by
+frozen design. It is not needed to bracket — 1e-1 and 3e-1 already do — and it ships in the
+ladder-shape row (§6.2.5 requires ALL arms, admissible or not) as a calibration point. Excluding a
+point to make a fit tractable is a decision that can go wrong, so it is recorded here, in advance,
+rather than discovered in the artifact.
+
+Observation, not a verdict: across the whole calibration the noise arms' release signature moves
+from −3.72 to −2.83 while their perplexity moves from 19.6 to 12263. Hadamard sits at +0.12 with
+ppl 20.6. Whether that survives the scored ladder's regression and its admissibility gates is what
+CO-A2n is for.
