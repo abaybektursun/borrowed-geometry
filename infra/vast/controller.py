@@ -76,6 +76,11 @@ def creds_env(man):
         "AWS_DEFAULT_REGION": "us-east-1",
         "EXPECTED_GPU": man.get("expected_gpu", ""),
     }
+    token_note = open(os.path.expanduser(
+        "~/.claude/projects/-Users-abaybektursun-projects-ntm-frozen-gemma/"
+        "memory/reference_hf_token.md")).read()
+    pairs["HF_TOKEN"] = "hf_" + token_note.split("hf_", 1)[1].split()[0]
+    pairs.update(man.get("env", {}))
     return " ".join(f"-e {k}={v}" for k, v in pairs.items() if v)
 
 
