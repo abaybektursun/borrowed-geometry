@@ -464,3 +464,13 @@ criteria now has a concrete candidate, gated on longer horizons + capability eva
 Parallel board at E20: nothing on the meter; daemon idle; V1 (b,c) CLOSED 4 rungs;
 V2a REPLICATES; V2b branch (iii); remaining: V1 (a)/(d) census (CPU), V2c rider (in
 banked data, unmined), V3, V4. Spend to date (pre-reconcile): ~$2.3 of $50.
+
+## E21 — 2026-08-17 — V1(a)/(d) census launched (CPU, off-meter per §0.2)
+
+Probe (pg r7i.2xlarge, 91s): SHK-14B roster = 12 usable FTs, census_possible=true,
+geometry qwen2/5120/48L. Full census launched (results/shackleton_census14b, q_proj
+scope per the ERLANGEN/V2 adjudication precedent, streaming one 28GB FT at a time,
+budget 300min). Two launch defects fixed en route: pgvenv symlink lives at the
+WORKTREE ROOT; darwin provenance requires scripts/darwin_stamp.py before pg run
+(same class as D13; the stamp honestly records dirty files). The vast daemon idles
+at zero rentals; nothing on the vast meter. Spend $2.27 realized.
