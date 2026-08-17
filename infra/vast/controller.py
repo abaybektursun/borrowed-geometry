@@ -85,14 +85,19 @@ def creds_env(man):
 
 
 def cmd_rent(man, offer_id, bid):
+    # preflight gate (E18): refuse to ship an unstamped SHA
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    sha = subprocess.run(["git", "-C", root, "rev-parse", "--short", "HEAD"],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    stamp_path = os.path.join(os.path.dirname(__file__), ".preflight_pass")
+    stamp = open(stamp_path).read().strip() if os.path.exists(stamp_path) else ""
+    assert stamp == sha, (f"BLOCKED: preflight stamp '{stamp}' != HEAD '{sha}' — "
+                          "run: bash run_on_ubuntu.sh preflight.sh")
     # the manifest AND the code that run are the ones banked at rent time
     # (D11 + the 14h lesson: never couple a 1 KB fix to a 145 GB image)
     subprocess.run([*AWS, "s3", "cp", man["_path"],
                     f"{S3_BASE}/shackleton_{man['rental']}/manifest.json"],
                    check=True, capture_output=True)
-    root = os.path.join(os.path.dirname(__file__), "..", "..")
-    sha = subprocess.run(["git", "-C", root, "rev-parse", "--short", "HEAD"],
-                         capture_output=True, text=True, check=True).stdout.strip()
     subprocess.run(["git", "-C", root, "archive", "--format=tar.gz",
                     "-o", f"/tmp/rentcode_{sha}.tar.gz", "HEAD", "infra"],
                    check=True)

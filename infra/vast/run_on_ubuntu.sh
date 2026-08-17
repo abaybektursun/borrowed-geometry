@@ -37,3 +37,9 @@ ssh "$BOX" "set -euo pipefail
       MODELS='${MODELS:-}' TAG='${TAG:-}' BASE='${BASE:-}' \
       CODE_TAR='$S3_CODE/repo_${SHA}.tar.gz' \
       bash $SCRIPT"
+
+# preflight stamps prove box-validation to the local launch gates (E18)
+if [ "$SCRIPT" = "preflight.sh" ]; then
+  scp -q "$BOX:~/shackleton/w_${PURPOSE}/infra/vast/.preflight_pass" "$HERE/.preflight_pass"
+  echo "[preflight] stamp $(cat "$HERE/.preflight_pass") pulled to local gate"
+fi
