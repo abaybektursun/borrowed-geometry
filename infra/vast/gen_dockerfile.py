@@ -26,7 +26,11 @@ def main():
                    help="extra pip args line, e.g. CPU torch for rehearsal")
     args = p.parse_args()
 
-    lines = [f"FROM {args.base}"]
+    lines = [f"FROM {args.base}",
+             # PEP-668: official pytorch images mark their env externally
+             # managed; inside the image there is no distro ownership to
+             # protect, so the override is safe (D10)
+             "ENV PIP_BREAK_SYSTEM_PACKAGES=1"]
     if args.pip_extra:
         lines.append(f"RUN pip install --no-cache-dir {args.pip_extra}")
     lines.append(f"RUN pip install --no-cache-dir {args.pip}")
