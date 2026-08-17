@@ -10,6 +10,16 @@
   GRAD register (it re-tests a pre-registered effect with fresh seeds). V3 is DISCOVERY.
   V4 is infrastructure that banks a substrate, not claims.
 
+### §0.4 Freeze record (executor, 2026-08-16)
+
+FROZEN at tag `shackleton-freeze`, worktree branch `science/shackleton`, UTC recorded in
+`shackleton_manifest.json` (same commit). Gates at freeze: §9.1 rehearsal PASS with
+kill/resume (box, code a9fd96b0); instrument GPU smoke PASS (box 4090, b730ad3f);
+in-image dry-run PASS (v1-14b image, digest in manifest); roster gate PASS all rungs.
+Defect ledger D1-D7 in the journal; all $0-vast, all fixed pre-freeze. Scope at freeze:
+V1 MDE (14B, cells b+c). Later arms extend under this same frozen §9 pipeline; their
+instrument cells enter via pre-registered manifest additions BEFORE their first rental.
+
 ### §0.1 The executor mandate (verbatim house wording)
 
 The executor cares ONLY about validity, correctness, organization, clarity of work,
