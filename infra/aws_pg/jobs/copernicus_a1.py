@@ -657,12 +657,20 @@ def main():
 
     # ---- STAGE 2 banks: functions of the D-half energy, hashed into thresholds.json ----
     e_core = rep["arm_energy_D"][f"core/{DECISIVE_K}"]
-    kb, kb_e = None, None
-    for k in sorted(k_grid):
-        e = rep["arm_energy_D"][f"topenergy/{k}"]
-        if kb is None or abs(e - e_core) < abs(kb_e - e_core):
-            kb, kb_e = k, e
-    kb_bank = topen[kb]
+    # k_b is matched on ENERGY, and is NOT restricted to the 7-point k-grid: the grid exists to
+    # give a dose curve, and forcing the comparator onto it would leave the "equal-energy" contrast
+    # matched only to the nearest factor of two — which at these widths is not equal energy at all.
+    # Search every integer width and take the closest mean removed energy.
+    # A one-hot bank's removed energy is EXACTLY the top-k diagonal mass of the Gram, so one sorted
+    # cumulative sum per layer gives the energy at every width at once — no projection, no matmul.
+    _cum = {L: np.cumsum(np.sort(np.diag(gram[L]))[::-1]) / float(np.trace(gram[L]))
+            for L in layers}
+    _widths = np.arange(1, N_IN + 1)
+    _mean_e = np.mean([_cum[L] for L in layers], axis=0)
+    kb = int(_widths[int(np.argmin(np.abs(_mean_e - e_core)))])
+    kb_e = float(_mean_e[kb - 1])
+    kb_bank = {L: C.topenergy_bank(gram[L], kb)[0] for L in layers}
+    kb_degenerate = bool(kb == DECISIVE_K)
     sd_core, sd_te, dims = {}, {}, []
     for L in layers:
         A, keep_a, _ = C.set_difference_bank(banks[f"core/{DECISIVE_K}/{L}"], topen[DECISIVE_K][L])
@@ -693,17 +701,18 @@ def main():
     thresholds["stage2"] = {
         "k_b": kb, "k_b_energy_D": kb_e, "core_energy_D": e_core,
         "set_difference_dim": common, "small_k_set_difference_dim": small_dim,
+        "k_b_degenerate_equals_decisive_k": kb_degenerate,
         "hashes": {name: {str(L): C.bank_hash(Q) for L, Q in cell.items()}
                    for name, cell in stage2.items()}}
 
     Dres2 = run_half("D2", Dw, stage2)
-    for dim, tag in ((common, "sd"), (small_dim, "sd_small")):
-        thresholds["bands"][f"dim{dim}"] = C.band(
+    # Keyed by TAG, not by width alone: the decisive and small-k set differences can realise the
+    # SAME dimension, and a width-only key would let one band silently overwrite the other.
+    for dim, tag, core_k in ((common, "sd", DECISIVE_K), (small_dim, "sd_small", SMALL_K_GATE)):
+        thresholds["bands"][f"{tag}_dim{dim}"] = C.band(
             [Dres2["arms"][f"randdim_{tag}{d}/{dim}"]["dnll"] for d in range(N_RAND_DRAWS)])
-    thresholds["margins"][f"dim{common}"] = C.margins(
-        thresholds["bands"][f"dim{common}"]["width"], Dres["arms"][f"core/{DECISIVE_K}"]["dnll"])
-    thresholds["margins"][f"dim{small_dim}"] = C.margins(
-        thresholds["bands"][f"dim{small_dim}"]["width"], Dres["arms"][f"core/{SMALL_K_GATE}"]["dnll"])
+        thresholds["margins"][f"{tag}_dim{dim}"] = C.margins(
+            thresholds["bands"][f"{tag}_dim{dim}"]["width"], Dres["arms"][f"core/{core_k}"]["dnll"])
     rep["D2"] = {k: v for k, v in Dres2.items() if k != "clean_per_window"}
 
     thr_hash = C.write_thresholds(out / "thresholds.json", thresholds)
@@ -799,8 +808,8 @@ def main():
         ci_anti_core = C.paired_log_ratio_ci(pwC[f"anti/{dec_k}"], pwC[f"core/{dec_k}"], seed=a.seed)
         ci_eqE = C.paired_log_ratio_ci(pwC[f"core/{dec_k}"], pwC[f"kb_topenergy/{kb}"], seed=a.seed)
         sd_dim = thresholds["stage2"]["set_difference_dim"]
-        sd_band = thresholds["bands"][f"dim{sd_dim}"]
-        sd_m = thresholds["margins"][f"dim{sd_dim}"]
+        sd_band = thresholds["bands"][f"sd_dim{sd_dim}"]
+        sd_m = thresholds["margins"][f"sd_dim{sd_dim}"]
         randdim_avg = np.mean([pwC[f"randdim_sd{d}/{sd_dim}"] for d in range(N_RAND_DRAWS)], axis=0)
         ci_sd_rand = C.paired_log_ratio_ci(pwC[f"core_minus_topenergy/{sd_dim}"], randdim_avg,
                                            seed=a.seed)
@@ -834,15 +843,15 @@ def main():
 
         # §6.1.7 the one SCORED small-k gate
         sdim = thresholds["stage2"]["small_k_set_difference_dim"]
-        sband = thresholds["bands"][f"dim{sdim}"]
+        sband = thresholds["bands"][f"sd_small_dim{sdim}"]
         smallrand = np.mean([pwC[f"randdim_sd_small{d}/{sdim}"] for d in range(N_RAND_DRAWS)], axis=0)
         ci_small = C.paired_log_ratio_ci(pwC[f"core_minus_topenergy_smallk/{sdim}"], smallrand,
                                          seed=a.seed)
-        small_fired = C.ci_separated(ci_small, thresholds["margins"][f"dim{sdim}"]["m_sup"])
+        small_fired = C.ci_separated(ci_small, thresholds["margins"][f"sd_small_dim{sdim}"]["m_sup"])
         gates.record("a1_small_k_residual_sink_specific", bool(small_fired),
                      k=SMALL_K_GATE, dim=sdim, dnll=Cres2["arms"][f"core_minus_topenergy_smallk/{sdim}"]["dnll"],
                      ci_lo_one_sided=ci_small["lo_one_sided"],
-                     m_sup=thresholds["margins"][f"dim{sdim}"]["m_sup"],
+                     m_sup=thresholds["margins"][f"sd_small_dim{sdim}"]["m_sup"],
                      band=sband["construction"], prediction="fires (§11, low-mid)")
         detail["small_k_gate"] = {"fired": bool(small_fired), "ci": ci_small}
 
