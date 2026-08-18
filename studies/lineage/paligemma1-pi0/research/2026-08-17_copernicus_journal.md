@@ -1223,3 +1223,38 @@ Llama-3.2-3B 390 / 153 / 36; Qwen2.5-3B 436 / 53 / 17; Mistral-7B-v0.3 369 / 85 
 the declared adapters outnumber the full fine-tunes **77 to 1**. Any future arm that needs a
 full-weight delta cloud at scale is fishing in a much smaller pond than "derivatives of this base"
 suggests, and the contaminant is exactly the LoRA mass CO-X1a rejects.
+
+### CO-F9 addendum — the RL-marker sensitivity, and why it was measured rather than assumed
+
+`results/copernicus_f94`. Same census, same frozen classification, plus a separate count of the
+post-PPO RL vocabulary (`grpo`, `rloo`, `reinforce`, `rlvr`, `verl`, `openrlhf`).
+
+| base | rlhf (frozen markers) | modern-RL | new |
+|---|---|---|---|
+| google/gemma-2b | 2 | 0 | 0 |
+| meta-llama/Llama-3.2-3B | 2 | 6 | 6 |
+| **Qwen/Qwen2.5-3B** | **0** | **118** | **118** |
+| mistralai/Mistral-7B-v0.3 | 1 | 0 | 0 |
+| google/gemma-7b | 2 | 1 | 1 |
+
+**Qwen2.5-3B's rlhf count of zero is an artifact of the marker vocabulary, not of the Hub.** It has
+118 declared RL fine-tunes; the frozen set — `rlhf`, `ppo`, `rlaif`, `reward` — cannot see any of
+them. Qwen2.5 is the standard base for RL-reasoning work, and that entire population is invisible
+to a PPO-era classifier.
+
+The consequence for the charter is not marginal. Under the frozen markers, **0 of 5** bases support
+a three-class roster. Counting post-PPO RL, Qwen2.5-3B (29 sft / 416 dpo / 118 RL) and
+Llama-3.2-3B (28 / 412 / 8) both clear `min_per_class = 4` — **2 of 5**, and Qwen2.5-3B clears it
+by a factor of thirty.
+
+Both numbers are on the record and neither replaces the other. The frozen count is the statistic,
+because changing `CLASS_MARKERS` after seeing rlhf come back near zero is the post-unblind rule
+change §6.5 forbids, and a rule that gets relaxed until it returns a roster is not a rule. The
+sensitivity is the instrument's own bound, measured because the alternative was to hand the
+successor "no three-class roster exists" as though it were a fact about the world. Which of the two
+governs a successor roster is a spec decision, not an executor one; both are here so that decision
+can be made on numbers.
+
+This is the same defect class as D100, caught one layer up. The truncated census bounded the
+population by the tool's pagination; the stale marker set bounds it by the tool's vocabulary. In
+both cases the artifact would have read as a complete answer.
