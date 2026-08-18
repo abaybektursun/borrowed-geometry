@@ -1703,3 +1703,40 @@ residual stays open.
 
 **Power bound, unchanged from launch:** 24 units is the entire PG1 fine-tune family, so this is not
 a sampling limit that more compute fixes. It is the population.
+
+## 2026-08-18 — CO-X2 restructured after measuring its own download rate
+
+The first full X2 run was launched on a g6e.2xlarge and streamed 6 of 24 Llama checkpoints in 1.2
+hours. Then its throughput collapsed:
+
+| window | net_rx rate |
+|---|---|
+| first ~50 min | ~17 MB/s |
+| 05:02 → 05:04 | 3.1 MB/s |
+| 05:04 → 05:14 | **1.4 MB/s** |
+
+Heartbeats stayed fresh and CPU kept advancing (svdvals work), so this was throttling, not a wedge —
+and the known Xet wedge was already guarded (`hf_setup` sets `HF_HUB_DISABLE_XET=1` and a 60 s
+download timeout). At 1.4 MB/s the remaining 18 checkpoints are **~23 hours**, with an L40S idle
+for essentially all of it. That is 15+ L40S-hours on one W-F arm, nearly all of it waiting on the
+Hub, against a 120 L40S-h program ceiling.
+
+**Killed and split.** `--stage stream` accumulates the Grams and per-delta spectra on an
+r7i.2xlarge and writes them to S3; `--stage score` loads them on a GPU box for the avoidance, nulls
+and adjudication; `--stage all` keeps the single-box path the smoke uses. The estimand does not
+change — the tensors handed over are the ones the single-box path would have held in memory — and
+the arithmetic is unchanged.
+
+The handover through S3 is a place two runs could be silently crossed, so the stage carries the
+manifest hash it was built from and the delta count it actually streamed; `score` refuses a stage
+from a different cloud or one that did not finish, rather than scoring a partial cloud as if it
+were the frozen 24.
+
+Stream stage running at `results/copernicus_x2stream` (r7i.2xlarge, 1400-min budget). The score
+stage is a short GPU job once it lands.
+
+**The generalisable point.** The first design put a download-bound stage and a GPU-bound stage on
+one machine because they are one arm. They are not one workload, and the measurement that showed it
+was already being written to the heartbeat file every minute — the rate was there to read from the
+first hour. Checking a job's own throughput against its budget is cheap and was not part of the
+launch routine; it is now.
