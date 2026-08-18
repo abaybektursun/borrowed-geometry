@@ -113,8 +113,7 @@ def shuffle_band(x, y, n=N_SHUFFLE, seed=SEED, lo=2.5, hi=97.5):
 def load_atlas(uri=W01C_ATLAS):
     """{model_id: {(layer, type): jaccard}} from W0-1c's atlas — the banked massive-activation
     overlap, read by hash-free S3 path because it is a FINISHED arm's immutable output."""
-    r = subprocess.run(["aws", "s3", "cp", uri, "-", "--profile", "fuelos",
-                        "--region", "us-east-1"], capture_output=True, text=True)
+    r = subprocess.run(["aws", "s3", "cp", uri, "-", "--region", "us-east-1"], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout, f"W0-1c atlas unreadable: {r.stderr[:300]}"
     out = {}
     for line in r.stdout.splitlines():

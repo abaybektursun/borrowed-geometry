@@ -48,3 +48,17 @@ def test_manifest_hash_is_required_never_defaulted(path):
         pytest.skip("job does not consume the delta manifest")
     assert 'ap.add_argument("--manifest-sha256", required=True)' in src, (
         f"{path.name} must require --manifest-sha256, not default it")
+
+
+@pytest.mark.parametrize("path", JOBS, ids=lambda p: p.stem)
+def test_jobs_never_name_the_laptop_aws_profile(path):
+    """`--profile fuelos` is a LAPTOP credential. On an EC2 job box the code authenticates with the
+    instance role and no such profile exists, so every S3 read carrying it fails — CO-F4 died this
+    way after taking a g6e, and CO-F5 was launched with the same defect already in it.
+
+    The split is: control-plane scripts under scripts/ run on the laptop and MUST pass the profile;
+    job modules run on EC2 and must pass only --region. Checked here because the two look identical
+    in review and differ only in where they execute."""
+    src = path.read_text()
+    assert "fuelos" not in src, (
+        f"{path.name} names the laptop AWS profile; an EC2 job authenticates by instance role")

@@ -53,8 +53,7 @@ TOPK = 32
 
 
 def s3_bytes(uri):
-    r = subprocess.run(["aws", "s3", "cp", uri, "-", "--profile", "fuelos",
-                        "--region", "us-east-1"], capture_output=True)
+    r = subprocess.run(["aws", "s3", "cp", uri, "-", "--region", "us-east-1"], capture_output=True)
     assert r.returncode == 0 and r.stdout, f"unreadable: {uri}"
     return r.stdout
 
