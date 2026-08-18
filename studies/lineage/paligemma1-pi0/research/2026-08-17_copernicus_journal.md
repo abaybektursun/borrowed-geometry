@@ -1555,3 +1555,58 @@ needs amending, not its gate. The per-delta spectra the simulation needs are com
 the frozen 24-delta manifest and are not a blocker.
 
 Recorded per §6.4: park with an unlock, never improvise.
+
+## 2026-08-18 — CO-F10 BANKED: M-9a's verticality cell runs; its ordering was spike-count
+
+`results/copernicus_f10b`. M-9a recorded two cells COVERAGE-IMPOSSIBLE. One unlock is satisfied and
+is run here; the other is not and is carried.
+
+**The unlock was verified, not assumed.** §3 requires checking the re-census banks before computing
+on them. "The files exist" is not the unlock condition — "the frames are the object M-9a needed"
+is. The re-census banked both the `core32` frames and the derived spike-coordinate INDEX sets,
+whose absence was M-9a's stated blocker, so the check recomputes the indices from each frame with
+`mercator_recensus.spike_coords` and compares:
+
+| | |
+|---|---|
+| frames checked | 46 |
+| index sets reproduced **exactly** | **46 / 46** |
+| max orthonormality error | 5.0e-15 |
+
+**The result, and the correction that changes how to read it.** Cross-layer shared spike-coordinate
+fraction on `q_proj`, per base, with the chance level for random sets of the *observed* per-layer
+sizes:
+
+| base | raw verticality | chance | **enrichment** | spikes/layer | defined pairs |
+|---|---|---|---|---|---|
+| mistralai/Mistral-7B-v0.3 | **0.544** | 0.0087 | 62× | 83.9 | 28/28 |
+| google/gemma-7b | 0.497 | 0.0108 | **46×** | 68.6 | 45/45 |
+| meta-llama/Llama-3.2-3B | 0.396 | 0.0045 | 89× | 33.1 | 45/45 |
+| google/gemma-2b | 0.182 | 0.0025 | 71× | 14.6 | 36/36 |
+| Qwen/Qwen2.5-3B | **0.167** | 0.0007 | **225×** | 2.4 | 15/36 |
+
+**The raw ordering is almost exactly reversed by its own chance level.** Raw says Mistral ≫ Qwen;
+enrichment says Qwen ≫ Mistral. The reason is in the last column but one: raw verticality tracks
+spike COUNT monotonically across all five bases, because a base flagging 84 coordinates per layer
+has vastly more opportunity to share than one flagging 2. Ordering bases by the raw statistic
+orders them by how spiky they are and says nothing about universality.
+
+**What the arm supports, and what it does not.** Every base sits **46–225× above its own chance
+level**, so the shared-coordinate structure is real everywhere and by a wide margin — that is the
+universality claim, and it survives. What is *not* supported is any ordering of bases: the raw
+ordering is a spike-count artifact, and the enrichment ordering rests on ratios with very small
+denominators. Qwen's 225× in particular comes from 2.4 spikes per layer with only 15 of 36 pairs
+defined — 21 pairs had a layer with no spiky coordinate at all — and an enrichment ratio built on
+sets that small is not something to rank on. **Verticality is universal in kind, unranked in
+degree.**
+
+Had this run without a chance level it would have shipped "Mistral is the most vertical base", which
+is backwards, and the first run of this arm did produce exactly that table.
+
+**Scope, disclosed:** the re-census banked `q_proj` only, at 8–10 sampled layers per base.
+
+**The second cell stays COVERAGE-IMPOSSIBLE.** M-9a's published-outlier-index comparison needs
+"the same re-census, PLUS a cite-verified index list from the source paper". The re-census half is
+now satisfied; no cite-verified list exists in this repo. Not run rather than run-and-failed:
+inventing the published indices would be a fabricated citation, not a result. The unlock is carried
+forward verbatim.
