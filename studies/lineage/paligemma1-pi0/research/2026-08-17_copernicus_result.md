@@ -194,3 +194,44 @@ is a context row, not a verdict.
 
 **Item 86:** CO-A2's banked scope stands unchanged. The noise axis stays open with a measured
 obstruction rather than an unreached target.
+
+## W-F tier (session 2)
+
+| arm | item | verdict | artifact |
+|---|---|---|---|
+| **CO-B2** | 23 | **REFUTER-DID-NOT-FIRE** — the shadow account survives | `results/copernicus_b2b4` |
+| **CO-B4** | 25 | **REFUTER-DID-NOT-FIRE** — but barely; L0 weaker as predicted | `results/copernicus_b2b4` |
+| **CO-B6** | 61 | **REFUTER-FIRED** — the shadow is learned, not newborn | `results/copernicus_b6` |
+| DOC75 | 75 | CLOSED | audited |
+| CO-B1 | 22 + 75 | in flight (LOO 9/24) | `results/copernicus_b1` |
+
+**CO-B2 / CO-B4.** The L17 output shadow aligns with the effective output map's least-sensitive
+directions at cos² **0.22652**, against a Haar band of [0.01464, 0.01660] and a spectrum-preserving
+rotation-twin band of [0.01438, 0.01644] — ~14× both nulls, which agree with each other closely
+enough to rule out either accidentally measuring the map's conditioning. §3's named killer ("cos²
+at Haar") does not fire. The L0 embedding analogue clears its nulls only 1.26× (0.02136 vs a Haar
+upper edge of 0.01691), so §11's "L0 shadow weaker than L17's" lands. Context worth keeping: the
+UNFOLDED lm_head aligns MORE strongly (0.333) than the γ-folded effective map (0.227) — the shadow
+is not made by the output gains. The open BIND-AT-FREEZE loader row is resolved: `_lm_decoder_sd`
+drops `lm_head`, so it could not be reused.
+
+**CO-B6.** On OLMo-2-1B across 267 revisions, cos²(step-0 shadow, final shadow) = **0.01535**,
+inside the Haar band [0.01507, 0.01660], against a final-vs-final self-band of [0.90466, 0.93002].
+The instrument had ~60× the resolution needed to detect persistence. §11's low-mid prediction is
+refuted. Scope: B6 is OLMo and B2 is PG1 — this establishes that an output shadow is not
+initialisation geometry in general, not that PG1's L17 shadow is learned.
+
+## Parked with precise unlocks (§6.4)
+
+| arm | item | why | unlock |
+|---|---|---|---|
+| CO-X4 | 13 | no short-run ΔW banked anywhere | a run that banks ΔW or per-layer Grams |
+| CO-F3 | 15 | `e_U_series` carries no per-token class/position labels; only per-class means | bank the labels beside the series |
+| CO-B5 | 77 | PRAGNANZ banked only K16; no rank-32 endpoint object exists | re-run the ladder at K32, or re-charter against K16 (director's call) |
+| CO-V6b | 20 | no J-lens vectors exist | the vectors |
+| CO-M4r | 63 | rides M4's fallback run, which was not needed | any step-logged optimizer-swap run |
+
+**A banking-policy finding, not five accidents.** CO-B3 (per-layer terms summed before banking),
+CO-X4 (ΔW never banked), CO-F3 (per-token labels dropped after use) and CO-B5 (a voided arm's
+endpoint object never written) are one pattern: aggregates were banked and the per-unit objects a
+later question needs were not. Four of this program's arms were re-chartered or parked by it.

@@ -1,22 +1,22 @@
 # COPERNICUS HANDOFF — end of session 2
 
-Written by `scripts/copernicus_session_end.sh` at 2026-08-18T00:49:11Z.
-Commit: 0e4b1ec74435f01cdf4a1a01ca46ee3f76a5a456 on science/copernicus.
+Written by `scripts/copernicus_session_end.sh` at 2026-08-18T01:22:36Z.
+Commit: da2dd8167d4368459804b9a5bf7985f60945aabd on science/copernicus.
 
 ## Roster headline
 ```
-ROSTER 45 arms — BANKED=11 · PARKED=5 · PLANNED=28 · RUNNING=1
+ROSTER 45 arms — BANKED=12 · PARKED=5 · PLANNED=27 · RUNNING=1
 ```
 
 ## EXACT NEXT ACTION
 
-CO-B1 and CO-B6 in flight — pull their verdicts. Then W-F remainder: B6 (launching), F2/F6/X2 need input binding, B5/V6b/F3 parked with unlocks.
+PULL CO-B1's verdict first (results/copernicus_b1, LOO 9/24 at ~12 min/fold, 420-min budget; saves after every fold, so the jackknife instrument survives even if the half-split and subsample curve are reaped). Then W-F remainder: F2/F6/X2 have inputs but need a statistic bound to its artifact before they can be written honestly; B5/V6b/F3/X4 are parked with unlocks. Session 3 is W-1 (M1, M2, M3, M5, X1b, X3, X5, X6a/b).
 
 ## Open jobs
 ```
 INSTANCE               TYPE           JOB              STATE         UPTIME  COST
-i-0e218c455b2657c8e    r7i.2xlarge    copernicus_b1    running        2.44h  (set price)
-i-027a24bf9323a93e9    r7i.2xlarge    darwin_w0_census running        0.64h  (set price)
+i-0e218c455b2657c8e    r7i.2xlarge    copernicus_b1    running        3.00h  (set price)
+i-027a24bf9323a93e9    r7i.2xlarge    darwin_w0_census running        1.20h  (set price)
 ```
 (in-flight COPERNICUS instances: 1)
 
@@ -44,7 +44,7 @@ B2	VERD	23	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.2265 v
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
 B4	VERD	25	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.0214, ~1.26x Haar; weaker than L17 as predicted)
 B5	VERD	77	-	PARKED	-	PRAGNANZ banked only K16; no rank-32 endpoint object exists
-B6	VERD	61	WF	PLANNED	-	inputs exist (mercator_ontogeny*); rides B2 machinery, now written
+B6	VERD	61	WF	BANKED	REFUTER-FIRED	results/copernicus_b6 (CHANGED: cos2 0.0154 at the Haar floor; self-band 0.905-0.930)
 M1	VERD	28	W1	PLANNED	-	-
 M2	VERD	31	W1	PLANNED	-	-
 M3	VERD	16	W1	PLANNED	-	-
