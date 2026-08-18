@@ -1483,3 +1483,38 @@ ladder that does not bracket its target cannot price it, and knowing *why* the g
 not make the ladder bracket. This dossier characterizes; it does not rehabilitate. What it does
 change is the standing of item 43's own framing: "reconstruction as regularization" was the
 interesting reading, and it is the one the artifact rules out.
+
+## 2026-08-18 — CO-F6 launched: M-C1 and PLENUM never shared a population
+
+`results/copernicus_f6`. Item 80 reads "PLENUM's survival question with M-C1's feature set", which
+sounds like a join of two banked artifacts. It is not, and the reason is worth recording because it
+was invisible from either arm's own report.
+
+**The two rosters are disjoint.** M-C1 built its roster with `darwin_census.select_derivatives`, a
+live Hub census, and got 23 **community** fine-tunes — `DepositorOP/paligemma_vqav2`,
+`NYUAD-ComNets/FaceScanPaliGemma_*`, `eagle0504/…`, `jesusgs01/…`. PLENUM's 24 units are the
+**official** `google/paligemma-3b-ft-*-224` family. Checked rather than assumed:
+
+| intersection | n |
+|---|---|
+| M-C1 roster ∩ frozen delta manifest | **0** of 23 |
+| PLENUM units ∩ frozen delta manifest | **24** of 26 |
+| M-C1 roster ∩ PLENUM units | **0** |
+
+So M-C1's *fitted coefficients* cannot be carried to PLENUM's units — there is no shared model to
+anchor them. Its *feature definitions* can, and F6 imports `features()` and `BANKS` from
+`mercator_c1` verbatim (a test asserts the imported objects are identical, so "M-C1's feature set"
+cannot drift into a lookalike) and recomputes the eleven numbers on PLENUM's own 24 units.
+
+Two consequences worth carrying past this arm. First, "run arm X's model on arm Y's data" is a
+population question before it is a statistics question, and neither arm's report states its roster
+in a form that makes the mismatch visible — both say "the PG1 fine-tune family". Second, the
+recompute is cheap precisely because M-C1's features are weight-space: no forward pass, no
+perplexity, just 24 deltas against the base. M-C1 needed a GPU only because its *target* was
+`log_damage`; F6's target is PLENUM's banked survival score `S`.
+
+Design notes fixed before launch: folds hold out whole **units**, since each unit contributes three
+faculty rows and a row-wise fold would train on the fine-tune it scores; the bootstrap resamples
+units for the same reason; and `WORSE-THAN-MEAN` is a distinct outcome from `REFUTER-FIRED`,
+because PLENUM's own law found all three of its predictors made held-out prediction actively worse,
+and that is a different finding from adding nothing.
