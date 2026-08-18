@@ -77,3 +77,20 @@ def test_short_roster_fails_loudly_rather_than_freezing_a_thin_cloud():
 def test_index_file_is_not_consulted():
     assert 'filename="model.safetensors.index.json"' not in SRC
     assert "get_safetensors_metadata" in SRC
+
+
+def test_owner_cap_exists_and_is_enforced_after_selection():
+    """The first build gave 9/24 from one owner's KTO sweep, 3 from another's subject*-test1, and
+    2 from a third's V1/V2 -- 14/24 within-sweep siblings. Sweep members share init, data and
+    hyperparameters, so a consensus Gram over them measures one recipe rather than what independent
+    fine-tunes agree on."""
+    assert J.MAX_PER_OWNER == 1
+    assert "owner quota" in SRC
+    assert "assert max(owners.values()) <= a.max_per_owner" in SRC, (
+        "the cap must be re-checked on the final roster, not only while filling it")
+    assert "why_owner_cap" in SRC
+
+
+def test_owner_cap_precedes_the_expensive_checks():
+    """A repo excluded by quota must not cost an adapter probe and a header fetch first."""
+    assert SRC.index("owner quota") < SRC.index("if is_adapter(api, repo)")

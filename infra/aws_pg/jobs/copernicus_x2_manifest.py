@@ -15,14 +15,25 @@ IT REUSES TWO INSTRUMENTS THIS PROGRAM ALREADY VALIDATED, rather than inventing 
     set aligned while 136 shared keys had mismatched shapes (journal D99); a delta against that
     repo is undefined.
 
-SELECTION IS DETERMINISTIC AND STATED IN ADVANCE: survivors sorted by repo id, first 24 taken. Not
-"the 24 largest" or "the 24 most downloaded" — a popularity-ordered cloud would confound the census
-with whatever makes a repo popular, and a rule chosen after seeing the candidates is not a rule.
-Every rejection is recorded with its reason.
+SELECTION IS DETERMINISTIC AND STATED IN ADVANCE: survivors sorted by repo id, at most
+MAX_PER_OWNER per owner, first 24 taken. Not "the 24 largest" or "the 24 most downloaded" — a
+popularity-ordered cloud would confound the census with whatever makes a repo popular, and a rule
+chosen after seeing the candidates is not a rule. Every rejection is recorded with its reason.
+
+THE ONE-PER-OWNER CAP IS THE LOAD-BEARING PART, and it was added after the first build of this
+manifest showed why. Sorting 518 lineage-declared finetunes by repo id and taking the first 24 gave
+a cloud that was 9/24 one owner's `llama32-3b-redo-{dpo,kto}_*` sweep, 3/24 another's
+`subject{2,3,4}-test1`, and 2/24 a third's V1/V2 — 14 of 24 within-sweep siblings from three
+owners. Members of one sweep share initialisation, data and hyperparameters, so their deltas are
+near-duplicates. X2's row-Gram treatment asks what structure is shared across INDEPENDENT
+fine-tunes; a consensus dominated by one lab's KTO sweep would answer a different question and
+would answer it with inflated agreement. The cap is a pre-freeze amendment to a CHARTER preflight —
+no X2 measurement exists yet, so nothing is being reinterpreted after the fact.
 
     python3 -m infra.aws_pg.jobs.copernicus_x2_manifest --out out
 """
 import argparse
+import collections
 import hashlib
 import json
 import pathlib
@@ -35,6 +46,7 @@ QUEUE_ITEM = "53+82"
 REGISTER = "CHARTER (frozen input artifact, no verdict)"
 BASE = "meta-llama/Llama-3.2-3B"
 N_FT = 24
+MAX_PER_OWNER = 1
 ADAPTER_FILES = ("adapter_config.json",)
 
 
@@ -77,6 +89,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--base", default=BASE)
     ap.add_argument("--n-ft", type=int, default=N_FT)
+    ap.add_argument("--max-per-owner", type=int, default=MAX_PER_OWNER)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     H.hf_setup()
@@ -94,7 +107,11 @@ def main():
            "base_repo": a.base, "base_sha": base_sha, "n_base_keys": len(base_keys),
            "selection_rule": ("lineage-scoped exhaustive enumeration (base_model:finetune), "
                               "adapter-rejected, key-and-shape validated, survivors sorted by "
-                              "repo id, first N taken"),
+                              f"repo id, at most {a.max_per_owner} per owner, first N taken"),
+           "max_per_owner": a.max_per_owner,
+           "why_owner_cap": ("without it the cloud was 14/24 within-sweep siblings from three "
+                             "owners (9 from one KTO sweep); sweep members share init, data and "
+                             "hyperparameters, so a consensus over them measures one recipe"),
            "provenance": C.provenance(), "utc": C.utc_now(),
            "candidates": [], "rejected": []}
 
@@ -108,11 +125,15 @@ def main():
     print(f"[x2m] {len(cands)} lineage-declared finetunes", flush=True)
     save()
 
-    survivors = []
+    survivors, per_owner = [], collections.Counter()
     for i, repo in enumerate(cands):
         if len(survivors) >= a.n_ft:
             break
         row = {"repo": repo}
+        owner = repo.split("/")[0]
+        if per_owner[owner] >= a.max_per_owner:
+            row["reason"] = f"owner quota ({a.max_per_owner}) already filled"
+            rep["rejected"].append(row); save(); continue
         if is_adapter(api, repo):
             row["reason"] = "adapter/LoRA repo"
             rep["rejected"].append(row); save(); continue
@@ -131,6 +152,7 @@ def main():
             row["sample"] = bad[:3]
             rep["rejected"].append(row); save(); continue
         row["sha"] = api.model_info(repo).sha
+        per_owner[owner] += 1
         survivors.append(row)
         rep["candidates"].append(row)
         print(f"[x2m] accept {repo}@{row['sha'][:8]} ({len(survivors)}/{a.n_ft}) "
@@ -142,9 +164,13 @@ def main():
         f"candidates; the cloud cannot be frozen at this size")
     repos = sorted(r["repo"] for r in survivors)
     shas = {r["repo"]: r["sha"] for r in survivors}
+    owners = collections.Counter(r.split("/")[0] for r in repos)
+    assert max(owners.values()) <= a.max_per_owner, f"owner cap violated: {owners.most_common(3)}"
+    rep["n_distinct_owners"] = len(owners)
     h = manifest_hash(repos, shas, base_sha)
     frozen = {"base_repo": a.base, "base_sha": base_sha, "repos": repos, "shas": shas,
-              "n_ft": len(repos), "sha256": h,
+              "n_ft": len(repos), "sha256": h, "max_per_owner": a.max_per_owner,
+              "n_distinct_owners": len(owners),
               "note": ("Llama-3.2-3B delta cloud for CO-X2; built by "
                        "copernicus_x2_manifest with F9's lineage enumeration and X1a's "
                        "shape validation")}
