@@ -1064,3 +1064,94 @@ one. These are DIFFERENT MODELS and different lineages; B6 does not license "PG1
 learned". What it does establish is that an output shadow is not an artifact of initialisation
 geometry in general — the newborn-tissue reading of item 61 does not survive — which is exactly the
 question §3 chartered it to ask, and the cross-model step is a connect-not-proof context row.
+
+---
+
+## 2026-08-18 — two census/metadata defects, both caught by the arm they broke
+
+Neither of these is a science result. Both are recorded because each one produced an artifact that
+was *readable as* a result, and in one case that artifact had already been written to S3.
+
+### D99 — CO-X1a read an index file that cannot answer the question the arm asks
+
+The first X1a run died on its own base: `AssertionError: lerobot/smolvla_base exposes no
+safetensors index`. `smolvla_base` is single-shard, so it publishes `model.safetensors` and no
+`model.safetensors.index.json` at all.
+
+The crash was the cheap half. Fixing it surfaced the real defect: **the index carries a `weight_map`
+and no shapes.** An arm chartered as *key-aligned shape validation* was reading a file with no
+shape in it, and would have "validated shapes" by comparing key names — for every repo, including
+the sharded ones where it ran without complaint. Had the base been sharded, this arm would have
+completed, banked, and reported a shape census it never performed.
+
+Replaced with `get_safetensors_metadata`, which returns names *and* shapes for sharded and
+single-shard repos alike and is still header-only — no weights move. The shape comparison it enables
+is now a live reject branch (`shapes[k] != base_shapes[k]`), not a described one, and the test suite
+gained a case asserting the mismatch branch can reject before a repo is marked surviving.
+
+Re-run at `results/copernicus_x1a2` (`copernicus_x1a` holds the failed v1; both retained).
+
+### D100 — CO-F9's census was a truncated name search, and it had already banked
+
+CO-F9 ran to `exit=0` and wrote a complete artifact with counts for all five item-39 bases. The
+counts were not a census.
+
+Two independent defects, both pushing the same direction:
+
+1. **The cap bound.** Enumeration was `api.list_models(search=<base name>, limit=1000)` over two
+   terms. `search("gemma-2b")` returns exactly 1000 results at `limit=1000` and exactly 5000 at
+   `limit=5000` — the population exceeds any cap tried, so the banked `n_candidates=1979` for
+   gemma-2b (and 1889 for gemma-7b) were **truncation artifacts**, the two-term sum of a cap.
+2. **A name match is not lineage.** `search=` returns repos whose name contains the string. It
+   never established that a repo was trained *from* the base, which is the only relation under
+   which a delta against that base is defined.
+
+**Consequence for the banked v1, stated precisely:** `three_class_roster_ok=false` for gemma-2b and
+gemma-7b is **un-established, not false**. Those are exactly the two bases whose searches saturated.
+The claim that rlhf is the binding constraint survives at Llama-3.2-3B and Mistral-7B-v0.3, whose
+enumerations did not saturate — but it was never tested at the two that did.
+
+Replaced with `base_model:finetune:<base>`, enumerated exhaustively (`limit=None`). The relation
+scoping is not incidental. Mistral-7B-v0.3's 828 declared derivatives split:
+
+| relation | n |
+|---|---|
+| finetune | 371 |
+| adapter | 369 |
+| quantized | 85 |
+| merge | 5 |
+
+So the unscoped derivative count overstates the usable roster by ~2.2×, and its single largest
+contaminant is the LoRA mass that **CO-X1a exists to reject**. The excluded relations are now
+counted and recorded per base rather than dropped, because "most declared derivatives of this base
+are adapters, not fine-tunes" is itself the forensic answer item 39 is asking for.
+
+Re-run at `results/copernicus_f92`; v1 at `results/copernicus_f9` is superseded, retained, and must
+not be read as a census.
+
+### What these two share
+
+Both arms asked a question about a *population* and answered it with a *sample whose boundary was
+set by the tool* — an index file's schema in one case, a pagination cap in the other — with nothing
+in the artifact recording that a boundary had been hit. The X1a version failed loudly only by the
+accident of its base being single-shard. The F9 version did not fail at all.
+
+The generalisable guard, now in both test files: **an enumeration must record whether it was
+bounded.** A count that silently equals its own limit is not a count. `--limit` was deleted from F9
+rather than defaulted higher, because a cap flag left in place is how the truncation returns.
+
+### Two test-hygiene defects, same root
+
+`test_thresholds_come_from_w010s_manifest_not_from_here` and `test_single_shard_repos_are_supported`
+both failed on their own explanations — substring assertions (`"MIN_PER_CLASS = 4" not in SRC`,
+`"model.safetensors.index.json" not in SRC`) fired on docstrings that named the forbidden thing in
+order to record why it is forbidden. Fixed by matching **code shapes** rather than bare names
+(`filename="model.safetensors.index.json"`), and by removing the restated threshold values from the
+F9 docstring — a number copied into prose beside a number read from an artifact is how the two
+drift apart.
+
+One of these mattered more than a red test. The F9 failure was masked at commit time by
+`bash scripts/copernicus_check.sh 2>&1 | tail -2 && git add … && git commit`: a pipe's exit status
+is `tail`'s, so **the gate reported failure and the commit proceeded anyway.** This is aws-pg gotcha
+17 arriving through a door the gate script could not close. Every gate invocation in this session
+now runs unpiped with its rc read directly.

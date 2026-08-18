@@ -17,6 +17,10 @@ State lives here + `copernicus_arms.tsv`. Narrative lives in the journal.
 - [x] **W-0 COMPLETE.** CO-A1 BANKED (VOID-INSTRUMENT) · CO-A2 BANKED (MECHANISM-CLEAN) · CO-B3 (REFUTER-FIRED)
 - [x] W-F so far: CO-M4 (REFUTER-FIRED) · CO-F1 (REFUTER-FIRED)
 - [ ] Remaining W-F/W-1/W-2 arms unrun — see the completion report for the exact ledger
+- [!] **Two banked-artifact defects, 2026-08-18 (journal D99/D100).** CO-F9 v1 banked a census that
+  was a truncated name search; CO-X1a v1 could not have validated a shape. Both re-run under new
+  prefixes; the v1 artifacts are retained and must not be read. Guard now in both test files: an
+  enumeration must record whether it was bounded.
 
 ## NEXT (in order)
 
