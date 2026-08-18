@@ -1258,3 +1258,23 @@ can be made on numbers.
 This is the same defect class as D100, caught one layer up. The truncated census bounded the
 population by the tool's pagination; the stale marker set bounds it by the tool's vocabulary. In
 both cases the artifact would have read as a complete answer.
+
+### D101 — a missing attribute cost a live instance, and was decidable statically all along
+
+CO-F5 launched, took an r7i.2xlarge, synced its inputs, and died on:
+
+```
+AttributeError: module 'infra.pg.copernicus_core' has no attribute 'hf_setup'
+```
+
+`hf_setup` lives in `humboldt_core`, which is what CO-B1 calls. The §14.2 dry-run gate did not catch
+it and could not have: the call sits inside a `main()` a weight-free test cannot execute, and
+`py_compile` checks syntax, not resolution.
+
+Fixed, and the class closed rather than the instance. `tests/test_copernicus_job_attrs.py` walks
+each job's AST for `<alias>.<name>` over `infra.*` aliased imports and asserts the attribute
+resolves on the real module. A missing attribute is decidable without running anything, so it
+should never reach an instance. Verified against the actual defect — reintroducing `C.hf_setup()`
+fails the gate, restoring it passes — and it covers all 14 COPERNICUS jobs.
+
+Relaunched at `results/copernicus_f5b`.

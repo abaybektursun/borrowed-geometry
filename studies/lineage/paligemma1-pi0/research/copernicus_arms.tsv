@@ -23,8 +23,8 @@ M5	VERD	78	W1	PLANNED	-	-
 F1	VERD	74	WF	BANKED	REFUTER-FIRED	results/copernicus_f1
 F2	VERD	76	WF	PLANNED	-	QUORUM has per_donor/aggregate but no agreement-vs-pool curve
 F3	VERD	15	-	PARKED	-	per-token class/position labels not banked; unlock = bank them alongside the e_U series
-F4	CHART	49	WF	PLANNED	-	-
-F5	VERD	item50	WF	RUNNING	-	results/copernicus_f5 (rebound to W0-1c massive-activation set; n_models=2)
+F4	CHART	49	WF	RUNNING	-	results/copernicus_f4 (L9 dossier, banked artifacts only)
+F5	VERD	item50	WF	RUNNING	-	results/copernicus_f5b (f5 died D101; rebound to W0-1c massive-activation set)
 F6	VERD	80	WF	PLANNED	-	179 plenum prefixes; needs M-C1 feature set bound
 F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
 F8	CHART	62	RES	PLANNED	-	-
