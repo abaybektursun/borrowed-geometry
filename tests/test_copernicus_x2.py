@@ -232,3 +232,28 @@ def test_zero_deltas_are_recorded_rather_than_swallowed():
 
 def test_score_stage_checks_the_term_count_against_the_spectra_it_carries():
     assert "stage says {n_terms[k]} terms but carries {len(spectra[k])} spectra" in SRC
+
+
+def test_a_degenerate_null_band_voids_the_cell():
+    """rho is a Spearman over one point per LAYER, and the avoidance ratio is fixed almost entirely
+    by the SPECTRUM, which every null draw holds constant. In the 2026-08-18 run 5 of 7 types had
+    all 50 N2 draws return the identical rho — a 2.5-97.5 band of ZERO width, against which a single
+    rank swap flips the verdict. That is not a test."""
+    assert 'if band_width <= 0.0 or n2.get("n_distinct", 0) < 3:' in SRC
+    assert '"n_distinct": len(set(round(x, 9) for x in per_draw))' in SRC
+    assert "more draws cannot widen it, only more layers can" in SRC or \
+           "only more layers can" in SRC
+
+
+def test_band_width_and_distinct_count_ride_on_every_verdict_row():
+    """A band with no width must be visible in the row, not only in the branch that consumed it."""
+    assert '"n2_band_width": band_width' in SRC
+    assert '"n2_distinct_values": n2.get("n_distinct")' in SRC
+
+
+def test_arm_level_summary_says_whether_anything_was_adjudicated():
+    """If every type voids, the arm measured rho and adjudicated nothing — and must say so rather
+    than shipping seven directional-sounding tokens."""
+    assert "adjudication_summary" in SRC
+    assert "arm_adjudicable" in SRC
+    assert "the arm has measured rho but adjudicated nothing" in SRC

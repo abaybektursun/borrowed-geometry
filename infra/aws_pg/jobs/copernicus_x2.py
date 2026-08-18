@@ -43,6 +43,16 @@ AMBIENT DIMENSION IS ON EVERY ROW and types never pool: Llama-3.2-3B is MQA, so 
 Grams are 1024-wide against q_proj/o_proj's 3072 and gate/up's 8192. Pooling those would compare
 avoidance ratios whose flat expectations differ by 8x.
 
+THE NULL BAND MUST HAVE SPREAD, AND THIS ARM'S FIRST RUN SHOWED IT MAY NOT. rho is a Spearman over
+one point per LAYER, so with 7 layers it takes only a handful of discrete values — and the avoidance
+ratio turns out to be fixed almost entirely by the SPECTRUM, which every null draw holds constant.
+The result is a null that is nearly deterministic: in the 2026-08-18 run, 5 of 7 types had all 50
+N2 draws return the identical rho, giving a 2.5-97.5 band of ZERO width. Against a zero-width band
+a single rank swap flips the verdict, so "rho vs the band" is not a test. That is the one-sided
+threshold the program has paid for before (DARWIN's `twin_band_degenerate`), and more DRAWS cannot
+fix it — only more layers can. A cell whose null band is degenerate is VOID-INSTRUMENT and ships
+descriptive only; the verdict consumes that gate rather than recording it alongside.
+
 DRAW COUNT SCALES WITH WIDTH because an eigendecomposition is O(n^3): a wide type gets a wider band
 from fewer draws rather than no band at all. The count used is recorded per cell, and a band from
 few draws is a wide band, not a wrong one.
@@ -413,6 +423,7 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
                                                     [r["row_avoidance"] for r in nrows])))
             draws_by_type[t] = {"n_draws": B, "width": width,
                                 "rho": per_draw,
+                                "n_distinct": len(set(round(x, 9) for x in per_draw)),
                                 "median": float(np.median(per_draw)) if per_draw else None,
                                 "lo": float(np.percentile(per_draw, 2.5)) if per_draw else None,
                                 "hi": float(np.percentile(per_draw, 97.5)) if per_draw else None}
@@ -431,6 +442,23 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
             continue
         excess = rho - n2["median"]
         void_legacy = n2["hi"] >= legacy
+        # THE BAND'S SPREAD IS A VALIDITY GATE, consumed here rather than recorded beside the
+        # verdict. A band of zero width cannot separate anything: every rho that is not exactly
+        # the null's single value reads as "escapes" or "follows" with no tolerance at all.
+        band_width = n2["hi"] - n2["lo"]
+        if band_width <= 0.0 or n2.get("n_distinct", 0) < 3:
+            verdicts[t] = {
+                "verdict": "VOID-INSTRUMENT", "rho": rho,
+                "excess_over_n2_median": excess,
+                "n2_band": [n2["lo"], n2["hi"]], "n2_band_width": band_width,
+                "n2_distinct_values": n2.get("n_distinct"), "n2_draws": n2["n_draws"],
+                "row_width": n2["width"], "legacy_threshold": legacy,
+                "legacy_rule_void": bool(void_legacy),
+                "reason": ("the N2 band is degenerate — rho is a Spearman over one point per "
+                           "layer and the null holds the spectra fixed, so the null barely "
+                           "varies; more draws cannot widen it, only more layers can"),
+                "note": "descriptive only; no directional claim is made for this type"}
+            continue
         if rho > n2["hi"]:
             v = "follows the pull"
         elif rho < n2["lo"]:
@@ -438,13 +466,20 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
         else:
             v = "inside the null band"
         verdicts[t] = {"verdict": v, "rho": rho, "excess_over_n2_median": excess,
-                       "n2_band": [n2["lo"], n2["hi"]], "n2_draws": n2["n_draws"],
+                       "n2_band": [n2["lo"], n2["hi"]], "n2_band_width": band_width,
+                       "n2_distinct_values": n2.get("n_distinct"), "n2_draws": n2["n_draws"],
                        "row_width": n2["width"],
                        "legacy_threshold": legacy,
                        "legacy_rule_void": bool(void_legacy),
                        "note": ("VOID-INSTRUMENT for the legacy 0.8 rule; ships null-relative only"
                                 if void_legacy else "legacy label reportable")}
     rep["verdicts"] = verdicts
+    n_void = sum(1 for v in verdicts.values() if v["verdict"] == "VOID-INSTRUMENT")
+    rep["adjudication_summary"] = {
+        "n_types": len(verdicts), "n_void_instrument": n_void,
+        "arm_adjudicable": bool(n_void < len(verdicts)),
+        "note": ("a type whose N2 band has zero width is not adjudicated; if every type voids, "
+                 "the arm has measured rho but adjudicated nothing")}
     save()
     print("[x2] " + json.dumps(verdicts, default=float), flush=True)
 
