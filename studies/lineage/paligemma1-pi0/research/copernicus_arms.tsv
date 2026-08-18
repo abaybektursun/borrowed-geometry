@@ -12,8 +12,8 @@ B1	VERD	22+75	WF	RUNNING	-	results/copernicus_b1
 B2	VERD	23	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.2265 vs Haar 0.0166, ~14x)
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
 B4	VERD	25	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.0214, ~1.26x Haar; weaker than L17 as predicted)
-B5	VERD	77	WF	PLANNED	-	-
-B6	VERD	61	WF	PLANNED	-	-
+B5	VERD	77	-	PARKED	-	PRAGNANZ banked only K16; no rank-32 endpoint object exists
+B6	VERD	61	WF	PLANNED	-	inputs exist (mercator_ontogeny*); rides B2 machinery, now written
 M1	VERD	28	W1	PLANNED	-	-
 M2	VERD	31	W1	PLANNED	-	-
 M3	VERD	16	W1	PLANNED	-	-
@@ -21,18 +21,18 @@ M4	VERD	54	WF	BANKED	REFUTER-FIRED	results/copernicus_m4c (numbers = m4b; label 
 M4r	RIDE	63	-	PARKED	-	DEFERRED-with-unlock: M4 runs from banked data, no SGD run
 M5	VERD	78	W1	PLANNED	-	-
 F1	VERD	74	WF	BANKED	REFUTER-FIRED	results/copernicus_f1
-F2	VERD	76	WF	PLANNED	-	-
+F2	VERD	76	WF	PLANNED	-	QUORUM has per_donor/aggregate but no agreement-vs-pool curve
 F3	VERD	15	-	PARKED	-	per-token class/position labels not banked; unlock = bank them alongside the e_U series
 F4	CHART	49	WF	PLANNED	-	-
 F5	VERD	50	WF	PLANNED	-	-
-F6	VERD	80	WF	PLANNED	-	-
+F6	VERD	80	WF	PLANNED	-	179 plenum prefixes; needs M-C1 feature set bound
 F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
 F8	CHART	62	RES	PLANNED	-	-
 F9	CHART	39	WF	PLANNED	-	-
 F10	CHART	51	WF	PLANNED	-	unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs
 X1a	CHART	40	WF	PLANNED	-	shape validation
 X1b	VERD	40	W1	PLANNED	-	census; runs iff >=12 repos survive X1a
-X2	VERD	53+82	WF	PLANNED	-	-
+X2	VERD	53+82	WF	PLANNED	-	recensus6 Llama banks exist; needs a Llama delta cloud
 X3	VERD	82	W1	PLANNED	-	-
 X4	VERD	13	-	PARKED	-	no short-run dW banked anywhere; unlock = a run banking dW/Grams
 X5	VERD	45	W1	PLANNED	-	-
@@ -45,6 +45,6 @@ V3	VERD	37	W2	PLANNED	-	-
 V4	VERD	81	W2	PLANNED	-	-
 V5	VERD	52	W2	PLANNED	-	-
 V6a	VERD	20	W2	PLANNED	-	runs only if Neuronpedia lacks it
-V6b	VERD	20	WF	PLANNED	-	-
+V6b	VERD	20	-	PARKED	-	no J-lens vectors exist in the bucket
 V7	VERD	41	W2	PLANNED	-	-
 DOC75	CHART	75	WF	BANKED	CLOSED	no avoidance-ratio row ships; audited by grep, journaled

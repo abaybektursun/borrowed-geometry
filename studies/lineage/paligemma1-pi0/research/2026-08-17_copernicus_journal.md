@@ -999,3 +999,39 @@ found the per-layer addends summed away before banking, CO-X4 found the short-ru
 at all, and CO-F3 finds the per-token labels dropped after use. Aggregates were banked; the
 per-unit objects that a later question needs were not. That is a banking-policy finding, not three
 unrelated accidents.
+
+## 2026-08-17 — W-F tier input triage, so the remainder is precise rather than a to-do list
+
+Checked every remaining session-2 W-F arm against its stated input, rather than leaving them as
+undifferentiated "not run".
+
+**PARKED — the stated input does not exist:**
+- **CO-B5 (item 77).** The PRAGNANZ ladder banked only `refit_ft-aokvqa-da_K16.npz`; there is **no
+  K32 object**, consistent with the recorded "ladder K32 VOID". B5's stated comparator — "the
+  PRAGNANZ rank-32 endpoint object" — was never banked. Unlock: re-run the PRAGNANZ ladder at
+  K32, or re-charter B5 against the K16 endpoint with the rank change disclosed. Re-chartering
+  changes the arm's object and is the director's call, not the executor's.
+- **CO-V6b (item 20).** No J-lens prefix exists anywhere in the bucket. §3 already conditioned this
+  arm on "CPU, once vectors exist"; they do not.
+- **CO-F3 (item 15).** Per-token class/position labels not banked (recorded above).
+
+**INPUTS EXIST, binding work remains (PLANNED, not blocked):**
+- **CO-B6 (item 61).** `mercator_ontogeny{,2,3}` prefixes exist and CO-B2's machinery — bottom
+  right-singular subspace, Haar band, spectrum-preserving rotation twin — is now written and
+  tested, which is exactly what §3 said B6 would ride. What it still needs is the OLMo step-0 and
+  final checkpoints pulled and their shadow subspaces compared against the self-band ceiling.
+- **CO-F6 (item 80).** 179 PLENUM prefixes; needs M-C1's feature set bound to its artifact before
+  the leave-one-out-vs-predict-the-mean gate can be written honestly.
+- **CO-X2 (item 53 + 82).** 70 Llama-3.2-3B bank objects in `mercator_recensus6`; the row-Gram
+  treatment additionally needs a Llama fine-tune DELTA cloud, which is a different object from the
+  per-base recensus banks and is not yet confirmed to exist.
+- **CO-F2 (item 76).** QUORUM artifacts hold `per_donor` / `aggregate` / `census_ranks`, but no
+  agreement-vs-pool-size curve; the retrodiction needs that curve, so it is the same
+  aggregate-banked/per-unit-missing shape and may resolve to a park once confirmed.
+
+**CO-B1 risk, recorded now.** It is 4 of 24 LOO folds in at roughly 12 minutes per fold (two
+16384² Lanczos solves plus two term recomputations each). The remaining folds will consume most of
+its 420-minute budget, so the disjoint half-split and the subsample-stability curve may be reaped
+before they run. The job saves after every fold, so the jackknife influence instrument — item 22's
+[FIRST] question and the arm's primary gate — survives regardless; instruments (ii) and (iii) are
+the ones at risk. Flagged rather than discovered later.
