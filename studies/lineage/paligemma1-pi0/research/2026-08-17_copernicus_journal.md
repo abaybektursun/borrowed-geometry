@@ -1740,3 +1740,72 @@ one machine because they are one arm. They are not one workload, and the measure
 was already being written to the heartbeat file every minute — the rate was there to read from the
 first hour. Checking a job's own throughput against its budget is cheap and was not part of the
 launch routine; it is now.
+
+## 2026-08-18 — CO-B1 BANKED: the jackknife is void by its own positive control; the half-split carries it
+
+`results/copernicus_b1` (measurement) + `results/copernicus_b1_score` (scoring). L17, gate_proj ×
+up_proj row subspaces, 24-fine-tune cloud.
+
+**First, how the run ended.** `copernicus_b1` exited **137** — SIGKILL — one draw from the end of
+the descriptive subsample block. Not the OOM killer and not the EventBridge reaper: `run_job.sh`
+wraps the job in `timeout --signal=KILL ${BUDGET}s`, and it hit its own 420-minute in-instance
+budget. **Extending the reaper does not extend that timeout** — the reaper is the outer backstop,
+`timeout` is the inner limit, and I extended the wrong one. Recorded because the mistake is easy to
+repeat and cost nothing here only because the job saves incrementally.
+
+Everything the frozen gate reads was already banked, so §6.5.8's design paid off exactly as
+intended: the rule was re-applied from the artifact by a separate scorer rather than by burning
+four more CPU-hours of 16384-wide eigendecompositions to recompute numbers already on disk.
+
+### The three instruments, scored separately
+
+**(i) jackknife influence — VOID-INSTRUMENT.** 24 folds, mean 0.19121, sd 0.00676, floor 0.16417;
+observed folds span [0.18167, 0.21613], so no carrier fires. That reading is worth nothing, because
+the arm's own positive control failed:
+
+| | |
+|---|---|
+| planted carrier moves the LOO statistic by | **0.001005** |
+| detection requires (4 jackknife SDs) | **0.027048** |
+| **shortfall** | **26.9×** |
+
+§6.3 says the planted carrier "must be caught by (i)". It was not, and not marginally — a carrier
+planted *at the observed effect size* moves the statistic 27× less than the rule needs to see it.
+So "no carriers" here is not evidence of no contamination; it is a detector reporting on something
+it cannot detect. §6.3 anticipated this in its own parenthesis — *"three instruments, LOO alone is
+underpowered at 1/24 mass"* — and this run puts a number on the anticipation.
+
+**(iii) disjoint half-split — STRUCTURAL.** Two disjoint 12-repo consensuses at **0.08857** and
+**0.09088** against a Haar upper edge of **0.002004** — clearing it by **44×**, from a 12-draw band
+whose width is 1.6e-4. This instrument is independent of (i) by construction, and the independence
+is what rescues the arm: **a single-repo carrier can sit in only one half**, so both halves clearing
+the band rules out single-repo contamination without the jackknife's help.
+
+**(ii) subsample-stability curve — NOT BANKED.** The budget kill landed inside it. It is a
+descriptive row by §6.3's own label, so no verdict depends on it, and no partial curve is recovered
+from the job log.
+
+### Verdict: REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE
+
+The L17 agreement (full-24 mean cos² 0.19582, 98× the Haar upper edge) is **structural, not
+single-repo contamination** — but that conclusion rests on the half-split alone, with the jackknife
+recorded as void rather than as agreeing.
+
+### The defect this scoring caught
+
+`copernicus_b1.py` composes its verdict as
+
+```python
+rep["verdict"] = (REFUTER_FIRED if carriers else
+                  (REFUTER_DID_NOT_FIRE if structural else AMBIGUOUS))
+```
+
+— which **never consults the positive control**. It records that control as its own gate row and
+then ignores it. Had the job survived its budget by five more minutes it would have banked a clean
+`REFUTER-DID-NOT-FIRE` while `b1_positive_control_catches_planted_carrier` read `False` in the same
+artifact. This is the **CO-M4 defect class**: an implementation that does not match the frozen
+letter, caught by re-applying the rule from the quantities rather than reading the verdict field.
+
+The budget kill is therefore the second piece of luck in this arm's favour, and neither piece
+should be needed. The generalisable rule: **a verdict that has a validity gate must consume it in
+the same expression, not beside it.**
