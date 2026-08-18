@@ -380,11 +380,11 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
         Grow = (gram_row[k] / nt)
         ain = avoidance(Gin.cpu().numpy(), n_terms=nt)
         arow = avoidance(Grow.cpu().numpy(), n_terms=nt)
-        del Gin, Grow
-        width = int(Grow.shape[0])
+        width, in_width = int(Grow.shape[0]), int(Gin.shape[0])
+        del Gin, Grow                      # the normalised copies, not the banked Grams
         rows.append({"type": t, "layer": L, "input_avoidance": ain["ratio"],
                      "row_avoidance": arow["ratio"], "row_width": width,
-                     "input_width": int(Gin.shape[0]), "n_terms": nt,
+                     "input_width": in_width, "n_terms": nt,
                      "degenerate": bool(ain["degenerate"] or arow["degenerate"])})
         rep["cells"] = rows
         save()
