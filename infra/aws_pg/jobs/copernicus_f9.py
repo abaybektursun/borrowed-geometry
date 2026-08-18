@@ -58,7 +58,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--w010-s3", default=W010_S3)
-    ap.add_argument("--limit", type=int, default=1000)
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -95,23 +94,40 @@ def main():
 
     rows = []
     for base in BASES:
-        short = base.split("/")[-1]
+        # LINEAGE, NOT NAME. The first cut of this census enumerated with `search=<base name>`,
+        # which returns repos whose NAME contains the string and says nothing about what they were
+        # trained from — and it capped at `limit`, which BOUND: `search="gemma-2b"` returns exactly
+        # 1000 results at limit=1000 and exactly 5000 at limit=5000, so the population is larger
+        # than any cap and the resulting counts were truncation artifacts, not a census. Both
+        # defects pushed the same way (a roster question answered with a name-match sample), so the
+        # replacement is exhaustive (limit=None) and lineage-scoped.
+        #
+        # RELATION-SCOPED, because "derivative" is not "fine-tune". For Mistral-7B-v0.3 the
+        # declared derivatives split 371 finetune / 369 adapter / 85 quantized / 5 merge: the
+        # unscoped filter over-counts the roster by ~2.2x, and the largest contaminant is exactly
+        # the LoRA mass CO-X1a exists to reject. A delta is only defined against full weights, so
+        # `finetune` is the roster and the rest is recorded as the mass that was excluded.
         counts = {"dpo": 0, "rlhf": 0, "sft": 0, "undeclared": 0}
         members = {"dpo": [], "rlhf": [], "sft": []}
         seen = set()
-        for term in (short, base):
-            for m in api.list_models(search=term, limit=a.limit):
-                if m.id in seen or m.id == base:
-                    continue
-                seen.add(m.id)
-                cls = declared_class(m.id, getattr(m, "tags", None))
-                counts[cls] += 1
-                if cls in members:
-                    members[cls].append(m.id)
+        excluded = {}
+        for rel in ("adapter", "quantized", "merge"):
+            excluded[rel] = len(list(api.list_models(
+                filter=f"base_model:{rel}:{base}", limit=None)))
+        for m in api.list_models(filter=f"base_model:finetune:{base}", limit=None):
+            if m.id in seen or m.id == base:
+                continue
+            seen.add(m.id)
+            cls = declared_class(m.id, getattr(m, "tags", None))
+            counts[cls] += 1
+            if cls in members:
+                members[cls].append(m.id)
         three_ok = all(counts[c] >= MIN_PER_CLASS for c in ("sft", "dpo", "rlhf"))
         two_ok = all(counts[c] >= MIN_PER_CLASS for c in ("sft", "dpo"))
         minority = min(counts["sft"], counts["dpo"], counts["rlhf"])
         row = {"base": base, "n_candidates": len(seen), **counts,
+               "enumeration": f"base_model:finetune:{base} (exhaustive, no limit)",
+               "excluded_by_relation": excluded,
                "minority_class_size": minority,
                "three_class_roster_ok": three_ok, "two_class_roster_ok": two_ok,
                "binding_constraint": min(("sft", "dpo", "rlhf"), key=lambda c: counts[c]),

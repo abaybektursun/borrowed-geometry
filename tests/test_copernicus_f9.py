@@ -43,3 +43,24 @@ def test_charter_row_emits_no_verdict_literal():
     for lit in ("REFUTER-FIRED", "MECHANISM-CLEAN", "SINK-SPECIFIC", "COVERAGE-IMPOSSIBLE"):
         assert lit not in SRC
     assert "CHARTER" in SRC
+
+
+def test_census_is_lineage_scoped_and_exhaustive():
+    """The first cut enumerated by NAME SEARCH under a limit that bound (search="gemma-2b" returns
+    exactly 1000 at limit=1000 and exactly 5000 at limit=5000), so its counts were truncation
+    artifacts of a sample that was never lineage-verified. A roster census must ask the Hub what
+    was trained FROM the base, and must not stop early."""
+    assert "base_model:finetune:" in SRC, "the roster must be lineage-scoped"
+    assert "limit=None" in SRC, "an exhaustive census cannot run under a cap"
+    assert "--limit" not in SRC, "a leftover cap flag is how the truncation creeps back in"
+    assert "search=term" not in SRC and "for term in" not in SRC, (
+        "name-search enumeration must not come back")
+
+
+def test_non_finetune_relations_are_excluded_but_recorded():
+    """adapter/quantized/merge repos have no full-weight delta against the base. Excluding them
+    silently would hide that they are the BULK of the declared derivatives (369 adapters vs 371
+    finetunes for Mistral-7B-v0.3), which is itself the forensic finding."""
+    assert "excluded_by_relation" in SRC
+    for rel in ("adapter", "quantized", "merge"):
+        assert rel in SRC
