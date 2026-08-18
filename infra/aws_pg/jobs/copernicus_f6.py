@@ -35,6 +35,7 @@ import pathlib
 import subprocess
 
 import numpy as np
+import torch
 
 from infra.pg import copernicus_core as C
 from infra.pg import humboldt_core as H
@@ -196,7 +197,11 @@ def main():
             continue
         print(f"[f6] {repo} ({i + 1}/{len(repos)})", flush=True)
         ft_mats = M.load_decoder_matrices(repo, shas[repo], TYPES, layers)
-        dW = {k: (ft_mats[k].astype(np.float64) - base_mats[k].astype(np.float64)) for k in keys}
+        # load_decoder_matrices returns torch Tensors; the .to(float64).numpy() conversion is
+        # M-C1's own (mercator_c1 line ~180) and is kept identical so `features` sees the same
+        # dtype and precision it saw there.
+        dW = {k: (ft_mats[k].to(torch.float64) - base_mats[k].to(torch.float64)).numpy()
+              for k in keys}
         feats[unit] = features(dW, banks)
         rep["rows"].append({"repo": repo, "unit": unit, **feats[unit]})
         del ft_mats, dW

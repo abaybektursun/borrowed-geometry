@@ -105,3 +105,15 @@ def test_bootstrap_resamples_units_not_rows():
 
 def test_disjoint_roster_is_recorded_in_the_artifact():
     assert "roster_note" in SRC and "EMPTY intersection" in SRC
+
+
+def test_delta_conversion_matches_m_c1s():
+    """load_decoder_matrices returns torch Tensors, not arrays. F6 died on a live g6e calling
+    .astype on a Tensor; the conversion must be M-C1's own so `features` sees identical dtype and
+    precision to the arm whose feature set this claims to be."""
+    import inspect
+    from infra.aws_pg.jobs import mercator_c1 as C1
+    c1_src = inspect.getsource(C1.main)
+    assert ".to(torch.float64) - base_mats[k].to(torch.float64)).numpy()" in c1_src
+    assert ".to(torch.float64) - base_mats[k].to(torch.float64)).numpy()" in SRC
+    assert ".astype(np.float64) - base_mats" not in SRC
