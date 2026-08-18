@@ -38,15 +38,25 @@ SEARCH_TERMS = ("smolvla", "SmolVLA")
 MAX_REPOS = 400
 
 
-def _index(api, repo, hf_hub_download):
-    """The safetensors index, or None. Metadata only — no weights are fetched."""
-    for name in ("model.safetensors.index.json",):
-        try:
-            p = hf_hub_download(repo_id=repo, filename=name)
-        except Exception:
-            return None
-        return json.loads(pathlib.Path(p).read_text())
-    return None
+def param_shapes(repo):
+    """{parameter name -> shape} from the safetensors HEADERS. Metadata only; no weights.
+
+    Uses `get_safetensors_metadata`, not the index file, for two reasons the first attempt at this
+    arm found the hard way: `lerobot/smolvla_base` is SINGLE-SHARD and therefore publishes no
+    `model.safetensors.index.json` at all, and the index — where it exists — carries only a
+    weight_map with NO SHAPES. An arm named "key-aligned shape validation" cannot run off a file
+    that has no shapes in it.
+    """
+    from huggingface_hub import get_safetensors_metadata
+    try:
+        meta = get_safetensors_metadata(repo)
+    except Exception:
+        return None
+    shapes = {}
+    for fmeta in meta.files_metadata.values():
+        for name, info in fmeta.tensors.items():
+            shapes[name] = tuple(int(x) for x in info.shape)
+    return shapes or None
 
 
 def main():
@@ -79,11 +89,11 @@ def main():
         except Exception:
             continue
     assert base is not None, f"no smolVLA base resolved from {BASE_CANDIDATES}"
-    base_idx = _index(api, base, hf_hub_download)
-    assert base_idx and "weight_map" in base_idx, f"{base} exposes no safetensors index"
-    base_keys = set(base_idx["weight_map"])
-    base_meta = base_idx.get("metadata", {})
-    print(f"[x1a] base {base}: {len(base_keys)} parameter keys", flush=True)
+    base_shapes = param_shapes(base)
+    assert base_shapes, f"{base} exposes no readable safetensors metadata"
+    base_keys = set(base_shapes)
+    base_meta = {"n_params": len(base_keys)}
+    print(f"[x1a] base {base}: {len(base_keys)} parameter tensors", flush=True)
 
     seen = {}
     for term in SEARCH_TERMS:
@@ -94,8 +104,8 @@ def main():
 
     rows, survivors, reasons = [], [], collections.Counter()
     for i, repo in enumerate(sorted(seen)):
-        row = {"repo": repo, "survives": False, "reason": None,
-               "adapter_flag": False, "rank": None, "n_keys": None, "n_shared": None}
+        row = {"repo": repo, "survives": False, "reason": None, "adapter_flag": False,
+               "rank": None, "n_keys": None, "n_shared": None, "n_shape_mismatch": None}
         try:
             files = set(api.list_repo_files(repo))
         except Exception as e:
@@ -116,13 +126,13 @@ def main():
             reasons[row["reason"]] += 1
             rows.append(row)
             continue
-        idx = _index(api, repo, hf_hub_download)
-        if not idx or "weight_map" not in idx:
-            row["reason"] = "no safetensors index"
+        shapes = param_shapes(repo)
+        if not shapes:
+            row["reason"] = "no readable safetensors metadata"
             reasons[row["reason"]] += 1
             rows.append(row)
             continue
-        keys = set(idx["weight_map"])
+        keys = set(shapes)
         shared = keys & base_keys
         row["n_keys"], row["n_shared"] = len(keys), len(shared)
         if any(k.startswith("lora_") or "lora" in k.lower() or "adapter" in k.lower()
@@ -134,6 +144,16 @@ def main():
             continue
         if not shared or len(shared) < 0.9 * len(base_keys):
             row["reason"] = f"key set does not align ({len(shared)}/{len(base_keys)} shared)"
+            reasons[row["reason"]] += 1
+            rows.append(row)
+            continue
+        # (2) SHAPES, which is what the arm is named for: a delta is only defined between
+        # aligned matrices, so one mismatched shared key disqualifies the repo.
+        mismatched = [k for k in shared if shapes[k] != base_shapes[k]]
+        row["n_shape_mismatch"] = len(mismatched)
+        row["shape_mismatch_sample"] = mismatched[:3]
+        if mismatched:
+            row["reason"] = f"shape mismatch on {len(mismatched)} shared keys"
             reasons[row["reason"]] += 1
             rows.append(row)
             continue

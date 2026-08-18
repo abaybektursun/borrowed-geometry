@@ -23,9 +23,29 @@ def test_adapter_contamination_is_checked_before_shapes():
 
 def test_no_weights_are_downloaded():
     """A shape question does not justify pulling hundreds of checkpoints."""
-    assert "model.safetensors.index.json" in SRC
+    assert "get_safetensors_metadata" in SRC, "shapes must come from the headers, not a download"
     assert "snapshot_download" not in SRC
     assert "from_pretrained" not in SRC
+
+
+def test_shapes_are_actually_compared_not_just_key_names():
+    """The first run of this arm died on `lerobot/smolvla_base` having no index file, and the fix
+    surfaced a larger defect: the index carries a weight_map with NO SHAPES, so an arm named
+    "key-aligned shape validation" could never have validated a shape. The shape comparison must
+    therefore be present and must disqualify a repo, not merely be recorded."""
+    assert "shapes[k] != base_shapes[k]" in SRC
+    assert "shape mismatch on" in SRC
+    i_mismatch, i_survives = SRC.index("shape mismatch on"), SRC.index('row["survives"] = True')
+    assert i_mismatch < i_survives, "a shape mismatch must be able to reject before survival"
+
+
+def test_single_shard_repos_are_supported():
+    """`lerobot/smolvla_base` publishes one `model.safetensors` and no index at all; an
+    index-only reader asserts out on the BASE and takes the whole arm down with it."""
+    assert 'filename="model.safetensors.index.json"' not in SRC, (
+        "FETCHING the index file reintroduces the single-shard failure")
+    # matched on the fetch call, not the bare name: the docstring names the index precisely to
+    # record why it is not used, and a name-substring test would fire on its own explanation.
 
 
 def test_reject_reasons_are_recorded_per_repo():
