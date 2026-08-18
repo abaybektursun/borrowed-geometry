@@ -1,7 +1,7 @@
 # COPERNICUS HANDOFF — end of session 3
 
-Written by `scripts/copernicus_session_end.sh` at 2026-08-18T05:38:54Z.
-Commit: 80f5a235bbdf9ad7a0a16ca19be29dec37ee4144 on science/copernicus.
+Written by `scripts/copernicus_session_end.sh` at 2026-08-18T10:29:48Z.
+Commit: 4aa89aa6b9ce794150bf5f682eb1e37be826a974 on science/copernicus.
 
 ## Roster headline
 ```
@@ -10,14 +10,13 @@ ROSTER 45 arms — BANKED=21 · PARKED=6 · PLANNED=16 · RUNNING=1 · UNLOCKED=
 
 ## EXACT NEXT ACTION
 
-PULL CO-X2's stream stage (results/copernicus_x2stream, r7i.2xlarge, 1400-min budget, saves a per-cell .npz after every checkpoint). When STREAM COMPLETE appears, run the score stage on a GPU box: PYTHONPATH=. bash scripts/copernicus_launch.sh infra.aws_pg.jobs.copernicus_x2 copernicus_x2score g6e.2xlarge 240 "--manifest-sha256 92a8e8b1869a9b374fbd6850691b8528101049ed217cfa12261edf3e529a75bf --stage score --stage-s3 s3://pg-lineage-769063704696/results/copernicus_x2stream/out". That closes W-F. Then session 4 = W-1 (M1, M2, M3, M5, X1b — X1b is UNLOCKED with 331 survivors banked at copernicus_x1a2 — X3, X5, X6a/b). NOTE: extending an EventBridge reaper does NOT extend the in-instance timeout in run_job.sh; size --budget-min correctly at launch.
+RESUME CO-X2. The stream stage (results/copernicus_x2stream) failed at model 7/24 on a ZERO DELTA — DevQuasar/llama3.2_3b_chat_brainstorm-v3.3.2 leaves down_proj L0 bit-identical to the base — and the job now drops that cell only, counting n_terms PER CELL. Relaunch the stream into a FRESH prefix (copernicus_x2stream2), then the score stage on a GPU box with --stage score --stage-s3 pointing at it. That closes W-F. Session 4 = W-1 (M1, M2, M3, M5, X1b [UNLOCKED, 331 survivors @ copernicus_x1a2], X3, X5, X6a/b). TWO STANDING NOTES: (1) extending an EventBridge reaper does NOT extend run_job.sh's in-instance 'timeout --signal=KILL', which is what killed CO-B1 — size --budget-min correctly at launch. (2) do not run scripts/copernicus_report.py by hand after a session_end; it rewrites the completion report and stales HANDOFF.md, tripping the §A3 gate.
 
 ## Open jobs
 ```
-INSTANCE               TYPE           JOB              STATE         UPTIME  COST
-i-07f8f9c910c183c38    r7i.2xlarge    copernicus_x2    running        0.40h  (set price)
+no pg-lineage instances running  ->  $0 GPU spend
 ```
-(in-flight COPERNICUS instances: 1)
+(in-flight COPERNICUS instances: 0)
 
 ## Resume steps
 
