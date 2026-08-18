@@ -13,7 +13,7 @@ B2	VERD	23	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.2265 v
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
 B4	VERD	25	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.0214, ~1.26x Haar; weaker than L17 as predicted)
 B5	VERD	77	-	PARKED	-	PRAGNANZ banked only K16; no rank-32 endpoint object exists
-B6	VERD	61	WF	PLANNED	-	inputs exist (mercator_ontogeny*); rides B2 machinery, now written
+B6	VERD	61	WF	BANKED	REFUTER-FIRED	results/copernicus_b6 (CHANGED: cos2 0.0154 at the Haar floor; self-band 0.905-0.930)
 M1	VERD	28	W1	PLANNED	-	-
 M2	VERD	31	W1	PLANNED	-	-
 M3	VERD	16	W1	PLANNED	-	-

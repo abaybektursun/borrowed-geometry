@@ -1035,3 +1035,32 @@ its 420-minute budget, so the disjoint half-split and the subsample-stability cu
 before they run. The job saves after every fold, so the jackknife influence instrument — item 22's
 [FIRST] question and the arm's primary gate — survives regardless; instruments (ii) and (iii) are
 the ones at risk. Flagged rather than discovered later.
+
+## 2026-08-17 — CO-B6 (item 61) BANKED: the shadow is LEARNED, not newborn tissue
+
+Artifact `results/copernicus_b6` (exit=0). Suite `allenai/OLMo-2-0425-1B`, 267 step revisions;
+compared the earliest (`stage1-step0-tokens0B`) against the latest
+(`stage1-step1907359-tokens4001B`, 4001B tokens). Output maps 100352 × 2048 each.
+
+| quantity | value |
+|---|---|
+| cos²(step-0 shadow, final shadow) | **0.01535** |
+| Haar floor band (12 draws) | [0.01507, 0.01660] |
+| final-vs-final SELF-BAND ceiling (12 bootstrap draws) | [0.90466, 0.93002] |
+
+**Verdict: CHANGED.** The observed alignment sits INSIDE the Haar band — the step-0 output shadow is
+at chance with respect to the final one. §11's CO-B6 row predicted "shadow content substantially
+unchanged step-0 → final" at low-mid confidence: **refuted**, and not marginally.
+
+The self-band is what makes that statement worth anything. Two bootstrap estimates of the SAME
+final shadow agree at 0.905–0.930, so the instrument had roughly sixty times the resolution needed
+to detect persistence if there were any. This is a gate that could have fired and did not, rather
+than a null from a blunt instrument.
+
+**Scope, stated because it is easy to overreach here.** CO-B2 found, on PG1, that the directions
+L17's writes leave unlit are the directions the effective output map is least sensitive to. CO-B6
+says, on OLMo-2-1B, that a model's output shadow at initialisation bears no relation to its trained
+one. These are DIFFERENT MODELS and different lineages; B6 does not license "PG1's L17 shadow is
+learned". What it does establish is that an output shadow is not an artifact of initialisation
+geometry in general — the newborn-tissue reading of item 61 does not survive — which is exactly the
+question §3 chartered it to ask, and the cross-model step is a connect-not-proof context row.
