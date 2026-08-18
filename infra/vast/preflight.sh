@@ -89,6 +89,7 @@ import importlib
 for m in ["infra.vast.run_cells", "infra.vast.cells.smoke_stats",
           "infra.vast.cells.v1_actstats", "infra.vast.cells.v2_gauge",
           "infra.vast.cells.v2b_continuation", "infra.vast.cells.v1_ablation",
+          "infra.vast.cells.v3_batchdial",
           "infra.aws_pg.jobs.mercator_mq2", "infra.pg.mercator_core",
           "infra.pg.mercator_gauge", "infra.pg.darwin_train"]:
     importlib.import_module(m)
