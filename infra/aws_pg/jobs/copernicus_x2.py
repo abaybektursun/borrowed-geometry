@@ -490,6 +490,13 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
         "arm_adjudicable": bool(n_void < len(verdicts)),
         "note": ("a type whose N2 band has zero width is not adjudicated; if every type voids, "
                  "the arm has measured rho but adjudicated nothing")}
+    # An ARM-LEVEL token, so this row reads like every other arm in the ledger and the §9.7
+    # re-derivation has something to check. §6.3 forbids pooling types, so the arm-level token is
+    # a statement about COVERAGE — how many types were adjudicable — never an average of them.
+    rep["verdict"] = ("VOID-INSTRUMENT" if n_void == len(verdicts)
+                      else ("PARTIAL-COVERAGE" if n_void else "ADJUDICATED"))
+    rep["verdict_basis"] = (f"{len(verdicts) - n_void} of {len(verdicts)} types had an N2 band "
+                            f"with usable spread; types are never pooled (§6.3)")
     save()
     print("[x2] " + json.dumps(verdicts, default=float), flush=True)
 

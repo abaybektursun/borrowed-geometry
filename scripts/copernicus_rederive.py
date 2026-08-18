@@ -32,6 +32,7 @@ ARMS = {
     "F5": {"prefix": "copernicus_f5d", "file": "copernicus_f5.json"},
     "F6": {"prefix": "copernicus_f6b", "file": "copernicus_f6.json"},
     "B1": {"prefix": "copernicus_b1_score", "file": "copernicus_b1_score.json"},
+    "X2": {"prefix": "copernicus_x2score2", "file": "copernicus_x2.json"},
 }
 
 
@@ -204,9 +205,35 @@ def rederive_b1(d):
                "halfsplit_min": iii["min"], "haar_hi": iii["haar_band"][1]}
 
 
+def rederive_x2(d):
+    """§6.3 CO-X2, re-applied per type from the stored null draws.
+
+    The band's SPREAD is the validity gate and it is recomputed from the raw draws, not read from
+    the recorded lo/hi — the first scored run emitted seven directional tokens off bands that had
+    no width, so a re-derivation that trusted the recorded band would reproduce the defect."""
+    import numpy as np
+    per_type, n_void = {}, 0
+    for t, v in d["verdicts"].items():
+        draws = d["nulls"]["N2"][t]["rho"]
+        lo, hi = float(np.percentile(draws, 2.5)), float(np.percentile(draws, 97.5))
+        distinct = len(set(round(x, 9) for x in draws))
+        if hi - lo <= 0.0 or distinct < 3:
+            per_type[t] = "VOID-INSTRUMENT"
+            n_void += 1
+            continue
+        rho = v["rho"]
+        per_type[t] = ("follows the pull" if rho > hi else
+                       ("escapes the pull" if rho < lo else "inside the null band"))
+    arm = ("VOID-INSTRUMENT" if n_void == len(per_type)
+           else ("PARTIAL-COVERAGE" if n_void else "ADJUDICATED"))
+    return arm, {"per_type": per_type, "n_void_instrument": n_void,
+                 "n_types": len(per_type),
+                 "recorded_summary": d.get("adjudication_summary")}
+
+
 REDERIVERS = {"M4": rederive_m4, "F1": rederive_f1, "A1": rederive_a1, "A2": rederive_a2,
               "A1r": rederive_a1, "A2n": rederive_a2, "F5": rederive_f5, "F6": rederive_f6,
-              "B1": rederive_b1}
+              "B1": rederive_b1, "X2": rederive_x2}
 
 
 def main():

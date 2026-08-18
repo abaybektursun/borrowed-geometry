@@ -279,3 +279,11 @@ def test_layers_are_overridable_because_the_default_is_what_voided_the_arm():
     assert '"--layers"' in SRC
     assert 'layers = [int(x) for x in a.layers.split(",") if x.strip()] or list(LAYERS)' in SRC
     assert "duplicate layers" in SRC
+
+
+def test_arm_level_verdict_is_about_coverage_never_an_average_of_types():
+    """§6.3 forbids pooling types, so the arm-level token states how many types were adjudicable
+    rather than averaging seven per-type answers into one."""
+    assert 'rep["verdict"] = ("VOID-INSTRUMENT" if n_void == len(verdicts)' in SRC
+    assert '"PARTIAL-COVERAGE"' in SRC and '"ADJUDICATED"' in SRC
+    assert "types are never pooled" in SRC
