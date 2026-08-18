@@ -202,3 +202,33 @@ def test_stage_handover_preserves_the_estimand():
     """The Grams handed over must be the same tensors the single-box path would have held."""
     assert 'gin=gram_in[k].cpu().numpy()' in SRC and 'grow=gram_row[k].cpu().numpy()' in SRC
     assert "spectra=np.stack(" in SRC
+
+
+def test_a_zero_delta_drops_the_cell_not_the_run():
+    """A community fine-tune can leave a matrix bit-identical to the base --
+    DevQuasar/llama3.2_3b_chat_brainstorm-v3.3.2 has an untouched down_proj at layer 0 -- and the
+    PG1 path this loop was adapted from never sees that, because all 24 official PaliGemma
+    fine-tunes move every matrix. Such a delta has no direction and is not unit-Frobenius
+    normalisable, so it leaves THAT CELL only."""
+    assert "if f2 <= 0.0:" in SRC
+    assert "zero_deltas.append(" in SRC
+    assert 'assert f2 > 0' not in SRC, "the fail-loud guard must not come back"
+
+
+def test_n_terms_is_counted_per_cell():
+    """With per-cell drops a single global count would normalise some Grams by a divisor larger
+    than the number of deltas that actually wrote them."""
+    assert "n_terms = {k: 0 for k in keys}" in SRC
+    assert "n_terms[k] += 1" in SRC
+    assert "n_terms_per_cell" in SRC
+    assert "nt = n_terms[k]" in SRC
+
+
+def test_zero_deltas_are_recorded_rather_than_swallowed():
+    """'How many of the 24 actually wrote here' is a fact about the cloud, not an exception."""
+    assert '"zero_deltas": zero_deltas' in SRC
+    assert 'rep["zero_deltas"] = zero_deltas' in SRC
+
+
+def test_score_stage_checks_the_term_count_against_the_spectra_it_carries():
+    assert "stage says {n_terms[k]} terms but carries {len(spectra[k])} spectra" in SRC

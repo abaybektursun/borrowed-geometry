@@ -31,6 +31,14 @@ independent Haar frames, and N2 accumulates U_r S^2 U_r^T on the row side while 
 EXACTLY the real input Gram (V is kept, so V S^2 V^T is the real term). Only the squared singular
 values are needed per delta — `svd(compute_uv=False)` — and no null matrix is ever formed.
 
+A ZERO DELTA IS A DATUM, NOT A CORRUPT INPUT. A community fine-tune may leave a matrix bit-identical
+to the base — `DevQuasar/llama3.2_3b_chat_brainstorm-v3.3.2` has an untouched `down_proj` at layer 0
+— and the PG1 path this streaming loop was adapted from never sees that, because all 24 official
+PaliGemma fine-tunes move every matrix. Such a fine-tune has no direction to contribute in that
+cell and cannot be unit-Frobenius normalised there. It is therefore dropped FROM THAT CELL ONLY,
+`n_terms` is counted PER CELL rather than globally, and the drops are recorded in a ledger: "how
+many of the 24 actually wrote here" is a fact about the cloud, not an exception to swallow.
+
 AMBIENT DIMENSION IS ON EVERY ROW and types never pool: Llama-3.2-3B is MQA, so k_proj/v_proj row
 Grams are 1024-wide against q_proj/o_proj's 3072 and gate/up's 8192. Pooling those would compare
 avoidance ratios whose flat expectations differ by 8x.
@@ -264,16 +272,21 @@ def main():
             f"stage holds {meta['n_streamed']} deltas, manifest has {len(repos)} — "
             f"the stream stage did not finish")
         keys = [tuple(k) for k in meta["keys"]]
-        n_terms = int(meta["n_streamed"])
-        gram_in, gram_row, spectra = {}, {}, {}
+        gram_in, gram_row, spectra, n_terms = {}, {}, {}, {}
         for k in keys:
             z = np.load(scratch / stage_paths(keys)[k])
             gram_in[k] = torch.tensor(z["gin"], device=dev, dtype=torch.float64)
             gram_row[k] = torch.tensor(z["grow"], device=dev, dtype=torch.float64)
             spectra[k] = [torch.tensor(r, dtype=torch.float32) for r in z["spectra"]]
-        rep["n_streamed"] = n_terms
+            n_terms[k] = int(z["n_terms"][0])
+            assert n_terms[k] == len(spectra[k]), (
+                f"{k}: stage says {n_terms[k]} terms but carries {len(spectra[k])} spectra")
+        rep["n_streamed"] = int(meta["n_streamed"])
+        rep["n_terms_per_cell"] = meta.get("n_terms_per_cell")
+        rep["zero_deltas"] = meta.get("zero_deltas")
         rep["stage_s3"] = a.stage_s3
-        print(f"[x2] loaded stage: {len(keys)} cells x {n_terms} deltas", flush=True)
+        print(f"[x2] loaded stage: {len(keys)} cells, n_terms "
+              f"{min(n_terms.values())}-{max(n_terms.values())} per cell", flush=True)
         save()
         return _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch,
                       dev, b1)
@@ -282,14 +295,21 @@ def main():
     keys = sorted(base_mats)
     print(f"[x2] {len(keys)} cells x {len(repos)} deltas", flush=True)
 
-    gram_in, gram_row, spectra, n_terms = {}, {}, {k: [] for k in keys}, 0
+    gram_in, gram_row, spectra = {}, {}, {k: [] for k in keys}
+    n_terms = {k: 0 for k in keys}          # PER CELL: a fine-tune can leave one matrix untouched
+    zero_deltas = []
+    n_streamed = 0
     for i, repo in enumerate(repos):
         print(f"[x2] {repo} ({i + 1}/{len(repos)})", flush=True)
         ft = CEN.load_decoder_matrices(repo, shas[repo], TYPES, layers)
         for k in keys:
             dW = (ft[k].to(torch.float64) - base_mats[k].to(torch.float64)).to(dev)
             f2 = float((dW ** 2).sum())
-            assert f2 > 0, f"zero delta at {k} in {repo}"
+            if f2 <= 0.0:
+                # bit-identical to the base: no direction to contribute, and not normalisable
+                zero_deltas.append({"repo": repo, "type": k[0], "layer": k[1]})
+                del dW
+                continue
             dW = dW / np.sqrt(f2)                      # unit Frobenius, as M-B1 normalises
             if k not in gram_in:
                 gram_in[k] = torch.zeros(dW.shape[1], dW.shape[1], device=dev,
@@ -300,12 +320,15 @@ def main():
             gram_row[k] += dW @ dW.T
             sv = torch.linalg.svdvals(dW)
             spectra[k].append((sv ** 2).to(torch.float32).cpu())
+            n_terms[k] += 1
             del dW
-        n_terms += 1
+        n_streamed += 1
         del ft
         torch.cuda.empty_cache()
         _delete_cache(repo)
-        rep["n_streamed"] = n_terms
+        rep["n_streamed"] = n_streamed
+        rep["zero_deltas"] = zero_deltas
+        rep["n_terms_per_cell"] = {f"{k[0]}|L{k[1]}": v for k, v in n_terms.items()}
         save()
         if a.stage == "stream":
             names = stage_paths(keys)
@@ -313,18 +336,22 @@ def main():
                 np.savez(scratch / names[k],
                          gin=gram_in[k].cpu().numpy().astype(np.float32),
                          grow=gram_row[k].cpu().numpy().astype(np.float32),
-                         spectra=np.stack([t.numpy() for t in spectra[k]]))
+                         spectra=np.stack([t.numpy() for t in spectra[k]]),
+                         n_terms=np.array([n_terms[k]]))
             (scratch / "stage_meta.json").write_text(json.dumps(
-                {"manifest_sha256": man["sha256"], "n_streamed": n_terms,
+                {"manifest_sha256": man["sha256"], "n_streamed": n_streamed,
+                 "n_terms_per_cell": {f"{k[0]}|L{k[1]}": v for k, v in n_terms.items()},
+                 "zero_deltas": zero_deltas,
                  "keys": [list(k) for k in keys], "layers": layers, "types": list(TYPES)}))
             put_stage(scratch, a.stage_s3)
-            print(f"[x2] stage written to {a.stage_s3} after {n_terms} deltas", flush=True)
+            print(f"[x2] stage written to {a.stage_s3} after {n_streamed} deltas "
+                  f"({len(zero_deltas)} zero cells)", flush=True)
 
     if a.stage == "stream":
         rep["stage_s3"] = a.stage_s3
-        rep["stage_complete"] = bool(n_terms == len(repos))
+        rep["stage_complete"] = bool(n_streamed == len(repos))
         save()
-        print(f"[x2] STREAM COMPLETE n={n_terms}", flush=True)
+        print(f"[x2] STREAM COMPLETE n={n_streamed} zero_cells={len(zero_deltas)}", flush=True)
         return
 
     return _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, dev, b1)
@@ -335,14 +362,15 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
     rows = []
     for k in keys:
         t, L = k
-        Gin = (gram_in[k] / n_terms)
-        Grow = (gram_row[k] / n_terms)
-        ain = avoidance(Gin.cpu().numpy(), n_terms=n_terms)
-        arow = avoidance(Grow.cpu().numpy(), n_terms=n_terms)
+        nt = n_terms[k]
+        Gin = (gram_in[k] / nt)
+        Grow = (gram_row[k] / nt)
+        ain = avoidance(Gin.cpu().numpy(), n_terms=nt)
+        arow = avoidance(Grow.cpu().numpy(), n_terms=nt)
         width = int(Grow.shape[0])
         rows.append({"type": t, "layer": L, "input_avoidance": ain["ratio"],
                      "row_avoidance": arow["ratio"], "row_width": width,
-                     "input_width": int(Gin.shape[0]), "n_terms": n_terms,
+                     "input_width": int(Gin.shape[0]), "n_terms": nt,
                      "degenerate": bool(ain["degenerate"] or arow["degenerate"])})
         rep["cells"] = rows
         save()
@@ -371,13 +399,13 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
                     m_row = int(gram_row[k].shape[0])
                     n_in = int(gram_in[k].shape[0])
                     sp = [s.to(dev) for s in spectra[k]]
+                    nt = n_terms[k]
                     ni, nr = null_draw(dev, torch, sp, m_row, n_in,
-                                       (gram_in[k] / n_terms).to(torch.float32), gen, kind)
+                                       (gram_in[k] / nt).to(torch.float32), gen, kind)
                     nrows.append({"type": t, "layer": k[1],
                                   "input_avoidance": avoidance_gpu(
-                                      ni / (1.0 if kind == "N2" else n_terms), torch)["ratio"],
-                                  "row_avoidance": avoidance_gpu(
-                                      nr / n_terms, torch)["ratio"]})
+                                      ni / (1.0 if kind == "N2" else nt), torch)["ratio"],
+                                  "row_avoidance": avoidance_gpu(nr / nt, torch)["ratio"]})
                     del ni, nr
                 torch.cuda.empty_cache()
                 if len(nrows) >= 4:
