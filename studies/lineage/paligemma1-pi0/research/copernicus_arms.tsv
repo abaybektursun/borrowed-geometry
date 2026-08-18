@@ -24,14 +24,14 @@ F1	VERD	74	WF	BANKED	REFUTER-FIRED	results/copernicus_f1
 F2	VERD	76	WF	PLANNED	-	QUORUM has per_donor/aggregate but no agreement-vs-pool curve
 F3	VERD	15	-	PARKED	-	per-token class/position labels not banked; unlock = bank them alongside the e_U series
 F4	CHART	49	WF	PLANNED	-	-
-F5	VERD	50	WF	PLANNED	-	-
+F5	VERD	item50	WF	READY	-	coded+tested; needs 64GiB (base+ft), waits on B1's Standard slot
 F6	VERD	80	WF	PLANNED	-	179 plenum prefixes; needs M-C1 feature set bound
 F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
 F8	CHART	62	RES	PLANNED	-	-
-F9	CHART	39	WF	RUNNING	-	results/copernicus_f92 (v1 @ copernicus_f9 superseded: truncated name-search census)
+F9	CHART	39	WF	BANKED	-	results/copernicus_f93 (0/5 bases 3-class, 5/5 2-class; f94 = RL-marker sensitivity)
 F10	CHART	51	WF	PLANNED	-	unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs
-X1a	CHART	40	WF	RUNNING	-	results/copernicus_x1a2 (v1 died: single-shard base, index has no shapes)
-X1b	VERD	40	W1	PLANNED	-	census; runs iff >=12 repos survive X1a
+X1a	CHART	40	WF	BANKED	-	results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)
+X1b	VERD	40	W1	UNLOCKED	-	census; 331 survivors banked @ x1a2
 X2	VERD	53+82	WF	PLANNED	-	recensus6 Llama banks exist; needs a Llama delta cloud
 X3	VERD	82	W1	PLANNED	-	-
 X4	VERD	13	-	PARKED	-	no short-run dW banked anywhere; unlock = a run banking dW/Grams

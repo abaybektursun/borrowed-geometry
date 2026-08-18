@@ -1155,3 +1155,71 @@ One of these mattered more than a red test. The F9 failure was masked at commit 
 is `tail`'s, so **the gate reported failure and the commit proceeded anyway.** This is aws-pg gotcha
 17 arriving through a door the gate script could not close. Every gate invocation in this session
 now runs unpiped with its rc read directly.
+
+---
+
+## 2026-08-18 — CO-X1a BANKED (CHARTER): X1b unlocked, and the shape check paid for itself
+
+`results/copernicus_x1a2`. Base `lerobot/smolvla_base` (500 parameter tensors); 399 candidate
+derivatives examined by safetensors header only, no weights moved.
+
+**331 survivors.** The census floor is 12, so **CO-X1b is unlocked** — the scored half of item 40
+has a roster nearly thirty times the size it needs.
+
+Reject ledger, all 68:
+
+| reason | n |
+|---|---|
+| no readable safetensors metadata | 60 |
+| key set does not align (0/500 shared) | 4 |
+| adapter/LoRA repo | 2 |
+| **shape mismatch on 136 shared keys** | **1** |
+| key set does not align (10/500 shared) | 1 |
+
+That single row is the one worth pausing on. It is a repo whose key set aligns with the base — it
+would have passed the key-name comparison D99 replaced — and whose 136 mismatched shapes make a
+delta against the base undefined. The instrument that could not have caught it ran, undetected, in
+the first version of this arm. One repo in 399 is a small number, and it is also the difference
+between a roster and a roster with a silent hole in it.
+
+The 60 no-metadata repos are not a defect: a repo can publish `.bin`, publish nothing, or be gated.
+They are recorded, not silently dropped.
+
+## 2026-08-18 — CO-F9 BANKED (CHARTER): no three-class roster exists at any of the five bases
+
+`results/copernicus_f93` supersedes `f9` (D100 truncation) and `f92` (lineage-tag contamination).
+Enumeration `base_model:finetune:<base>`, exhaustive, recipe classified from tags and repo name
+with `base_model:*` excluded.
+
+| base | n finetunes | sft | dpo | rlhf | undeclared | 3-class |
+|---|---|---|---|---|---|---|
+| google/gemma-2b | 306 | 9 | 180 | 2 | 115 | no |
+| meta-llama/Llama-3.2-3B | 518 | 28 | 412 | 2 | 76 | no |
+| Qwen/Qwen2.5-3B | 512 | 29 | 416 | 0 | 67 | no |
+| mistralai/Mistral-7B-v0.3 | 371 | 53 | 254 | 1 | 63 | no |
+| google/gemma-7b | 367 | 6 | 344 | 2 | 15 | no |
+
+**0 of 5 bases clear `min_per_class = 4` on three classes; 5 of 5 clear it on two (sft vs dpo).**
+W0-10's VOID-underpowered verdict is therefore not a roster that was assembled badly — under these
+criteria a three-class roster does not exist at any of its five passing bases, and rlhf is the
+binding constraint everywhere (0–2 repos).
+
+Two things this does *not* say. It does not say W0-10's own probe was wrong; that probe used
+different criteria and its numbers are not comparable to these. And it does not say a
+recipe-classification arm is impossible — the two-class design is amply powered at all five bases,
+by a wide margin.
+
+**The instrument's own limit, disclosed and now measured.** rlhf binds everywhere, and the frozen
+rlhf markers (`rlhf`, `ppo`, `rlaif`, `reward`) name the PPO-era vocabulary. If that set has gone
+stale, "no three-class roster exists" is an artifact of the classifier rather than of the Hub. The
+post-PPO markers (`grpo`, `rloo`, `reinforce`, `rlvr`, `verl`, `openrlhf`) are counted in a
+re-run at `results/copernicus_f94` and reported **separately** — folding them into `CLASS_MARKERS`
+after seeing rlhf come back near zero would be precisely the post-unblind rule change §6.5 forbids.
+The frozen counts above remain the statistic; the gap is measured and handed to the successor.
+
+**Adapter mass, recorded because it is the item-39 answer nobody asked for.** Non-finetune relations
+excluded per base: gemma-2b 23,696 adapters / 36 quantized / 8 merges; gemma-7b 9,194 / 22 / 1;
+Llama-3.2-3B 390 / 153 / 36; Qwen2.5-3B 436 / 53 / 17; Mistral-7B-v0.3 369 / 85 / 5. For gemma-2b
+the declared adapters outnumber the full fine-tunes **77 to 1**. Any future arm that needs a
+full-weight delta cloud at scale is fishing in a much smaller pond than "derivatives of this base"
+suggests, and the contaminant is exactly the LoRA mass CO-X1a rejects.
