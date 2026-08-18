@@ -43,7 +43,8 @@ WAVE = "WF"
 REGISTER = "CHARTER (described artifact, no verdict)"
 
 BUCKET = "s3://pg-lineage-769063704696"
-BANKS = f"{BUCKET}/humboldt/banks"
+BANKS = f"{BUCKET}/humboldt/banks"                    # column/input-side frames
+ROW_BANKS = f"{BUCKET}/mercator/banks"                # row/output-side frames
 HB1_ATLAS = f"{BUCKET}/humboldt/humboldt_b1/atlas.parquet"
 W01C_ATLAS = f"{BUCKET}/results/darwin_w0_1c/out/atlas.jsonl"
 
@@ -58,8 +59,16 @@ def s3_bytes(uri):
     return r.stdout
 
 
-def bank(type_, layer, name="core32"):
-    A = np.load(io.BytesIO(s3_bytes(f"{BANKS}/{type_}__L{layer}__{name}.npy")))
+def bank(type_, layer, name="core32", side="col"):
+    """A banked orthonormal frame. `side` picks the SPACE, and picking it wrong is not a detail:
+    HUMBOLDT's `down_proj__L9__core32` is a 16384-dim INPUT-side frame (the MLP intermediate),
+    while the residual axes q_proj's column frame lives on are 2048-dim. Comparing coordinate
+    indices across the two is comparing labels from different spaces — it returns 0 shared at every
+    layer, which looks like a measurement and is an arithmetic guarantee. The output-side frames
+    live in mercator/banks under a `__row__` infix."""
+    uri = (f"{ROW_BANKS}/{type_}__L{layer}__row__{name}.npy" if side == "row"
+           else f"{BANKS}/{type_}__L{layer}__{name}.npy")
+    A = np.load(io.BytesIO(s3_bytes(uri)))
     err = float(np.abs(A.T @ A - np.eye(A.shape[1])).max())
     assert err < 1e-10, f"{type_} L{layer} {name} not orthonormal ({err:.2e})"
     return A
@@ -89,17 +98,23 @@ def bank_leverage(A):
     lev = (np.asarray(A, dtype=np.float64) ** 2).sum(axis=1)
     order = np.argsort(-lev)
     return {"max": float(lev.max()), "argmax_coord": int(lev.argmax()),
-            "topk_coords": [int(c) for c in order[:TOPK]],
+            "topk_coords": [int(c) for c in order[:TOPK]], "d": int(A.shape[0]),
             "haar_expectation": float(A.shape[1] / A.shape[0])}
 
 
 def coord_agreement(a, b):
     """Shared top-k coordinates between the read-side and write-side banks, against the count
-    expected by chance for two independent k-subsets of d coordinates (k^2/d)."""
+    expected by chance for two independent k-subsets of d coordinates (k^2/d).
+
+    Refuses frames of different ambient dimension. A coordinate INDEX only means the same thing in
+    both frames if both index the same space, and the first cut of this arm compared a 2048-dim
+    column frame against a 16384-dim input frame and reported 0/32 shared at every depth."""
+    assert a["d"] == b["d"], (
+        f"coordinate agreement across different spaces: d={a['d']} vs d={b['d']}")
     sa, sb = set(a["topk_coords"]), set(b["topk_coords"])
-    return {"shared": len(sa & sb), "k": TOPK,
+    return {"shared": len(sa & sb), "k": TOPK, "d": a["d"],
             "jaccard": len(sa & sb) / len(sa | sb),
-            "chance_shared": TOPK * TOPK / 2048.0}
+            "chance_shared": TOPK * TOPK / float(a["d"])}
 
 
 def energy_rows(pq_bytes):
@@ -146,7 +161,8 @@ CONVERGENCE = [
     {"instrument": "position-decodability peak", "claim_lives_in": "H3 / DARWIN",
      "artifact": "darwin position-decodability arm", "recomputed_here": False},
     {"instrument": "read-column arrival", "claim_lives_in": "2026-08-14 director mining note (R1d)",
-     "artifact": f"{BANKS}/{{{READ},{WRITE}}}__L{{0,9}}__core32.npy", "recomputed_here": True},
+     "artifact": f"{BANKS}/{READ}__L*__core32.npy + {ROW_BANKS}/{WRITE}__L*__row__core32.npy",
+     "recomputed_here": True},
     {"instrument": "the position-0 activation spike", "claim_lives_in": "H3 / S2",
      "artifact": "humboldt e_U_mean_by_class", "recomputed_here": False},
 ]
@@ -161,7 +177,8 @@ def main():
     rep = {"object": "copernicus_f4_v1", "arm": ARM, "program": "copernicus",
            "queue_item": QUEUE_ITEM, "register": REGISTER, "layers": list(LAYERS),
            "read_type": READ, "write_type": WRITE, "topk": TOPK,
-           "sources": {"banks": BANKS, "humboldt_b1": HB1_ATLAS, "w0_1c": W01C_ATLAS},
+           "sources": {"col_banks": BANKS, "row_banks": ROW_BANKS,
+                       "humboldt_b1": HB1_ATLAS, "w0_1c": W01C_ATLAS},
            "not_recomputed": {
                "bottom_eigenvalue_separation": (
                    "item 49's 4.4x is NOT reproduced: the banks publish the bottom eigenvectors, "
@@ -185,7 +202,7 @@ def main():
 
     for L in LAYERS:
         print(f"[f4] L{L}", flush=True)
-        read_bank, write_bank = bank(READ, L), bank(WRITE, L)
+        read_bank, write_bank = bank(READ, L), bank(WRITE, L, side="row")
         rl, wl = bank_leverage(read_bank), bank_leverage(write_bank)
         rep["cells"][f"L{L}"] = {
             "read": {"lone_direction": direction_profile(read_bank[:, 0]), "bank_leverage": rl,

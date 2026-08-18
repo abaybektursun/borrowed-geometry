@@ -63,8 +63,8 @@ def test_bank_leverage_sums_to_k_and_finds_the_pinned_coordinate():
 
 def test_coord_agreement_reports_its_own_chance_level():
     """A shared-coordinate count with no chance level is a number nobody can read."""
-    a = {"topk_coords": list(range(32))}
-    b = {"topk_coords": list(range(16, 48))}
+    a = {"topk_coords": list(range(32)), "d": 2048}
+    b = {"topk_coords": list(range(16, 48)), "d": 2048}
     g = J.coord_agreement(a, b)
     assert g["shared"] == 16 and g["k"] == 32
     assert g["chance_shared"] == pytest.approx(32 * 32 / 2048.0)
@@ -88,3 +88,25 @@ def test_convergence_record_marks_which_instruments_this_job_recomputes():
     assert sum(c["recomputed_here"] for c in J.CONVERGENCE) == 2
     for c in J.CONVERGENCE:
         assert c["artifact"] and "instrument" in c
+
+
+def test_coord_agreement_refuses_frames_from_different_spaces():
+    """HUMBOLDT's down_proj bank is a 16384-dim INPUT frame; q_proj's column bank is 2048-dim. A
+    coordinate index only means the same thing in both if both index the same space, and comparing
+    them returned 0/32 shared at every depth — an arithmetic guarantee wearing a measurement's
+    clothes. The output-side frames live in mercator/banks under a __row__ infix."""
+    a = {"topk_coords": list(range(32)), "d": 2048}
+    b = {"topk_coords": list(range(32)), "d": 16384}
+    with pytest.raises(AssertionError, match="different spaces"):
+        J.coord_agreement(a, b)
+
+
+def test_write_side_uses_the_row_banks():
+    assert "ROW_BANKS" in SRC and "__row__" in SRC
+    assert 'bank(WRITE, L, side="row")' in SRC
+
+
+def test_chance_level_follows_the_actual_ambient_dimension():
+    a = {"topk_coords": list(range(32)), "d": 512}
+    g = J.coord_agreement(a, dict(a))
+    assert g["shared"] == 32 and g["chance_shared"] == pytest.approx(32 * 32 / 512.0)
