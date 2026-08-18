@@ -1844,3 +1844,67 @@ Relaunched into a fresh prefix, `results/copernicus_x2stream2`.
    completion report, which makes it newer than `HANDOFF.md` and trips the §A3 freshness gate at
    the next launch. I did this inside a routine roster check and the gate refused the next launch —
    correctly. The gate is doing its job; the habit was the defect.
+
+## 2026-08-18 — CO-X2 measured ρ on Llama-3.2-3B and adjudicated nothing
+
+Stream `results/copernicus_x2stream2` (24/24 deltas, 49 cells, 0 degenerate), score
+`results/copernicus_x2score2`. Statistic and its legacy 0.8 label read at run time from
+`mercator_b1_types.json`, sha256 `b661f47df3d4de88…`.
+
+### The cloud wrote unevenly, and one member barely wrote at all
+
+28 of 1176 (repo × cell) slots were **bit-identical to the base**, and every one of them belongs to
+a single repo — `DevQuasar/llama3.2_3b_chat_brainstorm-v3.3.2` — across exactly
+`{down_proj, gate_proj, o_proj, up_proj} × 7 layers`. That fine-tune modified **Q, K and V only**.
+It is a real recipe, not a corrupt checkpoint, and it is the kind of member an official release set
+never contains (journal D103). Those cells carry 23 contributors instead of 24, counted per cell.
+
+### The numbers
+
+| type | ρ (Llama) | N1 median | N2 median | N2 band | PG1 ρ |
+|---|---|---|---|---|---|
+| down_proj | +0.964 | +1.000 | +0.964 | [0.964, 0.964] | +0.977 |
+| v_proj | +0.893 | +1.000 | +0.750 | [0.750, 0.750] | +0.948 |
+| q_proj | +0.857 | +1.000 | +1.000 | [1.000, 1.000] | +0.441 |
+| o_proj | +0.786 | +0.982 | +0.714 | [0.714, 0.750] | +0.577 |
+| k_proj | +0.750 | +0.964 | +0.964 | [0.893, 0.964] | −0.162 |
+| up_proj | +0.679 | +0.964 | +0.393 | [0.393, 0.393] | +0.457 |
+| gate_proj | +0.321 | +1.000 | +0.429 | [0.429, 0.429] | −0.005 |
+
+### VOID-INSTRUMENT, all seven types — and the reason is the statistic, not the cloud
+
+**N1 is the finding.** With BOTH bases Haar-randomised per delta and only the spectra kept, ρ comes
+back at **0.96–1.00 for every type**. The rank correlation between input-side and row-side avoidance
+is therefore produced *in full* by shared spectra, with no basis relationship whatever. A raw ρ of
+0.96 does not mean "the row side is the input spectrum re-read" — that value is what independent
+random bases give. **Every observed ρ sits BELOW its own N1 median.**
+
+**And N2 cannot adjudicate.** ρ is a Spearman over one point per layer, and this run sampled 7
+layers. The avoidance ratio is fixed almost entirely by the spectrum, which every null draw holds
+constant, so the null barely varies: **5 of 7 types returned the identical ρ in all 50 N2 draws**,
+giving a 2.5–97.5 band of **zero width**; the other two took 2 distinct values. Against a zero-width
+band a single rank swap flips the verdict between "escapes" and "follows".
+
+The first scored run duly emitted seven directional tokens off those bands — *escapes the pull*,
+*follows the pull*, *inside the null band*. They are not measurements and are **retracted before
+banking**. Under the corrected rule, in which the verdict consumes band spread as a validity gate,
+**all seven types are VOID-INSTRUMENT** and the arm ships descriptive only. This is DARWIN's
+`twin_band_degenerate` arriving in a new arm, and the same lesson as CO-B1 one arm later: *a
+validity condition must be consumed by the verdict expression, not recorded beside it.*
+
+**More draws cannot fix this.** The null has no variance to sample — its ρ is deterministic given
+the spectra. Only more POINTS can, by making Spearman's granularity fine enough for the small
+basis-induced jitter to register.
+
+**UNLOCK, costed.** Re-stream at all 28 Llama layers instead of 7, giving a 28-point Spearman per
+type. Cost: one CPU stream (~10 h wall on r7i, download-bound) plus a ~1.5 h GPU score. **Memory is
+the binding constraint, not time:** 28 layers × 7 types of Grams is ≈ 56 GB in fp64, so the stream
+needs r7i.4xlarge (128 GB) — 16 vCPU, the whole Standard quota — rather than the 2xlarge used here.
+
+**What survives without adjudication:** the ρ table above, N1's demonstration that the construction
+pull is total, and the observation that every Llama type sits above its PG1 counterpart on raw ρ
+while sitting below its own null. The §11 row for CO-X2 predicted "v_proj and down_proj are the only
+types ≥ the same-object cut, gate_proj lowest in magnitude". At the legacy 0.8 cut **three** types
+clear it (down_proj, v_proj, q_proj), so the first clause misses; gate_proj is indeed lowest, so the
+second lands. Neither clause is adjudicated, and the prediction is recorded as **untested**, not as
+half-right.
