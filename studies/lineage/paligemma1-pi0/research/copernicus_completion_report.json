@@ -465,9 +465,9 @@
       "kind": "VERD",
       "item": "22+75",
       "wave": "WF",
-      "state": "RUNNING",
-      "verdict": "-",
-      "artifact_note": "results/copernicus_b1",
+      "state": "BANKED",
+      "verdict": "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE",
+      "artifact_note": "results/copernicus_b1_score ((i) VOID pc-shortfall 26.9x; (iii) 44x Haar; (ii) not banked)",
       "status": "NO-ARTIFACT"
     },
     {
@@ -891,11 +891,11 @@
     {
       "arm": "F2",
       "kind": "VERD",
-      "item": "76",
+      "item": "item76",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "PARKED",
       "verdict": "-",
-      "artifact_note": "QUORUM has per_donor/aggregate but no agreement-vs-pool curve",
+      "artifact_note": "unlock: >=24 independent Q estimates (cleave_qcert_* has 4x3); gate needs m of 24",
       "status": "NOT-RUN"
     },
     {
@@ -913,100 +913,125 @@
       "kind": "CHART",
       "item": "49",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_f4c (L9 dossier; mining note re-derived; L0 core energy 0.0007x Haar)",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "F5",
       "kind": "VERD",
-      "item": "50",
+      "item": "item50",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_f5d REFUTER-FIRED (rho 0.0017 inside shuffle band; n_models=2)",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "F6",
       "kind": "VERD",
-      "item": "80",
+      "item": "item80",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "179 plenum prefixes; needs M-C1 feature set bound",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_f6b WORSE-THAN-MEAN (improvement -0.0415, CI excludes 0 negative side)",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "F7",
       "kind": "CHART",
       "item": "43",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "M-6 precondition VOID-INSTRUMENT, carried",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_f7 (A killed at its killer; overshoot = 0.00045n over 0.00115n)",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "F8",
       "kind": "CHART",
       "item": "62",
-      "wave": "RES",
-      "state": "PLANNED",
+      "wave": "WF",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_f8 (674 leads read 48 cells; 1967 leads write 23, all down_proj+o_proj)",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "F9",
       "kind": "CHART",
       "item": "39",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "artifact_note": "f93 frozen 0/5 3-class; f94 sensitivity: Qwen 118 modern-RL invisible to PPO-era markers",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "F10",
       "kind": "CHART",
       "item": "51",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_f10b (46/46 unlock verified; 46-225x chance, ordering is spike-count artifact; outlier-index cell carried)",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "X1a",
       "kind": "CHART",
       "item": "40",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "shape validation",
-      "status": "NOT-RUN"
+      "artifact_note": "results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_x1a2/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "x1a_roster_survives": {
+          "ok": true,
+          "band": "X1b (VERDICT-BEARING) runs iff >= 12 repos survive key-aligned shape validation with no adapter contamination (\u00a76.3)"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-X1a::x1a_roster_survives",
+          "arm": "CO-X1a",
+          "gate": "x1a_roster_survives",
+          "prediction": "at least 12 smolVLA repos survive key-aligned shape validation, unlocking X1b",
+          "confidence": "low",
+          "logged_utc": "2026-08-18T01:38:04Z",
+          "logged_at_sha": "ee58aa9329b6be5947883cecce7a787e32b75dee",
+          "gate_alias": null,
+          "outcome": {
+            "x1a_roster_survives": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
     },
     {
       "arm": "X1b",
       "kind": "VERD",
       "item": "40",
       "wave": "W1",
-      "state": "PLANNED",
+      "state": "UNLOCKED",
       "verdict": "-",
-      "artifact_note": "census; runs iff >=12 repos survive X1a",
-      "status": "NOT-RUN"
+      "artifact_note": "census; 331 survivors banked @ x1a2",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "X2",
       "kind": "VERD",
       "item": "53+82",
       "wave": "WF",
-      "state": "PLANNED",
+      "state": "RUNNING",
       "verdict": "-",
-      "artifact_note": "recensus6 Llama banks exist; needs a Llama delta cloud",
-      "status": "NOT-RUN"
+      "artifact_note": "stream @ results/copernicus_x2stream (CPU); score stage pending -> GPU",
+      "status": "NO-ARTIFACT"
     },
     {
       "arm": "X3",
@@ -1167,9 +1192,9 @@
   },
   "summary": {
     "banked": 6,
-    "complete": 7,
+    "complete": 8,
     "incomplete": 4,
-    "not_run": 32,
+    "not_run": 22,
     "verdicts": {
       "A1": "VOID-INSTRUMENT",
       "A2": "MECHANISM-CLEAN",
@@ -1203,5 +1228,5 @@
       "F1:f1b_gamma2_above_random"
     ]
   },
-  "headline": "ROSTER 45 arms \u2014 BANKED=12 \u00b7 PARKED=5 \u00b7 PLANNED=27 \u00b7 RUNNING=1"
+  "headline": "ROSTER 45 arms \u2014 BANKED=21 \u00b7 PARKED=6 \u00b7 PLANNED=16 \u00b7 RUNNING=1 \u00b7 UNLOCKED=1"
 }

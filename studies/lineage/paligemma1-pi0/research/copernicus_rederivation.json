@@ -89,6 +89,56 @@
         "surviving": []
       },
       "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb"
+    },
+    {
+      "arm": "F5",
+      "prefix": "copernicus_f5d",
+      "banked_verdict": "REFUTER-FIRED",
+      "rederived_verdict": "REFUTER-FIRED",
+      "agrees": true,
+      "evidence": {
+        "n_cells_from_rows": 216,
+        "recorded_n_cells": 216,
+        "excludes_zero": false,
+        "exceeds_null": false,
+        "ci_lo": -0.134423602195238,
+        "shuffle_hi": 0.13028817389677602
+      },
+      "commit_sha": "d49115aa59a051b5a21dfb3cca9749a4ccc3863c"
+    },
+    {
+      "arm": "F6",
+      "prefix": "copernicus_f6b",
+      "banked_verdict": "WORSE-THAN-MEAN",
+      "rederived_verdict": "WORSE-THAN-MEAN",
+      "agrees": true,
+      "evidence": {
+        "improvement_from_rows": -0.04144941253047715,
+        "improvement_recorded": -0.04144941253047715,
+        "rows_agree_with_summary": true,
+        "ci": [
+          -0.07933744266683831,
+          -0.0076556293002613615
+        ],
+        "n_rows": 72
+      },
+      "commit_sha": "91e748bbcedf7240e7aaddbf39662e5883dfa569"
+    },
+    {
+      "arm": "B1",
+      "prefix": "copernicus_b1_score",
+      "banked_verdict": "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE",
+      "rederived_verdict": "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE",
+      "agrees": true,
+      "evidence": {
+        "positive_control_caught": false,
+        "shortfall_factor": 26.90197867349765,
+        "carriers": [],
+        "structural": true,
+        "halfsplit_min": 0.08856669882818918,
+        "haar_hi": 0.0020036854597950465
+      },
+      "commit_sha": "f1f5f1d0a12370d568f56a0f6ec9c7bab405334a"
     }
   ],
   "disagreements": [],

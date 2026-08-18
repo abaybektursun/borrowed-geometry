@@ -1,22 +1,21 @@
-# COPERNICUS HANDOFF — end of session 2
+# COPERNICUS HANDOFF — end of session 3
 
-Written by `scripts/copernicus_session_end.sh` at 2026-08-18T01:22:36Z.
-Commit: da2dd8167d4368459804b9a5bf7985f60945aabd on science/copernicus.
+Written by `scripts/copernicus_session_end.sh` at 2026-08-18T05:38:54Z.
+Commit: 80f5a235bbdf9ad7a0a16ca19be29dec37ee4144 on science/copernicus.
 
 ## Roster headline
 ```
-ROSTER 45 arms — BANKED=12 · PARKED=5 · PLANNED=27 · RUNNING=1
+ROSTER 45 arms — BANKED=21 · PARKED=6 · PLANNED=16 · RUNNING=1 · UNLOCKED=1
 ```
 
 ## EXACT NEXT ACTION
 
-PULL CO-B1's verdict first (results/copernicus_b1, LOO 9/24 at ~12 min/fold, 420-min budget; saves after every fold, so the jackknife instrument survives even if the half-split and subsample curve are reaped). Then W-F remainder: F2/F6/X2 have inputs but need a statistic bound to its artifact before they can be written honestly; B5/V6b/F3/X4 are parked with unlocks. Session 3 is W-1 (M1, M2, M3, M5, X1b, X3, X5, X6a/b).
+PULL CO-X2's stream stage (results/copernicus_x2stream, r7i.2xlarge, 1400-min budget, saves a per-cell .npz after every checkpoint). When STREAM COMPLETE appears, run the score stage on a GPU box: PYTHONPATH=. bash scripts/copernicus_launch.sh infra.aws_pg.jobs.copernicus_x2 copernicus_x2score g6e.2xlarge 240 "--manifest-sha256 92a8e8b1869a9b374fbd6850691b8528101049ed217cfa12261edf3e529a75bf --stage score --stage-s3 s3://pg-lineage-769063704696/results/copernicus_x2stream/out". That closes W-F. Then session 4 = W-1 (M1, M2, M3, M5, X1b — X1b is UNLOCKED with 331 survivors banked at copernicus_x1a2 — X3, X5, X6a/b). NOTE: extending an EventBridge reaper does NOT extend the in-instance timeout in run_job.sh; size --budget-min correctly at launch.
 
 ## Open jobs
 ```
 INSTANCE               TYPE           JOB              STATE         UPTIME  COST
-i-0e218c455b2657c8e    r7i.2xlarge    copernicus_b1    running        3.00h  (set price)
-i-027a24bf9323a93e9    r7i.2xlarge    darwin_w0_census running        1.20h  (set price)
+i-07f8f9c910c183c38    r7i.2xlarge    copernicus_x2    running        0.40h  (set price)
 ```
 (in-flight COPERNICUS instances: 1)
 
@@ -39,7 +38,7 @@ A1	PRIM	27+87	W0	BANKED	VOID-INSTRUMENT	results/copernicus_a1 (twin gate + no un
 A1r	PRIM	27+87	W0	BANKED	AMBIGUOUS	results/copernicus_a1r2 (dec k=4; equal-k non-adjudicating; small-k FIRES)
 A2	PRIM	86	W0	BANKED	MECHANISM-CLEAN	results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)
 A2n	PRIM	86	W0	BANKED	COVERAGE-IMPOSSIBLE	results/copernicus_a2n_score (bracketing arms fail the v-hat gate)
-B1	VERD	22+75	WF	RUNNING	-	results/copernicus_b1
+B1	VERD	22+75	WF	BANKED	REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE	results/copernicus_b1_score ((i) VOID pc-shortfall 26.9x; (iii) 44x Haar; (ii) not banked)
 B2	VERD	23	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.2265 vs Haar 0.0166, ~14x)
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
 B4	VERD	25	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.0214, ~1.26x Haar; weaker than L17 as predicted)
@@ -52,18 +51,18 @@ M4	VERD	54	WF	BANKED	REFUTER-FIRED	results/copernicus_m4c (numbers = m4b; label 
 M4r	RIDE	63	-	PARKED	-	DEFERRED-with-unlock: M4 runs from banked data, no SGD run
 M5	VERD	78	W1	PLANNED	-	-
 F1	VERD	74	WF	BANKED	REFUTER-FIRED	results/copernicus_f1
-F2	VERD	76	WF	PLANNED	-	QUORUM has per_donor/aggregate but no agreement-vs-pool curve
+F2	VERD	item76	WF	PARKED	-	unlock: >=24 independent Q estimates (cleave_qcert_* has 4x3); gate needs m of 24
 F3	VERD	15	-	PARKED	-	per-token class/position labels not banked; unlock = bank them alongside the e_U series
-F4	CHART	49	WF	PLANNED	-	-
-F5	VERD	50	WF	PLANNED	-	-
-F6	VERD	80	WF	PLANNED	-	179 plenum prefixes; needs M-C1 feature set bound
-F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
-F8	CHART	62	RES	PLANNED	-	-
-F9	CHART	39	WF	PLANNED	-	-
-F10	CHART	51	WF	PLANNED	-	unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs
-X1a	CHART	40	WF	PLANNED	-	shape validation
-X1b	VERD	40	W1	PLANNED	-	census; runs iff >=12 repos survive X1a
-X2	VERD	53+82	WF	PLANNED	-	recensus6 Llama banks exist; needs a Llama delta cloud
+F4	CHART	49	WF	BANKED	-	results/copernicus_f4c (L9 dossier; mining note re-derived; L0 core energy 0.0007x Haar)
+F5	VERD	item50	WF	BANKED	-	results/copernicus_f5d REFUTER-FIRED (rho 0.0017 inside shuffle band; n_models=2)
+F6	VERD	item80	WF	BANKED	-	results/copernicus_f6b WORSE-THAN-MEAN (improvement -0.0415, CI excludes 0 negative side)
+F7	CHART	43	WF	BANKED	-	results/copernicus_f7 (A killed at its killer; overshoot = 0.00045n over 0.00115n)
+F8	CHART	62	WF	BANKED	-	results/copernicus_f8 (674 leads read 48 cells; 1967 leads write 23, all down_proj+o_proj)
+F9	CHART	39	WF	BANKED	-	f93 frozen 0/5 3-class; f94 sensitivity: Qwen 118 modern-RL invisible to PPO-era markers
+F10	CHART	51	WF	BANKED	-	results/copernicus_f10b (46/46 unlock verified; 46-225x chance, ordering is spike-count artifact; outlier-index cell carried)
+X1a	CHART	40	WF	BANKED	-	results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)
+X1b	VERD	40	W1	UNLOCKED	-	census; 331 survivors banked @ x1a2
+X2	VERD	53+82	WF	RUNNING	-	stream @ results/copernicus_x2stream (CPU); score stage pending -> GPU
 X3	VERD	82	W1	PLANNED	-	-
 X4	VERD	13	-	PARKED	-	no short-run dW banked anywhere; unlock = a run banking dW/Grams
 X5	VERD	45	W1	PLANNED	-	-
