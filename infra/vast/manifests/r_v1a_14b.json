@@ -7,15 +7,27 @@
   "bound": "overhead",
   "_comment": "V1(a) ablation at 14B per the pre-logged expectations row. ACT gate first (INERT -> STOP). Banks from the census-with-banks run; top-energy sets from E7. Smoke = ACT on 4 windows.",
   "cells": [
-    {"id": "v1a_smoke", "module": "infra.vast.cells.v1_ablation",
-     "model_dir": "/models/Qwen_Qwen2.5-14B",
-     "banks_s3": "s3://pg-lineage-769063704696/results/shackleton_census14b_banks/out/banks/",
-     "topenergy_s3": "s3://pg-lineage-769063704696/results/shackleton_r_v1_14b/topenergy_14b.npz",
-     "n_act_windows": 4, "n_abl_windows": 4},
-    {"id": "v1a_full", "module": "infra.vast.cells.v1_ablation",
-     "model_dir": "/models/Qwen_Qwen2.5-14B",
-     "banks_s3": "s3://pg-lineage-769063704696/results/shackleton_census14b_banks/out/banks/",
-     "topenergy_s3": "s3://pg-lineage-769063704696/results/shackleton_r_v1_14b/topenergy_14b.npz",
-     "n_act_windows": 32, "n_abl_windows": 98}
-  ]
+    {
+      "id": "v1a_smoke",
+      "module": "infra.vast.cells.v1_ablation",
+      "model_dir": "/models/Qwen_Qwen2.5-14B",
+      "banks_s3": "s3://pg-lineage-769063704696/results/shackleton_census14b_banks/out/banks/",
+      "topenergy_s3": "s3://pg-lineage-769063704696/results/shackleton_r_v1_14b/topenergy_14b.npz",
+      "n_act_windows": 4,
+      "n_abl_windows": 4
+    },
+    {
+      "id": "v1a_full",
+      "module": "infra.vast.cells.v1_ablation",
+      "model_dir": "/models/Qwen_Qwen2.5-14B",
+      "banks_s3": "s3://pg-lineage-769063704696/results/shackleton_census14b_banks/out/banks/",
+      "topenergy_s3": "s3://pg-lineage-769063704696/results/shackleton_r_v1_14b/topenergy_14b.npz",
+      "n_act_windows": 32,
+      "n_abl_windows": 98
+    }
+  ],
+  "watch": {
+    "load_backstop_min": 90,
+    "max_billed_h": 3
+  }
 }

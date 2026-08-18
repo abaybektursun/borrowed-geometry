@@ -56,6 +56,28 @@ if [[ "${VAST_STUB:-0}" != "1" ]]; then
 fi
 
 stamp qual_ok
+# ---- weights (download mode) ----
+# For >=100GB models the 150GB baked image was the wedge-prone path (3 host
+# wedges, $1.41); on a fast pipe (offer filter adds inet_down>=800) a BILLED
+# in-run download is minutes and cents. TIMINGS brackets it so the ledger can
+# audit the trade per rental.
+if [[ "${WEIGHTS_MODE:-baked}" == "download" ]]; then
+  : "${WEIGHTS_HF_REPO:?}" "${WEIGHTS_DIR:?}" "${HF_TOKEN:?}"
+  stamp weights_download_start
+  unset HF_HUB_OFFLINE TRANSFORMERS_OFFLINE   # image bakes offline=1 (D17)
+  python3 -m pip install -q hf_transfer
+  HF_HUB_ENABLE_HF_TRANSFER=1 python3 - <<'PY'
+import os, time
+from huggingface_hub import snapshot_download
+t0 = time.time()
+snapshot_download(os.environ["WEIGHTS_HF_REPO"],
+                  local_dir=os.environ["WEIGHTS_DIR"],
+                  token=os.environ["HF_TOKEN"])
+print(f"[lifecycle] weights downloaded in {time.time()-t0:.0f}s")
+PY
+  stamp weights_download_done
+fi
+
 # ---- cells: smoke first (manifest order), per-cell bank+verify, resume-aware ----
 export PYTHONPATH=/app
 if [[ "${HF_ONLINE:-0}" == "1" ]]; then

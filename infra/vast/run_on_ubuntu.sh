@@ -5,7 +5,7 @@
 # so rebuilds are cheap.
 #
 # Usage:
-#   bash run_on_ubuntu.sh rehearse.sh
+#   bash run_on_ubuntu.sh preflight.sh
 #   MODELS="Qwen/Qwen2.5-14B" TAG=v1-14b BASE=vastai/pytorch:cuda-12.8.1-auto \
 #     bash run_on_ubuntu.sh build_image.sh
 set -euo pipefail
