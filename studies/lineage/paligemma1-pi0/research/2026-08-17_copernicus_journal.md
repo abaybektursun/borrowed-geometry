@@ -1314,3 +1314,46 @@ well-formed, and wrong in a way no gate was watching for — and in both, the te
 was *too clean*: an `undeclared` count of exactly zero, a shared-coordinate count of exactly zero at
 every depth. Uniformity across cells that ought to differ is now on the list of things to look at
 before banking.
+
+## 2026-08-18 — CO-F4 BANKED (CHARTER): the L9 dossier
+
+`results/copernicus_f4c`. Banked artifacts only: HUMBOLDT column frames, MERCATOR row frames,
+`humboldt_b1` activation energy with its own Haar nulls, W0-1c massive-activation overlap. Every
+statistic at L0, L9 and L17, so "L9 is special" is a reading of a profile rather than an assertion
+over a single cell.
+
+| quantity | L0 | L9 | L17 |
+|---|---|---|---|
+| read/write top-32 shared coords (chance 0.50) | **0** | **26** | **16** |
+| write bank leverage max | 0.6677 @ **1967** | 0.6988 @ **1967** | 0.8992 @ 565 |
+| read bank leverage max (Haar 0.0156) | 0.7974 | 0.8992 | 0.8859 |
+| lone read direction, max component | 0.8202 | 0.8057 | 0.6579 |
+| lone read direction, participation ratio | 2.2 | 1.9 | 3.5 |
+| **core32 activation energy / Haar** | **0.0007×** | **24.80×** | **17.88×** |
+| massive-activation overlap, base (Jaccard) | 0.0323 | 0.2740 | 0.1717 |
+
+**First: an independent re-derivation.** Every row-side number reproduces the 2026-08-14 director
+mining note — 0/32, 26/32, 16/32 coordinate agreement, and write leverage 0.668/0.699 at coordinate
+1967 — from the same banks through a separate implementation. §9.7's re-derivation standard applied
+to a mining note rather than a verdict; nothing in the note needed correcting.
+
+**Second, and this one is new: the L0 core carries no activation energy at all.** The bottom-32
+subspace at L0 sits at 0.0007× its Haar expectation — three orders of magnitude *below* chance,
+not near it — while the same construction at L9 carries 24.8× and at L17 17.9×. The avoided
+subspace at L0 is not a lightly-used part of the residual stream; on this corpus it is
+approximately unused. That is a different kind of object from the L9/L17 core, which is heavily
+loaded and heavily avoided at once.
+
+Read with the coordinate agreement, the depth story is legible: at L0 the read and write sides share
+**zero** of their top-32 coordinates and the read-side core is energetically empty; by L9 they share
+26 and the core carries 25× chance energy; by L17 agreement falls back to 16 while the write side's
+rank-1 coordinate moves off 1967 to 565. L9 is where the two sides are most nearly the same object.
+
+**What is not claimed.** This is a CHARTER row: a described artifact, no verdict, and the
+convergence record marks which two of the five instruments were recomputed here (the lone direction
+and read-column arrival) and which three are cited from their own arms. Two figures from item 49's
+prose — the 4.4× bottom-eigenvalue separation that names the direction "lone", and the 7.6×
+position-0 spike — are **not reproduced and must not be read off this artifact**. The banks publish
+eigenvectors, not the spectrum they came from, so re-deriving the separation needs the 24-delta
+Gram; the position spike is an `e_U_mean_by_class` quantity with no frozen token-class binding here,
+the same missing object CO-F3 is parked on.
