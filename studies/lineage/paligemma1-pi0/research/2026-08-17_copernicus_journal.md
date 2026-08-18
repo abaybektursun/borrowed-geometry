@@ -1809,3 +1809,38 @@ letter, caught by re-applying the rule from the quantities rather than reading t
 The budget kill is therefore the second piece of luck in this arm's favour, and neither piece
 should be needed. The generalisable rule: **a verdict that has a validity gate must consume it in
 the same expression, not beside it.**
+
+### D103 — CO-X2's stream met a fine-tune that did not write, and a guard inherited from PG1
+
+The stream stage failed at model 7 of 24:
+
+```
+AssertionError: zero delta at ('down_proj', 0) in DevQuasar/llama3.2_3b_chat_brainstorm-v3.3.2
+```
+
+That repo leaves `down_proj` at layer 0 **bit-identical to the base**. This is a real property of
+community fine-tunes — partial fine-tunes, frozen blocks, merges — and the guard that tripped was
+inherited from the PG1 streaming loop, where it has never once been exercised, because all 24
+official PaliGemma fine-tunes move every matrix. A cloud assembled from 24 independent owners does
+not behave like one lab's release set, and this is the first place that difference bit.
+
+**A zero delta is a datum, not a corrupt input.** Such a fine-tune has no direction to contribute in
+that cell and cannot be unit-Frobenius normalised there, so it now leaves **that cell only**.
+`n_terms` is counted **per cell** rather than globally — a single global divisor would normalise
+some Grams by more deltas than actually wrote them — and every drop is recorded in a ledger, because
+"how many of the 24 actually wrote here" is a fact about this cloud worth reporting rather than an
+exception to swallow. The score stage re-checks each cell's term count against the spectra it
+carries, so a stage whose ledger disagrees with its own contents fails loud.
+
+Relaunched into a fresh prefix, `results/copernicus_x2stream2`.
+
+### Two process notes from this session's failures, recorded because both are easy to repeat
+
+1. **Extending an EventBridge reaper does not extend the in-instance timeout.** `run_job.sh` wraps
+   the job in `timeout --signal=KILL ${BUDGET}s`; the reaper is the OUTER backstop. CO-B1 was
+   killed by the inner limit at 420 minutes while I had extended only the outer one. Size
+   `--budget-min` correctly at launch; there is no way to extend it afterwards.
+2. **Do not run `scripts/copernicus_report.py` by hand after a session end.** It rewrites the
+   completion report, which makes it newer than `HANDOFF.md` and trips the §A3 freshness gate at
+   the next launch. I did this inside a routine roster check and the gate refused the next launch —
+   correctly. The gate is doing its job; the habit was the defect.
