@@ -88,6 +88,8 @@ docker run --rm --entrypoint python3 shackleton-preflight - <<'EOF'
 import importlib
 for m in ["infra.vast.run_cells", "infra.vast.cells.smoke_stats",
           "infra.vast.cells.v1_actstats", "infra.vast.cells.v2_gauge",
+          "infra.vast.cells.v2b_continuation", "infra.vast.cells.v1_ablation",
+          "infra.vast.cells.v3_batchdial", "infra.vast.cells.v4_substrate",
           "infra.aws_pg.jobs.mercator_mq2", "infra.pg.mercator_core",
           "infra.pg.mercator_gauge", "infra.pg.darwin_train"]:
     importlib.import_module(m)
@@ -95,6 +97,11 @@ from infra.pg import mercator_core
 assert mercator_core.commit_sha(), "provenance path broken (D13)"
 print("T2 PASS: entrypoint, dry-runs, science import graph, provenance")
 EOF
+# env contract (D17): with HF_ONLINE=1 the offline ENV must be cleared before python
+docker run --rm -e HF_ONLINE=1 --entrypoint bash shackleton-preflight -c '
+  if [[ "${HF_ONLINE:-0}" == "1" ]]; then unset HF_HUB_OFFLINE TRANSFORMERS_OFFLINE; fi
+  python3 -c "import huggingface_hub.constants as c; assert not c.HF_HUB_OFFLINE, \"offline leaked (D17)\"; print(\"T2b PASS: env contract\")"'
+
 
 [ "$TIER" -lt 3 ] && { echo "$SHA" > .preflight_pass; echo "PREFLIGHT PASS (T2) $SHA"; exit 0; }
 

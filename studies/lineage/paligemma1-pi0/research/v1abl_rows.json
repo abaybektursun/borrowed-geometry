@@ -1,0 +1,48 @@
+{
+  "arms": [
+    {
+      "arm": "none",
+      "ppl": 6.186948402792675
+    },
+    {
+      "arm": "core32",
+      "ppl": 6.336896070932864
+    },
+    {
+      "arm": "anti32",
+      "ppl": 136.9845556550609
+    },
+    {
+      "arm": "haar32_s0",
+      "ppl": 6.216217885808097
+    },
+    {
+      "arm": "haar32_s1",
+      "ppl": 6.207911689578065
+    },
+    {
+      "arm": "haar32_s2",
+      "ppl": 6.211397610406022
+    },
+    {
+      "arm": "bottomsigma32",
+      "ppl": 6.184827731791744
+    },
+    {
+      "arm": "topsigma32",
+      "ppl": 137.49682814995214
+    },
+    {
+      "arm": "topenergy32",
+      "ppl": 109.80727999691854
+    },
+    {
+      "arm": "topenergy128",
+      "ppl": 196.7707547879202
+    }
+  ],
+  "n_abl_windows": 98,
+  "k": 32,
+  "projection_dtype": "fp32 on bf16 stream",
+  "banks_s3": "s3://pg-lineage-769063704696/results/shackleton_census14b_banks/out/banks/"
+}

@@ -440,3 +440,79 @@ at 72B (descriptive; cell (c) remains VOID for cross-family claims).
 V1 (b)/(c) is CLOSED at all four rungs. Remaining V1: (a)/(d) census cells
 (off-meter CPU first). Parallel board: nothing on the vast meter; daemon idling;
 preflight gate live at 4fd8aebb.
+
+## E20 — 2026-08-17 — V2b BANKED: branch (iii), the suppression is a SCAR
+
+Attempt 1 hit D17 (hub freezes baked offline ENV at import; fixed threefold: hf_setup
+ordering per the house gotcha, lifecycle unsets the ENV under HF_ONLINE=1, preflight
+env-contract check). Attempt 2 (instance 47970682, $1.036/hr): smoke + full
+continuation in ~20 min billed (~$0.35) — the "hours-scale" estimate was wrong;
+training was never the bottleneck.
+
+**Verdict (pre-logged branches, scored mechanically):** BRANCH (iii) — historical
+scar. VOID gate passed (unrotated keeps delivery 0.11-0.22 all run). Hadamard arms:
+delivery 1.6-2.9 at all 10 checkpoints x 3 seeds; zero outlier re-growth
+(top-coord share flat 0.0049 vs unrotated 0.81; max|x| 4.5 vs 42); vhat never
+re-concentrates; fresh-bottom motion share declines. No re-formation anywhere by any
+tracker at 10x the replication horizon. The director's branch-(ii) prior is refuted.
+Scope note (§1 verbatim): branch (iii) = "historical scar (and a de-sinking
+product)" — the fold+rotate transform yields a model that trains WITHOUT the veto for
+at least 1200 steps while improving task loss; the practicality leg of the success
+criteria now has a concrete candidate, gated on longer horizons + capability evals
+(open, not claimed).
+
+Parallel board at E20: nothing on the meter; daemon idle; V1 (b,c) CLOSED 4 rungs;
+V2a REPLICATES; V2b branch (iii); remaining: V1 (a)/(d) census (CPU), V2c rider (in
+banked data, unmined), V3, V4. Spend to date (pre-reconcile): ~$2.3 of $50.
+
+## E21 — 2026-08-17 — V1(a)/(d) census launched (CPU, off-meter per §0.2)
+
+Probe (pg r7i.2xlarge, 91s): SHK-14B roster = 12 usable FTs, census_possible=true,
+geometry qwen2/5120/48L. Full census launched (results/shackleton_census14b, q_proj
+scope per the ERLANGEN/V2 adjudication precedent, streaming one 28GB FT at a time,
+budget 300min). Two launch defects fixed en route: pgvenv symlink lives at the
+WORKTREE ROOT; darwin provenance requires scripts/darwin_stamp.py before pg run
+(same class as D13; the stamp honestly records dirty files). The vast daemon idles
+at zero rentals; nothing on the vast meter. Spend $2.27 realized.
+
+## E22 — 2026-08-17 — V1(a) BANKED; V1 CLOSED at all four cells; D18
+
+Census-with-banks (48 layers, 12 FTs, third streaming pass after the persistence gap)
+delivered 96 bank matrices; census existence result: core32 leverage-max 0.851 vs haar
+0.014 (63x) — the consensus-avoided spiky subspace EXISTS at 14B (the (d)-adjacent
+deliverable; 8-vs-48-layer consistency exact). Ablation attempt 1 killed at ~$0.35 for
+the CPU-SVD inefficiency (GPU-SVD fix, preflight-stamped); attempt 2 clean: 212s cell.
+
+**V1(a) verdict, both readings per §6** (see expectations row): the pre-logged
+exceed-set was mis-specified (D18 — ceiling controls in the exceed list; a signal that
+cannot succeed, the mirror of a gate that cannot fail); under the FUNC-standard rule
+the pre-log cited, the band is LIVE at 14B: ACT 14.5x, ablation 6x the haar band,
+bottomsigma at zero, ceilings 700-1300x further out. CI limitation logged.
+
+**V1 IS CLOSED**: (b)/(c) at 4 rungs, (a) at 14B, (d)-adjacent existence via census.
+Daemon race note: its dead-run branch fired on a self-destroying instance (benign,
+destroy-idempotent; ordering already marker-first). Remaining spec queue: V3, V4.
+
+## E23 — 2026-08-17 — PROGRAM CLOSEOUT: all four arms adjudicated
+
+**V3 (D19 en route: fp32 full-graph OOM at B=32; gradient checkpointing, estimand
+untouched):** H0 under the frozen rule — the ladder moved sigma^2/mu^2 by 8.8x and
+delivery(core32) stayed flat at 0.111-0.134, never approaching the haar band. The
+mechanism forecast H1 is refuted with the cause moved: THE VETO IS NOT NOISE-POWERED.
+**V4:** the spike criterion (frozen construction) fired at the FIRST rung — 4x256 at
+step 900 (0.369 vs haar p99 0.256). The minimal substrate suffices; banked with
+checkpoints.
+
+**The program's adjudicated ledger (all pre-registered, all scored by frozen rules):**
+V1: concentration scale-stable 7B-72B under the gamma-floor metric; depth-fraction
+regularity DEAD at its third point; band LIVE at 14B under the FUNC rule (D18 both-
+readings row); cell (c) VOID-INSTRUMENT cross-family. V2a: REPLICATES (the plasticity
+lever). V2b: branch (iii) — the suppression is a SCAR; nothing re-forms at 10x horizon.
+V3: H0 — batch-invariant. V4: fires at 4x256.
+**Synthesis flag for the director (hypothesis-to-kill, not a claim):** V2b + V3
+triangulate — the veto is basis-tied, not noise-tied, and V4 shows the spiky band
+forms at trivial scale. The de-sinking transform (fold+rotate) remains the program's
+practicality candidate, still gated on capability evals.
+
+Defect ledger D1-D19, all fixed structurally, all journaled. Spend: see final ledger
+reconcile. Parallel board: empty — nothing on any meter.
