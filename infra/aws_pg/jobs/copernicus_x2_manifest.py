@@ -28,6 +28,7 @@ import json
 import pathlib
 
 from infra.pg import copernicus_core as C
+from infra.pg import humboldt_core as H
 
 ARM = "CO-X2-preflight"
 QUEUE_ITEM = "53+82"
@@ -78,7 +79,7 @@ def main():
     ap.add_argument("--n-ft", type=int, default=N_FT)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    C.hf_setup()
+    H.hf_setup()
 
     from huggingface_hub import HfApi
     api = HfApi()
