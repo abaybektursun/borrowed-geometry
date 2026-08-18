@@ -46,6 +46,12 @@ def run(cell, out_dir):
     model = AutoModelForCausalLM.from_pretrained(
         model_dir, torch_dtype=torch.float32, device_map="cuda",
         attn_implementation="eager")   # gemma: eager per house convention
+    # D19: fp32 full-graph backward at B=32x512 exceeds 95GB — checkpointing
+    # trades compute for activations; per-step summed gradients are unchanged,
+    # so the sigma^2/mu^2-across-steps estimand is untouched
+    model.gradient_checkpointing_enable()
+    model.enable_input_require_grads()
+    model.config.use_cache = False
     model.eval()
     layers = model.model.layers
     NL = len(layers)
