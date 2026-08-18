@@ -92,11 +92,22 @@ def read_b1_types(path=B1_TYPES):
             "pg1_rho_per_type": {t: float(v["rho"]) for t, v in d["per_type"].items()}}
 
 
-def avoidance(G, k=K):
+def avoidance(G, k=K, n_terms=None):
     """The avoidance ratio for one Gram, via the house extremes path (bottom-k + exact diagonal
-    trace) so a wide type reports the same number without an eigendecomposition it cannot afford."""
+    trace) so a wide type reports the same number without an eigendecomposition it cannot afford.
+
+    FLAGS RANK DEGENERACY. A consensus Gram of n unit-Frobenius deltas has rank at most
+    n * min(m, n_in); when that is below the Gram's width the bottom-k eigenvalues are EXACTLY zero
+    and the ratio is exactly 0 — a property of the cloud's size, not of where the cloud writes. The
+    2-delta smoke produced exactly this at down_proj (input width 8192, rank <= 6144) and it would
+    enter a rank correlation as a real datum. Reported as `degenerate`, never silently."""
     lam_b, _Vb, _lt, _Vt, trace, _full = RG.eig_extremes(G, k)
-    return RG.row_avoidance_from_extremes(lam_b, trace, int(G.shape[0]), k)
+    out = RG.row_avoidance_from_extremes(lam_b, trace, int(G.shape[0]), k)
+    scale = float(trace) / float(G.shape[0])
+    out["degenerate"] = bool(float(np.max(lam_b)) <= 1e-12 * max(scale, 1e-300))
+    if n_terms is not None:
+        out["n_terms"] = int(n_terms)
+    return out
 
 
 def spearman_by_type(rows, key_x="input_avoidance", key_y="row_avoidance"):
@@ -211,18 +222,23 @@ def main():
         t, L = k
         Gin = (gram_in[k] / n_terms)
         Grow = (gram_row[k] / n_terms)
-        ain = avoidance(Gin.cpu().numpy())
-        arow = avoidance(Grow.cpu().numpy())
+        ain = avoidance(Gin.cpu().numpy(), n_terms=n_terms)
+        arow = avoidance(Grow.cpu().numpy(), n_terms=n_terms)
         width = int(Grow.shape[0])
         rows.append({"type": t, "layer": L, "input_avoidance": ain["ratio"],
                      "row_avoidance": arow["ratio"], "row_width": width,
-                     "input_width": int(Gin.shape[0]), "n_terms": n_terms})
+                     "input_width": int(Gin.shape[0]), "n_terms": n_terms,
+                     "degenerate": bool(ain["degenerate"] or arow["degenerate"])})
         rep["cells"] = rows
         save()
         print(f"[x2] {t:10s} L{L:<2d} in={ain['ratio']:.4f} row={arow['ratio']:.4f} "
               f"m_row={width}", flush=True)
 
-    rep["rho_per_type"] = spearman_by_type(rows)
+    # a degenerate cell is not a datum: its ratio is fixed by the cloud's rank, not its geometry
+    live = [r for r in rows if not r["degenerate"]]
+    rep["n_degenerate_cells"] = len(rows) - len(live)
+    rep["rho_per_type"] = spearman_by_type(live)
+    rep["rho_per_type_including_degenerate"] = spearman_by_type(rows)
     save()
 
     # ---- nulls, per type, drawn on the same cells --------------------------------------------

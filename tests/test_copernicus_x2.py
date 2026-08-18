@@ -128,3 +128,22 @@ def test_matrices_load_through_the_single_tower_reader():
     directly, which is both the single-tower path and the one that tolerates a resized vocabulary."""
     assert "CEN.load_decoder_matrices" in SRC
     assert "M.load_decoder_matrices" not in SRC
+
+
+def test_rank_degenerate_cells_are_flagged_not_scored():
+    """A consensus Gram of n unit-Frobenius deltas has rank <= n*min(m,n_in). Below the Gram's
+    width the bottom-k eigenvalues are exactly zero and the ratio is exactly 0 -- a property of the
+    cloud's SIZE, not of where it writes. The 2-delta smoke produced exactly this at down_proj."""
+    rng = np.random.default_rng(0)
+    A = rng.normal(size=(256, 64))
+    assert J.avoidance(A @ A.T, k=32)["degenerate"] is True
+    B = rng.normal(size=(256, 512))
+    assert J.avoidance(B @ B.T, k=32)["degenerate"] is False
+
+
+def test_degenerate_cells_are_excluded_from_the_rank_correlation():
+    assert "n_degenerate_cells" in SRC
+    assert "rho_per_type_including_degenerate" in SRC, (
+        "both series must ship so the exclusion is auditable, not just applied"
+    )
+    assert 'live = [r for r in rows if not r["degenerate"]]' in SRC
