@@ -31,6 +31,7 @@ ARMS = {
     "A2n": {"prefix": "copernicus_a2n_score", "file": "copernicus_a2_score.json"},
     "F5": {"prefix": "copernicus_f5d", "file": "copernicus_f5.json"},
     "F6": {"prefix": "copernicus_f6b", "file": "copernicus_f6.json"},
+    "B1": {"prefix": "copernicus_b1_score", "file": "copernicus_b1_score.json"},
 }
 
 
@@ -179,8 +180,33 @@ def rederive_f6(d):
                "ci": [ci["ci_lo"], ci["ci_hi"]], "n_rows": len(P)}
 
 
+def rederive_b1(d):
+    """§6.3 CO-B1, re-applied from the stored instrument rows.
+
+    The composite must consume the positive control, not sit beside it: `copernicus_b1.py` composes
+    without it and would have banked a clean REFUTER-DID-NOT-FIRE while its own control read False.
+    Re-derived here from `caught` + the half-split margin, never from the verdict field."""
+    i, iii = d["instrument_i_jackknife"], d["instrument_iii_halfsplit"]
+    caught = bool(i["positive_control"]["caught"])
+    carriers = i["carriers_rederived"]
+    structural = iii["min"] > iii["haar_band"][1]
+    if carriers:
+        v = "REFUTER-FIRED"
+    elif caught and structural:
+        v = "REFUTER-DID-NOT-FIRE"
+    elif not caught and structural:
+        v = "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE"
+    else:
+        v = "AMBIGUOUS"
+    return v, {"positive_control_caught": caught,
+               "shortfall_factor": i["positive_control"]["shortfall_factor"],
+               "carriers": carriers, "structural": bool(structural),
+               "halfsplit_min": iii["min"], "haar_hi": iii["haar_band"][1]}
+
+
 REDERIVERS = {"M4": rederive_m4, "F1": rederive_f1, "A1": rederive_a1, "A2": rederive_a2,
-              "A1r": rederive_a1, "A2n": rederive_a2, "F5": rederive_f5, "F6": rederive_f6}
+              "A1r": rederive_a1, "A2n": rederive_a2, "F5": rederive_f5, "F6": rederive_f6,
+              "B1": rederive_b1}
 
 
 def main():
