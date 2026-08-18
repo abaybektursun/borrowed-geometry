@@ -9,8 +9,10 @@ n_minority_held = 1. An underpowered arm says nothing about whether recipe is re
 weights, so this dossier asks the only question that can be asked from metadata: is there a roster
 on these bases that WOULD be powered?
 
-FROZEN CRITERIA, taken from W0-10's own manifest so the comparison is like-for-like and no
-threshold is invented here: MIN_PER_CLASS = 4, MIN_MINORITY_HELD = 3.
+FROZEN CRITERIA, READ AT RUN TIME from W0-10's own manifest so the comparison is like-for-like and
+no threshold is invented here. Their values are deliberately not restated in this docstring: a
+number copied into prose beside a number read from an artifact is how the two drift apart, which
+this program has already paid for once.
 
 CHARTER: this produces a described artifact and a roster table. It scores no hypothesis.
 
