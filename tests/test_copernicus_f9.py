@@ -64,3 +64,14 @@ def test_non_finetune_relations_are_excluded_but_recorded():
     assert "excluded_by_relation" in SRC
     for rel in ("adapter", "quantized", "merge"):
         assert rel in SRC
+
+
+def test_lineage_tags_do_not_classify_as_a_recipe():
+    """`base_model:finetune:<base>` is on EVERY repo the lineage filter returns and contains an sft
+    marker. Left in, it makes `undeclared` unreachable and redefines sft as the complement of
+    dpo+rlhf. The second run returned undeclared=0 at all five bases -- the tell -- with
+    OrcaGemma-2B and gemma-2b-tamil, neither of which declares a recipe, counted as sft."""
+    lineage = ["base_model:google/gemma-2b", "base_model:finetune:google/gemma-2b"]
+    assert F.declared_class("mlabonne/OrcaGemma-2B", lineage) == "undeclared"
+    assert F.declared_class("x/foo", lineage + ["sft"]) == "sft"      # a real declaration still counts
+    assert F.declared_class("x/foo-dpo", lineage) == "dpo"

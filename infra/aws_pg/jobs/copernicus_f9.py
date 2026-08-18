@@ -47,7 +47,15 @@ def declared_class(model_id: str, tags) -> str:
     that only 11 of 192 smolVLA derivatives declare a recipe at all, and a classifier can only be
     trained on labels somebody wrote down. Checked most-specific first — 'orpo' before 'sft', or
     every preference-tuned repo would read as sft on the word 'instruct'."""
-    hay = " ".join([model_id.lower()] + [str(t).lower() for t in (tags or [])])
+    # LINEAGE TAGS ARE NOT RECIPE DECLARATIONS. Every repo returned by `base_model:finetune:<base>`
+    # carries that string as a literal tag, and it contains "finetune" — an sft marker. Left in the
+    # haystack it makes `undeclared` UNREACHABLE and silently redefines sft as "everything that is
+    # not dpo or rlhf": the second F9 run returned undeclared=0 at all five bases, with repos like
+    # `mlabonne/OrcaGemma-2B` and `abhinand/gemma-2b-tamil` — which declare no recipe whatsoever —
+    # counted as sft. The base_model:* family says what a repo was trained FROM, never how.
+    tags = [str(t).lower() for t in (tags or [])]
+    tags = [t for t in tags if not t.startswith("base_model:")]
+    hay = " ".join([model_id.lower()] + tags)
     for cls in ("dpo", "rlhf", "sft"):
         if any(m in hay for m in CLASS_MARKERS[cls]):
             return cls
