@@ -1,0 +1,106 @@
+"""§14.2 dry-run gate for CO-X2 — weight-free, no GPU, no network."""
+import hashlib
+import json
+import pathlib
+
+import numpy as np
+import pytest
+
+from infra.aws_pg.jobs import copernicus_x2 as J
+
+SRC = pathlib.Path("infra/aws_pg/jobs/copernicus_x2.py").read_text()
+
+
+def test_same_object_statistic_is_read_at_run_time_with_its_sha():
+    """§6.3: the SAME_OBJECT statistic and its 0.8 label are READ FROM mercator_b1_types.json AT
+    RUN TIME, path + SHA cited, never retyped."""
+    b = J.read_b1_types()
+    raw = pathlib.Path(J.B1_TYPES).read_bytes()
+    assert b["sha256"] == hashlib.sha256(raw).hexdigest()
+    assert b["legacy_threshold"] == 0.8
+    # assert on the CODE SHAPE, not the bare number: the docstring names 0.8 in order to record
+    # that it is a legacy label, and a name-substring test fires on its own explanation.
+    assert "= 0.8" not in SRC, "the threshold must be read, not assigned"
+    assert 'legacy = b1["legacy_threshold"]' in SRC
+
+
+def test_threshold_disagreement_across_types_is_refused(tmp_path):
+    p = tmp_path / "b1.json"
+    p.write_text(json.dumps({"per_type": {"q_proj": {"rho": 0.4, "threshold": 0.8},
+                                          "k_proj": {"rho": 0.1, "threshold": 0.9}}}))
+    with pytest.raises(AssertionError, match="per-type thresholds disagree"):
+        J.read_b1_types(p)
+
+
+def test_draw_count_scales_with_width_and_is_never_zero():
+    """An eigendecomposition is O(n^3), so a wide type gets a wider band from fewer draws — never
+    no band at all."""
+    assert J.n_draws(1024) == J.n_draws(3072) == 200
+    assert J.n_draws(8192) == 40
+    assert J.n_draws(16384) == 20
+    for w in (256, 1024, 3072, 8192, 16384, 65536):
+        assert J.n_draws(w) >= 20
+
+
+def test_n2_keeps_the_real_input_gram():
+    """N2 keeps every delta's right-singular basis, so V S^2 V^T is the REAL input term. Rebuilding
+    it from Haar frames would destroy the input-side consensus N2 exists to preserve."""
+    assert 'if kind == "N2":' in SRC
+    assert "inp = real_in_gram" in SRC
+    assert "N2 keeps every delta's real right-singular basis" in SRC
+
+
+def test_nulls_are_built_from_spectra_not_materialised_matrices():
+    """A A^T = U S^2 U^T, so only the squared singular values are needed. Materialising 24 random
+    deltas per draw per cell is what makes this arm unaffordable."""
+    assert "svdvals" in SRC
+    assert "compute_uv" not in SRC or "svdvals" in SRC
+    assert "haar_gram" in SRC
+
+
+def test_types_never_pool_and_ambient_dimension_rides_on_every_row():
+    """Llama-3.2-3B is MQA: k/v row Grams are 1024-wide against q/o's 3072 and gate/up's 8192, and
+    the avoidance ratio's flat expectation is k/m — pooling compares different scales."""
+    assert '"row_width"' in SRC and '"input_width"' in SRC
+    assert "for t in sorted({r[\"type\"] for r in rows})" in SRC
+
+
+def test_per_type_rho_needs_four_cells():
+    rows = [{"type": "q_proj", "input_avoidance": i, "row_avoidance": 2.0 * i} for i in range(5)]
+    rows += [{"type": "k_proj", "input_avoidance": i, "row_avoidance": i} for i in range(3)]
+    out = J.spearman_by_type(rows)
+    assert out["q_proj"] == pytest.approx(1.0)
+    assert out["k_proj"] is None, "3 cells cannot support a rank correlation"
+
+
+def test_avoidance_uses_the_extremes_path():
+    """RG.eig_extremes + row_avoidance_from_extremes exist so the wide types report the same number
+    without an eigendecomposition they cannot afford."""
+    assert "RG.eig_extremes" in SRC and "row_avoidance_from_extremes" in SRC
+    rng = np.random.default_rng(0)
+    A = rng.normal(size=(128, 128))
+    G = A @ A.T
+    got = J.avoidance(G, k=8)
+    from infra.pg import mercator_rowgram as RG
+    ref = RG.row_avoidance(G, k=8)
+    assert got["ratio"] == pytest.approx(ref["ratio"], rel=1e-9)
+
+
+def test_layer_sample_supports_a_per_type_rho():
+    assert len(J.LAYERS) >= 4
+    assert len(set(J.LAYERS)) == len(J.LAYERS)
+    assert max(J.LAYERS) < 28, "Llama-3.2-3B has 28 layers"
+
+
+def test_verdict_language_is_directional_never_a_bare_rho():
+    """§6.3: 'escapes / follows the pull', never bare rho."""
+    assert "escapes the pull" in SRC and "follows the pull" in SRC
+    assert "inside the null band" in SRC
+
+
+def test_legacy_rule_voids_when_the_null_band_reaches_the_threshold():
+    """If a type's N2 upper bound reaches 0.8, the legacy label cannot discriminate and the cell
+    ships null-relative only."""
+    assert "legacy_rule_void" in SRC
+    assert 'n2["hi"] >= legacy' in SRC
+    assert "ships null-relative only" in SRC

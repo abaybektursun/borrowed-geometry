@@ -1,0 +1,283 @@
+"""CO-X2 (item 53 + item 82 mandate) — the Llama-3.2-3B row-Gram treatment, per type.
+
+QUESTION. M-B1 asked, on PG1, whether the row-side suppressed subspace is a SECOND object or the
+input-side spectrum re-read. Its statistic is rho = Spearman, across cells, of the input-side
+avoidance ratio against the row-side one: if the row side were the input spectrum transposed, the
+two numbers would move together. Item 53 asks the same of a foreign family; item 82 mandates that
+it be answered PER TYPE from the start, never pooled.
+
+THE STATISTIC AND ITS LEGACY LABEL ARE READ AT RUN TIME from `mercator_b1_types.json`, never
+retyped, with path and sha256 recorded in the artifact (§6.3). The 0.8 same-object threshold is a
+LEGACY LABEL and is reported as one; adjudication is null-relative.
+
+TWO NULLS, AND THE SECOND IS THE ONE THAT ADJUDICATES.
+
+    N1  both bases Haar-randomised per delta. Bounds the pure construction pull — how much
+        input/row avoidance would track even with no shared structure at all.
+    N2  ONE side randomised: keep each delta's real right-singular basis, randomise the left.
+        Preserves the real input-side consensus and destroys only the row<->column linkage, so it
+        is the null that isolates the thing the arm is about.
+
+VERDICT per type = (rho - N2 median) against N2's 2.5-97.5 band. If a type's N2 upper bound reaches
+the legacy 0.8, that cell is VOID-INSTRUMENT for the legacy rule and ships null-relative only.
+
+THE NULLS ARE BUILT FROM SPECTRA, NOT FROM MATERIALISED RANDOM MATRICES, which is what makes them
+affordable. For a null delta A = U_r S V^T:
+
+    A A^T = U_r S^2 U_r^T          and          A^T A = V S^2 V^T
+
+so N1 accumulates U_r S^2 U_r^T on the row side and V_r S^2 V_r^T on the input side with
+independent Haar frames, and N2 accumulates U_r S^2 U_r^T on the row side while its input side is
+EXACTLY the real input Gram (V is kept, so V S^2 V^T is the real term). Only the squared singular
+values are needed per delta — `svd(compute_uv=False)` — and no null matrix is ever formed.
+
+AMBIENT DIMENSION IS ON EVERY ROW and types never pool: Llama-3.2-3B is MQA, so k_proj/v_proj row
+Grams are 1024-wide against q_proj/o_proj's 3072 and gate/up's 8192. Pooling those would compare
+avoidance ratios whose flat expectations differ by 8x.
+
+DRAW COUNT SCALES WITH WIDTH because an eigendecomposition is O(n^3): a wide type gets a wider band
+from fewer draws rather than no band at all. The count used is recorded per cell, and a band from
+few draws is a wide band, not a wrong one.
+
+    python3 -m infra.aws_pg.jobs.copernicus_x2 --out out --manifest-sha256 <sha> [--smoke]
+"""
+import argparse
+import hashlib
+import json
+import pathlib
+
+import numpy as np
+
+from infra.pg import copernicus_core as C
+from infra.pg import humboldt_core as H
+from infra.pg import mercator_core as M
+from infra.pg import mercator_rowgram as RG
+from infra.pg.mercator_erosion import _spearman
+from infra.aws_pg.jobs.invariant_core import _delete_cache
+from infra.aws_pg.jobs.copernicus_a1_banks import load_manifest
+
+ARM = "CO-X2"
+QUEUE_ITEM = "53+82"
+WAVE = "WF"
+LLAMA_MANIFEST = "infra/pg/copernicus_llama_delta_manifest.json"
+B1_TYPES = "studies/lineage/paligemma1-pi0/research/mercator_b1_types.json"
+TYPES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
+LAYERS = (0, 4, 9, 13, 18, 22, 27)          # 7 of 28; >= 4 per type is what a per-type rho needs
+K = H.BANK_K
+SEED = 1337
+# an eigendecomposition is O(n^3); a wide type gets a wider band from fewer draws, never no band
+DRAWS_BY_WIDTH = ((4096, 200), (8192, 40), (10 ** 9, 20))
+
+
+def n_draws(width):
+    return next(n for w, n in DRAWS_BY_WIDTH if width <= w)
+
+
+def read_b1_types(path=B1_TYPES):
+    """§6.3: the SAME_OBJECT statistic and its 0.8 label are READ, with path + sha cited."""
+    p = pathlib.Path(path)
+    raw = p.read_bytes()
+    d = json.loads(raw)
+    thresholds = {t: float(v["threshold"]) for t, v in d["per_type"].items()}
+    assert len(set(thresholds.values())) == 1, f"per-type thresholds disagree: {thresholds}"
+    return {"path": str(p), "sha256": hashlib.sha256(raw).hexdigest(),
+            "legacy_threshold": next(iter(thresholds.values())),
+            "pg1_rho_per_type": {t: float(v["rho"]) for t, v in d["per_type"].items()}}
+
+
+def avoidance(G, k=K):
+    """The avoidance ratio for one Gram, via the house extremes path (bottom-k + exact diagonal
+    trace) so a wide type reports the same number without an eigendecomposition it cannot afford."""
+    lam_b, _Vb, _lt, _Vt, trace, _full = RG.eig_extremes(G, k)
+    return RG.row_avoidance_from_extremes(lam_b, trace, int(G.shape[0]), k)
+
+
+def spearman_by_type(rows, key_x="input_avoidance", key_y="row_avoidance"):
+    out = {}
+    for t in sorted({r["type"] for r in rows}):
+        sel = [r for r in rows if r["type"] == t]
+        if len(sel) < 4:
+            out[t] = None
+            continue
+        out[t] = float(_spearman([r[key_x] for r in sel], [r[key_y] for r in sel]))
+    return out
+
+
+def haar_gram(dev, torch, m, s2, gen):
+    """U S^2 U^T for a Haar frame U (m x r) and squared singular values s2 (length r)."""
+    r = int(s2.shape[0])
+    A = torch.randn(m, r, generator=gen, device=dev, dtype=torch.float32)
+    Q, _ = torch.linalg.qr(A, mode="reduced")
+    return (Q * s2.to(Q.dtype)) @ Q.T
+
+
+def null_draw(dev, torch, spectra, m_row, n_in, real_in_gram, gen, kind):
+    """One (input_gram, row_gram) pair under N1 or N2, accumulated over the cloud's spectra."""
+    row = torch.zeros(m_row, m_row, device=dev, dtype=torch.float32)
+    inp = None if kind == "N2" else torch.zeros(n_in, n_in, device=dev, dtype=torch.float32)
+    for s2 in spectra:
+        row += haar_gram(dev, torch, m_row, s2, gen)
+        if kind == "N1":
+            inp += haar_gram(dev, torch, n_in, s2, gen)
+    if kind == "N2":
+        # N2 keeps every delta's real right-singular basis, so its input Gram IS the real one
+        inp = real_in_gram
+    return inp, row
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--manifest", default=LLAMA_MANIFEST)
+    ap.add_argument("--manifest-sha256", required=True)
+    ap.add_argument("--smoke", action="store_true",
+                    help="2 models, 1 layer, 3 null draws — validates the whole path cheaply")
+    a = ap.parse_args()
+    out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    H.hf_setup()
+
+    import torch
+    assert torch.cuda.is_available(), "no CUDA"
+    dev = "cuda"
+
+    man = load_manifest(a.manifest, a.manifest_sha256)
+    repos, shas, base_sha = man["repos"], man["shas"], man["base_sha"]
+    base_repo = man["base_repo"]
+    layers = list(LAYERS[:1] if a.smoke else LAYERS)
+    if a.smoke:
+        repos = repos[:2]
+    b1 = read_b1_types()
+
+    rep = {"object": "copernicus_x2_v1", "arm": ARM, "program": "copernicus",
+           "queue_item": QUEUE_ITEM, "smoke": bool(a.smoke),
+           "base_repo": base_repo, "base_sha": base_sha, "n_ft": len(repos),
+           "manifest": a.manifest, "manifest_sha256": man["sha256"],
+           "types": list(TYPES), "layers": layers, "k": K,
+           "b1_types_source": b1,
+           "statistic": ("Spearman across cells of input-side avoidance ratio vs row-side "
+                         "avoidance ratio; high |rho| means the row side is the input spectrum "
+                         "re-read (M-B1's definition, read from the cited artifact)"),
+           "provenance": C.provenance(), "utc": C.utc_now(), "cells": []}
+
+    def save():
+        (out / "copernicus_x2.json").write_text(json.dumps(rep, indent=2, default=float))
+    save()
+
+    base_mats = M.load_decoder_matrices(base_repo, base_sha, TYPES, layers)
+    keys = sorted(base_mats)
+    print(f"[x2] {len(keys)} cells x {len(repos)} deltas", flush=True)
+
+    gram_in, gram_row, spectra, n_terms = {}, {}, {k: [] for k in keys}, 0
+    for i, repo in enumerate(repos):
+        print(f"[x2] {repo} ({i + 1}/{len(repos)})", flush=True)
+        ft = M.load_decoder_matrices(repo, shas[repo], TYPES, layers)
+        for k in keys:
+            dW = (ft[k].to(torch.float64) - base_mats[k].to(torch.float64)).to(dev)
+            f2 = float((dW ** 2).sum())
+            assert f2 > 0, f"zero delta at {k} in {repo}"
+            dW = dW / np.sqrt(f2)                      # unit Frobenius, as M-B1 normalises
+            if k not in gram_in:
+                gram_in[k] = torch.zeros(dW.shape[1], dW.shape[1], device=dev,
+                                         dtype=torch.float64)
+                gram_row[k] = torch.zeros(dW.shape[0], dW.shape[0], device=dev,
+                                          dtype=torch.float64)
+            gram_in[k] += dW.T @ dW
+            gram_row[k] += dW @ dW.T
+            sv = torch.linalg.svdvals(dW)
+            spectra[k].append((sv ** 2).to(torch.float32).cpu())
+            del dW
+        n_terms += 1
+        del ft
+        torch.cuda.empty_cache()
+        _delete_cache(repo)
+        rep["n_streamed"] = n_terms
+        save()
+
+    gen = torch.Generator(device=dev); gen.manual_seed(SEED)
+    rows = []
+    for k in keys:
+        t, L = k
+        Gin = (gram_in[k] / n_terms)
+        Grow = (gram_row[k] / n_terms)
+        ain = avoidance(Gin.cpu().numpy())
+        arow = avoidance(Grow.cpu().numpy())
+        width = int(Grow.shape[0])
+        rows.append({"type": t, "layer": L, "input_avoidance": ain["ratio"],
+                     "row_avoidance": arow["ratio"], "row_width": width,
+                     "input_width": int(Gin.shape[0]), "n_terms": n_terms})
+        rep["cells"] = rows
+        save()
+        print(f"[x2] {t:10s} L{L:<2d} in={ain['ratio']:.4f} row={arow['ratio']:.4f} "
+              f"m_row={width}", flush=True)
+
+    rep["rho_per_type"] = spearman_by_type(rows)
+    save()
+
+    # ---- nulls, per type, drawn on the same cells --------------------------------------------
+    nulls = {}
+    for kind in ("N1", "N2"):
+        draws_by_type = {}
+        for t in sorted({r["type"] for r in rows}):
+            tk = [k for k in keys if k[0] == t]
+            width = max(int(gram_row[k].shape[0]) for k in tk)
+            B = 3 if a.smoke else n_draws(width)
+            per_draw = []
+            for b in range(B):
+                nrows = []
+                for k in tk:
+                    m_row = int(gram_row[k].shape[0])
+                    n_in = int(gram_in[k].shape[0])
+                    sp = [s.to(dev) for s in spectra[k]]
+                    ni, nr = null_draw(dev, torch, sp, m_row, n_in,
+                                       (gram_in[k] / n_terms).to(torch.float32), gen, kind)
+                    nrows.append({"type": t, "layer": k[1],
+                                  "input_avoidance": avoidance(
+                                      (ni / (1.0 if kind == "N2" else n_terms)).cpu()
+                                      .numpy().astype(np.float64))["ratio"],
+                                  "row_avoidance": avoidance(
+                                      (nr / n_terms).cpu().numpy().astype(np.float64))["ratio"]})
+                    del ni, nr
+                torch.cuda.empty_cache()
+                if len(nrows) >= 4:
+                    per_draw.append(float(_spearman([r["input_avoidance"] for r in nrows],
+                                                    [r["row_avoidance"] for r in nrows])))
+            draws_by_type[t] = {"n_draws": B, "width": width,
+                                "rho": per_draw,
+                                "median": float(np.median(per_draw)) if per_draw else None,
+                                "lo": float(np.percentile(per_draw, 2.5)) if per_draw else None,
+                                "hi": float(np.percentile(per_draw, 97.5)) if per_draw else None}
+            print(f"[x2] {kind} {t}: n={B} median={draws_by_type[t]['median']}", flush=True)
+            nulls[kind] = draws_by_type
+            rep["nulls"] = nulls
+            save()
+
+    # ---- adjudication: per type, against N2 ---------------------------------------------------
+    legacy = b1["legacy_threshold"]
+    verdicts = {}
+    for t, rho in rep["rho_per_type"].items():
+        n2 = nulls["N2"].get(t) or {}
+        if rho is None or n2.get("median") is None:
+            verdicts[t] = {"verdict": "VOID-COVERAGE", "reason": "fewer than 4 cells for a rho"}
+            continue
+        excess = rho - n2["median"]
+        void_legacy = n2["hi"] >= legacy
+        if rho > n2["hi"]:
+            v = "follows the pull"
+        elif rho < n2["lo"]:
+            v = "escapes the pull"
+        else:
+            v = "inside the null band"
+        verdicts[t] = {"verdict": v, "rho": rho, "excess_over_n2_median": excess,
+                       "n2_band": [n2["lo"], n2["hi"]], "n2_draws": n2["n_draws"],
+                       "row_width": n2["width"],
+                       "legacy_threshold": legacy,
+                       "legacy_rule_void": bool(void_legacy),
+                       "note": ("VOID-INSTRUMENT for the legacy 0.8 rule; ships null-relative only"
+                                if void_legacy else "legacy label reportable")}
+    rep["verdicts"] = verdicts
+    save()
+    print("[x2] " + json.dumps(verdicts, default=float), flush=True)
+
+
+if __name__ == "__main__":
+    main()

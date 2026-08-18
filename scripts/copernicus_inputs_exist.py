@@ -42,7 +42,15 @@ def main():
     path = pathlib.Path(mod.replace(".", "/") + ".py")
     assert path.exists(), f"no such job module: {path}"
     found = uris(mod)
-    assert found, f"{path.name} declares no S3 object constants — check the scan, not the job"
+    if not found:
+        # A job whose inputs are repo files (a committed manifest, a frozen threshold table) has no
+        # S3 constants and that is not a defect. The guard exists to catch a SCAN that missed
+        # them, so it fires only when the source mentions the bucket and the scan still found
+        # nothing.
+        assert BUCKET_HOST not in path.read_text(), (
+            f"{path.name} names the bucket but the scan found no URIs — fix the scan, not the job")
+        print(f"[inputs] {path.name}: no S3 inputs declared (repo-local inputs only)")
+        return
     missing = []
     for u in found:
         # a prefix needs the trailing slash or `ls` matches it as a name fragment
