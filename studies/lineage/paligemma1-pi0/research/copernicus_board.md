@@ -14,13 +14,32 @@ State lives here + `copernicus_arms.tsv`. Narrative lives in the journal.
 
 ## NOW
 
-- [x] **W-0 COMPLETE.** CO-A1 BANKED (VOID-INSTRUMENT) · CO-A2 BANKED (MECHANISM-CLEAN) · CO-B3 (REFUTER-FIRED)
-- [x] W-F so far: CO-M4 (REFUTER-FIRED) · CO-F1 (REFUTER-FIRED)
-- [ ] Remaining W-F/W-1/W-2 arms unrun — see the completion report for the exact ledger
-- [!] **Two banked-artifact defects, 2026-08-18 (journal D99/D100).** CO-F9 v1 banked a census that
-  was a truncated name search; CO-X1a v1 could not have validated a shape. Both re-run under new
-  prefixes; the v1 artifacts are retained and must not be read. Guard now in both test files: an
-  enumeration must record whether it was bounded.
+- [x] **W-0 COMPLETE.** CO-A1 (VOID-INSTRUMENT) · CO-A2 (MECHANISM-CLEAN) · CO-B3 (REFUTER-FIRED)
+- [x] **W-F COMPLETE except two in flight.** Banked: M4 · F1 · A1r · A2n · B2 · B4 · B6 · X1a · F9
+      · F4 · F8 · F5 · F7 · F10 · F6 · DOC75. Parked with unlocks: B5 · F3 · V6b · F2.
+- [ ] **RUNNING:** CO-B1 (past LOO + half-split, into subsample) · CO-X2 (Llama cloud frozen, deltas streaming)
+- [ ] W-1 and W-2 unrun — see `copernicus_arms.tsv` for the per-arm ledger
+- [x] §9.7 re-derivation: **8/8 verdict-bearing arms agree, 0 disagreements** (`scripts/copernicus_rederive.py --all`)
+
+## SESSION 2026-08-18 — what changed
+
+Nine defects caught and fixed; **four of them in artifacts that had already completed cleanly**
+(D99 X1a shape-blind index read · D100 F9 truncated name-search census · D102 F4 cross-space
+coordinate comparison · F10's spike-count-driven ordering). The recurring shape: a complete,
+well-formed artifact that is wrong in a way no gate was watching for, and the tell each time was a
+number that was *too clean*.
+
+Three defect classes are now gated statically in `tests/test_copernicus_job_attrs.py`, and the gate
+has already caught a repeat before it reached an instance:
+
+| gate | what it stops |
+|---|---|
+| module-attribute existence | `C.hf_setup` (cost a live r7i.2xlarge as D101; caught at the gate the second time) |
+| `--manifest-sha256` required, never defaulted | a delta cloud that moved failing loud instead of crashing |
+| no `fuelos` profile in a job module | laptop credentials on an EC2 box |
+
+Plus `scripts/copernicus_inputs_exist.py` — a job's declared S3 inputs are checked before an
+instance is taken.
 
 ## NEXT (in order)
 
