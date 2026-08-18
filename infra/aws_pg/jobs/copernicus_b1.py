@@ -284,8 +284,20 @@ def main():
                flags=ranks[t])
     rep["effective_rank"] = ranks
 
-    rep["verdict"] = (C.REFUTER_FIRED if carriers else
-                      (C.REFUTER_DID_NOT_FIRE if structural else C.AMBIGUOUS))
+    # THE VALIDITY GATE IS CONSUMED HERE, not merely recorded beside the verdict. §6.3 says the
+    # planted carrier "must be caught by (i)"; this line used to compose from `carriers` and
+    # `structural` alone, so a run whose positive control read False would still have banked a
+    # clean REFUTER-DID-NOT-FIRE off a detector that provably cannot detect. It nearly did: the
+    # 2026-08-18 run was SIGKILLed by its budget five minutes short of this line with
+    # `caught=False` already in its artifact (journal, CO-B1). The rule is imported from the
+    # scorer so there is exactly ONE composition in the program, not two that can drift.
+    from infra.aws_pg.jobs.copernicus_b1_score import compose as _compose
+    rep["verdict"], rep["verdict_basis"] = _compose(
+        {"verdict": ("CONTAMINATION" if carriers else "NO-CARRIER"),
+         "valid": bool(caught),
+         "positive_control": {"caught": bool(caught)}},
+        {"verdict": "STRUCTURAL" if structural else "NOT-SEPARATED"},
+        True)
     save()
     at.close()
     at.to_parquet()

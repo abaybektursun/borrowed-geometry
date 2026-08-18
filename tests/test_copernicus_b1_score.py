@@ -87,3 +87,22 @@ def test_ambiguous_when_the_half_split_does_not_separate():
 def test_no_partial_subsample_curve_is_recovered_from_the_log():
     assert "partial curve is recovered from the log" in SRC
     assert "SIGKILLed by its" in SRC
+
+
+def test_the_measurement_job_composes_through_the_same_rule():
+    """One composition in the program, not two that can drift. copernicus_b1.py used to compose
+    from `carriers` and `structural` alone and would have banked a clean REFUTER-DID-NOT-FIRE off a
+    detector its own positive control had invalidated."""
+    b1 = pathlib.Path("infra/aws_pg/jobs/copernicus_b1.py").read_text()
+    assert "from infra.aws_pg.jobs.copernicus_b1_score import compose" in b1
+    assert '"valid": bool(caught)' in b1
+    assert "C.REFUTER_DID_NOT_FIRE if structural else C.AMBIGUOUS" not in b1, (
+        "the composition that ignores the positive control must not come back")
+
+
+def test_both_paths_agree_on_the_banked_case():
+    """The banked CO-B1 case: no carriers, positive control NOT caught, half-split structural."""
+    i = {"verdict": "NO-CARRIER", "valid": False, "positive_control": {"caught": False}}
+    iii = {"verdict": "STRUCTURAL"}
+    v, _ = J.compose(i, iii, True)
+    assert v == "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE"
