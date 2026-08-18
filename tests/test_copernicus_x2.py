@@ -271,3 +271,11 @@ def test_score_stage_keeps_grams_on_the_host():
 def test_n2_real_input_gram_is_moved_to_the_device_per_cell():
     assert 'real_in = (gram_in[k] / nt).to(torch.float32).to(dev) if kind == "N2" else None' in SRC
     assert "del ni, nr, real_in" in SRC
+
+
+def test_layers_are_overridable_because_the_default_is_what_voided_the_arm():
+    """The 7-layer default gives a 7-point Spearman whose null band is degenerate. The fix is more
+    POINTS, so the layer set has to be a flag rather than a constant."""
+    assert '"--layers"' in SRC
+    assert 'layers = [int(x) for x in a.layers.split(",") if x.strip()] or list(LAYERS)' in SRC
+    assert "duplicate layers" in SRC

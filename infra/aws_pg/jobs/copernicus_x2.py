@@ -230,6 +230,9 @@ def main():
     ap.add_argument("--stage", choices=("all", "stream", "score"), default="all")
     ap.add_argument("--stage-s3", default="",
                     help="where `stream` writes and `score` reads the Grams + spectra")
+    ap.add_argument("--layers", default="",
+                    help="comma list; default LAYERS. The 7-layer default gives a 7-point "
+                         "Spearman whose null band is degenerate — pass all 28 to fix it.")
     ap.add_argument("--smoke", action="store_true",
                     help="2 models, 1 layer, 3 null draws — validates the whole path cheaply")
     a = ap.parse_args()
@@ -246,7 +249,10 @@ def main():
     man = load_manifest(a.manifest, a.manifest_sha256)
     repos, shas, base_sha = man["repos"], man["shas"], man["base_sha"]
     base_repo = man["base_repo"]
-    layers = list(LAYERS[:1] if a.smoke else LAYERS)
+    layers = [int(x) for x in a.layers.split(",") if x.strip()] or list(LAYERS)
+    if a.smoke:
+        layers = layers[:1]
+    assert len(set(layers)) == len(layers), f"duplicate layers: {layers}"
     if a.smoke:
         repos = repos[:2]
     b1 = read_b1_types()
