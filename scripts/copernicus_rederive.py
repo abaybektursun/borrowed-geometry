@@ -30,6 +30,7 @@ ARMS = {
     "A1r": {"prefix": "copernicus_a1r2", "file": "copernicus_a1r.json"},
     "A2n": {"prefix": "copernicus_a2n_score", "file": "copernicus_a2_score.json"},
     "F5": {"prefix": "copernicus_f5d", "file": "copernicus_f5.json"},
+    "F6": {"prefix": "copernicus_f6b", "file": "copernicus_f6.json"},
 }
 
 
@@ -156,8 +157,30 @@ def rederive_f5(d):
                "ci_lo": ci["ci_lo"], "shuffle_hi": shuf["hi"]}
 
 
+def rederive_f6(d):
+    """§6.3 CO-F6: BEATS iff the improvement's CI excludes 0; WORSE-THAN-MEAN is the negative-side
+    branch, kept distinct because a feature set that actively hurts is a different finding.
+
+    The improvement is RECOMPUTED from the stored per-cell predictions rather than read from the
+    summary, so a summary that disagrees with its own rows surfaces here."""
+    import numpy as np
+    P = d["predictions"]
+    y = np.array([r["S"] for r in P], dtype=float)
+    pred = np.array([r["forecast"] for r in P], dtype=float)
+    base = np.array([r["no_model"] for r in P], dtype=float)
+    mae_m, mae_0 = float(np.abs(y - pred).mean()), float(np.abs(y - base).mean())
+    recomputed = mae_0 - mae_m
+    ci = d["delta_mae"]
+    v = ("BEATS" if ci["ci_lo"] > 0.0 else
+         ("WORSE-THAN-MEAN" if ci["ci_hi"] < 0.0 else "REFUTER-FIRED"))
+    return v, {"improvement_from_rows": recomputed,
+               "improvement_recorded": ci["improvement"],
+               "rows_agree_with_summary": bool(abs(recomputed - ci["improvement"]) < 1e-9),
+               "ci": [ci["ci_lo"], ci["ci_hi"]], "n_rows": len(P)}
+
+
 REDERIVERS = {"M4": rederive_m4, "F1": rederive_f1, "A1": rederive_a1, "A2": rederive_a2,
-              "A1r": rederive_a1, "A2n": rederive_a2, "F5": rederive_f5}
+              "A1r": rederive_a1, "A2n": rederive_a2, "F5": rederive_f5, "F6": rederive_f6}
 
 
 def main():
