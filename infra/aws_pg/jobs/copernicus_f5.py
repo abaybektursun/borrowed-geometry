@@ -149,7 +149,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--manifest", default=str(MANIFEST))
-    ap.add_argument("--manifest-sha256", default=None)
+    ap.add_argument("--manifest-sha256", required=True)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     H.hf_setup()
