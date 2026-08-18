@@ -390,17 +390,162 @@
     "interruptible_bid": null,
     "created_utc": "2026-08-18T03:14:53Z",
     "status": "open",
-    "realized_usd": 0.159,
+    "realized_usd": 0.181,
     "billing": {
       "gpu": {
-        "usd": 0.158,
-        "hours": 0.163
+        "usd": 0.179,
+        "hours": 0.184
+      },
+      "storage": {
+        "usd": 0.002,
+        "hours": 0.193
+      }
+    },
+    "unbilled_loading_hours": 0.009
+  },
+  {
+    "rental": "drill_dl",
+    "instance_id": 48055577,
+    "offer_id": "48055193",
+    "machine_id": 55028,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-18T21:18:53Z",
+    "status": "killed_infra",
+    "realized_usd": 0.015,
+    "load_min": 14.5,
+    "host_verdict": "died",
+    "drill": true,
+    "billing": {
+      "gpu": {
+        "usd": 0.012,
+        "hours": 0.157
+      },
+      "storage": {
+        "usd": 0.003,
+        "hours": 0.39
+      }
+    },
+    "unbilled_loading_hours": 0.233
+  },
+  {
+    "rental": "drill_dl",
+    "instance_id": 48057046,
+    "offer_id": 30060523,
+    "machine_id": 24533,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-08-18T21:42:46Z",
+    "status": "done",
+    "realized_usd": 0.005,
+    "drill": true,
+    "billing": {
+      "gpu": {
+        "usd": 0.004,
+        "hours": 0.048
       },
       "storage": {
         "usd": 0.001,
-        "hours": 0.171
+        "hours": 0.173
       }
     },
-    "unbilled_loading_hours": 0.008
+    "unbilled_loading_hours": 0.125
+  },
+  {
+    "rental": "drill_reap",
+    "instance_id": 48057761,
+    "offer_id": "42544276",
+    "machine_id": 141052,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-18T21:55:51Z",
+    "status": "killed_infra",
+    "realized_usd": null,
+    "host_verdict": null,
+    "drill": true
+  },
+  {
+    "rental": "drill_reap",
+    "instance_id": 48057875,
+    "offer_id": 48057111,
+    "machine_id": 55028,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-08-18T21:57:50Z",
+    "status": "killed_infra",
+    "realized_usd": 0.016,
+    "load_min": 0.0,
+    "host_verdict": "died",
+    "drill": true,
+    "billing": {
+      "gpu": {
+        "usd": 0.015,
+        "hours": 0.186
+      },
+      "storage": {
+        "usd": 0.001,
+        "hours": 0.195
+      }
+    },
+    "unbilled_loading_hours": 0.009
+  },
+  {
+    "rental": "drill_reap",
+    "instance_id": 48058465,
+    "offer_id": 45811888,
+    "machine_id": 58646,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-08-18T22:07:55Z",
+    "status": "killed_infra",
+    "realized_usd": 0.001,
+    "host_verdict": null,
+    "drill": true,
+    "billing": {
+      "storage": {
+        "usd": 0.001,
+        "hours": 0.121
+      }
+    },
+    "unbilled_loading_hours": 0.121
+  },
+  {
+    "rental": "drill_reap",
+    "instance_id": 48058618,
+    "offer_id": 35934068,
+    "machine_id": 92763,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-08-18T22:10:12Z",
+    "status": "killed_infra",
+    "realized_usd": 0.001,
+    "host_verdict": null,
+    "drill": true,
+    "billing": {
+      "storage": {
+        "usd": 0.001,
+        "hours": 0.083
+      }
+    },
+    "unbilled_loading_hours": 0.083
+  },
+  {
+    "rental": "drill_reap",
+    "instance_id": 48058985,
+    "offer_id": "35485818",
+    "machine_id": null,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-18T22:17:05Z",
+    "status": "killed_lambda",
+    "realized_usd": null,
+    "drill": true
   }
 ]

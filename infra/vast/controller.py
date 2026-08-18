@@ -56,10 +56,13 @@ def save_ledger(rows):
 
 
 def wedged_machines():
-    """Hosts that wedged on us before. vast's reliability score did not
-    predict our wedges — our own 20-rental history is the better prior."""
+    """Hosts that wedged (loading) or went dark (running, zero S3 bytes) on
+    us before. vast's reliability score predicted neither — our own rental
+    history is the better prior. With 30+ offers per plan, excluding a host
+    on one bad rental costs nothing."""
     return {r.get("machine_id") for r in load_ledger()
-            if r.get("host_verdict") == "wedged" and r.get("machine_id")}
+            if r.get("host_verdict") in ("wedged", "died")
+            and r.get("machine_id")}
 
 
 def search_offers(man, bid=False, exclude_machines=()):

@@ -134,3 +134,7 @@ detection latency is what prices a failure.
   needs heartbeats and progress-based stall detection (D14: 14 hours blind).
 - Storage bills from CREATION and for stopped instances: destroy, never stop, and
   reconcile invoices per category (`controller.py ledger`) after every rental.
+- Some hosts reach `running` but never execute onstart / never reach S3 (2 of 7
+  in the 2026-08-18 drills — zero bytes uploaded after 9 min "running"). The
+  liveness layer kills them in ≤9 min, they get a `died` verdict, and plans
+  exclude them thereafter. Vast's reliability score predicted neither of them.
