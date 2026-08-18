@@ -934,3 +934,38 @@ the headline verdict is neither.
 move. What CO-A1r did settle is that the v0.8 repairs work: the arm now scores instead of voiding,
 the twin battery survives a hot draw and still catches a real defect, and the measurement-validity
 rule produces a decisive k rather than an empty set.
+
+## 2026-08-17 — CO-B2 (item 23) + CO-B4 (item 25) BANKED: the shadow account SURVIVES at L17
+
+Artifact `results/copernicus_b2b4` (exit=0, CPU minutes). Both arms use the same instrument; only
+the map and the layer change.
+
+The open BIND-AT-FREEZE loader row is resolved, and not the way it was assumed: `_lm_decoder_sd`
+strips down to `lm.model` and therefore DROPS `lm_head`, which is exactly the matrix CO-B2 needs, so
+it could not be reused. The head, the final RMSNorm gains and `embed_tokens` are resolved off the
+loaded model instead — lm_head (257216, 2048), γ_final (2048,), embed (257216, 2048).
+
+| cell | cos² | Haar band | rotation-twin band | MATCH |
+|---|---|---|---|---|
+| **B2 L17 output shadow** (lm_head · diag γ) | **0.22652** | [0.01464, 0.01660] | [0.01438, 0.01644] | **yes** |
+| B2 L17, UNFOLDED lm_head (context) | 0.33327 | [0.01453, 0.01762] | [0.01531, 0.01655] | yes |
+| **B4 L0 embedding shadow** | **0.02136** | [0.01485, 0.01691] | [0.01396, 0.01673] | **yes** |
+
+**CO-B2 = REFUTER-DID-NOT-FIRE.** The killer §3 named in advance was "cos² vs the shared subspace at
+Haar"; it is ~14× Haar and clears the spectrum-preserving rotation twin by the same margin. The
+directions L17's writes leave unlit ARE the directions the effective output map is least sensitive
+to. Both nulls agree closely (0.0146–0.0166 vs 0.0144–0.0164), which is itself the check that
+neither is accidentally measuring the map's conditioning.
+
+**CO-B4 = REFUTER-DID-NOT-FIRE, but barely** — 0.02136 against a Haar upper edge of 0.01691, about
+1.26× the null, against L17's 14×. §11's CO-B4 row predicted "L0 shadow weaker than L17's
+(embedding side messier)" at LOW confidence: **confirmed**, and `b4_weaker_than_b2` fires.
+
+A context row worth naming rather than burying: the UNFOLDED lm_head aligns MORE strongly (0.333)
+than the γ-folded effective map (0.227). Folding the final-norm gains in — which is the correct map,
+the one the residual stream actually sees — REDUCES the alignment by a third. Whatever the shadow
+is, it is not made by the output gains.
+
+Disclosed: the multimodal projector was not found by attribute search on this checkpoint, so §3's
+"embed_tokens + multimodal projector structure" ships with the embedding half only. Reported as
+absent rather than substituted.
