@@ -68,10 +68,12 @@ def run(cell, out_dir):
         for s in range(3):
             g = rng.standard_normal((d, K))
             U[(f"haar32_s{s}", L)] = _orth_t(g)
-        W = layers[L].self_attn.q_proj.weight.detach().to(torch.float32).cpu().numpy()
-        _, _, Vh = np.linalg.svd(W, full_matrices=False)
-        U[("bottomsigma32", L)] = _orth_t(Vh[-K:, :].T)
-        U[("topsigma32", L)] = _orth_t(Vh[:K, :].T)
+        # GPU SVD: 48 CPU SVDs of 5120^2 cost ~2h billed; on-device ~5 min
+        W = layers[L].self_attn.q_proj.weight.detach().to(torch.float32)
+        _, _, Vh = torch.linalg.svd(W, full_matrices=False)
+        U[("bottomsigma32", L)] = Vh[-K:, :].T.contiguous().cpu()
+        U[("topsigma32", L)] = Vh[:K, :].T.contiguous().cpu()
+        del Vh
         for k in (32, 128):
             idx = tope[f"L{L:02d}_top{k}"]
             E = np.zeros((d, k)); E[idx, np.arange(k)] = 1.0
