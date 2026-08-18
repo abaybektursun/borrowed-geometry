@@ -1518,3 +1518,40 @@ faculty rows and a row-wise fold would train on the fine-tune it scores; the boo
 units for the same reason; and `WORSE-THAN-MEAN` is a distinct outcome from `REFUTER-FIRED`,
 because PLENUM's own law found all three of its predictors made held-out prediction actively worse,
 and that is a different finding from adding nothing.
+
+## 2026-08-18 — CO-F2 PARKED: the agreement-vs-pooling curve has no runs to pool
+
+§6.3 freezes CO-F2's gate as: synthetic run-ensembles from the banked per-delta spectra, **pooling
+m of 24**, envelope = the simulation's 95% band, REFUTER fires iff the real curve exits it on the
+low side at ≥2 pool sizes. The arm is scoped "banked artifacts only".
+
+**The object is CLEAVE's, not QUORUM's.** Item 76's 18.6%-at-r=20 traces to CLEAVE R1: three
+independent measurements of the SPECTER/CARRY GGN operator on the *same* frozen PG1 — disjoint
+operator-item draws × Lanczos seeds × Hutchinson seeds — agreeing on 18.6% of `U_sus` at r=20. A
+"run" here is an independent operator estimate, not a fine-tune.
+
+**Input census, verified rather than assumed.** QUORUM's banked artifacts carry `per_donor` census
+values (energy / susceptibility / random / chance_floor at ranks 20, 50, 350, 679) and an
+`aggregate` — no per-delta spectra and no agreement-vs-pool curve. Neither `quorum_arm0_merged` nor
+`quorum_conf_a` contains any of `spectr`, `singular`, `agree`, `pool`, `sval`, or `suppress`. The
+independent Q estimates live under `cleave_qcert_{a,b,c,d}`, each recording `repeats = 3`.
+
+So the ceiling is **12 operator estimates across four differently-configured prefixes**, against a
+gate that specifies pooling m of 24. Two disjoint pools cap at m ≤ 6 even if all twelve were
+exchangeable, which across four configurations they are not established to be.
+
+**Why this is a park and not a run at reduced m.** The refuter fires only if the real curve exits
+the envelope on the low side *at ≥2 pool sizes*. With a short m-range and an envelope widened by
+few draws, the gate approaches one that cannot fire — the "signals that cannot fail" failure the
+program has already paid for once. Reporting a non-firing refuter from an instrument that could not
+have fired would read as evidence for the contested-gradient account when it is evidence of
+nothing.
+
+**UNLOCK (costed, so the successor can price it).** Generate ≥24 independent Q estimates at a fixed
+configuration — same items-draw protocol, distinct seeds — then the arm runs as frozen with no
+further inputs. That is GPU work on the GGN operator, which item 76's "banked artifacts only"
+scoping excludes by construction; F2 cannot be run *as scoped* and its scoping is the thing that
+needs amending, not its gate. The per-delta spectra the simulation needs are computable in-job from
+the frozen 24-delta manifest and are not a blocker.
+
+Recorded per §6.4: park with an unlock, never improvise.
