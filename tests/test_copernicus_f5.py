@@ -1,4 +1,6 @@
 """§14.2 dry-run gate for CO-F5 — weight-free, no GPU, no network."""
+import json
+
 import numpy as np
 import pytest
 
@@ -21,42 +23,20 @@ def test_spearman_refuses_a_constant_series():
         J.spearman([1, 1, 1, 1], [1, 2, 3, 4])
 
 
-def test_drift_is_zero_for_identical_weights_and_large_for_unrelated_ones():
-    rng = np.random.default_rng(0)
-    W = rng.normal(size=(128, 128))
-    assert J.drift(W, W, k=8) == pytest.approx(0.0, abs=1e-10)
-    assert J.drift(W, rng.normal(size=(128, 128)), k=8) > 0.8
-
-
-def test_drift_grows_with_perturbation_size():
-    """The arm's whole premise: a bigger write must move the outlier set at least as much."""
-    rng = np.random.default_rng(1)
-    W = rng.normal(size=(96, 96))
-    ds = [J.drift(W, W + eps * rng.normal(size=W.shape), k=8) for eps in (0.01, 0.1, 1.0)]
-    assert ds[0] < ds[1] < ds[2]
-
-
-def test_precision_floor_is_tiny_but_nonzero():
-    """It has to be small enough to leave room for a real effect and real enough to be a floor."""
-    rng = np.random.default_rng(2)
-    f = J.precision_floor(rng.normal(size=(128, 128)), k=8)
-    assert 0.0 <= f < 1e-3
-
-
-def test_void_branch_fires_when_drift_sits_at_the_floor():
-    """The ceiling branch §6.5 requires: a Spearman over numerical noise must not read as MONOTONE."""
-    rng = np.random.default_rng(3)
-    x = list(rng.uniform(0, 1e-9, 40))            # drift at the floor
-    y = sorted(rng.uniform(1, 2, 40))             # perfectly ordered ‖ΔW‖
-    v, ev = J.verdict(J.bootstrap_ci(x, y, n=200), J.shuffle_band(x, y, n=200), x, 1e-8)
-    assert v == "VOID-INSTRUMENT" and "precision_floor" in ev
+def test_void_branch_fires_when_the_drop_series_is_degenerate():
+    """The ceiling branch §6.5 requires: a drop series with no spread cannot rank anything, and a
+    Spearman on it would report the order of ‖ΔW‖ against noise."""
+    x = [0.2] * 40
+    y = sorted(np.random.default_rng(3).uniform(1, 2, 40))
+    v, ev = J.verdict({"ci_lo": 0.9, "ci_hi": 1.0}, {"hi": 0.1}, x)
+    assert v == "VOID-INSTRUMENT" and "spread" in ev
 
 
 def test_monotone_fires_only_on_a_real_association():
     rng = np.random.default_rng(4)
     y = rng.uniform(1, 2, 60)
     x = y * 3 + rng.normal(0, 0.01, 60)           # strong, well above the floor
-    v, _ = J.verdict(J.bootstrap_ci(x, y, n=400), J.shuffle_band(x, y, n=400), x, 1e-6)
+    v, _ = J.verdict(J.bootstrap_ci(x, y, n=400), J.shuffle_band(x, y, n=400), x)
     assert v == "MONOTONE"
 
 
@@ -64,7 +44,7 @@ def test_refuter_fires_on_an_unpaired_association():
     rng = np.random.default_rng(5)
     x = rng.uniform(0.1, 0.5, 60)
     y = rng.uniform(1, 2, 60)                     # independent of x
-    v, _ = J.verdict(J.bootstrap_ci(x, y, n=400), J.shuffle_band(x, y, n=400), x, 1e-6)
+    v, _ = J.verdict(J.bootstrap_ci(x, y, n=400), J.shuffle_band(x, y, n=400), x)
     assert v == "REFUTER-FIRED"
 
 
@@ -83,10 +63,35 @@ def test_bootstrap_resamples_pairs_not_margins():
     assert ci["ci_lo"] > 0.99
 
 
-def test_the_outlier_binding_is_disclosed_in_the_artifact():
-    """The frozen spec names the statistic but not the object; an executor binding that lives only
-    in a journal is a binding the artifact cannot be audited against."""
+def test_the_outlier_binding_is_the_massive_activation_set():
+    """An earlier draft bound "outlier set" to the spectral sense because that is what a function in
+    this repo is named. Item 50's own text settles it: the 0.385/0.260 it cites are W0-1c
+    outlier_overlap_jaccard cells. The binding and its power bound both ride in the artifact."""
     import pathlib
     src = pathlib.Path("infra/aws_pg/jobs/copernicus_f5.py").read_text()
-    assert '"outlier_binding"' in src
-    assert "SPECTRAL" in src and "activation" in src.lower()
+    assert '"outlier_binding"' in src and '"power_bound"' in src
+    assert "MASSIVE-ACTIVATION" in src
+    assert "from infra.pg.gauge_rmt import" not in src, (
+        "the spectral instrument must not come back")
+    # matched on the IMPORT, not the bare name: the docstring names outlier_subspaces in order to
+    # record which binding was wrong and why, and a name-substring test fires on its own history.
+    # Third time this exact false positive has cost a red run (see also F9, X1a).
+
+
+def test_only_genuine_finetunes_of_the_base_are_correlated():
+    """gemma-2b is the LM ancestor and pi0-reshell is a re-shelled VLA; neither has a fine-tuning
+    ‖ΔW‖ against this base, so neither may enter a correlation against ‖ΔW‖."""
+    assert set(J.FT_MODELS) == {"pg1-ft-vqav2", "pg1-ft-refcoco-seg"}
+    assert "gemma-2b" not in J.FT_MODELS and "pi0-reshell" not in J.FT_MODELS
+
+
+def test_atlas_loader_rejects_a_duplicated_cell():
+    """One (model, layer, type) must map to one overlap. A silent overwrite would make the drop
+    depend on file order."""
+    import unittest.mock as m
+    line = json.dumps({"statistic": J.STATISTIC, "bank_id": J.BANK, "model_id": "x",
+                       "layer": 0, "type": "q_proj", "value": 0.5})
+    fake = type("R", (), {"returncode": 0, "stdout": line + "\n" + line, "stderr": ""})()
+    with m.patch("subprocess.run", return_value=fake):
+        with pytest.raises(AssertionError, match="duplicate cell"):
+            J.load_atlas("s3://ignored")
