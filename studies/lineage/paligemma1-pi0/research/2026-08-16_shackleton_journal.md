@@ -474,3 +474,21 @@ budget 300min). Two launch defects fixed en route: pgvenv symlink lives at the
 WORKTREE ROOT; darwin provenance requires scripts/darwin_stamp.py before pg run
 (same class as D13; the stamp honestly records dirty files). The vast daemon idles
 at zero rentals; nothing on the vast meter. Spend $2.27 realized.
+
+## E22 — 2026-08-17 — V1(a) BANKED; V1 CLOSED at all four cells; D18
+
+Census-with-banks (48 layers, 12 FTs, third streaming pass after the persistence gap)
+delivered 96 bank matrices; census existence result: core32 leverage-max 0.851 vs haar
+0.014 (63x) — the consensus-avoided spiky subspace EXISTS at 14B (the (d)-adjacent
+deliverable; 8-vs-48-layer consistency exact). Ablation attempt 1 killed at ~$0.35 for
+the CPU-SVD inefficiency (GPU-SVD fix, preflight-stamped); attempt 2 clean: 212s cell.
+
+**V1(a) verdict, both readings per §6** (see expectations row): the pre-logged
+exceed-set was mis-specified (D18 — ceiling controls in the exceed list; a signal that
+cannot succeed, the mirror of a gate that cannot fail); under the FUNC-standard rule
+the pre-log cited, the band is LIVE at 14B: ACT 14.5x, ablation 6x the haar band,
+bottomsigma at zero, ceilings 700-1300x further out. CI limitation logged.
+
+**V1 IS CLOSED**: (b)/(c) at 4 rungs, (a) at 14B, (d)-adjacent existence via census.
+Daemon race note: its dead-run branch fired on a self-destroying instance (benign,
+destroy-idempotent; ordering already marker-first). Remaining spec queue: V3, V4.
