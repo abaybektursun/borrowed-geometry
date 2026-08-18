@@ -62,3 +62,50 @@ python3 controller.py ledger                                  # realized $ → s
 
 Everything on the instance is autonomous: smoke cell first (a failed smoke self-destroys
 for cents), per-cell banking (a preemption loses ≤1 cell), verify-then-destroy.
+
+## Field notes after one full program (2026-08-17, 20 rentals, $2.92 realized)
+
+**Experience and best use.** The design held: bake weights into ECR images (the pull
+rides vast's unbilled `loading` state — verified from invoices, not docs), ship code
+and manifests at RENT time (a fix never costs an image rebuild), preflight every SHA on
+the local box against the real base image and a real GPU before anything launches, and
+let the watchdog daemon (`python3 -u watchdog.py` under a session monitor) be the only
+thing you trust about liveness. Best flow per job: write the manifest → preflight →
+`controller.py plan` (rank by $/hr for measurement jobs, by $/dlperf-hr for training
+jobs) → `rent` → walk away; the instrument's own smoke cell buys any remaining bug for
+cents. Billed time on a healthy rental is almost pure measurement (a 14B full-depth
+sweep bills ~68s; the whole V2b 7200-step training arm billed ~20 min).
+
+**Room for improvement.** (1) Big images (≥100GB) are the weak point: three host
+wedges happened during 72B loads — for that tier a billed in-run download (~$0.25) on
+a fast host is probably the better trade than a 150GB image. (2) Builders are
+cache-less fresh EC2 — a persistent builder volume or `--cache-from` would cut rebuild
+cycles from ~50 to ~8 min. (3) The rehearsal harness still uses a slim base; the
+preflight gate covers the real base, but folding them together would be cleaner.
+(4) Cell-level banking means a long single-cell job that crashes loses its partial
+rows — split long arms into resumable cells or stream rows to S3 mid-cell.
+
+**What the $2.92 bought (per job type, realized invoices).** Measurement sweeps are
+nearly free: 7B $0.02, 32B $0.08, gemma anchor $0.002, 14B $0.18 (two attempts).
+Training arms cost dimes: V2a replication $0.21, V2b 10x continuation $0.38, V3 batch
+dial $0.25, V4 substrate ladder $0.01. The ablation (V1a) cost $0.40 — half of it one
+killed attempt doing CPU SVDs. The outlier is 72B at $1.41 across five attempts:
+almost all of it storage-hours on wedged loads ($0.81 from one 14h silent wedge),
+not GPU. Lesson in one line: at this scale, failures cost more than science, and
+detection latency is what prices a failure.
+
+**Warnings (each one cost us something).**
+- `vastai destroy` prompts `[y/N]` interactively and silently no-ops without
+  `echo y |` — this defeated BOTH auto-cleanup layers once (D9).
+- Vast base images run an init that swallows `docker run` commands — always
+  `--entrypoint` for in-image checks (D6).
+- Some hosts run storage drivers with a ~42-layer cap: group weight COPYs into
+  ≤40GB layers or pulls fail with "max depth exceeded" (D15).
+- The hub freezes `HF_HUB_OFFLINE` at import time: call `hf_setup()` (or unset the
+  ENV) BEFORE importing transformers/huggingface_hub (D17).
+- device_map=auto sees the PREVIOUS cell's unfreed model and silently CPU-offloads —
+  meta-tensor crashes downstream; free GPU memory between cells (D16).
+- A watcher that only fires on change is silent when things wedge — every watcher
+  needs heartbeats and progress-based stall detection (D14: 14 hours blind).
+- Storage bills from CREATION and for stopped instances: destroy, never stop, and
+  reconcile invoices per category (`controller.py ledger`) after every rental.
