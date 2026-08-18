@@ -68,3 +68,31 @@ def test_verticality_needs_two_layers_and_reports_undefined_pairs():
 
 def test_single_layer_bases_are_skipped_not_crashed():
     assert '"skipped": "fewer than two banked layers"' in SRC
+
+
+def test_chance_level_scales_with_spike_count():
+    """Verticality tracks spike COUNT, so an ordering of bases by the raw statistic can inherit an
+    ordering by how many coordinates each flags. The chance level must grow with set size, or it
+    cannot correct for that."""
+    d = 2048
+    few = {0: list(range(3)), 1: list(range(1, 4))}
+    many = {0: list(range(200)), 1: list(range(100, 300))}
+    c_few = J.chance_verticality(few, d)["mean"]
+    c_many = J.chance_verticality(many, d)["mean"]
+    assert 0 < c_few < c_many < 1
+
+
+def test_chance_ignores_the_same_pairs_verticality_calls_undefined():
+    """A layer with no spiky coordinates makes the pair undefined in verticality(); counting it as
+    chance-zero here would deflate the baseline and inflate every enrichment."""
+    c = J.chance_verticality({0: [], 1: [1, 2, 3], 2: [2, 3, 4]}, 2048)
+    assert c["n_pairs"] == 1
+
+
+def test_chance_is_none_when_no_pair_is_defined():
+    assert J.chance_verticality({0: [], 1: []}, 2048)["mean"] is None
+
+
+def test_enrichment_is_reported_beside_the_raw_statistic():
+    assert "enrichment_over_chance" in SRC
+    assert "n_spikes_mean_per_layer" in SRC

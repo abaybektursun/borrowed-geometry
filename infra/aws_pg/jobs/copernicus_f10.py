@@ -63,6 +63,29 @@ def s3_npy(uri):
     return np.load(io.BytesIO(r.stdout))
 
 
+def chance_verticality(coords_by_layer, d):
+    """Expected shared-coordinate fraction for spike sets of the OBSERVED sizes placed at random.
+
+    Verticality is not readable without this. The raw statistic tracks spike COUNT: a base whose
+    layers each flag 80 coordinates has far more opportunity to share than one flagging 2, so an
+    ordering of bases by raw verticality can inherit an ordering by spike count and say nothing
+    about universality. For two random subsets of sizes a and b drawn from d coordinates,
+    E|A n B| = ab/d, and the shared fraction is that over |A u B| = a + b - ab/d.
+    """
+    layers = sorted(coords_by_layer)
+    vals = []
+    for i, x in enumerate(layers):
+        for y in layers[i + 1:]:
+            a, b = len(coords_by_layer[x]), len(coords_by_layer[y])
+            if a == 0 or b == 0:
+                continue                      # the same pairs verticality() calls undefined
+            inter = a * b / float(d)
+            vals.append(inter / (a + b - inter))
+    return {"mean": (float(np.mean(vals)) if vals else None), "n_pairs": len(vals),
+            "d": int(d),
+            "note": "expected shared fraction for random sets of the observed per-layer sizes"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -92,7 +115,7 @@ def main():
     assert cores, "no core32 frames in the recensus bank library"
     print(f"[f10] {len(cores)} core32 frames, {len(banked_idx)} banked index sets", flush=True)
 
-    coords, checks = collections.defaultdict(dict), []
+    coords, checks, dims = collections.defaultdict(dict), [], {}
     for key in sorted(cores):
         base, t, L = key
         U = s3_npy(f"{BANKS}/{cores[key]}")
@@ -112,6 +135,7 @@ def main():
             row["reproduces_banked_indices"] = None
         checks.append(row)
         coords[(base, t)][L] = recomputed
+        dims[(base, t)] = int(U.shape[0])
     rep["unlock_verification"] = {
         "n_frames": len(checks),
         "n_index_sets_reproduced": sum(1 for r in checks if r["reproduces_banked_indices"]),
@@ -126,7 +150,16 @@ def main():
         if len(by_layer) < 2:
             rep["verticality"][f"{base}|{t}"] = {"skipped": "fewer than two banked layers"}
             continue
-        rep["verticality"][f"{base}|{t}"] = verticality(by_layer)
+        v = verticality(by_layer)
+        d = dims[(base, t)]
+        ch = chance_verticality(by_layer, d)
+        v["chance"] = ch
+        v["enrichment_over_chance"] = (
+            (v["mean_shared_fraction"] / ch["mean"])
+            if (v["mean_shared_fraction"] is not None and ch["mean"]) else None)
+        v["n_spikes_total"] = int(sum(len(c) for c in by_layer.values()))
+        v["n_spikes_mean_per_layer"] = float(np.mean([len(c) for c in by_layer.values()]))
+        rep["verticality"][f"{base}|{t}"] = v
         save()
 
     rep["published_outlier_index_comparison"] = {
@@ -143,6 +176,8 @@ def main():
         if "skipped" in v:
             continue
         print(f"[f10] {k}: mean_shared={v['mean_shared_fraction']} "
+              f"chance={v['chance']['mean']} enrich={v['enrichment_over_chance']} "
+              f"spikes/layer={v['n_spikes_mean_per_layer']:.1f} "
               f"({v['n_defined_pairs']}/{v['n_pairs']} pairs defined)", flush=True)
 
 
