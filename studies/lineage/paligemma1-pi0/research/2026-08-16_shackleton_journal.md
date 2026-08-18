@@ -492,3 +492,27 @@ bottomsigma at zero, ceilings 700-1300x further out. CI limitation logged.
 **V1 IS CLOSED**: (b)/(c) at 4 rungs, (a) at 14B, (d)-adjacent existence via census.
 Daemon race note: its dead-run branch fired on a self-destroying instance (benign,
 destroy-idempotent; ordering already marker-first). Remaining spec queue: V3, V4.
+
+## E23 — 2026-08-17 — PROGRAM CLOSEOUT: all four arms adjudicated
+
+**V3 (D19 en route: fp32 full-graph OOM at B=32; gradient checkpointing, estimand
+untouched):** H0 under the frozen rule — the ladder moved sigma^2/mu^2 by 8.8x and
+delivery(core32) stayed flat at 0.111-0.134, never approaching the haar band. The
+mechanism forecast H1 is refuted with the cause moved: THE VETO IS NOT NOISE-POWERED.
+**V4:** the spike criterion (frozen construction) fired at the FIRST rung — 4x256 at
+step 900 (0.369 vs haar p99 0.256). The minimal substrate suffices; banked with
+checkpoints.
+
+**The program's adjudicated ledger (all pre-registered, all scored by frozen rules):**
+V1: concentration scale-stable 7B-72B under the gamma-floor metric; depth-fraction
+regularity DEAD at its third point; band LIVE at 14B under the FUNC rule (D18 both-
+readings row); cell (c) VOID-INSTRUMENT cross-family. V2a: REPLICATES (the plasticity
+lever). V2b: branch (iii) — the suppression is a SCAR; nothing re-forms at 10x horizon.
+V3: H0 — batch-invariant. V4: fires at 4x256.
+**Synthesis flag for the director (hypothesis-to-kill, not a claim):** V2b + V3
+triangulate — the veto is basis-tied, not noise-tied, and V4 shows the spiky band
+forms at trivial scale. The de-sinking transform (fold+rotate) remains the program's
+practicality candidate, still gated on capability evals.
+
+Defect ledger D1-D19, all fixed structurally, all journaled. Spend: see final ledger
+reconcile. Parallel board: empty — nothing on any meter.
