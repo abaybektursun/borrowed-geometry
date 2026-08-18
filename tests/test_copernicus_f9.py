@@ -75,3 +75,14 @@ def test_lineage_tags_do_not_classify_as_a_recipe():
     assert F.declared_class("mlabonne/OrcaGemma-2B", lineage) == "undeclared"
     assert F.declared_class("x/foo", lineage + ["sft"]) == "sft"      # a real declaration still counts
     assert F.declared_class("x/foo-dpo", lineage) == "dpo"
+
+
+def test_modern_rl_markers_are_a_disclosed_sensitivity_not_the_statistic():
+    """rlhf binds at every base, so a stale marker vocabulary would manufacture the finding. The
+    post-PPO markers are counted separately; folding them into CLASS_MARKERS after seeing rlhf come
+    back near zero would be the post-unblind rule change the program forbids."""
+    assert "grpo" in F.RL_MODERN_MARKERS
+    for m in F.RL_MODERN_MARKERS:
+        assert m not in F.CLASS_MARKERS["rlhf"], "a sensitivity marker must not enter the gate"
+    assert F.declared_class("x/foo-grpo", []) == "undeclared", (
+        "the frozen classifier must be unchanged by the sensitivity probe")

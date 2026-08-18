@@ -40,6 +40,14 @@ CLASS_MARKERS = {
     "rlhf": ("rlhf", "ppo", "rlaif", "reward"),
     "sft": ("sft", "instruct", "chat", "finetune", "fine-tune"),
 }
+# DISCLOSED SENSITIVITY, NOT PART OF THE FROZEN CLASSIFICATION. The rlhf markers above name the
+# PPO-era vocabulary, and rlhf is the binding constraint at every base -- so if the marker set has
+# simply gone stale, "no three-class roster exists" is an artifact of the instrument and would
+# mis-charter the successor the same way the truncated census did. These are the post-PPO RL
+# markers the frozen set cannot see. Counted and reported SEPARATELY: the frozen counts stay the
+# statistic, and swapping markers after seeing rlhf come back near zero would be exactly the
+# post-unblind rule change the program forbids. What the successor does with the gap is its call.
+RL_MODERN_MARKERS = ("grpo", "rloo", "reinforce", "rlvr", "verl", "openrlhf", "ppo-max")
 
 
 def declared_class(model_id: str, tags) -> str:
@@ -122,10 +130,16 @@ def main():
         for rel in ("adapter", "quantized", "merge"):
             excluded[rel] = len(list(api.list_models(
                 filter=f"base_model:{rel}:{base}", limit=None)))
+        rl_modern = []
         for m in api.list_models(filter=f"base_model:finetune:{base}", limit=None):
             if m.id in seen or m.id == base:
                 continue
             seen.add(m.id)
+            tags = [str(t).lower() for t in (getattr(m, "tags", None) or [])
+                    if not str(t).lower().startswith("base_model:")]
+            hay = " ".join([m.id.lower()] + tags)
+            if any(k in hay for k in RL_MODERN_MARKERS):
+                rl_modern.append(m.id)
             cls = declared_class(m.id, getattr(m, "tags", None))
             counts[cls] += 1
             if cls in members:
@@ -135,6 +149,9 @@ def main():
         minority = min(counts["sft"], counts["dpo"], counts["rlhf"])
         row = {"base": base, "n_candidates": len(seen), **counts,
                "enumeration": f"base_model:finetune:{base} (exhaustive, no limit)",
+               "rl_modern_sensitivity": len(rl_modern),
+               "rl_modern_not_already_rlhf": len(
+                   [r for r in rl_modern if r not in members["rlhf"]]),
                "excluded_by_relation": excluded,
                "minority_class_size": minority,
                "three_class_roster_ok": three_ok, "two_class_roster_ok": two_ok,
