@@ -28,40 +28,65 @@ measurement. Billed non-compute time = seconds of asserts + small artifact uploa
 
 | file | role |
 |---|---|
-| `gen_dockerfile.py` | emits the Dockerfile (per-shard COPY layers, deps, code) |
-| `build_image.sh` | EC2-side: HF download → build → push ECR → image manifest to S3 |
+| `policy.py` | EVERY kill/warn/respawn/budget decision (pure, table-tested) |
+| `test_policy.py` | the scenarios that must never be mis-handled; run by preflight |
+| `watchdog.py` | operator-side daemon: observes, applies policy, respawns, ledgers |
+| `reaper_lambda.py` + `deploy_reaper.sh` | server-side backstop (EventBridge, 5 min) |
+| `budget.json` | program spend ceiling + soft fraction (watchdog budget guard) |
+| `gen_dockerfile.py` | emits the Dockerfile (grouped ≤40 GB COPY layers, deps, code) |
+| `build_image.sh` | EC2-side: HF download → cached build → push ECR → manifest to S3 |
 | `launch_builder.sh` | local: launches the self-terminating EC2 builder |
-| `lifecycle.sh` | in-image onstart: trap-destroy, asserts, cells, log upload |
-| `run_cells.py` | resume-aware cell dispatcher; per-cell S3 bank + checksum + verify |
+| `lifecycle.sh` | in-image onstart: trap-destroy, asserts, weights download mode, cells |
+| `run_cells.py` | resume-aware cell dispatcher; per-cell S3 bank + progress signal |
 | `cells/` | cell modules (`run(cell, out_dir)` contract); `smoke_stats` runs first |
-| `controller.py` | local: plan (offer search) / rent / watch / ledger / kill |
-| `rehearse.sh` | §9.1 offline gate: local container, pythia-70m, kill+resume test |
-| `manifests/` | one JSON per rental: gpu query, image, disk, ordered cells |
+| `controller.py` | local: plan / rent (`--race N`) / respawn / ledger / kill |
+| `preflight.sh` | the single ship gate (3 tiers, real base image, real GPU) — replaced the old slim-base `rehearse.sh` |
+| `manifests/` | one JSON per rental: gpu query, image, disk, cells, MANDATORY `watch` bounds |
 
 ## Offer filter (why each term exists)
 
 `verified=true reliability>0.98 inet_down_cost<=0.0001 inet_up_cost<=0.0001` —
 bandwidth-charging hosts would bill the (large) image pull bytes; we only rent hosts
 where bytes are free. `inet_down>=200` keeps the unbilled loading phase reasonable
-(wall clock only). No geolocation filter: geography costs wall clock, not dollars,
-and dropping it halved $/hr in the 2026-08-16 pool. `storage_cost<=0.30` caps the
-cents. GPU RAM / num_gpus / cuda_vers / disk come from the rental manifest.
+(wall clock only); `weights_mode: "download"` manifests raise it to `>=800` because
+their download rides BILLED time. No geolocation filter: geography costs wall clock,
+not dollars, and dropping it halved $/hr in the 2026-08-16 pool. `storage_cost<=0.30`
+caps the cents. Hosts whose machine_id ever wedged on us are excluded (ledger
+`host_verdict` — vast's reliability score did not predict our wedges). GPU RAM /
+num_gpus / cuda_vers / disk come from the rental manifest.
+
+## Weights: bake vs download (chosen per manifest)
+
+Default `weights_mode: "baked"`: weights ride the image through the unbilled
+`loading` phase — proven cheapest for ≤40 GB models. For ≥100 GB models the giant
+image was the wedge-prone path (3 host wedges, $1.41 of the program's $2.92), so
+`"weights_mode": "download", "weights_hf_repo": ..., "weights_dir": ...` instead
+downloads in-run via hf_transfer on a fast host: minutes of billed time (cents)
+against zero 150 GB-pull wedge exposure. `timings.tsv` brackets the download so the
+ledger audits the trade per rental.
 
 ## Runbook (per rental)
 
 ```bash
-# once per model group (off-meter, EC2):
+# once ever: server-side backstop reaper (laptop-independent money guarantee)
+bash deploy_reaper.sh && bash deploy_reaper.sh invoke
+
+# once per model group (off-meter, EC2; registry cache makes rebuilds ~8 min):
 bash launch_builder.sh r_v1_14b            # builds+pushes image, manifest → S3
 
 # per rental (local):
 python3 controller.py plan  manifests/r_v1_14b.json          # pick an offer
-python3 controller.py rent  manifests/r_v1_14b.json OFFER_ID [--bid 0.40]
-python3 controller.py watch                                   # poll until done
+python3 controller.py rent  manifests/r_v1_14b.json OFFER_ID [--bid 0.40] [--race 2]
+python3 -u watchdog.py                                        # THE detection layer
 python3 controller.py ledger                                  # realized $ → spend ledger
 ```
 
-Everything on the instance is autonomous: smoke cell first (a failed smoke self-destroys
-for cents), per-cell banking (a preemption loses ≤1 cell), verify-then-destroy.
+`rent` refuses manifests without declared `watch` bounds and unstamped preflight
+SHAs. The watchdog destroys + classifies + auto-respawns (infra failures only, ≤3
+attempts, wedged hosts excluded); `--race 2` hedges a wedge-prone big image with a
+sibling — the loser costs storage cents. Everything on the instance is autonomous:
+smoke cell first (a failed smoke self-destroys for cents), per-cell banking plus a
+60 s `out/` stream (a crash loses ≤60 s of rows), verify-then-destroy.
 
 ## Field notes after one full program (2026-08-17, 20 rentals, $2.92 realized)
 

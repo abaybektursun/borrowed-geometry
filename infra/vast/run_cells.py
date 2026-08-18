@@ -68,7 +68,17 @@ def main():
     cells = man["cells"]
     t_start = time.time()
 
-    for cell in cells:
+    def progress(cid, state, idx):
+        # boundary progress signal for the watchdog (uploaded immediately —
+        # log-GROWTH covers within-cell liveness, this covers between-cell)
+        note = {"cell": cid, "state": state, "idx": idx, "n": len(cells),
+                "utc": time.strftime("%FT%TZ", time.gmtime())}
+        ppath = "/workspace/out/progress.json"
+        os.makedirs("/workspace/out", exist_ok=True)
+        json.dump(note, open(ppath, "w"))
+        sh("aws", "s3", "cp", ppath, f"{args.s3}/live_out/progress.json")
+
+    for ci, cell in enumerate(cells):
         cid = cell["id"]
         marker = f"{args.s3}/cells/{cid}/_done.json"
         if s3_has(marker):
@@ -76,6 +86,7 @@ def main():
             continue
         print(f"[cells] {cid}: running module {cell['module']}")
         stamp(f"cell_{cid}_start")
+        progress(cid, "start", ci)
         out_dir = f"/workspace/out/{cid}"
         os.makedirs(out_dir, exist_ok=True)
         t0 = time.time()
@@ -113,6 +124,7 @@ def main():
         json.dump(done, open(dpath, "w"), indent=2)
         sh("aws", "s3", "cp", dpath, marker)
         stamp(f"cell_{cid}_banked")
+        progress(cid, "banked", ci)
         print(f"[cells] {cid}: banked {len(files)} artifacts in {done['seconds']}s")
 
     comp = {"rental": man["rental"], "cells": [c["id"] for c in cells],

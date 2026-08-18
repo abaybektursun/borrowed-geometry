@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Local controller: plan / rent / watch / ledger / kill  (SHACKLETON §9).
+"""Local controller: plan / rent / respawn / ledger / kill.
 
-plan   <manifest>              search offers matching the manifest's gpu spec
-rent   <manifest> <offer_id>   create the instance (on-demand or --bid), record it
-watch  [--once]                poll; destroy any instance whose completion marker exists
-ledger                         pull realized $ from vast invoices into the spend ledger
-kill   <instance_id>           destroy now
+plan    <manifest>                    search offers matching the manifest
+rent    <manifest> <offer_id>         create the instance; --race N hedges a
+                                      wedge-prone big image with N-1 siblings
+                                      (watchdog destroys the losers, cents)
+respawn <rental> [--exclude-machine]  re-create from the BANKED manifest+code
+                                      on the next-best host (watchdog calls
+                                      this on infra-classified kills)
+ledger                                pull realized $ from vast invoices
+kill    <instance_id>                 destroy now
 
-All vast calls go through the vastai CLI. AWS side uses --profile fuelos.
+Detection/destroy lives ONLY in watchdog.py (+ the Lambda reaper backstop);
+this file has no watch loop. All vast calls go through the vastai CLI. AWS
+side uses --profile fuelos.
 """
 import argparse
 import json
@@ -15,7 +21,8 @@ import os
 import subprocess
 import time
 
-LEDGER = os.path.join(os.path.dirname(__file__), "..", "..",
+HERE = os.path.dirname(os.path.abspath(__file__))
+LEDGER = os.path.join(HERE, "..", "..",
                       "studies/lineage/paligemma1-pi0/research/shackleton_spend.json")
 S3_BASE = "s3://pg-lineage-769063704696/results"
 AWS = ["aws", "--profile", "fuelos"]
@@ -47,21 +54,38 @@ def save_ledger(rows):
     json.dump(rows, open(LEDGER, "w"), indent=2)
 
 
-def cmd_plan(man, bid):
+def wedged_machines():
+    """Hosts that wedged on us before. vast's reliability score did not
+    predict our wedges — our own 20-rental history is the better prior."""
+    return {r.get("machine_id") for r in load_ledger()
+            if r.get("host_verdict") == "wedged" and r.get("machine_id")}
+
+
+def search_offers(man, bid=False, exclude_machines=()):
     q = f"{BASE_QUERY} {man['gpu_query']} disk_space>={man['disk']}"
+    if man.get("weights_mode") == "download":
+        # download rides BILLED time — only fast pipes make the trade win
+        q += " inet_down>=800"
     offers = vast("search", "offers", q, "--storage", str(man["disk"]),
                   *(["--type", "bid"] if bid else []), "-o", "dph")
+    bad = wedged_machines() | set(exclude_machines)
+    offers = [o for o in offers if o.get("machine_id") not in bad]
     # efficiency rule: overhead-bound rentals rank by $/hr; compute-bound by
     # $ per unit work ($/dlperf-hr) — the metric the ledger audits
     if man.get("bound", "overhead") == "compute":
         offers.sort(key=lambda o: o["dph_total"] / max(o.get("dlperf", 1), 1))
+    return offers
+
+
+def cmd_plan(man, bid):
+    offers = search_offers(man, bid)
     for o in offers[:8]:
         print(f"offer {o['id']:>10}  {o['num_gpus']}x {o['gpu_name']:<18} "
               f"${o['dph_total']:.3f}/hr  work=${1000*o['dph_total']/max(o.get('dlperf',1),1):.2f}m  min_bid=${o.get('min_bid', 0):.3f}  "
               f"down={o['inet_down']:.0f}Mb/s  disk=${o['storage_cost']:.2f}/GB/mo  "
               f"rel={o.get('reliability2', o.get('reliability', 0)):.3f}  "
-              f"{o['geolocation']}")
-    print(f"\nquery: {q}")
+              f"m{o.get('machine_id')}  {o['geolocation']}")
+    print(f"\n{len(offers)} offers ({len(wedged_machines())} wedged hosts excluded)")
 
 
 def creds_env(man):
@@ -75,6 +99,9 @@ def creds_env(man):
         "AWS_SECRET_ACCESS_KEY": get("aws_secret_access_key"),
         "AWS_DEFAULT_REGION": "us-east-1",
         "EXPECTED_GPU": man.get("expected_gpu", ""),
+        "WEIGHTS_MODE": man.get("weights_mode", "baked"),
+        "WEIGHTS_HF_REPO": man.get("weights_hf_repo", ""),
+        "WEIGHTS_DIR": man.get("weights_dir", ""),
     }
     token_note = open(os.path.expanduser(
         "~/.claude/projects/-Users-abaybektursun-projects-ntm-frozen-gemma/"
@@ -84,12 +111,13 @@ def creds_env(man):
     return " ".join(f"-e {k}={v}" for k, v in pairs.items() if v)
 
 
-def cmd_rent(man, offer_id, bid):
-    # preflight gate (E18): refuse to ship an unstamped SHA
-    root = os.path.join(os.path.dirname(__file__), "..", "..")
+def ship(man):
+    """Bank manifest + code on S3 BEFORE any instance exists — the Lambda
+    reaper treats a labeled instance without a banked manifest as foreign."""
+    root = os.path.join(HERE, "..", "..")
     sha = subprocess.run(["git", "-C", root, "rev-parse", "--short", "HEAD"],
                          capture_output=True, text=True, check=True).stdout.strip()
-    stamp_path = os.path.join(os.path.dirname(__file__), ".preflight_pass")
+    stamp_path = os.path.join(HERE, ".preflight_pass")
     stamp = open(stamp_path).read().strip() if os.path.exists(stamp_path) else ""
     assert stamp == sha, (f"BLOCKED: preflight stamp '{stamp}' != HEAD '{sha}' — "
                           "run: bash run_on_ubuntu.sh preflight.sh")
@@ -104,13 +132,17 @@ def cmd_rent(man, offer_id, bid):
     subprocess.run([*AWS, "s3", "cp", f"/tmp/rentcode_{sha}.tar.gz",
                     f"{S3_BASE}/shackleton_{man['rental']}/code.tar.gz"],
                    check=True, capture_output=True)
+
+
+def create_instance(man, offer_id, bid=None, auto_respawn=False):
     args = ["create", "instance", str(offer_id),
             "--image", man["image"], "--disk", str(man["disk"]),
             "--label", f"shackleton_{man['rental']}",
-            # onstart does three controller-side things no image bakes in:
-            # fetch the CURRENT rental manifest from S3 (D11 — manifests are
-            # rent-time state, not image state), start the 60s live log
-            # streamer, then hand off to the baked lifecycle
+            # onstart does the controller-side things no image bakes in:
+            # fetch the CURRENT code + rental manifest from S3 (D11 — rent-time
+            # state, not image state), start the 60 s live streamer (job.log +
+            # out/ artifacts — a crash loses <=60 s of rows), hand off to the
+            # baked lifecycle
             "--onstart-cmd",
             f"aws s3 cp {S3_BASE}/shackleton_{man['rental']}/code.tar.gz /tmp/c.tgz && "
             "tar xzf /tmp/c.tgz -C /app && "
@@ -118,6 +150,8 @@ def cmd_rent(man, offer_id, bid):
             f"/app/infra/vast/manifests/{man['rental']}.json && "
             "( while true; do aws s3 cp /workspace/job.log "
             f"{S3_BASE}/shackleton_{man['rental']}/job_live.log >/dev/null 2>&1; "
+            "aws s3 sync /workspace/out "
+            f"{S3_BASE}/shackleton_{man['rental']}/live_out >/dev/null 2>&1; "
             "sleep 60; done & ); bash /app/infra/vast/lifecycle.sh",
             "--env", creds_env(man), "--ssh", "--cancel-unavail"]
     if ".ecr." in man["image"]:
@@ -132,58 +166,51 @@ def cmd_rent(man, offer_id, bid):
     if bid:
         args += ["--bid_price", str(bid)]
     res = vast(*args)
-    print(json.dumps(res, indent=2))
     rows = load_ledger()
     rows.append({"rental": man["rental"], "instance_id": res.get("new_contract"),
-                 "offer_id": offer_id, "image": man["image"],
-                 "interruptible_bid": bid, "created_utc":
+                 "offer_id": offer_id, "machine_id": None,
+                 "image": man["image"], "interruptible_bid": bid,
+                 "auto_respawn": auto_respawn, "created_utc":
                  time.strftime("%FT%TZ", time.gmtime()), "status": "open",
                  "realized_usd": None})
     save_ledger(rows)
-    print(f"[rent] recorded in ledger; instance {res.get('new_contract')}")
+    print(f"[rent] instance {res.get('new_contract')} "
+          f"({'respawn' if auto_respawn else 'primary'}) recorded in ledger")
+    return res
 
 
-def joblog_marker(rental):
-    r = subprocess.run([*AWS, "s3", "ls",
-                        f"{S3_BASE}/shackleton_{rental}/job.log"],
-                       capture_output=True, text=True)
-    return r.returncode == 0 and bool(r.stdout.strip())
+def cmd_rent(man, offer_id, bid, race):
+    # no blind global rules — so bounds are MANDATORY and author-declared:
+    # the watchdog and the Lambda reaper enforce exactly what you declare here
+    w = man.get("watch") or {}
+    assert "max_billed_h" in w and "load_backstop_min" in w, (
+        "BLOCKED: manifest must declare watch.max_billed_h and "
+        "watch.load_backstop_min — per-job bounds, never global ones")
+    ship(man)
+    create_instance(man, offer_id, bid)
+    if race > 1:
+        offers = search_offers(man, bid=bid is not None)
+        extra = [o for o in offers if str(o["id"]) != str(offer_id)][:race - 1]
+        assert extra, "race requested but no alternate offers available"
+        for o in extra:
+            create_instance(man, o["id"], bid)
+            print(f"[race] sibling on machine m{o.get('machine_id')} — "
+                  f"watchdog destroys whichever loses (storage cents)")
 
 
-def complete_marker(rental):
-    r = subprocess.run([*AWS, "s3", "ls",
-                        f"{S3_BASE}/shackleton_{rental}/_rental_complete.json"],
-                       capture_output=True, text=True)
-    return r.returncode == 0 and bool(r.stdout.strip())
-
-
-def cmd_watch(once):
-    while True:
-        instances = vast("show", "instances")
-        mine = [i for i in instances
-                if str(i.get("label", "")).startswith("shackleton_")]
-        if not mine:
-            print("[watch] no live shackleton instances")
-        for i in mine:
-            rental = i["label"].removeprefix("shackleton_")
-            done = complete_marker(rental)
-            dead = (not done) and joblog_marker(rental)
-            # D14: a host wedged in loading bills storage forever and emits no
-            # signal — enforce a hard loading deadline from the start timestamp
-            age_h = (time.time() - float(i.get("start_date", time.time()))) / 3600
-            if i.get("actual_status") in (None, "loading") and age_h > 1.0:
-                print(f"[watch] D14 deadline: {i['id']} stuck loading {age_h:.1f}h — destroying")
-                vast("destroy", "instance", str(i["id"]))
-                continue
-            print(f"[watch] {i['id']} {i['label']} status={i['actual_status']} "
-                  f"${i.get('dph_total', 0):.3f}/hr complete={done} failed={dead}")
-            if done or dead:
-                why = "completion marker" if done else "job.log without marker (lifecycle died)"
-                print(f"[watch] {why} — destroying {i['id']}")
-                vast("destroy", "instance", str(i["id"]))
-        if once:
-            break
-        time.sleep(60)
+def cmd_respawn(rental, exclude_machine):
+    r = subprocess.run([*AWS, "s3", "cp",
+                        f"{S3_BASE}/shackleton_{rental}/manifest.json", "-"],
+                       capture_output=True, text=True, check=True)
+    man = json.loads(r.stdout)
+    man["_path"] = None   # banked manifest/code are reused as-is — no re-ship
+    prior = [row.get("machine_id") for row in load_ledger()
+             if row.get("rental") == rental and row.get("machine_id")]
+    offers = search_offers(man, exclude_machines=set(prior) | {exclude_machine})
+    assert offers, f"respawn {rental}: no offers left after exclusions"
+    bid = next((row.get("interruptible_bid") for row in reversed(load_ledger())
+                if row.get("rental") == rental), None)
+    create_instance(man, offers[0]["id"], bid, auto_respawn=True)
 
 
 def cmd_ledger():
@@ -211,8 +238,8 @@ def cmd_ledger():
         row["unbilled_loading_hours"] = round(sto_h - gpu_h, 4)
     save_ledger(rows)
     total = sum(r["realized_usd"] or 0 for r in rows)
-    print(f"[ledger] {len(rows)} rentals, realized total ${total:.2f} "
-          f"(budget $50). Raw invoices saved alongside ledger.")
+    print(f"[ledger] {len(rows)} rentals, realized total ${total:.2f}. "
+          f"Raw invoices saved alongside ledger.")
     json.dump(items, open(LEDGER.replace(".json", "_invoices_raw.json"), "w"),
               indent=2)
 
@@ -221,8 +248,10 @@ def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="cmd", required=True)
     sp = sub.add_parser("plan");  sp.add_argument("manifest"); sp.add_argument("--bid", action="store_true")
-    sr = sub.add_parser("rent");  sr.add_argument("manifest"); sr.add_argument("offer_id"); sr.add_argument("--bid", type=float)
-    sw = sub.add_parser("watch"); sw.add_argument("--once", action="store_true")
+    sr = sub.add_parser("rent");  sr.add_argument("manifest"); sr.add_argument("offer_id")
+    sr.add_argument("--bid", type=float); sr.add_argument("--race", type=int, default=1)
+    sw = sub.add_parser("respawn"); sw.add_argument("rental")
+    sw.add_argument("--exclude-machine", type=int, default=0)
     sub.add_parser("ledger")
     sk = sub.add_parser("kill");  sk.add_argument("instance_id")
     a = p.parse_args()
@@ -233,9 +262,9 @@ def main():
     if a.cmd == "plan":
         cmd_plan(man, a.bid)
     elif a.cmd == "rent":
-        cmd_rent(man, a.offer_id, a.bid)
-    elif a.cmd == "watch":
-        cmd_watch(a.once)
+        cmd_rent(man, a.offer_id, a.bid, a.race)
+    elif a.cmd == "respawn":
+        cmd_respawn(a.rental, a.exclude_machine)
     elif a.cmd == "ledger":
         cmd_ledger()
     elif a.cmd == "kill":

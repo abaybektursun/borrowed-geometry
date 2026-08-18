@@ -26,6 +26,7 @@ echo "== preflight @ $SHA (tier <= $TIER, base $BASE) =="
 echo "-- T1 static --"
 python3 -m py_compile *.py cells/*.py
 bash -n *.sh
+python3 test_policy.py    # every kill/respawn/backstop decision, table-tested
 python3 - <<'EOF'
 import json, glob, os, re, subprocess, sys
 # Dockerfile layer lint against a synthetic worst-case model (37 shards)
@@ -40,9 +41,13 @@ out = subprocess.run(
 layers = sum(1 for l in out.splitlines()
              if l.startswith(("COPY", "RUN", "ADD")))
 assert layers <= 40, f"Dockerfile would create {layers} fs layers (aufs cap 42, D15)"
-# manifest sanity: valid json, referenced cell modules exist as files
+# manifest sanity: valid json, referenced cell modules exist as files,
+# and bounds are DECLARED (rent enforces the same — no blind global rules)
 for mf in glob.glob("manifests/*.json"):
     m = json.load(open(mf))
+    w = m.get("watch") or {}
+    assert "max_billed_h" in w and "load_backstop_min" in w, \
+        f"{mf}: watch.max_billed_h + load_backstop_min are mandatory"
     for c in m["cells"]:
         path = c["module"].replace(".", "/") + ".py"
         assert os.path.exists(os.path.join("../..", path)), (mf, c["module"])
