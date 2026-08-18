@@ -169,3 +169,36 @@ def test_gpu_avoidance_agrees_with_the_cpu_path():
 def test_null_pass_does_not_round_trip_through_numpy():
     assert ".cpu()\n" not in SRC.split("for kind in")[1] if "for kind in" in SRC else True
     assert "avoidance_gpu(" in SRC.split("for kind in")[1]
+
+
+def test_stage_split_exists_and_names_one_file_per_cell():
+    """Streaming 24 Llama checkpoints is download-bound (measured 1.4-17 MB/s from the Hub) while
+    the null pass is GPU-bound and short. Run as one job on a GPU box the L40S idles for most of a
+    day, so the two halves run on different machines. One file per cell because the stream stage
+    saves after every checkpoint and a single 7 GB blob would be rewritten whole each time."""
+    keys = [("q_proj", 0), ("gate_proj", 13)]
+    paths = J.stage_paths(keys)
+    assert paths[("q_proj", 0)] == "gram__q_proj__L0.npz"
+    assert len(set(paths.values())) == len(keys)
+    assert '"--stage"' in SRC and '"--stage-s3"' in SRC
+    assert 'choices=("all", "stream", "score")' in SRC
+
+
+def test_stream_stage_does_not_require_cuda():
+    """The whole point of the split is that the download-bound half runs on a cheap CPU box."""
+    assert "need_gpu = a.stage in (\"all\", \"score\")" in SRC
+    assert "assert not need_gpu or torch.cuda.is_available()" in SRC
+
+
+def test_score_stage_refuses_a_stage_from_another_cloud_or_an_unfinished_one():
+    """A handover through S3 is a place for two runs to be silently crossed. The stage carries the
+    manifest hash it was built from and the number of deltas it actually streamed."""
+    assert 'meta["manifest_sha256"] == man["sha256"]' in SRC
+    assert "stage was built from a different cloud" in SRC
+    assert "the stream stage did not finish" in SRC
+
+
+def test_stage_handover_preserves_the_estimand():
+    """The Grams handed over must be the same tensors the single-box path would have held."""
+    assert 'gin=gram_in[k].cpu().numpy()' in SRC and 'grow=gram_row[k].cpu().numpy()' in SRC
+    assert "spectra=np.stack(" in SRC

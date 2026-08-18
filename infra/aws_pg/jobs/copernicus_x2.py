@@ -39,12 +39,26 @@ DRAW COUNT SCALES WITH WIDTH because an eigendecomposition is O(n^3): a wide typ
 from fewer draws rather than no band at all. The count used is recorded per cell, and a band from
 few draws is a wide band, not a wrong one.
 
-    python3 -m infra.aws_pg.jobs.copernicus_x2 --out out --manifest-sha256 <sha> [--smoke]
+TWO STAGES, BECAUSE THE TWO HALVES WANT DIFFERENT MACHINES. Streaming 24 Llama checkpoints is
+download-bound — measured at 1.4-17 MB/s from the Hub, i.e. tens of minutes per checkpoint — while
+the null pass is GPU-bound and short. Run as one job on a GPU box, the L40S idles for most of a
+day. So `--stage stream` accumulates the Grams and per-delta spectra on a CPU box and writes them
+to S3, and `--stage score` loads those on a GPU box and does the avoidance, nulls and adjudication.
+`--stage all` keeps the single-box path for a smoke.
+
+Nothing about the estimand changes between the two: the Grams handed over are the same tensors the
+single-box path would have held in memory.
+
+    python3 -m infra.aws_pg.jobs.copernicus_x2 --out out --manifest-sha256 <sha> \
+        --stage stream --stage-s3 s3://.../results/copernicus_x2stream/out
+    python3 -m infra.aws_pg.jobs.copernicus_x2 --out out --manifest-sha256 <sha> \
+        --stage score  --stage-s3 s3://.../results/copernicus_x2stream/out
 """
 import argparse
 import hashlib
 import json
 import pathlib
+import subprocess
 
 import numpy as np
 
@@ -172,11 +186,32 @@ def null_draw(dev, torch, spectra, m_row, n_in, real_in_gram, gen, kind):
     return inp, row
 
 
+def stage_paths(keys):
+    """One file per cell, named by (type, layer) — a single 7 GB blob would have to be rewritten
+    whole on every incremental save, and the stream stage saves after every checkpoint."""
+    return {k: f"gram__{k[0]}__L{k[1]}.npz" for k in keys}
+
+
+def put_stage(local_dir, uri):
+    r = subprocess.run(["aws", "s3", "sync", str(local_dir), uri, "--region", "us-east-1"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, f"stage upload failed: {r.stderr[-400:]}"
+
+
+def get_stage(uri, local_dir):
+    r = subprocess.run(["aws", "s3", "sync", uri, str(local_dir), "--region", "us-east-1"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, f"stage download failed: {r.stderr[-400:]}"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--manifest", default=LLAMA_MANIFEST)
     ap.add_argument("--manifest-sha256", required=True)
+    ap.add_argument("--stage", choices=("all", "stream", "score"), default="all")
+    ap.add_argument("--stage-s3", default="",
+                    help="where `stream` writes and `score` reads the Grams + spectra")
     ap.add_argument("--smoke", action="store_true",
                     help="2 models, 1 layer, 3 null draws — validates the whole path cheaply")
     a = ap.parse_args()
@@ -184,8 +219,11 @@ def main():
     H.hf_setup()
 
     import torch
-    assert torch.cuda.is_available(), "no CUDA"
-    dev = "cuda"
+    # the stream stage is download- and BLAS-bound and runs on a CPU box; only scoring needs CUDA
+    need_gpu = a.stage in ("all", "score")
+    assert not need_gpu or torch.cuda.is_available(), "no CUDA"
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    assert a.stage == "all" or a.stage_s3, "--stage stream/score needs --stage-s3"
 
     man = load_manifest(a.manifest, a.manifest_sha256)
     repos, shas, base_sha = man["repos"], man["shas"], man["base_sha"]
@@ -215,6 +253,31 @@ def main():
     # Llama config. darwin_census's reads the safetensors shards directly, which is the
     # single-tower path AND the one that tolerates a resized vocabulary — the exact failure its
     # own docstring records as defect D10.
+    scratch = pathlib.Path(H.cache_dir(out, "x2_stage"))
+    scratch.mkdir(parents=True, exist_ok=True)
+
+    if a.stage == "score":
+        get_stage(a.stage_s3, scratch)
+        meta = json.loads((scratch / "stage_meta.json").read_text())
+        assert meta["manifest_sha256"] == man["sha256"], "stage was built from a different cloud"
+        assert meta["n_streamed"] == len(repos), (
+            f"stage holds {meta['n_streamed']} deltas, manifest has {len(repos)} — "
+            f"the stream stage did not finish")
+        keys = [tuple(k) for k in meta["keys"]]
+        n_terms = int(meta["n_streamed"])
+        gram_in, gram_row, spectra = {}, {}, {}
+        for k in keys:
+            z = np.load(scratch / stage_paths(keys)[k])
+            gram_in[k] = torch.tensor(z["gin"], device=dev, dtype=torch.float64)
+            gram_row[k] = torch.tensor(z["grow"], device=dev, dtype=torch.float64)
+            spectra[k] = [torch.tensor(r, dtype=torch.float32) for r in z["spectra"]]
+        rep["n_streamed"] = n_terms
+        rep["stage_s3"] = a.stage_s3
+        print(f"[x2] loaded stage: {len(keys)} cells x {n_terms} deltas", flush=True)
+        save()
+        return _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch,
+                      dev, b1)
+
     base_mats = CEN.load_decoder_matrices(base_repo, base_sha, TYPES, layers)
     keys = sorted(base_mats)
     print(f"[x2] {len(keys)} cells x {len(repos)} deltas", flush=True)
@@ -244,7 +307,30 @@ def main():
         _delete_cache(repo)
         rep["n_streamed"] = n_terms
         save()
+        if a.stage == "stream":
+            names = stage_paths(keys)
+            for k in keys:
+                np.savez(scratch / names[k],
+                         gin=gram_in[k].cpu().numpy().astype(np.float32),
+                         grow=gram_row[k].cpu().numpy().astype(np.float32),
+                         spectra=np.stack([t.numpy() for t in spectra[k]]))
+            (scratch / "stage_meta.json").write_text(json.dumps(
+                {"manifest_sha256": man["sha256"], "n_streamed": n_terms,
+                 "keys": [list(k) for k in keys], "layers": layers, "types": list(TYPES)}))
+            put_stage(scratch, a.stage_s3)
+            print(f"[x2] stage written to {a.stage_s3} after {n_terms} deltas", flush=True)
 
+    if a.stage == "stream":
+        rep["stage_s3"] = a.stage_s3
+        rep["stage_complete"] = bool(n_terms == len(repos))
+        save()
+        print(f"[x2] STREAM COMPLETE n={n_terms}", flush=True)
+        return
+
+    return _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, dev, b1)
+
+
+def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, dev, b1):
     gen = torch.Generator(device=dev); gen.manual_seed(SEED)
     rows = []
     for k in keys:
