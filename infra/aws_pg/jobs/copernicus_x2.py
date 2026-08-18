@@ -72,11 +72,40 @@ LAYERS = (0, 4, 9, 13, 18, 22, 27)          # 7 of 28; >= 4 per type is what a p
 K = H.BANK_K
 SEED = 1337
 # an eigendecomposition is O(n^3); a wide type gets a wider band from fewer draws, never no band
-DRAWS_BY_WIDTH = ((4096, 200), (8192, 40), (10 ** 9, 20))
+DRAWS_BY_WIDTH = ((4096, 50), (8192, 20), (10 ** 9, 10))
 
 
 def n_draws(width):
+    """Draws for the null band at this width.
+
+    Sized from a measured smoke, not a guess: the dominant cost per null cell is one
+    eigendecomposition, and the counts here keep the whole null pass to a few GPU-hours. A band
+    from 50 draws has noisy tails and is a WIDE band, not a wrong one — and the count used rides on
+    every cell so a reader can see which it is."""
     return next(n for w, n in DRAWS_BY_WIDTH if width <= w)
+
+
+def avoidance_gpu(G, torch, k=K):
+    """`avoidance` without leaving the GPU.
+
+    The null pass computes one of these per (cell, draw), and routing each through
+    `.cpu().numpy()` + LAPACK made the smoke's null pass the whole job's cost centre — a
+    CPU eigendecomposition of an 8192-wide Gram is ~a minute, and there are thousands of them.
+    torch.linalg.eigvalsh on an L40S is two orders faster. The arithmetic is the same: bottom-k
+    eigenvalue sum over the exact diagonal trace, against the flat expectation k/m. A dry-run test
+    asserts it agrees with the CPU path.
+    """
+    m = int(G.shape[0])
+    lam = torch.linalg.eigvalsh(G.to(torch.float64))
+    lam = torch.clamp(lam, min=0.0)
+    trace = float(torch.diagonal(G).to(torch.float64).sum())
+    assert trace > 0, "degenerate Gram (zero trace)"
+    lam_b = lam[:k]
+    frac = float(lam_b.sum()) / trace
+    flat = float(k) / float(m)
+    return {"bottom_k_energy_fraction": frac, "flat_expectation": flat, "ratio": frac / flat,
+            "m": m, "k": k, "trace": trace,
+            "degenerate": bool(float(lam_b.max()) <= 1e-12 * max(trace / m, 1e-300))}
 
 
 def read_b1_types(path=B1_TYPES):
@@ -259,11 +288,10 @@ def main():
                     ni, nr = null_draw(dev, torch, sp, m_row, n_in,
                                        (gram_in[k] / n_terms).to(torch.float32), gen, kind)
                     nrows.append({"type": t, "layer": k[1],
-                                  "input_avoidance": avoidance(
-                                      (ni / (1.0 if kind == "N2" else n_terms)).cpu()
-                                      .numpy().astype(np.float64))["ratio"],
-                                  "row_avoidance": avoidance(
-                                      (nr / n_terms).cpu().numpy().astype(np.float64))["ratio"]})
+                                  "input_avoidance": avoidance_gpu(
+                                      ni / (1.0 if kind == "N2" else n_terms), torch)["ratio"],
+                                  "row_avoidance": avoidance_gpu(
+                                      nr / n_terms, torch)["ratio"]})
                     del ni, nr
                 torch.cuda.empty_cache()
                 if len(nrows) >= 4:

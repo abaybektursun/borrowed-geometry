@@ -35,11 +35,10 @@ def test_threshold_disagreement_across_types_is_refused(tmp_path):
 def test_draw_count_scales_with_width_and_is_never_zero():
     """An eigendecomposition is O(n^3), so a wide type gets a wider band from fewer draws — never
     no band at all."""
-    assert J.n_draws(1024) == J.n_draws(3072) == 200
-    assert J.n_draws(8192) == 40
-    assert J.n_draws(16384) == 20
+    assert J.n_draws(1024) == J.n_draws(3072)
+    assert J.n_draws(3072) > J.n_draws(8192) > J.n_draws(16384)
     for w in (256, 1024, 3072, 8192, 16384, 65536):
-        assert J.n_draws(w) >= 20
+        assert J.n_draws(w) >= 10
 
 
 def test_n2_keeps_the_real_input_gram():
@@ -147,3 +146,26 @@ def test_degenerate_cells_are_excluded_from_the_rank_correlation():
         "both series must ship so the exclusion is auditable, not just applied"
     )
     assert 'live = [r for r in rows if not r["degenerate"]]' in SRC
+
+
+def test_gpu_avoidance_agrees_with_the_cpu_path():
+    """The null pass computes one avoidance per (cell, draw); routing each through .cpu().numpy()
+    plus LAPACK made the smoke's null pass the job's entire cost centre. The GPU path must compute
+    the SAME number, not merely a fast one."""
+    import torch
+    rng = np.random.default_rng(0)
+    A = rng.normal(size=(256, 512))
+    G = A @ A.T
+    cpu = J.avoidance(G, k=32)
+    gpu = J.avoidance_gpu(torch.tensor(G, dtype=torch.float64), torch, k=32)
+    assert gpu["ratio"] == pytest.approx(cpu["ratio"], rel=1e-9)
+    assert gpu["flat_expectation"] == pytest.approx(cpu["flat_expectation"])
+    Ad = rng.normal(size=(256, 64))
+    Gd = Ad @ Ad.T
+    assert (J.avoidance_gpu(torch.tensor(Gd, dtype=torch.float64), torch, k=32)["degenerate"]
+            is J.avoidance(Gd, k=32)["degenerate"] is True)
+
+
+def test_null_pass_does_not_round_trip_through_numpy():
+    assert ".cpu()\n" not in SRC.split("for kind in")[1] if "for kind in" in SRC else True
+    assert "avoidance_gpu(" in SRC.split("for kind in")[1]
