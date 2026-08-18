@@ -26,8 +26,8 @@ F3	VERD	15	-	PARKED	-	per-token class/position labels not banked; unlock = bank 
 F4	CHART	49	WF	BANKED	-	results/copernicus_f4c (L9 dossier; mining note re-derived; L0 core energy 0.0007x Haar)
 F5	VERD	item50	WF	RUNNING	-	results/copernicus_f5b (f5 died D101; rebound to W0-1c massive-activation set)
 F6	VERD	80	WF	PLANNED	-	179 plenum prefixes; needs M-C1 feature set bound
-F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
-F8	CHART	62	WF	RUNNING	-	results/copernicus_f8 (1967 biography + rank-1 leaderboard control)
+F7	CHART	43	WF	RUNNING	-	results/copernicus_f7 (overshoot: two named accounts from mercator_wpb5)
+F8	CHART	62	WF	BANKED	-	results/copernicus_f8 (674 leads read 48 cells; 1967 leads write 23, all down_proj+o_proj)
 F9	CHART	39	WF	BANKED	-	f93 frozen 0/5 3-class; f94 sensitivity: Qwen 118 modern-RL invisible to PPO-era markers
 F10	CHART	51	WF	PLANNED	-	unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs
 X1a	CHART	40	WF	BANKED	-	results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)

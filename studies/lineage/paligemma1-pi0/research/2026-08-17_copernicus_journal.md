@@ -1357,3 +1357,55 @@ position-0 spike — are **not reproduced and must not be read off this artifact
 eigenvectors, not the spectrum they came from, so re-deriving the separation needs the 24-delta
 Gram; the position spike is an `e_U_mean_by_class` quantity with no frozen token-class binding here,
 the same missing object CO-F3 is parked on.
+
+## 2026-08-18 — CO-F8 BANKED (CHARTER): coordinate 1967 has a twin, and the two split by side
+
+`results/copernicus_f8`. Every banked bottom-32 frame living on the 2048 residual axes: 162 cells
+admitted (108 column / read, 54 row / write), 90 excluded by measured dimension — 54 at d=16384 (MLP
+intermediate: down_proj columns, gate/up rows) and 36 at d=256 (MQA k/v row frames). Excluding by
+`d` rather than by name is D102 applied before the fact.
+
+**The control is the result.** Some coordinate is rank-1 in every cell, so 1967's count means
+nothing until every coordinate's count is on the table. The leaderboard:
+
+| coordinate | cells where it is rank-1 (of 162) |
+|---|---|
+| **674** | **48** |
+| **1967** | **23** |
+| 50 | 19 |
+| 1699 | 8 |
+| 752 | 6 |
+| …48 others | 1–5 each |
+
+**1967 is not the model's most-avoided direction. It is second, and 674 leads it two to one.**
+53 distinct coordinates take rank 1 somewhere, so this is a population and not a singleton — but
+not a flat one either: the top three hold 90 of 162 cells.
+
+**The split that makes it structure rather than a leaderboard.** The two leaders do not compete;
+they partition by side.
+
+| side | cells | leader | share | 1967's rank-1 count |
+|---|---|---|---|---|
+| column (read) | 108 | **674** | 44% | **0** |
+| row (write) | 54 | **1967** | 43% | 23 |
+
+1967 is rank-1 in **zero** of 108 read-side cells. All 23 of its rank-1 cells are row-side, and all
+23 fall in exactly the two output-writing types: `down_proj` (14) and `o_proj` (9) — the MLP writer
+and the attention writer. Of the 36 writer cells, 1967 leads 23, or 64%.
+
+So the honest statement is not "the most-avoided direction in the model" but **the writers' shared
+distinguished coordinate** — agreed on by the attention and MLP write paths alike, and not by the
+readers, who have their own in 674. That 674 is also the coordinate carrying CO-F4's L9 read-side
+lone direction (max component 0.806, bank leverage 0.899) is the same fact seen from the other arm.
+
+1967 is nonetheless strongly loaded everywhere, which is why the singular framing survived so long:
+its median rank across all 162 cells is 18 of 2048, and its mean leverage is 24.5× the Haar
+expectation. Being second is not being ordinary.
+
+**What this costs the earlier story.** The 2026-08-14 mining note's R1(d) reading — "the write column
+leads; the read column follows", with 1967 as the rank-1 write coordinate at L0 and L9 — is
+confirmed and sharpened: it holds across 18 layers and both writer types, not just the two layers
+sampled. What does not survive is the promotion of 1967 to *the* avoided direction of the model. A
+memorable number attached to a real but side-specific object is exactly the shape premature
+unification takes, and the arm that would have celebrated it is the one that found the twin. The
+curiosity reserve paid for the control, and the control is what produced the finding.
