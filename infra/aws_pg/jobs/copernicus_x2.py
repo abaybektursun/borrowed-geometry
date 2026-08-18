@@ -51,6 +51,7 @@ import numpy as np
 from infra.pg import copernicus_core as C
 from infra.pg import humboldt_core as H
 from infra.pg import mercator_core as M
+from infra.pg import darwin_census as CEN
 from infra.pg import mercator_rowgram as RG
 from infra.pg.mercator_erosion import _spearman
 from infra.aws_pg.jobs.invariant_core import _delete_cache
@@ -169,14 +170,19 @@ def main():
         (out / "copernicus_x2.json").write_text(json.dumps(rep, indent=2, default=float))
     save()
 
-    base_mats = M.load_decoder_matrices(base_repo, base_sha, TYPES, layers)
+    # CEN, not M: mercator_core.load_decoder_matrices routes through a PaliGemma-scoped loader
+    # (it exists because PG1's SigLIP tower duplicates the decoder key suffixes) and dies on a
+    # Llama config. darwin_census's reads the safetensors shards directly, which is the
+    # single-tower path AND the one that tolerates a resized vocabulary — the exact failure its
+    # own docstring records as defect D10.
+    base_mats = CEN.load_decoder_matrices(base_repo, base_sha, TYPES, layers)
     keys = sorted(base_mats)
     print(f"[x2] {len(keys)} cells x {len(repos)} deltas", flush=True)
 
     gram_in, gram_row, spectra, n_terms = {}, {}, {k: [] for k in keys}, 0
     for i, repo in enumerate(repos):
         print(f"[x2] {repo} ({i + 1}/{len(repos)})", flush=True)
-        ft = M.load_decoder_matrices(repo, shas[repo], TYPES, layers)
+        ft = CEN.load_decoder_matrices(repo, shas[repo], TYPES, layers)
         for k in keys:
             dW = (ft[k].to(torch.float64) - base_mats[k].to(torch.float64)).to(dev)
             f2 = float((dW ** 2).sum())

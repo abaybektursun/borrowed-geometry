@@ -119,3 +119,12 @@ def test_shipped_threshold_table_is_byte_identical_to_its_origin():
 def test_run_time_input_is_reachable_from_the_shipped_tree():
     """CO-X2's smoke died on a path under studies/, which the launcher does not ship."""
     assert J.B1_TYPES.startswith("infra/")
+
+
+def test_matrices_load_through_the_single_tower_reader():
+    """mercator_core.load_decoder_matrices is PaliGemma-scoped -- it exists because PG1's SigLIP
+    tower duplicates the decoder key suffixes -- and dies on a Llama config with
+    'PaliGemmaConfig has no attribute max_position_embeddings'. darwin_census reads the shards
+    directly, which is both the single-tower path and the one that tolerates a resized vocabulary."""
+    assert "CEN.load_decoder_matrices" in SRC
+    assert "M.load_decoder_matrices" not in SRC
