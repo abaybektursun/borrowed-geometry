@@ -139,6 +139,13 @@
         "haar_hi": 0.0020036854597950465
       },
       "commit_sha": "f1f5f1d0a12370d568f56a0f6ec9c7bab405334a"
+    },
+    {
+      "arm": "X2",
+      "prefix": "copernicus_x2score2",
+      "status": "NO-VERDICT-YET",
+      "note": "artifact present but unscored (arm running, or it halted early)",
+      "commit_sha": "7424076110482d4e52382c4e9bf1762a3057c475"
     }
   ],
   "disagreements": [],

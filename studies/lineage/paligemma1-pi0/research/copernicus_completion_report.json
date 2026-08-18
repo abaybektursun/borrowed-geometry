@@ -1028,9 +1028,9 @@
       "kind": "VERD",
       "item": "53+82",
       "wave": "WF",
-      "state": "RUNNING",
-      "verdict": "-",
-      "artifact_note": "stream @ results/copernicus_x2stream (CPU); score stage pending -> GPU",
+      "state": "BANKED",
+      "verdict": "VOID-INSTRUMENT",
+      "artifact_note": "results/copernicus_x2score2 (7/7 types: N2 band zero-width; 28-layer rerun @ copernicus_x2s28b in flight)",
       "status": "NO-ARTIFACT"
     },
     {
@@ -1228,5 +1228,5 @@
       "F1:f1b_gamma2_above_random"
     ]
   },
-  "headline": "ROSTER 45 arms \u2014 BANKED=21 \u00b7 PARKED=6 \u00b7 PLANNED=16 \u00b7 RUNNING=1 \u00b7 UNLOCKED=1"
+  "headline": "ROSTER 45 arms \u2014 BANKED=22 \u00b7 PARKED=6 \u00b7 PLANNED=16 \u00b7 UNLOCKED=1"
 }
