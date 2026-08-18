@@ -22,7 +22,7 @@ M4r	RIDE	63	-	PARKED	-	DEFERRED-with-unlock: M4 runs from banked data, no SGD ru
 M5	VERD	78	W1	PLANNED	-	-
 F1	VERD	74	WF	BANKED	REFUTER-FIRED	results/copernicus_f1
 F2	VERD	76	WF	PLANNED	-	-
-F3	VERD	15	WF	PLANNED	-	-
+F3	VERD	15	-	PARKED	-	per-token class/position labels not banked; unlock = bank them alongside the e_U series
 F4	CHART	49	WF	PLANNED	-	-
 F5	VERD	50	WF	PLANNED	-	-
 F6	VERD	80	WF	PLANNED	-	-

@@ -969,3 +969,33 @@ is, it is not made by the output gains.
 Disclosed: the multimodal projector was not found by attribute search on this checkpoint, so §3's
 "embed_tokens + multimodal projector structure" ships with the embedding half only. Reported as
 absent rather than substituted.
+
+## 2026-08-17 — CO-F3 (item 15) PARKS: the per-token labels were not banked
+
+Archaeology done to the point of an exact answer rather than a vague blocker, because the inputs
+were listed as verified at freeze and the gap is one level below that.
+
+What IS banked, and it is a lot: 1782 per-token e_U series under `humboldt/humboldt_b1/vectors/`,
+each `(n_tokens × n_banks)` float32 — e.g. `B1__eU__gemma-2b__code__L10__q_proj_in.npy` is
+(49761, 21). The bank→column map resolves from the atlas's `vector_ref` convention
+(`…npy#<col>`): seven banks per type in fixed order — core32(0), anti32(1), bottomsigma32(2),
+complement32(3), haar32_s0/s1/s2(4/5/6) — so q_proj_in holds q/k/v × 7. The twin channels §6.3
+requires are therefore banked columns, and five corpora plus a 5-language parallel set exist.
+
+What is NOT banked is the thing MI needs. `e_U_series` rows carry **zero** non-null `token_class`
+(checked over all 24948 of them), and the `parallel` corpus pools ar/en/ru/sw/zh into ONE series
+with only `e_U_mean_by_class` banked beside it — per-class MEANS, 3780 rows per language. Mutual
+information needs the per-token JOINT distribution of (sink energy, class); a table of per-class
+means cannot produce it. Position is in the same position: the series is a flat concatenation with
+no banked sequence boundaries.
+
+So CO-F3 PARKS under §6.4, with an unlock that is now specific rather than generic: **bank the
+per-token class and position labels alongside the e_U series** — a small addition to the HUMBOLDT
+B1 job, since those labels demonstrably existed at build time (they produced `e_U_mean_by_class`) —
+or re-derive them by re-tokenising the five corpora in the identical order.
+
+This is the third instance of one pattern in this program, and it is worth naming as such: CO-B3
+found the per-layer addends summed away before banking, CO-X4 found the short-run ΔW never banked
+at all, and CO-F3 finds the per-token labels dropped after use. Aggregates were banked; the
+per-unit objects that a later question needs were not. That is a banking-policy finding, not three
+unrelated accidents.
