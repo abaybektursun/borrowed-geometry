@@ -257,3 +257,17 @@ def test_arm_level_summary_says_whether_anything_was_adjudicated():
     assert "adjudication_summary" in SRC
     assert "arm_adjudicable" in SRC
     assert "the arm has measured rho but adjudicated nothing" in SRC
+
+
+def test_score_stage_keeps_grams_on_the_host():
+    """At 28 layers x 7 types the Grams are ~65 GB in fp64, past an L40S's 48 GB. Holding them all
+    on the device buys nothing either -- every consumer works one cell at a time -- so cells move
+    to the GPU inside the loops and the 28-layer unlock is reachable without a bigger card."""
+    load = SRC.split("if a.stage == \"score\":")[1].split("return _score")[0]
+    assert 'torch.tensor(z["gin"], dtype=torch.float64)' in load
+    assert "device=dev" not in load, "the score stage must not pin every Gram to the device"
+
+
+def test_n2_real_input_gram_is_moved_to_the_device_per_cell():
+    assert 'real_in = (gram_in[k] / nt).to(torch.float32).to(dev) if kind == "N2" else None' in SRC
+    assert "del ni, nr, real_in" in SRC

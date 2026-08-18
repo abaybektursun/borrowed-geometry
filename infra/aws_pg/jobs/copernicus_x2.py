@@ -285,8 +285,11 @@ def main():
         gram_in, gram_row, spectra, n_terms = {}, {}, {}, {}
         for k in keys:
             z = np.load(scratch / stage_paths(keys)[k])
-            gram_in[k] = torch.tensor(z["gin"], device=dev, dtype=torch.float64)
-            gram_row[k] = torch.tensor(z["grow"], device=dev, dtype=torch.float64)
+            # HOST memory, not device. At 28 layers x 7 types the Grams are ~65 GB in fp64, which
+            # does not fit an L40S's 48 GB — and holding them all on the GPU buys nothing, since
+            # every consumer works one cell at a time. Cells move to the device inside the loops.
+            gram_in[k] = torch.tensor(z["gin"], dtype=torch.float64)
+            gram_row[k] = torch.tensor(z["grow"], dtype=torch.float64)
             spectra[k] = [torch.tensor(r, dtype=torch.float32) for r in z["spectra"]]
             n_terms[k] = int(z["n_terms"][0])
             assert n_terms[k] == len(spectra[k]), (
@@ -377,6 +380,7 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
         Grow = (gram_row[k] / nt)
         ain = avoidance(Gin.cpu().numpy(), n_terms=nt)
         arow = avoidance(Grow.cpu().numpy(), n_terms=nt)
+        del Gin, Grow
         width = int(Grow.shape[0])
         rows.append({"type": t, "layer": L, "input_avoidance": ain["ratio"],
                      "row_avoidance": arow["ratio"], "row_width": width,
@@ -410,13 +414,13 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
                     n_in = int(gram_in[k].shape[0])
                     sp = [s.to(dev) for s in spectra[k]]
                     nt = n_terms[k]
-                    ni, nr = null_draw(dev, torch, sp, m_row, n_in,
-                                       (gram_in[k] / nt).to(torch.float32), gen, kind)
+                    real_in = (gram_in[k] / nt).to(torch.float32).to(dev) if kind == "N2" else None
+                    ni, nr = null_draw(dev, torch, sp, m_row, n_in, real_in, gen, kind)
                     nrows.append({"type": t, "layer": k[1],
                                   "input_avoidance": avoidance_gpu(
                                       ni / (1.0 if kind == "N2" else nt), torch)["ratio"],
                                   "row_avoidance": avoidance_gpu(nr / nt, torch)["ratio"]})
-                    del ni, nr
+                    del ni, nr, real_in
                 torch.cuda.empty_cache()
                 if len(nrows) >= 4:
                     per_draw.append(float(_spearman([r["input_avoidance"] for r in nrows],
