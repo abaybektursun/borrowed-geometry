@@ -29,6 +29,7 @@ ARMS = {
     "A2": {"prefix": "copernicus_a2_score4", "file": "copernicus_a2_score.json"},
     "A1r": {"prefix": "copernicus_a1r2", "file": "copernicus_a1r.json"},
     "A2n": {"prefix": "copernicus_a2n_score", "file": "copernicus_a2_score.json"},
+    "F5": {"prefix": "copernicus_f5d", "file": "copernicus_f5.json"},
 }
 
 
@@ -135,8 +136,28 @@ def rederive_a2(d):
     return "AMBIGUOUS", {"surviving": sorted(surviving)}
 
 
+def rederive_f5(d):
+    """§6.3 CO-F5: MONOTONE iff the bootstrap CI excludes 0 AND its lower bound exceeds the
+    shuffled-pairing band, guarded first by the degeneracy branch.
+
+    Re-derived from the stored ci/shuffle/rows rather than from the verdict field, and the drop
+    series is rebuilt from `rows` so a mismatch between the rows and the summary statistics would
+    surface here rather than never."""
+    drops = [r["drop"] for r in d["rows"]]
+    spread = max(drops) - min(drops)
+    if spread <= 0.0 or len(set(drops)) < 3:
+        return "VOID-INSTRUMENT", {"spread": spread}
+    ci, shuf = d["bootstrap"], d["shuffle_null"]
+    excludes_zero = ci["ci_lo"] > 0.0 or ci["ci_hi"] < 0.0
+    exceeds_null = ci["ci_lo"] > shuf["hi"]
+    v = ("MONOTONE" if (excludes_zero and exceeds_null) else "REFUTER-FIRED")
+    return v, {"n_cells_from_rows": len(drops), "recorded_n_cells": d.get("n_cells"),
+               "excludes_zero": excludes_zero, "exceeds_null": exceeds_null,
+               "ci_lo": ci["ci_lo"], "shuffle_hi": shuf["hi"]}
+
+
 REDERIVERS = {"M4": rederive_m4, "F1": rederive_f1, "A1": rederive_a1, "A2": rederive_a2,
-              "A1r": rederive_a1, "A2n": rederive_a2}
+              "A1r": rederive_a1, "A2n": rederive_a2, "F5": rederive_f5}
 
 
 def main():
