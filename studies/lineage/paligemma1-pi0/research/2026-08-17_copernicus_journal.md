@@ -1610,3 +1610,52 @@ is backwards, and the first run of this arm did produce exactly that table.
 now satisfied; no cite-verified list exists in this repo. Not run rather than run-and-failed:
 inventing the published indices would be a fabricated citation, not a result. The unlock is carried
 forward verbatim.
+
+## 2026-08-18 — CO-X2 preflight: a Llama-3.2-3B delta cloud, frozen after one degenerate build
+
+`results/copernicus_x2m2`; manifest committed at `infra/pg/copernicus_llama_delta_manifest.json`,
+sha256 `92a8e8b1869a9b374fbd6850691b8528101049ed217cfa12261edf3e529a75bf`. It loads through
+`copernicus_a1_banks.load_manifest` unchanged, so the consuming arm verifies this cloud with the
+machinery it already uses.
+
+Built from two instruments validated earlier today rather than new selection rules: CO-F9's
+lineage-scoped exhaustive enumeration (`base_model:finetune:`, not a capped name search) and
+CO-X1a's safetensors-header key-and-shape validation.
+
+**The first build was degenerate, and the rule that produced it was declared in advance.** Sorting
+518 lineage-declared finetunes by repo id and taking the first 24 gave: 9/24 from one owner's
+`llama32-3b-redo-{dpo,kto}_*` sweep, 3/24 from another's `subject{2,3,4}-test1`, 2/24 a third's
+V1/V2 — **14 of 24 within-sweep siblings from three owners**. Sweep members share initialisation,
+data and hyperparameters, so their deltas are near-duplicates. X2's row-Gram treatment asks what
+structure is shared across *independent* fine-tunes; a consensus dominated by one lab's KTO sweep
+answers a different question and inflates its own agreement.
+
+A deterministic rule declared before seeing the data is necessary and evidently not sufficient. The
+fix is a one-repo-per-owner cap, added as a **pre-freeze amendment to a CHARTER preflight** — no X2
+measurement exists, so nothing is reinterpreted after the fact. Rebuilt cloud: **24 repos, 24
+distinct owners**, spanning DPO, GRPO, math, multilingual, RAG, safety and creative-writing recipes.
+
+Reject ledger over 156 candidates scanned of 518:
+
+| reason | n |
+|---|---|
+| owner quota filled | 47 |
+| adapter/LoRA repo | 46 |
+| no readable safetensors metadata | 22 |
+| **shape mismatch on exactly 1 key** | **11** |
+| key set incomplete | 5 |
+| shape mismatch on 193 keys | 1 |
+
+**Two entries in that table are worth reading.** The single 193-key rejection
+(`abdullah1101/MDCAT-Llama3.2-3B`) mismatches on `q_proj`/`k_proj`/`v_proj` — a genuinely different
+attention geometry, correctly excluded. But all **11** single-key rejections are the same key:
+`model.embed_tokens.weight`. Those are vocabulary resizes — fine-tunes that added special tokens —
+and **their decoder matrices are intact**. X2 measures the decoder row-Gram, so those eleven deltas
+would have been perfectly well-defined for it.
+
+The strict rule is kept, and the over-rejection is disclosed rather than quietly fixed: a
+fully-shape-matched roster guarantees every delta is defined without a per-key exemption, and the
+candidate pool was nowhere near exhausted (24 filled from 156 scanned of 518). The cost is a mild
+selection bias — vocab-resized repos skew instruction/chat-tuned — partly offset by the cloud
+already containing ChatQA, RAG-Instruct, calme and creative-writer members. **UNLOCK for a
+successor wanting a wider cloud: admit `embed_tokens`-only mismatches for decoder-scope arms.**
