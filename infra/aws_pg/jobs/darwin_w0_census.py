@@ -35,8 +35,12 @@ BASES = {
     # SHACKLETON V1(a)/(d): weight-side census banks for the 14B rung, computed on
     # CPU from HF deltas before any GPU rental (spec §2; roster gate PASSed 12/12)
     "SHK-14B": ("Qwen/Qwen2.5-14B",),
+    # SHACKLETON V3: gemma-2b banks for the batch-dial substrate (spec §2 V3)
+    "SHK-G2B": ("google/gemma-2b",),
 }
 SPEC_EXPECTATIONS = {
+    "SHK-G2B": ("the gemma-2b zoo yields no usable banks for the V3 dial",
+                "gemma-2b census banks exist and feed the V3 batch ladder"),
     "SHK-14B": ("the 14B zoo shows no consensus-avoided bottom subspace above its "
                 "matched-rotation null (census yields no usable banks for V1(a)/(d))",
                 "a consensus-avoided, coordinate-spiky subspace exists at 14B and its "
