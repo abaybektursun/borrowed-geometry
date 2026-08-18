@@ -1,22 +1,22 @@
 # COPERNICUS HANDOFF — end of session 2
 
-Written by `scripts/copernicus_session_end.sh` at 2026-08-17T23:05:17Z.
-Commit: 10c354be02f0420fcd0911a65a74d9cf5130a992 on science/copernicus.
+Written by `scripts/copernicus_session_end.sh` at 2026-08-18T00:49:11Z.
+Commit: 0e4b1ec74435f01cdf4a1a01ca46ee3f76a5a456 on science/copernicus.
 
 ## Roster headline
 ```
-ROSTER 45 arms — BANKED=9 · PARKED=2 · PLANNED=33 · RUNNING=1
+ROSTER 45 arms — BANKED=11 · PARKED=5 · PLANNED=28 · RUNNING=1
 ```
 
 ## EXACT NEXT ACTION
 
-CO-B1 is in flight (results/copernicus_b1, ~10/24 deltas, self-terminating, budget 420 min) — pull its verdict first. Then continue session 2's W-F CPU tier: B2, B4, B5, B6, F2-F10, X1a, X2, V6b. Session 3 is W-1 (M1, M2, M3, M5, X1b, X3, X5, X6a/b).
+CO-B1 and CO-B6 in flight — pull their verdicts. Then W-F remainder: B6 (launching), F2/F6/X2 need input binding, B5/V6b/F3 parked with unlocks.
 
 ## Open jobs
 ```
 INSTANCE               TYPE           JOB              STATE         UPTIME  COST
-i-0e218c455b2657c8e    r7i.2xlarge    copernicus_b1    running        0.71h  (set price)
-i-0f4c8c48d5848208a    r7i.2xlarge    darwin_w0_census running        0.32h  (set price)
+i-0e218c455b2657c8e    r7i.2xlarge    copernicus_b1    running        2.44h  (set price)
+i-027a24bf9323a93e9    r7i.2xlarge    darwin_w0_census running        0.64h  (set price)
 ```
 (in-flight COPERNICUS instances: 1)
 
@@ -40,11 +40,11 @@ A1r	PRIM	27+87	W0	BANKED	AMBIGUOUS	results/copernicus_a1r2 (dec k=4; equal-k non
 A2	PRIM	86	W0	BANKED	MECHANISM-CLEAN	results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)
 A2n	PRIM	86	W0	BANKED	COVERAGE-IMPOSSIBLE	results/copernicus_a2n_score (bracketing arms fail the v-hat gate)
 B1	VERD	22+75	WF	RUNNING	-	results/copernicus_b1
-B2	VERD	23	WF	PLANNED	-	-
+B2	VERD	23	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.2265 vs Haar 0.0166, ~14x)
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
-B4	VERD	25	WF	PLANNED	-	-
-B5	VERD	77	WF	PLANNED	-	-
-B6	VERD	61	WF	PLANNED	-	-
+B4	VERD	25	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.0214, ~1.26x Haar; weaker than L17 as predicted)
+B5	VERD	77	-	PARKED	-	PRAGNANZ banked only K16; no rank-32 endpoint object exists
+B6	VERD	61	WF	PLANNED	-	inputs exist (mercator_ontogeny*); rides B2 machinery, now written
 M1	VERD	28	W1	PLANNED	-	-
 M2	VERD	31	W1	PLANNED	-	-
 M3	VERD	16	W1	PLANNED	-	-
@@ -52,18 +52,18 @@ M4	VERD	54	WF	BANKED	REFUTER-FIRED	results/copernicus_m4c (numbers = m4b; label 
 M4r	RIDE	63	-	PARKED	-	DEFERRED-with-unlock: M4 runs from banked data, no SGD run
 M5	VERD	78	W1	PLANNED	-	-
 F1	VERD	74	WF	BANKED	REFUTER-FIRED	results/copernicus_f1
-F2	VERD	76	WF	PLANNED	-	-
-F3	VERD	15	WF	PLANNED	-	-
+F2	VERD	76	WF	PLANNED	-	QUORUM has per_donor/aggregate but no agreement-vs-pool curve
+F3	VERD	15	-	PARKED	-	per-token class/position labels not banked; unlock = bank them alongside the e_U series
 F4	CHART	49	WF	PLANNED	-	-
 F5	VERD	50	WF	PLANNED	-	-
-F6	VERD	80	WF	PLANNED	-	-
+F6	VERD	80	WF	PLANNED	-	179 plenum prefixes; needs M-C1 feature set bound
 F7	CHART	43	WF	PLANNED	-	M-6 precondition VOID-INSTRUMENT, carried
 F8	CHART	62	RES	PLANNED	-	-
 F9	CHART	39	WF	PLANNED	-	-
 F10	CHART	51	WF	PLANNED	-	unlock VERIFIED (recensus6 banks, 196 eigvec objects); needs M-9a stat defs
 X1a	CHART	40	WF	PLANNED	-	shape validation
 X1b	VERD	40	W1	PLANNED	-	census; runs iff >=12 repos survive X1a
-X2	VERD	53+82	WF	PLANNED	-	-
+X2	VERD	53+82	WF	PLANNED	-	recensus6 Llama banks exist; needs a Llama delta cloud
 X3	VERD	82	W1	PLANNED	-	-
 X4	VERD	13	-	PARKED	-	no short-run dW banked anywhere; unlock = a run banking dW/Grams
 X5	VERD	45	W1	PLANNED	-	-
@@ -76,7 +76,7 @@ V3	VERD	37	W2	PLANNED	-	-
 V4	VERD	81	W2	PLANNED	-	-
 V5	VERD	52	W2	PLANNED	-	-
 V6a	VERD	20	W2	PLANNED	-	runs only if Neuronpedia lacks it
-V6b	VERD	20	WF	PLANNED	-	-
+V6b	VERD	20	-	PARKED	-	no J-lens vectors exist in the bucket
 V7	VERD	41	W2	PLANNED	-	-
 DOC75	CHART	75	WF	BANKED	CLOSED	no avoidance-ratio row ships; audited by grep, journaled
 ```

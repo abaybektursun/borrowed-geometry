@@ -475,10 +475,68 @@
       "kind": "VERD",
       "item": "23",
       "wave": "WF",
-      "state": "PLANNED",
-      "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "state": "BANKED",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "artifact_note": "results/copernicus_b2b4 (cos2 0.2265 vs Haar 0.0166, ~14x)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_b2b4/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "b2b4_shadow_match__B2_L17_output_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B2_L17_output_shadow_unfolded": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B4_L0_embedding_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b4_weaker_than_b2": {
+          "ok": true,
+          "band": "\u00a711 CO-B4 predicts the L0 shadow is weaker than L17's"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-B2::b2b4_shadow_match__B2_L17_output_shadow",
+          "arm": "CO-B2",
+          "gate": "b2b4_shadow_match__B2_L17_output_shadow",
+          "prediction": "shadow alignment above Haar on the residual side",
+          "confidence": "mid",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B2_L17_output_shadow": true,
+            "b2b4_shadow_match__B2_L17_output_shadow_unfolded": true
+          }
+        },
+        {
+          "id": "CO-B4::b2b4_shadow_match__B4_L0_embedding_shadow",
+          "arm": "CO-B4",
+          "gate": "b2b4_shadow_match__B4_L0_embedding_shadow",
+          "prediction": "the L0 shadow is WEAKER than L17's (embedding side messier)",
+          "confidence": "low",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B4_L0_embedding_shadow": true
+          }
+        },
+        {
+          "gate": "b4_weaker_than_b2",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "b4_weaker_than_b2": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
     },
     {
       "arm": "B3",
@@ -571,19 +629,77 @@
       "kind": "VERD",
       "item": "25",
       "wave": "WF",
-      "state": "PLANNED",
-      "verdict": "-",
-      "artifact_note": "-",
-      "status": "NOT-RUN"
+      "state": "BANKED",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "artifact_note": "results/copernicus_b2b4 (cos2 0.0214, ~1.26x Haar; weaker than L17 as predicted)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_b2b4/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "b2b4_shadow_match__B2_L17_output_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B2_L17_output_shadow_unfolded": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B4_L0_embedding_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b4_weaker_than_b2": {
+          "ok": true,
+          "band": "\u00a711 CO-B4 predicts the L0 shadow is weaker than L17's"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-B2::b2b4_shadow_match__B2_L17_output_shadow",
+          "arm": "CO-B2",
+          "gate": "b2b4_shadow_match__B2_L17_output_shadow",
+          "prediction": "shadow alignment above Haar on the residual side",
+          "confidence": "mid",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B2_L17_output_shadow": true,
+            "b2b4_shadow_match__B2_L17_output_shadow_unfolded": true
+          }
+        },
+        {
+          "id": "CO-B4::b2b4_shadow_match__B4_L0_embedding_shadow",
+          "arm": "CO-B4",
+          "gate": "b2b4_shadow_match__B4_L0_embedding_shadow",
+          "prediction": "the L0 shadow is WEAKER than L17's (embedding side messier)",
+          "confidence": "low",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B4_L0_embedding_shadow": true
+          }
+        },
+        {
+          "gate": "b4_weaker_than_b2",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "b4_weaker_than_b2": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
     },
     {
       "arm": "B5",
       "kind": "VERD",
       "item": "77",
-      "wave": "WF",
-      "state": "PLANNED",
+      "wave": "-",
+      "state": "PARKED",
       "verdict": "-",
-      "artifact_note": "-",
+      "artifact_note": "PRAGNANZ banked only K16; no rank-32 endpoint object exists",
       "status": "NOT-RUN"
     },
     {
@@ -593,7 +709,7 @@
       "wave": "WF",
       "state": "PLANNED",
       "verdict": "-",
-      "artifact_note": "-",
+      "artifact_note": "inputs exist (mercator_ontogeny*); rides B2 machinery, now written",
       "status": "NOT-RUN"
     },
     {
@@ -754,17 +870,17 @@
       "wave": "WF",
       "state": "PLANNED",
       "verdict": "-",
-      "artifact_note": "-",
+      "artifact_note": "QUORUM has per_donor/aggregate but no agreement-vs-pool curve",
       "status": "NOT-RUN"
     },
     {
       "arm": "F3",
       "kind": "VERD",
       "item": "15",
-      "wave": "WF",
-      "state": "PLANNED",
+      "wave": "-",
+      "state": "PARKED",
       "verdict": "-",
-      "artifact_note": "-",
+      "artifact_note": "per-token class/position labels not banked; unlock = bank them alongside the e_U series",
       "status": "NOT-RUN"
     },
     {
@@ -794,7 +910,7 @@
       "wave": "WF",
       "state": "PLANNED",
       "verdict": "-",
-      "artifact_note": "-",
+      "artifact_note": "179 plenum prefixes; needs M-C1 feature set bound",
       "status": "NOT-RUN"
     },
     {
@@ -864,7 +980,7 @@
       "wave": "WF",
       "state": "PLANNED",
       "verdict": "-",
-      "artifact_note": "-",
+      "artifact_note": "recensus6 Llama banks exist; needs a Llama delta cloud",
       "status": "NOT-RUN"
     },
     {
@@ -991,10 +1107,10 @@
       "arm": "V6b",
       "kind": "VERD",
       "item": "20",
-      "wave": "WF",
-      "state": "PLANNED",
+      "wave": "-",
+      "state": "PARKED",
       "verdict": "-",
-      "artifact_note": "-",
+      "artifact_note": "no J-lens vectors exist in the bucket",
       "status": "NOT-RUN"
     },
     {
@@ -1026,9 +1142,9 @@
   },
   "summary": {
     "banked": 6,
-    "complete": 4,
+    "complete": 6,
     "incomplete": 4,
-    "not_run": 35,
+    "not_run": 33,
     "verdicts": {
       "A1": "VOID-INSTRUMENT",
       "A2": "MECHANISM-CLEAN",
@@ -1055,10 +1171,12 @@
       "A2:a2_vhat_gate_fails_on_hadamard",
       "A2n:a2_anchor_recompute",
       "A2n:a2_vhat_gate_fails_on_hadamard",
+      "B2:b4_weaker_than_b2",
       "B3:a2_anchor_recompute",
       "B3:a2_vhat_gate_fails_on_hadamard",
+      "B4:b4_weaker_than_b2",
       "F1:f1b_gamma2_above_random"
     ]
   },
-  "headline": "ROSTER 45 arms \u2014 BANKED=9 \u00b7 PARKED=2 \u00b7 PLANNED=33 \u00b7 RUNNING=1"
+  "headline": "ROSTER 45 arms \u2014 BANKED=11 \u00b7 PARKED=5 \u00b7 PLANNED=28 \u00b7 RUNNING=1"
 }
