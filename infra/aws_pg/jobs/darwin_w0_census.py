@@ -146,6 +146,12 @@ def census_one(base_repo, api, out, atlas, gates, args):
             n = V.shape[0]
             core = np.ascontiguousarray(V[:, :H.BANK_K])
             anti = np.ascontiguousarray(V[:, -H.BANK_K:])
+            # SHACKLETON V1(a): persist the banks themselves — leverage profiles
+            # alone cannot drive an ablation; the Gram dies with the instance
+            bdir = pathlib.Path(args.out) / "banks"
+            bdir.mkdir(exist_ok=True)
+            np.save(bdir / f"{t}__L{L}__core32.npy", core)
+            np.save(bdir / f"{t}__L{L}__anti32.npy", anti)
             fl = {"base": base_repo, "n_full_ft": n_terms[(t, L)], "geometry": geom,
                   "n_dropped_at_load": len(dropped),
                   "n_ambient": int(n), "trace_G": float(lam.sum())}
