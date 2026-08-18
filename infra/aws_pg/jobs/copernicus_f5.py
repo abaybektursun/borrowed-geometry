@@ -41,6 +41,7 @@ import subprocess
 import numpy as np
 
 from infra.pg import copernicus_core as C
+from infra.pg import humboldt_core as H
 from infra.aws_pg.jobs.invariant_core import (
     PG1_REPO, _load_decoder, _decoder_matrices, _ftype, _delete_cache,
 )
@@ -151,7 +152,7 @@ def main():
     ap.add_argument("--manifest-sha256", default=None)
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    C.hf_setup()
+    H.hf_setup()
 
     man = load_manifest(a.manifest, a.manifest_sha256)
     base_sha, shas = man["base_sha"], man["shas"]
