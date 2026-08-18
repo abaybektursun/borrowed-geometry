@@ -18,6 +18,7 @@ side uses --profile fuelos.
 import argparse
 import json
 import os
+import re
 import subprocess
 import time
 
@@ -106,7 +107,10 @@ def creds_env(man):
     token_note = open(os.path.expanduser(
         "~/.claude/projects/-Users-abaybektursun-projects-ntm-frozen-gemma/"
         "memory/reference_infrastructure.md")).read()
-    pairs["HF_TOKEN"] = "hf_" + token_note.split("hf_", 1)[1].split()[0]
+    # the note also mentions hf_online_setup(); match the TOKEN, not prose
+    tokens = re.findall(r"hf_[A-Za-z0-9]{20,}", token_note)
+    assert tokens, "no HF token found in reference_infrastructure.md"
+    pairs["HF_TOKEN"] = tokens[0]
     pairs.update(man.get("env", {}))
     return " ".join(f"-e {k}={v}" for k, v in pairs.items() if v)
 
