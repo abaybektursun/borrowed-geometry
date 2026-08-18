@@ -1278,3 +1278,39 @@ should never reach an instance. Verified against the actual defect — reintrodu
 fails the gate, restoring it passes — and it covers all 14 COPERNICUS jobs.
 
 Relaunched at `results/copernicus_f5b`.
+
+### D102 — CO-F4 compared coordinate labels from two different spaces, and got a clean-looking zero
+
+The first F4 run completed, exit 0, and reported read/write top-32 coordinate agreement of **0/32 at
+every depth** — L0, L9 and L17 alike, against a chance level of 0.5.
+
+That is not a measurement. `humboldt/banks/down_proj__L9__core32.npy` is a **16384-dimensional**
+input-side frame — the MLP intermediate — while `q_proj__L9__core32.npy` is 2048-dimensional
+residual. A coordinate *index* only means the same thing in two frames when both index the same
+space. Comparing them is comparing labels drawn from different alphabets, and 0 shared is an
+arithmetic guarantee rather than a finding. The uniform zero across three depths was the tell: a
+real quantity does not sit exactly at its floor everywhere.
+
+The output-side frames are banked separately, in `mercator/banks` under a `__row__` infix. With
+those, the arm independently reproduces the 2026-08-14 director mining note:
+
+| quantity | F4 (recomputed) | mining note |
+|---|---|---|
+| read/write top-32 shared, L9 | 26/32 | 26/32 |
+| write bank leverage max, L9 | 0.6988 at coordinate **1967** | 0.699 at coordinate 1967 |
+
+Independent agreement to three decimals on a number derived by a different person from the same
+banks, through a separate implementation. This is the §9.7 re-derivation standard applied to a
+mining note rather than a verdict, and it is the first time coordinate 1967 has been reproduced
+outside the note that named it — which is item 62's (CO-F8) whole subject.
+
+`coord_agreement` now refuses frames of unequal ambient dimension and derives its chance level from
+the actual `d` rather than a hardcoded 2048. Re-run at `results/copernicus_f4c`.
+
+**The generalisation, since this is the second of its kind today.** D100 answered a question about a
+population with a sample the tool had silently bounded. D102 answered a question about a shared
+basis with two bases that were silently different. In both cases the artifact was complete,
+well-formed, and wrong in a way no gate was watching for — and in both, the tell was a number that
+was *too clean*: an `undeclared` count of exactly zero, a shared-coordinate count of exactly zero at
+every depth. Uniformity across cells that ought to differ is now on the list of things to look at
+before banking.
