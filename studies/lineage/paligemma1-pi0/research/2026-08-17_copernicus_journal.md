@@ -1659,3 +1659,47 @@ candidate pool was nowhere near exhausted (24 filled from 156 scanned of 518). T
 selection bias — vocab-resized repos skew instruction/chat-tuned — partly offset by the cloud
 already containing ChatQA, RAG-Instruct, calme and creative-writer members. **UNLOCK for a
 successor wanting a wider cloud: admit `embed_tokens`-only mismatches for decoder-scope arms.**
+
+## 2026-08-18 — CO-F6 BANKED: WORSE-THAN-MEAN. The fourth predictor family fails the same way
+
+`results/copernicus_f6b`. M-C1's eleven features recomputed on PLENUM's own 24 units (the rosters
+were disjoint), paired against PLENUM's banked forced-choice survival score `S`, leave-one-UNIT-out
+ridge against predict-the-mean.
+
+| | |
+|---|---|
+| units / rows | 24 / 72 |
+| MAE, M-C1 feature model | 0.12636 |
+| MAE, predict-the-mean | **0.08491** |
+| improvement | **−0.04145**, CI **[−0.0793, −0.0077]** (2000 unit-bootstrap draws) |
+
+§6.3's rule is BEATS iff the improvement's CI excludes 0. It excludes 0 **on the negative side**, so
+the recorded outcome is `WORSE-THAN-MEAN` — the branch kept distinct from `REFUTER-FIRED` precisely
+because "actively hurts" is a different finding from "adds nothing". It is consistent across all
+three faculties: vqa −0.046, ocr −0.037, caption −0.041.
+
+**This replicates PLENUM's law rather than dissenting from it.** §4.1d found recipe membership
+(ΔLOO −0.0043), ‖ΔW‖_LM (−0.859) and task similarity (−0.092) all *negative* — every predictor
+making held-out prediction worse. M-C1's feature set was the strongest candidate left: it predicts
+DAMAGE 1.6× better than no model on its own roster. Aimed at survival it lands in the same place as
+the other three, and with a CI that excludes zero.
+
+**Two mechanisms are on the table and this arm does not separate them.** Stated because the result
+is easy to over-read as "weight-space geometry cannot predict survival":
+
+1. **Over-parameterisation.** Eleven features on 24 units at ridge α=1.0 is a rich model for a small
+   sample. The LOO is not interpolating (24 units > 12 parameters, asserted before fitting), but a
+   negative ΔMAE is exactly what an over-fit model does out of sample.
+2. **A concentrated outcome.** Survival `S` has mean 0.949 and sd 0.136 over the 72 cells, range
+   [0.242, 1.000] — most faculties survive most fine-tunes. Predict-the-mean is a strong baseline
+   against a concentrated outcome, and beating it requires signal in the tail, where the data are
+   thinnest.
+
+So the claim this arm supports is narrow and it is the claim §6.3 asked for: **M-C1's feature set,
+at this ridge strength and on this roster, does not transfer from damage to survival.** It does not
+establish that no weight-space feature could. A successor that wants the stronger claim needs
+either a bigger unit roster or a feature set chosen for this outcome — and PLENUM's open U3
+residual stays open.
+
+**Power bound, unchanged from launch:** 24 units is the entire PG1 fine-tune family, so this is not
+a sampling limit that more compute fixes. It is the population.
