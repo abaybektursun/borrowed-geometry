@@ -1409,3 +1409,77 @@ sampled. What does not survive is the promotion of 1967 to *the* avoided directi
 memorable number attached to a real but side-specific object is exactly the shape premature
 unification takes, and the arm that would have celebrated it is the one that found the twin. The
 curiosity reserve paid for the control, and the control is what produced the finding.
+
+## 2026-08-18 — CO-F5 BANKED: REFUTER-FIRED. Massive-activation drift is not ordered by write size
+
+`results/copernicus_f5d`. 216 paired cells (2 PG1 fine-tunes × 18 layers × 6 types), overlap drop
+from DARWIN W0-1c's `outlier_overlap_jaccard`, paired against ‖ΔW‖_F at the same (layer, type).
+
+| quantity | value |
+|---|---|
+| Spearman ρ (216 cells) | **0.0017** |
+| bootstrap CI (2000 draws, pairs resampled) | [−0.1344, +0.1341] |
+| shuffled-pairing null band | [−0.1258, +0.1303] |
+
+§6.3's rule: MONOTONE iff the CI excludes 0 **and** exceeds the shuffle band. It does neither — the
+point estimate sits essentially on top of the null's mean, and the CI is barely wider than the band
+built by destroying the pairing. **REFUTER-FIRED.** §11 carried CO-F5 at mid confidence; the
+prediction does not land.
+
+**Disclosed, because it points the other way and someone will find it later.** Both per-model
+estimates are *negative*: vqav2 ρ = −0.044, refcoco-seg ρ = −0.280. The frozen statistic is the
+pooled one and it is what decides the row, but within each fine-tune the weak tendency is for
+outlier-set drift to *decrease* as the write grows — the opposite of the hypothesis. With n=2
+models and no pre-registered per-model gate this is an observation, not a claim, and it is recorded
+so a successor can test it rather than rediscover it.
+
+**Power bound, stated in the artifact and repeated here.** W0-1c harvested five models, of which
+only two are PG1 fine-tunes (`gemma-2b` is the LM ancestor, `pi0-reshell` a re-shelled VLA, neither
+with a fine-tuning ΔW against this base). The Spearman is well-posed at cell level; a claim about
+fine-tunes in general is not. The unlock is one job: harvest the massive-activation set for the
+other 22 manifest fine-tunes.
+
+## 2026-08-18 — CO-F7 BANKED (CHARTER): the overshoot is a ratio of two thousandths
+
+`results/copernicus_f7`, read from M-6's own artifact at `mercator_wpb5`. Two accounts were named
+with their killers before the numbers were read.
+
+**Account A — reconstruction as regularization — is killed at its named killer.** It predicts the
+decoded model beats the BASE, not merely the fine-tune it reconstructs. Mean(decoded − base) is
+**positive at every rung** (r = 8/16/32/64/128), so no rung's decoded model is better than base on
+average. Low-rank reconstruction is not cleaning anything up here.
+
+**Account B — a ratio with a vanishing denominator — is supported, and it is worse than "small".**
+The relative gap divides by the base→fine-tune task-loss distance. Across the 8 fine-tunes that
+distance is:
+
+| | |
+|---|---|
+| mean | +0.00115 nats |
+| range | [−0.00158, +0.00691] |
+| worse than base / better than base | **4 / 4** |
+| sign stable | **no** |
+
+Half the cohort's fine-tunes are *better* than base on this eval, so their denominator is negative
+and the same absolute overshoot enters a pooled mean with the opposite sign. Computing the relative
+gap only where the sign is meaningful (the 4 worse-than-base fine-tunes):
+
+| r | absolute overshoot (nats) | beats own fine-tune | beats base | relative gap (n=4) |
+|---|---|---|---|---|
+| 8 | +0.000323 | 2/8 | 2/8 | −0.165 |
+| 16 | +0.000471 | 3/8 | 1/8 | −0.101 |
+| 32 | −0.000151 | 4/8 | 4/8 | −0.290 |
+| 64 | +0.000034 | 3/8 | 3/8 | −0.018 |
+| 128 | −0.000451 | 5/8 | 3/8 | −0.482 |
+
+**M-6's headline −0.394 is a ratio whose numerator is 0.00045 nats and whose denominator is
+0.00115 nats**, taken over a cohort in which the denominator changes sign. The overshoot is real in
+the sense that 5 of 8 decoded models at r=128 do score below their fine-tune — and it is
+four ten-thousandths of a nat. It is not evidence of regularization; it is what a ratio does when
+fine-tuning barely moves the measured quantity.
+
+**M-6's verdict is untouched.** `m6_ladder_reaches_the_true_finetune` stays VOID-INSTRUMENT. A
+ladder that does not bracket its target cannot price it, and knowing *why* the gap is unstable does
+not make the ladder bracket. This dossier characterizes; it does not rehabilitate. What it does
+change is the standing of item 43's own framing: "reconstruction as regularization" was the
+interesting reading, and it is the one the artifact rules out.
