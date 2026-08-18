@@ -104,3 +104,18 @@ def test_legacy_rule_voids_when_the_null_band_reaches_the_threshold():
     assert "legacy_rule_void" in SRC
     assert 'n2["hi"] >= legacy' in SRC
     assert "ships null-relative only" in SRC
+
+
+def test_shipped_threshold_table_is_byte_identical_to_its_origin():
+    """The launcher tars infra/ only, so the table X2 reads at run time lives under infra/. A copy
+    is a drift risk unless something checks it: the two files must stay byte-identical, and the sha
+    cited in the artifact is then the same number either copy would give."""
+    shipped = pathlib.Path(J.B1_TYPES).read_bytes()
+    origin = pathlib.Path(J.B1_TYPES_ORIGIN).read_bytes()
+    assert shipped == origin, "infra/pg/mercator_b1_types.json has drifted from the studies/ copy"
+    assert J.read_b1_types()["sha256"] == hashlib.sha256(origin).hexdigest()
+
+
+def test_run_time_input_is_reachable_from_the_shipped_tree():
+    """CO-X2's smoke died on a path under studies/, which the launcher does not ship."""
+    assert J.B1_TYPES.startswith("infra/")

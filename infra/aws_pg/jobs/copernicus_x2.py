@@ -60,7 +60,12 @@ ARM = "CO-X2"
 QUEUE_ITEM = "53+82"
 WAVE = "WF"
 LLAMA_MANIFEST = "infra/pg/copernicus_llama_delta_manifest.json"
-B1_TYPES = "studies/lineage/paligemma1-pi0/research/mercator_b1_types.json"
+# The launcher ships infra/ ONLY, so an artifact read at run time has to live under it. This is a
+# byte-identical copy of studies/.../mercator_b1_types.json, and a dry-run test asserts the two
+# stay identical — one source of truth, enforced by the gate rather than by a convention. The sha
+# recorded in the artifact is therefore the same number either copy would give.
+B1_TYPES = "infra/pg/mercator_b1_types.json"
+B1_TYPES_ORIGIN = "studies/lineage/paligemma1-pi0/research/mercator_b1_types.json"
 TYPES = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj")
 LAYERS = (0, 4, 9, 13, 18, 22, 27)          # 7 of 28; >= 4 per type is what a per-type rho needs
 K = H.BANK_K
@@ -80,7 +85,8 @@ def read_b1_types(path=B1_TYPES):
     d = json.loads(raw)
     thresholds = {t: float(v["threshold"]) for t, v in d["per_type"].items()}
     assert len(set(thresholds.values())) == 1, f"per-type thresholds disagree: {thresholds}"
-    return {"path": str(p), "sha256": hashlib.sha256(raw).hexdigest(),
+    return {"path": str(p), "origin": B1_TYPES_ORIGIN,
+            "sha256": hashlib.sha256(raw).hexdigest(),
             "legacy_threshold": next(iter(thresholds.values())),
             "pg1_rho_per_type": {t: float(v["rho"]) for t, v in d["per_type"].items()}}
 
