@@ -1,0 +1,227 @@
+{
+  "audit": {
+    "defects": [],
+    "n_defects": 0
+  },
+  "counts": {
+    "BANKED": 7,
+    "BLOCKED": 3,
+    "PARKED": 0,
+    "PLANNED": 13,
+    "RUNNING": 0,
+    "VOID": 0
+  },
+  "parked_or_blocked": 3,
+  "roster_size": 23,
+  "rows": [
+    {
+      "arm": "G1",
+      "artifact": "mendel/g1_metrics.json (3 CONFIRM, 2 QUALIFIED, 0 DEMOTE)",
+      "item": "27",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "MIXED",
+      "wave": "W0"
+    },
+    {
+      "arm": "G2",
+      "artifact": "mendel/g2_metrics.json (T1 CONFIRMED, T2 CONFIRMED-WITH-REGIME, T3 GATE-HONEST)",
+      "item": "13",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "MIXED",
+      "wave": "W0"
+    },
+    {
+      "arm": "G3",
+      "artifact": "mendel/g3_metrics.json (pending 0/1054; majority-class null 0.8393)",
+      "item": "17-gate",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "CONFIRMED",
+      "wave": "W0"
+    },
+    {
+      "arm": "G4",
+      "artifact": "results/mendel_g4_v1 (act-mag mean 0.41598, abs_diff 0.0)",
+      "item": "12",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "REPRODUCED",
+      "wave": "W0"
+    },
+    {
+      "arm": "MN-1",
+      "artifact": "-",
+      "item": "26a",
+      "kind": "MDE",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-2",
+      "artifact": "-",
+      "item": "26b",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-3",
+      "artifact": "-",
+      "item": "32",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-4",
+      "artifact": "results/mendel_mn4_v1 (refined-energy -0.118 [-0.143,-0.097]; membership 0.046 vs energy 0.394)",
+      "item": "16",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "NO-REACH",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-5",
+      "artifact": "mendel/mn5_metrics.json (floor 0.9429 = tier0 0.9429; rho -0.473 p 0.084; tiers 0.5/1 blocked on features)",
+      "item": "17t0",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "NO-TIER-BEATS-DW",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-6",
+      "artifact": "-",
+      "item": "18",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-7",
+      "artifact": "-",
+      "item": "15b",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-8",
+      "artifact": "-",
+      "item": "24+95",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-9",
+      "artifact": "mendel/mn9_metrics.json (gap 4.435 ranks 26/126, 4/18 in-type; all 18 layers 2-4 props outside own tail null)",
+      "item": "19",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "UNEXCEPTIONAL",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-10",
+      "artifact": "-",
+      "item": "20A",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-11",
+      "artifact": "-",
+      "item": "21",
+      "kind": "CHART",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-12",
+      "artifact": "-",
+      "item": "3",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-13",
+      "artifact": "-",
+      "item": "26b-repr",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W2"
+    },
+    {
+      "arm": "MN-14",
+      "artifact": "-",
+      "item": "17t2+26c",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W2"
+    },
+    {
+      "arm": "MN-15",
+      "artifact": "freeze A10: gated on queue item 96's A2n promotion (executor relay)",
+      "item": "14",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-16",
+      "artifact": "-",
+      "item": "22",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-17",
+      "artifact": "-",
+      "item": "25",
+      "kind": "ARM",
+      "state": "PLANNED",
+      "verdict": "-",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-18",
+      "artifact": "freeze A10: gated on the CURIOSITY append (director debt)",
+      "item": "20B",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-19",
+      "artifact": "freeze A10: gated on queue items 96 (full) + 97",
+      "item": "9",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "wave": "W4"
+    }
+  ],
+  "run": 7,
+  "unrun": 13
+}
