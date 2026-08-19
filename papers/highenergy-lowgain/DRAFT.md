@@ -4,55 +4,72 @@ author:
   - name: Abay Bektursun
     affiliation: Independent research
 date: August 2026
-status: "DRAFT v0 · pre-gate register · not for distribution"
+status: "DRAFT v1 · post-GUTENBERG · not for distribution"
 abstract: |
-  We study 24 fine-tunes of one base model (the PaliGemma / gemma-2b family). All 24 avoid the same small input subspace: gradient flows into it, but weight updates do not come out. Every standard importance instrument ranks this subspace highly --- it carries high activation energy and sits mid-spectrum, not in the weight null space. Against the standard random-subspace (Haar) null, deleting it looks strongly load-bearing: $+49$ perplexity versus $+2.1$ for a matched-random subspace. Against a null matched on \emph{removed activation energy}, the comparison inverts: the subspace is ${\sim}5\times$ \emph{cheaper} to delete than its matched twin, and the inversion survives a spectrum-matched control. Yet the model reads it: perturbation dose and damage are monotone at matched realized motion. The reconciling quantity is \emph{reader gain} --- downstream sensitivity per unit of carried energy --- which is $0.13\times$ the random-subspace level exactly there. Energy and function are separable. We give the statistic that separates them, and a two-step protocol that re-prices ``$\times$-above-random'' importance claims.
+  We study 24 fine-tunes of one base model (PaliGemma / gemma-2b). All 24 avoid the same small input subspace of every decoder matrix: gradient flows into it, but weight updates do not come out. Every standard importance instrument ranks this subspace highly --- it carries $24\%$ of the layer's activation energy at width 32, sits mid-spectrum, and is not the weight null space. Against the standard random-subspace (Haar) null, deleting it looks strongly load-bearing: $23\times$ the Haar cost at width 32, and $+49$ perplexity against $+2.1$ at width 128. Against a null matched on \emph{removed activation energy}, the comparison inverts on the same object, in the same run: the avoided subspace is $2.90\times$ $[2.74, 3.08]$ \emph{cheaper} to delete than its energy-matched twin, cheaper in $98$ of $98$ paired windows, and a spectrum-matched control agrees. The inversion replicates on a second family (Qwen2.5-14B, $4.96\times$). Yet the model reads the subspace: perturbation dose and damage are monotone at matched realized motion. The reconciling quantity is \emph{reader gain} --- downstream sensitivity per unit of carried energy --- which is $0.13\times$ the random-subspace level at gemma-2b and $0.26\times$ at 14B, while the most-written directions are amplified. Per coordinate, on the same substrate, gain and carried energy are \emph{negatively} rank-correlated ($\rho = -0.40$). Energy and function are separable. We give the statistic that separates them, and a two-step protocol that re-prices ``$\times$-above-random'' importance claims.
 ---
 
 \begin{resultbox}
-\textbf{R1.} A subspace shared and avoided by all 24 fine-tunes of one base model exists beyond a matched-rotation null, carries ${\sim}9\%$ of layer activation energy, and is not the weight null space.
-\textbf{R2.} Against a random subspace matched on removed activation energy, deleting it is $4.96\times$ $[4.11, 5.94]$ cheaper; a spectrum-matched control agrees at $5.03\times$ $[4.21, 5.98]$.
-\textbf{R3.} It is read: damage is dose-monotone at matched realized motion (Spearman $\rho = 0.94$), below the matched twin's band at every rung.
-\textbf{R4.} Its reader gain is $0.13\times$ Haar at q\_proj; its complement is amplified $2.6\times$. High energy $\times$ low reader gain is the anatomy of the inversion.
+\textbf{R1.} A subspace shared and avoided by all 24 fine-tunes of one base model exists far beyond a matched-rotation null (79/79 matrices below null at every width tested), carries ${\sim}24\%$ of layer activation energy at width 32, and is neither the weight null space nor the top of the spectrum.
+\textbf{R2.} On that same object, against a random subspace matched on removed activation energy, deleting it is $2.90\times$ $[2.74, 3.08]$ \emph{cheaper} --- in $98/98$ paired windows --- while against an unmatched Haar null it looks $23\times$ \emph{more} load-bearing. Both readings come from one run of one instrument.
+\textbf{R3.} The inversion is not substrate-specific: it reproduces at $4.96\times$ on a Qwen2.5-14B census core, and it is not instrument-specific: $2.03\times$ under a second ablation site.
+\textbf{R4.} It is read: damage is dose-monotone at matched realized motion (Spearman $\rho = 0.94$), yet below the matched twin's damage band at every rung.
+\textbf{R5.} Its reader gain is $0.13\times$ Haar (gemma-2b) and $0.26\times$ (14B) at q\_proj, near parity off the read path, while the most-written directions are amplified $2.5$--$2.6\times$. Per coordinate, gain falls as carried energy rises ($\rho = -0.40$). High energy $\times$ low reader gain is the anatomy of the inversion.
 \end{resultbox}
 
 ## 1. Introduction
 
-Energy- and variance-ranked instruments are how the field picks "important" directions: massive activations \citep{sun2024massive}, attention-sink coordinates \citep{xiao2023streamingllm}, outlier features preserved through quantization \citep{dettmers2022int8, puccetti2022outlier}. The shared assumption is that what carries the most signal is what the network can least afford to lose. We exhibit a subspace that every such instrument ranks first --- high activation energy, mid-spectrum, universally conserved across a fine-tune family --- and that is nearly free to delete once the null is matched on the quantity the subspace actually has. We then give the statistic that separates carrying from mattering, and a protocol for re-pricing importance claims built on unmatched nulls.
+Energy- and variance-ranked instruments are how the field picks "important" directions: massive activations \citep{sun2024massive}, attention-sink coordinates \citep{xiao2023streamingllm}, outlier features preserved through quantization \citep{dettmers2022int8, puccetti2022outlier}. The shared assumption is that what carries the most signal is what the network can least afford to lose. We exhibit a subspace that every such instrument ranks first --- high activation energy, mid-spectrum, universally conserved across a fine-tune family --- and that is *cheaper* to delete than a random subspace carrying the same energy. We then give the statistic that separates carrying from mattering, and a protocol for re-pricing importance claims built on unmatched nulls.
+
+Two disciplines make the claim survive. First, **the null must be matched on the quantity the object has**: an object holding 24% of a layer's activation energy compared against a Haar subspace holding 1.5% is not being tested, it is being flattered. Second, **the comparison must live on one object**: importance claims assembled across substrates and across constructions can produce a chain in which no single link is false and the conjunction is still not about anything. §2--§3 report the whole chain --- existence, the Haar reading, the inversion, the spectrum-matched control --- from one object measured in one run, and Appendix E states exactly which object every number in this paper belongs to.
 
 ## 2. The object
 
-Take 24 fine-tunes of one base model, all starting from the same weights. Compute the subspace that all of them leave alone (the bottom band of the consensus Gram over their weight updates). This subspace exists beyond a matched-rotation null (75/75 matrices, z ≈ −412 †). It is not the weight null space: its overlap with the bottom-32 right-singular subspace is 2.4× chance, and the true null space behaves completely differently (reader gain ≈ 0, deletion cost ≈ 0; Fig. 1C). It is not the top of the spectrum either (overlap with the top-32 singular directions: below chance). It is a mid-spectrum, high-activation-energy band shared across every fine-tune. The width $k=32$ is a resolution knob, not a cliff (λ32/λ31 ≈ 1.00–1.01 †).
+Take 24 fine-tunes of one base model (`google/paligemma-3b-pt-224`), all starting from the same weights. For each decoder matrix, form the consensus Gram of their weight updates, $G = \sum_i \Delta W_i^{\!\top} \Delta W_i / \lVert \Delta W_i \rVert_F^2$, and take its bottom eigenspace: the input directions every fine-tune leaves alone. Against a matched-rotation null this band is not a selection artifact --- **79 of 79 decoder matrices** fall below the null at widths 8, 32 and 128, with mean $z$ of $-386$, $-535$ and $-759$ respectively, and the effect *grows* with width.
 
-## 3. The old reading, at full strength — then the inversion
+It is not the weight null space: its overlap with the bottom-32 right-singular subspace of the same matrix is $0.038$, only $2.4\times$ chance, and the true null space behaves completely differently (reader gain $4\times10^{-5}$, deletion cost $-0.0004$ nats --- indistinguishable from zero; Fig. 1A, 1C). It is not the top of the spectrum either: overlap with the top-32 singular directions is $0.0002$, below chance. It is mildly low-$\sigma$ but not degenerate ($\bar\sigma$-ratio $0.65$/$0.82$/$0.91$ at widths 8/32/128), and it carries **24% of the layer's activation energy at width 32 --- $16\times$ a Haar subspace's share** of the same dimension. The band is $q$/$k$-shared: at a given layer the $q$-defined and $k$-defined bands overlap at $114\times$ chance, while the same band across different layers overlaps at chance. The width $k=32$ is a resolution knob rather than a cliff (Appendix A, A2b †).
 
-Against the field's standard null --- a random subspace of the same dimension --- deleting this subspace from the q/k inputs is expensive: +49 perplexity at k=128 (base 22.4) versus +2.1 for matched-random, at 17 of 18 layers, BH p = 0 †. By the standard test it is strongly load-bearing. We report this exactly as we first found it, because the next experiment inverts it.
+## 3. The old reading at full strength, then the inversion
 
-The subspace carries ~9% of the layer's activation energy --- far more than a random subspace of its dimension. Match the null on that: delete a random subspace scaled to remove the *same* energy. The matched twin costs **4.96× [4.11, 5.94] more** than the avoided subspace (n = 98 paired windows). A spectrum-matched control (same removed energy, same spectral placement, sign-randomized content) costs 5.03× [4.21, 5.98] more while removing 6.5% *less* energy; the avoided subspace is cheaper in 94 of 98 windows (Fig. 1A). The positive control --- deleting the top-energy coordinates themselves --- reproduces its independently banked cost to 0.04%. The standard null had it backwards: among subspaces of its energy class, this one is the *cheapest* to delete.
+**The old reading.** Against the field's standard null --- a random subspace of the same dimension --- deleting this band from the attention inputs is expensive. At width 128 it costs $+49.1$ perplexity against $+2.1$ for matched-random and $+1.1$ for the base's lowest-$\sigma$ directions (base $22.43$; ratios $23.8\times$ and $44.4\times$; paired 95% CI over 120 windows excludes zero for both; BH-adjusted $p = 0$ at every width). At width 32, in the run that produces everything else in this section, it costs $23.1\times$ the Haar band's cost. By the standard test this subspace is strongly load-bearing. We report it exactly as we first found it, because the next experiment inverts it.
+
+**The inversion.** The band carries $24\%$ of the layer's activation energy, so match the null on that: delete a random subspace scaled to remove the *same* energy, per layer, verified by measurement in both directions (realized share $0.2425$/$0.2419$/$0.2450$ across three draws against the band's $0.2414$; worst per-layer mismatch $1.8\%$). The energy-matched twin then costs $0.4418$ $[0.4285, 0.4564]$ nats against the band's $0.1522$ $[0.1455, 0.1594]$ --- **the twin costs $2.90\times$ $[2.74, 3.08]$ more, with disjoint confidence intervals, and the band is cheaper in $98$ of $98$ paired windows.** A spectrum-matched control --- the band's own footprint in the activation Gram's eigenbasis with every entry's sign randomized, preserving the per-eigendirection energy profile while destroying the directions --- costs $2.44\times$ $[2.31, 2.59]$ more *while removing about 15% less energy*. The positive control (deleting the top-energy coordinates themselves) costs $+10838$ perplexity, four orders of magnitude above the Haar band, so the instrument can express a large effect where one exists.
+
+So the standard null had it backwards. Among subspaces of its energy class, this one is the *cheapest* to delete --- and the unmatched-null reading and the matched-null reading come from the same object, the same corpus, and the same run.
+
+**It is not one substrate and not one instrument.** On a second family --- a Qwen2.5-14B census core, a *distinct* object by direct measurement (Appendix E) --- the same protocol gives $4.96\times$ $[4.11, 5.94]$ with a spectrum-matched control at $5.03\times$ $[4.21, 5.98]$, cheaper in 94 of 98 windows. Ratios are compared across families; values never are. Under a second ablation site (projecting the shared input out of both $q$ and $k$, the instrument the width-128 Haar reading used) the inversion holds at $2.03\times$ $[1.96, 2.10]$, again $98/98$.
 
 ## 4. But it is read
 
-A dead subspace would explain cheapness. This one is not dead. Perturbing it with a dose ladder at matched realized motion (±3% per rung) produces monotone damage: Spearman ρ = 0.937 (p = 0.005) on dose magnitude --- while sitting *below* the matched twin's damage band at all six non-zero rungs (Fig. 1B). The model reads the subspace; it reacts weakly.
-
-![](figures/fig1_inversion.pdf){width=100%}
-
-**Figure 1. The inversion and its anatomy.** **(A)** Deletion cost (ΔNLL, log scale, 95% CIs over 98 paired windows) for the avoided subspace against four nulls: it is the cheapest object in its energy class --- only the unmatched Haar null makes it look load-bearing. **(B)** Dose–response at matched realized motion: monotone (ρ = 0.937) but below the energy-matched twin band at every rung. **(C)** Median reader gain per subspace at q\_proj: the avoided subspace sits at 0.13× Haar while its complement is amplified; the weight null space (bottom-σ) anchors the scale at ≈0. All numbers from the banked verdict artifacts named in the footer.
+A dead subspace would explain cheapness. This one is not dead. Perturbing it with a dose ladder at matched realized motion produces monotone damage: Spearman $\rho = 0.937$ ($p = 0.005$) on dose magnitude, while sitting *below* the energy-matched twin's damage band at all six non-zero rungs (Fig. 1B). The model reads the subspace; it reacts weakly. This arm was run on the gemma-2b census core, a distinct object from §2--§3's band (Appendix E), and its frozen signed decision rule failed its own positive control --- both readings ship (Appendix B).
 
 ## 5. Reader gain: the statistic that separates energy from function
 
-Define reader gain as downstream sensitivity per unit of carried energy (squared gain of the weight matrix restricted to the subspace, relative to a Haar subspace). At q\_proj the avoided subspace's median gain is 0.13× Haar; at k\_proj and v\_proj, ~0.50×. Its complement --- the directions fine-tunes write most --- is *amplified* at 2.6× Haar. The weight null space anchors the scale at ~0 (Fig. 1C). High energy × low reader gain is the anatomy of the inversion: importance instruments rank by what a subspace *carries*; deletion cost is set by what downstream weights *read*.
+Define **reader gain** as downstream sensitivity per unit of carried energy: the squared Frobenius gain of the reading matrix restricted to the subspace, $\lVert W U \rVert_F^2 / k$, relative to a Haar subspace of the same width at the same site.
+
+At $q$\_proj the avoided band's median gain is $0.13\times$ Haar on gemma-2b and $0.26\times$ on Qwen2.5-14B. At $k$\_proj and $v$\_proj --- which read the same tensor but do not define the band --- it is $0.50\times$/$0.51\times$ (gemma-2b) and $0.42\times$/$0.25\times$ (14B). At `gate_proj`, which reads a *different* tensor and is off the path, it rises toward parity ($0.87\times$, $0.74\times$). The complement --- the directions fine-tunes write most --- is *amplified*: $2.6\times$ Haar on gemma-2b, $2.5\times$ at 14B. The weight null space anchors the scale at $\approx 0$ (Fig. 1C). The definitional site is partly selection --- the band is defined from $q$\_proj's accumulated motion --- so the load-bearing evidence is the non-definitional half: attenuation at $k$/$v$\_proj, parity off-path, on two families.
+
+The same mechanism appears **without any subspace at all**. Per residual coordinate on gemma-2b, reader gain and carried activation energy are *negatively* rank-correlated (median Spearman $\rho = -0.40$ across 18 layers; $-0.29$ after partialling out the normalization gain). Coordinates that carry more energy are read less. High energy $\times$ low reader gain is the anatomy of the inversion: importance instruments rank by what a subspace *carries*; deletion cost is set by what downstream weights *read*.
+
+A candidate architectural account does *not* survive its own test. \citet{chen2026gradientsink} bound the RMSNorm Jacobian by $\lVert \gamma \rVert_\infty / \mathrm{rms}(x)$, which suggests the normalization gain should organize per-coordinate reader gain. Operationalized per coordinate on this substrate it fails: median $\rho(\text{gain}, (1+\gamma)^2) = -0.46$ with the sign unstable across layers ($+0.78$ to $-0.85$). Their theorem is an operator-norm bound and is not refuted by this; the per-coordinate extension of it is. We report the failure because it was our own proposed mechanism.
 
 ## 6. What follows
 
-Any "×-above-random" claim about a high-energy object is unpriced until the null is matched on the quantity the object has, then on its spectral placement. This re-prices published massive-activation and outlier-coordinate importance results \citep{sun2024massive, dettmers2022int8}, and makes one falsifiable prediction about capability-preserving fine-tuning: methods that protect activation-covariance principal directions \citep{zhou2026fora} are partly protecting directions that fine-tuning would not have moved and that downstream layers barely read. Provenance of the avoidance --- the optimizer's per-coordinate second moment \citep{kingma2015adam, balles2018dissecting} --- is treated in a companion paper; adjacent basis-dependence results are emerging independently \citep{lossbasis2026, orthoadam2024}.
+Any "$\times$-above-random" claim about a high-energy object is unpriced until the null is matched on the quantity the object has, then on its spectral placement. **The protocol is two steps and cheap**: (i) measure the removed quantity for both arms and report both realized values, not the construction's intent; (ii) report the ratio against the matched null beside the ratio against the unmatched one, since our own object moves from $23\times$ load-bearing to $2.9\times$ cheap between them. This re-prices published massive-activation and outlier-coordinate importance results \citep{sun2024massive, dettmers2022int8}, and makes one falsifiable prediction about capability-preserving fine-tuning: methods that protect activation-covariance principal directions \citep{zhou2026fora} are partly protecting directions that fine-tuning would not have moved and that downstream layers barely read.
+
+The provenance of the avoidance --- the optimizer's per-coordinate second moment \citep{kingma2015adam, balles2018dissecting} --- is treated in a companion paper; adjacent basis-dependence results are emerging independently \citep{lossbasis2026, orthoadam2024}.
 
 ## 7. Related work
 
-Attention sinks and massive activations \citep{xiao2023streamingllm, sun2024massive} describe the activation-side phenomenon whose weight-side conserved counterpart we study; \citet{chen2026gradientsink} use "gradient sink" for token-position gradient concentration --- a different object from ours, and their RMSNorm-Jacobian bound is a candidate architectural account of low reader gain (consistent-with, not predicted-by). Non-identifiability of gradient subspaces \citep{thomas2026nosubspace} is the tracking-side neighbor of our conserved object. Steering and probing evaluations that control for the cheap baseline \citep{hewitt2019control, basu2026actionability, zhong2026pando} motivate the matched-null discipline we apply to deletion economics. Capability-preserving fine-tuning \citep{zhou2026fora}, LoRA spectral structure \citep{hu2022lora, shuttleworth2024lora, xie2026intruder}, optimizer-dependent feature geometry \citep{ruan2026muon, muonft2026, gan2026thickets}, robustness of upstream training \citep{feng2026early}, forgetting-as-disconnection \citep{chaudhury2026transport}, and VLA-scale mechanistic maps \citep{grant2026vla} are the adjacent programs this result speaks to.
+Attention sinks and massive activations \citep{xiao2023streamingllm, sun2024massive} describe the activation-side phenomenon whose weight-side conserved counterpart we study; recent work attributes the sink to structural causes --- variance discrepancy, super neurons, dimension disparity \citep{li2026structural} --- and surveys the area \citep{su2026sinksurvey, sun2026anatomy}. \citet{chen2026gradientsink} use "gradient sink" for token-position gradient concentration in the backward pass: a different object from ours, which is a weight-input subspace defined over a fine-tune family with no reference to token position. The two nonetheless land on largely the same residual coordinates (Appendix C), which we measure rather than assert. Non-identifiability of gradient subspaces \citep{thomas2026nosubspace} is the tracking-side neighbor of our conserved object, and motivates the reproducibility ceiling we report in Appendix E. Steering and probing evaluations that control for the cheap baseline \citep{hewitt2019control, basu2026actionability, zhong2026pando} motivate the matched-null discipline we apply to deletion economics. Capability-preserving fine-tuning \citep{zhou2026fora}, LoRA spectral structure \citep{hu2022lora, shuttleworth2024lora, xie2026intruder}, optimizer-dependent feature geometry \citep{ruan2026muon, muonft2026, gan2026thickets}, robustness of upstream training \citep{feng2026early}, forgetting-as-disconnection \citep{chaudhury2026transport}, and VLA-scale mechanistic maps \citep{grant2026vla} are the adjacent programs this result speaks to. We are not aware of prior work pricing deletion cost against an energy-matched null, or reporting a per-carried-energy sensitivity statistic; a four-phrasing prior-art sweep found none.
 
 ## 8. Scope and what does not follow
 
-Deletion economics are measured in perplexity/NLL only. Forcing motion through the subspace buys no benchmark capability (with declared per-benchmark headroom, so a floor cannot masquerade as a null †). Mechanism legs are single-lineage (gemma-2b family); the headline inversion has a chartered second-family replication (14B, banked inputs) not yet run †. No claim of a practical protection or removal handle is made here.
+Deletion economics are measured in perplexity and NLL only. Forcing motion through the subspace buys no benchmark capability, and we declare per-benchmark headroom so that a floor cannot masquerade as a null (blank-image MMLU sits $1.08\sigma$ above chance on the untouched base and is therefore uninformative by construction).
+
+**This paper is about more than one object, and says which.** The §2--§3 chain is one object: the 24-fine-tune invariant core on PaliGemma/gemma-2b. The §4 dose ladder and the gemma-2b half of §5 are measured on a *census* core of the same base model, which direct measurement shows is a distinct object (median subspace overlap $0.059$ against a rotation-null floor of $0.008$: far above chance, far below identity). The §3 replication and the 14B half of §5 are a Qwen2.5-14B census core. Appendix E is the full map, and no number crosses a substrate boundary except as a ratio.
+
+No claim of a practical protection or removal handle is made here. The avoided band does not carry transferable probe content (Appendix C), and we do not show that protecting it helps anything.
 
 ---
 
@@ -60,21 +77,33 @@ Deletion economics are measured in perplexity/NLL only. Forcing motion through t
 
 ## A. Results table
 
-Every row names its machine-readable artifact. Rows marked † are registry-quoted and must be re-derived at the artifact before any public build (`make arxiv` refuses † markers by construction).
+Every row names the machine-readable artifact it was recomputed from at write time, and the object it belongs to (Appendix E). Rows marked † are not yet resolved and block the public build (`make arxiv` refuses † markers by construction).
 
-| # | Quantity | Value | Artifact |
-|---|----------|-------|----------|
-| A1 | Existence vs matched-rotation null | 75/75 matrices, z ≈ −412 † | `2026-06-13_invariant_core_journal.md` |
-| A2 | Mid-σ band vs random | 114× † (geometry-only) | `2026-06-13_invariant_core_triv_metrics.json` |
-| A3 | Haar-null deletion cost | +49 ppl @ k=128 (base 22.4) vs +2.1 matched-random, +1.1 bottom-σ; 17/18 layers; BH p=0 † | `2026-06-18_invariant_core_func_result.md` |
-| A4 | Energy-matched inversion | core ΔNLL 0.152 [0.132, 0.174] vs energy-matched 0.757 [0.631, 0.888]; ratio 4.96× [4.11, 5.94]; n=98 | `amundsen_am1_verdict.json` |
-| A5 | Positive control | topenergy32 Δppl 103.58 vs banked 103.62 | `amundsen_am1_verdict.json` |
-| A6 | Spectrum-matched control | 5.03× [4.21, 5.98] at 6.5% less removed energy; cheaper 94/98 windows | `amundsen_am1b_verdict.json` |
-| A7 | Core energy share | median 0.090 | `amundsen_am1b_verdict.json` |
-| A8 | Dose response | ρ_magnitude 0.937, p 0.0048; below twin band 6/6 non-zero rungs; positive control ρ_mag 0.955 | `amundsen_am3_verdict.json` |
-| A9 | Reader gain (q_proj medians) | core 0.151 / Haar 1.160 / anti 3.054 / bottom-σ 3.6e-05 / top-σ 15.6 | `amundsen_reader_gain.json` |
-| A10 | Reader gain (k/v_proj) | core/Haar 0.504 (k), 0.512 (v) | `amundsen_reader_gain.json` |
-| A11 | Not the weight null space | overlap(core, bottom-32 right-singular) 0.0376 = 2.4× chance; overlap(core, top-32) 0.00023 | `amundsen_reader_gain.json` |
+| # | Quantity | Object | Value | Artifact |
+|---|----------|--------|-------|----------|
+| A1 | Existence vs matched-rotation null | O1 | 79/79 matrices below null at k=8/32/128; mean z −385.6 / −535.1 / −758.9; all BEYOND_NULL_below | `2026-06-13_invariant_core_full2_partial.json` |
+| A2a | Mid-σ, not degenerate | O1 | $\bar\sigma$-ratio 0.651 / 0.824 / 0.911 (k=8/32/128); top-σ overlap below random 27/36 at k=32 | `2026-06-13_invariant_core_triv_metrics.json` |
+| A2b | Width is a knob, not a cliff | O1 | λ32/λ31 and λ33/λ32 per layer † | `results/gutenberg_gba2` (in flight) |
+| A2c | q/k-shared band | O1 | same-layer q-vs-k overlap 114× chance at k=8; cross-layer q-vs-q at chance | `2026-06-13_invariant_core_triv_metrics.json` |
+| A3 | Haar-null deletion cost, width 128, q+k site | O1 | +49.138 ppl vs +2.063 matched-random, +1.106 bottom-σ (base 22.4258); 23.82× / 44.43×; CI(unt−rand) [+43.95, +50.50]; BH p=0; positive control top-σ +3651 | `results/invcore_func/out/invariant_core_func.json` |
+| A4 | **Energy-matched inversion, width 32, q site** | **O1** | core ΔNLL 0.15221 [0.14550, 0.15942] vs energy-matched 0.44175 [0.42851, 0.45641]; **E/C 2.902 [2.738, 3.084]**; cheaper 98/98 windows; n=98 paired | `results/gutenberg_gb1_v2/out/gutenberg_gb1_verdict.json` |
+| A4b | Haar reading, same run | O1 | haar32 ΔNLL 0.00658 [0.00571, 0.00746] → core/haar 23.1× | same |
+| A4c | Second ablation site (q+k) | O1 | core 1.16830, energy-matched 2.36573 → E/C 2.025 [1.962, 2.095]; 98/98 | same |
+| A5 | Positive + negative controls, same run | O1 | topenergy32 Δppl +10837.7 (52694× the max Haar draw); bottom-σ ΔNLL −0.00037 [−0.00078, +0.00002]; top-σ 4.09743 | same |
+| A6 | Spectrum-matched control | O1 | specmatched32 0.37080 [0.35720, 0.38485] → S/C 2.436 [2.307, 2.589] at ~15% less removed energy | same |
+| A7 | Core energy share, width 32 | O1 | 0.2414 vs Haar 0.01506 → 16.0×; energy match verified, worst layer 1.84%, 1/18 layers below the k/d floor | `.../gb1_arm_shares.json`, `.../gb1_act_gate.json` |
+| A8 | Anchor gate | O1 | base ppl 22.0297 (frozen band [18,28]; the sdpa mis-masking failure mode reads ≈36.8) | `.../gutenberg_gb1_verdict.json .gates` |
+| A9 | Inversion, second family | O3 | core 0.15247 vs energy-matched 0.75698 → 4.96× [4.11, 5.94]; spectrum-matched 5.03× [4.21, 5.98] at 6.5% less energy; cheaper 94/98; base ppl 6.187 | `amundsen_am1_verdict.json`, `amundsen_am1b_verdict.json` |
+| A9b | Second-family replication with CIs at both sites | O3 | † | `results/gutenberg_gb3_am1b_harden` (in flight) |
+| A10 | Dose response | O2 | ρ_magnitude 0.937, p 0.0048; below twin band 6/6 non-zero rungs; positive control ρ_mag 0.955 | `amundsen_am3_verdict.json` |
+| A11 | Reader gain, gemma-2b | O2 | q_proj core/Haar 0.131; k 0.504; v 0.512; gate_proj (off-path) 0.870; anti/Haar 2.63; bottom-σ 3.6e-05; top-σ 15.6 | `amundsen_reader_gain.json` |
+| A12 | Reader gain, second family | O3 | q_proj core/Haar 0.255; k 0.421; v 0.247; gate_proj 0.741; anti/Haar 2.55; bottom-σ 2e-05; top-σ 27.05. Instrument reproduces every deterministic gemma-2b row to rel ≤ 1e-3 (153 checks) | `results/gutenberg_gb2_v2/out/gutenberg_gb2_reader_gain.json` |
+| A13 | Not the weight null space | O2 | overlap(core, bottom-32 right-singular) 0.0376 = 2.4× chance; overlap(core, top-32) 0.00023 $\ll$ chance | `amundsen_reader_gain.json` |
+| A14 | Gain vs energy, per coordinate | O2 | median ρ(gain, energy) −0.396; −0.294 partialling out (1+γ)²; median ρ(gain, (1+γ)²) −0.459, sign unstable across layers | `results/gutenberg_gb5/out/gutenberg_gb5_rmsnorm.json` |
+| A15 | Object identity | O1 vs O2 | median subspace Jaccard 0.0586 (per-layer 0.029–0.145) vs rotation-null p95 0.0080; 18/18 layers above the null; verdict DISTINCT | `results/gutenberg_gba_v2/out/gutenberg_gba_overlap.json` |
+| A16 | Same-object reproducibility ceiling | O1 | disjoint 12-fine-tune halves of the same family, same statistic † | `results/gutenberg_gba2` (in flight) |
+| A17 | Benchmark headroom | O2 | blank-image MMLU base 27.19% vs chance 25%, n=456 → 1.08σ, declared uninformative | `amundsen_am7_verdict.json .headroom` |
+| A18 | Two-factor surface | O3 | † | `results/gutenberg_gb4` (blocked on A9b) |
 
 ## B. Verdict register
 
@@ -82,33 +111,50 @@ This paper ships its honest verdict states rather than hiding them.
 
 | Result | Frozen verdict | Handling |
 |--------|----------------|----------|
-| Inversion (A4) | VOID-INSTRUMENT on its planted clause; the finding is carried by the spectrum-matched rider (A6, FINDING-SURVIVES) | stated in §3 |
-| Spectrum control (A6) | exploratory, single-run; replication with CIs is a pre-submission gate | §8 |
-| Dose response (A8) | AMBIGUOUS under the frozen signed rule, which failed its own positive control (signed ρ = −0.5, p = 0.27); the magnitude reading passes its control (0.955). Both readings ship. | §4 uses magnitude, labeled |
-| Haar-null cost (A3) | critic-passed (SOUND-with-caveats: q-vs-k split unrun; scope = general ppl) | §3 |
+| Inversion, primary object (A4) | INVERSION-HOLDS under the pre-registered rule (energy-matched cost exceeds the band's with disjoint 95% CIs) | §3 headline |
+| Inversion, second family (A9) | VOID-INSTRUMENT on its planted clause; the finding is carried by the spectrum-matched rider (FINDING-SURVIVES). The VOID token travels with every use of this row | §3, A9 |
+| Second-family replication (A9b) | exploratory, single-run until the hardening cell lands | §8, A9b |
+| Dose response (A10) | AMBIGUOUS under the frozen signed rule, which failed its own positive control (signed ρ = −0.5, p = 0.27); the magnitude reading passes its control (0.955). Both readings ship | §4 uses magnitude, labeled |
+| Haar-null cost (A3) | critic-passed, SOUND-with-caveats: the q-vs-k split was unrun at the time; scope is general perplexity | §3 |
+| Reader gain (A11, A12) | exploratory; the definitional site is partly selection, so the claim rests on the non-definitional sites | §5 states this |
+| Per-coordinate gain–energy (A14) | exploratory rider; consistent-with, not a law | §5 |
+| Object identity (A15) | DISTINCT, pending the reproducibility ceiling (A16) that prices estimator noise | §8, Appendix E |
 
 ## C. What it is not
 
-- **Not gradient starvation** --- gradient flows in at high rate while motion does not come out. Scope note: the canonical 16.25×-in / 0.201×-out delivery pair was measured on a fresh 5-fine-tune consensus core, not this paper's 24-fine-tune core †; recompute on the 24-FT object or scope the sentence to same-class consensus cores.
-- **Not the weight null space** --- A11; bottom-σ has gain ≈ 0 and cost ≈ 0; the avoided subspace has neither.
-- **Not top-energy coordinates** --- deleting those costs +103 ppl (A5); the avoided subspace costs 0.15 nats.
-- **Not curvature or stiffness** --- a structured top-k control is ~16% more gradient-rich and 18–59% stiffer yet moves ~31× more †.
-- **Not the BOS/attention sink** --- the object is a weight-input subspace defined over a fine-tune family, not a token position.
+- **Not gradient starvation** --- gradient flows in at high rate while motion does not come out: median gradient share $16.25\times$ matched-random ($p_5$--$p_{95}$ $0.0008$--$25.56$, $n = 432$ cells) against displacement $0.201\times$ ($0.080$--$0.280$, $n = 72$) at $q$\_proj. Scope, stated rather than smoothed: this pair was measured on a **5-fine-tune consensus core drawn from this paper's own 24-fine-tune family** (cococap, okvqa, refcoco-seg, textvqa, vqav2), not on the 24-fine-tune core itself, and the $k$\_proj half of the same split is a rank-kernel artifact of multi-query attention (gradient ratio $0.906$, at random) and carries nothing. The pooled $q{+}k$ figure once quoted for this pair was retired as a mixture of the two.
+- **Not the weight null space** --- A13; the base's lowest-$\sigma$ directions have gain $\approx 0$ and deletion cost $-0.0004$ nats; the avoided band has neither property.
+- **Not top-energy coordinates** --- deleting those costs $+10838$ perplexity (A5); the band costs $0.15$ nats.
+- **Not curvature or stiffness** --- a structured top-$k$ control is more gradient-rich and stiffer yet moves far more; on the same 5-fine-tune core the gradient/displacement dissociation survives it.
+- **Not the BOS/attention-sink phenomenon, but not unrelated to it either.** The object is a weight-input subspace defined over a fine-tune family, with no reference to token position, and position 0 carries only $0.13\%$ of total activation energy. But the band's top-32 leverage coordinates and the top-32 position-0 energy coordinates share a median of **15 of 32 coordinates against a chance level of $0.5$ --- about $30\times$ chance** (per layer 3 to 20, rising with depth). Shared coordinates, not shared position-energy. We report this because the reverse claim would have been convenient.
+- **Not a transferable feature subspace** --- a frozen token probe read through the band reaches $R^2 = 0.089$ against $0.201$ through the most-written directions and $0.080$ through Haar (ceiling $0.402$): it loses to the structured control on every stratum.
 - **Not a compact removable handle** --- no practical protection or removal claim is made.
 
 ## D. The two-factor surface (registered hypothesis, not a result)
 
-Candidate law: deletion cost ≈ f(removed energy × reader gain), fit on banked arms, tested held-out on a bank the fit never saw. Status: not yet computed from artifacts †. If it fits with held-out prediction beating energy-alone, §5 gains a law; if not, §5 stays qualitative and the paper stands.
+Candidate law: deletion cost $\approx f(\text{removed energy} \times \text{reader gain})$, fit on banked arms and tested on held-out banks the fit never saw, against an energy-alone baseline with the same parameter count. The held-out set (`anti32`, `topenergy128`) and the decision rule were frozen before any fit. Status: † --- blocked on A9b, which supplies the realized energies for every costed arm on one substrate. If the held-out error beats energy-alone with a bootstrap interval clear of parity, §5 gains a law; if not, §5 stays qualitative and the paper stands unchanged.
 
-## E. Blocking gates before any public build
+## E. Objects, substrates, and what is comparable
 
-1. AMUNDSEN different-model critic pass †.
-2. Spectrum-control replication with CIs at both sites †.
-3. Second-family energy-matched cell (14B, banked inputs) †.
-4. Two-factor surface computed from artifacts (Appendix D) †.
-5. Re-derive all † rows; resolve the delivery-pair scope (Appendix C).
-6. Prior-art sweep: naming note, basis-dependence deltas, outlier-set-mobility defense †.
+| Tag | Object | Base model | Construction | Base ppl | Used in |
+|---|---|---|---|---|---|
+| **O1** | 24-fine-tune **invariant core** (the primary object) | PaliGemma-3b-pt-224 / gemma-2b decoder | bottom-32 eigenspace of the consensus Gram over 24 same-init fine-tunes, $q$\_proj | 22.03 (this work), 22.43 (A3) | §2, §3, A1--A8 |
+| **O2** | gemma-2b **census core** | google/gemma-2b | census-bank core32 | --- | §4, §5 (gemma-2b half), A10--A14 |
+| **O3** | Qwen2.5-14B **census core** | Qwen/Qwen2.5-14B | census-bank core32 | 6.19 | §3 replication, §5 (14B half), A9, A12 |
 
-## F. Reproduction
+O1 and O2 are **distinct objects** by direct measurement: median subspace Jaccard $0.0586$ (per layer $0.029$--$0.145$), against a matched-rotation floor whose 95th percentile is $0.0080$ --- so they share roughly $7\times$ chance structure while being far from identical, and all 18 layers exceed the floor. Two caveats we state rather than bury. First, a *floor* is not a *ceiling*: without knowing what two independent estimates of the same object score, "distinct" is a claim against chance only, which is why A16 measures the same statistic between two disjoint 12-fine-tune halves of one family †. Second, related work shows fitted subspaces of this kind are not always identifiable across re-draws \citep{thomas2026nosubspace}, so the ceiling is expected to sit well below 1.
 
-Figures regenerate from the banked verdict JSONs via `make figures` (paths and repo SHA are stamped in each figure footer). The paper builds with `make draft`; the public target `make arxiv` is gated on the removal of every † marker in this source.
+**Firewall.** Numbers never cross a substrate boundary; only ratios are compared. One coincidence is worth naming so no reader mistakes it for agreement: O1's band costs $0.15221$ nats to delete and O3's costs $0.15247$, on models with base perplexities of $22.03$ and $6.19$. These are unrelated quantities that happen to agree to three digits. The comparable quantities are the ratios, and they differ: $2.90\times$ against $4.96\times$.
+
+## F. Blocking gates before any public build
+
+1. Second-family replication with CIs at both sites (A9b) †.
+2. Two-factor surface computed from artifacts (Appendix D) †.
+3. Same-object reproducibility ceiling and the width-knob spectrum (A16, A2b) †.
+4. Blind different-model score and adversarial critic pass on this manuscript.
+
+Resolved since v0: the different-model critic pass on the second-family arms (its VOID qualifier now travels with A9); the estimator declaration (§3 and A4 quote the per-window paired estimator throughout; the corpus-aggregate reading of the same contrast is a different number and is not mixed with it); every registry-quoted † row in the v0 results table, each corrected where it was wrong --- the existence row was 79/79 with mean $z$ of $-386$ to $-759$, not "75/75, $z \approx -412$" (that $z$ was one matrix's value); the "$114\times$" row was a $q$/$k$-shared-band statistic, not a mid-$\sigma$ one; the "17 of 18 layers" figure was the count of energy-carrying layers, not a per-layer cost result, and the lone exception (layer 0, holding no energy in the band, selected by the identical rule) is the falsifier against circularity; and the delivery pair's provenance is now stated in full.
+
+## G. Reproduction
+
+Figures regenerate from the banked verdict JSONs via `make figures`; paths and the repo SHA are stamped in each figure footer. The paper builds with `make draft`. The public target `make arxiv` is gated on the removal of every † marker in this source, and on the provenance lint that checks each results-table row names a resolvable artifact.
