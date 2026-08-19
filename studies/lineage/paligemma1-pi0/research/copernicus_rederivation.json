@@ -142,10 +142,30 @@
     },
     {
       "arm": "X2",
-      "prefix": "copernicus_x2score2",
-      "status": "NO-VERDICT-YET",
-      "note": "artifact present but unscored (arm running, or it halted early)",
-      "commit_sha": "7424076110482d4e52382c4e9bf1762a3057c475"
+      "prefix": "copernicus_x2score28c",
+      "banked_verdict": "ADJUDICATED",
+      "rederived_verdict": "ADJUDICATED",
+      "agrees": true,
+      "evidence": {
+        "per_type": {
+          "down_proj": "follows the pull",
+          "gate_proj": "escapes the pull",
+          "k_proj": "escapes the pull",
+          "o_proj": "follows the pull",
+          "q_proj": "escapes the pull",
+          "up_proj": "escapes the pull",
+          "v_proj": "follows the pull"
+        },
+        "n_void_instrument": 0,
+        "n_types": 7,
+        "recorded_summary": {
+          "n_types": 7,
+          "n_void_instrument": 0,
+          "arm_adjudicable": true,
+          "note": "a type whose N2 band has zero width is not adjudicated; if every type voids, the arm has measured rho but adjudicated nothing"
+        }
+      },
+      "commit_sha": "e5d95df0bb9f70abf4558077f27f56721ee3f345"
     }
   ],
   "disagreements": [],

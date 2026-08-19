@@ -1029,8 +1029,8 @@
       "item": "53+82",
       "wave": "WF",
       "state": "BANKED",
-      "verdict": "VOID-INSTRUMENT",
-      "artifact_note": "results/copernicus_x2score2 (7/7 types: N2 band zero-width; 28-layer rerun @ copernicus_x2s28b in flight)",
+      "verdict": "ADJUDICATED",
+      "artifact_note": "results/copernicus_x2score28c (7/7 types; down/o/v follow, q/k/gate/up escape; N1 pull 0.99-1.00; 7-layer run VOID)",
       "status": "NO-ARTIFACT"
     },
     {

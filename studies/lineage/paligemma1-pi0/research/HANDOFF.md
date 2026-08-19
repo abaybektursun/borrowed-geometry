@@ -1,7 +1,7 @@
 # COPERNICUS HANDOFF — end of session 3
 
-Written by `scripts/copernicus_session_end.sh` at 2026-08-18T20:17:13Z.
-Commit: bbc7fee5c58e823490d899430b024cf8624ed9de on science/copernicus.
+Written by `scripts/copernicus_session_end.sh` at 2026-08-19T08:51:39Z.
+Commit: d81c8c7e018e12467a3f76d32bf8d03a14327681 on science/copernicus.
 
 ## Roster headline
 ```
@@ -10,14 +10,13 @@ ROSTER 45 arms — BANKED=22 · PARKED=6 · PLANNED=16 · UNLOCKED=1
 
 ## EXACT NEXT ACTION
 
-PULL CO-X2's 28-LAYER RERUN. Stream: results/copernicus_x2s28b (r7i.4xlarge, 196 cells = 28 layers x 7 types, ~30 min/model, RSS ~85 GB of 128, 1400-min budget, reaper 2026-08-19T17:43). When 'STREAM COMPLETE' appears, score it on a GPU box: bash scripts/copernicus_launch.sh infra.aws_pg.jobs.copernicus_x2 copernicus_x2score28 g6e.2xlarge 300 "--manifest-sha256 92a8e8b1869a9b374fbd6850691b8528101049ed217cfa12261edf3e529a75bf --stage score --stage-s3 s3://pg-lineage-769063704696/results/copernicus_x2s28b/out --layers 0,1,2,...,27". WHY: the banked 7-layer X2 (results/copernicus_x2score2) is VOID-INSTRUMENT on all 7 types because a 7-point Spearman gives a zero-width N2 band; 28 points should fix it. If it does NOT (bands still degenerate), the statistic is not adjudicable by this null design and X2 should be closed VOID with that stated. Then point scripts/copernicus_rederive.py ARMS['X2'] at the new score prefix. That closes W-F. Session 4 = W-1 (M1, M2, M3, M5, X1b [UNLOCKED, 331 survivors @ copernicus_x1a2], X3, X5, X6a/b). STANDING NOTES: (1) an EventBridge reaper does NOT govern run_job.sh's in-instance 'timeout --signal=KILL' -- size --budget-min at launch (this killed CO-B1). (2) do not run scripts/copernicus_report.py by hand after a session end; it stales HANDOFF.md and trips the A3 gate. (3) results/copernicus_x2s28b's provenance stamp reads dirty=true from a stray untracked shell script; infra/ was clean.
+W-F IS COMPLETE. All W-F arms are banked or parked with unlocks; CO-X2 closed ADJUDICATED at 28 layers (results/copernicus_x2score28c). Session 4 = W-1: M1, M2, M3, M5, X1b, X3, X5, X6a/b. X1b is UNLOCKED — 331 shape-validated smolVLA survivors banked at results/copernicus_x1a2, census floor was 12. STANDING NOTES: (1) an EventBridge reaper does NOT govern run_job.sh's in-instance 'timeout --signal=KILL'; size --budget-min at launch (this killed CO-B1 seven hours in). (2) do not run scripts/copernicus_report.py by hand after a session end; it stales HANDOFF.md and trips the A3 gate. (3) g6e.2xlarge falls back to g6e.xlarge (32 GB host) under capacity pressure — check a job's memory model against the SMALLEST type in its fallback list, not the one requested; this OOMed the first 28-layer score. (4) CO-X2's marginal cells (down_proj, o_proj) need more DRAWS, not more layers — the bands are non-degenerate now, just narrow.
 
 ## Open jobs
 ```
-INSTANCE               TYPE           JOB              STATE         UPTIME  COST
-i-06cc470c5986a2f49    r7i.4xlarge    copernicus_x2    running        2.08h  (set price)
+no pg-lineage instances running  ->  $0 GPU spend
 ```
-(in-flight COPERNICUS instances: 1)
+(in-flight COPERNICUS instances: 0)
 
 ## Resume steps
 
@@ -62,7 +61,7 @@ F9	CHART	39	WF	BANKED	-	f93 frozen 0/5 3-class; f94 sensitivity: Qwen 118 modern
 F10	CHART	51	WF	BANKED	-	results/copernicus_f10b (46/46 unlock verified; 46-225x chance, ordering is spike-count artifact; outlier-index cell carried)
 X1a	CHART	40	WF	BANKED	-	results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)
 X1b	VERD	40	W1	UNLOCKED	-	census; 331 survivors banked @ x1a2
-X2	VERD	53+82	WF	BANKED	VOID-INSTRUMENT	results/copernicus_x2score2 (7/7 types: N2 band zero-width; 28-layer rerun @ copernicus_x2s28b in flight)
+X2	VERD	53+82	WF	BANKED	ADJUDICATED	results/copernicus_x2score28c (7/7 types; down/o/v follow, q/k/gate/up escape; N1 pull 0.99-1.00; 7-layer run VOID)
 X3	VERD	82	W1	PLANNED	-	-
 X4	VERD	13	-	PARKED	-	no short-run dW banked anywhere; unlock = a run banking dW/Grams
 X5	VERD	45	W1	PLANNED	-	-
