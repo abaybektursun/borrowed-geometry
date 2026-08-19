@@ -11,6 +11,15 @@ is, and it is regenerated from the artifacts it names.
 
 ## 2026-08-19 — session 1 opens
 
+### Freeze (spec §0)
+
+- **Tag `amundsen-freeze-v1.0` → `f07c63a0b035438466c73187fe7b9486a442044a`, 2026-08-19T05:35:45Z.**
+  What it freezes: the seven arms' cells and manifests, `analysis_amundsen.py`'s verbatim §6 rules
+  (with the pre-launch disambiguations and secondary readings recorded as deviations 5–8 below),
+  `dryrun_amundsen.py`, and the reference numbers recomputed from artifacts in
+  `amundsen_reference.json`. Everything after the tag is execution — rentals, scoring, journal
+  entries, and the infra fixes hosts forced, each of them journalled here.
+
 ### Substrate
 
 - Worktree `../ntm-frozen-gemma-amundsen`, branch `science/amundsen`, forked from `main` at

@@ -185,16 +185,16 @@
     "auto_respawn": true,
     "created_utc": "2026-08-19T07:57:24Z",
     "status": "open",
-    "realized_usd": 1.268,
+    "realized_usd": 1.36,
     "load_min": 1.1,
     "billing": {
       "gpu": {
-        "usd": 1.257,
-        "hours": 0.765
+        "usd": 1.348,
+        "hours": 0.82
       },
       "storage": {
-        "usd": 0.011,
-        "hours": 0.774
+        "usd": 0.012,
+        "hours": 0.829
       }
     },
     "unbilled_loading_hours": 0.009

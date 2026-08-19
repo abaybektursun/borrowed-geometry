@@ -7,7 +7,8 @@ State lives here + `amundsen_arms.tsv`. Narrative lives in `2026-08-18_amundsen_
 ## WHERE
 
 - Program: AMUNDSEN, the vast.ai adjudication batch. Successor batch to SHACKLETON, riding its harness.
-- Spec: `2026-08-18_amundsen_program_spec.md` v0.1 DRAFT → frozen by the executor per its §0.
+- Spec: `2026-08-18_amundsen_program_spec.md` v0.1 → **frozen at tag `amundsen-freeze-v1.0`
+  (`f07c63a0`, 2026-08-19T05:35:45Z)**, before any billed rental.
 - Substrate: worktree `../ntm-frozen-gemma-amundsen`, branch `science/amundsen`.
 - Compute: vast.ai only. Ceiling **$20** (`infra/vast/budget.json`, this program's ledger only).
 - Namespace: `infra/vast/program.json` = `amundsen` → S3 `results/amundsen_<rental>`, instance label
