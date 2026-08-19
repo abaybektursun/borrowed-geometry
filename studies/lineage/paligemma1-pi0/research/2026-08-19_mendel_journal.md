@@ -1782,3 +1782,55 @@ optimizers**, which is what the contrast requires. The claim is therefore about 
 projections, and the mechanism — SGD's update is a sum of outer products with the layer inputs and
 so inherits their spectrum, while Adam's coordinate-wise m̂/√v̂ normalisation flattens it — is not
 specific to them.
+
+
+---
+
+## 2026-08-19 — MN-13 v5: the corrected run, and a sign flip the collision was hiding
+
+The re-run after the key-collision retraction. It reproduces the recomputation from v4's atlas
+**to five decimals** — sink vs energy-matched −0.01201 [−0.01592, −0.00837] against the predicted
+−0.01201 [−0.01597, −0.00838]; sink vs haar +0.02674 [+0.02316, +0.03035] against +0.02674
+[+0.02316, +0.03034]. The retraction analysis was right, and the corrected numbers are now banked
+from a run rather than from an arithmetic patch.
+
+**The frozen rule, at the pre-registered k = 32** (270 cells, not the 810 the collision produced):
+
+| contrast | delta | 95% CI |
+|---|---|---|
+| sink vs energy-matched | −0.01201 | [−0.01592, −0.00837] |
+| sink vs energy-matched, matched cells only (66) | −0.02157 | [−0.03067, −0.01318] |
+| sink vs haar | +0.02674 | [+0.02316, +0.03035] |
+
+Sink mean 0.15174, energy-matched 0.16375, haar 0.12500. **92 cells above the band, 34 below.**
+**Verdict AMBIGUOUS** — the sink does not exceed the energy band (so not SINK-COUPLED) but does
+exceed it somewhere (so not ENERGY-ONLY). Hop shuffle p = 0.310; still no per-hop structure.
+
+### The ladder, which the pooled number could not show
+
+Across the ladder the sink, the energy control and the haar band are **identical** — only the
+object changes, because k sets the rank of the stiff subspace whose motion is being measured.
+
+| k (stiff rank) | sink | energy-matched | delta | 95% CI |
+|---|---|---|---|---|
+| **8** | 0.19190 | 0.18251 | **+0.00940** | **[+0.00459, +0.01434]** |
+| 32 | 0.15174 | 0.16375 | −0.01201 | [−0.01592, −0.00837] |
+| 128 | 0.12587 | 0.14386 | −0.01799 | [−0.02097, −0.01504] |
+
+The sign **flips**, monotonically, and the k = 8 interval clears zero. Arrangement change measured
+on the eight stiffest curvature directions lands in the sink *more* than an equally-energetic
+subspace predicts; measured on the top 128 it lands *less*. Averaged over the three rungs — which
+is what the collision silently did — the flip cancels into a single muddy negative.
+
+**This is registered as an observation, not promoted to a result.** The frozen rule scores k = 32
+and the verdict stays AMBIGUOUS. Reading the k = 8 rung as the headline because it is the one that
+clears zero would be choosing the rung after seeing the data, which is the same move the MN-2 sign
+correction refused. What can be said: **the relationship between arrangement change and the sink
+depends on which part of the curvature spectrum you look at, and that dependence was invisible
+until the ladder was actually separated.**
+
+**Unchanged caveat.** The energy-matched control still only holds on 71 of 270 cells (26.3%, worst
+miss 4116×), for the reason recorded before: this arm builds its control on the real activation
+eigenbasis, where the sink's energy share is often below anything a 32-dimensional subspace can
+reach. Restricted to the 66 matched cells at k = 32 the direction is unchanged and larger
+(−0.02157). The haar contrast has no energy-matching dependency at all.
