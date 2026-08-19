@@ -430,7 +430,6 @@ def energy_matched_control(act, k: int, e_target: float, seed: int, *, tol: floa
     Callers must EXCLUDE or separately report unmatched cells; this function refuses to hide them.
     """
     import numpy as np
-    from infra.pg import conserved_core_probes as CCP
     e2 = np.asarray(act, dtype=np.float64) ** 2
     assert e2.ndim == 1 and (e2 >= 0).all() and e2.sum() > 0, "not a positive energy profile"
     order = np.argsort(-e2)

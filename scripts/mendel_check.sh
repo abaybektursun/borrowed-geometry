@@ -7,6 +7,8 @@
 #
 # Three things must hold before any arm reaches an instance:
 #   1. every mendel module compiles and is pyflakes-clean
+#      (this used to filter out "imported but unused", which hid five real dead imports —
+#       including one created by a refactor the same afternoon. The filter is gone.)
 #   2. the §9 dry-run gate passes at the sha being shipped
 #   3. the §9 handoff contract holds (a completion report without a NEWER HANDOFF.md is stale)
 set -euo pipefail
@@ -21,11 +23,11 @@ echo "[check] py_compile ok ($(echo "$MODS" | wc -w | tr -d ' ') modules)"
 
 VENV=.pgvenv/bin/python
 if [ -x "$VENV" ] && "$VENV" -c "import pyflakes" 2>/dev/null; then
-  OUT=$("$VENV" -m pyflakes $MODS | grep -v "imported but unused" || true)
+  OUT=$("$VENV" -m pyflakes $MODS || true)
   if [ -n "$OUT" ]; then echo "[check] PYFLAKES FAIL:"; echo "$OUT"; exit 1; fi
   echo "[check] pyflakes ok"
 elif python3 -c "import pyflakes" 2>/dev/null; then
-  OUT=$(python3 -m pyflakes $MODS | grep -v "imported but unused" || true)
+  OUT=$(python3 -m pyflakes $MODS || true)
   if [ -n "$OUT" ]; then echo "[check] PYFLAKES FAIL:"; echo "$OUT"; exit 1; fi
   echo "[check] pyflakes ok"
 else

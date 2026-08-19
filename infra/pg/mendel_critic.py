@@ -42,7 +42,6 @@ def average_rank(values):
 
 def spearman(x, y) -> float:
     """Spearman's ρ via tie-corrected average ranks."""
-    import numpy as np
     rx, ry = average_rank(x), average_rank(y)
     rx = rx - rx.mean()
     ry = ry - ry.mean()

@@ -36,7 +36,6 @@ import sys
 import numpy as np
 
 from infra.aws_pg.jobs.mendel_mn1_transport import _delta, _ft_decoder, _lineage_decoder
-from infra.pg import darwin_w0 as W0
 from infra.pg import humboldt_core as H
 from infra.pg import humboldt_weights as WT
 from infra.pg import mendel_core as MC

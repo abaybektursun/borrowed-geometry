@@ -41,7 +41,6 @@ energy-matched band; else AMBIGUOUS.
 CPU only, banked artifacts. FAIL LOUD: no try/except, no synthetic fallback.
 """
 import argparse
-import collections
 import itertools
 import json
 import pathlib
