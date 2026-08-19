@@ -1,18 +1,18 @@
 [
   {
-    "amount": "1.348",
+    "amount": "1.681",
     "description": "Instance 48091421 GPU  charge:    hours * $/hr",
     "instance_id": 48091421,
-    "quantity": "0.820",
+    "quantity": "1.023",
     "rate": "1.6432",
     "timestamp": 1787097600,
     "type": "charge"
   },
   {
-    "amount": "0.012",
+    "amount": "0.015",
     "description": "Instance 48091421 storage charge: hours * $/hr",
     "instance_id": 48091421,
-    "quantity": "0.829",
+    "quantity": "1.032",
     "rate": "0.0148",
     "timestamp": 1787097600,
     "type": "charge"

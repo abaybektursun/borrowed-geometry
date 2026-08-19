@@ -160,22 +160,40 @@ def am4(D, out):
 
 def am5(D, out):
     rows = [json.loads(l) for l in open(f"{D}/v2b_rows.jsonl") if l.strip()]
-    key = "fresh_bottom32_motion_share"
-    fig, ax = plt.subplots(figsize=(7, 4.2))
-    for gauge, color in (("unrotated", "#1f77b4"), ("hadamard", "#d62728")):
-        steps = sorted({r["step"] for r in rows if r["gauge"] == gauge})
-        med = [np.median([r[key] for r in rows if r["gauge"] == gauge and r["step"] == s])
-               for s in steps]
-        ax.plot(steps, med, "o-", color=color, label=f"{gauge} (seed median)")
-        for seed in sorted({r["seed"] for r in rows if r["gauge"] == gauge}):
-            pts = sorted([r for r in rows if r["gauge"] == gauge and r["seed"] == seed],
-                         key=lambda r: r["step"])
-            ax.plot([p["step"] for p in pts], [p[key] for p in pts], lw=0.6,
-                    alpha=0.4, color=color)
+    keys = [("fresh_bottom32_motion_share", "cumulative (the frozen rule's tracker)"),
+            ("fresh_bottom32_motion_share_win", "windowed (horizon-matched, the fix)")]
+    keys = [(k, t) for k, t in keys if k in rows[0]]
+    fig, axes = plt.subplots(1, len(keys) + 1, figsize=(5.2 * (len(keys) + 1), 4.2))
+    axes = np.atleast_1d(axes)
+    for ax, (key, title) in zip(axes, keys):
+        for gauge, color in (("unrotated", "#1f77b4"), ("hadamard", "#d62728")):
+            steps = sorted({r["step"] for r in rows if r["gauge"] == gauge})
+            med = [np.median([r[key] for r in rows if r["gauge"] == gauge and r["step"] == s])
+                   for s in steps]
+            ax.plot(steps, med, "o-", ms=3, color=color, label=f"{gauge} (seed median)")
+            for seed in sorted({r["seed"] for r in rows if r["gauge"] == gauge}):
+                pts = sorted([r for r in rows if r["gauge"] == gauge and r["seed"] == seed],
+                             key=lambda r: r["step"])
+                ax.plot([p["step"] for p in pts], [p[key] for p in pts], lw=0.6,
+                        alpha=0.35, color=color)
+        ax.set_xscale("log"); ax.set_yscale("log")
+        ax.set_xlabel("step"); ax.set_ylabel("fresh bottom-32 motion share")
+        ax.set_title(f"AM-5 · {title}", fontsize=10)
+        ax.legend(fontsize=8)
+    ax = axes[-1]
+    for key, title in keys:
+        steps = sorted({r["step"] for r in rows})
+        ratio = [np.median([r[key] for r in rows if r["gauge"] == "hadamard" and r["step"] == s])
+                 / np.median([r[key] for r in rows if r["gauge"] == "unrotated" and r["step"] == s])
+                 for s in steps]
+        ax.plot(steps, ratio, "o-", ms=3, label=title)
+    ax.axhline(1.0, color="k", lw=0.8, label="parity")
+    ax.axhline(1.25, color="#2ca02c", ls="--", lw=0.8, label="RE-FORMATION bar (1.25)")
+    ax.axhline(2.0, color="#d62728", ls="--", lw=0.8, label="SCAR bar (2.0)")
     ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel("step"); ax.set_ylabel("fresh bottom-32 motion share")
-    ax.set_title("AM-5 · scar vs re-formation (cumulative tracker, the frozen rule's)")
-    ax.legend(fontsize=8)
+    ax.set_xlabel("step"); ax.set_ylabel("hadamard / unrotated")
+    ax.set_title("AM-5 · the ratio the frozen rule reads", fontsize=10)
+    ax.legend(fontsize=7)
     _save(fig, out, "am5_trajectory.png", f"{D}/v2b_rows.jsonl")
 
 
