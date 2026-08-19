@@ -1,0 +1,20 @@
+{
+  "mn5_ladder_complete": {
+    "_required": false,
+    "blocked": [
+      "tier_0.5_quorum_footprint",
+      "tier_1_realized_motion"
+    ],
+    "note": "tiers 0.5 and 1 are blocked on FEATURES, not compute; unlocks named",
+    "ok": false
+  },
+  "mn5_tier0_beats_majority_class": {
+    "_required": false,
+    "floor": 0.9428571428571428,
+    "majority_class": "retained",
+    "n_test": 70,
+    "note": "freeze A12: the floor is the majority-class rate, NOT the sealed predictors' 0.4821 \u2014 all four of those score below a constant",
+    "ok": false,
+    "tier0": 0.9428571428571428
+  }
+}

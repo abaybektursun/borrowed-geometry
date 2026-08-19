@@ -13,7 +13,7 @@ MN-1	MDE	26a	W1	PLANNED	-	-
 MN-2	ARM	26b	W1	PLANNED	-	-
 MN-3	ARM	32	W1	PLANNED	-	-
 MN-4	ARM	16	W1	PLANNED	-	-
-MN-5	ARM	17t0	W1	PLANNED	-	-
+MN-5	ARM	17t0	W1	BANKED	NO-TIER-BEATS-DW	mendel/mn5_metrics.json (floor 0.9429 = tier0 0.9429; rho -0.473 p 0.084; tiers 0.5/1 blocked on features)
 MN-6	ARM	18	W1	PLANNED	-	-
 MN-7	ARM	15b	W1	PLANNED	-	-
 MN-8	ARM	24+95	W1	PLANNED	-	-

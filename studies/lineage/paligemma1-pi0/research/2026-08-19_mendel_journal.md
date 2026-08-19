@@ -494,3 +494,69 @@ four sealed predictors encode far richer priors than a single weight norm and al
 *below* a constant predictor, and the outcome is ~80% "retained" — there is very little variance
 for any feature to explain. If ‖ΔW‖ nonetheless beats the floor, that is a genuine surprise and
 the forecasting direction gains its first working feature.
+
+
+---
+
+## 2026-08-19 — MN-5 (the survival-predictor ladder) — NO-TIER-BEATS-DW
+
+Artifacts: `mendel/mn5_metrics.json`, `mendel/mn5_gates.json`, `mendel/mn5_manifest.json`.
+
+**Population as frozen.** 168 labelled cells over the 24 official `ft-*` fine-tunes and 4
+faculties. Unit-level split: 14 units / 98 cells train, 10 units / 70 cells test.
+
+### The result
+
+| rung | test accuracy |
+|---|---|
+| tier −1, majority class ("retained") | **0.9429** |
+| tier 0, ‖ΔW‖ threshold | **0.9429** |
+
+Tier 0 does not beat its floor. **Verdict: NO-TIER-BEATS-DW.**
+
+And the failure is specifically an OUT-OF-SAMPLE failure, not a failure to learn. The threshold
+rule found a real, non-degenerate boundary on the training half — ‖ΔW‖ ≥ 60.05 ⇒ not-retained —
+scoring **0.959 on train against a train majority of 0.878**, an 8-point gain. On the held-out
+units that gain is exactly **zero**. This is what the unit-level firewall is for: had the split
+been by cell, each fine-tune's four faculty cells would have straddled it and the same ΔW would
+have appeared on both sides.
+
+### The accuracy metric has no headroom here, and that is the more useful finding
+
+Of 168 labelled cells only **16** are not-retained (12 train, 4 test). With four positive cases in
+the held-out half, classification accuracy cannot discriminate between a good predictor and a
+constant — the ceiling and the floor are 4/70 apart. Reporting "tier 0 scores 0.94" as a success
+would be a cannot-fail statistic, and reporting "tier 0 fails to beat the floor" as strong evidence
+of no relationship would be a cannot-win one.
+
+The rank statistic is the one with power, and it is the reason my second prediction missed:
+
+**Spearman(‖ΔW‖, per-unit faculty-survival rate) = −0.473, permutation p = 0.084 (n = 24 units).**
+
+Negative, i.e. *larger total weight change → lower survival* — the intuitive direction. Not
+significant at 0.05, but well outside what I registered. So the honest reading is: ‖ΔW‖ carries
+directional information about survival that a classifier cannot exploit against a 94%-majority
+outcome. This is a measurement-design finding for the whole forecasting direction — survival
+prediction must be scored on a continuous or rank statistic, not on accuracy, until a stratum with
+a balanced outcome exists.
+
+### Prediction grid, filled 1:1
+
+| # | prediction | conf | actual | outcome |
+|---|---|---|---|---|
+| MN5-a | tier 0 does NOT beat the majority floor → NO-TIER-BEATS-DW | 0.70 | 0.9429 vs 0.9429 | **HIT** |
+| MN5-b | \|ρ\| < 0.4 and permutation p > 0.10 | 0.65 | ρ = −0.473, p = 0.084 | **MISS on both clauses** |
+
+MN5-b missed in the direction of *more* signal than I expected, which is the more interesting way
+to be wrong: I under-predicted the feature and over-trusted the accuracy metric.
+
+### What is blocked, and the unlock that just got cheaper
+
+Tiers 0.5 and 1 remain BLOCKED-WITH-UNLOCK on features (no per-fine-tune QUORUM footprint is
+banked; the official fine-tunes are published endpoints with no motion trajectory). Given the
+finding above, the tier-1 unlock via MN-1's FT-family stage is now more valuable than it looked at
+freeze: it produces per-fine-tune column write-energy profiles on exactly these 24 units, which is
+a *richer continuous* feature to correlate against survival rate — the readout that actually has
+power here.
+
+**Status (23 rows):** 5 run (G1, G2, G3, G4, MN-5) · 15 planned · 3 blocked-with-unlock.
