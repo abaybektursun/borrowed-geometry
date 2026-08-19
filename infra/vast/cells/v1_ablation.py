@@ -22,6 +22,15 @@ AMUNDSEN AM-1 adds, without touching any banked arm's construction:
        decides whether "the band is LIVE at 14B" is a core statement or an
        activation-energy statement. The activation Gram it needs is
        accumulated in the same ACT pass and eigendecomposed on device.
+  specmatched32_s{0,1,2}    (AM-1b, opt-in via `spectral_control`) the control the
+       AM-1 result asks for: energy-matched is not SPECTRUM-matched, because the
+       energy-matched draw takes its energy from the leading eigendirections
+       while core32 may spread the same energy differently. This arm writes
+       core32 in the activation Gram's eigenbasis (A = V^T Q), randomises the
+       SIGN of every entry — which leaves each eigendirection's contribution
+       |A_ij| and therefore the whole removed-energy profile untouched — and
+       re-orthonormalises. Same energy, same spectral placement, different
+       directions.
   magmatched32_s{0,1,2}     the planted/magnitude control (standing rule, queue
        item 91): core32's own matrix with every ENTRY sign-randomized, then
        re-orthonormalised — identical per-coordinate magnitude profile, no
@@ -61,6 +70,7 @@ def run(cell, out_dir):
     n_act = int(cell.get("n_act_windows", 32))
     n_abl = int(cell.get("n_abl_windows", 49))
     n_extra_seeds = int(cell.get("n_extra_seeds", 3))   # ematch / magmatch draws
+    spectral = bool(cell.get("spectral_control", False))  # AM-1b's spectrum-matched arm
     K = 32
 
     bdir = "/workspace/banks"
@@ -185,7 +195,7 @@ def run(cell, out_dir):
     # and the construction degenerates to Haar. That is a disclosure, not a
     # failure — it is banked per layer and the layer is flagged.
     random_floor = K / d
-    ematch_diag = []
+    ematch_diag, spec_diag = [], []
     for L in range(NL):
         # fp32 eigh: the construction uses only the top-m eigenspace and the
         # eigenvalue PROPORTIONS, and the realized energy is re-measured below
@@ -201,6 +211,22 @@ def run(cell, out_dir):
                 tol=max(0.02 * e_target, 1e-6), max_resample=200)
             U[(f"energymatched32_s{s}", L)] = torch.as_tensor(
                 np.ascontiguousarray(Q), dtype=torch.float32, device=dev)
+            if spectral:
+                # A = V^T Q_core: row i is core32's footprint on eigendirection i.
+                # Sign-randomising the ENTRIES preserves every |A_ij|, so the
+                # per-eigendirection energy profile — and hence the removed
+                # energy — is preserved by construction; the QR that follows
+                # perturbs it slightly and the realized values are measured.
+                A = V.T @ U[("core32", L)].cpu().numpy().astype(np.float64)
+                srng = np.random.default_rng(60_000 + 1000 * s + L)
+                As = A * srng.choice([-1.0, 1.0], size=A.shape)
+                Qs, _ = np.linalg.qr(V @ As)
+                U[(f"specmatched32_s{s}", L)] = torch.as_tensor(
+                    np.ascontiguousarray(Qs[:, :K]), dtype=torch.float32, device=dev)
+                spec_diag.append({"layer": L, "seed": s,
+                                  "profile_l1_rel_change": float(
+                                      np.abs((V.T @ Qs[:, :K]) ** 2 - A ** 2).sum()
+                                      / (A ** 2).sum())})
             if s == 0:
                 ematch_diag.append({"layer": L, "e_target": float(e_target),
                                     "e_realized": float(e_real),
@@ -216,8 +242,8 @@ def run(cell, out_dir):
             f"energy match failed at L{r['layer']}: {r}"
 
     # ---- realized shares for EVERY arm (the two-directional match check) ----
-    ext_arms = tuple(f"{n}_s{s}" for n in ("energymatched32", "magmatched32")
-                     for s in range(n_extra_seeds))
+    names = ("energymatched32", "magmatched32") + (("specmatched32",) if spectral else ())
+    ext_arms = tuple(f"{n}_s{s}" for n in names for s in range(n_extra_seeds))
     verify_arms = ("core32", "topenergy32") + ext_arms
     acc2 = {}
     ppl_pass(corpus[:n_act], act_accumulate=acc2, act_arms=verify_arms)
@@ -228,6 +254,7 @@ def run(cell, out_dir):
                    "median_share": {b: float(np.median(v))
                                     for b, v in arm_shares.items()},
                    "energy_match_per_layer": ematch_diag,
+                   "spectral_match_per_layer": spec_diag,
                    "random_floor_k_over_d": random_floor,
                    "n_layers_below_random_floor":
                        int(sum(r["below_random_floor"] for r in ematch_diag))},

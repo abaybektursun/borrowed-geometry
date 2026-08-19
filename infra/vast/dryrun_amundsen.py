@@ -96,6 +96,38 @@ def check_planted():
     print(f"dryrun 2 OK  planted control (magnitude preserved, overlap {ov:.3f})")
 
 
+# ----------------------------------------------------------------------- 2b
+def check_spectrum_matched():
+    """AM-1b's control: same removed energy, same spectral placement, new
+    directions. The construction sign-randomises core32's coordinates IN THE
+    GRAM'S EIGENBASIS, so every |A_ij| — and therefore the per-eigendirection
+    energy profile — is preserved before the re-orthonormalisation."""
+    d, k = 128, 8
+    V, mu, G = _gram(d)
+    rng = np.random.default_rng(21)
+    core, _ = np.linalg.qr(V[:, :k] + 0.3 * rng.standard_normal((d, k)))
+    A = V.T @ core
+    srng = np.random.default_rng(22)
+    Qs, _ = np.linalg.qr(V @ (A * srng.choice([-1.0, 1.0], size=A.shape)))
+    Qs = Qs[:, :k]
+    assert np.allclose(Qs.T @ Qs, np.eye(k), atol=1e-8)
+    e_core, e_spec = _share(core, G), _share(Qs, G)
+    prof_core = (A ** 2).sum(axis=1)
+    prof_spec = ((V.T @ Qs) ** 2).sum(axis=1)
+    l1 = float(np.abs(prof_spec - prof_core).sum() / prof_core.sum())
+    ov = float(np.linalg.norm(core.T @ Qs, "fro") ** 2 / k)
+    assert abs(e_spec - e_core) <= 0.10 * e_core, (e_core, e_spec)
+    assert l1 < 0.35, f"spectral profile not preserved (L1 rel {l1})"
+    assert ov < 0.6, f"spectrum-matched control still shares the direction ({ov})"
+    # MUTANT: sign-randomising in the STREAM basis instead of the eigenbasis
+    # must NOT preserve the spectral profile as well
+    Qm, _ = np.linalg.qr(core * np.random.default_rng(23).choice([-1.0, 1.0], core.shape))
+    l1_m = float(np.abs(((V.T @ Qm) ** 2).sum(axis=1) - prof_core).sum() / prof_core.sum())
+    assert l1_m > l1, f"the stream-basis mutant matched the profile as well ({l1_m} vs {l1})"
+    print(f"dryrun 2b OK  spectrum-matched control (dE {abs(e_spec-e_core)/e_core:.3f}, "
+          f"profile L1 {l1:.3f} vs mutant {l1_m:.3f}, overlap {ov:.3f})")
+
+
 # ------------------------------------------------------------------------ 3
 def _gemma_rmsnorm(x, w, eps=1e-6):
     """The reference: gemma multiplies by (1 + w), never by w."""
@@ -351,6 +383,7 @@ def check_rules():
 if __name__ == "__main__":
     check_energy_matched()
     check_planted()
+    check_spectrum_matched()
     check_softread_gain()
     check_horizon_matched_delivery()
     check_rules()

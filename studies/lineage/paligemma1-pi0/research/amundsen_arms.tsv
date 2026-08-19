@@ -12,3 +12,4 @@ AM-6	PRIM	11	W2	BANKED	REAL	results/amundsen_am6_v3seeds (7/8 cells keep sign; h
 AM-6g	RIDE	11	PRE	BANKED	NO-FIT-RUN-AM6	amundsen_am6_pregate.json
 AM-7	PRIM	6+12	W2	BLOCKED	-	blocked on AM-2 best-lr
 AM-5b	PRIM	92	W2	PLANNED	-	the §6.5 pre-authorised continuation to 5000 steps
+AM-1b	RIDE	90	RES	PLANNED	-	EXPLORATORY spectrum-matched control (the limitation AM-1 named)

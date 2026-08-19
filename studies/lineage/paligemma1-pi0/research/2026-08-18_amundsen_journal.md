@@ -518,3 +518,22 @@ Action taken: destroyed (ledger stamped `killed_operator` / `wedged` with the re
 code, excludes the starved machine, and landed on the same fat host (1.5 TB RAM, 48 cores) that has
 been running AM-5b without trouble. Zero cells had banked, so nothing was lost but time and
 $0.015 of storage.
+
+## 2026-08-19 — AM-1b queued: the spectrum-matched control (EXPLORATORY, registered before it runs)
+
+AM-1's stated limitation is that energy-matched is not spectrum-matched. `specmatched32` closes it:
+core32 is written in the activation Gram's eigenbasis (A = Vᵀ Q_core), every ENTRY's sign is
+randomised — which leaves each |A_ij|, hence the per-eigendirection energy profile and the removed
+energy, untouched — and the result is re-orthonormalised. Same energy, same spectral placement,
+different directions. Gated offline before shipping (`dryrun_amundsen.check_spectrum_matched`):
+removed energy matches to 3.5%, spectral profile L1 relative error **0.055** against **0.513** for
+the stream-basis mutant, subspace overlap with core 0.078.
+
+**Registered expectation, before the run (executor, conf 0.6):** the AM-1 finding SURVIVES — the
+spectrum-matched arm costs ≳ 0.5 wikitext ppl, i.e. much closer to energymatched32's +0.757 than to
+core32's +0.152. If instead it lands near +0.15, then the 5× was spectral placement and AM-1's
+headline must be rewritten as "a subspace with core32's spectral footprint is cheap, whoever's
+directions it uses" — which would be a different and equally publishable statement.
+
+This arm is EXPLORATORY and beyond the frozen spec: it is the curiosity fraction of the budget
+(~$0.16), and it is registered here with its kill condition rather than run and then interpreted.
