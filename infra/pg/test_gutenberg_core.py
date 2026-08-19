@@ -220,3 +220,59 @@ def test_two_factor_nonpositive_heldout_fails_loud():
     arms["heldA"]["dnll_w"] = np.full(98, -0.01)
     with pytest.raises(AssertionError):
         G.two_factor_analysis(arms, ["heldA", "heldB"], n_boot=10, seed=0)
+
+
+# ---------------- GB-3 aggregation (the post-loop block, on synthetic cells) ----------------
+
+def _synth_gb3(rng, n=98, ntok=511, mu=None):
+    """One synthetic run in v1_ablation's artifact shape: fresh seed slots s3/s4/s5."""
+    mu = mu or {}
+    none = 2.0 * ntok + rng.normal(0, 1.0, n)
+    tbl = {"none": {"nll": none.tolist(), "ntok": [ntok] * n}}
+    for arm, m in mu.items():
+        tbl[arm] = {"nll": (none + m * ntok + rng.normal(0, 0.2, n)).tolist(),
+                    "ntok": [ntok] * n}
+    return tbl
+
+
+def test_build_gb3_metrics_confirms_on_synthetic_inversion():
+    rng = np.random.default_rng(11)
+    mu = {"core32": 0.05}
+    for s_ in (3, 4, 5):
+        mu[f"energymatched32_s{s_}"] = 0.30
+        mu[f"specmatched32_s{s_}"] = 0.28
+        mu[f"magmatched32_s{s_}"] = 0.80
+    for s_ in range(3):
+        mu[f"haar32_s{s_}"] = 0.01
+    wn = _synth_gb3(rng, mu=mu)
+    wn_qk = _synth_gb3(rng, mu={"core32": 0.4, "energymatched32_s3": 0.9,
+                                "energymatched32_s4": 0.95, "energymatched32_s5": 0.88})
+    rows = {"reproduction_gate": {"tol": 1e-3, "checked": ["none", "core32"]}}
+    m = G.build_gb3_metrics(wn, wn_qk, rows, n_boot=200)
+    assert m["verdict"] == "AM1B-CONFIRMED", m["verdict"]
+    assert m["S_over_C"][1] > 1.0
+    assert m["inversion_verdict_fresh"] == "INVERSION-HOLDS"
+    # the two counts are DIFFERENT statistics and must not be conflated (the 94-vs-91 defect)
+    assert "core_cheaper_than_spec_in_n_windows" in m
+    assert "core_cheaper_than_ematch_in_n_windows" in m
+    assert m["fresh_draw_arms"]["spec"] == ["specmatched32_s3", "specmatched32_s4",
+                                            "specmatched32_s5"]
+    assert m["qk_bridge_exploratory"]["E_over_C"][0] > 1.0
+    assert m["reproduction_gate"]["tol"] == 1e-3
+    json.dumps(m)
+
+
+def test_build_gb3_metrics_reversed_branch_reachable():
+    rng = np.random.default_rng(12)
+    mu = {"core32": 0.5, "energymatched32_s3": 0.05, "specmatched32_s3": 0.04,
+          "haar32_s0": 0.01}
+    m = G.build_gb3_metrics(_synth_gb3(rng, mu=mu), None, {}, n_boot=100)
+    assert m["verdict"] == "REVERSED"
+    assert m["inversion_verdict_fresh"] == "REVERSED"
+    assert "qk_bridge_exploratory" not in m
+
+
+def test_build_gb3_metrics_fails_loud_without_a_prefix_arm():
+    rng = np.random.default_rng(13)
+    with pytest.raises(AssertionError):
+        G.build_gb3_metrics(_synth_gb3(rng, mu={"core32": 0.1}), None, {}, n_boot=50)

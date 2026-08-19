@@ -363,6 +363,60 @@ def build_gb1_metrics(rows_by_site, wnll_by_site, gates, ematch_diag, arm_shares
 
 
 # ===========================================================================
+# GB-3 aggregation (pure — the dry run executes this on synthetic cells).
+# MENDEL lesson: the post-loop block that assembles results and writes metrics is the most
+# expensive place in a job to hold a bug, because you only reach it after all the compute.
+# ===========================================================================
+
+def build_gb3_metrics(wnll, wnll_qk, rows, seed=20260819, n_boot=1000):
+    """GB-3's verdict from one run's per-window NLLs.
+    wnll / wnll_qk: {arm: {"nll": [...], "ntok": [...]}} at the q site and the q+k site, both
+    sharing the same `none` arm. rows: the arm/ppl table (its reproduction_gate is carried
+    through). Confirmatory statistic is the spectrum-matched ratio at the q site (AM-0.5.5)."""
+    none = wnll["none"]
+    ntok = np.asarray(none["ntok"], dtype=np.float64)
+
+    def dn(arm, table):
+        return dnll_per_window(table[arm]["nll"], none["nll"], ntok)
+
+    def pooled(prefix, table):
+        ks = sorted(k for k in table if k.startswith(prefix) and k != "none")
+        assert ks, f"no arms with prefix {prefix}"
+        return np.mean([dn(k, table) for k in ks], axis=0), ks
+
+    core = dn("core32", wnll)
+    sp, sp_arms = pooled("specmatched32", wnll)
+    em, em_arms = pooled("energymatched32", wnll)
+    sc = paired_ratio_ci(sp, core, n_boot, seed)
+    ec = paired_ratio_ci(em, core, n_boot, seed + 1)
+    core_ci = boot_mean_ci(core, n_boot, seed + 2)
+    em_ci = boot_mean_ci(em, n_boot, seed + 3)
+    out = {
+        "verdict": am1b_confirm_verdict(sc),
+        "S_over_C": sc, "E_over_C": ec,
+        "dnll": {"core32": core_ci, "specmatched32": boot_mean_ci(sp, n_boot, seed + 4),
+                 "energymatched32": em_ci},
+        "core_cheaper_than_spec_in_n_windows": int((core < sp).sum()),
+        "core_cheaper_than_ematch_in_n_windows": int((core < em).sum()),
+        "n_windows": int(core.size),
+        "fresh_draw_arms": {"spec": sp_arms, "ematch": em_arms},
+        "inversion_verdict_fresh": inversion_verdict(core_ci, em_ci),
+        "reproduction_gate": rows.get("reproduction_gate"),
+    }
+    if wnll_qk:
+        core_qk = dn("core32", wnll_qk)
+        em_qk, em_qk_arms = pooled("energymatched32", wnll_qk)
+        out["qk_bridge_exploratory"] = {
+            "E_over_C": paired_ratio_ci(em_qk, core_qk, n_boot, seed + 5),
+            "dnll_core32": boot_mean_ci(core_qk, n_boot, seed + 6),
+            "dnll_energymatched32": boot_mean_ci(em_qk, n_boot, seed + 7),
+            "pooled_arms": em_qk_arms,
+            "note": "FUNC's q+k instrument on this substrate — bridge row, no confirmatory weight",
+        }
+    return out
+
+
+# ===========================================================================
 # GB-A aggregation
 # ===========================================================================
 

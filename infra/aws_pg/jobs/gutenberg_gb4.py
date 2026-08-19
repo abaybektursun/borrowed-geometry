@@ -63,52 +63,22 @@ def main():
                              wk / "rows.json").read_text())
     gb2 = json.loads(_fetch(a.gb2_uri, wk / "gb2.json").read_text())
 
+    # ---- GB-3 verdict: assembled by the TESTED pure function, not inline here ----
+    gb3 = G.build_gb3_metrics(wn, wn_qk, rows, seed=SEED)
+    (out / "gutenberg_gb3_verdict.json").write_text(
+        json.dumps(gb3, indent=2, sort_keys=True, default=float))
+    sc = gb3["S_over_C"]
+    print(f"[gb4] GB-3 verdict={gb3['verdict']} S/C={sc[0]:.3f} [{sc[1]:.3f},{sc[2]:.3f}] "
+          f"E/C={gb3['E_over_C'][0]:.3f}", flush=True)
+
+    # ---- GB-4 surface: (cost, E, G) triples from one run ----
+    per_share = shares["per_layer_share"]
+    gain_rows = gb2["qwen14b_rows"]
     none = wn["none"]
     ntok = np.asarray(none["ntok"], dtype=np.float64)
 
     def dn(arm, table):
         return G.dnll_per_window(table[arm]["nll"], none["nll"], ntok)
-
-    def pooled(prefix, table):
-        ks = sorted(k for k in table if k.startswith(prefix) and k != "none")
-        assert ks, f"no {prefix} arms in window NLLs"
-        return np.mean([dn(k, table) for k in ks], axis=0), ks
-
-    # ---- GB-3 verdict (site q = the confirmatory instrument) ----
-    core = dn("core32", wn)
-    sp, sp_arms = pooled("specmatched32", wn)
-    em, em_arms = pooled("energymatched32", wn)
-    sc = G.paired_ratio_ci(sp, core, seed=SEED)
-    ec = G.paired_ratio_ci(em, core, seed=SEED + 1)
-    core_ci = G.boot_mean_ci(core, seed=SEED + 2)
-    gb3 = {
-        "verdict": G.am1b_confirm_verdict(sc),
-        "S_over_C": sc, "E_over_C": ec,
-        "dnll": {"core32": core_ci, "specmatched32": G.boot_mean_ci(sp, seed=SEED + 3),
-                 "energymatched32": G.boot_mean_ci(em, seed=SEED + 4)},
-        "core_cheaper_than_spec_in_n_windows": int((core < sp).sum()),
-        "n_windows": int(core.size),
-        "fresh_draw_arms": {"spec": sp_arms, "ematch": em_arms},
-        "inversion_verdict_fresh": G.inversion_verdict(
-            core_ci, G.boot_mean_ci(em, seed=SEED + 4)),
-        "reproduction_gate": rows.get("reproduction_gate"),
-    }
-    core_qk = dn("core32", wn_qk)
-    em_qk, _ = pooled("energymatched32", wn_qk)
-    gb3["qk_bridge_exploratory"] = {
-        "E_over_C": G.paired_ratio_ci(em_qk, core_qk, seed=SEED + 5),
-        "dnll_core32": G.boot_mean_ci(core_qk, seed=SEED + 6),
-        "dnll_energymatched32": G.boot_mean_ci(em_qk, seed=SEED + 7),
-        "note": "FUNC's q+k instrument on the 14B substrate — bridge row, no confirmatory weight",
-    }
-    (out / "gutenberg_gb3_verdict.json").write_text(
-        json.dumps(gb3, indent=2, sort_keys=True, default=float))
-    print(f"[gb4] GB-3 verdict={gb3['verdict']} S/C={sc[0]:.3f} [{sc[1]:.3f},{sc[2]:.3f}]",
-          flush=True)
-
-    # ---- GB-4 surface: (cost, E, G) triples from one run ----
-    per_share = shares["per_layer_share"]
-    gain_rows = gb2["qwen14b_rows"]
 
     def med_gain(arm):
         key = _gain_key(arm)
