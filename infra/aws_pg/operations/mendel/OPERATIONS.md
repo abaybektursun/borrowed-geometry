@@ -36,6 +36,7 @@ layers); `shackleton_census_g2b/out/banks` = 36 files (`q_proj` ONLY × 18 × {c
 |---|---|---|---|---|---|---|
 | 2026-08-19T17:10:53Z | G4 | `results/mendel_g4_v1` | g6e.2xlarge | — (never launched) | 150 min | FAILED at launch — `InsufficientInstanceCapacity` in every AZ. No instance, no S3 write, $0. Retried; 4 attempts at ~3 min spacing, capacity returned on the 4th. |
 | 2026-08-19T17:22:38Z | G4 | `results/mendel_g4_v1` | g6e.2xlarge | `i-04b05ffd3226e25d2` | 150 min | OK — `STATUS exit=0`, 18.1 min wall (17:22:38Z→17:40:46Z), self-terminated, fleet empty. `verdict=REPRODUCED`, all 3 gates ok. |
+| 2026-08-19T17:49:31Z | MN-1 stage 1 (backbone hops) | `results/mendel_mn1_backbone_v1` | r7i.2xlarge | `i-042a641b08a207bb4` | 180 min | OK — `pg run` exit 0, `STATUS exit=0`, 35.0 min wall (17:49:31Z→18:24:31Z), self-terminated, instance `terminated`. `verdict=INHERITED-BEYOND-TRAFFIC`; single gate `mn1_instrument_stable` ok, no void hops. Gated+stamped+shipped sha all `e2c92abe` (HEAD moved to `5d2c219f` under a concurrent session AFTER launch — stamp-per-attempt held). |
 | 2026-08-19T17:59:06Z | MN-4 | `results/mendel_mn4_v1` | r7i.2xlarge | `i-008bbd97e138ab314` | 60 min | OK — `STATUS exit=0`, 91 s wall (17:59:10Z→18:00:41Z), self-terminated. `verdict=NO-REACH`, 126 cells, gate `mn4_map_not_mostly_censored` ok. Launch was HELD ~5 min on a dirty tree (see below); gate re-run on the shipped tree. |
 
 ## Defects found in shared infrastructure

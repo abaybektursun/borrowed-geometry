@@ -9,7 +9,7 @@ G1	GATE	27	W0	BANKED	MIXED	mendel/g1_metrics.json (3 CONFIRM, 2 QUALIFIED, 0 DEM
 G2	GATE	13	W0	BANKED	MIXED	mendel/g2_metrics.json (T1 CONFIRMED, T2 CONFIRMED-WITH-REGIME, T3 GATE-HONEST)
 G3	GATE	17-gate	W0	BANKED	CONFIRMED	mendel/g3_metrics.json (pending 0/1054; majority-class null 0.8393)
 G4	GATE	12	W0	BANKED	REPRODUCED	results/mendel_g4_v1 (act-mag mean 0.41598, abs_diff 0.0)
-MN-1	MDE	26a	W1	PLANNED	-	-
+MN-1	MDE	26a	W1	BANKED	INHERITED-BEYOND-TRAFFIC	results/mendel_mn1_backbone_v1 (frozen token; SUBSTANTIVE READING AMBIGUOUS -- the 2 clearing hops correlate r=0.86, the independent hop is -0.135)
 MN-2	ARM	26b	W1	PLANNED	-	-
 MN-3	ARM	32	W1	PLANNED	-	-
 MN-4	ARM	16	W1	BANKED	NO-REACH	results/mendel_mn4_v1 (refined-energy -0.118 [-0.143,-0.097]; membership 0.046 vs energy 0.394)

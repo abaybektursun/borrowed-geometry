@@ -768,3 +768,104 @@ computed from a diagonal is not a weaker version of the test, it is a different 
 fail in the direction the KILL names.
 
 **Status (23 rows):** 7 run · 12 planned · 4 blocked-with-unlock (MN-7, MN-15, MN-18, MN-19).
+
+
+---
+
+## 2026-08-19 — MN-1, THE MDE — frozen token INHERITED-BEYOND-TRAFFIC, and why that is not the reading
+
+`results/mendel_mn1_backbone_v1`, 35 min on r7i. Artifacts: `mendel/mn1_metrics.json`,
+`mendel/mn1_gates.json`, `mendel/mn1_manifest.json`. The G4 cross-reference block inside the run
+reproduces the banked G4 values at `abs_diff = 0.0`.
+
+### What was measured
+
+| hop | k | observed | traffic null | haar | **delta** | CI | clears |
+|---|---|---|---|---|---|---|---|
+| `g2b→pg1` | 32 | 0.2648 | 0.3999 | 0.0075 | **−0.1351** | [−0.197, −0.077] | no (negative) |
+| `pg1→pi0` | 32 | 0.3867 | 0.3341 | 0.0078 | **+0.0527** | [+0.031, +0.073] | **yes** |
+| `pg1→pi05` | 32 | 0.3571 | 0.3329 | 0.0077 | **+0.0242** | [+0.006, +0.043] | **yes** |
+
+Two hops clear at the primary k, so the frozen rule returns **INHERITED-BEYOND-TRAFFIC**. The
+instrument was healthy: 0 / 4 / 2 cells excluded of 18 / 108 / 108 by the A7 split-half gate, no
+VOID hop, and the full control trinity present on every statistic.
+
+Note the scale first. Haar sits at 0.008; BOTH the parent's sink bank and the parent's activation
+traffic land near 0.33–0.40. The sink address and the traffic address are each hugely better than
+chance at saying where a hop declines to write, and MN-1 measures only the gap between them — a gap
+of +0.05 on a 0.33 baseline.
+
+### The rule's precondition fails, and it is the word "independent"
+
+§2's rule reads "with CI clear of 0 at **≥2 independent hops**". The two hops that cleared share
+PG1 as parent, and π0.5 descends from π0's line. Measured across the 103 cells both hops keep:
+
+* Pearson(observed_π0, observed_π0.5) = **+0.863**
+* Spearman(delta_π0, delta_π0.5) = **+0.550**, Pearson **+0.567**
+
+They are largely one measurement, not two. Meanwhile the one genuinely independent hop —
+`g2b→pg1`, a different parent, a different consensus cloud — goes **the other way**, and not
+marginally: −0.135 [−0.197, −0.077]. There, gemma-2b's activation traffic predicts where the
+gemma-2b→PG1 hop declined to write *better than gemma-2b's own sink bank does*.
+
+So: **one lineage direction shows a small transport signal beyond traffic; the other independent
+direction shows the reverse; and the two-hop requirement was met by two non-independent hops.** On
+the rule's own independence condition the evidence is AMBIGUOUS, not INHERITED-BEYOND-TRAFFIC.
+
+Per §6/e the frozen rule is not swapped after unblinding. Both readings are banked (§6/b): the
+**frozen token is INHERITED-BEYOND-TRAFFIC**, and the **substantive reading is AMBIGUOUS with one
+direction for and one against**. Every downstream use must carry the second.
+
+This is the elegant-unification alarm in §8 firing exactly where it was aimed. "The sink is
+inherited along the lineage" is the attractive sentence, the frozen rule produces it, and the
+independence check is what stops it.
+
+### Three more things that qualify it
+
+**k-sensitivity.** At the secondary k=8, π0.5 does not clear ([−0.013, +0.056]) and only π0 does —
+one hop, which the rule reads as AMBIGUOUS. A verdict that changes with the address width is a
+marginal verdict.
+
+**The hops' instruments are not identical, which weakens the cross-hop comparison.** gemma-2b's
+bank covers `q_proj` only (18 cells vs 108), its consensus is over 12 *community* fine-tunes rather
+than 24 *official* ones, and its traffic comes from SHACKLETON's anchor (98 windows, sdpa) while
+PG1's comes from G4 (24 windows, eager). The negative sign at `g2b→pg1` is therefore not cleanly
+comparable to the positive signs at the π hops. This does not rescue the positive result — it means
+the one contradicting hop is also the one measured differently, and the program cannot currently
+tell those apart.
+
+**The signal has a consistent type structure.** Per type at k=32, both clearing hops are positive
+on the residual-stream-reading types and **negative on `o_proj`**:
+
+| type | π0 | π0.5 |
+|---|---|---|
+| v_proj | +0.125 | +0.022 |
+| q_proj | +0.093 | +0.033 |
+| up_proj | +0.056 | +0.036 |
+| k_proj | +0.045 | +0.028 |
+| gate_proj | +0.040 | +0.038 |
+| **o_proj** | **−0.056** | **−0.014** |
+
+`o_proj` reads the attention output rather than the residual stream. MN-4 found `down_proj` — the
+other non-residual-axis type — behaving oppositely to the rest on the consistency signature. Two
+arms, two instruments, the same split: whatever transport exists lives on the residual stream and
+not on the types that read something else.
+
+### Prediction grid, filled 1:1
+
+| row | prediction | conf | actual | outcome |
+|---|---|---|---|---|
+| director §11 | "INHERITED-BEYOND-TRAFFIC at the family hops, TRAFFIC-ONLY toward π0" | 0.5 | the reverse: the π hops clear, the family-lineage hop is negative | **token right, direction MISS** |
+
+The director's token is the one the rule returned, but for the opposite hops. The 24-fine-tune
+family hop — the "family hops" half of that prediction — did NOT run in stage 1 and is untested;
+it is the natural next measurement and would supply a genuinely independent third hop.
+
+### What would settle it
+
+The FT-family hop (24 children of PG1, each scored against a leave-one-out parent bank per freeze
+A2) is the missing independent evidence, and it is the one hop whose 24 members are independent of
+each other in a way π0 and π0.5 are not. `mendel_ft_family.py` is written and streams the family
+once for MN-1's hop, MN-2 and MN-5's tier 1 together.
+
+**Status (23 rows):** 8 run · 11 planned · 4 blocked-with-unlock.
