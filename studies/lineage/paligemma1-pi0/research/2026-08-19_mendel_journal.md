@@ -1522,3 +1522,49 @@ are on this page; the verdict is the rule's.
 **What survives either way.** Against the structured control the core loses on every stratum: all
 units −0.1119, fine-tunes −0.0876, lineage −0.1851. NO-TRANSFER does not depend on the pooling
 choice. What the pooling choice changes is only whether the core also fails to beat chance.
+
+
+---
+
+## 2026-08-19 — MN-2 on the full 24 fine-tunes: ENERGY-ONLY, and the incumbent wins
+
+The 10-fine-tune run journalled earlier was a companion; this is the arm. **24 fine-tunes,
+2592 cells.** It supersedes the earlier entry, and it changes one of its conclusions.
+
+**The co-location half — unchanged and larger.** Sink 0.04126 against an energy-matched control at
+0.12099 and a haar band at 0.12498. **All 2592 cells sit below the band; none above.**
+
+| contrast | delta | 95% CI | fine-tunes below |
+|---|---|---|---|
+| all cells | −0.07973 | [−0.08035, −0.07911] | 24/24 |
+| matched cells only (1656, 63.9%) | −0.07989 | [−0.08065, −0.07918] | 24/24 |
+| vs the HAAR band | −0.08371 | [−0.08426, −0.08317] | 24/24 |
+| per-fine-tune, matched cells | −0.07989 | [−0.08340, −0.07616] | 24/24, sign p = 1.19e-07 |
+
+Recomputed from the banked atlas into `mendel/mn2_v1_energy_match_recompute.json`. Instrument
+validated a third time: measured haar band 0.124975 against the analytic √(32/2048) = 0.125.
+
+**Verdict ENERGY-ONLY** under the frozen rule as written, which requires the sink to EXCEED the
+band. It does the opposite, on every cell. The token still misdescribes the measurement — an
+equally-energetic subspace catches three times the write — and the pre-registration's sign error is
+recorded above, not repaired here.
+
+**The functional half FAILS, and this reverses the companion run.** The gate asks whether the sink
+statistic beats the total-‖ΔW‖ incumbent as a predictor of PLENUM faculty survival:
+
+| statistic | Spearman vs survival | n units |
+|---|---|---|
+| sink fraction | +0.2640 | 24 |
+| sink minus energy-matched | +0.1420 | 24 |
+| **total ‖ΔW‖ (the incumbent)** | **−0.4741** | 24 |
+
+`mn2_beats_the_total_write_incumbent`: **FAIL**. On the 10-unit companion I wrote that the sink
+statistic beat total write within that run — it did, because on those ten units the incumbent was
+only −0.1470. On all 24 the incumbent is −0.4741, which is also, to three decimals, MN-5's banked
+−0.4734 computed independently on the same stratum. **The ten-unit subsample understated the
+incumbent by a factor of three, and my earlier sentence was an artifact of it.** Corrected here.
+
+The gate's own note states the consequence: *a sink statistic that does not beat total ‖ΔW‖ is the
+same finding in new coordinates, not a co-location finding.* The write avoids the sink — that is
+solid, on 2592 cells against two independent controls. But as a *predictor of what a fine-tune
+costs a faculty*, knowing how far the weights moved beats knowing where they moved.

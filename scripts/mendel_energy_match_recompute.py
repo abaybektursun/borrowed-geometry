@@ -22,6 +22,7 @@ reads the parquet, never a prior summary of it.
 FAIL LOUD: no try/except, no fallback.
 """
 import argparse
+import hashlib
 import json
 import math
 import pathlib
@@ -153,7 +154,12 @@ def main():
     if a.atlas:
         spec["atlas"] = a.atlas
     out = pathlib.Path(a.out)
-    cache = pathlib.Path(a.cache) / f"{a.arm.lower()}_atlas.parquet"
+    # Keyed on the SOURCE URI, not the arm. Keying on the arm meant MN-2's two runs -- the 10-FT
+    # v2 and the 24-FT v1 -- collided in one cache file, so asking for v1 silently re-read v2 and
+    # wrote a result labelled with v1's URI. Caught only because the cell count did not match what
+    # the job reported. A cache that can mislabel provenance is worse than no cache.
+    cache = (pathlib.Path(a.cache) /
+             f"{a.arm.lower()}_{hashlib.sha256(spec['atlas'].encode()).hexdigest()[:12]}.parquet")
     wide = paired_frame(load_atlas(spec["atlas"], cache), spec)
     res = {"arm": a.arm, "source": spec["atlas"], "statistic": spec["statistic"],
            **contrasts(wide, a.seed, spec["group"])}
