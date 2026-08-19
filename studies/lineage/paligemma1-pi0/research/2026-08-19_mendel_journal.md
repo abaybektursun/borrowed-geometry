@@ -1356,3 +1356,55 @@ ln(D−1)/(−ln β₂), not a moved crossover.
 Recorded **BLOCKED-WITH-UNLOCK** with the offline half banked.
 
 **Status (23 rows):** 13 run · 3 planned · 7 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-6 correction: 39.7% of its energy-matched controls were not matched
+
+Found by auditing my own arm against an analytic value, and it changes MN-6's numbers slightly
+without changing its verdict. Recorded here rather than folded silently into the entry above.
+
+**The check that found it.** For a random 32-dim subspace of ℝ²⁰⁴⁸ the expected write fraction is
+√(32/2048) = 0.12500. MN-6's measured haar band mean is **0.12453** — 0.4% agreement, which
+validates the `write_fraction` instrument independently. The sink sits at 0.11930 (−4.6% vs chance)
+and the energy-matched control at 0.13212 (+5.7%), exactly the ordering the design predicts. Then
+the same audit checked whether the energy-matched control had actually matched, and 1716 of 4320
+cells had not.
+
+**The mechanism.** `conserved_core_probes.energy_matched_subspace` takes a `tol` that reads like a
+guarantee and silently returns its closest attempt instead. Two failure modes, both present:
+
+* **Structurally unreachable targets.** At `q_proj` L0 the sink captures **4.5e-5** of the
+  activation energy. No 32-dim subspace of a 2048-dim space can capture that little, so the closest
+  reachable one captures 1.6e-2 — **350× the target**.
+* **Reachable targets it simply misses.** The routine picks an INTEGER m and draws Haar frames in
+  span(top-m), so achievable energies form a discrete ladder whose rungs exceed 3% at small
+  targets. Measured hit rate on a lognormal profile: 0% at target 0.05, 40% at 0.15, 45% at 0.30.
+
+**The bias runs toward my own conclusion**, which is why it needed recomputing rather than a
+footnote: a control capturing MORE energy than the sink shows a higher write fraction, inflating
+apparent sink-avoidance.
+
+**Recomputed. The verdict survives.**
+
+| contrast | delta | 95% CI | adapters below |
+|---|---|---|---|
+| all cells, as banked | −0.01283 | [−0.01342, −0.01219] | 39/40 |
+| **matched cells only (2604, 60.3%)** | **−0.01325** | [−0.01404, −0.01244] | 39/40, sign p = 3.7e-11 |
+| **vs the HAAR band** (no energy dependency at all) | **−0.00523** | [−0.00569, −0.00477] | 29/40, sign p = 3.2e-3 |
+
+The matched-subset contrast is slightly LARGER than the all-cells one, so the unmatched cells were
+diluting the effect rather than creating it. And the haar comparison, which has no energy-matching
+dependency whatsoever, is independently significant. **LORA-RESPECTS-CORE stands on both controls.**
+
+**Scope beyond this arm.** The §13 ledger row for that surface reads "REUSED | verified :237" — it
+was verified to EXIST, not to WORK. Every program that called it without checking the returned
+energy has the same exposure. MENDEL's fix is `mendel_core.energy_matched_control`, which returns
+the match quality and a `matched` flag; `conserved_core_probes` itself is left alone because
+changing its behaviour would silently move other programs' banked comparisons.
+
+**Consequence for MN-2, which is running now.** `mendel_ft_family` uses the same unchecked helper,
+so its energy-matched control will have the same exposure and its result must be read on the
+matched subset and against the haar band, exactly as above. Noted before its numbers land, so the
+restriction is not a post-hoc choice.
