@@ -107,3 +107,53 @@ stack-dependent, which is a finding about MERCATOR, not about MENDEL, and would 
 
 **Status (23 rows):** 0 run · 20 planned · 3 blocked-with-unlock (MN-15, MN-18, MN-19 — freeze
 A10: external gates on queue items 96/97 and the CURIOSITY append).
+
+---
+
+## 2026-08-19 — G3 (PLENUM verification) — CONFIRMED
+
+Verified from the artifacts, never from the evaluation doc's prose, exactly as the gate specifies.
+Artifacts + sha256 in `mendel/g3_manifest.json`; gate table in `mendel/g3_gates.json`.
+
+**The frozen cell count.** `n_cells_total = 1054` in `plenum/map_impossible.json`, whose own header
+records that it was frozen BEFORE measurement. 100 cells are declared impossible there.
+
+**pending = 0.** Recounted over all 737 records in `plenum_agg_final2/out/cells.json`: 582 measured
+(carrying `verdict`) + 155 gated (carrying `state` + `gate`). No record in any state containing
+"pending". The remaining 317 of the 1054 are the impossible (100) and rule-selected-out (217) cells,
+terminal by construction. The counter refuses a record carrying neither field rather than bucketing
+it as not-pending.
+
+**The sealed negative — and a stronger reading of it than PLENUM's own.** Each sealed predictor's
+hit rate recomputed from its own `rows` (all four agree with their banked summaries to 1e-9):
+
+| sealed predictor | hit rate | hits / adjudicated |
+|---|---|---|
+| H_fragility | 0.4821 | 54 / 112 |
+| H_recipe | 0.3661 | 41 / 112 |
+| PROGRAM | 0.3661 | 41 / 112 |
+| H_similarity | 0.2500 | 28 / 112 |
+
+The observed outcome mix over those same 112 cells is **retained 94 · consumed 11 · partial 7**, so
+a constant "always retained" predictor scores **0.8393**. Every sealed predictor is far BELOW the
+trivial baseline, and the mechanism is visible in their predictions: they call "consumed" 56–91
+times out of 112 when only 11 cells were consumed.
+
+This does not weaken PLENUM's nothing-predicts-survival negative — it strengthens it. The sealed
+predictors are not at chance; they are systematically anti-predictive, over-forecasting
+consumption. But it changes what MN-5 has to clear, so it is frozen as amendment **A12**: the
+ladder's floor is the majority-class rate 0.8393, not the sealed predictors' 0.4821. Comparing a
+tier only against the sealed predictors would let a tier scoring 0.6 read as a win while being much
+worse than a constant. That is precisely a cannot-fail statistic, and it is now closed before MN-5
+runs.
+
+**The matrix MN-5/MN-14 consume** (`mendel/g3_plenum_matrix_manifest.json`): 362 cells over 50
+checkpoint units and 5 faculties (caption/grounding/ocr/vqa 82 each, reading 34). Labels: retained
+250 · consumed 42 · partial 21 · **unlabelled 49**. The 49 unlabelled cells are measured but not
+adjudicated; they are counted separately rather than coerced, because MN-5 fits on labels and a
+null silently stringified would become a phantom class.
+
+**Gate outcome:** CONFIRMED. MN-5 and MN-14 are UNBLOCKED; no re-scope to the lineage faculty
+tables is needed.
+
+**Status (23 rows):** 1 run (G3) · 19 planned · 3 blocked-with-unlock.

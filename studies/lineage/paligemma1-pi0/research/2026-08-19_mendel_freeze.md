@@ -30,6 +30,7 @@ Every row is a decision made BEFORE any number was produced, with the artifact t
 | A9 | MN-3's KILL rule re-pointed from the haar control to the **structured** control | §5's standing rule is "never haar alone"; the spec's MN-3 row named haar as the kill bar while listing highway-projection among its controls — an internal inconsistency |
 | A10 | Arms whose external gate cannot land in this program are declared BLOCKED-WITH-UNLOCK up front, not discovered late | MN-15/MN-19 are gated on queue items 96/97 which belong to the executor relay, not to MENDEL |
 | A11 | MN-1's HOP side is per-coordinate **column write energy**, not a bottom-32 eigenbasis | on MQA matrices (k/v_proj, ΔW is 256×2048) a single hop's Gram has a 1792-dim null space; measured recovery of a planted quiet set is Jaccard 0.03–0.10 (chance 0.008) vs 1.000 for column energy |
+| A12 | MN-5's ladder floor is the **majority-class rate (0.8393)**, not the sealed predictors' 0.4821 | G3, recomputed: over PLENUM's 112 adjudicated cells the outcome mix is retained 94 / consumed 11 / partial 7, and all four sealed predictors score BELOW a constant "always retained" predictor |
 
 ---
 

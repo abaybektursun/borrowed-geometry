@@ -1,0 +1,195 @@
+{
+  "arm": "G3",
+  "atlas": {
+    "n_rows": 8,
+    "n_vectors": 0,
+    "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-ntm-frozen-gemma/f5f22ccf-5161-467c-b64d-20fcc0f22b31/scratchpad/g3_out/atlas.parquet"
+  },
+  "best_sealed": {
+    "hit_rate": 0.48214285714285715,
+    "name": "H_fragility"
+  },
+  "gates_mn5_mn14": "UNBLOCKED",
+  "majority_class_null": {
+    "hit_rate": 0.8392857142857143,
+    "label": "retained",
+    "n_adjudicated": 112,
+    "observed_distribution": {
+      "consumed": 11,
+      "partial": 7,
+      "retained": 94
+    },
+    "predicted_mix": {
+      "H_fragility": {
+        "consumed": 56,
+        "retained": 56
+      },
+      "H_recipe": {
+        "consumed": 78,
+        "retained": 34
+      },
+      "H_similarity": {
+        "consumed": 91,
+        "retained": 21
+      },
+      "PROGRAM": {
+        "consumed": 78,
+        "retained": 34
+      }
+    },
+    "sealed_worse_than_trivial": [
+      "H_fragility",
+      "H_recipe",
+      "H_similarity",
+      "PROGRAM"
+    ]
+  },
+  "n_frozen_cells": 1054,
+  "n_gated": 155,
+  "n_impossible": 100,
+  "n_measured": 582,
+  "n_pending": 0,
+  "n_records_in_cells_json": 737,
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "f8bbed21f458bfae45797db31834318c0511a1dc",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:21:59Z",
+    "tags_at_head": []
+  },
+  "queue_item": "17-gate",
+  "sealed_predictors": {
+    "H_fragility": {
+      "banked_hit_rate": 0.48214285714285715,
+      "banked_n_scored": 112,
+      "hit": 54,
+      "hit_rate": 0.48214285714285715,
+      "miss": 58,
+      "n_rows": 168,
+      "n_scored": 112,
+      "outcomes": {
+        "hit": 54,
+        "miss": 58,
+        "unmeasured": 56
+      },
+      "unmeasured": 56
+    },
+    "H_recipe": {
+      "banked_hit_rate": 0.36607142857142855,
+      "banked_n_scored": 112,
+      "hit": 41,
+      "hit_rate": 0.36607142857142855,
+      "miss": 71,
+      "n_rows": 168,
+      "n_scored": 112,
+      "outcomes": {
+        "hit": 41,
+        "miss": 71,
+        "unmeasured": 56
+      },
+      "unmeasured": 56
+    },
+    "H_similarity": {
+      "banked_hit_rate": 0.25,
+      "banked_n_scored": 112,
+      "hit": 28,
+      "hit_rate": 0.25,
+      "miss": 84,
+      "n_rows": 168,
+      "n_scored": 112,
+      "outcomes": {
+        "hit": 28,
+        "miss": 84,
+        "unmeasured": 56
+      },
+      "unmeasured": 56
+    },
+    "PROGRAM": {
+      "banked_hit_rate": 0.36607142857142855,
+      "banked_n_scored": 112,
+      "hit": 41,
+      "hit_rate": 0.36607142857142855,
+      "miss": 71,
+      "n_rows": 168,
+      "n_scored": 112,
+      "outcomes": {
+        "hit": 41,
+        "miss": 71,
+        "unmeasured": 56
+      },
+      "unmeasured": 56
+    }
+  },
+  "state_counts": {
+    "VOID": 155,
+    "at floor (no episode completed)": 3,
+    "census-only (absolute stable rank; no pre-install reference)": 5,
+    "census-only (spectral band withdrawn under the base-matrix control)": 134,
+    "consumed": 34,
+    "consumed (band row)": 8,
+    "measured": 34,
+    "moved": 91,
+    "partial": 21,
+    "present (absolute census; no pre-install reference exists)": 5,
+    "retained": 194,
+    "retained (band row)": 8,
+    "undefined (control never acquired \u2014 acquisition step is None)": 2,
+    "unmoved": 39,
+    "unmoved (self-reference; exact structural zero)": 4
+  },
+  "survival_matrix": {
+    "by_faculty": {
+      "caption": 82,
+      "grounding": 82,
+      "ocr": 82,
+      "reading": 34,
+      "vqa": 82
+    },
+    "by_label": {
+      "<unlabelled>": 49,
+      "consumed": 42,
+      "partial": 21,
+      "retained": 250
+    },
+    "fields": [
+      "S",
+      "S_hi95",
+      "S_lo95",
+      "acc_real",
+      "band_saturated",
+      "delta_perception",
+      "delta_perception_lo95",
+      "exceeds_ceiling",
+      "faculty",
+      "inside_null_band",
+      "label",
+      "n",
+      "n_unscorable_dropped",
+      "p_above_band",
+      "perception_alive",
+      "power_passes",
+      "raw_excess_over_ceiling",
+      "readout",
+      "task",
+      "theta_null",
+      "underpowered",
+      "unit"
+    ],
+    "n_cells": 362,
+    "n_labelled": 313,
+    "n_units": 50,
+    "n_unlabelled": 49,
+    "source": "s3://pg-lineage-769063704696/results/plenum_agg_final2/out/metrics.json",
+    "units": [
+      "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00000512/pretrained_model",
+      "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00001024/pretrained_model",
+      "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00001536/pretrained_model",
+      "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00002048/pretrained_model",
+      "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00002560/pretrained_model"
+    ]
+  },
+  "verdict": "CONFIRMED"
+}
