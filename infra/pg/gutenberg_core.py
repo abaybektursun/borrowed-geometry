@@ -54,6 +54,28 @@ def rotation_null_median_jaccard(n, k, n_layers, n_draws, seed):
     return medians, per_layer
 
 
+def gba2_ceiling_verdict(per_layer_J_AB, gba_median_J):
+    """Frozen rule AM-0.6.1 (registered before the ceiling datum existed).
+    per_layer_J_AB: subspace Jaccard between the two disjoint 12-fine-tune halves' bottom-32
+    eigenspaces, per layer — the same-object ceiling at family size 12.
+    gba_median_J: GB-A's BANKED median Jaccard between the 24-FT core and the census core.
+
+    CEILING-CLEAR      median J(A,B) >= 0.30 and gba_median_J < 0.5 * median J(A,B)
+    CEILING-COLLAPSE   median J(A,B) < 0.15  -> GB-A re-registers as AMBIGUOUS-BY-CEILING
+    INTERMEDIATE       otherwise             -> DISTINCT stands, carries the ceiling as limitation
+    """
+    med = float(np.median(np.asarray(per_layer_J_AB, dtype=np.float64)))
+    if med < 0.15:
+        verdict, gba = "CEILING-COLLAPSE", "AMBIGUOUS-BY-CEILING"
+    elif med >= 0.30 and gba_median_J < 0.5 * med:
+        verdict, gba = "CEILING-CLEAR", "DISTINCT (object difference)"
+    else:
+        verdict, gba = "INTERMEDIATE", "DISTINCT (with ceiling as stated limitation)"
+    return {"verdict": verdict, "gba_reregistration": gba,
+            "median_jaccard_halves": med, "gba_median_jaccard": float(gba_median_J),
+            "ratio_gba_over_ceiling": float(gba_median_J / med) if med > 0 else float("inf")}
+
+
 def gba_verdict(per_layer_J, null_median_draws):
     """Frozen rule (spec §3 GB-A + AM-0.5.7): SAME-OBJECT iff median_L J >= 0.5 AND above the
     rotation null's p95 (p95 of the null MEDIAN statistic — the null matched to the decision

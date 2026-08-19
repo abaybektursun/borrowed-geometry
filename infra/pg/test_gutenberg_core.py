@@ -51,6 +51,21 @@ def test_gba_verdict_all_branches_reachable():
     assert G.gba_verdict([0.6] * 5, np.full(100, 0.9))["verdict"] == "AMBIGUOUS"
 
 
+def test_gba2_ceiling_all_branches_reachable():
+    # collapse: halves disagree as much as unrelated subspaces
+    r = G.gba2_ceiling_verdict([0.05] * 18, 0.0586)
+    assert r["verdict"] == "CEILING-COLLAPSE" and r["gba_reregistration"].startswith("AMBIGUOUS")
+    # clear: halves agree well, GB-A far below half of it
+    r = G.gba2_ceiling_verdict([0.60] * 18, 0.0586)
+    assert r["verdict"] == "CEILING-CLEAR"
+    # intermediate: above collapse bar but GB-A not far enough below (or ceiling < 0.30)
+    r = G.gba2_ceiling_verdict([0.20] * 18, 0.0586)
+    assert r["verdict"] == "INTERMEDIATE"
+    r = G.gba2_ceiling_verdict([0.60] * 18, 0.40)
+    assert r["verdict"] == "INTERMEDIATE"
+    assert r["ratio_gba_over_ceiling"] == pytest.approx(0.4 / 0.6)
+
+
 def test_build_gba_metrics_structure():
     med, per = G.rotation_null_median_jaccard(16, 2, 3, 40, seed=3)
     m = G.build_gba_metrics({0: 0.8, 1: 0.7, 2: 0.9}, med, per, {"src": "test"})
