@@ -41,6 +41,7 @@ layers); `shackleton_census_g2b/out/banks` = 36 files (`q_proj` ONLY × 18 × {c
 | 2026-08-19T18:31:12Z | G4b | `results/mendel_g4b_v1` | g6e.2xlarge | `i-090cd7ee67605f13e` | 90 min | OK — `STATUS exit=0`, 18.4 min wall (18:31:12Z→18:49:38Z), self-terminated, 0 reaper-less. Capacity on the FIRST attempt (`tried: ["g6e.2xlarge"]`, no retry). `verdict=BANKED`, 108 sites, `top_k=512`, 216 `act_gram` files in S3 (108 evecs + 108 evals). Launch was HELD ~5 min on a dirty tree (see below); gate + stamp re-run on the shipped HEAD `0f15effa`, `dirty=false`, gated sha == stamped sha == launched sha. |
 | 2026-08-19T18:16:29Z | MN-6 | `results/mendel_mn6_v1` | r7i.2xlarge | `i-0c4f0253a4b4f32ea` | 120 min | OK — `STATUS exit=0`, 27.3 min wall (18:16:29Z→18:43:54Z, elapsed 1640 s), self-terminated. Gate exit 0 and stamp both at `9df8ae05`, `dirty=false`; gated sha == launched sha. `verdict=LORA-RESPECTS-CORE`, 40 adapters used / 1 skipped, 4320 cells, both gates ok. HF census hit 256 repos over 145 owners, no 401/403. |
 | 2026-08-19T18:48:04Z | MN-8 | `results/mendel_mn8_v1` | r7i.2xlarge | `i-04ad18a32fd37bce0` | 90 min | OK — `pg run` exit 0, `STATUS exit=0`, 91 s wall (18:48:08Z→18:49:39Z), self-terminated, instance `terminated`, fleet clear of MN-8. Gate exit 0 and stamp both at `b9a8bd30`, `dirty=false`; gated sha == launched sha == metrics `provenance.commit_sha`. `verdict=AMBIGUOUS`, 126 cells, 5/6 statistics present (`topsigma_leverage` absent), `mn8_statistics_share_one_ordering` ok=false, `mn8_l0_dead_entries_are_layer_unique` ok=true. Neither watched AssertionError fired. |
+| 2026-08-19T18:56:39Z | MN-2 / FT-family, bounded `--n-ft 10` | `results/mendel_ftfam_v2` | r7i.2xlarge | `i-00cc0a4d5458cefc2` | 180 min | OK — `pg run --detach --json` exit 0, capacity on the FIRST attempt (`tried: ["r7i.2xlarge"]`), `STATUS exit=0`, 62.2 min wall (18:56:43Z→19:58:52Z), self-terminated, 0 reaper-less, acked. Gate exit 0 and stamp both at `f41627e4`, `dirty=false`; gated sha == stamped sha == launched sha == metrics `provenance.commit_sha`. `verdict=SINK-COUPLED`, 10/10 fine-tunes, 1080 cells, all 3 gates ok, `partial.json status=COMPLETE n_done=10/10`. ~6.2 min per checkpoint (vs the ~11 min observed on the sibling). No disk-full, no decoder AssertionError, no HF 401/403. Deliberately bounded companion to the 24-FT `results/mendel_ftfam_v1` run (`i-0ff8bceb9d328e4b3`), left untouched. |
 
 ## Defects found in shared infrastructure
 
@@ -97,6 +98,17 @@ launched. Two operational notes: (a) the hold window is worth spending even when
 inert, because on a shared branch it is a *sample* of an in-progress commit, not a steady state;
 (b) the check must be re-run *after* the stamp and immediately before `pg run` — the gate-to-launch
 gap is where the race actually lives.
+
+**Fourth instance, a different shape (2026-08-19, FT-family v2).** Here the tree was clean at BOTH
+mandated checks — before the stamp and after it — and the launch was still not gate-covered: HEAD
+moved *under* the ~40 s gate itself. `mendel_check.sh` was run at `37c99d28`; by the time the stamp
+was taken 90 s later a sibling had committed `f41627e4`, so the shipped tree was one commit ahead of
+the gated one. The clean-tree check cannot catch this — a fast-forwarded clean tree looks identical
+to the one you gated. The fix is cheap and should be standard: after the launch returns, `git diff
+--stat <gated_sha> <launched_sha>` and re-run the gate at the launched sha. Here the diff was a
+single unrelated job module (`mendel_mn12_kernel.py`) and the re-run gate passed at `f41627e4`, so
+the run is gate-covered after the fact. Rule: the clean-tree checks bound *untracked* drift; only a
+sha-to-sha diff bounds *committed* drift, and the gate is not evidence about a sha it did not run on.
 
 ## Budget arithmetic, done too late
 
