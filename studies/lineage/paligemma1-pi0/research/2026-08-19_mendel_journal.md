@@ -78,13 +78,24 @@ A **hop** is an ordered pair (parent P, child C) with key-aligned ΔW on the Gem
 Per (type, layer) cell:
 
 ```
-A_hop      = top-k coords by leverage of core32(ΔWᵀΔW/‖ΔW‖²_F)   where THIS hop declined to write
-A_parent   = top-k coords by leverage of the parent's own consensus core32
-A_traffic  = top-k coords of the parent's activation RMS on the frozen wikitext batch
+A_hop      = bottom-k coords by column write energy ‖ΔW[:,j]‖²/‖ΔW‖²_F   this hop declined to write
+A_parent   = top-k    coords by leverage of the parent's own consensus core32
+A_traffic  = top-k    coords of the parent's activation RMS on the frozen wikitext batch
 observed   = Jaccard(A_parent,  A_hop)
 traffic    = Jaccard(A_traffic, A_hop)
 delta      = observed − traffic
 ```
+
+The hop side is column write energy rather than a single-hop `core32` (amendment **A11**, added
+after this section was first written). A single hop has no fine-tune cloud, and the consensus
+recipe applied to one ΔW breaks on the MQA matrices: `k_proj`/`v_proj` are 256×2048, so ΔWᵀΔW has
+rank ≤ 256 and a 1792-dimensional null space, and its bottom-32 eigenvectors come essentially
+arbitrarily out of it. Measured on a ΔW with a planted quiet coordinate set (n=2048, k=32, chance
+0.008): the eigenbasis recovers it at 0.03–0.10, column energy at 1.000. On the shapes where the
+eigenbasis IS well posed — q/o_proj square, gate/up_proj wide — the two are both exactly 1.000, so
+nothing is given up. Column energy is also a plain sum over output rows, which is what makes the A7
+split-half gate meaningful at all: a row-subsampled eigenbasis of a square ΔW is rank-deficient and
+cannot check itself.
 
 Summary per hop: paired bootstrap CI on `delta` over that hop's cells, paired because cells differ
 enormously in how predictable their address is. Primary k=32; k=8 reported in the same table as
@@ -92,8 +103,9 @@ the kernel-resolved secondary, never as a separate claim.
 
 Hop roster: `g2b→pg1` (q_proj × 18 — gemma-2b banked no other type), `pg1→pi0` (6 residual types
 × 18 = 108), `pg1→pi05` (108), and the 24 `pg1→ft_i` counted as ONE hop with a reported spread.
-`down_proj` is dropped-and-disclosed (freeze A3: 16384² eigendecomposition × 24 leave-one-out
-draws does not fit §12's CPU budget). Four independent hops, so the ≥2 rule is attainable in both
+`down_proj` is dropped-and-disclosed (freeze A3: the leave-one-out PARENT bank needs one
+eigendecomposition per (cell, held-out FT), which at 16384² is 432 draws and does not fit §12's
+CPU budget). Four independent hops, so the ≥2 rule is attainable in both
 directions.
 
 ### Pre-registered expectation — G4
