@@ -131,8 +131,17 @@ def ship(man):
                          capture_output=True, text=True, check=True).stdout.strip()
     stamp_path = os.path.join(HERE, ".preflight_pass")
     stamp = open(stamp_path).read().strip() if os.path.exists(stamp_path) else ""
-    assert stamp == sha, (f"BLOCKED: preflight stamp '{stamp}' != HEAD '{sha}' — "
-                          "run: bash run_on_ubuntu.sh preflight.sh")
+    # What SHIPS is `git archive HEAD infra`, so what preflight has to have
+    # validated is HEAD's infra/ TREE — not the whole-repo SHA. Comparing tree
+    # hashes keeps the gate exactly as strict on code (a changed byte under
+    # infra/ changes the tree hash) while letting a journal commit through.
+    def tree(ref):
+        r = subprocess.run(["git", "-C", root, "rev-parse", f"{ref}:infra"],
+                           capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else None
+    assert stamp and tree(stamp) and tree(stamp) == tree("HEAD"), (
+        f"BLOCKED: preflight stamp '{stamp}' does not cover HEAD '{sha}' infra/ tree "
+        f"({tree(stamp)} vs {tree('HEAD')}) — run: bash launch_preflight.sh")
     # the manifest AND the code that run are the ones banked at rent time
     # (D11 + the 14h lesson: never couple a 1 KB fix to a 145 GB image)
     subprocess.run([*AWS, "s3", "cp", man["_path"],

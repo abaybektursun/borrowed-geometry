@@ -34,9 +34,24 @@ UD=$(cat <<EOF
 set -euxo pipefail
 exec > /var/log/amundsen_preflight.log 2>&1
 export AWS_ACCESS_KEY_ID=$AKID AWS_SECRET_ACCESS_KEY=$ASEC AWS_DEFAULT_REGION=us-east-1
-# the DLAMI ships python3 without ensurepip; preflight T2 builds its own venv
-apt-get update -y && apt-get install -y python3-venv
-( while true; do aws s3 cp /var/log/amundsen_preflight.log "$S3_CODE/preflight_logs/${SHA}_progress.log" >/dev/null 2>&1 || true; sleep 60; done ) &
+# VISIBILITY FIRST (D14): the streamer starts before anything that can block,
+# so "no news" can never mean "nobody looked".
+( while true; do aws s3 cp /var/log/amundsen_preflight.log "$S3_CODE/preflight_logs/${SHA}_progress.log" >/dev/null 2>&1 || true; sleep 30; done ) &
+# preflight T2 wants a python with torch+transformers at /tmp/gpuvenv/bin/python3.
+# The DLAMI already HAS one; building a venv there needs apt (ensurepip is
+# absent) and apt on first boot contends with unattended-upgrades for the dpkg
+# lock — 25 silent minutes on the first attempt. Point at the AMI's python and
+# add transformers to it instead: no apt, no 3 GB torch re-download.
+PY_TORCH=""
+for c in "\$(command -v python3)" /opt/pytorch/bin/python3 /opt/conda/bin/python3 /usr/bin/python3; do
+  [ -x "\$c" ] || continue
+  if "\$c" -c "import torch" 2>/dev/null; then PY_TORCH="\$c"; break; fi
+done
+[ -n "\$PY_TORCH" ] || { echo "no python with torch on this AMI"; exit 9; }
+echo "[preflight] using \$PY_TORCH (\$("\$PY_TORCH" -c 'import torch;print(torch.__version__)'))"
+"\$PY_TORCH" -m pip install --quiet --break-system-packages transformers accelerate numpy \
+  || "\$PY_TORCH" -m pip install --quiet transformers accelerate numpy
+mkdir -p /tmp/gpuvenv/bin && ln -sf "\$PY_TORCH" /tmp/gpuvenv/bin/python3
 mkdir -p /pf && cd /pf
 aws s3 cp "$S3_CODE/repo_${SHA}.tar.gz" repo.tar.gz && tar xzf repo.tar.gz
 cd infra/vast

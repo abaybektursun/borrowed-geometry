@@ -15,8 +15,12 @@ DIRTY=$(git -C "$ROOT" status --porcelain -- infra | head -1)
 [ -z "$DIRTY" ] || { echo "BLOCKED: infra/ has uncommitted changes — rent ships git, not the worktree"; exit 3; }
 
 SHA=$(git -C "$ROOT" rev-parse --short HEAD)
-[ "$(cat "$V/.preflight_pass" 2>/dev/null)" = "$SHA" ] || {
-  echo "BLOCKED: preflight stamp '$(cat "$V/.preflight_pass" 2>/dev/null)' != HEAD '$SHA' — run launch_preflight.sh"; exit 4; }
+STAMP=$(cat "$V/.preflight_pass" 2>/dev/null || true)
+# the gate is on the infra/ TREE, which is what `git archive HEAD infra` ships
+T_HEAD=$(git -C "$ROOT" rev-parse "HEAD:infra")
+T_STAMP=$(git -C "$ROOT" rev-parse "$STAMP:infra" 2>/dev/null || echo none)
+[ "$T_HEAD" = "$T_STAMP" ] || {
+  echo "BLOCKED: preflight stamp '$STAMP' does not cover HEAD '$SHA' infra/ ($T_STAMP vs $T_HEAD) — run launch_preflight.sh"; exit 4; }
 
 [ -f "$R/HANDOFF.md" ] || { echo "BLOCKED: no HANDOFF.md"; exit 5; }
 if [ "$R/amundsen_arms.tsv" -nt "$R/HANDOFF.md" ]; then
