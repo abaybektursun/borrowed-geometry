@@ -93,6 +93,41 @@ cited here were read from artifacts today and are re-read at use time.
   fresh agent on a DIFFERENT model than the executor, given only the paper text (no program
   context, no this-spec access).
 
+## 0.6 Post-freeze amendment AM-0.6.1 — GB-A2, the same-object CEILING (2026-08-19)
+
+Registered AFTER GB-A returned DISTINCT (median subspace Jaccard 0.0586) and BEFORE the ceiling
+datum exists. Cause: GB-D found that GB-A carries a floor (the matched-rotation null, 0.0080) but
+**no ceiling** — nothing tells us what two independent estimates of the SAME object score. MENDEL
+MN-12 makes this non-hypothetical: the core is only partially reproducible under bootstrap
+re-draws of the fine-tune family (median re-draw agreement 0.4545 against a 0.5 bar, q_proj
+0.333 — a COORDINATE-set statistic at k=8, NOT comparable in value to GB-A's subspace Jaccard at
+k=32, and cited here only for the qualitative fact that the estimator is noisy). Without a
+ceiling, "0.0586 ⇒ DISTINCT" is a claim against chance alone.
+
+**GB-A2.** Split the frozen 24-delta manifest into two disjoint halves of 12 by a rule fixed here
+(repos sorted lexicographically; even index → half A, odd → half B), build each half's q_proj
+consensus Gram in ONE pass over the deltas, take each half's bottom-32 eigenspace, and measure
+the same statistic GB-A used: subspace Jaccard J = t/(2k−t), k=32, per layer. This is the
+same-object ceiling at family size 12 — a LOWER bound on the ceiling at 24.
+
+Fail-fast preflight (research-spec #12), first and blocking: G_full = G_A + G_B, and its bottom-32
+eigenspace must reproduce the BANKED `copernicus_a1_banks` core/32/L at J ≥ 0.99 on all 18 layers.
+Eigenvector sign and ordering conventions make byte-hashes brittle across BLAS builds, so the
+invariant (the subspace) is the gate; the banked hash is recorded beside it either way.
+
+**Frozen rule, blind to the ceiling datum:**
+- **CEILING-CLEAR** iff median_L J(A,B) ≥ 0.30 AND GB-A's banked median (0.0586) < 0.5 ×
+  median_L J(A,B) ⇒ GB-A's DISTINCT is an object difference; the paper states it as such.
+- **CEILING-COLLAPSE** iff median_L J(A,B) < 0.15 ⇒ the estimator cannot resolve same-object at
+  this family size; GB-A's verdict is re-registered as **AMBIGUOUS-BY-CEILING**, §2 reports the
+  two cores as "not resolvable as same-or-distinct with this instrument", and the multi-substrate
+  structure is kept for the honest reason rather than the measured one.
+- else **INTERMEDIATE** ⇒ DISTINCT stands and carries the ceiling as its stated limitation.
+
+Riders on the same pass (no extra download): the GB-B λ-knob spectrum (bottom-64 + top-8
+eigenvalues per layer, λ32/λ31 and λ33/λ32), which has no column-side artifact anywhere in the
+corpus, and J(half, full) for both halves.
+
 ## 1. Question, hypotheses, falsification
 
 **Decision:** what may Paper 1 truthfully claim, on which object(s), and does the claim chain

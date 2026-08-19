@@ -97,3 +97,159 @@ verdict LORA-RESPECTS-CORE at artifact (40 adapters, 4320 cells; sink-below-ener
 GB-6 write time.
 
 Open: GB-1/GB-2 v2 in flight; GB-3 preflight on EC2; GB-D full-sentence sweep in GB-6's pass.
+
+## 2026-08-19 — GB-1 BANKED: **INVERSION-HOLDS on the paper's primary object**
+
+Artifact: `results/gutenberg_gb1_v2/out/gutenberg_gb1_verdict.json` (+ `gb1_arm_shares.json`,
+`gb1_act_gate.json`, `gb1_window_nll.json`, `gb1_banks.npz`). Object = the BANKED 24-FT invariant
+core (a1_banks core/32/L, per-bank sha256 asserted in-job), PG1 blank-image eager forward,
+98×512 wikitext-103 windows, paired by window id.
+
+**Gates, all passed before any contrast was read:** eager asserted; ppl(none) = 22.0297 (band
+[18,28] — the sdpa failure mode reads ≈36.8, so the instrument is the right one); ACT gate
+LIVE-candidate with core32 holding **16.0×** the Haar energy share (0.2414 vs 0.01506);
+positive control topenergy32 = +10837.7 ΔNLL vs haar-max 0.2057 → **52694×** (bar: ≥10×);
+energy match verified two-directionally — realized shares core32 0.24140 vs energymatched
+0.24248/0.24189/0.24497, worst matched-layer error **1.84%** (bar ≤10%), 1 of 18 layers below the
+k/d random floor (disclosed, L0 — the same lone inert layer FUNC found).
+
+**Site q (AM-1's exact instrument, confirmatory):**
+| arm | ΔNLL per token [95% CI] |
+|---|---|
+| core32 (the object) | **0.15221** [0.14550, 0.15942] |
+| energymatched32 (×3 pooled) | **0.44175** [0.42851, 0.45641] |
+| specmatched32 (×3 pooled) | 0.37080 [0.35720, 0.38485] |
+| haar32 (×3 pooled) | 0.00658 [0.00571, 0.00746] |
+| bottomsigma32 | −0.00037 [−0.00078, 0.00002] |
+| topsigma32 | 4.09743 [4.04893, 4.14696] |
+| topenergy32 | 6.20043 [5.98284, 6.41204] |
+
+**E/C = 2.902× [2.738, 3.084]**, CIs disjoint ⇒ frozen rule returns **INVERSION-HOLDS**. Core is
+cheaper in **98 of 98** windows. **S/C = 2.436× [2.307, 2.589]** while specmatched removes ~15%
+LESS energy (0.199–0.208 vs 0.241) — same direction as the 14B rider.
+
+**Site qk (FUNC's instrument, the AM-0.5.6 bridge, exploratory):** E/C = 2.025× [1.962, 2.095],
+core cheaper 98/98, core32 costing 1.16830 nats (≈7.7× the q-only cost — consistent with FUNC
+ablating a strictly larger read surface). **The inversion is instrument-independent.**
+
+**What this does to the program:**
+1. **H_14B-only is KILLED** (its stated killer: GB-1 reproducing the inversion with disjoint CIs).
+   Director prediction "INVERSION-HOLDS, p=0.65" **LANDED**.
+2. **The claim chain now closes on ONE object.** On this single object, one run, one instrument:
+   against Haar the core looks strongly load-bearing (0.15221/0.00658 = **23.1×**, reproducing §2's
+   old reading in kind at k=32), and against the energy-matched twin it is **2.9× cheaper**. §1→§3
+   no longer needs a substrate bridge; the 14B AM-1/AM-1b becomes what the draft's §E asked for and
+   did not have — a **second-family replication** of the inversion.
+3. GB-A's DISTINCT verdict still governs §4–5: the dose ladder (AM-3) and reader gain live on the
+   g2b **census** core, a distinct object, and stay substrate-tagged. The paper is
+   "one primary object + a second-family replication + a distinct-object mechanism section",
+   not "one object throughout" and not the feared four-substrate mess.
+4. **Numeric firewall observed:** core32's ΔNLL here (0.15221) sits near the banked 14B value
+   (0.15247). This is a COINCIDENCE across a generation firewall — different model, different base
+   ppl (22.03 vs 6.19), different core construction. Recorded here so no later reader mistakes it
+   for agreement; only the ratios (2.90× vs 4.96×) may be compared, and they differ.
+5. Effect-size honesty: the inversion is ~2.9× on the primary object vs ~5× on the 14B census core.
+   §3 must quote per-object ratios, never a single "5×".
+
+New free rider dispatched off the back of this: GB-5 now also answers §C's unquantified
+"not the BOS/attention-sink" bullet from the banked position-0 energies (same artifacts, $0).
+
+## 2026-08-19 — GB-2 BANKED: the reader-gain mechanism REPLICATES on a second family
+
+Artifact: `results/gutenberg_gb2_v2/out/gutenberg_gb2_reader_gain.json`. **Reproduction gate
+PASSED (153 checks)** — the NEW instrument reproduces every deterministic banked g2b row to
+rel ≤ 1e-3 and lands fresh Haar draws inside ±10%, so the 14B numbers come from a validated
+instrument (AM-0.5.4 discharged).
+
+Qwen2.5-14B, 48 layers, medians of ‖WU‖²_F/k, as ratios to a Haar draw at the same site
+(**ratios only** across the firewall — the g2b values are a different generation and are never
+pooled):
+
+| site | 14B core/haar | g2b core/haar (banked) | anti/haar (14B) |
+|---|---|---|---|
+| q_proj (definitional site) | **0.255** | 0.131 | 2.55 |
+| k_proj | 0.421 | 0.504 | 0.78 |
+| v_proj | 0.247 | 0.512 | 1.64 |
+| gate_proj (off-path reference) | **0.741** | 0.870 | 1.68 |
+
+**The ordering replicates exactly**: core attenuated at all three sites that read the tensor,
+nearest to parity at the off-path gate_proj, anti amplified. Anchors behave: bottomsigma32 gain
+2e-05 (the null space), topsigma32 27.05, and the three `haar_ablation_s{0,1,2}` draws — the
+ACTUAL banks the ablation ablated, reproduced from v1_ablation's rng(1337) sequence — read
+2.154/2.154/2.177 against the fresh-draw median 2.161, confirming the gains describe the arms
+that were actually costed. **§5's mechanism is no longer one-family.** GB-4's gain column is now
+in hand (topenergy32 1.941, topenergy128 2.096, anti32 5.504 — the two held-out banks included).
+
+## 2026-08-19 — GB-5 BANKED (exploratory rider): two free findings, one of them awkward
+
+Artifact: `results/gutenberg_gb5/out/gutenberg_gb5_rmsnorm.json` (gemma-2b, 18 layers,
+per-coordinate rank statistics; register: EXPLORATORY, no frozen claim rides on it).
+
+**1. The RMSNorm account, operationalized per-coordinate, does NOT hold.** median Spearman
+ρ(reader gain, effective LN gain²) = **−0.459**, and the per-layer sign is unstable (+0.78 to
+−0.85). Director prediction ("tracks in rank, not magnitude", p=0.6) **MISSED**. Precision
+matters here and the paper must not overclaim the refutation either: Chen et al.'s Thm 2 is an
+OPERATOR-NORM bound on the RMSNorm Jacobian (‖J‖ ≤ ‖γ‖_∞/rms(x)), not a claim that per-coordinate
+column norms track γ. So this is evidence against the *per-coordinate extension* of that account,
+not against the theorem. §5 keeps the citation as "consistent-with" and now says the
+per-coordinate version was tested and failed.
+
+**2. "High energy, low gain" holds at the COORDINATE level, independently of any subspace.**
+median ρ(reader gain, carried energy) = **−0.396**, and −0.294 after partialling out the LN gain.
+Coordinates that carry more activation energy are read *less*. This was free, it is on the
+substrate §4–5 use, and it is a genuinely new corroboration of the paper's central mechanism by a
+statistic that involves no bank, no null, and no ablation. (Rank statistics throughout; monotone
+transforms of energy are immaterial. Registered as consistent-with, not a law.)
+
+**3. The §C "not the BOS/attention-sink" bullet is too strong as written — GB-5 fixes it with a
+number.** The core's top-32 leverage coordinates overlap the top-32 position-0 (BOS) energy
+coordinates **15 of 32 (median), against a chance level of 0.5/32 — ~30× chance** (per-layer 3 to
+20, rising with depth). The overall rank correlation is weak (ρ = +0.093), and position 0 carries
+only **0.13%** of total energy, so the resolution is precise and defensible: *the object is not
+the BOS position and does not live on BOS energy, but it substantially shares the BOS-spiking
+residual COORDINATES.* Denying the relation would have been wrong; §C now states the coordinate
+overlap and the energy share, and the §E naming note vs Chen et al. becomes stronger for it
+(their token-position object and our weight-input object sit on largely the same coordinates).
+
+## 2026-08-19 — GB-D audit + AM-0.6.1 amendment (GB-A had no ceiling)
+
+Swept the draft against the MENDEL verdict ledger (`mendel_arms.tsv` + `mendel/*.json`). Findings
+that change the paper:
+- **Draft gate §F.1 is already satisfied**: G1 HAS RUN (MIXED; AM-1's target audited CONFIRM).
+  Drop the gate, carry the qualifier: "the VOID token must travel with every downstream use."
+- **MN-2 ENERGY-ONLY is a strengthener on the NEW primary object** (`results/mendel_ftfam_v1`,
+  the same 24-FT family): write-side motion into the sink runs 0.04126 vs energy-matched 0.12099
+  and haar 0.12498, with ALL 2592 cells below the band. So on one object the core is avoided
+  *below* its energy-matched band (write side) AND cheaper than its energy-matched twin (read
+  side, GB-1). Its failed half travels too: the functional leg FAILED (ρ_sink +0.264 vs the
+  total-‖ΔW‖ incumbent −0.474).
+- **MN-6 LORA-RESPECTS-CORE** confirmed at artifact (40 adapters, 4320 cells, matched-subset
+  −0.01325 [−0.01404, −0.01244], 39/40; 39.7% of energy controls were initially unmatched and the
+  recompute survives — `mendel/mn6_energy_match_recompute.json`). B7's sentence is safe to add
+  WITH the recompute citation.
+- **MN-3 NO-TRANSFER / MN-4 NO-REACH / MN-5 NO-TIER-BEATS-DW** are all consistent with the draft,
+  which claims no storage and no transfer. §C gains "not a transferable feature subspace" with
+  MN-3's numbers, and the negative-ceiling instrument note (pi0/pi05 full-stream ceiling −0.083)
+  stays out of the paper as an instrument fact.
+- **MN-12 exposed a hole in GB-A** — see below.
+
+**AM-0.6.1 registered (spec §0.6), rule frozen BEFORE the datum exists.** GB-A has a floor (the
+rotation null, 0.0080) and no CEILING: nothing said what two independent estimates of the SAME
+object score. MN-12 makes that concrete — the core is only partially reproducible under
+family re-draws (median 0.4545 vs a 0.5 bar, q_proj 0.333; a COORDINATE-set statistic at k=8,
+NOT value-comparable to GB-A's k=32 subspace Jaccard, cited only for the qualitative fact).
+GB-A2 therefore splits the frozen 24-delta manifest into two disjoint halves of 12 (repos sorted,
+even→A, odd→B), builds both consensus Grams in ONE pass, and measures GB-A's exact statistic
+between the halves. Verdict branches CEILING-CLEAR / INTERMEDIATE / CEILING-COLLAPSE are frozen
+in `gutenberg_core.gba2_ceiling_verdict` with a test proving all three are reachable; under
+COLLAPSE, GB-A re-registers as AMBIGUOUS-BY-CEILING and the paper says the two cores are not
+resolvable with this instrument. Riders on the same pass at no extra cost: the GB-B λ-knob
+spectrum (no column-side artifact exists anywhere in the corpus) and J(half, full).
+
+Fail-fast preflight built into that job: G_full = G_A + G_B, and its bottom-32 must reproduce the
+BANKED a1 core at J ≥ 0.99 on all 18 layers before any new number is trusted.
+
+**Process defect caught in my own code, pre-launch:** I hardcoded GB-A's median into the rule
+input and transcribed it wrong in the 4th decimal (0.058647 vs 0.058575). A self-check against
+the artifact caught it; the job now READS the value from GB-A's JSON and never transcribes it.
+This is the house provenance rule earning its keep inside a single session.
