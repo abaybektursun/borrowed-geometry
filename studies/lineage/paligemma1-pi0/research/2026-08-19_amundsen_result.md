@@ -149,7 +149,7 @@ Two independent interventions, two different models, two different sites agree:
 | | model | intervention | matched on | core32 vs matched control |
 |---|---|---|---|---|
 | AM-1 | Qwen2.5-14B | delete the subspace at q_proj_in | removed activation energy (±0.6% over 48 layers) | **5.0× cheaper** [4.11, 5.94] |
-| AM-3 | gemma-2b | rescale the effective gain on the subspace | realized ‖Δh‖ per rung (±3%) | **1.3–2.9× cheaper** than the nearer twin at every rung |
+| AM-3 | gemma-2b | rescale the effective gain on the subspace | realized ‖Δh‖ per rung (±3%) | **1.28–2.14× cheaper** than the nearer twin, 2.33–5.11× than the farther, at every rung |
 
 Against a Haar null — the comparison the earlier work used — core32 looks live: it costs 6× a Haar
 draw's ablation (+0.152 vs +0.024). Against a null matched on the quantity core32 actually has a

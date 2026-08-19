@@ -332,8 +332,9 @@ Spearman against dose MAGNITUDE |log s|: core ρ = **0.937, exact p = 0.0048**; 
 
 ### And it is the most robust subspace to move, at matched motion
 
-core32 sits **below** the matched-motion twin band at **all six** non-identity rungs — 1.3× to 2.9×
-below the nearer twin, 2.9× to 5.1× below the farther one. The second reading (nominal dose, twins
+core32 sits **below** the matched-motion twin band at **all six** non-identity rungs — **1.28× to
+2.14×** below the nearer twin and **2.33× to 5.11×** below the farther one (recomputed per rung from
+`amundsen_am3_verdict.json`). The second reading (nominal dose, twins
 moving less than core) returns ROUTED-AROUND with core inside the band at every rung; that reading
 is banked, and it is exactly the artefact the matched-motion guard exists to prevent, since at
 nominal dose haar moves half as far as core.
