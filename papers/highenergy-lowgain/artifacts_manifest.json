@@ -56,6 +56,18 @@
       "sha256": "e306c5ea900dfeebf9ff088db140994a715a58fc80c8c475065b5c7b2a13faed"
     },
     {
+      "artifact": "gutenberg_gb2b_o1gain.json",
+      "bytes": 36168,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb2b_o1gain.json",
+      "sha256": "ca21bdb7434e2f4797d1475219a50646ca0ce5b08ee078fbbd4202bed368f79e"
+    },
+    {
+      "artifact": "gutenberg_gb2c_o1twin.json",
+      "bytes": 55432,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb2c_o1twin.json",
+      "sha256": "67598bca87adec19c9bf30bda9b99ac1ad1c08b7c0abe72da415c5c2ed6f4c0a"
+    },
+    {
       "artifact": "gutenberg_gb5_rmsnorm.json",
       "bytes": 10826,
       "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb5_rmsnorm.json",
@@ -87,12 +99,12 @@
     }
   ],
   "missing": [],
-  "n_cited": 14,
-  "n_local": 14,
+  "n_cited": 16,
+  "n_local": 16,
   "n_missing": 0,
   "n_remote": 0,
   "object": "highenergy_lowgain_artifact_manifest_v1",
   "paper": "papers/highenergy-lowgain/DRAFT.md",
   "remote_prefixes": [],
-  "repo_commit": "2772f836c9fbb1e9b949f8b48c62eec61676ae52"
+  "repo_commit": "733c5e7ee21f2a4e00ab25de2453f9a6e4cbb5ce"
 }

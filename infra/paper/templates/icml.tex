@@ -35,6 +35,21 @@ $endif$
 \providecommand{\real}[1]{#1}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \providecommand{\pandocbounded}[1]{#1}
+
+% ---- Result box (papers use \begin{resultbox}...\end{resultbox} as raw LaTeX) ----
+% Defined in every template, not just draft.tex: a paper that leads with a result box
+% otherwise fails to build for any venue with "Environment resultbox undefined", which is a
+% template gap rather than a paper defect. Venue styles set their own colours, so this uses a
+% neutral rule instead of the draft template's accent colour.
+\usepackage[most]{tcolorbox}
+\newtcolorbox{resultbox}{
+  enhanced, breakable,
+  colback=black!3, colframe=black!3,
+  borderline west={2.2pt}{0pt}{black!45},
+  boxrule=0pt, arc=1.5pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=0.9em, after skip=0.9em}
+
 \makeatletter
 \@ifundefined{c@none}{\newcounter{none}}{}
 \makeatother

@@ -95,8 +95,12 @@ axB.set_ylim(-0.75, len(pts) - 0.25)
 
 # --- Panel C: dose ladder (it is read) --------------------------------------
 lad = am3["ladder"]
+# the band's two edges are the TWO controls (Haar and energy-matched), not two draws of one:
+# am3["twins"] holds both and each matches one edge. Labelling it "the twin's band" overstated
+# what it is (and understated the result, since the band's lower edge is the Haar arm).
 axC.fill_between(lad, am3["twin_band_lo"], am3["twin_band_hi"],
-                 color=OI["vermillion"], alpha=0.18, label="energy-matched twin band")
+                 color=OI["vermillion"], alpha=0.18,
+                 label="band spanned by Haar and\nenergy-matched controls")
 axC.plot(lad, am3["dppl_core"], "o-", color=OI["blue"], markersize=4,
          label="avoided subspace")
 axC.set_yscale("symlog", linthresh=0.05)

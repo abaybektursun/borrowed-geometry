@@ -1,18 +1,27 @@
 {
   "program": "gutenberg",
-  "commit_sha": "2b92a416f64833db21aecd8634c28779668a4078",
+  "commit_sha": "733c5e7ee21f2a4e00ab25de2453f9a6e4cbb5ce",
   "branch": "science/gutenberg",
-  "infra_tree": "caf83b75f61b1aa424e361dde49d35de150e9b59",
-  "infra_worktree_sha256": "213339191c09638c86b26e069af05c49f7c3ece03cb09b915540c06e536e1566",
+  "infra_tree": "f4ebb0b69a8dcb05538200be5b622699b2f4e678",
+  "infra_worktree_sha256": "d9439ff2359f9e7ad8a2581a672b4fa94a4bc38a76dcea39bb1ffe2f90741ed1",
   "tags_at_head": [],
   "dirty": true,
   "dirty_files": [
-    "infra/pg/gutenberg_provenance.json",
-    "infra/aws_pg/jobs/gutenberg_gb2b_o1gain.py",
+    "infra/paper/templates/iclr.tex",
+    "infra/paper/templates/icml.tex",
+    "infra/paper/templates/neurips.tex",
+    "infra/aws_pg/jobs/gutenberg_gb2c_o1twin.py",
     "infra/vast/operations/",
+    "papers/highenergy-lowgain/fancyhdr.sty",
+    "papers/highenergy-lowgain/iclr2026_conference.bst",
+    "papers/highenergy-lowgain/iclr2026_conference.sty",
+    "papers/highenergy-lowgain/icml2026.bst",
+    "papers/highenergy-lowgain/icml2026.sty",
+    "papers/highenergy-lowgain/neurips_2026.sty",
     "papers/highenergy-lowgain/out/",
+    "studies/lineage/paligemma1-pi0/research/2026-08-19_gutenberg_gb7_priorart_verify.md",
     "studies/lineage/paligemma1-pi0/research/gutenberg_spend.json"
   ],
-  "stamped_utc": "2026-08-19T23:33:18Z",
+  "stamped_utc": "2026-08-19T23:40:16Z",
   "source": "scripts/gutenberg_stamp.py"
 }
