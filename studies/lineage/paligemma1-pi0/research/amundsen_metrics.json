@@ -42,5 +42,9 @@
     "CI hi": 5.976881571257073,
     "specmatched removed energy share": 0.08454595905969292,
     "core32 removed energy share": 0.09040303875388402
+  },
+  "AM-7": {
+    "MMLU blank-image acc diff": 0.012426900584795342,
+    "MMLU cloze acc diff": -0.012426900584795286
   }
 }

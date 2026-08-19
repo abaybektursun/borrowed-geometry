@@ -22,7 +22,12 @@ the data show, both readings are banked and the substantive one is named as such
 
 ## The one-sentence result
 
-*(filled at closeout)*
+**At matched removed energy — and at matched spectral placement — the gradient sink is the cheapest
+32-dimensional subspace in the residual stream to delete or disturb, because every reader of that
+tensor attenuates it; it is nonetheless read, it re-forms within ~3600 steps of being rotated away,
+its delivery moves opposite to the noise account, its first-token signature is not a Qwen quirk,
+and de-sinking buys a training-task loss at a perplexity cost that converts into no benchmark
+capability at all.**
 
 ---
 
@@ -133,7 +138,26 @@ Artifacts: `amundsen_am2_verdict.json` · `amundsen_am2_cells.json` ·
 
 ### AM-7 — does de-sinking buy any actual task capability?
 
-*(filled at closeout)*
+**TRANSIENT-ONLY.** Both arms trained at AM-2's task-loss-minimising lrs (unrotated 1e-5, hadamard
+3e-6), three seeds, 456 MMLU items scored per point, paired by position and matched seed by seed.
+At the matched-step horizon: `mmlu_blankimg` **+0.0124** [−0.0088, +0.0344] (p = 0.314),
+`mmlu_cloze` **−0.0124** [−0.0278, +0.0015] (p = 0.098). BH-FDR at q = 0.10 rejects neither, and
+neither benchmark puts the rotated arm ahead with a CI excluding zero. The matched-wall-clock row
+(hadamard at step 531 against unrotated at 1200 — the whole difference is the rotation's 25.7 s
+one-time setup, per-step speed being identical) agrees in sign on the informative benchmark.
+
+**Headroom, declared from the smoke cell before these numbers existed:** `mmlu_blankimg`'s base
+accuracy is 0.2719 on 456 items, **1.08σ above chance** — floor-limited on this base VLM, so a
+null there is uninformative rather than evidence of no effect. `mmlu_cloze` is **4.54σ above
+chance** and carries the arm's power; on it the rotated arm is slightly *worse*.
+
+Two instrument checks fell out of the rows: the rotated arm's **step-0 benchmarks are bit-identical
+to the unrotated arm's** on both readouts (the gauge's function preservation, gated on four texts'
+logits, holds across 456 five-shot items and two scoring paths); and the wall-clock accounting
+reconciles exactly (7.4 s + 46.0 s = 53.3 s reference; 33.1 s + 20.3 s = 53.4 s at step 531).
+
+Artifacts: `amundsen_am7_verdict.json` · `amundsen_am7_config.json` ·
+`figures/amundsen/am7_benchmarks.png` · `results/amundsen_am7_evals/`.
 
 ---
 
@@ -150,7 +174,7 @@ both registered before any arm was scored. Neither row is retro-fitted.
 | AM-4 | REPLICATES in kind | 0.40 | REPLICATES | 0.70 | replicates in kind at L3; frozen token AMBIGUOUS | **both partial** |
 | AM-5 | SCAR | 0.55 | RE-FORMATION | 0.60 | AMBIGUOUS-EXTEND at 3000; at 5000 the cumulative tracker plateaus at 1.32 and the windowed tracker reaches 0.95 | **director missed; executor landed on the substance, not the token** |
 | AM-6 | REAL | 0.50 | REAL | 0.60 | REAL, 7/8 cells | **both landed** |
-| AM-7 | TRANSIENT-ONLY | 0.60 | TRANSIENT-ONLY | 0.75 | *(filled at closeout)* | |
+| AM-7 | TRANSIENT-ONLY | 0.60 | TRANSIENT-ONLY | 0.75 | TRANSIENT-ONLY; BH rejects neither | **both landed** |
 | AM-1b (rider) | — | — | finding SURVIVES, specmatched ≳ 0.5 | 0.60 | +0.7668, S/C = 5.03 | **landed** |
 | AM-6 pre-gate | — | — | (no expectation registered) | — | NO-FIT → AM-6 runs | — |
 
@@ -233,6 +257,27 @@ read access can fetch. The code is fixed (tracing is off for those lines in both
 pre-existing logs are **left in place rather than quietly deleted** — they are SHACKLETON's
 provenance — and the decision to rotate the key, scrub the logs, or accept the risk belongs to the
 owner. Flagged here so it is on the record rather than in a commit message.
+
+## Spend, reconciled to vast invoices
+
+**$8.29 of the $20.00 ceiling**, 10 rentals, `controller.py ledger` against vast's own
+invoices (`amundsen_spend_invoices_raw.json` alongside). Per rental:
+
+| rental | realized |
+|---|---|
+| `am2_lrsweep` | $2.873 |
+| `am5b_cont5000` | $1.518 |
+| `am4_llama70b` | $1.203 |
+| `am5_cont3000` | $1.076 |
+| `am7_evals` | $0.948 |
+| `am6_v3seeds` | $0.278 |
+| `am1b_spectral` | $0.193 |
+| `am1_abl14b` | $0.177 |
+| `am3_softread` | $0.024 |
+
+No single rental was projected above $5 (§12's costed-record trigger); the wave-1 projection was
+journalled before launch anyway. One rental was killed by the operator for starving the instrument
+of host RAM and respawned — its $0.62 is storage during a 48-minute load, and it bought no science.
 
 ## Reproduce every number in this document
 

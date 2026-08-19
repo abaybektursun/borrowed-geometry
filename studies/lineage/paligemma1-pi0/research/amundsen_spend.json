@@ -184,7 +184,7 @@
     "interruptible_bid": null,
     "auto_respawn": true,
     "created_utc": "2026-08-19T07:57:24Z",
-    "status": "open",
+    "status": "done",
     "realized_usd": 2.253,
     "load_min": 1.1,
     "billing": {
@@ -197,7 +197,8 @@
         "hours": 1.367
       }
     },
-    "unbilled_loading_hours": 0.008
+    "unbilled_loading_hours": 0.008,
+    "host_verdict": "clean"
   },
   {
     "rental": "am1b_spectral",
@@ -233,19 +234,20 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T09:25:28Z",
-    "status": "open",
-    "realized_usd": 0.725,
+    "status": "done",
+    "realized_usd": 0.948,
     "load_min": 7.3,
     "billing": {
       "gpu": {
-        "usd": 0.714,
-        "hours": 0.637
+        "usd": 0.934,
+        "hours": 0.834
       },
       "storage": {
-        "usd": 0.011,
-        "hours": 0.764
+        "usd": 0.014,
+        "hours": 0.961
       }
     },
-    "unbilled_loading_hours": 0.127
+    "unbilled_loading_hours": 0.127,
+    "host_verdict": "clean"
   }
 ]

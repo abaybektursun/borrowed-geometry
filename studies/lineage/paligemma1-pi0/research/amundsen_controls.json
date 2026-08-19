@@ -57,5 +57,13 @@
     "gate_block": null,
     "value": null,
     "verdict_consumed_the_gate": true
+  },
+  "AM-7": {
+    "gate_block": "bh_reject",
+    "value": [
+      false,
+      false
+    ],
+    "verdict_consumed_the_gate": true
   }
 }
