@@ -526,6 +526,21 @@ def am7(rows, benchmarks=("mmlu_blankimg", "mmlu_cloze"), treat="hadamard",
         out[bm] = {**ci, "p": p, "wallclock_diff": wall,
                    "same_sign_wallclock": bool(np.sign(wall) == np.sign(ci["diff"])
                                                and ci["diff"] != 0)}
+    # headroom diagnostic (declared from the smoke cell BEFORE these numbers
+    # existed; it does not enter the verdict rule): a benchmark whose untrained
+    # accuracy is indistinguishable from chance cannot evidence "no effect"
+    chance = 0.25
+    head = {}
+    for bm in benchmarks:
+        base = [r for r in rows if r["kind"] == "base"]
+        if not base:
+            continue
+        acc = float(np.mean([r[bm]["acc"] for r in base]))
+        n = int(np.mean([r[bm]["n"] for r in base]))
+        se = float(np.sqrt(chance * (1 - chance) / n))
+        head[bm] = {"base_acc": acc, "n": n, "chance": chance,
+                    "sigma_above_chance": (acc - chance) / se,
+                    "informative": bool((acc - chance) / se >= 2.0)}
     rej = bh_reject(pvals, q)
     lever = [bm for i, bm in enumerate(benchmarks)
              if out[bm]["diff"] > 0 and out[bm]["lo"] > 0 and rej[i]
@@ -541,7 +556,8 @@ def am7(rows, benchmarks=("mmlu_blankimg", "mmlu_cloze"), treat="hadamard",
     return {"verdict": verdict, "benchmarks": out, "bh_reject": rej, "q": q,
             "lever_benchmarks": lever,
             "matched_step": {treat: step_t, ctrl: step_c},
-            "wallclock_step": {treat: step_w}, "seeds_used": seeds}
+            "wallclock_step": {treat: step_w}, "seeds_used": seeds,
+            "headroom": head}
 
 
 # ------------------------------------------------------------------------ CLI
