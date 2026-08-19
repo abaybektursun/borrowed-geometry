@@ -72,12 +72,20 @@ shutdown -h now
 EOF
 )
 
-IID=$("${AWS[@]}" ec2 run-instances \
-  --image-id "$AMI" --instance-type "$ITYPE" \
-  --instance-initiated-shutdown-behavior terminate \
-  --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"VolumeSize\":$DISK_GB,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
-  --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=amundsen-preflight-$SHA}]" \
-  --user-data "$UD" --query 'Instances[0].InstanceId' --output text)
+# GPU capacity comes and goes; the gate must not be blocked by one instance
+# type being full in one AZ. Try the house type first, then any GPU box that can
+# run the same container — preflight needs A gpu, not THE gpu.
+IID=""
+for T in $ITYPE ${FALLBACK_TYPES:-g6.2xlarge g5.2xlarge g4dn.2xlarge}; do
+  IID=$("${AWS[@]}" ec2 run-instances \
+    --image-id "$AMI" --instance-type "$T" \
+    --instance-initiated-shutdown-behavior terminate \
+    --block-device-mappings "[{\"DeviceName\":\"/dev/sda1\",\"Ebs\":{\"VolumeSize\":$DISK_GB,\"VolumeType\":\"gp3\",\"DeleteOnTermination\":true}}]" \
+    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=amundsen-preflight-$SHA}]" \
+    --user-data "$UD" --query 'Instances[0].InstanceId' --output text 2>/dev/null) && \
+    { ITYPE="$T"; break; } || { echo "[preflight] $T unavailable, trying the next type"; IID=""; }
+done
+[ -n "$IID" ] || { echo "[preflight] no GPU capacity in any candidate type"; exit 7; }
 echo "[preflight] $IID launched at $SHA ($ITYPE, tier $TIER) — it self-terminates"
 echo "[preflight] log: ${AWS[*]} s3 cp $S3_CODE/preflight_logs/${SHA}_progress.log -"
 
