@@ -313,3 +313,52 @@ these; that is a limitation of that sweep, recorded.
 Assessment of the tier itself: SOLID is the right verdict for what is currently banked. The
 reviewer's own runner-up downside scenario (the energy-matched arm being operation-mismatched) is
 now closed by disclosure, and the upside scenario is GB-4.
+
+## 2026-08-19 — GB-2b/GB-2c BANKED: the mechanism, measured on the primary object at last
+
+**GB-2b** (`gutenberg_gb2b_o1gain.json`) put reader gain on O1 for the first time, and it is a
+deflating number for the headline: at q_proj the band reads **0.716×** a Haar subspace, not the
+0.131× the paper has been quoting. That 0.131× is **O2's**. Full O1 row: q 0.716, k 0.712,
+v 0.443, gate_proj (off path) 0.800; anti amplified 2.77×; σ anchors 5.8e-05 and 16.04. The
+overlap numbers §2 had been quoting as O1's are also O2's; O1's own are bottom-32 median 0.0436
+(2.79× chance; mean 0.0524, 3.36×), bottom-256 median 0.2747 (2.20×), and **top-32 median 0.0146,
+which is AT chance (0.93×), not "≪ chance"** as the draft said.
+
+**GB-2c** (`gutenberg_gb2c_o1twin.json`) is the arm that actually tests the mechanism, and it was
+GB-2b's own result that demanded it: Haar is the wrong comparison, because the inversion is the
+band against its **energy-matched twin**. If gain is the mechanism, the twin must read more than
+the band by roughly the cost ratio. Rule registered with all three branches before the run.
+
+**Verdict: MECHANISM-DIRECTIONAL.** The twin reads **2.232×** the band at q_proj (band 0.897,
+twin 2.003, Haar 1.253) against a cost ratio of **2.902 [2.738, 3.084]** — right sign, outside the
+interval. In log terms gain covers **75.3%** of the cost gap. The spectrum-matched twin behaves
+the same way (gain 1.571× vs cost 2.436×). Reproduction gate passed: 16 medians identical to
+GB-2b at 1e-9, same seed, same Haar frames.
+
+This is the honest and more interesting answer than MECHANISM-EXPLAINS would have been. Reader
+gain is a large, real part of why the band is cheap on its own object — and about a quarter of the
+effect in logs is unaccounted for by anything we measure. The frozen rule is what kept me from
+writing "explains".
+
+## 2026-08-19 — GB-3 (vast) progress: environment-identity replication is working
+
+Rental `gutenberg_gb3_am1b_harden`, instance 48159025, RTX A6000 at $0.486/hr, on the SAME
+`shackleton:v1-14b` image the banked AM-1/AM-1b rows came from — which was the entire point of
+keeping this arm off pg.
+
+The smoke cell exercised all four new code paths and self-verified cheaply (~$0.06): fresh seed
+slots named `_s3` (distinct from the banked s0/s1/s2), the qk rider writing its own rows, extended
+shares covering the arms whose energies existed nowhere, and the banked bases npz.
+
+**The full cell's reproduction gate PASSED on 10 banked arms** (none, core32, anti32, haar×3,
+bottomsigma32, topsigma32, topenergy32, topenergy128) at rel ≤ 1e-3 against
+`shackleton_r_v1a_14b`. Base ppl 6.1854 here vs 6.18695 banked — rel 2.5e-4, i.e. bf16
+container nondeterminism inside tolerance. That single number is the concrete argument for the
+spec's refusal to move this arm to pg: a re-port would have confounded environment with draw at
+exactly this magnitude.
+
+Fresh-draw costs (corpus Δppl, per-window paired bootstrap pending in GB-4): core32 0.1511;
+energy-matched s3/s4/s5 0.829/0.860/0.953; spectrum-matched 0.874/0.755/0.838; magnitude-matched
+(the planted control) 1.654–2.498. So the fresh draws put E/C near 5.8 and S/C near 5.4, both
+above the banked 4.96 and 5.03 — the finding is not a lucky draw. The frozen AM1B-CONFIRMED rule
+is decided by GB-4 on the paired statistic, not by these aggregates.
