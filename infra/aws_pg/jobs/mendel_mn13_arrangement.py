@@ -1,0 +1,268 @@
+"""MENDEL MN-13 — arrangement co-location per hop (queue item 26b, representation half).
+
+WHY THIS ARM RUNS AT ALL. The roster gates MN-13 on MN-10, and MN-10 returned NO-VARIANT-PASSES.
+That kills ONE of MN-13's three legs, not the arm:
+
+  * arrangement-via-repaired-Bures  BLOCKED. MN-10's kill rule fired — no cost variant passed its
+    own split-half stability gate — so the repaired-Bures instrument does not exist. Running this
+    leg would mean scoring with an instrument measured unable to hold still.
+  * arrangement-via-TESSERA         RUNS. This job. The k1 banks hold, per layer and per faculty,
+    the eigenbasis of the task-curvature operator Q in RESIDUAL COORDINATES — the same axis
+    core32 lives on for residual-input types. Coordinate-level, same 18-layer PG1 lineage.
+  * the LATLOC L16/26 locus         BLOCKED, and not by MN-10. LATLOC is a causal-patching MDE on
+    the 26-LAYER gemma-2 lineage reported at LAYER grain (`delta_rf_profile`, one number per
+    layer). It has no coordinate-level locus to co-locate, and its layer index is not MENDEL's:
+    importing it would cross the generation firewall on numbers. Recorded, not attempted.
+
+THE OBJECT. A "hop" here is a faculty pair. TESSERA banks Q per faculty (caption / ocr / vqa), so
+the ARRANGEMENT CHANGE across a hop is the difference of the two stiff projectors,
+
+    dP = S_A S_A^T - S_B S_B^T,     S = Q_evecs[:, :k]  (top-k by curvature eigenvalue)
+
+whose per-coordinate energy says WHERE the arrangement moved. That vector is then asked MN-2's
+question exactly: does the change land in the sink more than in an energy-matched subspace, or
+than in the random band?
+
+Projectors rather than raw eigenvectors because eigenvectors are only defined up to sign and up to
+rotation inside a degenerate eigenvalue block; the projector onto the top-k span is invariant to
+both, so a hop's dP measures a real change of subspace and not a relabelling of one.
+
+k IS FIXED ACROSS FACULTIES AND LAYERS, and is not the banked `k_stiff`. Using each faculty's own
+k_stiff would make dP's rank differ by faculty, so a hop between a rank-40 and a rank-12 stiff
+subspace would register a large change from the rank gap alone. k=32 is the pre-registered primary
+because it is core32's width; k in {8, 128} ride along as a ladder and are reported, never
+substituted for the primary.
+
+FROZEN RULE (mirrors MN-2's, per the roster's `kill`): SINK-COUPLED iff the paired sink-minus-
+energy-matched contrast clears zero in either direction AND the sink sits outside the band on
+cells spanning >= 2 types and >= 2 layers; ENERGY-ONLY iff the sink fraction never exceeds the
+energy-matched band; else AMBIGUOUS.
+
+CPU only, banked artifacts. FAIL LOUD: no try/except, no synthetic fallback.
+"""
+import argparse
+import collections
+import itertools
+import json
+import pathlib
+import sys
+
+import numpy as np
+import torch
+
+from infra.pg import humboldt_core as H
+from infra.pg import humboldt_weights as WT
+from infra.pg import mendel_core as MC
+from infra.pg import mendel_program as MP
+from infra.pg import mendel_transport as MT
+from infra.pg.endow_writefrac import write_fraction
+
+ARM = "MN-13"
+BANKS_S3 = {
+    "caption": "s3://pg-lineage-769063704696/results/tessera_k1_banks_caption2/out/"
+               "tessera_k1_banks_caption.pt",
+    "ocr": "s3://pg-lineage-769063704696/results/tessera_k1_banks_ocr3/out/"
+           "tessera_k1_banks_ocr.pt",
+    "vqa": "s3://pg-lineage-769063704696/results/tessera_k1_banks_vqa/out/"
+           "tessera_k1_banks_vqa.pt",
+}
+K_PRIMARY = 32
+K_LADDER = (8, 32, 128)
+N_HAAR = 64
+
+# The types whose INPUT IS THE RESIDUAL STREAM — named explicitly, NOT taken from
+# `H.TYPES_RESID`. That constant is the set of 2048-input types, and it includes `o_proj`, whose
+# input is the concatenated attention-head output. On this architecture that space is ALSO
+# 2048-dimensional, so every shape assertion passes while the comparison is between two different
+# spaces that happen to share a dimension — the failure would be silent and the number meaningless.
+#
+# q/k/v_proj read the post-input-layernorm residual and gate/up_proj the post-post-attention one;
+# layernorm is elementwise, so coordinates survive it and these five are on TESSERA's axis.
+# down_proj (16384-dim MLP hidden) is excluded by dimension and would have failed loudly anyway.
+TYPES = ("q_proj", "k_proj", "v_proj", "gate_proj", "up_proj")
+assert "o_proj" not in TYPES and set(TYPES) < set(H.TYPES_RESID)
+
+
+def stiff_projector(evecs: torch.Tensor, evals: torch.Tensor, k: int) -> np.ndarray:
+    """P = S S^T for S the top-k eigenvectors of Q, ordered by DESCENDING eigenvalue.
+
+    The banked order is not assumed — it is imposed here, because `core32` is banked ASCENDING
+    (it is the bottom of a Gram) and reading one convention with the other's assumption is exactly
+    the class of error that produced this program's retracted results.
+    """
+    ev = evals.double().numpy()
+    order = np.argsort(-ev)[:k]
+    S = evecs.double().numpy()[:, order]
+    return S @ S.T
+
+
+def cell_controls(U_sink, act, k_bank: int, seed: int) -> tuple:
+    """The energy-matched subspace and the haar band for ONE cell.
+
+    Built once per (type, layer) and shared across hops, because a control is a property of the
+    CELL, not of the hop being scored. Rebuilding it per hop would also make the three hops'
+    controls differ by seed, so a hop-to-hop difference could come from the controls rather than
+    from the arrangement — the comparison this arm exists to make.
+    """
+    e2 = np.asarray(act, dtype=np.float64) ** 2
+    e_sink = float((e2[:, None] * U_sink ** 2).sum() / e2.sum())
+    U_energy, match = MC.energy_matched_control(act, k_bank, e_sink, seed)
+    rng = np.random.default_rng(seed + 7)
+    haar = [np.linalg.qr(rng.standard_normal((U_sink.shape[0], k_bank)))[0]
+            for _ in range(N_HAAR)]
+    return {"U_energy": U_energy, "haar": haar, "e_sink": e_sink, "match": match}
+
+
+def hop_cell(dP: np.ndarray, U_sink, ctrl: dict) -> dict:
+    """MN-2's contrast on an arrangement change, with the full control trinity."""
+    cell = MT.colocation_cell(dP, U_sink=U_sink, U_energy=ctrl["U_energy"],
+                              U_haar_list=ctrl["haar"])
+    band = MC.exceeds_band(cell["sink"], min(cell["energy"], cell["haar_lo"]),
+                           max(cell["energy"], cell["haar_hi"]))
+    m = ctrl["match"]
+    return {**cell, **band, "e_sink_target": ctrl["e_sink"],
+            "e_matched_actual": m["e_achieved"], "energy_match_rel_error": m["rel_error"],
+            "energy_matched_ok": m["matched"]}
+
+
+def main():
+    ap = argparse.ArgumentParser(description="MENDEL MN-13 — arrangement co-location per hop")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--seed", type=int, default=1337)
+    a = ap.parse_args()
+
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    meta = MP.arm(ARM)
+    at = MC.Atlas(out, arm=ARM, run_id="mendel_mn13", wave=meta["wave"], queue_item=meta["item"])
+    gates = H.Gates(out)
+    man = MC.Manifest(H.cache_dir(out, "mendel_mn13"), out)
+
+    # ---- instrument validity BEFORE the treatment (§9): plant a co-location and detect it ------
+    dW_p, U_p = MT.planted_colocation(n=H.IN_DIM["q_proj"], k=K_PRIMARY, out_dim=64,
+                                      seed=a.seed, strength=0.81)
+    void = MT.instrument_is_void(float(write_fraction(dW_p, U_p)), 0.9)
+    gates.record("mn13_instrument_detects_a_planted_colocation", not void["void"], **void)
+    assert not void["void"], f"instrument is VOID, refusing to score a treatment: {void}"
+
+    banks = {}
+    for fac, uri in sorted(BANKS_S3.items()):
+        p = man.require(f"tessera_k1_{fac}", uri)
+        banks[fac] = torch.load(p, map_location="cpu", weights_only=False)
+        print(f"[mn13] {fac}: {len(banks[fac])} layers banked", flush=True)
+
+    core = WT.fetch_banks(H.cache_dir(out, "banks"))
+    vec = man.require("g4_vectors", f"{MC.RESULTS_S3}/mendel_g4_v1/out/vectors", recursive=True)
+    layers = sorted(set.intersection(*(set(b) for b in banks.values())))
+    hops = sorted(itertools.combinations(sorted(banks), 2))
+    print(f"[mn13] {len(hops)} hops x {len(layers)} layers x {len(TYPES)} types "
+          f"x {len(K_LADDER)} k", flush=True)
+
+    cells, matches = [], []
+    for k in K_LADDER:
+        proj = {(f, L): stiff_projector(banks[f][L]["Q_evecs"], banks[f][L]["Q_evals"], k)
+                for f in banks for L in layers}
+        # controls first, once per cell, shared by every hop scored on that cell
+        ctrl = {}
+        for L in layers:
+            for t in TYPES:
+                U = WT.load_bank(core, t, L, "core32")
+                assert U.shape[0] == proj[(sorted(banks)[0], L)].shape[0], (
+                    f"axis mismatch at {t} L{L}: core32 is {U.shape[0]}-dim but TESSERA's Q is "
+                    f"{proj[(sorted(banks)[0], L)].shape[0]}-dim — different spaces")
+                act = np.load(vec / f"act_rms__{t}__L{L}.npy")
+                c = cell_controls(U, act, U.shape[1], H.cell_seed(a.seed, ARM, t, L, k))
+                ctrl[(t, L)] = {**c, "U": U}
+                matches.append(c["match"])
+        for (fa, fb) in hops:
+            hop = f"{fa}->{fb}"
+            for L in layers:
+                dP = proj[(fa, L)] - proj[(fb, L)]
+                for t in TYPES:
+                    c = ctrl[(t, L)]
+                    row = {"hop": hop, "type": t, "layer": L, "k": k,
+                           **hop_cell(dP, c["U"], c)}
+                    cells.append(row)
+                    if k == K_PRIMARY:
+                        for name, val, cid in (("sink", row["sink"], MC.TREATMENT),
+                                               ("energy_matched", row["energy"], MC.STRUCTURED),
+                                               ("haar", row["haar_mean"], MC.HAAR)):
+                            at.add("arrangement_write_fraction", value=val, layer=L, type=t,
+                                   bank_id=name, hop_id=hop, control_id=cid,
+                                   flags={"k": k, "e_sink_target": row["e_sink_target"],
+                                          "energy_matched_ok": row["energy_matched_ok"]})
+            print(f"[mn13] k={k} {hop}: done {len(layers)} layers", flush=True)
+
+    # ---- the shuffle member: hop labels permuted on the sink fraction, at the primary k --------
+    prim = [c for c in cells if c["k"] == K_PRIMARY]
+    perm = MC.permutation_pvalue([c["sink"] for c in prim], [c["hop"] for c in prim], seed=a.seed)
+    at.add_ci("arrangement_write_fraction", [c["sink"] for c in prim], bank_id="sink",
+              control_id=MC.SHUFFLE, seed=a.seed,
+              flags={"p_hop_label_permutation": perm["p_value"], "method": perm["method"]})
+
+    # ---- the frozen rule, on the primary k, on all cells ---------------------------------------
+    paired = MC.paired_delta_ci([c["sink"] for c in prim], [c["energy"] for c in prim],
+                                seed=a.seed)
+    outside = [c for c in prim if c["above_band"] or c["below_band"]]
+    n_types = len({c["type"] for c in outside})
+    n_layers = len({c["layer"] for c in outside})
+    clears = bool(paired["ci_hi"] < 0 or paired["ci_lo"] > 0)
+    if clears and n_types >= 2 and n_layers >= 2:
+        verdict = "SINK-COUPLED"
+    elif not any(c["above_band"] for c in prim):
+        verdict = "ENERGY-ONLY"
+    else:
+        verdict = "AMBIGUOUS"
+    verdict = MP.check_verdict(ARM, verdict)
+
+    match_report = MC.energy_match_report(matches)
+    ok = [c for c in prim if c["energy_matched_ok"]]
+    paired_matched = (MC.paired_delta_ci([c["sink"] for c in ok], [c["energy"] for c in ok],
+                                         seed=a.seed) if len(ok) >= 8 else None)
+    paired_haar = MC.paired_delta_ci([c["sink"] for c in prim], [c["haar_mean"] for c in prim],
+                                     seed=a.seed)
+    gates.record("mn13_sink_outside_energy_band", clears, n_types=n_types, n_layers=n_layers,
+                 **paired)
+    gates.record("mn13_energy_controls_actually_matched",
+                 match_report["frac_matched"] >= 0.9, **match_report)
+    gates.record("mn13_survives_on_matched_cells_only",
+                 bool(paired_matched is not None and
+                      (paired_matched["ci_hi"] < 0 or paired_matched["ci_lo"] > 0)),
+                 n_cells=len(ok), **(paired_matched or {}))
+    gates.record("mn13_survives_against_the_haar_band",
+                 bool(paired_haar["ci_hi"] < 0 or paired_haar["ci_lo"] > 0), **paired_haar)
+    at.check_control_trinity(["arrangement_write_fraction"])
+    info = at.to_parquet()
+    man.write()
+
+    by_k = {k: MC.paired_delta_ci([c["sink"] for c in cells if c["k"] == k],
+                                  [c["energy"] for c in cells if c["k"] == k], seed=a.seed)
+            for k in K_LADDER}
+    MC.write_metrics(out, {
+        "arm": ARM, "verdict": verdict, "queue_item": meta["item"],
+        "hops": ["->".join(h) for h in hops], "layers": layers, "types": list(TYPES),
+        "k_primary": K_PRIMARY, "k_ladder": list(K_LADDER), "n_cells": len(cells),
+        "sink_vs_energy": paired, "k_ladder_contrasts": by_k, "hop_shuffle": perm,
+        "energy_match_report": match_report,
+        "sink_vs_energy_matched_cells_only": paired_matched,
+        "sink_vs_haar_band": paired_haar,
+        "n_cells_outside_band": len(outside),
+        "outside_types": n_types, "outside_layers": n_layers,
+        "legs_not_attempted": {
+            "repaired_bures_arrangement": (
+                "BLOCKED by MN-10 NO-VARIANT-PASSES — no cost variant passed its own split-half "
+                "stability gate, so the repaired-Bures instrument does not exist"),
+            "latloc_L16_of_26_locus": (
+                "BLOCKED and NOT by MN-10 — LATLOC reports at LAYER grain on the 26-layer gemma-2 "
+                "lineage; there is no coordinate-level locus to co-locate and its layer index is "
+                "not MENDEL's, so importing it would cross the generation firewall on numbers")},
+        "cells": cells, "atlas": info})
+    print("MN13_OK " + json.dumps({
+        "verdict": verdict, "delta": round(paired["delta_mean"], 5),
+        "ci": [round(paired["ci_lo"], 5), round(paired["ci_hi"], 5)],
+        "n_outside": len(outside), "frac_matched": round(match_report["frac_matched"], 3)}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
