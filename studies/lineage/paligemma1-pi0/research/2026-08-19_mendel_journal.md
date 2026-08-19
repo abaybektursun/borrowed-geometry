@@ -370,3 +370,70 @@ signature question, with its bank-basis test.
 
 **Status (23 rows):** 4 run (G1, G2, G3, G4) · 16 planned · 3 blocked-with-unlock. **All four
 Wave-0 gates are closed and none blocks a downstream arm.**
+
+
+---
+
+## 2026-08-19 — MN-4 pre-registration (committed BEFORE the arm is scored)
+
+MN-4 builds the T*-map from G4's banked gradient statistics and asks whether SINKFORM's membership
+law has measurement reach. §9's blind protocol requires the expectations to be in the journal
+before scoring, so they are here, with the instrument stated first because one property of it
+changes what the arm can even see.
+
+### The instrument, and its censoring floor
+
+The banked statistic is `cons_j = ‖Σ_t G_t[:,j]‖ / Σ_t ‖G_t[:,j]‖` over T = 24 frozen windows.
+SINKFORM's r = μ/σ is recovered from it, but NOT by the naive `r = cons/√(1−cons²)`: with μ = 0
+the numerator is a random walk of length ~σ√(Td) while the denominator grows like Tσ√d, so **cons
+floors at 1/√T = 0.204 at T = 24**. The naive inversion therefore reports r ≈ 0.207 for a
+coordinate whose true r is 0 — and the sink is the low-r set, so the floor sits exactly where the
+measurement matters.
+
+The corrected inversion, verified against simulation at T = 24 and T = 200 across r ∈ [0, 3]:
+
+```
+cons² ≈ (T r² + 1) / (T (1 + r²))      =>      r² = (T cons² − 1) / (T (1 − cons²))
+```
+
+Coordinates at or below the floor are reported as **censored** (T* = ∞), not as r = 0 — the
+measurement says only "T* is longer than this batch can see". The censored fraction per cell is a
+headline number of the arm, because a map that is mostly censored is not a map.
+
+### The frozen contrast
+
+All four scorers predict the measured `core32` address at k = 32, through the identical scoring
+path G4 just validated:
+
+| scorer | rule |
+|---|---|
+| `t_star_membership` | rank ascending by r (equivalently descending by T*) — SINKFORM's law |
+| `activation_energy` | rank descending by activation RMS — **the named incumbent the KILL is written against** |
+| `refined` | take the top-2k by activation, then keep the k of those with smallest r; ties in r broken by higher activation |
+| `random` | the chance floor |
+
+`refined` is the literal test of the KILL condition ("membership adds nothing over an
+activation-energy-only baseline"). Its tie-break matters and is frozen here: where r is censored
+it degenerates gracefully to plain activation order, so a fully uninformative r makes
+`refined ≡ activation_energy` and the test correctly reports "adds nothing" rather than noise.
+
+**Frozen rule.** LAW-HOLDS iff `refined` beats `activation_energy` on the paired per-cell contrast
+with CI clear of 0 AND ≥ 1 registered retrodiction hits. NO-REACH iff `refined` does not beat
+`activation_energy`. AMBIGUOUS otherwise.
+
+### Registered predictions (mine, before looking)
+
+| # | prediction | conf |
+|---|---|---|
+| BR1 | the censored fraction exceeds 0.5 in a majority of the 126 cells — T = 24 is a short batch and the sink is the low-r set | 0.70 |
+| BR2 | mean r over the core32 address is LOWER than over its complement (a per-coordinate consistency signature exists on THIS substrate), ratio in [0.5, 1.0) | 0.55 |
+| BR3 | `t_star_membership` alone scores BELOW `activation_energy`'s 0.4160 | 0.70 |
+| BR4 | `refined` does NOT beat `activation_energy` → **NO-REACH** | 0.60 |
+
+BR2 is the sharp one and I am close to a coin flip on it deliberately: G2's T3 found the V3
+consistency signature flat (ρ_bank/ρ_pop spanning 0.899–1.066) beside an 8.4× delivery separation,
+which is evidence against per-coordinate consistency selection — but that was a different
+substrate, a different seed and a different estimator, and MN-4 is the first test of the question
+on PG1's own gradients in the bank's own coordinates. Either answer is a result: BR2 confirmed
+localises G2's puzzle to the estimator; BR2 refuted says the sink is not consistency-selected here
+either, and SINKFORM Result 7 does not describe this substrate.

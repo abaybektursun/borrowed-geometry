@@ -201,3 +201,68 @@ def resolution_gate(*, true_value: float, mutant_value: float, uncertainty: floa
     return {"true_value": float(true_value), "mutant_value": float(mutant_value), "gap": gap,
             "uncertainty": float(uncertainty), "separation_sigma": sep,
             "min_separation": float(min_separation), "can_resolve": bool(sep >= min_separation)}
+
+
+# ---------------------------------------------------------------------------
+# The T*-map: recovering r = mu/sigma from a FINITE-T consistency measurement
+# ---------------------------------------------------------------------------
+def consistency_floor(n_steps: int) -> float:
+    """The value `cons` takes when the true consistency is ZERO: 1/sqrt(T).
+
+    With mu = 0 the numerator ‖Σ_t g_t‖ is a random walk of length ~sigma·sqrt(T·d) while the
+    denominator Σ_t ‖g_t‖ grows like T·sigma·sqrt(d), so their ratio floors at 1/sqrt(T) rather
+    than at 0. At MENDEL's banked T = 24 that floor is 0.204 — and the sink is the LOW-r set, so
+    the floor sits exactly where the measurement matters.
+    """
+    assert n_steps >= 1, "consistency_floor needs at least one step"
+    return 1.0 / math.sqrt(n_steps)
+
+
+def r_from_consistency(cons, n_steps: int):
+    """Invert cons -> r = mu/sigma, correcting for the finite-T floor.
+
+        cons² ≈ (T r² + 1) / (T (1 + r²))     =>     r² = (T cons² − 1) / (T (1 − cons²))
+
+    The naive inversion r = cons/sqrt(1−cons²) ignores the floor and reports r ≈ 0.207 for a
+    coordinate whose true r is 0 — a T*-map built on it would call every deep-sink coordinate
+    T* ≈ 25 when the truth is T* -> infinity. Verified against simulation across r ∈ [0, 3] at
+    T = 24 and T = 200 (tests/test_mendel_sinkform.py).
+
+    Coordinates at or below the floor are returned as r = 0 (their true r is unresolvable, not
+    zero) and flagged by `at_floor` so the caller can report how much of the map is censored.
+    """
+    import numpy as np
+    c = np.asarray(cons, dtype=np.float64)
+    assert n_steps >= 2, "the inversion needs at least two steps"
+    assert ((c >= 0) & (c <= 1)).all(), "consistency outside [0, 1]"
+    c2 = c * c
+    num = n_steps * c2 - 1.0
+    den = n_steps * (1.0 - c2)
+    r2 = np.where(den > 0, np.divide(num, den, out=np.zeros_like(c), where=den > 0), np.inf)
+    at_floor = num <= 0
+    return np.sqrt(np.maximum(r2, 0.0)), at_floor
+
+
+def t_star_map(cons, n_steps: int):
+    """T*_j = 1/r_j², the horizon at which coordinate j's drift overtakes its own jitter.
+
+    Censored coordinates (r unresolvable at this T) get T* = inf, which is the honest reading:
+    the measurement says only "T* is larger than this batch can see".
+    """
+    import numpy as np
+    r, at_floor = r_from_consistency(cons, n_steps)
+    with np.errstate(divide="ignore"):
+        ts = np.where(r > 0, 1.0 / (r * r), np.inf)
+    return ts, r, at_floor
+
+
+def membership_at_horizon(r, T: float):
+    """SINKFORM's membership law: coordinate j is in the sink at horizon T iff r_j < T^(−1/2).
+
+    Note for the address readout: the SET depends on T, but the RANKING by r does not, so an
+    address built as "the k smallest r" is horizon-free. That is worth stating rather than
+    discovering — it means the address test cannot be tuned by choosing T.
+    """
+    import numpy as np
+    assert T > 0, "horizon must be positive"
+    return np.asarray(r, dtype=np.float64) < T ** -0.5

@@ -168,3 +168,56 @@ def test_reproduction_verdict_reports_the_gap_it_judged():
     assert ok["reproduced"] and ok["abs_diff"] == 0.0
     bad = CR.reproduction_verdict(0.9643, 0.9370, 0.002)
     assert not bad["reproduced"] and bad["abs_diff"] == pytest.approx(0.0273, abs=1e-4)
+
+
+# ---------------------------------------------------------------------------
+# The T*-map inversion (MN-4's foundation)
+# ---------------------------------------------------------------------------
+def test_consistency_floor_is_one_over_sqrt_T():
+    from infra.pg import mendel_sinkform as SF
+    assert SF.consistency_floor(24) == pytest.approx(0.2041, abs=1e-4)
+    assert SF.consistency_floor(100) == pytest.approx(0.1)
+
+
+@pytest.mark.parametrize("n_steps", [24, 200])
+def test_r_inversion_recovers_planted_consistency_where_the_naive_one_fails(n_steps):
+    """The load-bearing check for MN-4's T*-map. Simulate columns with a KNOWN r, measure `cons`
+    exactly as the banked G4 statistic does, and invert. The naive inversion reports r ~ 1/sqrt(T)
+    for a coordinate whose true r is 0; the corrected one reports ~0."""
+    from infra.pg import mendel_sinkform as SF
+    rng = np.random.default_rng(0)
+    d_out = 2048
+    for r_true in (0.0, 0.1, 0.3, 1.0, 3.0):
+        g = rng.normal(r_true, 1.0, (n_steps, d_out))
+        cons = np.linalg.norm(g.sum(0)) / np.linalg.norm(g, axis=1).sum()
+        r_hat, at_floor = SF.r_from_consistency(np.array([cons]), n_steps)
+        assert float(r_hat[0]) == pytest.approx(r_true, abs=0.02), (r_true, cons, r_hat)
+        if r_true == 0.0:
+            naive = cons / math.sqrt(1 - cons ** 2)
+            assert naive > 3 * SF.consistency_floor(n_steps) / 4     # the naive one is far off
+            assert bool(at_floor[0])
+
+
+def test_t_star_map_censors_rather_than_inventing_a_finite_horizon():
+    from infra.pg import mendel_sinkform as SF
+    cons = np.array([0.05, 0.2041, 0.5, 0.9])          # first two are at/below the T=24 floor
+    ts, r, at_floor = SF.t_star_map(cons, 24)
+    assert at_floor.tolist()[:2] == [True, True]
+    assert np.isinf(ts[:2]).all(), ts
+    assert ts[2] > ts[3] > 0                            # lower consistency => longer T*
+
+
+def test_membership_ranking_is_horizon_free_even_though_the_set_is_not():
+    from infra.pg import mendel_sinkform as SF
+    r = np.array([0.005, 0.05, 0.2, 1.0])
+    assert SF.membership_at_horizon(r, 100).tolist() == [True, True, False, False]    # bar 0.1
+    assert SF.membership_at_horizon(r, 10000).tolist() == [True, False, False, False]  # bar 0.01
+    assert SF.membership_at_horizon(r, 4).tolist() == [True, True, True, False]        # bar 0.5
+    # the ORDER never changes, so an address built as "the k smallest r" cannot be tuned by T
+    assert np.argsort(r).tolist() == [0, 1, 2, 3]
+
+
+def test_r_inversion_refuses_consistency_outside_the_unit_interval():
+    from infra.pg import mendel_sinkform as SF
+    with pytest.raises(AssertionError, match=r"outside \[0, 1\]"):
+        SF.r_from_consistency(np.array([1.4]), 24)
