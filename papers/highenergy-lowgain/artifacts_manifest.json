@@ -1,0 +1,98 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "local_artifacts": [
+    {
+      "artifact": "amundsen_am1_verdict.json",
+      "bytes": 2355,
+      "path": "studies/lineage/paligemma1-pi0/research/amundsen_am1_verdict.json",
+      "sha256": "de4af6c9a498ead9e9533da738576e8fc875fa60d426ac36a4e1e4db52213440"
+    },
+    {
+      "artifact": "amundsen_am1b_verdict.json",
+      "bytes": 1459,
+      "path": "studies/lineage/paligemma1-pi0/research/amundsen_am1b_verdict.json",
+      "sha256": "5729aa651744f0469407d57d4b33a0fe3fccc76719aaeaa067c4a992e6137d8e"
+    },
+    {
+      "artifact": "amundsen_am3_verdict.json",
+      "bytes": 1772,
+      "path": "studies/lineage/paligemma1-pi0/research/amundsen_am3_verdict.json",
+      "sha256": "7966253e4ec40f08ebffd7c5a0668d62a01aed8bfeee2cb1edfaa76b568fe3b6"
+    },
+    {
+      "artifact": "amundsen_am7_verdict.json",
+      "bytes": 1198,
+      "path": "studies/lineage/paligemma1-pi0/research/amundsen_am7_verdict.json",
+      "sha256": "57bb838f340ffe7e1e1f52942799631ecb0b7361d0396e5bb99c16dc9149d6f2"
+    },
+    {
+      "artifact": "amundsen_reader_gain.json",
+      "bytes": 10101,
+      "path": "studies/lineage/paligemma1-pi0/research/amundsen_reader_gain.json",
+      "sha256": "cae275950028a1409b3e5ba28ee59effad6e93aaf452f8d725515794a0a93fb8"
+    },
+    {
+      "artifact": "gutenberg_gb1_act_gate.json",
+      "bytes": 593,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb1_act_gate.json",
+      "sha256": "6a595a1cb9962c78cb0b97c7b1c945e5346cb58f086ff0a32c1cbf51c881867c"
+    },
+    {
+      "artifact": "gutenberg_gb1_arm_shares.json",
+      "bytes": 14239,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb1_arm_shares.json",
+      "sha256": "d42aed1703f8ec690b4482397f68da71dac98f729a57e0815cb61c3f96e29607"
+    },
+    {
+      "artifact": "gutenberg_gb1_verdict.json",
+      "bytes": 12995,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb1_verdict.json",
+      "sha256": "f30da5e25cec5c3587a2c6d2e2f267b49f6c7c0bc2798fcc813a854c51c8880e"
+    },
+    {
+      "artifact": "gutenberg_gb2_reader_gain.json",
+      "bytes": 78590,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb2_reader_gain.json",
+      "sha256": "e306c5ea900dfeebf9ff088db140994a715a58fc80c8c475065b5c7b2a13faed"
+    },
+    {
+      "artifact": "gutenberg_gb5_rmsnorm.json",
+      "bytes": 10826,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb5_rmsnorm.json",
+      "sha256": "0e06ccac9b62f4310dcfd6ac34f111b56a0011a687c7401e8cee80dabf9a2890"
+    },
+    {
+      "artifact": "gutenberg_gba_overlap.json",
+      "bytes": 3106,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gba_overlap.json",
+      "sha256": "db2551a48a1237b0d89b74c18f5671d4e88990aa655422c0bb244f9a4b051282"
+    },
+    {
+      "artifact": "invariant_core_full2_partial.json",
+      "bytes": 221452,
+      "path": "studies/lineage/paligemma1-pi0/research/2026-06-13_invariant_core_full2_partial.json",
+      "sha256": "0134f4e9d61f639e973384f0c1e2e5a574da66fba0221615041ce802dcb7eca5"
+    },
+    {
+      "artifact": "invariant_core_func.json",
+      "bytes": 30732,
+      "path": "studies/lineage/paligemma1-pi0/research/invariant_core_func.json",
+      "sha256": "89945088c7d5c90be2dc0681756ee883fa098957fc9c34a09802a64661c7a19e"
+    },
+    {
+      "artifact": "invariant_core_triv_metrics.json",
+      "bytes": 6668,
+      "path": "studies/lineage/paligemma1-pi0/research/2026-06-13_invariant_core_triv_metrics.json",
+      "sha256": "1bd4d61507990d821eccaffc2fcc19b06ed2008f3f11b36a249235f13fe0c9e1"
+    }
+  ],
+  "missing": [],
+  "n_cited": 14,
+  "n_local": 14,
+  "n_missing": 0,
+  "n_remote": 0,
+  "object": "highenergy_lowgain_artifact_manifest_v1",
+  "paper": "papers/highenergy-lowgain/DRAFT.md",
+  "remote_prefixes": [],
+  "repo_commit": "2772f836c9fbb1e9b949f8b48c62eec61676ae52"
+}
