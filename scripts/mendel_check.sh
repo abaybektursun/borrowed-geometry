@@ -43,11 +43,28 @@ if [ -f "$R/mendel_completion_report.json" ]; then
     echo "[check] REFUSED: a completion report exists but MENDEL_HANDOFF.md does not." >&2
     exit 1
   fi
-  if [ "$R/mendel_completion_report.json" -nt "$R/MENDEL_HANDOFF.md" ]; then
-    echo "[check] REFUSED: MENDEL_HANDOFF.md is older than the completion report — it is stale." >&2
-    exit 1
+  # Freshness is judged by COMMIT time when both files are committed, and only by mtime when one
+  # is not. Filesystem mtimes do not survive `git clone` or `git worktree add` -- a fresh checkout
+  # writes the two files in arbitrary order, and this check refused on a one-second gap that meant
+  # nothing. Both written in the SAME commit is the normal case (mendel_session_end.sh writes them
+  # together) and must pass, so the refusal is on strictly-older, not on not-newer.
+  RT=$(git log -1 --format=%ct -- "$R/mendel_completion_report.json" 2>/dev/null || true)
+  HT=$(git log -1 --format=%ct -- "$R/MENDEL_HANDOFF.md" 2>/dev/null || true)
+  if [ -n "$RT" ] && [ -n "$HT" ] && git diff --quiet HEAD -- "$R/MENDEL_HANDOFF.md" \
+       "$R/mendel_completion_report.json" 2>/dev/null; then
+    if [ "$HT" -lt "$RT" ]; then
+      echo "[check] REFUSED: MENDEL_HANDOFF.md was committed before the completion report — stale." >&2
+      exit 1
+    fi
+    echo "[check] handoff contract ok (git time)"
+  else
+    # one of them is uncommitted -- this is mid-session, where mtime IS the meaningful signal
+    if [ "$R/mendel_completion_report.json" -nt "$R/MENDEL_HANDOFF.md" ]; then
+      echo "[check] REFUSED: MENDEL_HANDOFF.md is older than the completion report — it is stale." >&2
+      exit 1
+    fi
+    echo "[check] handoff contract ok (mtime)"
   fi
-  echo "[check] handoff contract ok"
 
 # 1b. the provenance stamp must be CURRENT. `infra/pg/mendel_provenance.json` is gitignored but
 # still SHIPS -- package_code() tars the working tree -- and mendel_core stamps every atlas row
