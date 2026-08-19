@@ -237,21 +237,36 @@ def am6(D, out):
 def am7(D, out):
     rows = [json.loads(l) for l in open(f"{D}/am7_rows.jsonl") if l.strip()]
     bms = ["mmlu_blankimg", "mmlu_cloze"]
-    fig, axes = plt.subplots(1, len(bms), figsize=(5.5 * len(bms), 4))
+    fig, axes = plt.subplots(1, len(bms), figsize=(5.6 * len(bms), 4.4))
     for ax, bm in zip(np.atleast_1d(axes), bms):
         for gauge, color in (("unrotated", "#1f77b4"), ("hadamard", "#d62728")):
-            pts = sorted([r for r in rows if r["gauge"] == gauge and r["kind"] != "base"],
-                         key=lambda r: r["step"])
+            pts = [r for r in rows if r["gauge"] == gauge and r["kind"] == "step"]
             steps = sorted({r["step"] for r in pts})
             m = [np.mean([r[bm]["acc"] for r in pts if r["step"] == s]) for s in steps]
-            ax.plot(steps, m, "o-", color=color, label=gauge)
-            base = [r for r in rows if r["gauge"] == gauge and r["kind"] == "base"]
-            if base:
-                ax.axhline(base[0][bm]["acc"], color=color, ls=":", lw=0.8,
-                           label=f"{gauge} step 0")
-        ax.set_xlabel("step"); ax.set_ylabel(f"{bm} accuracy")
-        ax.set_title(f"AM-7 · {bm}")
-        ax.legend(fontsize=8)
+            sd = [np.std([r[bm]["acc"] for r in pts if r["step"] == s], ddof=1)
+                  if len([r for r in pts if r["step"] == s]) > 1 else 0.0 for s in steps]
+            ax.errorbar(steps, m, yerr=sd, fmt="o-", color=color, capsize=3,
+                        label=f"{gauge} (mean ± SD over seeds)")
+            w = [r for r in rows if r["gauge"] == gauge and r["kind"] == "wallclock"]
+            if w:
+                ws = sorted({r["step"] for r in w})
+                ax.errorbar(ws, [np.mean([r[bm]["acc"] for r in w if r["step"] == s]) for s in ws],
+                            yerr=[np.std([r[bm]["acc"] for r in w if r["step"] == s], ddof=1)
+                                  if len([r for r in w if r["step"] == s]) > 1 else 0.0
+                                  for s in ws],
+                            fmt="s", ms=8, mfc="none", color=color, capsize=3,
+                            label=f"{gauge} @ matched wall-clock")
+        base = [r for r in rows if r["kind"] == "base"]
+        if base:
+            ax.axhline(np.mean([r[bm]["acc"] for r in base]), color="k", ls=":", lw=1.0,
+                       label="step 0 (identical in both gauges)")
+        # chance, so a benchmark sitting on the floor cannot look like signal
+        ax.axhline(0.25, color="#7f7f7f", ls="--", lw=1.0, label="chance (4-way)")
+        lo = min(0.24, ax.get_ylim()[0])
+        ax.set_ylim(lo, max(ax.get_ylim()[1], 0.26))
+        ax.set_xlabel("step"); ax.set_ylabel(f"{bm} accuracy (456 items)")
+        ax.set_title(f"AM-7 · {bm}", fontsize=10)
+        ax.legend(fontsize=7)
     _save(fig, out, "am7_benchmarks.png", f"{D}/am7_rows.jsonl")
 
 
