@@ -367,3 +367,54 @@ input, ρ_bank/ρ_pop, is 0.99–1.01 for every bank.
 |---|---|---|---|
 | director | REAL (ordering survives seeds), conf 0.5 | REAL, 7/8 cells | **LANDED** |
 | executor | REAL, conf 0.6 | REAL | **LANDED** |
+
+## 2026-08-19 — AM-4 (first-token relocation off the Qwen family) — BANKED
+
+Rental `amundsen_am4_llama70b`, 4× RTX PRO 5000 ($2.632/hr), ~25 min billed (of which **20 min was
+the 141 GB weights download** — 1201 s, with the duplicate-format exclusions working: no `*.pth`,
+no `original/*`). Two disjoint 49-window eval batches, per the frozen stability control.
+Verdict `amundsen_am4_verdict.json` · depth profiles `amundsen_am4_depth_profiles.json` ·
+figure `figures/amundsen/am4_depth_profile.png`.
+
+### Scorer positive control, run BEFORE the arm
+
+`analysis_amundsen.am4` was run on the BANKED Qwen-72B `actstats.npz` and returned REPLICATES with
+early-max 107.99 and last-3-max 8.30 — reproducing, by a second and independent path (raw npz vs
+the banked atlas jsonl), the numbers recomputed in `amundsen_reference.json`. Banked as
+`amundsen_am4_scorer_validation.json`. The scorer is not the thing under test.
+
+### The frozen §6.4 expression returns **AMBIGUOUS**
+
+Max first-token concentration in the L ≤ 2 window: **7.61×** uniform (min over the two batches;
+7.61 / 7.66 per batch — the batches agree to 0.7%). The rule needs ≥ 20× for REPLICATES and < 5×
+for DOES-NOT, so AMBIGUOUS is the token.
+
+### What the depth profile shows (the reason the token is not the finding)
+
+At `gate_proj_in`, first-token concentration by layer, first ten layers:
+
+| layer | 0 | 1 | 2 | **3** | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Llama-3.1-70B | 7.61 | 1.95 | 0.86 | **43.38** | 0.71 | 2.49 | 1.67 | 1.49 | 1.21 | 2.25 |
+| Qwen2.5-72B (banked) | 2.06 | **107.99** | 2.86 | 1.13 | 0.73 | 0.27 | 0.10 | 0.42 | 1.07 | 0.89 |
+
+Both families put **one sharp first-token spike in the first four layers of eighty, at the same
+site (`gate_proj_in`), decaying to ≈1× by the last layers** (last-3 max: 1.47 vs 1.41; median over
+layers 0.28 vs 0.18; layers above 5×: 2 vs 1). The frozen early-layer window is L ≤ 2 and the
+Llama spike sits at L3 — **the rule misses it by one layer**.
+
+Both readings are banked, and the token stays AMBIGUOUS: widening the window after seeing where the
+spike landed would be a post-hoc rule swap, which is exactly the move the frozen-rule discipline
+exists to forbid. The honest sentence is: *on the frozen rule the arm is AMBIGUOUS; in kind, the
+phenomenon replicates on a second family — a single early-layer first-token concentration at
+gate_proj_in — with the spike one layer deeper and smaller.* Magnitudes are NOT compared across
+families (numeric firewall); the verdict is.
+
+**Scope note.** Llama's position 0 is BOS (id 128000, present in all 98 windows); Qwen has no BOS,
+so its position 0 is the first content token. "First token" means the same thing in both; "BOS
+token" only here.
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director | REPLICATES in kind (early-layer relocation at ≥70B, magnitude unspecified), conf 0.4 | replicates in kind at L3; frozen token AMBIGUOUS | **PARTIAL — in-kind prediction landed, the frozen threshold did not** |
+| executor | REPLICATES, conf 0.70 | same | **PARTIAL** |

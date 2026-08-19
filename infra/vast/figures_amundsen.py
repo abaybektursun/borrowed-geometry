@@ -132,6 +132,32 @@ def am3(D, out):
     _save(fig, out, "am3_dose_ladder.png", f"{D}/softread_rows.jsonl")
 
 
+def am4(D, out):
+    meta = json.load(open(f"{D}/am4_meta.json"))
+    nl, W = meta["n_layers"], meta["window"]
+    fig, ax = plt.subplots(figsize=(8, 4.2))
+    for name, f, color in [("this arm (batch a)", f"{D}/am4_actstats_a.npz", "#d62728"),
+                           ("this arm (batch b)", f"{D}/am4_actstats_b.npz", "#ff7f0e"),
+                           ("reference family (banked)", f"{D}/reference.npz", "#1f77b4")]:
+        if not os.path.exists(f):
+            continue
+        d = dict(np.load(f))
+        for site, ls in (("gate_proj_in", "-"), ("o_proj_in", ":"), ("q_proj_in", "--")):
+            key = f"L00_{site}_pos_energy"
+            if key not in d:
+                continue
+            y = [float(d[f"L{L:02d}_{site}_pos_energy"][0]
+                       / d[f"L{L:02d}_{site}_pos_energy"].mean()) for L in range(nl)]
+            ax.plot(range(nl), y, ls, color=color, lw=1.0, alpha=0.85,
+                    label=f"{name} · {site}")
+    ax.axhline(1.0, color="k", lw=0.6, label="uniform (no concentration)")
+    ax.set_yscale("log"); ax.set_xlabel("layer")
+    ax.set_ylabel("first-token energy concentration (x uniform)")
+    ax.set_title("AM-4 · first-token relocation by depth (verdicts compare; numbers do not cross)")
+    ax.legend(fontsize=6, ncol=2)
+    _save(fig, out, "am4_depth_profile.png", f"{D}/am4_actstats_a.npz")
+
+
 def am5(D, out):
     rows = [json.loads(l) for l in open(f"{D}/v2b_rows.jsonl") if l.strip()]
     key = "fresh_bottom32_motion_share"
@@ -203,11 +229,12 @@ def am7(D, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("arm", choices=["am1", "am2", "am3", "am5", "am6", "am7"])
+    ap.add_argument("arm", choices=["am1", "am2", "am3", "am4", "am5", "am6", "am7"])
     ap.add_argument("--dir", required=True)
     ap.add_argument("--out", default="figures/amundsen")
     a = ap.parse_args()
-    {"am1": am1, "am2": am2, "am3": am3, "am5": am5, "am6": am6, "am7": am7}[a.arm](
+    {"am1": am1, "am2": am2, "am3": am3, "am4": am4, "am5": am5, "am6": am6,
+     "am7": am7}[a.arm](
         a.dir, a.out)
 
 
