@@ -245,6 +245,12 @@ Haar level kills it.
 release under rotation. Two-source prediction: release strong at interior layers, weak at
 L17 (function-side avoidance transforms covariantly; only basis-bound avoidance is released).
 If release is depth-uniform, the two-source story loses its cleanest support.
+PREMISE CORRECTED 2026-08-17 (COPERNICUS binding verification): the banked mq2 atlas
+carries `layer=null` on ALL 397 rows — per-layer grad/motion were summed over modules
+before banking (`mercator_mq2.py`), so the reread is NOT free. Re-chartered as
+COPERNICUS CO-B3: per-layer delivery banking added to the harness (NEW code), one
+unrotated+hadamard pair; the blind survives (prediction logged before the per-layer
+field first exists). The [FIRST, FREE] tag no longer applies.
 
 **25. The L0 input-boundary analogue.** L0 is the other anomalous end (read/write
 dissociation 0/32, H3 position-spike inversion, H1 modality signature). Test the mirrored
@@ -878,6 +884,163 @@ same commit (M-12c carried none). (iii) Every gate that compares to a band names
 band's construction on the row (M-AB's two legs built bands 25–40× apart). (iv) A
 COVERAGE-IMPOSSIBLE pivot named in a refuter is applied by the tally script, not by
 hand (M-D3 vs M-G divergence).
+
+## N. SHACKLETON closeout review landings (director + different-model critic, 2026-08-18;
+## full record: `2026-08-18_shackleton_closeout_review.md`; every number artifact-derived)
+
+**90. [FIRST, ~$0.15] The energy-matched ablation arm at 14B — the decisive specificity
+check.** Same 98 frozen windows, same image, ONE added arm: `energymatched32` = 32 random
+coordinates whose summed q_proj_in energy matches core32's measured share per layer (sums
+already banked in `shackleton_topenergy_14b.npz`); bank PER-WINDOW nll (supplies the CI
+E22 flagged). Decides whether "band LIVE at 14B" is a core statement or an energy
+statement: core32's leverage sits ON the top-energy coordinates (29–63x Haar at mid/late
+layers; argmax IS the #1 energy coordinate at L24/L47) and core damages 0.42x haar PER
+UNIT energy. Kill: energymatched32 reproduces core's +0.150 → the band is not specific;
+three claims fall together (LIVE band, 63x census specificity, V4 formation). Riders,
+free: (a) bank the critic's V4 re-score vs the sign-randomized magnitude-matched null as
+an errata artifact; (b) per-layer act trackers in v2b_continuation before any extension.
+NOTE: same instrument family as COPERNICUS CO-A1's energy-matched cells — build once,
+share the construction, state equivalence (the two programs' "topenergy" are independent
+implementations of one one-hot construction; never pool without the equivalence note).
+
+**91. V4 errata — the fired spike criterion is a construction artifact; 88(l) enforced.**
+Magnitude-matched nulls fire 8/8 where the real substrate sits inside/below its own null
+band (0.369 in [0.349,0.425] @900; 0.416 vs [0.660,0.709] @3000); the bottom-32
+eigenvectors localize on the smallest-norm delta columns. "Fires at 4x256" carries an
+errata row: NOT evidence of sink formation pending a planted-sink positive control AND a
+magnitude-matched null (88(l) bound this arm and was skipped at $0.01). Onset "900 steps"
+retracted (a >=3-snapshot code guard; fires at 600 with 2). `stop_on_fire` bug: rungs 2–4
+never ran. The banked checkpoints remain the deliverable. STANDING RULE (extends 88(l)):
+every coordinate-localization claim from a consensus-Gram bottom band carries a
+magnitude-matched null beside the Haar null — Haar cannot license localization on
+matrices with non-uniform column norms. Applies retroactively as an asterisk to the 14B
+census 63x (16/48 layers at leverage 0.998+, Haar-only null) until item 90's rider runs.
+
+**92. V2b horizon extension + the transient-lever re-scope (pre-registered NOW, before
+any extension data exists).** (a) PRE-REGISTRATION: extending fold+rotate training to
+>=3000 steps, `fresh_bottom32_motion_share` reaches the established-sink level (~0.013)
+by ~2,900 steps (log-log slope −0.685 from banked rows) → SLOW RE-FORMATION at new
+coordinates; death branch: it plateaus >=2x above that level → the scar reading
+strengthens decisively. Instrument preconditions: per-layer act trackers (the two banked
+outlier trackers are bit-identical constants pinned to the rotated frozen embedding at
+L0 — the branch-(ii) discriminator never worked) and the horizon-matched delivery
+denominator (verdict survived that correction; the 1.6–2.9 swings were denominator
+noise). (b) BOTH-READINGS ROW banked beside V2a: at step 1200 the rotated task-loss
+advantage is GONE (mean delta +0.016, 2/3 hadamard seeds worse than at step 120) and
+rotated wikitext ppl is +37% vs +2.8% unrotated; V2a's own frozen rule at 1200 yields
+NOT-REPLICATES. The de-sinking product re-scopes to a TRANSIENT/early-phase lever
+pending capability evals; no durable-advantage language ships. Also: V2b@120 does not
+reproduce V2a's run (E15's "deterministic re-entry" fails); V2c rider remains
+undelivered and unmined.
+
+**93. Census-n errata + hygiene.** Realized per-cell n_full_ft = 10–11, never the
+pre-registered >=12 (spec §2 names <12 COVERAGE-IMPOSSIBLE) — the 14B census cells carry
+a below-gate asterisk until re-run or the gate is amended with both readings; roster-n
+(12) and realized-n are different objects, reported separately from now on. complement32
+was pre-logged and never run in V1(a) (V3 disclosed the same omission; V1(a) did not).
+Ledger fixes: anchor delta −0.09741 (not −0.094); the E19 rental accounting (five 72B
+rentals, $1.410); gates.json for r_v3/r_v4; 19/20 spend rows left `open` against §9.4.
+
+**94. The 72B pos0 RELOCATION (banked, unreported discovery; item-48 violation in the
+closeout).** "pos0 ~ 0–0.2x at 72B" was the per-site MEDIAN range; the artifact maximum
+is 108x uniform at gate_proj_in L1 (90.5x at o_proj_in L1) — the largest first-token
+concentration in the program, RELOCATED from the last layer (argmax at 7B/14B/32B) to
+layer 1 at 72B. New question, discovery register: is early-layer first-token
+concentration a large-scale regime marker? Cheap: the atlases are banked; one
+cross-check on a second family rides any future large-rung rental.
+
+**95. V3 unmined signals (free, banked).** (a) Delivery falls as gradient noise falls,
+ONLY in structured banks (core −17.1%, topsigma −9.7%, anti −5.6%; haar flat) — the
+OPPOSITE sign to the noise-powered account; n=1 per rung; two more seeds price the
+triple. (b) Layer 0 carries 370,688 dead elementwise entries at every batch size
+(L1–L17: zero) — the dead-coordinate mechanism behind item 91's confound, already
+tracked by the program's own instrument. (c) anti32 delivers at ~0.4x (sub-random) in
+the same rows — the extremes are BOTH below random in delivery share on this substrate.
+
+## O. COPERNICUS W-0/W-F review landings (director + different-model critic, 2026-08-18;
+## full record: `2026-08-18_copernicus_wf_review.md`; program OPEN — these amend its queue)
+
+**96. [FIRST, FREE] CO-A2 dual-reading re-score + the discarded-evidence promotion.**
+The MECHANISM-CLEAN token was produced by a scoring-band change committed 3 minutes
+after the same scorer returned COVERAGE-IMPOSSIBLE on identical data (score2 20:47Z ->
+c6bfe7c2 20:49Z -> score3 20:50Z; the frozen quantile band was genuinely defective —
+it excluded its own calibration seeds — but the flip was undisclosed). Actions, no new
+GPU: (a) re-score under BOTH band constructions; bank the flip; verdict of record =
+both readings (frozen: COVERAGE-IMPOSSIBLE; repaired-disclosed: MECHANISM-CLEAN) with
+the robustness annex (LOO-arm, pooled-27, noise-extrapolation — all hold); (b) promote
+noise:1.7e-1's three seeds (ppl 20.68-20.90 STRADDLING hadamard's 20.64, S_net -3.66
+to -3.70, zero release on an independent dose mechanism) from "context" to primary
+evidence via a pre-registered successor rule; (c) strike the slope sentence (p=0.66;
+path-leg opposite sign); (d) relabel a2ext "independent replication" -> determinism
+check. SEAL RULE: the bedrock's confound-kill enters item 19a ONLY as the dual reading.
+
+**97. [FIRST, ~1 CPU job] The profile-matched null over four banked cells.** B2/B4's
+shadow MATCH, B1's half-split (44.2x), and F10's verticality all rest on Haar/uniform
+nulls while their operands are magnitude-selected in a shared frame — the SHACKLETON-V4
+class (item 91's standing rule, unapplied); simulated scale heterogeneity alone
+reproduces 56x where B2 shows 14.5x, and the B2/B4 "rotation twin" is provably Haar
+relabeled (spectrum computed, never used; the unit test asserts the degeneracy).
+Run `conserved_core_probes.energy_matched_subspace`-style profile-matched draws against
+all four banked objects (verified two-directional: reproduces a pure magnitude
+confound, fails to reproduce a genuine address identity). B2/B4 verdicts read
+UNADJUDICATED until this lands. Kill both ways named: matched band swallows the effect
+-> the shadow account dies as magnitude structure; effect clears -> first real
+adjudication.
+
+**98. CO-A1r instrument v0.9 (three defects, all the director's).** (a) precision
+bound becomes RELATIVE (half-width <= 10% of |dNLL|, absolute floor 0.02 nats) — the
+absolute 0.10-nat bound invalidated cells BECAUSE effects were large, driving decisive
+k 128->4 and tripping c* (overlap is monotone in k: 0.230@128 -> 0.549@2); (b) stage-2
+cells regenerate AT the decisive k (the banked run adjudicated k=4 with k=128 cells,
+one of them MEASUREMENT-INVALID — honestly flagged, wrongly tabled); (c) TRAFFIC's
+below-band state is NAMED (core-minus-topenergy at or below its matched band = the
+traffic-consistent state). THE OBJECT for the re-run: the k-profile of the residual —
+core-minus-topenergy fires at k=8 (+0.309 one-sided, twice-replicated) and sits BELOW
+its band at k=128 (-0.045): width-8-load-bearing, width-128-sub-random. Item 27's
+decisive instrument is this profile, not one k.
+
+**99. Boundary-tier instrument repairs.** (a) B1's planted control re-calibrated to
+cos-squared effect size (the trace-share plant moved the statistic 0.5%; a carrier at
+the observed effect WOULD have been caught -> instrument (i) is UNTESTED and the
+single-repo contamination question is UNANSWERED — reopened, not answered-negative);
+(b) B6 re-run: correct OLMo standard-gain convention (the Gemma 1+w offset was applied
+cross-family — new standing check: gamma convention asserted per family), a REACHABLE
+prediction (step-0 of a 0-token checkpoint is Haar by construction; compare
+mid-training frames from the 267 banked revisions), verdict meanwhile VOID-INSTRUMENT
+(and the ledger's REFUTER-FIRED gloss corrected to the artifact's CHANGED);
+(c) B4 re-charter: lm_head is TIED to embed_tokens on PG1 — B4's banked cell is
+bit-identical to B2's unfolded cell (one subspace, two names; f_perp class); a real L0
+arm needs the multimodal projector or is folded into B2.
+
+**100. F-tier relabels + re-freezes (all free).** F5 -> UNDERPOWERED (its CI equals
+its shuffle band; n_models=2; no VOID branch existed — one-sided-threshold class) and
+the estimand re-freezes on within-(model,type) strata (the pooled x-axis is 88.6%
+matrix-size; the disclosed counter-signal collapses under stratification; Simpson:
+pooled +0.002 vs within -0.162). F6: alpha-sensitivity row banked (verdict flips by
+ridge alpha in {1,30}); WORSE-THAN-MEAN kept ONLY as a both-readings row beside the
+frozen rule's literal BEATS; honest scope = 11 features on 24 units overfit. F10:
+published band corrected 46-225x -> ~17-69x (overlap coefficient divided by a Jaccard
+chance); both orderings are spike-count artifacts; Qwen cell (22 spikes, 21/36 pairs
+undefined) demoted; the critic's FREE cross-base control (unrelated same-width models
+share ZERO spike coordinates, 0.0x/0.5x chance) is BANKED as the arm's real positive.
+
+**101. X1b gate correction.** X1a's 331 survivors span 126 owners (observabot 41;
+checkpoint-siblings uncapped; merged-LoRA rank traps unscreenable at metadata tier).
+X1b runs only after one-repo-per-owner dedup + step-sibling collapse (the X2 rule the
+same executor wrote the same day) and its census-n gate counts INDEPENDENT units.
+
+**102. Process pack (feeds v0.9 and every successor).** Report discovery by convention
+(glob results/<prefix>/out/*.json), never a filename allowlist (root cause of
+banked=6-vs-21, the false-negative ledger_disagreements, and B2/B4/B6 escaping every
+check); rederive re-derives ACCEPTANCE REGIONS from raw rows, never the scorer's
+stored booleans (it was structurally blind to item 96's flip); superseded registry
+automated from S3 listing; frozen-token enforcement at bank time (B6/F6/B1 tokens);
+scoring-construction changes AUTO-BANK both readings whenever old and new disagree
+(the mechanical no-rule-swap guard); expectations + gates.json + register tag
+mandatory for every verdict-bearing job (7 prefixes ship bare); figures for A1r/A2n;
+`copernicus_stamp.py` reproduces the item-85(a) "tudies/" strip — fix the PATTERN
+(shared stamp module), not the instance; BH-FDR either executed per §7 or its omission
+disclosed per artifact.
 
 **Known director debts NOT queued as experiments** (mining, not runs): B1's raw per-token
 series (9.9 GiB) and autocorrelation vectors remain unmined; the 81 HUMBOLDT figures remain
