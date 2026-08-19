@@ -114,7 +114,22 @@ Artifacts: `amundsen_am6_verdict.json` · `amundsen_am6_pregate.json` ·
 
 ### AM-2 — is the rotated arm's wikitext-ppl cost intrinsic or untuned hyperparameters?
 
-*(filled at closeout)*
+**INTRINSIC-COST.** Both sides swept over the same four learning rates spanning 33× (the coverage
+clause needs ≥4 spanning ≥8×), three seeds each, at 120 and 1200 steps; **all 48 (gauge, seed) rows
+present and no cell diverged**. At 1200 steps the best rotated ppl is **25.424** (lr 3e-6) against
+the best unrotated **23.039** (lr 3e-6) — **R/U = 1.1035** with the per-seed sign test 3/3
+(1.1232, 1.0936, 1.0937).
+
+Two honesties: the margin over the 1.10 bar is 0.0035 and two of three per-seed ratios sit below
+1.10 individually (the frozen rule tests the ratio of means plus per-seed SIGNS, and passes); and
+the rotated arm's ppl cost is monotone in lr, so "retune for ppl" means "train less" — the gap
+never closes at any rung tested. The complementary half, which a ppl-only rule cannot see: at its
+own best lr the rotated arm's held-out training-task loss (**2.4641**) beats the unrotated arm's
+best (**2.5085**). The rotation buys training-task loss and pays wikitext perplexity; retuning both
+sides undoes neither.
+
+Artifacts: `amundsen_am2_verdict.json` · `amundsen_am2_cells.json` ·
+`figures/amundsen/am2_lr_sweep.png` · `results/amundsen_am2_lrsweep/`.
 
 ### AM-7 — does de-sinking buy any actual task capability?
 
@@ -130,7 +145,7 @@ both registered before any arm was scored. Neither row is retro-fitted.
 | arm | director (spec §11) | conf | executor (journal) | conf | actual | outcome |
 |---|---|---|---|---|---|---|
 | AM-1 | ENERGY-ACCOUNT | 0.65 | ENERGY-ACCOUNT, E/C ∈ [0.6, 1.2] | 0.70 | E/C = 4.96 [4.11, 5.94]; frozen token VOID-INSTRUMENT | **both missed** |
-| AM-2 | INTRINSIC-COST | 0.55 | PARTIAL | 0.50 | *(filled at closeout)* | |
+| AM-2 | INTRINSIC-COST | 0.55 | PARTIAL | 0.50 | INTRINSIC-COST, R/U = 1.1035, 3/3 signs | **director landed, executor missed** |
 | AM-3 | ROUTED-AROUND | 0.50 | AMBIGUOUS on the frozen rule, magnitude reading carries it | 0.45 | AMBIGUOUS; magnitude ρ = 0.937, p = 0.0048; core below the twin band at 6/6 rungs | **director missed, executor landed** |
 | AM-4 | REPLICATES in kind | 0.40 | REPLICATES | 0.70 | replicates in kind at L3; frozen token AMBIGUOUS | **both partial** |
 | AM-5 | SCAR | 0.55 | RE-FORMATION | 0.60 | AMBIGUOUS-EXTEND at 3000; at 5000 the cumulative tracker plateaus at 1.32 and the windowed tracker reaches 0.95 | **director missed; executor landed on the substance, not the token** |
