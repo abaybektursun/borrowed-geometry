@@ -485,14 +485,20 @@ def am7(rows, benchmarks=("mmlu_blankimg", "mmlu_cloze"), treat="hadamard",
     the matched-STEP horizon; the matched-WALL-CLOCK rows must agree in sign.
     BH-FDR at q=0.10 across the benchmark family.
     """
-    def pick(gauge, kind):
+    def pick(gauge, kind, at_last_step=True):
+        """Rows for one arm at one kind. The matched-STEP rows are taken at the
+        common last step; the WALL-CLOCK rows are taken as they fall — each seed
+        crosses the budget at its own step, so filtering them to a single step
+        would silently drop seeds."""
         rs = [r for r in rows if r["gauge"] == gauge and r["kind"] == kind]
         last = max((r["step"] for r in rs), default=None)
+        if not at_last_step:
+            return rs, sorted({r["step"] for r in rs})
         return [r for r in rs if r["step"] == last], last
 
     t_step, step_t = pick(treat, "step")
     c_step, step_c = pick(ctrl, "step")
-    t_wall, step_w = pick(treat, "wallclock")
+    t_wall, step_w = pick(treat, "wallclock", at_last_step=False)
     if not t_wall:
         t_wall, step_w = t_step, step_t       # wall-clock never bound (same speed)
     by_seed = lambda rs: {r["seed"]: r for r in rs}
