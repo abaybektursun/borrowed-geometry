@@ -362,3 +362,40 @@ energy-matched s3/s4/s5 0.829/0.860/0.953; spectrum-matched 0.874/0.755/0.838; m
 (the planted control) 1.654–2.498. So the fresh draws put E/C near 5.8 and S/C near 5.4, both
 above the banked 4.96 and 5.03 — the finding is not a lucky draw. The frozen AM1B-CONFIRMED rule
 is decided by GB-4 on the paired statistic, not by these aggregates.
+
+The qk rider also ran at 14B: core32 6.4986 against energy-matched 8.7914/9.5316/8.7295 and haar
+≈6.22 on a 6.1854 base, i.e. E/C ≈ 9 at the q+k site — the inversion is larger under FUNC's
+instrument on this substrate, where on PG1 it was smaller (2.03 vs 2.90). Ratios only; the two
+substrates' values are never compared.
+
+Rental closed itself: both cells in 1445 s, instance gone, **$0.19 realized** against the $3.00
+program ceiling (`controller.py ledger`). Zero idle spend.
+
+## 2026-08-19 — GB-9 (Wave 3): **BLOCKED-WITH-UNLOCK**, artifact-backed, blind intact
+
+GB-9 was to test MN-13's registered k=8 ladder sign flip on held-out cells. Per AM-0.5.11 I went
+to the design metadata first and froze the split before looking at any k=8 outcome. The design is
+clean and the split was easy to specify: a cell is (hop, layer, type) — 3 hops (caption→ocr,
+caption→vqa, ocr→vqa) × 18 layers × 5 types = 270 cells per hop, each with sink / energy_matched /
+haar arms, 810 atlas rows. The natural pre-specifiable held-out set is the one hop that does not
+involve the caption source, `ocr→vqa`, with the two caption-sourced hops as discovery.
+
+**The test cannot be run on banked data, and I established that from structure alone.** Reading
+only container types and key names — never a value — the banked MN-13 v5 artifacts carry per-cell
+rows at **k=32 only** (`{c["k"] for c in cells} == {32}`; the atlas's 810 rows are all k=32), while
+the k=8 rung exists solely as a **pooled aggregate**: `k_ladder_contrasts["8"]` is a single
+delta_mean with a CI over n cells, with no per-cell breakdown anywhere. A held-out split needs
+per-cell k=8 values that were never banked. The v4 run cannot substitute: that is the run whose
+dict-spread key collision pooled the ladder rungs in the first place.
+
+Verdict: **BLOCKED-WITH-UNLOCK**. Unlock is precise and cheap — re-run MN-13's k=8 rung with the
+atlas writer emitting per-cell rows for every ladder rung, not just the k=32 primary. Because I
+read no outcome, the frozen split above remains a genuine pre-registration and can be executed
+the moment the per-cell rows exist. Recorded rather than substituted with a different question
+(the MN-14 lesson: a substitution is a new question wearing the old one's verdict).
+
+Lesson for the registry, generalizing beyond this arm: **banking a pooled contrast for a
+secondary rung forecloses every later held-out test of it.** MN-13's ladder flip was registered as
+the program's sharpest forward observation, and the one thing needed to confirm it — per-cell rows
+at the rung where the sign flips — is the thing the run did not write. Cheap at write time,
+expensive afterwards.
