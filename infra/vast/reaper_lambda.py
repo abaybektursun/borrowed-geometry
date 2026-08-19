@@ -21,7 +21,7 @@ from policy import backstop_decide
 BUCKET = "pg-lineage-769063704696"
 # every program that rides this harness (program.json); the S3 base is
 # derived from the label itself, so adding a program is one string here
-PREFIXES = ("shackleton_", "amundsen_")
+PREFIXES = ("shackleton_", "amundsen_", "gutenberg_")
 API = "https://console.vast.ai/api/v0"
 
 

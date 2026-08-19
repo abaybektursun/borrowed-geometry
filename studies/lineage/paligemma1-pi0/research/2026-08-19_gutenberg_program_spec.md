@@ -20,6 +20,79 @@
   honestly — by unification, alignment cells, or an explicit multi-substrate structure — is
   the program's reason to exist.
 
+## 0.5 Pre-freeze amendments (executor, 2026-08-19 — each verified at the named artifact)
+
+Recorded before freeze per research-spec #4 (full autonomy: decide, record, execute). Numbers
+cited here were read from artifacts today and are re-read at use time.
+
+- **AM-0.5.1 — §1 arm-reference fix.** The falsification table's "GB-2's inversion failing on the
+  invariant core" (H_one-object) and "GB-2 reproducing the inversion" (H_14B-only) both name the
+  wrong arm: the invariant-core inversion is **GB-1**; GB-2 is the 14B reader gain and contains no
+  inversion. Read GB-1 in both rows (renumbering relic).
+- **AM-0.5.2 — GB-1 de-gated.** GB-1 runs under EVERY GB-A outcome, not only DISTINCT: killing or
+  confirming H_14B-only requires the inversion test on the invariant core regardless of the
+  overlap verdict, and the arm is ~2 GPU-h (creed #4: cheap curiosity is spent, not parked).
+  GB-A's verdict now decides only how GB-1 enters the paper (primary-object cell vs alignment
+  cell), and GB-1 dispatches day one, not on GB-A's return.
+- **AM-0.5.3 — GB-2 re-waved to day one.** It is CPU, ungated, and GB-4 depends on it.
+- **AM-0.5.4 — GB-2 ledger row corrected: the generator is NEW code.** The
+  `amundsen_reader_gain.json` generator was never committed — commit `1589038a` banked only the
+  artifact + journal entry (verified in git). GB-2 therefore reimplements the instrument
+  (mean squared reader gain ‖W U‖²_F / k per layer from range-read safetensors) with a mandatory
+  positive-control gate BEFORE any 14B number: reproduce the banked g2b per-layer deterministic
+  gains (core32 / anti32 / allmean, q_proj) and the overlap rows to rel ≤ 1e-3, and land 3 fresh
+  Haar draws within ±10% of the banked haar median. 14B banks:
+  `results/shackleton_census14b_banks/out/banks/` (verified on S3).
+- **AM-0.5.5 — GB-3 "both sites" frozen + payload extended.** Sites = the two hook sites that read
+  the shared post-LN residual: (i) q_proj-in — AM-1/AM-1b's exact instrument
+  (`infra/vast/cells/v1_ablation.py:134`, q_proj forward-pre-hook only); (ii) q_proj+k_proj-in —
+  FUNC's instrument (`infra/aws_pg/jobs/invariant_core_func.py:227-233`, hooks BOTH). Fresh
+  independent draws (seed slots s∈{3,4,5}; banked run used s∈{0,1,2} at seed bases 60/70k),
+  reproduction gate vs banked `v1a_full` rows unchanged. Confirmatory rule (upgrades A6) lives on
+  site (i): **AM1B-CONFIRMED iff the fresh-draw S/C ratio's 95% paired-bootstrap CI excludes 1**;
+  site (ii) is the exploratory instrument-bridge row (no confirmatory weight). The run additionally
+  banks: per-arm realized energy shares for ALL ablation arms, the activation-Gram eigenvalues,
+  and the constructed ematch/spec bank vectors — verified missing today and required by GB-4
+  (energies for anti32/bottomsigma32/topsigma32/topenergy128 exist nowhere) and GB-2.
+- **AM-0.5.6 — instrument-identity confound recorded (feeds GB-A/GB-1/GB-6).** The draft's §2
+  (+49, FUNC) ablated q+k inputs; §3–4 (AM-1/1b/3) ablated q-in only (artifacts above). GB-A's
+  claim table gains an "ablation site" column; GB-1 gains a free rider — {core32,
+  energymatched32×3, haar32×3} re-run at the q+k site on PG1 — so §2 and §3 can be bridged on one
+  substrate; GB-6 states the site beside every cost number.
+- **AM-0.5.7 — GB-A inputs + overlap definition frozen.** U_unt(24-FT, k=32) =
+  `results/copernicus_a1_banks/out/a1_banks.npz` bank=core (n_ft=24, base_sha 35e4f464, per-bank
+  sha256 in its manifest, manifest_sha256 ca2aa04b…); census core =
+  `results/shackleton_census_g2b/out/banks/q_proj__L{L}__core32.npy`. Both are q_proj-defined, so
+  the per-type axis collapses to q_proj (recorded, not a gap). Overlap := subspace Jaccard
+  J = t/(2k−t), t = ‖U₁ᵀU₂‖²_F, k=32. Verdict per spec §3: SAME-OBJECT iff median_L J ≥ 0.5 AND
+  median_L J > rotation-null p95 (1000 Haar 32-frames in R²⁰⁴⁸ per layer, seeded); DISTINCT iff
+  median_L J < 0.3; else AMBIGUOUS (the threat-table band, now a named branch).
+- **AM-0.5.8 — GB-1 gates on PG1 (no banked PG1 topenergy cost exists — verified: FUNC's arms
+  were U_unt/matched-random/bottom-σ only).** Frozen gates: (i) eager attention asserted;
+  (ii) ppl(none) ∈ [18, 28] (sdpa failure mode reads ≈36.8; base anchor ≈22.4); (iii) topenergy32
+  — built in-run from the ACT-pass per-coordinate energies — must cost ≥10× the max haar draw
+  (order-of-magnitude positive control, AM-1's convention); (iv) energy-matched realized shares
+  within 10% of target per matched layer, below-floor layers disclosed (v1_ablation's existing
+  two-directional verification, kept). Corpus = `infra/vast/prepare_corpus.py` recipe (wikitext-103
+  test @ pinned revision, 98×512, BOS-prepended) on PG1's tokenizer; forward = FUNC's blank-image
+  path, eager. Core banks = a1_banks core k=32 (the paper's actual 24-FT object), NOT a rebuild.
+- **AM-0.5.9 — GB-4 mechanized.** Availability verified today: 14B costs banked for 9 non-none
+  arms (`v1a_full/v1abl_rows.json`); gains offline-computable for core32/anti32/haar(seeded)/
+  bottomσ/topσ/topenergy32/128; energies banked only for core32/haar/topenergy32(+ematch/spec/mag)
+  — the rest arrive via AM-0.5.5. Model: log(ΔNLL) = a + b·log(E×G) vs baseline
+  log(ΔNLL) = a + b·log(E), same parameter count. Held-out set frozen now: {anti32, topenergy128}
+  (never used in any prior fit; span the high-energy end two ways). LAW iff Δ = med|err_E| −
+  med|err_2F| over the held-out banks has a 1000-rep window-bootstrap 95% CI > 0; else CURVE.
+  Pre-check unchanged: <6 fit banks with (cost, E, G) ⇒ auto-CURVE, disclosed.
+- **AM-0.5.10 — scheduling restated.** GB-3 rental request still goes out first; GB-A, GB-1, GB-2
+  are all day-one pg dispatches (GB-1 no longer waits on GB-A). Wave-2/3 structure unchanged.
+- **AM-0.5.11 — GB-9 blind discipline.** Its mechanized held-out split will be frozen from MN-13's
+  design metadata (manifest/gates) ONLY — outcome files stay unopened until the rule is written
+  down in the journal. GB-9 remains Wave 3, non-blocking.
+- **AM-0.5.12 — GB-7(a) convention.** The blind score runs under the paper-evaluation skill in a
+  fresh agent on a DIFFERENT model than the executor, given only the paper text (no program
+  context, no this-spec access).
+
 ## 1. Question, hypotheses, falsification
 
 **Decision:** what may Paper 1 truthfully claim, on which object(s), and does the claim chain
@@ -180,14 +253,15 @@ provenance cites only critic-passed arms and defers the mechanism).
 | GB-9 | k=8 co-location does NOT confirm held-out | 0.55 |
 | GB-7 blind score | SOLID (not ENDURING) at first pass | 0.7 |
 
-## 8. Reuse ledger (verify each at freeze)
+## 8. Reuse ledger (re-verified at the artifact at freeze, 2026-08-19)
 
 | Surface | Status |
 |---|---|
-| `infra/pg/conserved_core_probes.py::energy_matched_subspace` (:237, tol/resample) | REUSED — verified 2026-08-18 |
-| SHACKLETON v1 ablation cell (`infra/vast/cells/v1_ablation.py`) as GB-1's harness template | REUSED — port to pg; arms list must ADD energymatched32/specmatched32 (excluded there) |
-| `amundsen_reader_gain.json` generator | REUSED for GB-2 at 14B — locate + verify the script at freeze |
-| U_unt banks + g2b/14b census banks (S3 paths in artifacts) | VERIFY paths + hashes at freeze |
-| paper build (`papers/highenergy-lowgain/` + `infra/paper/paper.mk`) | REUSED — built green 2026-08-19 |
-| GB-A overlap computation | NEW — dry-run on tiny tensors pre-freeze |
-| GB-4 fit + held-out harness | NEW — dry-run with synthetic cost/gain pre-freeze |
+| `infra/pg/conserved_core_probes.py::energy_matched_subspace` (:237, tol/resample) | REUSED — surface re-verified at freeze; the silent closest-attempt fallback is mitigated by the caller-side realized-energy assert (kept in every GUTENBERG use) |
+| SHACKLETON v1 ablation cell (`infra/vast/cells/v1_ablation.py`) | REUSED — it ALREADY carries energymatched32/specmatched32 (AM-1 additions; the draft row was stale); GB-1 port = `jobs/gutenberg_gb1.py`; GB-3 additions (seed_offset/qk_rider/extended_shares/bank_vectors) committed with defaults byte-preserving banked behavior |
+| `amundsen_reader_gain.json` generator | **NEW** — never committed (commit 1589038a banked artifact only); reimplemented as `jobs/gutenberg_gb2.py` behind the g2b reproduction gate (AM-0.5.4) |
+| U_unt 24-FT banks | FOUND — `results/copernicus_a1_banks/out/a1_banks.npz` (manifest_sha256 ca2aa04b…, per-bank sha256 asserted at every use) |
+| g2b/14b census banks | VERIFIED on S3 — g2b 36 files (18L × core/anti); 14b `shackleton_census14b_banks/out/banks/` |
+| paper build (`papers/highenergy-lowgain/` + `infra/paper/paper.mk`) | REUSED — rebuilt green at freeze (`make draft`) |
+| GB-A overlap computation | NEW — `gutenberg_core.py` + `jobs/gutenberg_gba.py`; dry-run green (all verdict branches reachable) |
+| GB-4 fit + held-out harness | NEW — `gutenberg_core.two_factor_analysis` + `jobs/gutenberg_gb4.py`; dry-run green (LAW, CURVE, auto-CURVE, exclusion and fail-loud branches all reachable on synthetic cost/gain) |

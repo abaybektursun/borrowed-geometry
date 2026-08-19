@@ -1,4 +1,4 @@
 {
-  "program": "amundsen",
+  "program": "gutenberg",
   "_why": "The vast harness namespaces every S3 prefix, instance label and spend ledger by program. SHACKLETON hardcoded its own name; AMUNDSEN reads it from this file so the BRANCH determines the namespace (an env var can be forgotten; a committed file cannot). Layers that must agree: controller.py (label + ship + ledger), watchdog.py (label filter + S3 paths + ledger), lifecycle.sh (S3 prefix + self-destroy label lookup, via the rent-time env), reaper_lambda.py (label prefix allow-list, derives its S3 base from the label itself)."
 }

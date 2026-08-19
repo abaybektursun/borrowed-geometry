@@ -1,5 +1,5 @@
 {
-  "program_ceiling_usd": 20.0,
+  "program_ceiling_usd": 3.0,
   "soft_frac": 0.8,
-  "_why": "AMUNDSEN ceiling (spec 12). The $50 vast authorization is shared; SHACKLETON realized $2.92 of it. The watchdog sums THIS program ledger only, so 20.0 is the AMUNDSEN-only hard stop."
+  "_why": "GUTENBERG vast ceiling (spec \u00a76: whole program <=$10; the only vast arm is GB-3 at ~$0.2-0.4 realized \u2014 3.0 is the hard stop with respawn margin). The watchdog sums THIS program ledger only."
 }
