@@ -10,7 +10,7 @@ G2	GATE	13	W0	BANKED	MIXED	mendel/g2_metrics.json (T1 CONFIRMED, T2 CONFIRMED-WI
 G3	GATE	17-gate	W0	BANKED	CONFIRMED	mendel/g3_metrics.json (pending 0/1054; majority-class null 0.8393)
 G4	GATE	12	W0	BANKED	REPRODUCED	results/mendel_g4_v1 (act-mag mean 0.41598, abs_diff 0.0)
 MN-1	MDE	26a	W1	BANKED	INHERITED-BEYOND-TRAFFIC	results/mendel_mn1_backbone_v1 (frozen token; SUBSTANTIVE READING AMBIGUOUS -- the 2 clearing hops correlate r=0.86, the independent hop is -0.135)
-MN-2	ARM	26b	W1	PLANNED	-	-
+MN-2	ARM	26b	W1	BANKED	ENERGY-ONLY	results/mendel_ftfam_v2 (10 FT, 1080 cells; sink 0.0377 vs energy-matched 0.1181 vs haar 0.1250 -- sink BELOW both, 1080/1080 cells; matched-subset -0.08085 [-0.08171,-0.08002], haar -0.08727, 10/10 FT. Frozen rule is one-sided (SINK-COUPLED requires EXCEEDS) so it returns ENERGY-ONLY -- a token that misdescribes the data; pre-registration anticipated the wrong sign. v1 (24 FT) in flight supersedes.)
 MN-3	ARM	32	W1	PLANNED	-	-
 MN-4	ARM	16	W1	BANKED	NO-REACH	results/mendel_mn4_v1 (refined-energy -0.118 [-0.143,-0.097]; membership 0.046 vs energy 0.394)
 MN-5	ARM	17t0	W1	BANKED	NO-TIER-BEATS-DW	mendel/mn5_metrics.json (floor 0.9429 = tier0 0.9429; rho -0.473 p 0.084; tiers 0.5/1 blocked on features)

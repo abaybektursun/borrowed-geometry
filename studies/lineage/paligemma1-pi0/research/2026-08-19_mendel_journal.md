@@ -1414,3 +1414,54 @@ changing its behaviour would silently move other programs' banked comparisons.
 so its energy-matched control will have the same exposure and its result must be read on the
 matched subset and against the haar band, exactly as above. Noted before its numbers land, so the
 restriction is not a post-hoc choice.
+
+
+---
+
+## 2026-08-19 — MN-2: the faculty write avoids the sink, and the frozen rule cannot say so
+
+Ten full fine-tunes of PG1, 108 cells each, 1080 cells. Write fraction of each fine-tune's ΔW
+into the banked `core32` sink, against an energy-matched control subspace and a haar band.
+
+**The measurement.** Sink 0.03770, energy-matched control 0.11812, haar band 0.12496. Every one of
+the 1080 cells sits BELOW the band; none sits above.
+
+| contrast | delta | 95% CI | fine-tunes below |
+|---|---|---|---|
+| all cells | −0.08043 | [−0.08115, −0.07974] | 10/10 |
+| matched cells only (690, 63.9%) | −0.08085 | [−0.08171, −0.08002] | 10/10 |
+| vs the HAAR band | −0.08727 | [−0.08789, −0.08666] | 10/10, sign p = 0.00195 |
+
+Recomputed from the banked atlas by `scripts/mendel_energy_match_recompute.py` into
+`mendel/mn2_v2_energy_match_recompute.json`. The same energy-match defect MN-6 carried is present
+here — 36.1% of cells had an unmatched control, worst 349× — and again the
+matched-subset contrast is slightly LARGER than the pooled one, so the unmatched cells diluted
+rather than created the effect. The haar contrast, which has no energy-matching dependency at all,
+is larger still.
+
+**Instrument validated a second time, independently.** The measured haar band is
+0.124963 against the analytic √(32/2048) = 0.125 — 0.03% agreement. Whatever the sink number
+means, the write-fraction instrument is reading the right chance level.
+
+**The verdict is ENERGY-ONLY, and that token is wrong about the data.** The frozen rule is
+one-sided: *SINK-COUPLED iff the sink fraction EXCEEDS the energy-matched band.* The sink fraction
+never exceeds it — it is about a third of it — so the rule as written returns ENERGY-ONLY.
+
+I first implemented that rule two-sided and it reported SINK-COUPLED. No freeze amendment (A1–A12)
+licenses a two-sided reading, so the code was wrong and has been corrected; the verdict moves to
+the less interesting token. But ENERGY-ONLY is supposed to mean *the placement is explained by
+activation energy alone, the sink is not special*, and that is flatly contradicted by the
+measurement: an equally-energetic subspace catches three times as much write. **The
+pre-registration anticipated the wrong sign.** Both facts are recorded — the rule's verdict, and
+the description of what was actually measured — and the token is not repaired by relabelling it
+after seeing the data.
+
+**The functional half.** Spearman between per-fine-tune sink fraction and PLENUM faculty survival
+is 0.3027, against a total-‖ΔW‖ incumbent of −0.1470 on the same ten units, so the sink statistic
+beats total write within this run. It does NOT beat MN-5's banked incumbent of −0.4734 in
+magnitude; the sink-MINUS-energy statistic (0.5882) does. The gate as coded tests only the
+within-run incumbent, which is what its name says, while the module's comment called MN-5's number
+"a bar to clear" — it was never wired as one. Recorded, not quietly promoted.
+
+**What this does not say.** Ten fine-tunes, one base, one activation corpus. The 24-fine-tune run
+is still in flight and supersedes this one for the arm's headline.
