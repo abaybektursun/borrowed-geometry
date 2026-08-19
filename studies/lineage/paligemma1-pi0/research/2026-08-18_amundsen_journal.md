@@ -740,3 +740,18 @@ reading is declared now, before those numbers exist:
 
 This is the §8 "eval harness support" threat arriving in a form the spec did not anticipate: the
 harness supports both readouts, but the MODEL only has headroom on one of them.
+
+## 2026-08-19 — AM-7's wall-clock axis: what it actually weighs, noted before the rows land
+
+From the live log: the reference (unrotated) arm's total budget is **53 s** — 7 s of setup plus
+**46 s to train all 1200 steps** (~26 steps/s) — while the rotated arm's setup (fold + rotate +
+function-preservation gate) is **32 s**. So at this horizon the rotation's ONE-TIME cost is ~60% of
+the entire reference budget, and the wall-clock-matched row will land at roughly 500–600 steps
+rather than 1200.
+
+That is a faithful measurement of what the intervention costs, and it is also horizon-dependent in
+a way the reader must see: **the wall-clock axis at 1200 steps is dominated by setup, not by
+per-step speed** (per-step cost is within ~1% between the gauges, as the banked V2b timings already
+showed: 134.5 s vs 135.9 s for 1200 steps). At a realistic fine-tune length the 32 s would be
+negligible. Both the matched-step and matched-wall-clock rows are banked; the honest sentence is
+that the matched-wall-clock row here mostly prices a fixed setup against a very short run.
