@@ -15,6 +15,7 @@ CLI:  python3 analysis_amundsen.py <arm> --dir <dir of downloaded artifacts>
 import argparse
 import json
 import os
+import zlib
 
 import numpy as np
 
@@ -482,17 +483,30 @@ def am7(rows, benchmarks=("mmlu_blankimg", "mmlu_cloze"), treat="hadamard",
 
     t_step, step_t = pick(treat, "step")
     c_step, step_c = pick(ctrl, "step")
-    t_wall, _ = pick(treat, "wallclock")
+    t_wall, step_w = pick(treat, "wallclock")
     if not t_wall:
-        t_wall = t_step                       # wall-clock never bound (same speed)
+        t_wall, step_w = t_step, step_t       # wall-clock never bound (same speed)
+    by_seed = lambda rs: {r["seed"]: r for r in rs}
     out, pvals = {}, []
     for bm in benchmarks:
-        a = np.concatenate([np.asarray(r[bm]["per_item"], np.float64) for r in t_step])
-        b = np.concatenate([np.asarray(r[bm]["per_item"], np.float64) for r in c_step])
+        # arms are paired BY POSITION within a seed, and seeds are matched
+        # explicitly — never by concatenation order
+        seeds = sorted(set(by_seed(t_step)) & set(by_seed(c_step)))
+        assert seeds, "no seed appears in both arms at the matched-step horizon"
+        a = np.concatenate([np.asarray(by_seed(t_step)[s][bm]["per_item"], np.float64)
+                            for s in seeds])
+        b = np.concatenate([np.asarray(by_seed(c_step)[s][bm]["per_item"], np.float64)
+                            for s in seeds])
         assert a.shape == b.shape, (bm, a.shape, b.shape)
-        ci = boot_paired_ci(a, b, n_boot, seed=hash(bm) % 10_000)
-        aw = np.concatenate([np.asarray(r[bm]["per_item"], np.float64) for r in t_wall])
-        bw = b[:aw.size] if aw.size <= b.size else np.resize(b, aw.size)
+        # zlib.crc32, NOT hash(): Python salts hash() per process, so a rerun
+        # would draw a different bootstrap and print a different CI for the same
+        # rows — a number that cannot be reproduced is not a result
+        ci = boot_paired_ci(a, b, n_boot, seed=zlib.crc32(bm.encode()) % 10_000)
+        wseeds = sorted(set(by_seed(t_wall)) & set(by_seed(c_step)))
+        aw = np.concatenate([np.asarray(by_seed(t_wall)[s][bm]["per_item"], np.float64)
+                             for s in wseeds])
+        bw = np.concatenate([np.asarray(by_seed(c_step)[s][bm]["per_item"], np.float64)
+                             for s in wseeds])
         wall = float(aw.mean() - bw.mean())
         # bootstrap two-sided p as the mass on the other side of zero
         rng = np.random.default_rng(4242)
@@ -516,7 +530,9 @@ def am7(rows, benchmarks=("mmlu_blankimg", "mmlu_cloze"), treat="hadamard",
     else:
         verdict = "MIXED"
     return {"verdict": verdict, "benchmarks": out, "bh_reject": rej, "q": q,
-            "lever_benchmarks": lever, "matched_step": {treat: step_t, ctrl: step_c}}
+            "lever_benchmarks": lever,
+            "matched_step": {treat: step_t, ctrl: step_c},
+            "wallclock_step": {treat: step_w}, "seeds_used": seeds}
 
 
 # ------------------------------------------------------------------------ CLI

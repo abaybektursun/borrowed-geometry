@@ -331,7 +331,7 @@ def check_rules():
                         f2[idx] = 1.0 if dl > 0 else 0.0
                     if g == "unrotated" and kind == "wallclock":
                         continue
-                    out.append({"gauge": g, "kind": kind, "step": 1200,
+                    out.append({"gauge": g, "kind": kind, "step": 1200, "seed": sd,
                                 "mmlu_blankimg": {"per_item": list(f2 if kind == "wallclock"
                                                                    else flip)},
                                 "mmlu_cloze": {"per_item": list(base)}})
