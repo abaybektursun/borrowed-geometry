@@ -1,0 +1,57 @@
+{
+  "AM-1  E/C": {
+    "rederived": 4.964805951912776,
+    "reported": 4.964805951912776,
+    "agree": true
+  },
+  "AM-1b S/C": {
+    "rederived": 5.029076687460503,
+    "reported": 5.029076687460503,
+    "agree": true
+  },
+  "AM-2  R/U": {
+    "rederived": 1.1035197275208837,
+    "reported": 1.1035197275208837,
+    "agree": true
+  },
+  "AM-3  magnitude Spearman rho (scipy)": {
+    "rederived": 0.9369749612033815,
+    "reported": 0.9369749612033813,
+    "agree": true
+  },
+  "AM-4  early L<=2 max": {
+    "rederived": 7.612762689032022,
+    "reported": 7.612762689032022,
+    "agree": true
+  },
+  "AM-4  last-3 max": {
+    "rederived": 1.4208163864721857,
+    "reported": 1.4208163864721857,
+    "agree": true
+  },
+  "AM-5b cumulative ratio @5000": {
+    "rederived": 1.323499601324416,
+    "reported": 1.323499601324416,
+    "agree": true
+  },
+  "AM-5b windowed ratio @5000": {
+    "rederived": 0.9514140956502979,
+    "reported": 0.9514140956502979,
+    "agree": true
+  },
+  "AM-6  cells keeping sign": {
+    "rederived": 7.0,
+    "reported": 7.0,
+    "agree": true
+  },
+  "AM-7  mmlu_blankimg diff": {
+    "rederived": 0.012426900584795342,
+    "reported": 0.012426900584795342,
+    "agree": true
+  },
+  "AM-7  mmlu_cloze diff": {
+    "rederived": -0.012426900584795286,
+    "reported": -0.012426900584795286,
+    "agree": true
+  }
+}

@@ -1,0 +1,572 @@
+<title>A 16× gradient buys an ordinary step</title>
+<style>
+  :root{
+    --paper:#F3F4F1; --panel:#FFFFFF; --well:#E9EBE6;
+    --ink:#16191C; --soft:#5A6470; --rule:#D3D7CE;
+    --sgd:#1D6A96; --adam:#B0562A;
+    --serif:"Iowan Old Style","Charter","Bitstream Charter","Sitka Text",Cambria,Georgia,serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+    --measure:66ch;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#101418; --panel:#171C22; --well:#1D242B;
+      --ink:#E4E8EC; --soft:#95A0AC; --rule:#28313A;
+      --sgd:#68A8CE; --adam:#D8894E; }
+  }
+  :root[data-theme="dark"]{ --paper:#101418; --panel:#171C22; --well:#1D242B;
+    --ink:#E4E8EC; --soft:#95A0AC; --rule:#28313A;
+    --sgd:#68A8CE; --adam:#D8894E; }
+  :root[data-theme="light"]{ --paper:#F3F4F1; --panel:#FFFFFF; --well:#E9EBE6;
+    --ink:#16191C; --soft:#5A6470; --rule:#D3D7CE;
+    --sgd:#1D6A96; --adam:#B0562A; }
+
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--paper); color:var(--ink);
+       font-family:var(--serif); font-size:17.5px; line-height:1.62;
+       -webkit-font-smoothing:antialiased}
+  main{max-width:1180px; margin:0 auto; padding:56px 24px 120px}
+  p,ul,ol{max-width:var(--measure)}
+  .mono{font-family:var(--mono); font-variant-numeric:tabular-nums; font-size:.93em}
+  b,strong{font-weight:600}
+
+  /* masthead */
+  .eyebrow{font-family:var(--mono); font-size:10.5px; letter-spacing:.16em;
+           text-transform:uppercase; color:var(--soft)}
+  h1{font-size:clamp(32px,5.2vw,52px); line-height:1.06; letter-spacing:-.015em;
+     margin:.3em 0 .32em; max-width:20ch; text-wrap:balance}
+  .lede{font-size:20px; line-height:1.5; color:var(--soft); max-width:58ch; margin:0}
+  .masthead{border-bottom:1px solid var(--rule); padding-bottom:34px; margin-bottom:8px}
+
+  /* movements + numbered steps */
+  .movement{margin-top:56px; padding-top:10px}
+  .movement > .eyebrow{display:block; color:var(--adam); margin-bottom:26px}
+  .sec{margin-top:38px; padding-top:26px; border-top:1px solid var(--rule)}
+  .sec:first-of-type{border-top:0; padding-top:0}
+  .sec h2{font-size:23px; line-height:1.24; letter-spacing:-.01em; margin:0 0 12px;
+          max-width:34ch; text-wrap:balance}
+  .sec h2 .n{font-family:var(--mono); font-size:12px; letter-spacing:.1em;
+             color:var(--adam); display:block; margin-bottom:7px; font-weight:400}
+  p{margin:0 0 14px}
+
+  /* marginal notes: beside the claim on wide screens, indented beneath it otherwise */
+  .mrow{display:block}
+  .margin{font-size:14px; line-height:1.5; color:var(--soft);
+          border-left:2px solid var(--rule); padding:1px 0 1px 14px; margin:4px 0 18px}
+  @media (min-width:1060px){
+    .mrow{display:grid; grid-template-columns:minmax(0,var(--measure)) 17.5rem;
+          column-gap:44px; align-items:start}
+    .margin{border-left:0; padding:0; margin:5px 0 0; font-size:13.5px}
+  }
+
+  /* equations */
+  .eq{background:var(--well); border-radius:3px; padding:15px 18px; margin:16px 0;
+      max-width:var(--measure); overflow-x:auto; text-align:center}
+  math{font-size:1.24em}
+
+  /* instrument panels */
+  .panel{background:var(--panel); border:1px solid var(--rule); border-radius:4px;
+         padding:20px 22px 18px; margin:22px 0; max-width:var(--measure)}
+  .panel .cap{font-family:var(--mono); font-size:10.5px; letter-spacing:.13em;
+              text-transform:uppercase; color:var(--soft); margin-bottom:16px}
+  .panel label{display:flex; align-items:center; gap:14px;
+               font-family:var(--mono); font-size:12.5px; color:var(--soft)}
+  input[type=range]{flex:1; accent-color:var(--adam); min-width:0}
+  input[type=range]:focus-visible{outline:2px solid var(--adam); outline-offset:4px}
+  output{color:var(--ink); font-variant-numeric:tabular-nums}
+
+  .bars{display:grid; grid-template-columns:auto 1fr 62px; gap:9px 12px;
+        align-items:center; margin-top:18px}
+  .bars .lbl{font-family:var(--mono); font-size:12px; text-align:right; color:var(--soft);
+             white-space:nowrap}
+  .bars .bar{height:12px; border-radius:2px; background:var(--well); position:relative}
+  .bars .bar i{position:absolute; inset:0 auto 0 0; width:var(--w,0%); border-radius:2px;
+               min-width:2px; background:var(--adam)}
+  .bars .bar.s i{background:var(--sgd)}
+  .bars .val{font-family:var(--mono); font-size:12.5px; font-variant-numeric:tabular-nums}
+  .keys{display:flex; flex-wrap:wrap; gap:16px; margin-top:14px;
+        font-family:var(--mono); font-size:11.5px; color:var(--soft)}
+  .keys i{display:inline-block; width:10px; height:10px; border-radius:2px;
+          vertical-align:-1px; margin-right:6px}
+  .keys .s i{background:var(--sgd)} .keys .a i{background:var(--adam)}
+  canvas{display:block; width:100%; height:150px}
+
+  /* ledger table */
+  .ledger{max-width:var(--measure); overflow-x:auto; margin:20px 0 8px}
+  table{width:100%; border-collapse:collapse; font-family:var(--mono);
+        font-size:12.5px; font-variant-numeric:tabular-nums}
+  th{font-weight:400; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+     color:var(--soft); text-align:right; padding:0 0 9px; white-space:nowrap}
+  th:first-child{text-align:left}
+  td{padding:8px 0; border-top:1px solid var(--rule); text-align:right; white-space:nowrap}
+  td:first-child{text-align:left; color:var(--soft)}
+  td.barcell{width:30%; padding-left:18px}
+  td.barcell .bar{height:10px; border-radius:2px; background:var(--well); position:relative}
+  td.barcell .bar i{position:absolute; inset:0 auto 0 0; width:var(--w); border-radius:2px;
+                    min-width:2px; background:var(--adam)}
+  tr.base td{color:var(--soft)}
+
+  .pull{font-size:19.5px; line-height:1.45; max-width:52ch; margin:24px 0;
+        padding-left:18px; border-left:2px solid var(--adam); text-wrap:balance}
+  .sgdc{color:var(--sgd); font-weight:600}
+  .adamc{color:var(--adam); font-weight:600}
+
+  ul{padding-left:1.1em; margin:0 0 14px}
+  li{margin-bottom:9px}
+  a{color:var(--sgd); text-underline-offset:2px}
+  footer{margin-top:68px; border-top:1px solid var(--rule); padding-top:20px;
+         font-size:13.5px; line-height:1.55; color:var(--soft)}
+  footer h3{font-family:var(--mono); font-size:10.5px; letter-spacing:.13em;
+            text-transform:uppercase; color:var(--soft); margin:0 0 10px; font-weight:400}
+  footer p{max-width:72ch}
+</style>
+
+<main>
+
+<header class="masthead">
+  <p class="eyebrow">optimizer mechanics · a derivation, then a measurement</p>
+  <h1>A 16× gradient buys an ordinary step</h1>
+  <p class="lede">Why Adam cancels the size of a gradient — three lines of algebra — and why
+  that still fails to explain the subspace we measured, which moves <i>less</i> than ordinary.</p>
+</header>
+
+<section class="movement">
+<p class="eyebrow">part one · the algebra</p>
+
+<div class="sec">
+  <h2><span class="n">step 1</span>Two weights, two constant gradients</h2>
+  <p>Weight <i>A</i> receives gradient <span class="mono">g<sub>A</sub> = 8</span> at every step;
+  weight <i>B</i> receives <span class="mono">g<sub>B</sub> = 0.5</span>. Learning rate
+  <span class="mono">η = 0.01</span>, run for <span class="mono">T = 100</span> steps. <i>A</i>'s
+  gradient is 16× bigger, every single step. Constant gradients are the right place to start
+  because they set the variance term to zero; we put it back in step 5, which is where the
+  interesting behaviour lives.</p>
+</div>
+
+<div class="sec">
+  <h2><span class="n">step 2</span>Gradient descent reads size</h2>
+  <div class="eq"><math display="block"><mrow>
+    <msub><mi>w</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo>
+    <msub><mi>w</mi><mi>t</mi></msub><mo>−</mo><mi>η</mi><mo>&#8290;</mo><msub><mi>g</mi><mi>t</mi></msub>
+    <mspace width="2em"></mspace>
+    <mo>Δ</mo><mi>w</mi><mo>=</mo><mi>T</mi><mo>&#8290;</mo><mi>η</mi><mo>&#8290;</mo><mi>g</mi>
+  </mrow></math></div>
+  <p>With a constant gradient the displacement is a sum of identical terms, so <i>A</i> moves
+  <span class="mono">100 · 0.01 · 8 = 8.0</span> and <i>B</i> moves <span class="mono">0.5</span>.
+  Displacement is a <span class="sgdc">linear function of gradient size</span>: 16× the gradient,
+  16× the motion.</p>
+</div>
+
+<div class="sec">
+  <h2><span class="n">step 3</span>Adam's step is a ratio, and the size divides out</h2>
+  <p>Adam keeps a running average of the gradient and of its square, then steps by their ratio:</p>
+  <div class="eq"><math display="block"><mrow>
+    <msub><mi>w</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo>
+    <msub><mi>w</mi><mi>t</mi></msub><mo>−</mo><mi>η</mi><mo>&#8290;</mo>
+    <mfrac><mover><msub><mi>m</mi><mi>t</mi></msub><mo>^</mo></mover>
+           <msqrt><mover><msub><mi>v</mi><mi>t</mi></msub><mo>^</mo></mover></msqrt></mfrac>
+  </mrow></math></div>
+  <div class="mrow">
+    <p>For a constant gradient this is not an approximation and needs no warm-up. The raw averages
+    are <span class="mono">m<sub>t</sub> = g(1−β₁<sup>t</sup>)</span> and
+    <span class="mono">v<sub>t</sub> = g²(1−β₂<sup>t</sup>)</span>, and bias correction divides
+    each by exactly its own factor — so <span class="mono">m̂ = g</span> and
+    <span class="mono">v̂ = g²</span> from the very first step. Then</p>
+    <aside class="margin">This is stronger than the usual telling, which appeals to convergence.
+    Under a constant gradient the two corrections cancel their own transients exactly, at
+    <span class="mono">t = 1</span>.</aside>
+  </div>
+  <div class="eq"><math display="block"><mrow>
+    <mfrac><mover><mi>m</mi><mo>^</mo></mover><msqrt><mover><mi>v</mi><mo>^</mo></mover></msqrt></mfrac>
+    <mo>=</mo><mfrac><mi>g</mi><msqrt><msup><mi>g</mi><mn>2</mn></msup></msqrt></mfrac>
+    <mo>=</mo><mfrac><mi>g</mi><mrow><mo>|</mo><mi>g</mi><mo>|</mo></mrow></mfrac>
+    <mo>=</mo><mi>sign</mi><mo>(</mo><mi>g</mi><mo>)</mo>
+  </mrow></math></div>
+  <p><i>A</i> steps by <span class="mono">η·8/8 = 0.01</span>; <i>B</i> steps by
+  <span class="mono">η·0.5/0.5 = 0.01</span>. <span class="adamc">Identical.</span> After 100 steps
+  both have moved exactly <span class="mono">1.0</span>. The magnitude entered the numerator and
+  came back, through the square root of its own square, in the denominator.</p>
+
+  <div class="panel">
+    <p class="cap">instrument 1 — displacement after 100 steps, as A's gradient varies</p>
+    <label for="gs">g<sub>A</sub> &nbsp;<output id="gv" class="mono">8.0</output>
+      <input type="range" id="gs" min="0.1" max="10" step="0.1" value="8"></label>
+    <div class="bars">
+      <span class="lbl">A · SGD</span><span class="bar s"><i id="bAS"></i></span><span class="val" id="vAS"></span>
+      <span class="lbl">A · Adam</span><span class="bar"><i id="bAA"></i></span><span class="val" id="vAA"></span>
+      <span class="lbl">B · SGD</span><span class="bar s"><i id="bBS"></i></span><span class="val" id="vBS"></span>
+      <span class="lbl">B · Adam</span><span class="bar"><i id="bBA"></i></span><span class="val" id="vBA"></span>
+    </div>
+    <div class="keys"><span class="s"><i></i>SGD</span><span class="a"><i></i>Adam</span></div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2><span class="n">step 4</span>What bounds the step — and the bound that isn't there</h2>
+  <p>The tempting next claim is that the ratio can never exceed 1, so every Adam step is at most
+  <span class="mono">η</span>. That is true when both averages weight the past the same way — then
+  Jensen's inequality gives <span class="mono">(ḡ)² ≤ ḡ²</span> directly. <b>Adam's averages do not
+  weight the past the same way</b>, and the claim is false.</p>
+  <div class="mrow">
+    <p>At the defaults <span class="mono">β₁ = 0.9, β₂ = 0.999</span>, the numerator has roughly a
+    ten-step memory and the denominator a thousand-step memory. Feed a long stretch of zeros and
+    then a constant gradient: <span class="mono">m</span> fills in within a few steps while
+    <span class="mono">v</span> still remembers the zeros, and the ratio climbs well above one
+    before settling back.</p>
+    <aside class="margin">The curve below is a real consequence of the default hyperparameters,
+    not a pathological construction — it is what every parameter sees whenever a gradient
+    switches on after a quiet stretch.</aside>
+  </div>
+  <div class="panel">
+    <p class="cap">instrument 2 — m/√v during a constant burst from a cold denominator</p>
+    <canvas id="burst" width="900" height="300" role="img"
+      aria-label="The ratio m over root v rises from about 0.1 to a peak near 6.6 around step twelve, then decays back toward one; a dashed line marks the value one."></canvas>
+    <div class="keys"><span class="a"><i></i>m/√v at β₁=0.9, β₂=0.999</span>
+      <span>— — — the bound that isn't (=1)</span></div>
+  </div>
+  <p>A Cauchy–Schwarz argument gives the cap that actually holds:</p>
+  <div class="eq"><math display="block"><mrow>
+    <mrow><mo>|</mo><mfrac><mi>m</mi><msqrt><mi>v</mi></msqrt></mfrac><mo>|</mo></mrow>
+    <mo>≤</mo>
+    <mfrac><mrow><mn>1</mn><mo>−</mo><msub><mi>β</mi><mn>1</mn></msub></mrow>
+      <msqrt><mrow><mo>(</mo><mn>1</mn><mo>−</mo><msub><mi>β</mi><mn>2</mn></msub><mo>)</mo>
+      <mo>(</mo><mn>1</mn><mo>−</mo><msubsup><mi>β</mi><mn>1</mn><mn>2</mn></msubsup>
+      <mo>/</mo><msub><mi>β</mi><mn>2</mn></msub><mo>)</mo></mrow></msqrt></mfrac>
+  </mrow></math></div>
+  <p>which is <span class="mono">7.27</span> at PyTorch defaults and <span class="mono">1.16</span>
+  at the <span class="mono">β₂ = 0.95</span> that several large-model recipes prefer. So the honest
+  statement is not "a hard cap of η" but a cap that <i>depends on how far apart the two memories
+  are</i> — and which the community's move toward smaller β₂ has quietly been tightening.</p>
+  <p>None of this touches step 3. The cancellation holds for any β₁, β₂: a steady gradient of any
+  size still produces a step of size η.</p>
+</div>
+
+<div class="sec">
+  <h2><span class="n">step 5</span>Put the variance back: the step is a consistency dial</h2>
+  <p>When the two averages <i>are</i> matched, the denominator decomposes, and the ratio becomes
+  a pure statement about how consistent the gradient has been:</p>
+  <div class="eq"><math display="block"><mrow>
+    <mi>v</mi><mo>=</mo><msup><mi>m</mi><mn>2</mn></msup><mo>+</mo>
+    <mi>Var</mi><mo>(</mo><mi>g</mi><mo>)</mo>
+    <mspace width="1.6em"></mspace><mo>⟹</mo><mspace width="1.6em"></mspace>
+    <mfrac><mi>m</mi><msqrt><mi>v</mi></msqrt></mfrac><mo>=</mo>
+    <mfrac><mn>1</mn><msqrt><mrow><mn>1</mn><mo>+</mo>
+      <mi>Var</mi><mo>(</mo><mi>g</mi><mo>)</mo><mo>/</mo><msup><mi>m</mi><mn>2</mn></msup>
+    </mrow></msqrt></mfrac>
+  </mrow></math></div>
+  <p>Only the <i>relative</i> variance survives. A steady gradient gives a full step; a gradient
+  that churns gives almost nothing — and the size of the gradient has vanished from the expression
+  entirely. This is the axis on which Adam actually varies, so it is the one worth dragging.</p>
+
+  <div class="panel">
+    <p class="cap">instrument 3 — displacement as the gradient's relative variance grows</p>
+    <label for="cs">Var(g)/m² &nbsp;<output id="cv" class="mono">0.0</output>
+      <input type="range" id="cs" min="0" max="24" step="0.1" value="0"></label>
+    <div class="bars">
+      <span class="lbl">SGD</span><span class="bar s"><i id="bS"></i></span><span class="val" id="vS"></span>
+      <span class="lbl">Adam</span><span class="bar"><i id="bA"></i></span><span class="val" id="vA"></span>
+      <span class="lbl">m/√v</span><span class="bar"><i id="bR"></i></span><span class="val" id="vR"></span>
+    </div>
+    <p class="margin" style="margin-top:16px">Mean gradient held at
+    <span class="mono">m = 1</span>. SGD's displacement depends on the mean alone and does not
+    move. Adam's collapses.</p>
+  </div>
+
+  <p>Which gives the compact reading of the optimizer: <b>Adam is sign descent with a consistency
+  dial.</b> Each weight steps by <span class="mono">η</span> times a number set by the gradient's
+  consistency, and gradient size never enters. That is why it is robust on badly-scaled problems,
+  and it is the reason it became the default for transformers, whose raw gradient scales vary
+  wildly across parameters.</p>
+  <div class="mrow">
+    <p>It is also a deliberate blindness. A direction in which the loss falls sixteen times faster
+    per unit of motion receives no larger step than any other. That trade — discard magnitude, keep
+    scale-robustness — is the whole design.</p>
+    <aside class="margin">This decomposition is not ours. Balles &amp; Hennig set it out in
+    <a href="https://proceedings.mlr.press/v80/balles18a.html">Dissecting Adam</a> (ICML 2018):
+    the direction comes from the sign of the gradient, the magnitude from an estimate of its
+    relative variance.</aside>
+  </div>
+</div>
+</section>
+
+<section class="movement">
+<p class="eyebrow">part two · the thing that doesn't fit</p>
+
+<div class="sec">
+  <h2>A subspace with the largest gradient in the model, and less motion than average</h2>
+  <div class="mrow">
+    <p>Inside a vision-language model built on Gemma-2b there is a 32-dimensional subspace of the
+    input space of every <span class="mono">q_proj</span> matrix, defined as the directions that
+    five full fine-tunes jointly decline to move. Measured against a random subspace of the same
+    rank, it carries <b>16.25×</b> the gradient energy. Under SGD it is the fastest-moving region
+    in the model: <b>16–22×</b> random. Under Adam its motion is <b>0.201×</b> random.</p>
+    <aside class="margin">Bottom-32 eigenvectors of
+    <span class="mono">Σᵢ ΔWᵢᵀΔWᵢ/‖ΔWᵢ‖²</span> over five published full fine-tunes — no adapters,
+    so nothing here is a rank-constraint artifact. Scoped to the 18
+    <span class="mono">q_proj</span> matrices; under multi-query attention the
+    <span class="mono">k_proj</span> Grams are rank-deficient and their "bottom-32" sits inside an
+    exact kernel.</aside>
+  </div>
+  <p>The first two numbers are the derivation working. A 16× gradient buys nothing extra under
+  Adam and buys 16× the motion under SGD — steps 2 and 3, in the wild, on a real model.</p>
+  <p class="pull">But the cancellation predicts <b>parity</b>, not suppression. If every coordinate
+  steps by ±η, this subspace should move about as much as any other. It moves a fifth as much.</p>
+  <p>The residual below parity is a separate phenomenon from the cancellation, and the tidy story —
+  <i>one fraction explains why an ecosystem of fine-tunes left this subspace alone</i> — is
+  precisely the part that isn't established. Two candidate explanations are dead; one is open.</p>
+</div>
+
+<div class="sec">
+  <h2>What is ruled out</h2>
+  <p><b>It is not that the gradient there is inconsistent.</b> Step 5 says a below-parity step
+  needs above-average relative variance. Measured directly on the subspace-projected gradient
+  series: the ratio of squared mean to variance is slightly <i>higher</i> than a matched-random
+  subspace's — more persistent, not less — in 18 of 18 matrices, on two datasets, with a sign
+  test that cannot distinguish it from certainty in the wrong direction.</p>
+  <p><b>It is not a still-growing denominator.</b> Freeze Adam's <span class="mono">v</span> inside
+  the subspace partway through training and hold it, and the released motion is
+  <span class="mono">1.45×</span> — against the <span class="mono">16–22×</span> that removing the
+  preconditioner entirely produces. Whatever sets the suppression has finished setting it early.</p>
+</div>
+
+<div class="sec">
+  <h2>What is open, and why it is the likeliest answer</h2>
+  <div class="mrow">
+    <p><b>Adam normalizes per coordinate; this object is a subspace.</b> The cancellation in step 3
+    happens entry by entry, in the standard basis. The subspace comes out of an eigendecomposition
+    and is not axis-aligned. So "the subspace's projected gradient is steady" and "each coordinate
+    spanning it has a steady gradient" are different statements — and only the second is the
+    quantity Adam divides by. The consistency measurement above is of the first kind.</p>
+    <aside class="margin">Which makes the ruled-out result narrower than it reads: it eliminates
+    subspace-level inconsistency, not coordinate-level inconsistency.</aside>
+  </div>
+  <p>That gap has exactly the right shape to be the answer. If the projection of the gradient onto
+  the subspace is steady while the per-coordinate signs within the spanning set churn, then each
+  coordinate's own ratio is small, the summed update is small, and its projection is small — a
+  large projected gradient, an ordinary projected consistency, and sub-ordinary motion. Which is
+  the observation.</p>
+  <div class="mrow">
+    <p>One piece of evidence cuts the other way and bounds how much room the explanation has. This
+    subspace is unusually concentrated on a few input coordinates: its heaviest row leverage is
+    <span class="mono">0.773</span> against a uniform <span class="mono">0.0156</span>, about
+    fifty-fold. It is far more nearly axis-aligned than a random subspace, which narrows the gap
+    between coordinate and subspace statistics — but the heavy coordinates carry only about a fifth
+    of the subspace's mass, so most of it stays spread, and most of the gap stays open.</p>
+    <aside class="margin">Row leverage is <span class="mono">‖Q[i,:]‖²</span>, summing to 32 across
+    2048 coordinates.</aside>
+  </div>
+  <p><b>A smaller open item.</b> At a fifth of ordinary motion the steps are small enough that
+  <span class="mono">ε = 10⁻⁸</span> in the denominator stops being obviously negligible. Nobody has
+  checked whether it is non-negligible for these particular coordinates, and it should be checked
+  before the residual is attributed to anything more interesting.</p>
+</div>
+</section>
+
+<section class="movement">
+<p class="eyebrow">part three · was the discarding correct?</p>
+
+<div class="sec">
+  <h2>The counterfactual, dosed</h2>
+  <p>The derivation says Adam throws away a large, persistent gradient. It says nothing about
+  whether throwing it away is <i>right</i>. That is an empirical question with a clean
+  counterfactual: keep AdamW everywhere, but inside this one subspace replace its update with a
+  plain gradient step scaled by a dose knob λ. Calibrate once, so that λ = 1 injects exactly as much
+  displacement as Adam itself produces elsewhere in the same matrix — the dose is then measured in
+  units of the optimizer's own step, not in raw learning rate.</p>
+  <div class="ledger">
+    <table>
+      <thead><tr>
+        <th scope="col">dose</th><th scope="col">realized motion</th>
+        <th scope="col">task accuracy</th><th scope="col">perplexity</th>
+        <th scope="col" class="barcell">collateral (log)</th>
+      </tr></thead>
+      <tbody>
+        <tr class="base"><td>baseline</td><td>—</td><td>—</td><td>25</td>
+          <td class="barcell"><span class="bar"><i style="--w:0%"></i></span></td></tr>
+        <tr><td>λ = 1</td><td>1.1×</td><td>+0.023</td><td>29–33</td>
+          <td class="barcell"><span class="bar"><i style="--w:4%"></i></span></td></tr>
+        <tr><td>λ = 4</td><td>4.0×</td><td>+0.021</td><td>39–69</td>
+          <td class="barcell"><span class="bar"><i style="--w:13%"></i></span></td></tr>
+        <tr><td>λ = 16</td><td>22×</td><td>−0.073</td><td>1256–3103</td>
+          <td class="barcell"><span class="bar"><i style="--w:87%"></i></span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><b>The discarded gradient is not noise.</b> Small doses buy about two points of forced-choice
+  accuracy on the fine-tuning task. Some of what Adam declines to spend there was worth having, so
+  "the optimizer is simply right" is off the table.</p>
+  <p><b>It is also not free.</b> Every dose costs general-language perplexity, the accuracy gain
+  does not grow with dose — it peaks low and reverses — and at the top of the ladder the model is
+  destroyed. Releasing the suppressed motion is a trade, not an upgrade.</p>
+</div>
+
+<div class="sec">
+  <h2>And the cost has nothing to do with the subspace</h2>
+  <p>Plot the collateral against how far the weights actually moved, rather than against the dose,
+  and it collapses onto a power law:</p>
+  <div class="eq"><math display="block"><mrow>
+    <mfrac><mi>ppl</mi><msub><mi>ppl</mi><mn>0</mn></msub></mfrac><mo>∝</mo>
+    <msup><mrow><mo>(</mo><mtext>motion</mtext><mo>)</mo></mrow><mn>1.42</mn></msup>
+  </mrow></math></div>
+  <div class="mrow">
+    <p>The control subspaces — one random, one random but matched to the real subspace's coordinate
+    leverage — land on that same curve, bracketing it without a consistent sign. So the damage is
+    <span class="adamc">about distance, not address</span>. This subspace is not fragile. It is
+    simply where a raw gradient step happens to be enormous, because the gradient there is enormous.</p>
+    <aside class="margin">Which also disposes of the reading that the fine-tune family avoids it
+    <i>because</i> disturbing it is dangerous. Disturbing anything by that distance is dangerous.</aside>
+  </div>
+  <p>One practical warning falls out of the same design, and it generalizes past this study. Because
+  the injected step is scaled by the gradient, the same nominal λ delivers roughly five times less
+  motion in a random subspace than in this one. A matched-random control matched on λ is therefore
+  not matched at all — it is quietly under-dosed. <b>Match on realized displacement, or the control
+  is not a control.</b></p>
+</div>
+</section>
+
+<section class="movement">
+<p class="eyebrow">part four · what would settle it</p>
+
+<div class="sec">
+  <h2>Three measurements, in order of decisiveness</h2>
+  <ul>
+    <li><b>Per-coordinate versus projected consistency.</b> Compute
+    <span class="mono">Var(g)/m²</span> for the individual coordinates carrying subspace weight and
+    compare against the projected series. If they diverge, the open explanation is the answer and
+    the ruled-out result was measuring the wrong level.</li>
+    <li><b>A scalar denominator.</b> Rerun with <span class="mono">v</span> replaced by one scalar
+    per tensor — momentum intact, per-coordinate normalization gone. If the subspace moves under
+    that and not under Adam, the suppression is per-coordinate by construction. This is the cheap
+    decisive arm.</li>
+    <li><b>Change the basis entirely.</b> An orthogonalized-update method such as Muon normalizes
+    in a basis of its own choosing. If the effect is basis-dependent in the way the open explanation
+    implies, it should behave like neither Adam nor SGD.</li>
+  </ul>
+  <p>Each of the three would move the residual somewhere. As it stands the honest summary is short:
+  the cancellation is exact and explains why a 16× gradient buys an ordinary step; the suppression
+  below parity is unexplained; and the motion Adam withholds there is worth a little, costs
+  something real, and costs it in proportion to distance rather than to where the distance was
+  spent.</p>
+</div>
+</section>
+
+<footer>
+  <h3>Scope, simplifications, and corrections</h3>
+  <p>The toy uses constant gradients, where bias correction is exact; real training does not, and at
+  <span class="mono">β₂ = 0.999</span> a 500-step fine-tune never reaches the steady state the
+  derivation idealizes — bias correction is still contributing a factor of about 2.5 at the final
+  step. Dose-ladder figures are one recipe, three seeds, 500 steps, and the top rung sits far outside
+  the regime the power analysis was designed for. All figures point to banked measurements rather
+  than serving as sources; recompute from the result documents.</p>
+  <p>Corrected from an earlier version of this page: the gradient and displacement ratios were given
+  as "9–16×" and "≈0.3×", which were a pooled statistic mixing in matrices that are an exact
+  numerical kernel under multi-query attention and sit at ≈1× random; the pooling was retired and the
+  scoped values are 16.25× and 0.201×. The conservation was credited to twenty-six fine-tunes; the
+  subspace measured here is a five-fine-tune consensus. Step 4 asserted a hard cap of
+  <span class="mono">η</span> on the Adam step, which holds only for matched averaging windows and is
+  false at standard β₁, β₂ — that section has been rewritten around the cap that does hold. Thanks to
+  the reader who found all three.</p>
+</footer>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var T = 100, eta = 0.01, gB = 0.5;
+
+  // ---- instrument 1: displacement vs gradient magnitude ----
+  var gs = document.getElementById("gs"), gv = document.getElementById("gv");
+  var E1 = {
+    AS:[document.getElementById("bAS"), document.getElementById("vAS")],
+    AA:[document.getElementById("bAA"), document.getElementById("vAA")],
+    BS:[document.getElementById("bBS"), document.getElementById("vBS")],
+    BA:[document.getElementById("bBA"), document.getElementById("vBA")]
+  };
+  function put(pair, val, max){
+    pair[0].style.setProperty("--w", Math.min(100, val / max * 100) + "%");
+    pair[1].textContent = val.toFixed(2);
+  }
+  function render1(){
+    var gA = parseFloat(gs.value);
+    gv.textContent = gA.toFixed(1);
+    put(E1.AS, T*eta*gA, 10); put(E1.AA, T*eta, 10);
+    put(E1.BS, T*eta*gB, 10); put(E1.BA, T*eta, 10);
+  }
+  gs.addEventListener("input", render1); render1();
+
+  // ---- instrument 3: displacement vs relative variance ----
+  var cs = document.getElementById("cs"), cvOut = document.getElementById("cv");
+  var E3 = {
+    S:[document.getElementById("bS"), document.getElementById("vS")],
+    A:[document.getElementById("bA"), document.getElementById("vA")],
+    R:[document.getElementById("bR"), document.getElementById("vR")]
+  };
+  function render3(){
+    var cv2 = parseFloat(cs.value);
+    cvOut.textContent = cv2.toFixed(1);
+    var ratio = 1 / Math.sqrt(1 + cv2);
+    put(E3.S, T*eta*1, 1.1);
+    put(E3.A, T*eta*ratio, 1.1);
+    E3.R[0].style.setProperty("--w", (ratio*100) + "%");
+    E3.R[1].textContent = ratio.toFixed(3);
+  }
+  cs.addEventListener("input", render3); render3();
+
+  // ---- instrument 2: m/sqrt(v) during a cold-start burst ----
+  var cv = document.getElementById("burst"), ctx = cv.getContext("2d");
+  var B1 = 0.9, B2 = 0.999, N = 80;
+  function ratioAt(k){ return (1 - Math.pow(B1,k)) / Math.sqrt(1 - Math.pow(B2,k)); }
+  function css(name){
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  function drawBurst(){
+    var dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth || 900, h = 150;
+    cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    var padL = 30, padR = 10, padT = 12, padB = 20;
+    var yMax = 7.5;
+    var X = function(k){ return padL + (k-1)/(N-1) * (w-padL-padR); };
+    var Y = function(r){ return padT + (1 - r/yMax) * (h-padT-padB); };
+
+    // the bound that isn't
+    ctx.strokeStyle = css("--soft"); ctx.globalAlpha = .85;
+    ctx.setLineDash([4,4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, Y(1)); ctx.lineTo(w-padR, Y(1)); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+    // axis hints
+    ctx.fillStyle = css("--soft");
+    ctx.font = "11px ui-monospace, Menlo, monospace";
+    ctx.textAlign = "right"; ctx.fillText("1", padL-6, Y(1)+4);
+    ctx.fillText("7", padL-6, Y(7)+4);
+    ctx.textAlign = "left"; ctx.fillText("step 1", padL, h-6);
+    ctx.textAlign = "right"; ctx.fillText("step 80", w-padR, h-6);
+
+    // the curve
+    ctx.strokeStyle = css("--adam"); ctx.lineWidth = 2; ctx.beginPath();
+    for (var k=1; k<=N; k++){
+      var x = X(k), y = Y(ratioAt(k));
+      if (k===1) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+
+    // peak marker
+    var best = 1, bestR = 0;
+    for (var j=1; j<=N; j++){ var r = ratioAt(j); if (r > bestR){ bestR = r; best = j; } }
+    ctx.fillStyle = css("--adam");
+    ctx.beginPath(); ctx.arc(X(best), Y(bestR), 3, 0, Math.PI*2); ctx.fill();
+    ctx.textAlign = "left"; ctx.font = "11px ui-monospace, Menlo, monospace";
+    ctx.fillText(bestR.toFixed(1) + "× at step " + best, X(best)+8, Y(bestR)+4);
+  }
+  drawBurst();
+  addEventListener("resize", drawBurst);
+  new MutationObserver(drawBurst).observe(document.documentElement,
+    {attributes:true, attributeFilter:["data-theme"]});
+  if (window.matchMedia){
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (mq.addEventListener) mq.addEventListener("change", drawBurst);
+  }
+})();
+</script>

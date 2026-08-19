@@ -1,0 +1,93 @@
+{
+ "object": "TESSERA-FIX Arm G \u2014 map/registry consistency gate",
+ "n_checks": 9,
+ "n_passed": 9,
+ "consistent": true,
+ "checks": [
+  {
+   "id": "G1",
+   "desc": "registry rows point at docs that exist on disk",
+   "passed": true,
+   "detail": [],
+   "n_rows": 63
+  },
+  {
+   "id": "G2",
+   "desc": "every registry workstream appears in the README ledger",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "id": "G3",
+   "desc": "MAP.md is pending-free: headline says 0 AND no row carries the pending glyph",
+   "passed": true,
+   "detail": {
+    "declared": [
+     "0",
+     "0"
+    ],
+    "rows_tagged_pending": [],
+    "n_tagged": 0
+   }
+  },
+  {
+   "id": "G4",
+   "desc": "every MAP VOID carries a gate id",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "id": "G5",
+   "desc": "no bare numeric result in a registry row without a pointer",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "id": "G6",
+   "desc": "every cited S3 artifact prefix resolves to at least one object",
+   "passed": true,
+   "detail": {
+    "n_cited": 29,
+    "broken": []
+   }
+  },
+  {
+   "id": "G7",
+   "desc": "every cited TESSERA artifact is banked in-repo, so the result docs are checkable without S3 credentials",
+   "passed": true,
+   "detail": {
+    "n_cited": 18,
+    "unbanked": []
+   }
+  },
+  {
+   "id": "G8",
+   "desc": "no UNDISCLOSED drift between a frozen spec copy and its source (a disclosed fork, noticed in both copies, passes)",
+   "passed": true,
+   "detail": {
+    "undisclosed": [],
+    "disclosed_forks": [
+     {
+      "spec": "2026-08-03_tessera_followup_fix_spec.md",
+      "notice_in_executor_copy": true,
+      "notice_in_source_copy": true
+     }
+    ],
+    "other_programs_drifted_informational": [
+     "2026-07-02_inherit_spec.md",
+     "2026-07-09_bispec_spec.md",
+     "2026-07-10_atlas_spec.md",
+     "2026-07-13_handle_spec.md",
+     "2026-07-27_lacuna_program_spec.md"
+    ]
+   }
+  },
+  {
+   "id": "G9",
+   "desc": "every dispatched program's registry row names its execution owner (fork rule clause 3)",
+   "passed": true,
+   "detail": []
+  }
+ ],
+ "scope": "consistency BETWEEN documents; correctness of any number is the artifacts' job"
+}

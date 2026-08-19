@@ -1,0 +1,1256 @@
+{
+  "program": "MERCATOR",
+  "utc": "2026-08-17T08:39:07Z",
+  "provenance": {
+    "program": "mercator",
+    "commit_sha": "fdfd4c7c549b97e5b0ed4739dc1db3d87ad5dcd6",
+    "branch": "science/mercator",
+    "tags_at_head": [],
+    "dirty": true,
+    "dirty_files": [
+      "tudies/lineage/paligemma1-pi0/research/2026-08-14_director_mining_b1_rowside.md",
+      "studies/lineage/paligemma1-pi0/research/2026-08-14_queue_addendum_post_start.md",
+      "studies/lineage/paligemma1-pi0/research/mercator_critic_packet.json",
+      "studies/lineage/paligemma1-pi0/research/mercator_runbook_status.json"
+    ],
+    "stamped_utc": "2026-08-17T03:39:32Z",
+    "source": "scripts/mercator_stamp.py"
+  },
+  "n_arms": 48,
+  "by_verdict": {
+    "REFUTER-DID-NOT-FIRE": 19,
+    "COVERAGE-IMPOSSIBLE": 4,
+    "VOID-INSTRUMENT": 8,
+    "REFUTER-FIRED": 8,
+    "COMPLETE-NO-SINGLE-GATE": 8,
+    "COMPLETE-DOCUMENT": 1
+  },
+  "coverage": {
+    "queue_items": 53,
+    "uncovered": 0
+  },
+  "arms": [
+    {
+      "arm": "M-1",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "1",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "k_proj at chance in a true-MHA family kills the MQA story",
+      "artifacts": [
+        "mercator_w0a"
+      ],
+      "decided_by": "mercator_w0a",
+      "superseded": [],
+      "evidence": {
+        "m1_refuter_evaluable": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_w0a"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-10",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "10",
+      "ledger_status": "built",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "adoption angle stays at the Haar band (the network ignores the sanctioned block)",
+      "artifacts": [
+        "mercator_w2",
+        "mercator_w2c"
+      ],
+      "decided_by": "mercator_w2c",
+      "superseded": [
+        "mercator_w2"
+      ],
+      "evidence": {
+        "m10_a_switch_gets_the_block_adopted": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_w2c"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-11",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "11",
+      "ledger_status": "built",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "of the grid theory: spiky structure in the equivariant twin (then the leak hunt IS the result)",
+      "artifacts": [
+        "mercator_w2"
+      ],
+      "decided_by": "mercator_w2",
+      "superseded": [],
+      "evidence": {
+        "m11_equivariant_twin_is_flatter_than_adam": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_w2"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-12",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "12",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "induction heads' read overlap with sink within twin band",
+      "artifacts": [
+        "mercator_m12_id2",
+        "mercator_m12_probe",
+        "mercator_m12c",
+        "mercator_ontogeny",
+        "mercator_ontogeny2",
+        "mercator_ontogeny3",
+        "mercator_ontogeny4"
+      ],
+      "decided_by": "mercator_ontogeny4",
+      "superseded": [
+        "mercator_m12_id2",
+        "mercator_m12_probe",
+        "mercator_m12c",
+        "mercator_ontogeny",
+        "mercator_ontogeny2",
+        "mercator_ontogeny3"
+      ],
+      "evidence": {
+        "ontogeny_clocks_are_separable": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_ontogeny4"
+        },
+        "ontogeny_clock_a_predates_crystallization": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_ontogeny4"
+        },
+        "m12c_core_discriminator_outside_twin_band": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_m12c"
+        }
+      },
+      "note": "mercator_ontogeny4 M-12b exit=0, one trajectory. All three gates PASS: induction-head prefix-matching half-rise at 5159 steps (grid 9700), crystallization at 318747 (grid 40000), separation 313588 = 7.84 grid units. A different induction object from M-A4's sink traffic, and it precedes crystallization by more."
+    },
+    {
+      "arm": "M-2",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "2",
+      "ledger_status": "complete",
+      "verdict": "COVERAGE-IMPOSSIBLE",
+      "refuter": "of 'forms late': wild variance across families",
+      "artifacts": [
+        "mercator_m2b",
+        "mercator_m2m3"
+      ],
+      "decided_by": "mercator_m2b",
+      "superseded": [
+        "mercator_m2m3"
+      ],
+      "evidence": {
+        "m2_wild_variance_across_families": {
+          "ok": false,
+          "fires_when": true,
+          "prefix": "mercator_m2b"
+        }
+      },
+      "note": "mercator_m2b exit=0, COVERAGE-IMPOSSIBLE on the pre-registered gate (one family produced a fraction). The measurement underneath is stronger: crystallization reaches the frozen 0.9 threshold in 1 of 12 cells; OLMo tops out at 0.02-0.46 and the layer that crystallizes in pythia-1b is the worst cell in both OLMo suites."
+    },
+    {
+      "arm": "M-3",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "3",
+      "ledger_status": "complete",
+      "verdict": "COVERAGE-IMPOSSIBLE",
+      "refuter": "of TENANT-universality: full-strength sink in a Muon-trained base",
+      "artifacts": [
+        "mercator_m2m3",
+        "mercator_m3c"
+      ],
+      "decided_by": "mercator_m3c",
+      "superseded": [
+        "mercator_m2m3"
+      ],
+      "evidence": {
+        "mapped_gates_not_found": [
+          "m3_muon_base_has_a_full_strength_sink"
+        ]
+      },
+      "note": "mercator_m3c exit=0. COVERAGE-IMPOSSIBLE with evidence, and the evidence is now trustworthy: the M-D89 unknown-size gate PASSES (nothing dropped for an unreadable size) with real parameter counts, so this is a fact about the Hub and not a failed probe. Kimi-K2-Instruct has 36 derivatives at 1.026e12 params \u2014 85x the 1.2e10 census limit; every base inside the limit has too few (Pleias-350m 5 at 3.5e8, Motif-2.6B 3 at 2.6e9); Moonlight-16B fails both (8 and 10 derivatives at 1.6e10). route=null, censusable=[]."
+    },
+    {
+      "arm": "M-4",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "4",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "of the amplitude story: large stamps still die everywhere; of engineering: no monotone traffic-erosion relation",
+      "artifacts": [
+        "mercator_m4",
+        "mercator_m4",
+        "mercator_m4b",
+        "mercator_m4d"
+      ],
+      "decided_by": "mercator_m4d",
+      "superseded": [
+        "mercator_m4",
+        "mercator_m4",
+        "mercator_m4b"
+      ],
+      "evidence": {
+        "m4_large_stamps_still_die_everywhere": {
+          "ok": false,
+          "fires_when": true,
+          "prefix": "mercator_m4b"
+        }
+      },
+      "note": "mercator_m4d exit=0."
+    },
+    {
+      "arm": "M-5",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "5",
+      "ledger_status": "built",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "no convergence gain at matched bandwidth",
+      "artifacts": [
+        "mercator_wpb2",
+        "mercator_wpb3",
+        "mercator_wpb4",
+        "mercator_wpb5"
+      ],
+      "decided_by": "mercator_wpb5",
+      "superseded": [
+        "mercator_wpb2",
+        "mercator_wpb3",
+        "mercator_wpb4"
+      ],
+      "evidence": {
+        "m5_sink_exclusion_beats_naive_and_random_at_some_bandwidth": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_wpb5"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-6",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "6",
+      "ledger_status": "built",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "format costs more bytes than the own-SVD incumbent at matched capability",
+      "artifacts": [
+        "mercator_wpb4",
+        "mercator_wpb5"
+      ],
+      "decided_by": "mercator_wpb5",
+      "superseded": [
+        "mercator_wpb4"
+      ],
+      "evidence": {
+        "m6_format_is_cheaper_at_matched_capability": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_wpb5"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-7",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "7",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "protection list no better than outlier-column selection on the foreign families",
+      "artifacts": [
+        "mercator_m7",
+        "mercator_m7b"
+      ],
+      "decided_by": "mercator_m7b",
+      "superseded": [
+        "mercator_m7"
+      ],
+      "evidence": {
+        "m7_protection_list_beats_outlier_selection": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_m7b"
+        }
+      },
+      "note": "mercator_m7b exit=0, re-run after M-D99. Frozen gate m7_protection_list_beats_outlier_selection ok=True on 1 of 2 bases (Llama only), so the refuter did not fire AS WRITTEN. The gate compares sink vs outlier ONLY and sees neither the no-protection floor nor the random null: on Llama nothing beats `none` (none 11.8558 < sink 11.8571 < outlier 11.8605 < random 11.8665 < sink+outlier 11.8691, all recoveries NEGATIVE); on Qwen protection helps but RANDOM wins (random 12.0427 < outlier 12.0464 < sink 12.0487 < none 12.0568). Margins ~0.03% of ppl. Recorded as observation, gate NOT rewritten. Composition: shortfall positive on both (Qwen 0.1016, Llama 0.0900) but Qwen has mean_list_jaccard=0.0 -- a shortfall with ZERO shared coordinates refutes the arms proposed overlap mechanism."
+    },
+    {
+      "arm": "M-8",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "8",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "predictor <= activation-magnitude baseline on overlap with measured banks",
+      "artifacts": [
+        "mercator_w0gpu3",
+        "mercator_w0gpu4"
+      ],
+      "decided_by": "mercator_w0gpu4",
+      "superseded": [
+        "mercator_w0gpu3"
+      ],
+      "evidence": {
+        "m8_beats_activation_baseline_fraction": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_w0gpu4"
+        }
+      },
+      "note": "REFUTER FIRES: predictor 0.3068 vs activation-magnitude 0.4160 jaccard; beats it on 12/72 cells"
+    },
+    {
+      "arm": "M-9a",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "9",
+      "ledger_status": "complete",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "per-cell, pre-named in the universality table (a cell at chance refutes that property)",
+      "artifacts": [
+        "mercator_w0a"
+      ],
+      "decided_by": "mercator_w0a",
+      "superseded": [],
+      "evidence": {
+        "why": "a census arm: its refuter is per-cell and the cells are recorded individually"
+      },
+      "note": null
+    },
+    {
+      "arm": "M-9b",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "9",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "per cell: ablation within matched-random band; energy at chance; search fails to beat twin-search",
+      "artifacts": [
+        "mercator_9b",
+        "mercator_9b3"
+      ],
+      "decided_by": "mercator_9b3",
+      "superseded": [
+        "mercator_9b"
+      ],
+      "evidence": {
+        "m9b_ablation_transfers": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_9b3"
+        },
+        "m9b_activation_transfers": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_9b3"
+        },
+        "m9b_addressability_transfers": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_9b3"
+        }
+      },
+      "note": "mercator_9b3 exit=0, re-run after M-D99 (stale banks prefix) and M-D101 (the two sigma twins were never built). Three pre-registered cells, all three now mapped (M-D100): ablation ok=True (2/3 bases), activation ok=True (1/3), addressability ok=False (0/3) -> REFUTER FIRED on addressability. The gates compare core32 against the HAAR twin band only; against the STRUCTURED controls the core is inert on every base and every cell -- Llama ablation core32=1.0006 vs topsigma32=107.92, activation core32=1.48x chance vs topsigma32=10.3x, addressability core32 inside the twin band everywhere. Recorded as an observation, NOT folded into the frozen gate."
+    },
+    {
+      "arm": "M-A2",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "A2",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "no damage onset within the swept ladder (the ceiling is unbounded in range) OR damage onset not tracked by the REFEREE power law",
+      "artifacts": [
+        "mercator_a2"
+      ],
+      "decided_by": "mercator_a2",
+      "superseded": [],
+      "evidence": {
+        "a2_damage_onset_found": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_a2"
+        },
+        "a2_power_law_picks_up": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_a2"
+        }
+      },
+      "note": "REFUTER FIRES both clauses: no sustained damage onset (all 40 cells in [0.988,1.030]); valve delivers 7% of requested at g=128 (log-log slope +0.19); REFEREE law overpredicts 10x-750x. g4 anomaly replicates 3/3"
+    },
+    {
+      "arm": "M-A3",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "A3",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "the settling diagnostic does not separate sink from twin coordinates",
+      "artifacts": [
+        "mercator_a3",
+        "mercator_a3b",
+        "mercator_a3s2"
+      ],
+      "decided_by": "mercator_a3s2",
+      "superseded": [
+        "mercator_a3",
+        "mercator_a3b"
+      ],
+      "evidence": {
+        "a3b_refuter_fires": {
+          "ok": false,
+          "fires_when": true,
+          "prefix": "mercator_a3s2"
+        }
+      },
+      "note": "stage 2: scalar denominator raises core delivery 27.7x (0.223->6.18) while haar twins move 0.94-1.05x; eps monotonicity gate FAILS, 3 of 4 rungs below the sqrt(v) crossover"
+    },
+    {
+      "arm": "M-A4",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "A4",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "sink-coordinate activation traffic does not predate crystallization",
+      "artifacts": [
+        "mercator_ontogeny",
+        "mercator_ontogeny2",
+        "mercator_ontogeny3",
+        "mercator_ontogeny4"
+      ],
+      "decided_by": "mercator_ontogeny4",
+      "superseded": [
+        "mercator_ontogeny",
+        "mercator_ontogeny2",
+        "mercator_ontogeny3"
+      ],
+      "evidence": {
+        "ontogeny_clocks_are_separable": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_ontogeny4"
+        },
+        "ontogeny_clock_a_predates_crystallization": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_ontogeny4"
+        }
+      },
+      "note": "mercator_ontogeny4 exit=0, ONE TRAJECTORY (stage1-, 195 revisions kept, 72 dropped across three stage-2 anneals). Separability PASS at 2.36 grid units: sink-traffic induction onset 129812, crystallization 318747, separation 188935 on an 80000 grid. The contaminated axis had put induction at 651 \u2014 a factor of 200 out (M-D94). Structured control STILL fails: core separation 188935 vs topenergy 167002, a gap of 21933 inside one grid step, and topenergy traffic 0.3076 against core 0.1044."
+    },
+    {
+      "arm": "M-A5",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "A5",
+      "ledger_status": "built",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "non-supervised regimes show the same sink motion as supervised at matched realized motion",
+      "artifacts": [
+        "mercator_a5g",
+        "mercator_a5h",
+        "mercator_a5i",
+        "mercator_a5j"
+      ],
+      "decided_by": "mercator_a5j",
+      "superseded": [
+        "mercator_a5g",
+        "mercator_a5h",
+        "mercator_a5i"
+      ],
+      "evidence": {
+        "a5_a_nonsupervised_regime_differs_from_supervised": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_a5j"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-A6",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "A6",
+      "ledger_status": "complete",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "overlap within twin band",
+      "artifacts": [
+        "mercator_w0gpu3",
+        "mercator_w0gpu4"
+      ],
+      "decided_by": "mercator_w0gpu4",
+      "superseded": [
+        "mercator_w0gpu3"
+      ],
+      "evidence": {
+        "why": "a measurement arm with no treatment/control contrast to gate"
+      },
+      "note": null
+    },
+    {
+      "arm": "M-A7",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "A7",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "n/a (defect arm; deliverable = corrected anchor + defect-ledger row)",
+      "artifacts": [
+        "mercator_w0b"
+      ],
+      "decided_by": "mercator_w0b",
+      "superseded": [],
+      "evidence": {
+        "ma7_defect_reproduced": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_w0b"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-AB",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "S-W1-AB",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "per stage: (i) no task shows real ICL lift at n with power; (ii) burning/amplifying within twin band; (iii) resonant preamble no better than matched-length neutral; (iv) stacking interaction within CI",
+      "artifacts": [
+        "mercator_ab2b",
+        "mercator_ab_screen"
+      ],
+      "decided_by": "mercator_ab2b",
+      "superseded": [
+        "mercator_ab_screen"
+      ],
+      "evidence": {
+        "ab2_burn_core_beats_twins": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_ab2b"
+        },
+        "ab2_amplifier_core_beats_twins": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_ab2b"
+        }
+      },
+      "note": "stages i+ii: burn REFUTER FIRES (core32 +0.104, worst structured bank, below freecoord32 +0.313 and every haar twin); amplifier refuter does NOT fire (core32 +0.073 vs twin band [0.000,0.010])"
+    },
+    {
+      "arm": "M-B1",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "B1",
+      "ledger_status": "complete",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "of 'second sink': bottom row-space at matched-rotation-null levels everywhere",
+      "artifacts": [
+        "mercator_b1_gate",
+        "mercator_b1_narrow",
+        "mercator_b1_up",
+        "mercator_b1d5",
+        "mercator_b1d5",
+        "mercator_b1dgate",
+        "mercator_b1dup"
+      ],
+      "decided_by": "mercator_b1dgate",
+      "superseded": [
+        "mercator_b1_narrow",
+        "mercator_b1d5",
+        "mercator_b1_gate",
+        "mercator_b1d5",
+        "mercator_b1_up",
+        "mercator_b1dup"
+      ],
+      "evidence": {
+        "b1_row_side_is_distinct_from_input_side": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_b1dup"
+        },
+        "b1_row_side_is_distinct_from_input_side__gate": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_b1dgate"
+        },
+        "why": "the row-vs-input distinctness is TYPE-DEPENDENT and is recorded per type; the arm-level boolean was a pooled statistic that disagrees with its own per-type values"
+      },
+      "note": "All 7 decoder matrix types measured for row-vs-input distinctness (threshold 0.8, the jobs own frozen SAME_OBJECT). Per-type spearman: gate_proj -0.0052, k_proj -0.1620, q_proj +0.4407, up_proj +0.4572, o_proj +0.5769 (all distinct); v_proj +0.9484 and down_proj +0.9773 (NOT distinct). Computed by scripts/mercator_b1_types.py from banked gates, never transcribed. Recorded COMPLETE-NO-SINGLE-GATE because the answer is type-dependent: the arm-level boolean the attention run gated on is a POOLED rho of -0.6425 that disagrees in sign with three of the four types it pools (M-D105). Provenance: mercator_b1d5 (attn, down), mercator_b1dup (up, re-run after the reaper took b1d5 step 4), mercator_b1dgate (gate, re-run after the reaper took b1d5 step 3; first run under the scoped gate name)."
+    },
+    {
+      "arm": "M-B2",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "B2",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "eviction does not move the emergent sink off the evicted block",
+      "artifacts": [
+        "mercator_w2b3",
+        "mercator_w2b4",
+        "mercator_w2b8"
+      ],
+      "decided_by": "mercator_w2b8",
+      "superseded": [
+        "mercator_w2b3",
+        "mercator_w2b4"
+      ],
+      "evidence": {
+        "b2_eviction_moves_the_sink_off_the_evicted_block": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_w2b4"
+        }
+      },
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT: the 4x256 substrate grew NO sink coordinates in any reference run, so the eviction comparison had two empty sets. Corrects the earlier false REFUTER-FIRED (M-D71)."
+    },
+    {
+      "arm": "M-B3",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "B3",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "student sink coordinates at chance overlap with teacher coordinates",
+      "artifacts": [
+        "mercator_w2b3",
+        "mercator_w2b4",
+        "mercator_w2b8"
+      ],
+      "decided_by": "mercator_w2b8",
+      "superseded": [
+        "mercator_w2b3",
+        "mercator_w2b4"
+      ],
+      "evidence": {
+        "b3_student_inherits_teacher_sink_coordinates": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_w2b4"
+        }
+      },
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the inheritance comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED."
+    },
+    {
+      "arm": "M-B4",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "B4",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "transplanted core neither persists nor accelerates crystallization vs matched-random transplant",
+      "artifacts": [
+        "mercator_w2b4",
+        "mercator_w2b8"
+      ],
+      "decided_by": "mercator_w2b8",
+      "superseded": [
+        "mercator_w2b4"
+      ],
+      "evidence": {
+        "b4_core_transplant_persists_more_than_random": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_w2b4"
+        }
+      },
+      "note": "mercator_w2b8 exit=0. VOID-INSTRUMENT, same substrate gate \u2014 the transplant comparison had two empty coordinate sets. Corrects the earlier false REFUTER-FIRED."
+    },
+    {
+      "arm": "M-B5",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "B5",
+      "ledger_status": "complete",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "quality-late placement changes neither the sink nor the loss vs quality-early at matched budget",
+      "artifacts": [
+        "mercator_w2b4",
+        "mercator_w2b8"
+      ],
+      "decided_by": "mercator_w2b8",
+      "superseded": [
+        "mercator_w2b4"
+      ],
+      "evidence": {
+        "why": "the refuter is a two-sided 'changes neither X nor Y' and is read from two gates"
+      },
+      "note": "mercator_w2b8 exit=0. PASS and independent of sink coordinates: quality-late reaches loss 1.283/1.098 against quality-early 2.318/2.194 across two seeds \u2014 about half the loss from reordering the same tokens."
+    },
+    {
+      "arm": "M-B6",
+      "wave": "W2",
+      "register": "ATLAS",
+      "queue_item": "B6",
+      "ledger_status": "complete",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "no batch class scores above the shuffled-attribution null",
+      "artifacts": [
+        "mercator_w2b3",
+        "mercator_w2b4",
+        "mercator_w2b8"
+      ],
+      "decided_by": "mercator_w2b8",
+      "superseded": [
+        "mercator_w2b3",
+        "mercator_w2b4"
+      ],
+      "evidence": {
+        "b6_a_batch_class_beats_the_shuffled_null": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_w2b8"
+        }
+      },
+      "note": "mercator_w2b8 exit=0. Real null, independent of sink coordinates: per-batch gradient-sink attribution gives 0.0654-0.0667 for both batch classes, p=0.193/0.401."
+    },
+    {
+      "arm": "M-B7",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "B7",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "per-language variance within the twin band (the anomaly is instrument noise)",
+      "artifacts": [
+        "mercator_b7"
+      ],
+      "decided_by": "mercator_b7",
+      "superseded": [],
+      "evidence": {
+        "b7_core_cv_outside_twin_band": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_b7"
+        }
+      },
+      "note": "anomaly replicates (core CV 0.00456 vs haar band [0.00076,0.00154]) and survives script+tokenization covariates (R2 0.277); BUT anti32 varies more (0.00637) - structured, not core-specific"
+    },
+    {
+      "arm": "M-C1",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "C1",
+      "ledger_status": "built",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "forecasts no closer than the no-model baseline at the pre-set factor",
+      "artifacts": [
+        "mercator_wpa5"
+      ],
+      "decided_by": "mercator_wpa5",
+      "superseded": [],
+      "evidence": {
+        "c1_forecast_beats_no_model_baseline": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_wpa5"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-C2",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "C2",
+      "ledger_status": "built",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "prediction no better than the norm-product baseline",
+      "artifacts": [
+        "mercator_wpa5"
+      ],
+      "decided_by": "mercator_wpa5",
+      "superseded": [],
+      "evidence": {
+        "c2_collision_profile_beats_norm_product": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_wpa5"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-C3",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "C3",
+      "ledger_status": "built",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "capability-vs-bytes no better than the own-SVD incumbent",
+      "artifacts": [
+        "mercator_wpb4",
+        "mercator_wpb5"
+      ],
+      "decided_by": "mercator_wpb5",
+      "superseded": [
+        "mercator_wpb4"
+      ],
+      "evidence": {
+        "why": "per-task readout gates decide it; recorded per task"
+      },
+      "note": null
+    },
+    {
+      "arm": "M-C4",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "C4",
+      "ledger_status": "void-instrument",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "profiles no more stable within family than across",
+      "artifacts": [
+        "mercator_c4",
+        "mercator_c4b",
+        "mercator_c4c"
+      ],
+      "decided_by": "mercator_c4c",
+      "superseded": [
+        "mercator_c4",
+        "mercator_c4b"
+      ],
+      "evidence": {
+        "c4_profiles_more_stable_within_family": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_c4c"
+        },
+        "gate_derived_verdict": "REFUTER-DID-NOT-FIRE",
+        "void_reason": "The gate c4_profiles_more_stable_within_family returns True on BOTH runs (mercator_c4c deciding, mercator_c4b roster-sensitivity companion), and the readout it consumed is invalid on 3 of 4 bases. (1) google/gemma-7b evaluates at base_ppl=1.85e7 -- the model is not predicting text at all, and it is the base that MAKES the only within-family pair. (2) The Qwen resonance profile is a constant vector (spread 1e-6, all eight banks 1.0000) and Llama is near-constant (spread 4.6e-3): the probe moved nothing, so those profiles are not measurements. (3) The Qwen|Llama cosine of exactly 1.0000 is therefore two flat vectors agreeing, and it enters `across` as the maximum. Only gemma-2b has a differentiated profile (spread 0.737). The verdict rests on n_within=1 with margin 0.00334 against an across-spread of 0.1237 (37x), and the single within-family pair ranks 4th of 6 -- three CROSS-family pairs are more similar. The two runs agreeing to four decimals is determinism, not corroboration."
+      },
+      "note": "M-D99 re-run finally ran the arm (gemma-7b census landed via recensus7). The arm is now answerable in principle -- the within-family pair exists -- and the instrument is not valid enough to answer it. Successor: fix the gemma-7b readout and give the resonance probe a positive control that must produce a NON-constant profile before the arm scores."
+    },
+    {
+      "arm": "M-C6",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "C6",
+      "ledger_status": "complete",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "resonance-informed features no better than the recomputed baseline AUC",
+      "artifacts": [
+        "mercator_w0f"
+      ],
+      "decided_by": "mercator_w0f",
+      "superseded": [],
+      "evidence": {
+        "why": "a baseline recompute; its deliverable is the corrected number, not a contrast"
+      },
+      "note": "baseline recomputed: 0.69 is 1 of 196 cells (anti32/vqav2_real); mean 0.5102, p95 0.5407"
+    },
+    {
+      "arm": "M-C7",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "C7",
+      "ledger_status": "built",
+      "verdict": "VOID-INSTRUMENT",
+      "refuter": "sampled telemetry cannot detect the planted drift at the overhead the ladder buys",
+      "artifacts": [
+        "mercator_wpb4",
+        "mercator_wpb5"
+      ],
+      "decided_by": "mercator_wpb5",
+      "superseded": [
+        "mercator_wpb4"
+      ],
+      "evidence": {
+        "c7_sampled_telemetry_detects_the_drift": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_wpb5"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-C8",
+      "wave": "WP",
+      "register": "ATLAS",
+      "queue_item": "C8",
+      "ledger_status": "built",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "n/a (release arm; deliverable = the packaged artifact + manifest)",
+      "artifacts": [
+        "mercator_wpa"
+      ],
+      "decided_by": "mercator_wpa",
+      "superseded": [],
+      "evidence": {
+        "why": "a release arm; the spec records its refuter as n/a"
+      },
+      "note": null
+    },
+    {
+      "arm": "M-C9",
+      "wave": "WP",
+      "register": "GRAD",
+      "queue_item": "C9",
+      "ledger_status": "complete",
+      "verdict": "COVERAGE-IMPOSSIBLE",
+      "refuter": "core readers <= twin readers on the wild models",
+      "artifacts": [
+        "mercator_c9"
+      ],
+      "decided_by": "mercator_c9",
+      "superseded": [],
+      "evidence": {
+        "mapped_gates_not_found": [
+          "c9_core_readers_beat_twins"
+        ]
+      },
+      "note": "mercator_c9 exit=0. COVERAGE-IMPOSSIBLE on the dependency gate, read from M-G's banked artifact with the numbers on the row: core 0.0 against a twin band of [0.0, 0.0] on BOTH tasks, so core_beats_twins is False and there is no reader to carry to the wild models. The arm ran, checked, and recorded why it cannot proceed."
+    },
+    {
+      "arm": "M-D1",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "D1",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "n/a (hygiene arm; deliverable = the diff)",
+      "artifacts": [
+        "mercator_w0b"
+      ],
+      "decided_by": "mercator_w0b",
+      "superseded": [],
+      "evidence": {
+        "md1_refinds_the_known_w2f_defect": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_w0b"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-D2",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "D2",
+      "ledger_status": "built",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "no dictionary direction aligns with the core above the twin band; pivot ladder: public gemma-1 SAEs, own small SAE, else COVERAGE-IMPOSSIBLE with evidence",
+      "artifacts": [
+        "mercator_d2d"
+      ],
+      "decided_by": "mercator_d2d",
+      "superseded": [],
+      "evidence": {
+        "d2_core_frame_outside_matched_random_band": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_d2d"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-D3",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "D3",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "spike times unpredicted at the pre-set margin; pivot: logs genuinely absent -> COVERAGE-IMPOSSIBLE with evidence",
+      "artifacts": [
+        "mercator_w0c2",
+        "mercator_w0e"
+      ],
+      "decided_by": "mercator_w0c2",
+      "superseded": [
+        "mercator_w0e"
+      ],
+      "evidence": {
+        "md3_logs_reachable": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_w0c2"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-D4",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "D4",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "n/a (probe arm; deliverable = the roster count, unparking W0-10 or recording the probe)",
+      "artifacts": [
+        "mercator_w0c2",
+        "mercator_w0d",
+        "mercator_w0e"
+      ],
+      "decided_by": "mercator_w0c2",
+      "superseded": [
+        "mercator_w0d",
+        "mercator_w0e"
+      ],
+      "evidence": {
+        "md4_unparks_w0_10": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_w0c2"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-D5",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "D5",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "n/a (cite-verify gate; deliverable = the claim table)",
+      "artifacts": [
+        "mercator_w0f"
+      ],
+      "decided_by": "mercator_w0f",
+      "superseded": [],
+      "evidence": {
+        "md5_any_finding_predicted_by_this_source": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_w0f"
+        }
+      },
+      "note": "0 predicted-by, 3 consistent-with, 2 scope-limit, 1 absent"
+    },
+    {
+      "arm": "M-E2",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "E2",
+      "ledger_status": "built",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "sink-activation matching no better than hidden-state matching at equal budget",
+      "artifacts": [
+        "mercator_e2c",
+        "mercator_e2d",
+        "mercator_e2e"
+      ],
+      "decided_by": "mercator_e2e",
+      "superseded": [
+        "mercator_e2c",
+        "mercator_e2d"
+      ],
+      "evidence": {
+        "e2_sink_projection_teaches_better_than_twin_projections": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_e2e"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-E3",
+      "wave": "W1",
+      "register": "GRAD",
+      "queue_item": "E3",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "routed KV quantization no better than uniform KV quantization at matched bits",
+      "artifacts": [
+        "mercator_e3"
+      ],
+      "decided_by": "mercator_e3",
+      "superseded": [],
+      "evidence": {
+        "e3_sink_routing_beats_incumbent_at_every_context": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_e3"
+        }
+      },
+      "note": "gate FAILED: sink-image beats top-magnitude at ctx 256/512 but not 128. uniform-vs-routed column confounded by a 3-vs-4-bit bulk (defect M-D16)"
+    },
+    {
+      "arm": "M-E4",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "E4",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-FIRED",
+      "refuter": "dropping the top-decile-aligned examples does not change retention vs a random-decile drop",
+      "artifacts": [
+        "mercator_e4"
+      ],
+      "decided_by": "mercator_e4",
+      "superseded": [],
+      "evidence": {
+        "e4_selection_is_usable": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_e4"
+        }
+      },
+      "note": "REFUTER FIRES: drop_core_top ppl 24.617 vs random band [24.198,24.503]; reversal and twin-score both retain better; every 90% arm beats the 100% arm"
+    },
+    {
+      "arm": "M-G",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "S-W1-G",
+      "ledger_status": "complete",
+      "verdict": "COVERAGE-IMPOSSIBLE",
+      "refuter": "core readers <= twin readers",
+      "artifacts": [
+        "mercator_c9",
+        "mercator_gf"
+      ],
+      "decided_by": "mercator_gf",
+      "superseded": [
+        "mercator_c9"
+      ],
+      "evidence": {
+        "g_core_readers_beat_twin_readers_vqav2": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_gf"
+        },
+        "g_core_readers_beat_twin_readers_coco_captions": {
+          "ok": false,
+          "fires_when": false,
+          "prefix": "mercator_gf"
+        }
+      },
+      "note": "mercator_gf exit=0. Ceiling LADDER (M-D48): q_proj@1e-5 recovers nothing, same params @1e-3 drive loss 35.0->10.3 and vqav2 to 0.1198. Refuter FIRED: every bank reader at every rank scores exactly 0.0000. Reader losses are ordered where the task readout is at its floor -- core32 14.11, anti32 14.53, topsigma32 16.53, haar 28.17."
+    },
+    {
+      "arm": "M-K1",
+      "wave": "K",
+      "register": "ATLAS",
+      "queue_item": "gate",
+      "ledger_status": "complete",
+      "verdict": "COMPLETE-DOCUMENT",
+      "refuter": "n/a (gate arm; deliverable = the critic report + the fold)",
+      "artifacts": [],
+      "decided_by": null,
+      "superseded": [],
+      "evidence": {
+        "document_arm": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md"
+      },
+      "note": "Wave-K critic fold: a DOCUMENT arm with no EC2 job. Evidence: 2026-08-14_mercator_freeze_K.json (the freeze record) and the fold section of 2026-08-14_mercator_journal.md"
+    },
+    {
+      "arm": "M-Q",
+      "wave": "W1",
+      "register": "ATLAS",
+      "queue_item": "S-W1-Q",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "of the TENANT reading: Hadamard arm moves the sink no more than unrotated",
+      "artifacts": [
+        "mercator_mq2",
+        "mercator_mq_bias",
+        "mercator_mq_bisect",
+        "mercator_mq_bisect",
+        "mercator_mq_bisect",
+        "mercator_mq_hadamard"
+      ],
+      "decided_by": "mercator_mq2",
+      "superseded": [
+        "mercator_mq_bisect",
+        "mercator_mq_bisect",
+        "mercator_mq_bisect",
+        "mercator_mq_bias",
+        "mercator_mq_hadamard"
+      ],
+      "evidence": {
+        "mq2_hadamard_moves_sink_more_than_unrotated": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_mq2"
+        }
+      },
+      "note": "stage 2: refuter does NOT fire. core motion share 0.0137 unrotated -> 0.1805 hadamard at gauge-invariant gradient share; delivery spread 0.181-vs-8.56 collapses to ~2.1-2.6 under rotation"
+    },
+    {
+      "arm": "M-V",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "S-W0-5",
+      "ledger_status": "complete",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "refuter": "of sink universality in the VLA family: full-strength sink absent where the roster supports a census; if no roster qualifies, COVERAGE-IMPOSSIBLE with the count",
+      "artifacts": [
+        "mercator_w0c2",
+        "mercator_w0d",
+        "mercator_w0e"
+      ],
+      "decided_by": "mercator_w0c2",
+      "superseded": [
+        "mercator_w0d",
+        "mercator_w0e"
+      ],
+      "evidence": {
+        "mv_roster_passes_shortlist_threshold": {
+          "ok": true,
+          "fires_when": false,
+          "prefix": "mercator_w0c2"
+        }
+      },
+      "note": null
+    },
+    {
+      "arm": "M-mine",
+      "wave": "W0",
+      "register": "ATLAS",
+      "queue_item": "S-W2-A",
+      "ledger_status": "complete",
+      "verdict": "COMPLETE-NO-SINGLE-GATE",
+      "refuter": "n/a (standing mining arm; expected-pattern row pre-logged: Muon moves the sink; damage follows the motion power law)",
+      "artifacts": [
+        "mercator_w0a"
+      ],
+      "decided_by": "mercator_w0a",
+      "superseded": [],
+      "evidence": {
+        "why": "a mining arm: the deliverable is the roster it produced"
+      },
+      "note": null
+    }
+  ],
+  "what_a_verdict_is": "recorded outcomes, not graduations: \u00a76's GRADUATED needs the effect criterion, the failure envelope and the composition leg, and this report confers none of them",
+  "propagation_targets": [
+    "studies/lineage/RESEARCH_INDEX.md \u2014 one row for MERCATOR",
+    "studies/lineage/README.md \u2014 the live-program ledger (it drifts from the index; both are updated)",
+    "memory/ \u2014 a reference note per NEW instrument that outlived its arm"
+  ]
+}

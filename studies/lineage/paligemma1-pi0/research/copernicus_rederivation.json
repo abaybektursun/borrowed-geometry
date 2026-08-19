@@ -1,0 +1,173 @@
+{
+  "object": "copernicus_rederivation_v1",
+  "rows": [
+    {
+      "arm": "M4",
+      "prefix": "copernicus_m4c",
+      "banked_verdict": "REFUTER-FIRED",
+      "rederived_verdict": "REFUTER-FIRED",
+      "agrees": true,
+      "evidence": {
+        "n_cells": 6,
+        "paired_hi": [
+          0.024952,
+          0.009321,
+          0.007217,
+          0.068103,
+          0.033638,
+          0.015019
+        ],
+        "all_below_zero": false,
+        "any_reaches_zero": true
+      },
+      "commit_sha": "597d83930d476759b09428b28480cf66f90eb488"
+    },
+    {
+      "arm": "F1",
+      "prefix": "copernicus_f1",
+      "banked_verdict": "REFUTER-FIRED",
+      "rederived_verdict": "REFUTER-FIRED",
+      "agrees": true,
+      "evidence": {
+        "gamma2_mean": 0.02734779053445448,
+        "activation_ci_lo": 0.4370909212231307,
+        "matches": false
+      },
+      "commit_sha": "9ad0df46867796d5d450a54d9a3a50a10f3c9f06"
+    },
+    {
+      "arm": "A1",
+      "prefix": "copernicus_a1",
+      "banked_verdict": "VOID-INSTRUMENT",
+      "rederived_verdict": "VOID-INSTRUMENT",
+      "agrees": true,
+      "evidence": {
+        "reason": "an \u00a76.1.6 instrument gate did not pass",
+        "gates": {
+          "all_ok": false,
+          "bottomsigma_floor": true,
+          "sane_ppl": true,
+          "topsigma_dynamic_range": true,
+          "twin_core": true,
+          "twin_topenergy": false
+        }
+      },
+      "commit_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18"
+    },
+    {
+      "arm": "A2",
+      "prefix": "copernicus_a2_score4",
+      "banked_verdict": "MECHANISM-CLEAN",
+      "rederived_verdict": "MECHANISM-CLEAN",
+      "agrees": true,
+      "evidence": {
+        "surviving": [
+          "lr"
+        ]
+      },
+      "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e"
+    },
+    {
+      "arm": "A1r",
+      "prefix": "copernicus_a1r2",
+      "banked_verdict": "AMBIGUOUS",
+      "rederived_verdict": "AMBIGUOUS",
+      "agrees": true,
+      "evidence": {
+        "fired": [],
+        "decisive_k": 4
+      },
+      "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb"
+    },
+    {
+      "arm": "A2n",
+      "prefix": "copernicus_a2n_score",
+      "banked_verdict": "COVERAGE-IMPOSSIBLE",
+      "rederived_verdict": "COVERAGE-IMPOSSIBLE",
+      "agrees": true,
+      "evidence": {
+        "surviving": []
+      },
+      "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb"
+    },
+    {
+      "arm": "F5",
+      "prefix": "copernicus_f5d",
+      "banked_verdict": "REFUTER-FIRED",
+      "rederived_verdict": "REFUTER-FIRED",
+      "agrees": true,
+      "evidence": {
+        "n_cells_from_rows": 216,
+        "recorded_n_cells": 216,
+        "excludes_zero": false,
+        "exceeds_null": false,
+        "ci_lo": -0.134423602195238,
+        "shuffle_hi": 0.13028817389677602
+      },
+      "commit_sha": "d49115aa59a051b5a21dfb3cca9749a4ccc3863c"
+    },
+    {
+      "arm": "F6",
+      "prefix": "copernicus_f6b",
+      "banked_verdict": "WORSE-THAN-MEAN",
+      "rederived_verdict": "WORSE-THAN-MEAN",
+      "agrees": true,
+      "evidence": {
+        "improvement_from_rows": -0.04144941253047715,
+        "improvement_recorded": -0.04144941253047715,
+        "rows_agree_with_summary": true,
+        "ci": [
+          -0.07933744266683831,
+          -0.0076556293002613615
+        ],
+        "n_rows": 72
+      },
+      "commit_sha": "91e748bbcedf7240e7aaddbf39662e5883dfa569"
+    },
+    {
+      "arm": "B1",
+      "prefix": "copernicus_b1_score",
+      "banked_verdict": "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE",
+      "rederived_verdict": "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE",
+      "agrees": true,
+      "evidence": {
+        "positive_control_caught": false,
+        "shortfall_factor": 26.90197867349765,
+        "carriers": [],
+        "structural": true,
+        "halfsplit_min": 0.08856669882818918,
+        "haar_hi": 0.0020036854597950465
+      },
+      "commit_sha": "f1f5f1d0a12370d568f56a0f6ec9c7bab405334a"
+    },
+    {
+      "arm": "X2",
+      "prefix": "copernicus_x2score28c",
+      "banked_verdict": "ADJUDICATED",
+      "rederived_verdict": "ADJUDICATED",
+      "agrees": true,
+      "evidence": {
+        "per_type": {
+          "down_proj": "follows the pull",
+          "gate_proj": "escapes the pull",
+          "k_proj": "escapes the pull",
+          "o_proj": "follows the pull",
+          "q_proj": "escapes the pull",
+          "up_proj": "escapes the pull",
+          "v_proj": "follows the pull"
+        },
+        "n_void_instrument": 0,
+        "n_types": 7,
+        "recorded_summary": {
+          "n_types": 7,
+          "n_void_instrument": 0,
+          "arm_adjudicable": true,
+          "note": "a type whose N2 band has zero width is not adjudicated; if every type voids, the arm has measured rho but adjudicated nothing"
+        }
+      },
+      "commit_sha": "e5d95df0bb9f70abf4558077f27f56721ee3f345"
+    }
+  ],
+  "disagreements": [],
+  "note": "re-applies each arm's frozen rule to its own stored quantities via an independent implementation; does not re-do the arithmetic beneath them"
+}

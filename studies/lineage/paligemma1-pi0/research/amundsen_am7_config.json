@@ -1,0 +1,41 @@
+{
+  "gauges": [
+    "unrotated",
+    "hadamard"
+  ],
+  "seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "steps": 1200,
+  "lrs": {
+    "unrotated": 1e-05,
+    "hadamard": 3e-06
+  },
+  "eval_steps": [
+    120,
+    1200
+  ],
+  "n_per_subject": 8,
+  "budget_s": 53.328582525253296,
+  "base_sha": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+  "noise_floor": 0.000732421875,
+  "gates": {
+    "fp_unrotated": {
+      "max_abs_diff": 0.0005512237548828125,
+      "logit_max_abs": 52.998558044433594,
+      "rel_to_logit_scale": 1.0400731175000471e-05
+    },
+    "fp_hadamard": {
+      "max_abs_diff": 0.0016431808471679688,
+      "logit_max_abs": 52.998558044433594,
+      "rel_to_logit_scale": 3.100425573447372e-05
+    }
+  },
+  "benchmarks": [
+    "mmlu_blankimg",
+    "mmlu_cloze"
+  ],
+  "pairing": "by position (identical item order); never by item hash"
+}

@@ -1,0 +1,318 @@
+{
+ "object": "TESSERA-FIX C1 \u2014 Arm X re-verdicted against the sibling reference band",
+ "rule": "band = [min, max] over {2 seeds \u00d7 2 sites}; REAL iff the reading exceeds the band AT ITS OWN SITE (paired); else WITHIN-REFERENCE-NOISE (spec \u00a76)",
+ "reference_pair": {
+  "before": "ft-aokvqa-da",
+  "after": "ft-refcoco-seg"
+ },
+ "instrument_gate": {
+  "shuffle_max": 0.20756699947451393,
+  "floor": 0.01,
+  "fires": true,
+  "why": "a reference pair whose own shuffle cannot fire is a degenerate pair, and its band would repeat the identity band's defect one level up"
+ },
+ "bands": {
+  "emergent_fraction": {
+   "per_site": {
+    "9": [
+     0.0,
+     0.0001422879908935686
+    ],
+    "14": [
+     0.0,
+     0.0
+    ]
+   },
+   "pooled": [
+    0.0,
+    0.0001422879908935686
+   ],
+   "n": 4
+  },
+  "lost_fraction": {
+   "per_site": {
+    "9": [
+     0.0,
+     0.0
+    ],
+    "14": [
+     0.0,
+     0.0002835270768358378
+    ]
+   },
+   "pooled": [
+    0.0,
+    0.0002835270768358378
+   ],
+   "n": 4
+  }
+ },
+ "per_cell": [
+  {
+   "pair": "pi0",
+   "site": 9,
+   "statistic": "emergent_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0001422879908935686
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "pi0",
+   "site": 9,
+   "statistic": "lost_fraction",
+   "measured": 0.021681326967283195,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "ABOVE-IDENTITY-BAND",
+   "verdict": "REAL"
+  },
+  {
+   "pair": "pi0",
+   "site": 14,
+   "statistic": "emergent_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "pi0",
+   "site": 14,
+   "statistic": "lost_fraction",
+   "measured": 0.07453395088891299,
+   "band_at_site": [
+    0.0,
+    0.0002835270768358378
+   ],
+   "old_verdict": "ABOVE-IDENTITY-BAND",
+   "verdict": "REAL"
+  },
+  {
+   "pair": "install",
+   "site": 9,
+   "statistic": "emergent_fraction",
+   "measured": 0.0012518255789693302,
+   "band_at_site": [
+    0.0,
+    0.0001422879908935686
+   ],
+   "old_verdict": "ABOVE-IDENTITY-BAND",
+   "verdict": "REAL"
+  },
+  {
+   "pair": "install",
+   "site": 9,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "install",
+   "site": 14,
+   "statistic": "emergent_fraction",
+   "measured": 0.008659508139937652,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "ABOVE-IDENTITY-BAND",
+   "verdict": "REAL"
+  },
+  {
+   "pair": "install",
+   "site": 14,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0002835270768358378
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "pi05",
+   "site": 9,
+   "statistic": "emergent_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0001422879908935686
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "pi05",
+   "site": 9,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "pi05",
+   "site": 14,
+   "statistic": "emergent_fraction",
+   "measured": 0.0006147540983606558,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "ABOVE-IDENTITY-BAND",
+   "verdict": "REAL"
+  },
+  {
+   "pair": "pi05",
+   "site": 14,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0002835270768358378
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-max",
+   "site": 9,
+   "statistic": "emergent_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0001422879908935686
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-max",
+   "site": 9,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-max",
+   "site": 14,
+   "statistic": "emergent_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-max",
+   "site": 14,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0002835270768358378
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-min",
+   "site": 9,
+   "statistic": "emergent_fraction",
+   "measured": 0.0001313197636244255,
+   "band_at_site": [
+    0.0,
+    0.0001422879908935686
+   ],
+   "old_verdict": "ABOVE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-min",
+   "site": 9,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-min",
+   "site": 14,
+   "statistic": "emergent_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  },
+  {
+   "pair": "ft-min",
+   "site": 14,
+   "statistic": "lost_fraction",
+   "measured": 0.0,
+   "band_at_site": [
+    0.0,
+    0.0002835270768358378
+   ],
+   "old_verdict": "INSIDE-IDENTITY-BAND",
+   "verdict": "WITHIN-REFERENCE-NOISE"
+  }
+ ],
+ "hypotheses": {
+  "H_pi0-loss-real": {
+   "rule": "\u03c00's LOST must exceed the band at BOTH sites; inside at either \u21d2 Result 6 downgraded to within-reference-noise",
+   "per_site": {
+    "L9": "REAL",
+    "L14": "REAL"
+   },
+   "verdict": "SUPPORTED"
+  },
+  "H_install-emergent-real": {
+   "rule": "install-emergent @L14 must exceed the band; inside \u21d2 Result 5 fully retracted",
+   "verdict": "SUPPORTED",
+   "measured": 0.008659508139937652,
+   "band": [
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "summary": {
+  "n_cells": 20,
+  "n_real": 5,
+  "n_void_no_band": 0,
+  "n_within_noise": 15,
+  "complete": true
+ }
+}

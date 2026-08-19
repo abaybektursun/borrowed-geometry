@@ -1,0 +1,17 @@
+{
+  "object": "GESTALT P6 — Arm-D sealed predictions, committed BEFORE any Arm-D fit exists",
+  "sealed_utc": "2026-08-04",
+  "definitions": {
+    "survival(u)": "fraction of PG1 atlas components labeled `survived` against unit u's atlas (FR-6 frozen rule)",
+    "twin_floor": "survival of PG1 atlas vs an atlas fit on unit u's moment-matched twin stream",
+    "selfhalf_ceiling": "split-half self-survival of PG1 (P4 band midpoint)",
+    "S_norm(u)": "(survival(u) - twin_floor) / (selfhalf_ceiling - twin_floor)"
+  },
+  "predictions": [
+    {"id": "D-pi0-survival-HIGH", "statement": "S_norm(pi0) >= 0.5 at both sites",
+     "source": "TESSERA R6/FIX present-but-largely-unread, made geometric"},
+    {"id": "D-pi05-graded", "statement": "S_norm(pi05) >= S_norm(pi0) at both sites",
+     "source": "pi0.5 faculty-selective retention (LACUNA/TESSERA)"}
+  ],
+  "note": "Whatever lands is reported; these carry weight only because this file predates every Arm-D artifact (P6). If the file's git commit postdates any atlas artifact, these predictions carry no weight and that is disclosed."
+}

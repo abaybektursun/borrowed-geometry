@@ -1,0 +1,1 @@
+mercator_wpa2	infra.aws_pg.jobs.pipeline	480	--steps-s3 s3://pg-lineage-769063704696/results/mercator_wpa2/steps.json	g6e.2xlarge

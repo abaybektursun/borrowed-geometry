@@ -1,0 +1,1650 @@
+{
+ "object": "TESSERA-FIX C6 \u2014 is the untouched core INHERITED or SETTLED?",
+ "spec": "core-provenance-freeze-2026-08-03 \u00a72 C6a/C6c",
+ "registered_prediction": "ABSTAINED (\u00a71) \u2014 no favorite between H_inherited and H_settled",
+ "amendment": "AF-7 \u2014 the spec names a correspondence gate without fixing its statistic. Operationalised as principal angles between PG1's and gemma-2b's top-r q/k right-singular subspaces per layer, against the analytic Haar null r/n: if the two models read near-orthogonal input subspaces, 'the same core subspace' is ill-posed across the hop and part (b) is VOID. Recorded before the run; alternative readings noted in `gate_alternatives`.",
+ "gate_alternatives": [
+  "compare the core basis to gemma-2b's own bottom-sigma band (needs a gemma-2b child family, which does not exist)",
+  "transport by the install write's own singular vectors (circular \u2014 that is what part (a) measures)"
+ ],
+ "k_grid": [
+  8,
+  32,
+  128
+ ],
+ "r_correspondence": 64,
+ "n_draws": 200,
+ "correspondence": [
+  {
+   "key": "layers.0.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8932469771797407,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.0.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.8658806327149138,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.1.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8299971204365018,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.1.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9121332885954787,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.10.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9320973951961962,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.10.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9308675761078273,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.11.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9615763725074546,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.11.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9415957883250433,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.12.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.932152990936489,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.12.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9384678854506401,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.13.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8959880410160908,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.13.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9206177218367537,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.14.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9402811590949347,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.14.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.927532656545321,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.15.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9267069062613358,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.15.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9622223056479965,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.16.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8601985287709839,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.16.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9375823889309938,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.17.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.753452493959301,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.17.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.8900243271448552,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.2.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8648174749886133,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.2.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.8744815236472849,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.3.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8948761752148344,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.3.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9074683474364946,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.4.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8782247764426989,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.4.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.8958232601433325,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.5.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.8928124326930458,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.5.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.8872505881635547,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.6.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9481582624667573,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.6.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9351459204520822,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.7.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9050675886045625,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.7.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9096836796033274,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.8.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9354594447261956,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.8.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.9447411261758637,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.9.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "overlap": 0.9001029374234241,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  },
+  {
+   "key": "layers.9.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "overlap": 0.927167224796394,
+   "haar_mean": 0.031237308634842198,
+   "haar_p97_5": 0.03248143754321671,
+   "corresponds": true
+  }
+ ],
+ "correspondence_gate": {
+  "n_corresponding": 36,
+  "n_matrices": 36,
+  "median_overlap": 0.9109084840994031,
+  "haar_p97_5": 0.03248143754321671,
+  "verdict": "PASS \u2014 PG1 and gemma-2b read overlapping q/k input subspaces, so 'the same core subspace' is meaningful across the hop and part (b) is well-posed"
+ },
+ "units_streamed": [
+  "ft-ai2d",
+  "ft-aokvqa-da",
+  "ft-aokvqa-mc",
+  "ft-coco35l",
+  "ft-cococap",
+  "ft-docvqa",
+  "ft-gqa",
+  "ft-infovqa",
+  "ft-nlvr2",
+  "ft-ocrvqa",
+  "ft-okvqa",
+  "ft-refcoco-seg",
+  "ft-rsvqa-hr",
+  "ft-rsvqa-lr",
+  "ft-scicap",
+  "ft-science-qa",
+  "ft-screen2words",
+  "ft-stvqa",
+  "ft-tallyqa",
+  "ft-textcaps",
+  "ft-textvqa",
+  "ft-vizwizvqa",
+  "ft-vqav2",
+  "ft-widgetcap",
+  "pi0",
+  "pi05"
+ ],
+ "install_in_core": [
+  {
+   "key": "layers.0.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 8.49652250103371,
+   "8": {
+    "install_energy_in_core": 0.00020769994335279352,
+    "matched_random_mean": 0.003894849862424302,
+    "matched_random_p2_5": 0.003670310513490782,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.05332681635730965,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0002128604511873407,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.001090544384095234,
+    "matched_random_mean": 0.015586474036700097,
+    "matched_random_p2_5": 0.014860006586996434,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.06996735640962962,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0011275742601003147,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.007072238804640513,
+    "matched_random_mean": 0.06257187587266694,
+    "matched_random_p2_5": 0.06144066105038389,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.11302583958058791,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.010962521837272145,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.0.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 104.62534481514956,
+   "8": {
+    "install_energy_in_core": 2.0228058966266545e-05,
+    "matched_random_mean": 0.003941910026140719,
+    "matched_random_p2_5": 0.0036437888562949093,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.005131537460805667,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 4.65399463910721e-05,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0001033821761830187,
+    "matched_random_mean": 0.015606948376838013,
+    "matched_random_p2_5": 0.014807187627207565,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.006624112138183676,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0002731927871763854,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.0006244926352742586,
+    "matched_random_mean": 0.062436567620175326,
+    "matched_random_p2_5": 0.061023852418578925,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.01000203340890354,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0017643308794858547,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.1.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 23.072030606812728,
+   "8": {
+    "install_energy_in_core": 0.0008388652139468723,
+    "matched_random_mean": 0.0038817729892461506,
+    "matched_random_p2_5": 0.003604317655380054,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.21610362488244886,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.001868586561458916,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0058965560358480865,
+    "matched_random_mean": 0.015722128945565877,
+    "matched_random_p2_5": 0.01523407756864819,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.37504819202688805,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.009755539422886294,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.030651369771056862,
+    "matched_random_mean": 0.062491224684967255,
+    "matched_random_p2_5": 0.061323106795119035,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.49049078371527394,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.043055427400762604,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.1.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 232.6225494702374,
+   "8": {
+    "install_energy_in_core": 0.0004012682565301989,
+    "matched_random_mean": 0.0038941628501987994,
+    "matched_random_p2_5": 0.00369052434559636,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.10304352230922081,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0009704569281743479,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0040731702840198876,
+    "matched_random_mean": 0.015628726966344198,
+    "matched_random_p2_5": 0.01532788970060366,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.26062073339634684,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.008945753086192226,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.024604167716221283,
+    "matched_random_mean": 0.06247597419764011,
+    "matched_random_p2_5": 0.06165246856458245,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.3938180721822286,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04815678046538876,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.10.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 35.37827288395343,
+   "8": {
+    "install_energy_in_core": 0.0008092023875516983,
+    "matched_random_mean": 0.00392232885516133,
+    "matched_random_p2_5": 0.0036839658943241525,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.20630661462434027,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0018222041095455799,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0060921946629634805,
+    "matched_random_mean": 0.015569047091334281,
+    "matched_random_p2_5": 0.015079170149547577,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3913017044154482,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.01080901479796944,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.031253742593038786,
+    "matched_random_mean": 0.06254357888859154,
+    "matched_random_p2_5": 0.06133523236879707,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.49971145157380376,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04322182409998227,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.10.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 327.9722639793621,
+   "8": {
+    "install_energy_in_core": 0.0005661890056447534,
+    "matched_random_mean": 0.003932116768192263,
+    "matched_random_p2_5": 0.003729573873370302,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.14399089320662548,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0013288617210434487,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0038156262879558236,
+    "matched_random_mean": 0.015634704895272508,
+    "matched_random_p2_5": 0.015287254999628372,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.24404850066019224,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.013079923733534733,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.02468221735472529,
+    "matched_random_mean": 0.062445194173818136,
+    "matched_random_p2_5": 0.06177978577443593,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.3952620803135238,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.061861959977586464,
+    "base_matrix_below_band": false
+   }
+  },
+  {
+   "key": "layers.11.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 22.070525667573413,
+   "8": {
+    "install_energy_in_core": 0.0015742474284617615,
+    "matched_random_mean": 0.003913243141094057,
+    "matched_random_p2_5": 0.0035793303805363567,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.4022871494822671,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0021410269899837906,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.009340081845077577,
+    "matched_random_mean": 0.015688967331278267,
+    "matched_random_p2_5": 0.014976732137962903,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.5953280192289488,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.010151579062155353,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.04145890689303157,
+    "matched_random_mean": 0.06252743321215734,
+    "matched_random_p2_5": 0.0616919786246727,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.6630514761794288,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04139928456019489,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.11.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 325.03827916186856,
+   "8": {
+    "install_energy_in_core": 0.0007537482598614847,
+    "matched_random_mean": 0.0039210135799722925,
+    "matched_random_p2_5": 0.0037682409296361996,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.1922330143694149,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0013917532391074365,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.005836417746824174,
+    "matched_random_mean": 0.0156320545854485,
+    "matched_random_p2_5": 0.015364043084924254,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3733621652176901,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.011071116047176829,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.031102417980545114,
+    "matched_random_mean": 0.06253889635319508,
+    "matched_random_p2_5": 0.06191077197618513,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.4973291790262958,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.053770959367884556,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.12.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 19.531951844394616,
+   "8": {
+    "install_energy_in_core": 0.0016705755154473579,
+    "matched_random_mean": 0.0038870711060419454,
+    "matched_random_p2_5": 0.003646348176308676,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.42977745193564015,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.002122164593457087,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.009223323338354466,
+    "matched_random_mean": 0.015601459966723581,
+    "matched_random_p2_5": 0.015142165193415918,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.591183348098635,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.010042314522082884,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.04128390671531171,
+    "matched_random_mean": 0.06244103933551316,
+    "matched_random_p2_5": 0.0614630092173258,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.661166232251224,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.041381137824979,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.12.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 243.20228674276376,
+   "8": {
+    "install_energy_in_core": 0.0006960094584527388,
+    "matched_random_mean": 0.0039016052317167906,
+    "matched_random_p2_5": 0.0037754078739459626,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.17839053853905143,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0011729753410503823,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.005432724056911999,
+    "matched_random_mean": 0.015618310558956768,
+    "matched_random_p2_5": 0.015370276422959142,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3478432597689926,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.008613762573944844,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.030846679357578875,
+    "matched_random_mean": 0.06252905160809714,
+    "matched_random_p2_5": 0.06189624139734352,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.49331756302512686,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04724928783150484,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.13.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 24.823813717474152,
+   "8": {
+    "install_energy_in_core": 0.001482174060169269,
+    "matched_random_mean": 0.0039055390120712337,
+    "matched_random_p2_5": 0.0035672787538091567,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.37950563432810885,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0023886883568177714,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.009310843542650929,
+    "matched_random_mean": 0.015652118791141464,
+    "matched_random_p2_5": 0.014978044364129877,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.594861543468513,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.011736396657589597,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.0427674982789731,
+    "matched_random_mean": 0.06255522105292097,
+    "matched_random_p2_5": 0.06164636990072883,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.6836759195973796,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.047904689172863626,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.13.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 301.83899452260215,
+   "8": {
+    "install_energy_in_core": 0.0007348465086243704,
+    "matched_random_mean": 0.0039121653907048075,
+    "matched_random_p2_5": 0.003785584120327033,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.18783625824469094,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0013811196453032473,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.005715428321250819,
+    "matched_random_mean": 0.015632143326587262,
+    "matched_random_p2_5": 0.015413067218761005,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.36562026088450567,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.01057823591642131,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.03266746629767695,
+    "matched_random_mean": 0.06246165928158269,
+    "matched_random_p2_5": 0.06179084505349215,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.5230002960761756,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.05273134207267093,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.14.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 17.42347732311034,
+   "8": {
+    "install_energy_in_core": 0.001352436589091528,
+    "matched_random_mean": 0.0039216727091392675,
+    "matched_random_p2_5": 0.0036476503935563786,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.3448621772897418,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0016303364654634965,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.008833908915482365,
+    "matched_random_mean": 0.015632640219828135,
+    "matched_random_p2_5": 0.015203039857322229,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.5650938543495428,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.009883224121689583,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.0410271132328838,
+    "matched_random_mean": 0.0625410461567268,
+    "matched_random_p2_5": 0.06156357513003286,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.6560029893019466,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.042015338275650134,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.14.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 265.5139384100777,
+   "8": {
+    "install_energy_in_core": 0.0006919573153406536,
+    "matched_random_mean": 0.003921006417629321,
+    "matched_random_p2_5": 0.00375871497434859,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.17647441540251746,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0013692854850502502,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.00512533050060389,
+    "matched_random_mean": 0.015640947589933334,
+    "matched_random_p2_5": 0.0153958376644453,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3276866999990846,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.01197206762251361,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.030002192934447933,
+    "matched_random_mean": 0.062455574311014575,
+    "matched_random_p2_5": 0.06192788656132589,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.4803765438941259,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.06880092093226571,
+    "base_matrix_below_band": false
+   }
+  },
+  {
+   "key": "layers.15.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 15.775072763954505,
+   "8": {
+    "install_energy_in_core": 0.0014060909946794374,
+    "matched_random_mean": 0.0039543969318195996,
+    "matched_random_p2_5": 0.0036386748785244972,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.3555765945914869,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0029886065984296825,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.009881349812797003,
+    "matched_random_mean": 0.01564300218353114,
+    "matched_random_p2_5": 0.014952319068190993,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.6316786059903532,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.013166524406093722,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.0462490880955712,
+    "matched_random_mean": 0.062369877521610724,
+    "matched_random_p2_5": 0.06109753986229838,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.7415292434965295,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.05229994981722974,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.15.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 244.3723387499208,
+   "8": {
+    "install_energy_in_core": 0.0007006266556053171,
+    "matched_random_mean": 0.003908442835023315,
+    "matched_random_p2_5": 0.0037869297707829306,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.1792597935236624,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0016658915241383454,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.005537479902853601,
+    "matched_random_mean": 0.015632907884581493,
+    "matched_random_p2_5": 0.015427161400676933,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.35421944168910097,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.011268683580156057,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.03380928429519195,
+    "matched_random_mean": 0.06256544310365672,
+    "matched_random_p2_5": 0.062153477211282976,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.5403827195657777,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.05910378273298537,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.16.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 22.140688772120544,
+   "8": {
+    "install_energy_in_core": 0.00158603652603519,
+    "matched_random_mean": 0.003898982959421912,
+    "matched_random_p2_5": 0.003701102080639273,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.4067821128077836,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0024910077897522813,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.009988160932379907,
+    "matched_random_mean": 0.01564225317567348,
+    "matched_random_p2_5": 0.015245197884784548,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.6385372247978505,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.010158554955449579,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.04655640169122788,
+    "matched_random_mean": 0.06248280213623004,
+    "matched_random_p2_5": 0.06166712628841464,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.7451074551637723,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.03860621840352466,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.16.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 300.92130991192903,
+   "8": {
+    "install_energy_in_core": 0.0007934900069516634,
+    "matched_random_mean": 0.0038960048328280385,
+    "matched_random_p2_5": 0.0037716992917904437,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.20366761361938135,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.002304691172158914,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.005729688773912543,
+    "matched_random_mean": 0.015597380625934916,
+    "matched_random_p2_5": 0.015380008611668635,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3673494230425695,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.012062960406155806,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.03473879884695248,
+    "matched_random_mean": 0.062472300642589705,
+    "matched_random_p2_5": 0.06204405657666781,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.5560672248281143,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.057295179751301814,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.17.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 19.819456446869804,
+   "8": {
+    "install_energy_in_core": 0.0011206853975934178,
+    "matched_random_mean": 0.0038811904208336427,
+    "matched_random_p2_5": 0.003699044066318619,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.2887478520965496,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0029163150817738777,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.009362754549518555,
+    "matched_random_mean": 0.01564929047491519,
+    "matched_random_p2_5": 0.01516760486833116,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.5982862011876162,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.01092569902287134,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.04693021944602481,
+    "matched_random_mean": 0.06254156588639262,
+    "matched_random_p2_5": 0.06156546536345163,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.7503844648097558,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04343505967812334,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.17.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 277.37967976921016,
+   "8": {
+    "install_energy_in_core": 0.0006661221030047202,
+    "matched_random_mean": 0.003919352122051325,
+    "matched_random_p2_5": 0.0037881441305079146,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.16995719758297267,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.003625906832782267,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.005892240665938342,
+    "matched_random_mean": 0.015649708868622728,
+    "matched_random_p2_5": 0.015430516106948315,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.37650800506277377,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.015161557323726595,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.03566981271885664,
+    "matched_random_mean": 0.06242615712563472,
+    "matched_random_p2_5": 0.06196422124894987,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.5713920952569602,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.06703981218618157,
+    "base_matrix_below_band": false
+   }
+  },
+  {
+   "key": "layers.2.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 23.689046342597024,
+   "8": {
+    "install_energy_in_core": 0.0005990703199184689,
+    "matched_random_mean": 0.0038974217993608872,
+    "matched_random_p2_5": 0.0035488907921409508,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.15370938809258639,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0013480522927173978,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.005804569188766172,
+    "matched_random_mean": 0.015633668655452196,
+    "matched_random_p2_5": 0.015011561400914754,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3712864406104606,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.008176763859952817,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.03280438546831982,
+    "matched_random_mean": 0.06254914211257416,
+    "matched_random_p2_5": 0.06164362576883113,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.524457800065098,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.03823876305106419,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.2.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 242.045039014238,
+   "8": {
+    "install_energy_in_core": 0.00032044781248268396,
+    "matched_random_mean": 0.003916874997417647,
+    "matched_random_p2_5": 0.0037586392279629704,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.08181211110743941,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0007972723234026235,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0037691574729108394,
+    "matched_random_mean": 0.015614169225926504,
+    "matched_random_p2_5": 0.015289513842505324,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.241393404821843,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.008258146959771683,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.02504904873237398,
+    "matched_random_mean": 0.062433911533349026,
+    "matched_random_p2_5": 0.06183517380900485,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.4012090243455922,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04699164834433543,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.3.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 32.049762756144894,
+   "8": {
+    "install_energy_in_core": 0.0005036250030186772,
+    "matched_random_mean": 0.003894425611097889,
+    "matched_random_p2_5": 0.0036524297650395252,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.12931945640032363,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0012262428870005728,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.004702267397776309,
+    "matched_random_mean": 0.015651812835424314,
+    "matched_random_p2_5": 0.015069731555523174,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3004295698664245,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0071833416625436105,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.02425746406414376,
+    "matched_random_mean": 0.06240454955726471,
+    "matched_random_p2_5": 0.06118552008690382,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.38871307038093783,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.03198401725754647,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.3.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 293.46144905588994,
+   "8": {
+    "install_energy_in_core": 0.00036100035061546927,
+    "matched_random_mean": 0.003891135983074921,
+    "matched_random_p2_5": 0.0036617564420530317,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.09277505391373994,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0009990551442514985,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.003424980447477842,
+    "matched_random_mean": 0.01565721709033201,
+    "matched_random_p2_5": 0.015220659971884194,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.21874771408724303,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.00886157758559257,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.020104022291129075,
+    "matched_random_mean": 0.062471944268597375,
+    "matched_random_p2_5": 0.061639439013030685,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.3218088139644265,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.043732887644333786,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.4.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 30.0507121788523,
+   "8": {
+    "install_energy_in_core": 0.0003628668701620466,
+    "matched_random_mean": 0.003889442491708687,
+    "matched_random_p2_5": 0.0036407256289429004,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.0932953426964372,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0011521595813577413,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.004322465503118342,
+    "matched_random_mean": 0.01563561793368712,
+    "matched_random_p2_5": 0.015091445933024071,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.2764499312691403,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.007352391149496795,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.025558882276886623,
+    "matched_random_mean": 0.06243238475081502,
+    "matched_random_p2_5": 0.061082414925471326,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.40938500713851017,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.03348707548382729,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.4.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 280.958310250272,
+   "8": {
+    "install_energy_in_core": 0.0003105725138956849,
+    "matched_random_mean": 0.0038992320289101836,
+    "matched_random_p2_5": 0.00370405961627834,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.07964966218809205,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0009355710429893987,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0031355959583513433,
+    "matched_random_mean": 0.015620473175693449,
+    "matched_random_p2_5": 0.015149516573609453,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.20073629800347856,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.008610705889078439,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.020780285232640847,
+    "matched_random_mean": 0.06251683843245374,
+    "matched_random_p2_5": 0.06162522867291178,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.3323950115470552,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.046113480213950224,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.5.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 38.59909547294163,
+   "8": {
+    "install_energy_in_core": 0.0006264428344731875,
+    "matched_random_mean": 0.003887748611247482,
+    "matched_random_p2_5": 0.003634654557484162,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.16113254665202686,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0015107690113610025,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0049163102478075255,
+    "matched_random_mean": 0.015607297324262808,
+    "matched_random_p2_5": 0.014712150104509636,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3150007426439376,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.008193361367391929,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.02467155954540133,
+    "matched_random_mean": 0.06264671990361116,
+    "matched_random_p2_5": 0.06155471721304693,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.39382045194642634,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.03449020809040493,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.5.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 381.5295743565197,
+   "8": {
+    "install_energy_in_core": 0.0003611667701518097,
+    "matched_random_mean": 0.0039059155030348094,
+    "matched_random_p2_5": 0.0037264486729970603,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.09246661118787418,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0012397283277280377,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0033709767325482086,
+    "matched_random_mean": 0.01562449351066893,
+    "matched_random_p2_5": 0.015183193574913977,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.21574950447170604,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.01008260418151189,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.020765241226805443,
+    "matched_random_mean": 0.06242658182523935,
+    "matched_random_p2_5": 0.06137038937431169,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.3326346024348551,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04967683351779109,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.6.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 24.54347549180387,
+   "8": {
+    "install_energy_in_core": 0.0008052458213324134,
+    "matched_random_mean": 0.003916926536337927,
+    "matched_random_p2_5": 0.0037209531432078682,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.2055810375461538,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0025335648307556404,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.006202436809227856,
+    "matched_random_mean": 0.015617169648268732,
+    "matched_random_p2_5": 0.014915908102348234,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3971549870379642,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.012752615111931778,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.030457779860704193,
+    "matched_random_mean": 0.062340299918422624,
+    "matched_random_p2_5": 0.06096413263755649,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.4885728798315165,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.05014092917718689,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.6.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 277.3300237859396,
+   "8": {
+    "install_energy_in_core": 0.00045968512357261366,
+    "matched_random_mean": 0.0039056212319883853,
+    "matched_random_p2_5": 0.003666791687809569,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.11769833690160067,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0015439977725064744,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.003944905154585056,
+    "matched_random_mean": 0.015618057334255095,
+    "matched_random_p2_5": 0.015249530265867556,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.2525861616561423,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.01175882372406099,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.022814914521120187,
+    "matched_random_mean": 0.06248177190315809,
+    "matched_random_p2_5": 0.06166705054651452,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.3651451267496309,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.05708177067926316,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.7.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 30.862347657763216,
+   "8": {
+    "install_energy_in_core": 0.0007088150676525023,
+    "matched_random_mean": 0.003913984703752291,
+    "matched_random_p2_5": 0.00368178732155575,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.18109806790327249,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0014221293541061004,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.006328432891919788,
+    "matched_random_mean": 0.01562836834380073,
+    "matched_random_p2_5": 0.014935776663410769,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.40493241218172804,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.008592950414521724,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.03397115593090106,
+    "matched_random_mean": 0.0625954799258704,
+    "matched_random_p2_5": 0.06153586347706336,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.5427094092278211,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.038250074090635224,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.7.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 285.10932611752713,
+   "8": {
+    "install_energy_in_core": 0.000530821845704709,
+    "matched_random_mean": 0.003915782981221089,
+    "matched_random_p2_5": 0.003730513238629414,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.13555956707773897,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0011793917855365548,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.004307689937834232,
+    "matched_random_mean": 0.015649762495237373,
+    "matched_random_p2_5": 0.015391814980720906,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.2752559305066242,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.011036930387125726,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.02687411839728251,
+    "matched_random_mean": 0.062495339607234496,
+    "matched_random_p2_5": 0.06172943543597526,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.4300179591978975,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.052221237101825385,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.8.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 32.94356248197148,
+   "8": {
+    "install_energy_in_core": 0.0007091603527636072,
+    "matched_random_mean": 0.003901585526482405,
+    "matched_random_p2_5": 0.003693063004763703,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.18176209337206883,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.001368216527640302,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.006045931657616207,
+    "matched_random_mean": 0.015611644259006241,
+    "matched_random_p2_5": 0.014878811102082324,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.3872706524252469,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.007700520513125923,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.030783323710624026,
+    "matched_random_mean": 0.06253748109860595,
+    "matched_random_p2_5": 0.0616114011313434,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.492237985442465,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.03349555038884555,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.8.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 301.6569838325422,
+   "8": {
+    "install_energy_in_core": 0.0005993137717844813,
+    "matched_random_mean": 0.003922638171336706,
+    "matched_random_p2_5": 0.0037920637433294232,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.15278334264010257,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.001223436872770563,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.004478601690530871,
+    "matched_random_mean": 0.01565096270720319,
+    "matched_random_p2_5": 0.015209336730073984,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.28615502920274943,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.01099655752863916,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.02703851783360867,
+    "matched_random_mean": 0.06249563928120965,
+    "matched_random_p2_5": 0.06187361580718862,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.4326464717313204,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.04905902807946849,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.9.self_attn.k_proj.weight",
+   "type": "k_proj",
+   "install_fro2": 29.22502554868035,
+   "8": {
+    "install_energy_in_core": 0.0008312095157304289,
+    "matched_random_mean": 0.003950310588329649,
+    "matched_random_p2_5": 0.0036078540415021,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.21041624377234042,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0013761337911558998,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0067685000268425406,
+    "matched_random_mean": 0.015620869431151376,
+    "matched_random_p2_5": 0.015091750252788893,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.43329854696465836,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.009005285921230897,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.032958013455060234,
+    "matched_random_mean": 0.06245632701906996,
+    "matched_random_p2_5": 0.0611284495193804,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.5276969528643123,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0403275236705191,
+    "base_matrix_below_band": true
+   }
+  },
+  {
+   "key": "layers.9.self_attn.q_proj.weight",
+   "type": "q_proj",
+   "install_fro2": 294.06915288054455,
+   "8": {
+    "install_energy_in_core": 0.0006424075032372301,
+    "matched_random_mean": 0.003936900501010874,
+    "matched_random_p2_5": 0.0037515964960557983,
+    "analytic_expectation": 0.00390625,
+    "ratio_to_random": 0.16317595607820917,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.0011019460917566985,
+    "base_matrix_below_band": true
+   },
+   "32": {
+    "install_energy_in_core": 0.0047740258456361075,
+    "matched_random_mean": 0.01563912279913692,
+    "matched_random_p2_5": 0.015313086768729509,
+    "analytic_expectation": 0.015625,
+    "ratio_to_random": 0.30526174050500915,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.010609963163703164,
+    "base_matrix_below_band": true
+   },
+   "128": {
+    "install_energy_in_core": 0.027422673572272873,
+    "matched_random_mean": 0.062454960853424876,
+    "matched_random_p2_5": 0.061960264973118725,
+    "analytic_expectation": 0.0625,
+    "ratio_to_random": 0.4390791891877246,
+    "below_random_band": true,
+    "base_matrix_energy_in_core": 0.049581028961259384,
+    "base_matrix_below_band": true
+   }
+  }
+ ],
+ "summary": {
+  "8": {
+   "median_of_ratios": 0.17743247697078446,
+   "ratio_of_medians": 0.17761749765602683,
+   "min": 0.005131537460805667,
+   "max": 0.42977745193564015,
+   "n_below_random_band": 36,
+   "n_base_matrices_below_band": 36,
+   "n_matrices": 36
+  },
+  "32": {
+   "median_of_ratios": 0.3599198512868033,
+   "ratio_of_medians": 0.3599227932411066,
+   "min": 0.006624112138183676,
+   "max": 0.6385372247978505,
+   "n_below_random_band": 36,
+   "n_base_matrices_below_band": 36,
+   "n_matrices": 36
+  },
+  "128": {
+   "median_of_ratios": 0.49136438457886944,
+   "ratio_of_medians": 0.4916168758540882,
+   "min": 0.01000203340890354,
+   "max": 0.7503844648097558,
+   "n_below_random_band": 36,
+   "n_base_matrices_below_band": 33,
+   "n_matrices": 36
+  }
+ },
+ "C6a_verdict": {
+  "verdict": "CENSUS-ONLY \u2014 the BASE matrices also fall below this band, so it does not discriminate and no verdict is read from it (\u00a73)",
+  "median_of_ratios_k8": 0.17743247697078446,
+  "ratio_of_medians_k8": 0.17761749765602683,
+  "n_below_random_band_k8": 36,
+  "n_base_matrices_below_band_k8": 36,
+  "n_matrices": 36,
+  "flatness_note": "FIX C4 measured hop writes as spectrally FLATTER than FT writes. A flat write puts ~k/d of its energy in ANY fixed k-subspace, so flatness pushes this ratio TOWARD 1 and cannot manufacture avoidance: a below-band reading is CONSERVATIVE against that confound (\u00a72)."
+ },
+ "part_b_status": "well-posed \u2014 the correspondence gate passed; the gemma-2b FUNC ablation can be run",
+ "core_basis": {
+  "file": "core_basis.pt",
+  "n_matrices": 36,
+  "max_k": 128,
+  "why": "banked so part (b) can ablate this exact subspace from gemma-2b without re-streaming the 26 units"
+ },
+ "elapsed_s": 11306.076026439667
+}

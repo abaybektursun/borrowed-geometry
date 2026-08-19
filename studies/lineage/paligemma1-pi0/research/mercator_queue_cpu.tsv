@@ -1,0 +1,5 @@
+mercator_recensus3	infra.aws_pg.jobs.mercator_recensus	420	--out /opt/pg/out	r7i.4xlarge
+mercator_b1d4	infra.aws_pg.jobs.pipeline	900	--steps-s3 s3://pg-lineage-769063704696/results/mercator_b1d4/steps.json	r7i.4xlarge
+mercator_b1_gate	infra.aws_pg.jobs.mercator_b1	600	--out /opt/pg/out --types gate_proj --budget-gb 90	r7i.4xlarge
+mercator_b1_up	infra.aws_pg.jobs.mercator_b1	600	--out /opt/pg/out --types up_proj --budget-gb 90	r7i.4xlarge
+mercator_recensus4	infra.aws_pg.jobs.mercator_recensus	420	--out /opt/pg/out	r7i.4xlarge

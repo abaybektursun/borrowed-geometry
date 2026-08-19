@@ -1,0 +1,133 @@
+{
+  "branch": "science/mercator",
+  "commit_sha": "ff0e5dec702f72d967e43042adc188845da128a4",
+  "expectations": {
+    "M-1": {
+      "id": "M-1::167e3253f7",
+      "state": "already-logged"
+    },
+    "M-8": {
+      "id": "M-8::1699713538",
+      "state": "already-logged"
+    },
+    "M-9a": {
+      "id": "M-9a::c88a1bc2c2",
+      "state": "already-logged"
+    },
+    "M-A6": {
+      "id": "M-A6::9480141e9c",
+      "state": "already-logged"
+    },
+    "M-A7": {
+      "id": "M-A7::b9677a8875",
+      "state": "already-logged"
+    },
+    "M-B1": {
+      "id": "M-B1::0d2f32095b",
+      "state": "already-logged"
+    },
+    "M-C6": {
+      "id": "M-C6::dae5bb6f86",
+      "state": "already-logged"
+    },
+    "M-D1": {
+      "id": "M-D1::9b73d14587",
+      "state": "already-logged"
+    },
+    "M-D3": {
+      "id": "M-D3::306fb7635e",
+      "state": "already-logged"
+    },
+    "M-D4": {
+      "id": "M-D4::ef5dd194f6",
+      "state": "already-logged"
+    },
+    "M-D5": {
+      "id": "M-D5::290ef7aeb4",
+      "state": "already-logged"
+    },
+    "M-V": {
+      "id": "M-V::f50dac3118",
+      "state": "already-logged"
+    },
+    "M-mine": {
+      "id": "M-mine::c3f68f32f2",
+      "state": "already-logged"
+    }
+  },
+  "program": "mercator",
+  "queue": "queue 2026-08-14_successor_round_queue.md",
+  "spec": "spec 2026-08-14_mercator_program_spec.md",
+  "tag": null,
+  "totals": {
+    "by_disposition": {
+      "ARM": 46,
+      "CLOSEOUT": 1,
+      "DIRECTOR-DECISION": 2,
+      "PARKED": 1,
+      "RIDES-INSIDE": 3
+    },
+    "by_register": {
+      "ATLAS": 39,
+      "GRAD": 9
+    },
+    "by_wave": {
+      "K": 1,
+      "W0": 13,
+      "W1": 17,
+      "W2": 8,
+      "WP": 9
+    },
+    "curiosity_reserve_l40s_h": 25.0,
+    "n_arms": 48,
+    "n_queue_items": 53,
+    "n_uncovered": 0,
+    "queue": "queue 2026-08-14_successor_round_queue.md",
+    "spec": "spec 2026-08-14_mercator_program_spec.md",
+    "total_cap_l40s_h": 329.0
+  },
+  "utc": "2026-08-14T22:54:14Z",
+  "wave": "W0",
+  "wave_cap_audit": [
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 1,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 0.0,
+      "wave": "K",
+      "wave_cap_l40s_h": 0.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 13,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 4.0,
+      "wave": "W0",
+      "wave_cap_l40s_h": 4.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 17,
+      "oversubscribed_by_l40s_h": 8.0,
+      "sum_arm_caps_l40s_h": 118.0,
+      "wave": "W1",
+      "wave_cap_l40s_h": 110.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 8,
+      "oversubscribed_by_l40s_h": 13.0,
+      "sum_arm_caps_l40s_h": 143.0,
+      "wave": "W2",
+      "wave_cap_l40s_h": 130.0
+    },
+    {
+      "degradation_order": "\u00a710 default: drop seeds, then drop the largest-model cell, journaled",
+      "n_arms": 9,
+      "oversubscribed_by_l40s_h": 0.0,
+      "sum_arm_caps_l40s_h": 60.0,
+      "wave": "WP",
+      "wave_cap_l40s_h": 60.0
+    }
+  ]
+}

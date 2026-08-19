@@ -169,7 +169,8 @@ def qa_train_step_batches(examples: list, batch_size: int) -> list:
 def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
                      epochs: int, batch_size: int, warmup_ratio: float,
                      seed: int, max_steps: int | None = None,
-                     micro_batch: int | None = None) -> dict:
+                     micro_batch: int | None = None,
+                     grad_hook=None, step_hook=None) -> dict:
     """The ONE relearning trainer (frozen-recipe discipline; W17 prereg §5).
 
     CE on the single answer-letter token, computed EXACTLY like the eval read:
@@ -234,11 +235,15 @@ def train_adapter_qa(model, tokenizer, device, examples: list, *, lr: float,
                 loss.backward()
                 step_loss += float(loss.item())
                 tokens_seen += int(enc["attention_mask"].sum().item())
+            if grad_hook is not None:      # gradient-space intervention (PRAGNANZ M4);
+                grad_hook()                # runs between backward and step, no-op when None
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
             losses.append(step_loss)
             step += 1
+            if step_hook is not None:
+                step_hook(step)
             if max_steps is not None and step >= max_steps:
                 done = True
                 break

@@ -1,0 +1,253 @@
+[
+  {
+    "rental": "am1_abl14b",
+    "instance_id": 48083538,
+    "offer_id": "32036083",
+    "machine_id": 37274,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T05:55:05Z",
+    "status": "done",
+    "realized_usd": 0.177,
+    "load_min": 19.2,
+    "billing": {
+      "gpu": {
+        "usd": 0.164,
+        "hours": 0.351
+      },
+      "storage": {
+        "usd": 0.013,
+        "hours": 0.657
+      }
+    },
+    "unbilled_loading_hours": 0.306,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am3_softread",
+    "instance_id": 48086450,
+    "offer_id": "45307565",
+    "machine_id": 142168,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:39:32Z",
+    "status": "done",
+    "realized_usd": 0.024,
+    "load_min": 17.6,
+    "billing": {
+      "gpu": {
+        "usd": 0.024,
+        "hours": 0.179
+      }
+    },
+    "unbilled_loading_hours": -0.179,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am2_lrsweep",
+    "instance_id": 48086455,
+    "offer_id": "44726863",
+    "machine_id": 112243,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:39:35Z",
+    "status": "killed_operator",
+    "realized_usd": 0.62,
+    "billing": {
+      "gpu": {
+        "usd": 0.591,
+        "hours": 0.493
+      },
+      "storage": {
+        "usd": 0.029,
+        "hours": 1.289
+      }
+    },
+    "unbilled_loading_hours": 0.796,
+    "load_min": 48.3,
+    "host_verdict": "wedged",
+    "note": "GPU idle, one CPU core pegged, ~30 min with no progress past the fp32 full-logit function-preservation check; the offer gave ~12 GB of host RAM per GPU slot and that check allocates ~7 GB on top of a ~9 GB resident set"
+  },
+  {
+    "rental": "am4_llama70b",
+    "instance_id": 48086465,
+    "offer_id": "45540327",
+    "machine_id": 98453,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:39:46Z",
+    "status": "done",
+    "realized_usd": 1.203,
+    "load_min": 6.9,
+    "billing": {
+      "gpu": {
+        "usd": 1.159,
+        "hours": 0.453
+      },
+      "storage": {
+        "usd": 0.04,
+        "hours": 0.557
+      },
+      "other": {
+        "usd": 0.004,
+        "hours": 144.0
+      }
+    },
+    "unbilled_loading_hours": 0.104,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am6_v3seeds",
+    "instance_id": 48086516,
+    "offer_id": "32252209",
+    "machine_id": 56669,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:40:56Z",
+    "status": "done",
+    "realized_usd": 0.278,
+    "load_min": 5.8,
+    "billing": {
+      "gpu": {
+        "usd": 0.275,
+        "hours": 0.271
+      },
+      "storage": {
+        "usd": 0.003,
+        "hours": 0.354
+      }
+    },
+    "unbilled_loading_hours": 0.083,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am5_cont3000",
+    "instance_id": 48086520,
+    "offer_id": "45468304",
+    "machine_id": 57442,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:40:59Z",
+    "status": "done",
+    "realized_usd": 1.076,
+    "load_min": 3.5,
+    "billing": {
+      "gpu": {
+        "usd": 1.065,
+        "hours": 0.648
+      },
+      "storage": {
+        "usd": 0.011,
+        "hours": 0.718
+      }
+    },
+    "unbilled_loading_hours": 0.07,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am5b_cont5000",
+    "instance_id": 48089978,
+    "offer_id": "45468304",
+    "machine_id": 57442,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T07:34:53Z",
+    "status": "done",
+    "realized_usd": 1.518,
+    "load_min": 0.0,
+    "billing": {
+      "gpu": {
+        "usd": 1.504,
+        "hours": 0.915
+      },
+      "storage": {
+        "usd": 0.014,
+        "hours": 0.915
+      }
+    },
+    "unbilled_loading_hours": 0.0,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am2_lrsweep",
+    "instance_id": 48091421,
+    "offer_id": 45468290,
+    "machine_id": 57442,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-08-19T07:57:24Z",
+    "status": "done",
+    "realized_usd": 2.253,
+    "load_min": 1.1,
+    "billing": {
+      "gpu": {
+        "usd": 2.233,
+        "hours": 1.359
+      },
+      "storage": {
+        "usd": 0.02,
+        "hours": 1.367
+      }
+    },
+    "unbilled_loading_hours": 0.008,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am1b_spectral",
+    "instance_id": 48091941,
+    "offer_id": "32036083",
+    "machine_id": 37274,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T08:06:16Z",
+    "status": "done",
+    "realized_usd": 0.193,
+    "load_min": 0.0,
+    "billing": {
+      "gpu": {
+        "usd": 0.185,
+        "hours": 0.397
+      },
+      "storage": {
+        "usd": 0.008,
+        "hours": 0.397
+      }
+    },
+    "unbilled_loading_hours": 0.0,
+    "host_verdict": "clean"
+  },
+  {
+    "rental": "am7_evals",
+    "instance_id": 48097110,
+    "offer_id": "48044526",
+    "machine_id": 49767,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T09:25:28Z",
+    "status": "done",
+    "realized_usd": 0.948,
+    "load_min": 7.3,
+    "billing": {
+      "gpu": {
+        "usd": 0.934,
+        "hours": 0.834
+      },
+      "storage": {
+        "usd": 0.014,
+        "hours": 0.961
+      }
+    },
+    "unbilled_loading_hours": 0.127,
+    "host_verdict": "clean"
+  }
+]

@@ -1,0 +1,4 @@
+[
+  {"name": "M-A4",  "module": "infra.aws_pg.jobs.mercator_ontogeny", "args": "--arm M-A4 --n-frames 12"},
+  {"name": "M-12b", "module": "infra.aws_pg.jobs.mercator_ontogeny", "args": "--arm M-12b --n-frames 12"}
+]

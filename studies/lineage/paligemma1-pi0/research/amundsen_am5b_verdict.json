@@ -1,0 +1,41 @@
+{
+  "verdict": "AMBIGUOUS-EXTEND",
+  "ratio": 1.323499601324416,
+  "established_level": 0.01177775477515856,
+  "observed": 0.015587853749419091,
+  "key": "fresh_bottom32_motion_share",
+  "step": 5000,
+  "secondary_windowed": {
+    "verdict": "RE-FORMATION",
+    "ratio": 0.9514140956502979,
+    "established_level": 0.012870686320218809,
+    "observed": 0.012245352385749638,
+    "key": "fresh_bottom32_motion_share_win",
+    "step": 5000,
+    "secondary_windowed": null,
+    "loglog_slope_last3": -1.1105246007133571,
+    "plateau": false,
+    "last3_steps": [
+      4800,
+      4920,
+      5000
+    ],
+    "validity": {
+      "unrotated_keeps_sink": true,
+      "per_layer_trackers_distinct": true,
+      "delivery_key_used": "delivery_win"
+    }
+  },
+  "loglog_slope_last3": -0.06795674845264472,
+  "plateau": true,
+  "last3_steps": [
+    4800,
+    4920,
+    5000
+  ],
+  "validity": {
+    "unrotated_keeps_sink": true,
+    "per_layer_trackers_distinct": true,
+    "delivery_key_used": "delivery_win"
+  }
+}
