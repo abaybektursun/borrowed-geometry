@@ -184,4 +184,25 @@ was still falling. Not a scar; not yet parity.
 
 ## Forward items
 
-*(filled at closeout)*
+1. **Install a high-energy low-gain direction and look for a sink there.** The reader-gain result
+   is observational; the constructive test is to plant the anatomy and see whether the gradient
+   sink follows. This is the one experiment that would turn the mechanism from a correlate into a
+   cause.
+2. **Re-audit every "load-bearing" and "×-above-random" sentence in the corpus against an
+   energy-matched null.** The Haar null is under-powered in the direction that matters, and AM-1
+   shows by how much (a 5× inversion). The queue's item-1 profile-matched null job is exactly this
+   and is now more urgent, not less.
+3. **AM-4's window.** Re-run the first-token statistic with an early window defined by depth
+   FRACTION rather than absolute layer index, on ≥3 families, and pre-register the threshold from
+   the pooled dynamic range. The present rule works on Qwen and misses Llama by one layer.
+4. **AM-5's tracker.** The cumulative fresh-bottom share cannot return parity at any affordable
+   horizon because it integrates the transient; the horizon-matched windowed statistic should
+   become the registered one for any successor asking about re-formation.
+5. **AM-6's mechanism is open.** The wrong-signed noise trend replicates across seeds and the
+   SINKFORM forward model does not retrodict it — and, in that model's own currency, the sink
+   coordinates are not distinguishable from the population at all. Either the estimator
+   (per-input-coordinate median of σ²/μ²) destroys the signature, or the sink at this scale is not
+   consistency-selected. That is a sharp, cheap question for the closed-form track.
+6. **A host-RAM floor in the vast offer filter**, expressed per GPU slot. AM-2 lost ~30 minutes and
+   a rental to a host that allotted ~12 GB while the instrument needed ~16 GB for a float64 logit
+   comparison.
