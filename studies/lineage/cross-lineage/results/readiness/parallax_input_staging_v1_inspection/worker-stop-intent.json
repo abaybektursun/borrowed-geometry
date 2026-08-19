@@ -1,0 +1,11 @@
+{
+  "run_id": "parallax-input-staging-v1",
+  "schema_version": 1,
+  "status": "STOP_CONFIRMED_DESTROY_PENDING",
+  "stop": {
+    "attempts": 1,
+    "status": "STOPPED"
+  },
+  "wall_time_unix": 1784262106.0426018,
+  "worker_id": 45138968
+}

@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX lineage gate after the weight-free genealogy audit</title>
+  <desc id="desc">Two firewalled PaliGemma lineages share a SigLIP candidate parent but have different Gemma generations. Configuration shells match while exact weight ancestry remains pending.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="1" stop-color="#111c35"/>
+    </linearGradient>
+    <linearGradient id="primary" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3ee6c4"/>
+      <stop offset="1" stop-color="#64a8ff"/>
+    </linearGradient>
+    <linearGradient id="support" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b38cff"/>
+      <stop offset="1" stop-color="#ff8fbd"/>
+    </linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-opacity="0.28"/></filter>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4ee0b8"/></marker>
+    <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffbd66"/></marker>
+    <style>
+      .sans{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .title{font-size:38px;font-weight:760;fill:#f4f8ff}.subtitle{font-size:18px;fill:#aebbd1}
+      .railTitle{font-size:23px;font-weight:740;fill:#fff}.railSub{font-size:15px;fill:#b8c5d9}
+      .boxTitle{font-size:19px;font-weight:720;fill:#f7fbff}.boxSub{font-size:14px;fill:#b7c4d8}.sha{font-size:12px;fill:#8292aa;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+      .badge{font-size:12px;font-weight:760;letter-spacing:.5px}.small{font-size:13px;fill:#aebbd1}.note{font-size:15px;fill:#d9e3f3}.call{font-size:18px;font-weight:700;fill:#fff}
+    </style>
+  </defs>
+  <rect width="1440" height="900" fill="url(#bg)"/>
+  <circle cx="1270" cy="90" r="210" fill="#234a7e" opacity=".13"/>
+  <circle cx="120" cy="850" r="270" fill="#1a806e" opacity=".10"/>
+
+  <text x="70" y="72" class="sans title">PARALLAX genealogy gate</text>
+  <text x="70" y="106" class="sans subtitle">What the metadata proves—and what still requires the H100 preflight · 15 July 2026</text>
+
+  <!-- shared input -->
+  <g filter="url(#shadow)">
+    <rect x="70" y="157" width="250" height="132" rx="18" fill="#132b38" stroke="#3ee6c4" stroke-width="2"/>
+    <text x="94" y="194" class="sans boxTitle">SigLIP So400m / 224</text>
+    <text x="94" y="220" class="sans boxSub">candidate vision parent</text>
+    <text x="94" y="250" class="sha">d04cf29fca7b…</text>
+    <rect x="94" y="263" width="153" height="20" rx="10" fill="#17453e"/>
+    <text x="106" y="278" class="sans badge" fill="#58e4be">SHARED CANDIDATE</text>
+  </g>
+
+  <!-- primary rail -->
+  <rect x="360" y="144" width="1010" height="270" rx="24" fill="#0c1728" stroke="#276c78"/>
+  <rect x="360" y="144" width="10" height="270" rx="5" fill="url(#primary)"/>
+  <text x="397" y="181" class="sans railTitle">PRIMARY LINEAGE · PaliGemma 1 → π</text>
+  <text x="397" y="207" class="sans railSub">Gemma-1 coordinates; sequential causal story is legal inside this rail</text>
+
+  <g filter="url(#shadow)">
+    <rect x="397" y="238" width="210" height="124" rx="16" fill="#152238" stroke="#5a7fa6"/>
+    <text x="418" y="271" class="sans boxTitle">Gemma 2B</text><text x="418" y="296" class="sans boxSub">18 layers · width 2048</text><text x="418" y="324" class="sha">9cf48e52b224…</text>
+  </g>
+  <path d="M320 205 C455 205 545 225 660 278" fill="none" stroke="#4ee0b8" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrowGreen)"/>
+  <path d="M607 300 L660 300" stroke="#4ee0b8" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrowGreen)"/>
+  <g filter="url(#shadow)">
+    <rect x="672" y="238" width="225" height="124" rx="16" fill="#153044" stroke="#3ee6c4"/>
+    <text x="693" y="271" class="sans boxTitle">PaliGemma 1</text><text x="693" y="296" class="sans boxSub">fused VLM · vocab +1,216</text><text x="693" y="324" class="sha">35e4f46485b4…</text>
+  </g>
+  <path d="M897 300 L944 300" stroke="#ffbd66" stroke-width="3" marker-end="url(#arrowAmber)"/>
+  <g filter="url(#shadow)">
+    <rect x="957" y="238" width="172" height="124" rx="16" fill="#18314b" stroke="#64a8ff"/>
+    <text x="978" y="271" class="sans boxTitle">π0</text><text x="978" y="296" class="sans boxSub">robot policy</text><text x="978" y="324" class="sha">25c379b52ba2…</text>
+  </g>
+  <path d="M1129 300 L1170 300" stroke="#ffbd66" stroke-width="3" marker-end="url(#arrowAmber)"/>
+  <g filter="url(#shadow)">
+    <rect x="1183" y="238" width="157" height="124" rx="16" fill="#18314b" stroke="#64a8ff"/>
+    <text x="1204" y="271" class="sans boxTitle">π0.5</text><text x="1204" y="296" class="sans boxSub">supporting endpoint</text><text x="1204" y="324" class="sha">7de663972b78…</text>
+  </g>
+  <rect x="668" y="376" width="250" height="22" rx="11" fill="#173f37"/><text x="685" y="392" class="sans badge" fill="#58e4be">SHELL MATCH · WEIGHTS PENDING</text>
+
+  <!-- firewall -->
+  <line x1="360" y1="440" x2="1370" y2="440" stroke="#ff6d8e" stroke-width="2" stroke-dasharray="4 10"/>
+  <rect x="688" y="425" width="351" height="31" rx="15" fill="#4a1f35" stroke="#ff6d8e"/>
+  <text x="710" y="446" class="sans badge" fill="#ffb0c1">GENERATION FIREWALL · NO WEIGHT/VECTOR DIFFS</text>
+
+  <!-- supporting rail -->
+  <rect x="360" y="478" width="1010" height="245" rx="24" fill="#151329" stroke="#5c497e"/>
+  <rect x="360" y="478" width="10" height="245" rx="5" fill="url(#support)"/>
+  <text x="397" y="515" class="sans railTitle">SUPPORTING LINEAGE · PaliGemma 2</text>
+  <text x="397" y="541" class="sans railSub">Gemma-2 coordinates; compare normalized verdicts and effects only</text>
+  <g filter="url(#shadow)">
+    <rect x="397" y="570" width="225" height="112" rx="16" fill="#25203f" stroke="#7e6aa4"/>
+    <text x="418" y="603" class="sans boxTitle">Gemma 2 2B</text><text x="418" y="628" class="sans boxSub">26 layers · width 2304</text><text x="418" y="656" class="sha">c5ebcd40d208…</text>
+  </g>
+  <path d="M320 240 C342 420 470 544 704 607" fill="none" stroke="#4ee0b8" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrowGreen)"/>
+  <path d="M622 626 L704 626" stroke="#4ee0b8" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#arrowGreen)"/>
+  <g filter="url(#shadow)">
+    <rect x="717" y="570" width="255" height="112" rx="16" fill="#302143" stroke="#b38cff"/>
+    <text x="738" y="603" class="sans boxTitle">PaliGemma 2 PT</text><text x="738" y="628" class="sans boxSub">fused VLM · vocab +1,216</text><text x="738" y="656" class="sha">96eeb174da13…</text>
+  </g>
+  <path d="M972 626 L1045 626" stroke="#ffbd66" stroke-width="3" marker-end="url(#arrowAmber)"/>
+  <g filter="url(#shadow)">
+    <rect x="1058" y="570" width="282" height="112" rx="16" fill="#35203f" stroke="#ff8fbd"/>
+    <text x="1079" y="603" class="sans boxTitle">PaliGemma 2 Mix</text><text x="1079" y="628" class="sans boxSub">supporting tuned endpoint</text><text x="1079" y="656" class="sha">8e40ab4cc5df…</text>
+  </g>
+  <rect x="713" y="692" width="263" height="22" rx="11" fill="#173f37"/><text x="729" y="708" class="sans badge" fill="#58e4be">SHELL MATCH · WEIGHTS PENDING</text>
+
+  <!-- verdict cards -->
+  <rect x="70" y="766" width="415" height="90" rx="18" fill="#10251f" stroke="#36b995"/>
+  <text x="94" y="797" class="sans call">✓ Proven without GPU</text>
+  <text x="94" y="823" class="sans note">architecture, dimensions, pinned commits, declared π backbone</text>
+  <text x="94" y="845" class="sans small">Both SigLIP + Gemma shells are structurally legal to test.</text>
+  <rect x="512" y="766" width="414" height="90" rx="18" fill="#312515" stroke="#d99a43"/>
+  <text x="536" y="797" class="sans call">◷ Pending preflight</text>
+  <text x="536" y="823" class="sans note">exact tensor ancestry, strict key map, forward parity</text>
+  <text x="536" y="845" class="sans small">No “initialized from” claim until these pass.</text>
+  <rect x="953" y="766" width="417" height="90" rx="18" fill="#301827" stroke="#d95d7b"/>
+  <text x="977" y="797" class="sans call">⛔ Never legal</text>
+  <text x="977" y="823" class="sans note">PG1 ↔ PG2 language-weight or hidden-vector subtraction</text>
+  <text x="977" y="845" class="sans small">Two rails, one paired verdict framework—not one chain.</text>
+</svg>

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T14:02:00Z",
+  "program": "parallax",
+  "stage": "training_harness_real_forward_gate_preflight",
+  "status": "RED_SOURCE_PACKAGE_IMPORT",
+  "provider": "vast.ai",
+  "instance_id": 45090770,
+  "gpu": "NVIDIA H100 NVL",
+  "source_contract": "studies/lineage/cross-lineage/config/parallax_training_real_gate_source_contract_v1.json",
+  "source_bundle_sha256": "f964e3e621789fe43c25005a0d5b33cade004ce896b8fbc399d69d3c0357aa66",
+  "runtime_archive_sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+  "observations": {
+    "python_alias_launcher_exit": 127,
+    "python3_runtime_import_versions": {
+      "python": "3.12.3",
+      "torch": "2.13.0+cu130",
+      "transformers": "5.5.4",
+      "peft": "0.19.1"
+    },
+    "python3_preflight_exit": 1,
+    "exception": "ModuleNotFoundError: No module named 'infra.vast.parallax.dag'",
+    "cause": "The v1 transfer bundle included infra/vast/parallax/__init__.py but did not bind or transfer its dag.py import dependency."
+  },
+  "state_after_failure": {
+    "preflight_result_written": false,
+    "cache_gate_marker_written": false,
+    "training_result_directory_written": false,
+    "model_loaded": false,
+    "gpu_processes": 0,
+    "science_invocations": 0,
+    "confirmation_items_read": 0
+  },
+  "adjudication": "STOP_AND_REFREEZE_SOURCE_CONTRACT_V2",
+  "next_legal_action": "Build and isolated-import-smoke a confirmation-free v2 bundle that binds the package import closure; rerun no-science preflight before the sole mechanical gate invocation."
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:29:02Z",
+  "program": "parallax",
+  "stage": "lifecycle_v9_local_exact_job_plant",
+  "status": "GREEN",
+  "scientific_claim": false,
+  "gpu_work_executed": false,
+  "cuda_visible_devices": "",
+  "job_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v9.json",
+    "sha256": "f2db8d73bfe7438981c8118559cbb85d72bcd88ecc00f8cc9633e7c66170405f"
+  },
+  "execution": {
+    "source": "runtime.job.command loaded directly from the frozen JSON and RUN_ID rendered by the launcher rule",
+    "returncode": 0,
+    "duration_seconds": 4,
+    "model_loaded": false,
+    "dataset_loaded": false
+  },
+  "artifacts": {
+    "live-plant/step-0.bin": {
+      "bytes": 1376256,
+      "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4",
+      "frozen_match": true
+    },
+    "live-plant/step-1.bin": {
+      "bytes": 1376256,
+      "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215",
+      "frozen_match": true
+    },
+    "live-plant/result.json": {
+      "bytes": 127,
+      "sha256": "3a995830227925ebaff29ee8b2d649c38d155f7b8b6283935d2afd4a26f530bb",
+      "frozen_match": true
+    }
+  },
+  "all_exact_bytes_match": true
+}

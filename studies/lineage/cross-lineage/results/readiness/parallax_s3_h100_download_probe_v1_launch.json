@@ -1,0 +1,27 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_s3_h100_download_probe_v1_launch.json",
+  "authorization_claim_sha256": "2d99ccf228afb070806063050e5cf271244622ad7bed875b91df615961214042",
+  "automatic_retry": false,
+  "created_instance_ids": [
+    45142632,
+    45142690
+  ],
+  "failure": {
+    "message": "instance 45142690 entered terminal bootstrap state exited",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work_released": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_s3_h100_download_probe_v1_launch.market.json",
+  "market_receipt_sha256": "126edd6f24e35b83e9e8bf0c5575a23539e6f56d52995025093d726f21f94293",
+  "run_id": "parallax-s3-h100-download-probe-v1",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stage": "CREATING_AND_QUALIFYING_WORKER",
+  "status": "RED_LAUNCH_FAILED_ACCOUNT_ZERO",
+  "worker_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
+}

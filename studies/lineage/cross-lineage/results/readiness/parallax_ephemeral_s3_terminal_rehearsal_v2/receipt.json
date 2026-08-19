@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:16:00Z",
+  "status": "RED_BOOTSTRAP_BUDGET_EXPIRED_BEFORE_DURABILITY",
+  "run_id": "parallax-ephemeral-s3-terminal-rehearsal-v2",
+  "scope": "MECHANICAL_ONLY_NO_MODEL_NO_DATA_NO_SCIENCE",
+  "one_shot_consumed": true,
+  "automatic_retry": false,
+  "observations": [
+    "guardian instance 45218468 remained live throughout worker provider-loading and SSH bootstrap",
+    "worker instance 45218522 ran on a different machine and eventually accepted SSH",
+    "the controller staged and started the remote terminal worker",
+    "the guardian reached its frozen 240-second clock and set the worker intended state to stopped",
+    "the guardian then self-destroyed",
+    "the exact S3 terminal key remained absent",
+    "the controller's finally cleanup destroyed the stopped worker",
+    "final independent Vast queries returned zero instances and zero volumes"
+  ],
+  "guardian": {
+    "instance_id": 45218468,
+    "machine_id": 52447,
+    "gpu": "GTX 1660 S",
+    "dph_total": 0.05611111111111111
+  },
+  "worker": {
+    "instance_id": 45218522,
+    "machine_id": 143275,
+    "gpu": "RTX A2000",
+    "dph_total": 0.05792592592592592,
+    "terminal_observation": {
+      "actual_status": "running",
+      "intended_status": "stopped"
+    }
+  },
+  "adjudication": {
+    "guardian_liveness_correction": "GREEN_LIVE",
+    "provider_loading_and_hard_stop_protection": "GREEN_LIVE",
+    "worker_S3_publication_and_self_destroy": "NOT_REACHED",
+    "overall": "RED_REHEARSAL_NOT_A_SCIENCE_RESULT"
+  },
+  "diagnosis": {
+    "hard_runtime_clock_started_from": "first_worker_discovery_including_loading",
+    "correct_clock_origin": "first_provider_running_observation",
+    "controller_wait_gap": "S3 polling did not terminate when Vast reported intended_status stopped",
+    "remote_job_failure_claimed": false,
+    "epistemic_boundary": "the worker's ephemeral log was destroyed during cleanup, so no claim is made about whether its job began executing before the guardian stop"
+  },
+  "durability": {
+    "s3_terminal_object_present": false,
+    "head_object_http_status": 404,
+    "result_loss": false,
+    "reason": "no completed mechanical terminal result was observed"
+  },
+  "resource_boundary": {
+    "h100_instances": 0,
+    "model_reads": 0,
+    "data_reads": 0,
+    "training_updates": 0,
+    "science_reads": 0,
+    "vast_volumes_created": 0,
+    "final_active_instances": 0,
+    "final_active_volumes": 0
+  },
+  "promotion": "FORBIDDEN",
+  "next_paid_rehearsal": "NOT_AUTHORIZED"
+}

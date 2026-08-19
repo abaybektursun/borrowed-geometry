@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480">
+  <rect width="960" height="480" fill="#0f172a"/>
+  <text x="48" y="48" fill="#f8fafc" font-family="monospace" font-size="22">PARALLAX PG1 mechanical pilot</text>
+  <text x="48" y="76" fill="#94a3b8" font-family="monospace" font-size="13">NOT PROMOTION ELIGIBLE · RED_OBJECTIVE_NOT_MOVING</text>
+  <rect x="48" y="112" width="408" height="260" fill="#111827" stroke="#334155"/>
+  <rect x="504" y="112" width="408" height="260" fill="#111827" stroke="#334155"/>
+  <text x="64" y="140" fill="#cbd5e1" font-family="monospace" font-size="14">fixed-anchor objective</text>
+  <text x="520" y="140" fill="#cbd5e1" font-family="monospace" font-size="14">held-out target probability</text>
+  <polyline points="72.00,336.00 144.00,335.59 216.00,164.00 288.00,260.03 360.00,324.38 432.00,334.73" fill="none" stroke="#fb7185" stroke-width="3"/>
+  <polyline points="528.00,164.00 600.00,335.42 672.00,336.00 744.00,336.00 816.00,336.00 888.00,319.80" fill="none" stroke="#38bdf8" stroke-width="3"/>
+  <text x="72" y="356" fill="#64748b" font-family="monospace" font-size="12">steps [0, 1, 2, 4, 8, 16]</text>
+  <text x="528" y="356" fill="#64748b" font-family="monospace" font-size="12">steps [0, 1, 2, 4, 8, 16]</text>
+  <text x="48" y="420" fill="#64748b" font-family="monospace" font-size="11">source sha256 195ed2783835c8cabbec49e8e900aa6f6b825444c586fed7649c378743e87a8e</text>
+  <text x="48" y="444" fill="#64748b" font-family="monospace" font-size="11">mechanical rehearsal only · confirmation reads 0</text>
+</svg>

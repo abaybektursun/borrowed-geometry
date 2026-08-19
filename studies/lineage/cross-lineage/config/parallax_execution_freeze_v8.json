@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:16:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_LIFECYCLE_PROOF_ONLY",
+  "scope": "one_lifecycle_launch_plus_at_most_one_diagnostic_reattach",
+  "supersedes": "parallax_execution_freeze_v7.json",
+  "reason": "54 local lifecycle tests pass; the known SSH-failed host is quarantined; atomic claim files make both paid permissions one-shot",
+  "authorization": {
+    "provider": "vast.ai",
+    "paid_launch_authorized": true,
+    "paid_launch_max_uses": 1,
+    "paid_inspection_authorized": true,
+    "paid_inspection_max_uses": 1,
+    "h100_research_launch_authorized": false,
+    "gpu_work_authorized": false,
+    "gpu_science_authorized": false,
+    "optimizer_scale_microgate_authorized": false,
+    "retry_after_consumed_claim_authorized": false
+  },
+  "cost_boundaries": {
+    "worker_price_ceiling_dph": 2.0,
+    "gateway_price_ceiling_dph": 0.15,
+    "bootstrap_orphan_seconds": 90,
+    "maximum_worker_prearm_cost_usd": 0.05,
+    "maximum_inspection_gateway_cost_usd": 0.0125
+  },
+  "host_boundary": {
+    "selection": "literal_cheapest_suitable_H100_all_regions_after_live_failed_host_quarantine",
+    "excluded_offer_ids": [40179473],
+    "excluded_machine_ids": [59378]
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v7.json",
+      "sha256": "8d4b1db96558c4cc301815950ee3c34a50d2e1fcff8b47721dc6cd21501e846b"
+    },
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v2.json",
+      "sha256": "40e4347e3c81bf2559f37a6ea4131097f96af14a5f9bcb5d77630428389291fa"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v6.json",
+      "sha256": "e15f5cb5588fcf5b0521e1856bb2fbfc32919821f3aa87f7ed1fd1a6eabf8198"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v6_preauthorization_gate.json",
+      "sha256": "f225febc43a6e37f0d1b93bdb22e5e5a8d66a77509f704215497a5cc566651bc"
+    }
+  },
+  "claim_paths": {
+    "launch": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v6_launch_claim.json",
+    "inspect": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v6_inspect_claim.json"
+  },
+  "success_definition": [
+    "atomic artifacts restore byte-identically from persistent volume",
+    "green manifest precedes worker STOP then DESTROY",
+    "gateway receipt is fsynced before gateway self-destroy",
+    "account returns to zero active instances without local post-arm teardown",
+    "diagnostic reattach independently verifies the manifest"
+  ],
+  "next_authorized_action": "CONSUME_LAUNCH_CLAIM_ONCE_WITH_GUARDED_LAUNCHER",
+  "research_compute_authorized": false
+}

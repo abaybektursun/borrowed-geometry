@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T20:04:15Z",
+  "status": "AUDITED_INCOMPLETE_PRIMARY_RESULT_IS_NEXT_DECISIVE_CELL",
+  "program": "parallax",
+  "lineage_contract": {
+    "primary": "SigLIP+Gemma1_to_PaliGemma1_to_pi0_with_pi05_optional",
+    "supporting": "SigLIP+Gemma2_to_PaliGemma2_pt_to_PaliGemma2_mix",
+    "shared": "question_grammar_controls_splits_and_normalized_verdicts",
+    "single_cross_generation_weight_space_or_causal_chain": false,
+    "both_fusion_jumps_required": true
+  },
+  "evidence": {
+    "paired_g1": {
+      "path": "studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json",
+      "sha256": "827fc2b037204b858fe626e1ec65e03b8dd95c546b936729075db1ad2816cbaa",
+      "status": "GREEN",
+      "result": "both rails mechanically defined; shared SigLIP coordinate bridge licensed; no cross-Gemma language comparison"
+    },
+    "shared_siglip_graft": {
+      "path": "studies/lineage/cross-lineage/results/parallax_graft_discovery_v1/independent_recompute.json",
+      "sha256": "7f868ec737fbf05d8aeeae472444a8681b47edfed3301a853b911029cf44e9c0",
+      "status": "VOID_NO_NATIVE_RANGE",
+      "result": "portability/remappability/co-adaptation unresolved; connector repair branch canceled"
+    },
+    "paired_behavioral_field": {
+      "path": "studies/lineage/cross-lineage/results/parallax_behavioral_confirmation_v1/independent_recompute.json",
+      "sha256": "52fafd0bf3f80742808c84f07a180ebf2845112b2ff81043a367e0f019d2b407",
+      "status": "LINEAGE_SEPARATION",
+      "result": "PG1 NO_RANGE at its frozen cell; PG2 GREEN_DIRECTIONAL_RANGE at its frozen cell"
+    },
+    "supporting_scalar_operator": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pg2_scalar_operator_confirmation_v1/independent_recompute.json",
+      "sha256": "2ba8bc2abbe21ea3e5139828b2ff32413c1637da876d808e051498159eec35e3",
+      "status": "REDESIGN_KL_QUADRATIC_IDENTITY",
+      "result": "usable behavioral range but BF16 KL floor invalidates G2 escalation"
+    },
+    "supporting_interface_registered": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/token_identity_audit.json",
+      "sha256": "b9b0e227af0842e0560ea7504314d9bf19db62a6ff1f0bbec6d91394d964822c",
+      "status": "RED_INTERFACE_TOKEN_IDENTITY_NONUNIFORM_NO_PG1",
+      "result": "equal token length alone did not establish clean shared range"
+    },
+    "supporting_interface_posthoc_metric": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/interaction_metric_audit_v1.json",
+      "sha256": "6c8f9b44acfa274db2316dc32f9576cd3937228014c8aae8adc125642a2a8df8",
+      "status": "DISCOVERY_POSTHOC_RED_CODEBOOK_NONUNIFORM",
+      "result": "aggregate token-prior-invariant association gain +0.059944, p=0.0001; one of three codebooks negative"
+    },
+    "primary_interface_mechanics": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/adjudication.json",
+      "sha256": "1d418bb360c401c150562cd2535db3ea95904a6c5b46592d7a357a8dd6c3c01c",
+      "status": "GREEN_EQUAL_DISTINCT_CONTEXT_STABLE_INTERFACE",
+      "result": "A/B/C are distinct stable two-token suffixes with identical prefix and image geometry"
+    },
+    "primary_interface_science": {
+      "attempt_1": {
+        "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1/pre_science_adjudication.json",
+        "sha256": "99dbcfbe1ff7d721721dc0b5217702d32f1875a77fc46b9c693be3be503c0b9a",
+        "status": "VOID_PROVIDER_BOOTSTRAP_BEFORE_JOB_RELEASE"
+      },
+      "attempt_2": {
+        "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1_attempt_v4/pre_science_adjudication.json",
+        "sha256": "c819b898e1c523ca45f14f1e5299157052f6db00e7757d0f03b02b824fb4a3c5",
+        "status": "VOID_PROVIDER_OCI_RUNTIME_BEFORE_JOB_RELEASE"
+      },
+      "scientific_outcome": "UNSEEN"
+    }
+  },
+  "question_coverage": {
+    "Q1_parentage_and_fusion": "PARTIAL_G1_GREEN_GRAFT_VOID_FACTORIAL_INCOMPLETE",
+    "Q2_susceptibility": "PARTIAL_BEHAVIORAL_LINEAGE_SEPARATION_G2_NOT_VALID",
+    "Q3_natural_writing": "PARTIAL_SUPPORTING_INTERFACE_DISCOVERY_PRIMARY_CLEAN_CELL_UNSEEN_NO_POPULATION",
+    "Q4_dynamics": "NOT_LICENSED_NO_MATCHED_TRAJECTORY_POPULATION",
+    "Q5_causality": "NOT_LICENSED_G2_AND_G3_NOT_GREEN",
+    "Q6_access_and_recovery": "NOT_STARTED",
+    "Q7_later_specialization": "G1_MECHANICS_ONLY_NO_MATCHED_ENDPOINT_EXPERIMENT"
+  },
+  "shared_story_audit": {
+    "same_experiment_grammar": true,
+    "same_scientific_story": false,
+    "why": [
+      "the behavioral directional-range verdict separates the lineages",
+      "PG2 interface acquisition is aggregate-positive but codebook-nonuniform",
+      "the clean PG1 interface outcome is still unseen",
+      "later specialization has not been tested beyond G1 mechanics"
+    ],
+    "paired_claim_currently_licensed": false,
+    "G3_shared_task_range": "NOT_GREEN"
+  },
+  "completion_audit_section_16": {
+    "items_total": 13,
+    "items_proven_complete": 0,
+    "items_partial": [1, 2, 3, 4, 9, 10, 11, 12, 13],
+    "items_missing": [5, 6, 7, 8],
+    "program_complete": false,
+    "note": "partial evidence is not promoted to completion; no subset of existing positive results satisfies section 16"
+  },
+  "next_decisive_cell": {
+    "cell_id": "pg1_equal_token_interface_seed17_discovery_v1",
+    "role": "primary_within_lineage_discovery_nonpromotion",
+    "why_now": "closes the cleanest missing primary task-range fact before any paired population or pi endpoint expansion",
+    "science_changed_after_supporting_result": false,
+    "confirmation_items": 0,
+    "promotion_if_green": false,
+    "execution_state": "V5_PACKET_VALID_BUT_UNLICENSED_MARKET_NO_GO",
+    "market_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_control_market_gate_v5.json",
+      "sha256": "d19171e59351bf51802b735629e5932fecbbe0a932e92a89b0889c38821fdac2"
+    }
+  },
+  "claim_boundary": "CURRENT_COVERAGE_AND_NEXT_DECISION_ONLY_NO_NEW_SCIENTIFIC_RESULT_OR_PAID_AUTHORIZATION"
+}

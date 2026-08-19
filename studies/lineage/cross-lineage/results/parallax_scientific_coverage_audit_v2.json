@@ -1,0 +1,175 @@
+{
+  "schema_version": 2,
+  "created_utc": "2026-07-19T00:22:31Z",
+  "program": "parallax",
+  "status": "AUDITED_SCIENCE_ONLY_PRIMARY_PG1_CELL_REMAINS_MINIMUM_DECISIVE",
+  "scope": "SCIENTIFIC_EVIDENCE_AND_NEXT_DECISION_ONLY",
+  "lineage_contract": {
+    "primary": "SigLIP+Gemma1_to_PaliGemma1_to_pi0_with_pi05_optional",
+    "supporting": "SigLIP+Gemma2_to_PaliGemma2_pt_to_PaliGemma2_mix",
+    "both_fusion_jumps_required": true,
+    "single_cross_generation_causal_chain": false,
+    "shared_experiment_grammar_allowed": true,
+    "raw_cross_generation_weight_or_hidden_coordinate_comparison_allowed": false
+  },
+  "evidence": {
+    "paired_g1": {
+      "path": "studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json",
+      "sha256": "827fc2b037204b858fe626e1ec65e03b8dd95c546b936729075db1ad2816cbaa",
+      "status": "GREEN",
+      "scientific_meaning": "both genealogies are mechanically defined and the shared SigLIP coordinate bridge is licensed; no cross-Gemma language comparison"
+    },
+    "shared_siglip_graft": {
+      "path": "studies/lineage/cross-lineage/results/parallax_graft_discovery_v1/independent_recompute.json",
+      "sha256": "7f868ec737fbf05d8aeeae472444a8681b47edfed3301a853b911029cf44e9c0",
+      "status": "VOID_NO_NATIVE_RANGE",
+      "scientific_meaning": "zero-shot portability, non-portability, remappability, and co-adaptation remain unresolved"
+    },
+    "paired_behavioral_field": {
+      "path": "studies/lineage/cross-lineage/results/parallax_behavioral_confirmation_v1/independent_recompute.json",
+      "sha256": "52fafd0bf3f80742808c84f07a180ebf2845112b2ff81043a367e0f019d2b407",
+      "status": "LINEAGE_SEPARATION",
+      "scientific_meaning": "PG1 is NO_RANGE and PG2 is GREEN_DIRECTIONAL_RANGE at their independently calibrated frozen layer-0 cells"
+    },
+    "supporting_localization": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pg2_localization_rescue_confirmation_v1/independent_recompute.json",
+      "sha256": "c101645555a5be950cbb26d47d7360881c2787a989d1c04c21a92c53bee6c6ac",
+      "status": "DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE",
+      "scientific_meaning": "full-prefix PG2 range exists but image and prompt/BOS partitions are individually sub-MDE and neither dominates"
+    },
+    "supporting_scalar_operator": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pg2_scalar_operator_confirmation_v1/independent_recompute.json",
+      "sha256": "2ba8bc2abbe21ea3e5139828b2ff32413c1637da876d808e051498159eec35e3",
+      "status": "REDESIGN_KL_QUADRATIC_IDENTITY",
+      "scientific_meaning": "the BF16 KL floor invalidates operator-dependent escalation at this site"
+    },
+    "supporting_interface_registered": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/token_identity_audit.json",
+      "sha256": "b9b0e227af0842e0560ea7504314d9bf19db62a6ff1f0bbec6d91394d964822c",
+      "status": "RED_INTERFACE_TOKEN_IDENTITY_NONUNIFORM_NO_PG1",
+      "scientific_meaning": "equal answer length did not by itself establish a clean shared task range"
+    },
+    "supporting_interface_interaction": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/interaction_metric_audit_v1.json",
+      "sha256": "6c8f9b44acfa274db2316dc32f9576cd3937228014c8aae8adc125642a2a8df8",
+      "status": "DISCOVERY_POSTHOC_RED_CODEBOOK_NONUNIFORM",
+      "scientific_meaning": "aggregate token-prior-invariant image association improves by 0.059944 nats, but one of three codebooks regresses"
+    },
+    "primary_interface_contract": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/adjudication.json",
+      "sha256": "1d418bb360c401c150562cd2535db3ea95904a6c5b46592d7a357a8dd6c3c01c",
+      "status": "GREEN_EQUAL_DISTINCT_CONTEXT_STABLE_INTERFACE",
+      "scientific_meaning": "PG1 A/B/C suffixes are equal-length, distinct, and context-stable; this validates the interface but is not a model result"
+    },
+    "primary_interface_science": {
+      "attempt_evidence": [
+        {
+          "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1/pre_science_adjudication.json",
+          "sha256": "99dbcfbe1ff7d721721dc0b5217702d32f1875a77fc46b9c693be3be503c0b9a",
+          "status": "VOID_BEFORE_SCIENCE"
+        },
+        {
+          "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1_attempt_v4/pre_science_adjudication.json",
+          "sha256": "c819b898e1c523ca45f14f1e5299157052f6db00e7757d0f03b02b824fb4a3c5",
+          "status": "VOID_BEFORE_SCIENCE"
+        }
+      ],
+      "scientific_outcome": "UNSEEN"
+    },
+    "pi0_endpoint_science": {
+      "status": "UNSEEN",
+      "scientific_meaning": "no text/VQA-retention or robot-native instruction-sensitivity observation exists; static identity and readiness artifacts do not count"
+    }
+  },
+  "question_coverage": {
+    "Q1_parentage_and_fusion": "PARTIAL_G1_GREEN_GRAFT_VOID_FACTORIAL_INCOMPLETE",
+    "Q2_susceptibility": "PARTIAL_VALID_LINEAGE_SEPARATION_SUPPORTING_OPERATOR_INVALID",
+    "Q3_natural_writing": "PARTIAL_SUPPORTING_IMAGE_ASSOCIATION_NONUNIFORM_PRIMARY_CLEAN_CELL_UNSEEN",
+    "Q4_dynamics": "NOT_LICENSED_NO_MATCHED_TRAJECTORY_POPULATION",
+    "Q5_causality": "NOT_LICENSED_OPERATOR_AND_TASK_RANGE_GATES_NOT_GREEN",
+    "Q6_access_and_recovery": "NO_SCIENTIFIC_RESULT",
+    "Q7_later_specialization": "NO_SCIENTIFIC_RESULT"
+  },
+  "shared_story_audit": {
+    "same_experiment_grammar": true,
+    "same_observed_story": false,
+    "paired_fine_tuning_claim_licensed": false,
+    "reasons": [
+      "the sealed early behavioral field lands in different valid branches",
+      "PG2 interface learning is aggregate-positive but codebook-nonuniform",
+      "the matched clean PG1 training outcome is unseen",
+      "neither later endpoint has a scientific result"
+    ]
+  },
+  "next_decisive_cell": {
+    "cell_id": "pg1_equal_token_interface_seed17_discovery_v1",
+    "lineage": "primary_pg1",
+    "role": "within_lineage_discovery_nonpromotion",
+    "question": "does_the_provisional_primary_visual_recognition_response_survive_length_token_prior_and_codebook_controls",
+    "why_minimum_decisive": [
+      "it is the smallest remaining experiment that can change the primary-lineage direction",
+      "it answers a fact not recoverable from existing PG1 or PG2 artifacts",
+      "it precedes the two-seed population required by Study C",
+      "it prevents pi0 from borrowing a supporting-lineage positive control",
+      "its red branches terminate or redirect the exact recipe rather than triggering a larger grid"
+    ],
+    "frozen_scientific_inputs": {
+      "task": "vr_a_beans_balanced",
+      "seed": 17,
+      "train_items": 96,
+      "discovery_items": 24,
+      "confirmation_items": 0,
+      "codebooks": 3,
+      "updates_per_codebook": 16,
+      "learning_rate": 0.00001,
+      "adapter_rank": 4,
+      "adapter_alpha": 8,
+      "schedule_sha256": "1ddf37c7dc24bcdeffcef216676a5406aa87c379ff9da2ea3b9232ae1dab10a0",
+      "primary_metric": "token_prior_invariant_association_v1"
+    },
+    "confound_audit": {
+      "unequal_answer_length": "CONTROLLED_BY_EQUAL_PROCESSOR_SUFFIX_COUNTS",
+      "global_output_token_preference": "CONTROLLED_BY_DOUBLE_CENTERING_AND_FINAL_MINUS_BASE",
+      "codebook_dependence": "EXPOSED_BY_ALL_THREE_CODEBOOK_GAINS_REQUIRED_POSITIVE",
+      "semantic_class_dependence": "EXPOSED_BY_ALL_THREE_MAPPING_MARGINALIZED_CLASS_GAINS_REQUIRED_POSITIVE",
+      "training_token_weight": "CONTROLLED_BY_PER_EXAMPLE_MEAN_ACTIVE_SUFFIX_LOSS",
+      "base_checkpoint_drift": "CONTROLLED_BY_EXACT_BASE_RESET_BETWEEN_CODEBOOKS",
+      "one_seed_uncertainty": "SCOPED_TO_DISCOVERY_NONPROMOTION",
+      "previously_seen_task_items": "SCOPED_TO_DISCOVERY_TRANSFER_NOT_CONFIRMATION",
+      "cross_generation_transfer": "FORBIDDEN_SEPARATE_NORMALIZED_VERDICTS_ONLY"
+    },
+    "outcome_branches": {
+      "GREEN_PROVISIONAL_IMAGE_CONDITIONED_RANGE": "license_one_fresh_primary_replication_or_competing_pi0_MDE_design_only",
+      "RED_CODEBOOK_NONUNIFORM": "terminate_this_interface_recipe_without_seed29",
+      "RED_SEMANTIC_NONUNIFORM": "move_to_next_frozen_visual_recognition_candidate",
+      "RED_NO_RELIABLE_IMAGE_CONDITIONED_GAIN": "mark_candidate_no_range_for_this_primary_recipe",
+      "VOID": "repair_only_the_named_instrument_defect_under_a_fresh_identity"
+    },
+    "promotion_if_green": false,
+    "large_stage_licensed": false
+  },
+  "completion_audit": {
+    "program_complete": false,
+    "science_criteria": {
+      "genealogy_certificates": "PARTIAL",
+      "operator_valid_or_formally_void_per_required_site": "PARTIAL",
+      "fusion_factorial_both_lineages": "MISSING",
+      "matched_controlled_finetune_population": "MISSING",
+      "shared_untouched_susceptibility_energy_functional_tests": "MISSING",
+      "sealed_curve_collapse": "MISSING",
+      "causal_affordance_and_risk": "NOT_LICENSED",
+      "matched_interface_access_and_later_endpoints": "MISSING",
+      "planned_figures_or_scientific_NA": "PARTIAL",
+      "independent_headline_recomputation_and_index": "PARTIAL",
+      "scope_limitations": "PARTIAL"
+    },
+    "operational_criteria": "DELEGATED_NOT_EVALUATED_IN_SCIENCE_AUDIT"
+  },
+  "authorization": {
+    "scientific_design_change": false,
+    "confirmation_read": false,
+    "large_stage": false,
+    "paid_action": false
+  },
+  "claim_boundary": "SCIENCE_COVERAGE_AND_NEXT_DECISION_ONLY_NO_NEW_MODEL_OBSERVATION"
+}

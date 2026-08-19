@@ -1,0 +1,146 @@
+schema_version: 1
+program: parallax
+stage: training_interface_control
+status: frozen_design_before_tokenizer_preflight
+design_id: parallax-pg1-primary-interface-control-v1
+freeze_id: parallax-pg1-primary-interface-control-v1
+authored: 2026-07-18
+
+question: >-
+  Does the one-seed primary PG1 bean-task response survive output-label length,
+  global output-token preference, and codebook interaction controls?
+
+registration_boundary:
+  use: primary_within_lineage_discovery
+  bean_source_and_original_pg1_response_seen: true
+  equal_token_pg1_training_outcome_seen: false
+  confirmation: forbidden
+  promotion: forbidden
+  headline: forbidden
+
+provider:
+  name: vast.ai
+  science_gpu: H100
+  market: all_regions
+  offer_rule: literal_cheapest_offer_passing_suitability_gate
+  processor_preflight_location: cheap_cloud_cpu_before_h100_create
+  forbidden: [modal, docker, legacy_mlops]
+
+lineage_order:
+  - id: pg1_pi
+    role: primary_within_lineage_discovery_independent_of_supporting_pg2
+    optimizer_learning_rate: 1.0e-5
+    optimizer_origin: independently_selected_within_pg1
+
+primary_within_lineage:
+  chain: SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0
+  supporting_pg2_dependency: none_within_lineage
+  paired_or_shared_range_claim: forbidden
+  confirmation_or_promotion: forbidden
+  pg2_result_reinterpretation: forbidden
+  single_cross_generation_causal_chain: false
+
+population:
+  source_task_id: vr_a_beans_balanced
+  control_task_id: vr_a_beans_balanced_interface_abc_v1
+  train_split: train
+  discovery_split: discovery_eval
+  train_per_semantic_target: 32
+  discovery_per_semantic_target: 8
+  selection: exact_same_lexicographic_item_ids_as_registered_seed17
+  train_items: 96
+  discovery_items: 24
+  confirmation_reads: 0
+
+codebooks:
+  order: [cycle_0, cycle_1, cycle_2]
+  cycle_0: {angular_leaf_spot: A, bean_rust: B, healthy: C}
+  cycle_1: {angular_leaf_spot: B, bean_rust: C, healthy: A}
+  cycle_2: {angular_leaf_spot: C, bean_rust: A, healthy: B}
+  invariant: every_semantic_target_uses_each_code_exactly_once
+  prompt_rule: exact_codebook_in_prompt_then_answer_exactly_one_of_A_B_C
+
+tokenizer_preflight_before_h100_create:
+  candidates: [A, B, C]
+  actual_pg1_processor_labels_required: true
+  suffix_tokens_equal_and_context_stable: true
+  token_sequences_distinct: true
+  prompt_token_count_equal: true
+  image_token_count_equal: true
+  model_loads: 0
+  gpu_operations: 0
+  execution_location: cheap_cloud_cpu
+  failure_action: no_h100_create
+
+adapter:
+  type: free_lora_plus_connector
+  rank: 4
+  alpha: 8
+  dropout: 0.0
+  bias: none
+  target_scope: language_model_only
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  connector_trainable: true
+  vision_trainable: false
+  trainable_master_dtype: float32
+
+optimizer:
+  family: AdamW
+  weight_decay: 0.0
+  seed: 17
+  batch_size: 6
+  steps_per_codebook: 16
+  snapshots: [0, 1, 2, 4, 8, 16]
+  exact_same_schedule_sha256_as_registered_seed17: 1ddf37c7dc24bcdeffcef216676a5406aa87c379ff9da2ea3b9232ae1dab10a0
+  model_reset_to_exact_fused_base_between_codebooks: true
+  loss: mean_of_per_example_mean_active_suffix_cross_entropy
+
+evaluation:
+  primary_score: token_prior_invariant_association_v1
+  score_field: log_likelihood_sum
+  raw_probability: diagnostic_only
+  semantic_class_summary_required: true
+  code_summary_required: true
+  item_candidate_rows_required: true
+
+primary_adjudication:
+  metric_id: token_prior_invariant_association_v1
+  implementation: infra/vast/parallax/training_interface_interaction.py
+  existing_pg1_outcome_status: unseen_equal_token_training_outcome
+  use: primary_discovery_nonpromotion
+  bootstrap_replicates: 10000
+  bootstrap_seed: 20260718
+  permutation_replicates: 9999
+  permutation_seed: 20260719
+  maximum_one_sided_permutation_p: 0.05
+  every_codebook_gain_strictly_positive: true
+  every_mapping_marginalized_semantic_gain_strictly_positive: true
+
+# Required by the hash-frozen shared mechanics, but explicitly diagnostic here.
+provisional_mechanical_adjudication:
+  minimum_objective_drop_per_passing_codebook: 0.01
+  minimum_mapping_marginalized_probability_gain: 0.01
+  minimum_codebooks_with_positive_probability_gain: 2
+  every_semantic_mapping_marginalized_gain_strictly_positive: true
+  floor_probability: 0.02
+  ceiling_probability: 0.98
+  all_values_finite: true
+  promotion_use: forbidden_diagnostic_only
+
+claim_boundary:
+  green: provisional_primary_pg1_image_conditioned_range_under_exact_discovery_recipe
+  red: exact_within_lineage_boundary_only
+  never_licensed: [promotion, G3, seed29, confirmation, paired_shared_range,
+                   raw_cross_generation_comparison, single_PG1_PG2_causal_chain]
+
+storage:
+  durable_provider: amazon_s3
+  aws_profile: fuelos
+  region: us-east-1
+  vast_persistent_volumes: forbidden
+  vast_instance_scratch: exact_disposable_request_only
+  laptop_model_data_container_archive_bytes: forbidden
+
+paid_authorization: false
+next_action: plant_test_primary_adapter_and_external_processor_gate_then_no_create_rehearsal
+

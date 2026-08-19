@@ -1,0 +1,192 @@
+{
+  "cache": {
+    "all_present": true,
+    "entities": [
+      {
+        "bytes": 3510350288,
+        "file_count": 6,
+        "has_config": true,
+        "lineage": "pg1_pi",
+        "present": true,
+        "repo": "google/siglip-so400m-patch14-224",
+        "revision": "d04cf29fca7b6374f74d8bea1969314492266b5e",
+        "role": "vision_parent_candidate",
+        "snapshot": "/workspace/.hf_home/hub/models--google--siglip-so400m-patch14-224/snapshots/d04cf29fca7b6374f74d8bea1969314492266b5e"
+      },
+      {
+        "bytes": 5034171817,
+        "file_count": 9,
+        "has_config": true,
+        "lineage": "pg1_pi",
+        "present": true,
+        "repo": "google/gemma-2b",
+        "revision": "9cf48e52b224239de00d483ec8eb84fb8d0f3a3a",
+        "role": "language_parent",
+        "snapshot": "/workspace/.hf_home/hub/models--google--gemma-2b/snapshots/9cf48e52b224239de00d483ec8eb84fb8d0f3a3a"
+      },
+      {
+        "bytes": 11715866017,
+        "file_count": 12,
+        "has_config": true,
+        "lineage": "pg1_pi",
+        "present": true,
+        "repo": "google/paligemma-3b-pt-224",
+        "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+        "role": "fused",
+        "snapshot": "/workspace/.hf_home/hub/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c"
+      },
+      {
+        "bytes": 14005622262,
+        "file_count": 4,
+        "has_config": true,
+        "lineage": "pg1_pi",
+        "present": true,
+        "repo": "lerobot/pi0_base",
+        "revision": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+        "role": "later_0",
+        "snapshot": "/workspace/.hf_home/hub/models--lerobot--pi0_base/snapshots/25c379b52ba2ff8788cab921758a3cc3fe3f77f2"
+      },
+      {
+        "bytes": 14467169576,
+        "file_count": 4,
+        "has_config": true,
+        "lineage": "pg1_pi",
+        "present": true,
+        "repo": "lerobot/pi05_base",
+        "revision": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+        "role": "later_1",
+        "snapshot": "/workspace/.hf_home/hub/models--lerobot--pi05_base/snapshots/7de663972b7817d2c4cf2d84c821153dfea772e9"
+      },
+      {
+        "bytes": 3510350288,
+        "file_count": 6,
+        "has_config": true,
+        "lineage": "pg2",
+        "present": true,
+        "repo": "google/siglip-so400m-patch14-224",
+        "revision": "d04cf29fca7b6374f74d8bea1969314492266b5e",
+        "role": "vision_parent_candidate",
+        "snapshot": "/workspace/.hf_home/hub/models--google--siglip-so400m-patch14-224/snapshots/d04cf29fca7b6374f74d8bea1969314492266b5e"
+      },
+      {
+        "bytes": 10479239529,
+        "file_count": 10,
+        "has_config": true,
+        "lineage": "pg2",
+        "present": true,
+        "repo": "google/gemma-2-2b",
+        "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+        "role": "language_parent",
+        "snapshot": "/workspace/.hf_home/hub/models--google--gemma-2-2b/snapshots/c5ebcd40d208330abc697524c919956e692655cf"
+      },
+      {
+        "bytes": 6099504596,
+        "file_count": 9,
+        "has_config": true,
+        "lineage": "pg2",
+        "present": true,
+        "repo": "google/paligemma2-3b-pt-224",
+        "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+        "role": "fused",
+        "snapshot": "/workspace/.hf_home/hub/models--google--paligemma2-3b-pt-224/snapshots/96eeb174da13ca1a2b247e4d0867436296c36420"
+      },
+      {
+        "bytes": 6099504596,
+        "file_count": 9,
+        "has_config": true,
+        "lineage": "pg2",
+        "present": true,
+        "repo": "google/paligemma2-3b-mix-224",
+        "revision": "8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78",
+        "role": "later_0",
+        "snapshot": "/workspace/.hf_home/hub/models--google--paligemma2-3b-mix-224/snapshots/8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78"
+      }
+    ],
+    "total_bytes": 74921778969
+  },
+  "created_utc": "2026-07-16T06:27:33.759493+00:00",
+  "durable_access": {
+    "cache_hydration_receipt": {
+      "cache_gate_present_during_hydration": false,
+      "content_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+      "created_utc": "2026-07-16T06:19:45.998581+00:00",
+      "destination_instance_id": 45058681,
+      "mode": "NO_SCIENCE_CACHE_HYDRATION",
+      "origin": "huggingface_exact_revisions_before_cache_gate",
+      "provider": "vast.ai",
+      "repository_count": 8,
+      "schema_version": 1,
+      "status": "GREEN",
+      "verified_bytes": 71411428681,
+      "verified_file_count": 63
+    },
+    "mode": "REMOTE_VAST_GATEWAY_RECEIPT",
+    "transfer_receipt": {
+      "cache_contract_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+      "created_utc": "2026-07-16T06:26:35.877854+00:00",
+      "destination_instance_id": 45058681,
+      "direction": "durable_to_h100_scratch",
+      "payload_scope": [
+        "readiness_manifests",
+        "runtime_bundle",
+        "source_snapshot",
+        "task_data"
+      ],
+      "provider": "vast.ai",
+      "schema_version": 1,
+      "source_manifest_sha256": "460b48cf120674f788ee01ad27417d93da805b5193079eca520906b83dd7e6fc",
+      "status": "GREEN",
+      "transport": "direct_ssh_scp_with_precreated_ephemeral_account_key",
+      "verified_bytes": 3213958855,
+      "verified_entry_count": 4
+    }
+  },
+  "elapsed_seconds": 57.798748293018434,
+  "environment": {
+    "created_utc": "2026-07-16T06:26:41.164791+00:00",
+    "cuda": {
+      "available": true,
+      "bf16_supported": true,
+      "name": "NVIDIA H100 NVL",
+      "runtime": "13.0",
+      "total_memory_bytes": 99951706112
+    },
+    "model_contracts": {
+      "paligemma_gemma1_config": "GREEN",
+      "paligemma_gemma2_config": "GREEN"
+    },
+    "numpy_version": "2.5.1",
+    "operator_fixture": {
+      "symmetry_abs_error": 0.0
+    },
+    "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "schema_version": 1,
+    "status": "GREEN",
+    "transformers_version": "5.5.4",
+    "versions": {
+      "accelerate": "1.14.0",
+      "datasets": "5.0.0",
+      "einops": "0.8.2",
+      "huggingface-hub": "1.23.0",
+      "matplotlib": "3.10.8",
+      "numpy": "2.5.1",
+      "peft": "0.19.1",
+      "pillow": "12.3.0",
+      "pyarrow": "25.0.0",
+      "pyyaml": "6.0.3",
+      "safetensors": "0.8.0",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0",
+      "torch": "2.13.0",
+      "torchvision": "0.28.0",
+      "transformers": "5.5.4",
+      "zarr": "3.2.1"
+    }
+  },
+  "local_cache_sha256_verification": "GREEN",
+  "max_minutes": 30,
+  "mode": "NO_SCIENCE_PREFLIGHT",
+  "schema_version": 1,
+  "status": "GREEN"
+}

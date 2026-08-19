@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:36:29Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_LIFECYCLE_H100_PLANT_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v28.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch_max_uses": 1,
+    "paid_inspection_authorized": false,
+    "paid_control_probe_authorized": false,
+    "h100_lifecycle_worker": true,
+    "h100_research": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "exact_scope": {
+    "run_id": "parallax-lifecycle-live-v7",
+    "job": "four-second atomic byte plant with CUDA_VISIBLE_DEVICES empty",
+    "worker_selection": "cheapest suitable H100 across all regions at mutation time",
+    "gateway_selection": "cheapest rentable offer on persistent-volume machine",
+    "persistent_volume_id": 45042496,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v7_launch.json"
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v17.json",
+      "sha256": "edb840a0ca075db81162d33f802b794434483cedd36f1bccf9f2e27305e93bdf"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v7.json",
+      "sha256": "91c8949101fe1b09ceac4b6a7318a61617fb915ed12b9880e2e53f969c84e1ff"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v7_preauthorization_gate.json",
+      "sha256": "395e99eae738bb20b613a9cbd3f14b77454b4fdacd9312d0aca152de8726ca38"
+    }
+  },
+  "required_before_mutation": [
+    "account_has_zero_instances",
+    "claim_path_does_not_exist",
+    "all_bound_hashes_match",
+    "84_lifecycle_tests_pass",
+    "detached_local_reaper_arms_before_gateway_create",
+    "live_endpoint_scoped_STOP_receipt_is_green"
+  ],
+  "required_after_arm": [
+    "local_controller_performs_no_teardown",
+    "provider_account_is_polled_until_zero",
+    "no_retry_if_any_gate_is_red"
+  ],
+  "promotion_boundary": "NO_SCIENCE_UNTIL_SEPARATE_VOLUME_REATTACH_PROVES_ALL_THREE_EXPECTED_ARTIFACT_HASHES_AND_TERMINAL_RECEIPTS",
+  "next_action": "CONSUME_THE_SINGLE_GUARDED_LAUNCH_CLAIM"
+}

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX PG1 provider void before science</title>
+  <desc id="desc">A visual timeline showing an H100 provider bootstrap timeout caught before job release, followed by immediate teardown and a zero-resource account.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="1" stop-color="#101a31"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#38bdf8"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000814" flood-opacity="0.38"/>
+    </filter>
+    <style>
+      .sans { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+      .caps { letter-spacing: 3px; font-weight: 750; }
+      .muted { fill: #94a3b8; }
+      .white { fill: #f8fafc; }
+      .cyan { fill: #22d3ee; }
+      .green { fill: #4ade80; }
+      .amber { fill: #fbbf24; }
+      .red { fill: #fb7185; }
+      .panel { fill: #111e34; stroke: #27364f; stroke-width: 2; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1420" cy="80" r="260" fill="#0e7490" opacity="0.08"/>
+  <circle cx="160" cy="850" r="300" fill="#2563eb" opacity="0.07"/>
+
+  <g class="sans">
+    <text x="90" y="76" class="cyan caps" font-size="18">PARALLAX · PRIMARY PG1 · ONE-SHOT VOID</text>
+    <text x="90" y="135" class="white" font-size="52" font-weight="800">The experiment never started.</text>
+    <text x="90" y="174" class="muted" font-size="23">The provider failed upstream of every model byte—and the teardown contract did its job.</text>
+    <g transform="translate(1320 80)">
+      <rect width="190" height="82" rx="18" fill="#162640" stroke="#334155" stroke-width="2"/>
+      <text x="95" y="31" text-anchor="middle" class="muted caps" font-size="12">SCIENTIFIC STATE</text>
+      <text x="95" y="61" text-anchor="middle" class="amber" font-size="23" font-weight="800">UNSEEN</text>
+    </g>
+
+    <g transform="translate(90 220)" filter="url(#shadow)">
+      <rect width="1420" height="160" rx="24" class="panel"/>
+      <line x1="105" y1="69" x2="1315" y2="69" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+      <line x1="105" y1="69" x2="925" y2="69" stroke="url(#cyan)" stroke-width="6" stroke-linecap="round"/>
+
+      <g transform="translate(105 69)">
+        <circle r="19" fill="#22d3ee"/><text y="6" text-anchor="middle" fill="#07111f" font-size="18" font-weight="900">1</text>
+        <text x="0" y="48" text-anchor="middle" class="white" font-size="16" font-weight="700">Cheapest H100</text>
+        <text x="0" y="72" text-anchor="middle" class="muted" font-size="14">SXM · Taiwan</text>
+      </g>
+      <g transform="translate(380 69)">
+        <circle r="19" fill="#22d3ee"/><text y="6" text-anchor="middle" fill="#07111f" font-size="18" font-weight="900">2</text>
+        <text x="0" y="48" text-anchor="middle" class="white" font-size="16" font-weight="700">Guardian armed</text>
+        <text x="0" y="72" text-anchor="middle" class="muted" font-size="14">exact worker ID</text>
+      </g>
+      <g transform="translate(655 69)">
+        <circle r="19" fill="#fbbf24"/><text y="6" text-anchor="middle" fill="#07111f" font-size="18" font-weight="900">3</text>
+        <text x="0" y="48" text-anchor="middle" class="white" font-size="16" font-weight="700">Checksum stalls</text>
+        <text x="0" y="72" text-anchor="middle" class="muted" font-size="14">provider “loading”</text>
+      </g>
+      <g transform="translate(930 69)">
+        <circle r="23" fill="#fb7185"/><path d="M-7 -7 L7 7 M7 -7 L-7 7" stroke="#07111f" stroke-width="5" stroke-linecap="round"/>
+        <text x="0" y="48" text-anchor="middle" class="white" font-size="16" font-weight="700">600 s gate fires</text>
+        <text x="0" y="72" text-anchor="middle" class="muted" font-size="14">job never released</text>
+      </g>
+      <g transform="translate(1205 69)">
+        <circle r="19" fill="#4ade80"/><path d="M-8 0 L-2 7 L10 -8" fill="none" stroke="#07111f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="0" y="48" text-anchor="middle" class="white" font-size="16" font-weight="700">Destroy + prove</text>
+        <text x="0" y="72" text-anchor="middle" class="muted" font-size="14">account zero ×3</text>
+      </g>
+    </g>
+
+    <g transform="translate(90 420)" filter="url(#shadow)">
+      <rect width="685" height="285" rx="24" class="panel"/>
+      <text x="34" y="48" class="red caps" font-size="15">WHAT CROSSED THE SCIENCE FIREWALL</text>
+      <text x="34" y="108" class="white" font-size="62" font-weight="850">0</text>
+      <text x="91" y="107" class="white" font-size="26" font-weight="750">model URLs released</text>
+      <line x1="34" y1="134" x2="651" y2="134" stroke="#27364f" stroke-width="2"/>
+      <g font-size="19">
+        <text x="34" y="174" class="muted">Model bytes downloaded</text><text x="635" y="174" text-anchor="end" class="white" font-weight="800">0</text>
+        <text x="34" y="211" class="muted">Task items read</text><text x="635" y="211" text-anchor="end" class="white" font-weight="800">0</text>
+        <text x="34" y="248" class="muted">Training steps / confirmation reads</text><text x="635" y="248" text-anchor="end" class="white" font-weight="800">0 / 0</text>
+      </g>
+    </g>
+
+    <g transform="translate(825 420)" filter="url(#shadow)">
+      <rect width="685" height="285" rx="24" class="panel"/>
+      <text x="34" y="48" class="green caps" font-size="15">WHAT THE SAFETY SYSTEM PRESERVED</text>
+      <g transform="translate(34 80)">
+        <circle cx="25" cy="25" r="25" fill="#123c31" stroke="#4ade80" stroke-width="2"/>
+        <path d="M13 25 L22 34 L38 16" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="70" y="22" class="white" font-size="21" font-weight="750">Both instances destroyed</text>
+        <text x="70" y="47" class="muted" font-size="16">zero instances · zero volumes</text>
+      </g>
+      <g transform="translate(34 153)">
+        <circle cx="25" cy="25" r="25" fill="#123c31" stroke="#4ade80" stroke-width="2"/>
+        <path d="M13 25 L22 34 L38 16" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="70" y="22" class="white" font-size="21" font-weight="750">One-shot claim consumed</text>
+        <text x="70" y="47" class="muted" font-size="16">no accidental retry path</text>
+      </g>
+      <g transform="translate(34 226)">
+        <circle cx="25" cy="25" r="25" fill="#3b2c10" stroke="#fbbf24" stroke-width="2"/>
+        <text x="25" y="33" text-anchor="middle" class="amber" font-size="25" font-weight="900">!</text>
+        <text x="70" y="22" class="white" font-size="21" font-weight="750">Machine 58747 quarantined next</text>
+        <text x="70" y="47" class="muted" font-size="16">fresh packet required</text>
+      </g>
+    </g>
+
+    <g transform="translate(90 750)">
+      <rect width="1420" height="90" rx="22" fill="#0d192b" stroke="#334155" stroke-width="2"/>
+      <text x="34" y="34" class="muted caps" font-size="13">CONSERVATIVE FULL-WALL COST CEILING</text>
+      <text x="34" y="68" class="white" font-size="29" font-weight="850">≤ $0.36775</text>
+      <text x="300" y="55" class="muted" font-size="18">Provider invoice query still empty · actual may be lower because H100 never left loading</text>
+      <rect x="1195" y="19" width="191" height="52" rx="14" fill="#102f28" stroke="#4ade80" stroke-width="2"/>
+      <text x="1290" y="51" text-anchor="middle" class="green" font-size="17" font-weight="800">PAID ACTION OFF</text>
+    </g>
+
+    <text x="1510" y="878" text-anchor="end" class="muted" font-size="13">PARALLAX · 2026-07-18 · pre-science provider VOID</text>
+  </g>
+</svg>

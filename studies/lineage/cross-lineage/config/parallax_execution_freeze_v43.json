@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:23:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CHEAP_NON_H100_V12_NORMAL_PATH_PLANT_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v42.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch_max_uses": 1,
+    "paid_inspection": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "exact_scope": {
+    "run_id": "parallax-lifecycle-live-v12",
+    "persistent_volume_id": 45042496,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v12_launch.json",
+    "provider_loading_seconds": 600,
+    "billable_prearm_seconds": 60,
+    "worker_hard_stop_billable_seconds": 150
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json",
+      "sha256": "0c04f6a407e74e8dfa69807c4287a669232a78be99f5422a73e55e04de815df3"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v12.json",
+      "sha256": "d855ac8d5ae3cd7aeec0521911114c750d1199f358ded136c554d01712d74685"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v12_preauthorization_gate.json",
+      "sha256": "5c7cab217c6c9be6b7332a8a543ba029e2b3a4f4b73cde4ccd086959aeec63e8"
+    }
+  },
+  "required_before_mutation": [
+    "vast_account_zero",
+    "claim_absent",
+    "bound_hashes_green",
+    "97_tests_green",
+    "12_plants_green",
+    "local_exact_bytes_green_3_of_3"
+  ],
+  "failure_policy": {
+    "no_automatic_retry": true,
+    "any_non_green_outcome_revokes_paid_authorization": true,
+    "unproven_durability_stops_compute_and_preserves_worker_disk": true,
+    "normal_exact_completion_stops_then_destroys_immediately": true
+  },
+  "promotion_boundary": "NO_H100_OR_SCIENCE_UNTIL_V12_NORMAL_PATH_AND_A_SEPARATELY_FROZEN_VOLUME_REATTACH_BOTH_PROVE_ALL_THREE_EXACT_ARTIFACTS",
+  "next_action": "CONSUME_SINGLE_V12_GUARDED_LAUNCH_CLAIM"
+}

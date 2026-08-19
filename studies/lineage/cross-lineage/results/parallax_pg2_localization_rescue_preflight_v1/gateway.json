@@ -1,0 +1,231 @@
+{
+  "all_metrics_finite": true,
+  "attention": [
+    "eager",
+    "eager",
+    "eager"
+  ],
+  "checkpoint": {
+    "repo": "google/paligemma2-3b-pt-224",
+    "revision": "96eeb174da13ca1a2b247e4d0867436296c36420"
+  },
+  "confirmation_items_evaluated": 0,
+  "confirmation_metadata_rows_parsed": 0,
+  "created_utc": "2026-07-16T10:44:18.574216+00:00",
+  "discovery_items_read": 0,
+  "execution": {
+    "energy_audits": [
+      {
+        "amplitude": 0.001,
+        "arm": "full_sensitive",
+        "per_token": {
+          "active_tokens": 538,
+          "inactive_max_norm": 0.0,
+          "injection_dtype": "torch.bfloat16",
+          "max_relative_norm_error": 3.97499741625168e-06,
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        },
+        "total": {
+          "inactive_max_norm": 0.0,
+          "location_tokens": [
+            269,
+            269
+          ],
+          "max_relative_total_energy_error": 7.993179679033346e-06,
+          "reference_tokens": [
+            269,
+            269
+          ],
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        }
+      },
+      {
+        "amplitude": 0.001,
+        "arm": "full_rotated",
+        "per_token": {
+          "active_tokens": 538,
+          "inactive_max_norm": 0.0,
+          "injection_dtype": "torch.bfloat16",
+          "max_relative_norm_error": 4.4249971237518695e-06,
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        },
+        "total": {
+          "inactive_max_norm": 0.0,
+          "location_tokens": [
+            269,
+            269
+          ],
+          "max_relative_total_energy_error": 8.621856977697462e-06,
+          "reference_tokens": [
+            269,
+            269
+          ],
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        }
+      },
+      {
+        "amplitude": 0.001,
+        "arm": "full_white",
+        "per_token": {
+          "active_tokens": 538,
+          "inactive_max_norm": 0.0,
+          "injection_dtype": "torch.bfloat16",
+          "max_relative_norm_error": 0.00019222487505383122,
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        },
+        "total": {
+          "inactive_max_norm": 0.0,
+          "location_tokens": [
+            269,
+            269
+          ],
+          "max_relative_total_energy_error": 9.070912710740231e-06,
+          "reference_tokens": [
+            269,
+            269
+          ],
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        }
+      },
+      {
+        "amplitude": 0.001,
+        "arm": "image_sensitive",
+        "per_token": {
+          "active_tokens": 512,
+          "inactive_max_norm": 0.0,
+          "injection_dtype": "torch.bfloat16",
+          "max_relative_norm_error": 5.85321940236874e-06,
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        },
+        "total": {
+          "inactive_max_norm": 0.0,
+          "location_tokens": [
+            256,
+            256
+          ],
+          "max_relative_total_energy_error": 1.1495809303596616e-05,
+          "reference_tokens": [
+            269,
+            269
+          ],
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        }
+      },
+      {
+        "amplitude": 0.001,
+        "arm": "image_rotated",
+        "per_token": {
+          "active_tokens": 512,
+          "inactive_max_norm": 0.0,
+          "injection_dtype": "torch.bfloat16",
+          "max_relative_norm_error": 0.00014589149360404082,
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        },
+        "total": {
+          "inactive_max_norm": 0.0,
+          "location_tokens": [
+            256,
+            256
+          ],
+          "max_relative_total_energy_error": 0.00029188577900640666,
+          "reference_tokens": [
+            269,
+            269
+          ],
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        }
+      },
+      {
+        "amplitude": 0.001,
+        "arm": "prompt_sensitive",
+        "per_token": {
+          "active_tokens": 26,
+          "inactive_max_norm": 0.0,
+          "injection_dtype": "torch.bfloat16",
+          "max_relative_norm_error": 2.136788212104457e-05,
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        },
+        "total": {
+          "inactive_max_norm": 0.0,
+          "location_tokens": [
+            13,
+            13
+          ],
+          "max_relative_total_energy_error": 4.24806094088126e-05,
+          "reference_tokens": [
+            269,
+            269
+          ],
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        }
+      },
+      {
+        "amplitude": 0.001,
+        "arm": "prompt_rotated",
+        "per_token": {
+          "active_tokens": 26,
+          "inactive_max_norm": 0.0,
+          "injection_dtype": "torch.bfloat16",
+          "max_relative_norm_error": 0.00012715208867090718,
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        },
+        "total": {
+          "inactive_max_norm": 0.0,
+          "location_tokens": [
+            13,
+            13
+          ],
+          "max_relative_total_energy_error": 0.00025398554862476885,
+          "reference_tokens": [
+            269,
+            269
+          ],
+          "relative_tolerance": 0.005,
+          "status": "GREEN"
+        }
+      }
+    ],
+    "hook_calls": 8,
+    "status": "GREEN"
+  },
+  "fixed_amplitude": 0.001,
+  "identity": {
+    "anchor_sha256": "1fb59aaa2bc032b3eacfaf7873c46fe6c855e5d8e2687ca7c544fe9ae5445486",
+    "hook_calls": {
+      "observe": 1,
+      "zero_add": 1
+    },
+    "observational_exact": true,
+    "status": "GREEN",
+    "zero_add_exact": true
+  },
+  "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+  "mechanical_rows": 14,
+  "mode": "MECHANICAL_IMAGE_FIXED_DIRECTION_NO_TASK_BANK",
+  "parameter_versions": {
+    "count": 727,
+    "status": "GREEN"
+  },
+  "provider": "vast.ai",
+  "runtime": {
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 3060",
+    "torch": "2.13.0+cu130",
+    "transformers": "5.5.4"
+  },
+  "schema_version": 1,
+  "status": "GREEN_NO_SCIENCE_LOCALIZATION_RESCUE_REHEARSAL"
+}

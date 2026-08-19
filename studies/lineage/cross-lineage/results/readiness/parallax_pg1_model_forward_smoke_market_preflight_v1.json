@@ -1,0 +1,9 @@
+{
+  "schema_version":1,"created_utc":"2026-07-17T08:05:36.258091+00:00","provider":"vast.ai","mutation":"none_read_only","volume_id":45042496,"all_regions":true,
+  "gateway_query":"machine_id=45990 num_gpus=1 rentable=true rented=false disk_space>=20",
+  "worker_query":"cpu_arch=amd64 gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 reliability>=0.98 disk_space>=32 duration>=4 rentable=true rented=false static_ip=true direct_port_count>=2 cuda_max_good>=13 inet_down>=500",
+  "gateway_selection_rule":"literal_cheapest_rentable_offer_on_volume_machine_at_query_time","worker_selection_rule":"literal_cheapest_suitable_h100_lifecycle_only_all_regions_at_query_time",
+  "gateway_candidate_count":1,"worker_candidate_count":9,"excluded_worker_offer_ids":[],"excluded_worker_machine_ids":[],"nonresearch_min_cuda":13.0,"nonresearch_min_inet_down_mbps":500.0,
+  "selected_gateway":{"id":32178464,"machine_id":45990,"gpu_name":"RTX 3060","num_gpus":1,"gpu_ram":12288,"reliability":0.9981506,"dph_total":0.10162962962962963,"geolocation":"Norway, NO","verification":"verified","static_ip":false,"direct_port_count":124,"cuda_max_good":13.1,"driver_version":"590.48.01","inet_down":900.3,"inet_up":855.1},
+  "selected_worker":{"id":43059435,"machine_id":141956,"gpu_name":"H100 PCIE","num_gpus":1,"gpu_ram":81559,"reliability":0.9901463,"dph_total":1.968888888888889,"geolocation":", US","verification":"verified","static_ip":true,"direct_port_count":65533,"cuda_max_good":13.0,"driver_version":"580.126.20","inet_down":3064.1,"inet_up":2015.1}
+}

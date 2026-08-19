@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T04:14:24Z",
+  "program": "parallax",
+  "provider": "vast.ai",
+  "status": "GREEN",
+  "mode": "NO_SCIENCE_H100_PREFLIGHT",
+  "science_started": false,
+  "h100": {
+    "instance_id": 45049292,
+    "offer_id": 24548926,
+    "machine_id": 29527,
+    "region": "Bulgaria, BG",
+    "gpu": "NVIDIA H100 NVL",
+    "quoted_dph_total": 2.2777777777777777,
+    "scratch_gb": 500
+  },
+  "durable_gateway": {
+    "instance_id": 45049291,
+    "offer_id": 32178462,
+    "machine_id": 45990,
+    "region": "Norway, NO",
+    "quoted_dph_total": 0.1034074074074074,
+    "volume_id": 45042496
+  },
+  "input_transfer": {
+    "status": "GREEN",
+    "transport": "direct_ssh_scp_with_precreated_ephemeral_account_key",
+    "verified_bytes": 3191543075,
+    "elapsed_seconds": 399.906,
+    "source_manifest_sha256": "ba1d47fec7ab267484d537a5edb2738439e3e99299b72d1b1632ffe40495befc",
+    "payload_scope": [
+      "readiness_manifests",
+      "runtime_bundle",
+      "source_snapshot",
+      "task_data"
+    ]
+  },
+  "runtime": {
+    "status": "GREEN",
+    "sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+    "installation_on_h100": false,
+    "activation": "verify_and_extract_only"
+  },
+  "image_smoke": {
+    "status": "GREEN",
+    "cuda_runtime": "13.0",
+    "bf16_supported": true,
+    "gpu_memory_bytes": 99951706112,
+    "torch": "2.13.0",
+    "transformers": "5.5.4",
+    "pg1_contract": "GREEN",
+    "pg2_contract": "GREEN"
+  },
+  "cache_hydration": {
+    "status": "GREEN",
+    "verified_bytes": 71411428681,
+    "elapsed_seconds": 924.232,
+    "content_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+    "origin": "huggingface_exact_revisions_before_cache_gate",
+    "xet_disabled": true,
+    "credential_removed": true
+  },
+  "preflight": {
+    "status": "GREEN",
+    "elapsed_seconds": 59.77966146101244,
+    "max_minutes": 30,
+    "cache_gate_written": true,
+    "local_cache_sha256_verification": "GREEN"
+  },
+  "durable_return": {
+    "status": "GREEN",
+    "volume_path": "/volume/parallax/evidence/h100_preflight_45049292",
+    "manifest_sha256": "1731aad85ee08aef8a65250cf52cbf501648f49df700d812eec065dbca5a3865",
+    "verified_entry_count": 5,
+    "independent_return_encodings_agree": true,
+    "partial_staging_removed": true
+  },
+  "incidents": [
+    {
+      "status": "CAUGHT_BEFORE_GATE",
+      "issue": "Vast set HF_HOME to /workspace/.hf_home, so a token staged at the root default was ignored.",
+      "action": "Interrupted hydration, removed the ignored token, staged at the live HF_HOME, and required a one-file authenticated pilot."
+    },
+    {
+      "status": "CAUGHT_BEFORE_GATE",
+      "issue": "The Hugging Face Xet route raised an unable-to-parse content-hash error.",
+      "action": "Cleared only disposable partial cache, disabled Xet, and required an exact-revision config pilot before full hydration."
+    },
+    {
+      "status": "CONTROL_HARNESS_ERROR_NO_SCIENCE",
+      "issue": "The first pilot used a hand-transcribed expected SHA that was wrong; the downloaded file actually matched the durable manifest.",
+      "action": "Replaced the literal with programmatic manifest lookup and reran the pilot GREEN."
+    },
+    {
+      "status": "RESOLVED_AND_CROSS_CHECKED",
+      "issue": "An early check observed only two files in the multi-file return staging directory.",
+      "action": "Returned a single tar packet independently; both complete reconstructions later matched the same manifest and all six file hashes."
+    }
+  ],
+  "cleanup": {
+    "status": "GREEN",
+    "destroyed_instance_ids": [
+      45049291,
+      45049292
+    ],
+    "active_instance_count_after_cleanup": 0,
+    "deleted_ephemeral_ssh_key_id": 1098082,
+    "ephemeral_account_key_present_after_cleanup": false,
+    "local_ephemeral_private_key_present_after_cleanup": false,
+    "remaining_volume_ids": [
+      45042496
+    ]
+  },
+  "scope_limit": "This packet proves the selected H100 environment and no-science staging path. A future science instance must repeat instance-bound smoke, cache verification, and durable return before G1."
+}

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:17:00Z",
+  "program": "parallax",
+  "status": "FROZEN_INTERFACE_INTERACTION_METRIC_ALL_PAID_ACTION_OFF",
+  "scope": "FUTURE_HELDOUT_METRIC_FROZEN_EXISTING_PG2_REPLAY_DISCOVERY_ONLY",
+  "supersedes_for_execution": "parallax_execution_freeze_v105.json",
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v105.json",
+    "sha256": "a0d4ecc99064b12b2af01645a173ad96970d2b2801af6c2615aa221ade664286",
+    "status": "FROZEN_POST_EXECUTION_SAFETY_RECONCILIATION_ALL_PAID_ACTION_OFF"
+  },
+  "metric": {
+    "config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_interface_interaction_metric_v1.yaml",
+      "sha256": "5bffe282c29def40828add88b7d2158fd8a41f3e16b166e02e641bbae3bcf608"
+    },
+    "spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_interface_interaction_metric_spec.md",
+      "sha256": "a92181ec909d12942a59b5e6f11ac63575f3d9fd0a63bbba7b4fc5b94ec6ecba"
+    },
+    "implementation": {
+      "path": "infra/vast/parallax/training_interface_interaction.py",
+      "sha256": "ca95530cb74182c549f18535ab12787660c1dd17608164b1b71a771097ecfbb7"
+    },
+    "audit_driver": {
+      "path": "infra/vast/parallax/audit_interface_interaction.py",
+      "sha256": "d932d2f2e5b5f3cd6b8c1a62b7177ab0f493bc025578a63cdb8582dba85f471a"
+    },
+    "plant_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_interface_interaction_metric_plants_v1.json",
+      "sha256": "a5072f606ae5ca803cb53fb08a80fe0805ccecb01c42b19c1cbc194414a7687b",
+      "focused_passed": 10,
+      "full_passed": 422,
+      "failed": 0
+    }
+  },
+  "registration_boundary": {
+    "existing_pg2_v3_seen_before_metric_freeze": true,
+    "existing_pg2_v3_use": "DISCOVERY_POSTHOC_INSTRUMENT_AUDIT_ONLY",
+    "existing_registered_verdict": "RED_SEMANTIC_NONUNIFORM",
+    "existing_verdict_rescue_or_promotion": "FORBIDDEN",
+    "fresh_confirmation_requires_unseen_source_frozen_after_v106": true
+  },
+  "scientific_state": {
+    "pg2_interface_control": "RED_SEMANTIC_NONUNIFORM",
+    "pg1_interface_control": "NOT_RUN_PRIMARY_STATE_UNCHANGED",
+    "G3": "NOT_GREEN",
+    "seed29": "FORBIDDEN",
+    "confirmation": "FORBIDDEN",
+    "promotion": "FORBIDDEN",
+    "single_pg1_pg2_causal_chain": false
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "data_read": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "permitted_unpaid_work": [
+    "replay_frozen_metric_on_existing_pg2_terminal_as_posthoc_discovery",
+    "create_machine_readable_audit_visual_and_journal",
+    "audit_next_primary_lineage_estimand_without_cloud_mutation"
+  ],
+  "claim_boundary": "METRIC_FROZEN_BEFORE_SCRIPTED_REPLAY_NO_PAID_OR_PROMOTIONAL_AUTHORITY"
+}

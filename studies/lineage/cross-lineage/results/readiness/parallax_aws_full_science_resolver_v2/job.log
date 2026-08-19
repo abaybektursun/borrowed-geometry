@@ -1,0 +1,621 @@
+Shutdown scheduled for Fri 2026-07-17 02:23:45 UTC, use 'shutdown -c' to cancel.
+WAITING_FOR_EXTERNAL_REAPER_RELEASE run_id=full-science-resolve-v2-20260717T014825Z instance_id=i-092c711b5dcaf8659
+PAYLOAD_RELEASED
+Amazon Linux 2023 repository                     74 MB/s |  71 MB     00:00    
+Amazon Linux 2023 Kernel Livepatch repository   410 kB/s |  55 kB     00:00    
+Last metadata expiration check: 0:00:01 ago on Fri Jul 17 01:49:15 2026.
+Package jq-1.8.1-60.amzn2023.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package                  Arch     Version                  Repository     Size
+================================================================================
+Installing:
+ docker                   x86_64   25.0.16-1.amzn2023.0.3   amazonlinux    47 M
+Installing dependencies:
+ container-selinux        noarch   4:2.245.0-1.amzn2023     amazonlinux    58 k
+ containerd               x86_64   2.2.5-1.amzn2023.0.1     amazonlinux    24 M
+ iptables-libs            x86_64   1.8.8-3.amzn2023.0.2     amazonlinux   401 k
+ iptables-nft             x86_64   1.8.8-3.amzn2023.0.2     amazonlinux   183 k
+ libcgroup                x86_64   3.0-1.amzn2023.0.1       amazonlinux    75 k
+ libnetfilter_conntrack   x86_64   1.0.8-2.amzn2023.0.2     amazonlinux    58 k
+ libnfnetlink             x86_64   1.0.1-19.amzn2023.0.2    amazonlinux    30 k
+ libnftnl                 x86_64   1.2.2-2.amzn2023.0.2     amazonlinux    84 k
+ pigz                     x86_64   2.5-1.amzn2023.0.4       amazonlinux    83 k
+ runc                     x86_64   1.3.5-1.amzn2023.0.2     amazonlinux   3.9 M
+
+Transaction Summary
+================================================================================
+Install  11 Packages
+
+Total download size: 76 M
+Installed size: 284 M
+Downloading Packages:
+(1/11): container-selinux-2.245.0-1.amzn2023.no 1.0 MB/s |  58 kB     00:00    
+(2/11): iptables-libs-1.8.8-3.amzn2023.0.2.x86_  11 MB/s | 401 kB     00:00    
+(3/11): iptables-nft-1.8.8-3.amzn2023.0.2.x86_6 5.6 MB/s | 183 kB     00:00    
+(4/11): libcgroup-3.0-1.amzn2023.0.1.x86_64.rpm 2.8 MB/s |  75 kB     00:00    
+(5/11): libnetfilter_conntrack-1.0.8-2.amzn2023 2.2 MB/s |  58 kB     00:00    
+(6/11): libnfnetlink-1.0.1-19.amzn2023.0.2.x86_ 1.1 MB/s |  30 kB     00:00    
+(7/11): libnftnl-1.2.2-2.amzn2023.0.2.x86_64.rp 3.2 MB/s |  84 kB     00:00    
+(8/11): pigz-2.5-1.amzn2023.0.4.x86_64.rpm      3.1 MB/s |  83 kB     00:00    
+(9/11): containerd-2.2.5-1.amzn2023.0.1.x86_64.  65 MB/s |  24 MB     00:00    
+(10/11): runc-1.3.5-1.amzn2023.0.2.x86_64.rpm    27 MB/s | 3.9 MB     00:00    
+(11/11): docker-25.0.16-1.amzn2023.0.3.x86_64.r  70 MB/s |  47 MB     00:00    
+--------------------------------------------------------------------------------
+Total                                           102 MB/s |  76 MB     00:00     
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1 
+  Installing       : runc-1.3.5-1.amzn2023.0.2.x86_64                      1/11 
+  Installing       : containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Running scriptlet: containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Installing       : pigz-2.5-1.amzn2023.0.4.x86_64                        3/11 
+  Installing       : libnftnl-1.2.2-2.amzn2023.0.2.x86_64                  4/11 
+  Installing       : libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64             5/11 
+  Installing       : libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64    6/11 
+  Installing       : iptables-libs-1.8.8-3.amzn2023.0.2.x86_64             7/11 
+  Installing       : iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              8/11 
+  Running scriptlet: iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              8/11 
+  Installing       : libcgroup-3.0-1.amzn2023.0.1.x86_64                   9/11 
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Installing       : container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Installing       : docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+Created symlink /etc/systemd/system/sockets.target.wants/docker.socket → /usr/lib/systemd/system/docker.socket.
+
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        11/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Verifying        : container-selinux-4:2.245.0-1.amzn2023.noarch         1/11 
+  Verifying        : containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Verifying        : docker-25.0.16-1.amzn2023.0.3.x86_64                  3/11 
+  Verifying        : iptables-libs-1.8.8-3.amzn2023.0.2.x86_64             4/11 
+  Verifying        : iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              5/11 
+  Verifying        : libcgroup-3.0-1.amzn2023.0.1.x86_64                   6/11 
+  Verifying        : libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64    7/11 
+  Verifying        : libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64             8/11 
+  Verifying        : libnftnl-1.2.2-2.amzn2023.0.2.x86_64                  9/11 
+  Verifying        : pigz-2.5-1.amzn2023.0.4.x86_64                       10/11 
+  Verifying        : runc-1.3.5-1.amzn2023.0.2.x86_64                     11/11 
+
+Installed:
+  container-selinux-4:2.245.0-1.amzn2023.noarch                                 
+  containerd-2.2.5-1.amzn2023.0.1.x86_64                                        
+  docker-25.0.16-1.amzn2023.0.3.x86_64                                          
+  iptables-libs-1.8.8-3.amzn2023.0.2.x86_64                                     
+  iptables-nft-1.8.8-3.amzn2023.0.2.x86_64                                      
+  libcgroup-3.0-1.amzn2023.0.1.x86_64                                           
+  libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64                            
+  libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64                                     
+  libnftnl-1.2.2-2.amzn2023.0.2.x86_64                                          
+  pigz-2.5-1.amzn2023.0.4.x86_64                                                
+  runc-1.3.5-1.amzn2023.0.2.x86_64                                              
+
+Complete!
+Created symlink /etc/systemd/system/multi-user.target.wants/docker.service → /usr/lib/systemd/system/docker.service.
+WARNING! Your password will be stored unencrypted in /root/.docker/config.json.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+
+Login Succeeded
+769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0: Pulling from parallax/runtime-minimal
+0e5f8475f38b: Pulling fs layer
+19a4b2f51a00: Pulling fs layer
+a2d7b729ba0a: Pulling fs layer
+a354479b7b61: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+2ebf2937caf9: Pulling fs layer
+976b7fc9f415: Pulling fs layer
+9297e2e93d2b: Pulling fs layer
+02c8fb24051c: Pulling fs layer
+c0246098c3bd: Pulling fs layer
+ebc0be24d845: Pulling fs layer
+a92306a6f18d: Pulling fs layer
+518bb8d659cf: Pulling fs layer
+1cc04506868f: Pulling fs layer
+1882923ca1f7: Pulling fs layer
+cbb9bf1f6797: Pulling fs layer
+45055ebf6618: Pulling fs layer
+a75ed521b65d: Pulling fs layer
+8112a1f5cc99: Pulling fs layer
+070d38fe452d: Pulling fs layer
+846dfb3a18ef: Pulling fs layer
+e1cf50030e6f: Pulling fs layer
+d40955e3fdcb: Pulling fs layer
+46affcb74f1b: Pulling fs layer
+45c8da82fccc: Pulling fs layer
+06874740a1ef: Pulling fs layer
+4c96f5071a41: Pulling fs layer
+1e46fe4ec11d: Pulling fs layer
+aab1e74b06d9: Pulling fs layer
+e8810abd17b4: Pulling fs layer
+02897974a5b7: Pulling fs layer
+d94c95ffdd79: Pulling fs layer
+529be856be6b: Pulling fs layer
+9cda91fad04b: Pulling fs layer
+af10d37ceff2: Pulling fs layer
+c94d17e87b0e: Pulling fs layer
+a5a68040dcc6: Pulling fs layer
+c54f79260fe8: Pulling fs layer
+3e6679502738: Pulling fs layer
+5d73d0b38500: Pulling fs layer
+0520f9871cf4: Pulling fs layer
+128c5c0635fe: Pulling fs layer
+da58b8304023: Pulling fs layer
+76300264864f: Pulling fs layer
+56dbecfc7798: Pulling fs layer
+a36613f989bf: Pulling fs layer
+185f407b87c5: Pulling fs layer
+75833c2526f6: Pulling fs layer
+944ced295a9b: Pulling fs layer
+9f8709892bc8: Pulling fs layer
+72890fd07d76: Pulling fs layer
+0a1d6b388bae: Pulling fs layer
+052334f7b919: Pulling fs layer
+4637cfeaa2c9: Pulling fs layer
+a12ef916fc84: Pulling fs layer
+5c78297dde80: Pulling fs layer
+881147dd4e82: Pulling fs layer
+d3e9b2f3cfa1: Pulling fs layer
+d180d1d1b06d: Pulling fs layer
+495bbd5eaab7: Pulling fs layer
+02897974a5b7: Waiting
+d94c95ffdd79: Waiting
+529be856be6b: Waiting
+9cda91fad04b: Waiting
+af10d37ceff2: Waiting
+c94d17e87b0e: Waiting
+a5a68040dcc6: Waiting
+c54f79260fe8: Waiting
+3e6679502738: Waiting
+5d73d0b38500: Waiting
+0520f9871cf4: Waiting
+128c5c0635fe: Waiting
+da58b8304023: Waiting
+76300264864f: Waiting
+56dbecfc7798: Waiting
+a36613f989bf: Waiting
+185f407b87c5: Waiting
+75833c2526f6: Waiting
+944ced295a9b: Waiting
+9f8709892bc8: Waiting
+72890fd07d76: Waiting
+0a1d6b388bae: Waiting
+052334f7b919: Waiting
+4637cfeaa2c9: Waiting
+a12ef916fc84: Waiting
+5c78297dde80: Waiting
+881147dd4e82: Waiting
+d3e9b2f3cfa1: Waiting
+d180d1d1b06d: Waiting
+495bbd5eaab7: Waiting
+a354479b7b61: Waiting
+4f4fb700ef54: Waiting
+2ebf2937caf9: Waiting
+976b7fc9f415: Waiting
+9297e2e93d2b: Waiting
+02c8fb24051c: Waiting
+c0246098c3bd: Waiting
+ebc0be24d845: Waiting
+a92306a6f18d: Waiting
+518bb8d659cf: Waiting
+1cc04506868f: Waiting
+1882923ca1f7: Waiting
+cbb9bf1f6797: Waiting
+45055ebf6618: Waiting
+a75ed521b65d: Waiting
+8112a1f5cc99: Waiting
+070d38fe452d: Waiting
+846dfb3a18ef: Waiting
+e1cf50030e6f: Waiting
+d40955e3fdcb: Waiting
+46affcb74f1b: Waiting
+45c8da82fccc: Waiting
+06874740a1ef: Waiting
+4c96f5071a41: Waiting
+1e46fe4ec11d: Waiting
+aab1e74b06d9: Waiting
+e8810abd17b4: Waiting
+19a4b2f51a00: Verifying Checksum
+19a4b2f51a00: Download complete
+a2d7b729ba0a: Verifying Checksum
+a2d7b729ba0a: Download complete
+4f4fb700ef54: Verifying Checksum
+4f4fb700ef54: Download complete
+a354479b7b61: Verifying Checksum
+a354479b7b61: Download complete
+2ebf2937caf9: Verifying Checksum
+2ebf2937caf9: Download complete
+9297e2e93d2b: Verifying Checksum
+9297e2e93d2b: Download complete
+0e5f8475f38b: Verifying Checksum
+0e5f8475f38b: Download complete
+02c8fb24051c: Verifying Checksum
+02c8fb24051c: Download complete
+c0246098c3bd: Verifying Checksum
+c0246098c3bd: Download complete
+a92306a6f18d: Verifying Checksum
+a92306a6f18d: Download complete
+518bb8d659cf: Verifying Checksum
+518bb8d659cf: Download complete
+ebc0be24d845: Verifying Checksum
+ebc0be24d845: Download complete
+1882923ca1f7: Verifying Checksum
+1882923ca1f7: Download complete
+1cc04506868f: Verifying Checksum
+1cc04506868f: Download complete
+45055ebf6618: Verifying Checksum
+45055ebf6618: Download complete
+cbb9bf1f6797: Verifying Checksum
+cbb9bf1f6797: Download complete
+8112a1f5cc99: Verifying Checksum
+8112a1f5cc99: Download complete
+070d38fe452d: Verifying Checksum
+070d38fe452d: Download complete
+846dfb3a18ef: Verifying Checksum
+846dfb3a18ef: Download complete
+e1cf50030e6f: Verifying Checksum
+e1cf50030e6f: Download complete
+d40955e3fdcb: Verifying Checksum
+d40955e3fdcb: Download complete
+46affcb74f1b: Verifying Checksum
+46affcb74f1b: Download complete
+a75ed521b65d: Verifying Checksum
+a75ed521b65d: Download complete
+06874740a1ef: Verifying Checksum
+06874740a1ef: Download complete
+45c8da82fccc: Verifying Checksum
+45c8da82fccc: Download complete
+4c96f5071a41: Verifying Checksum
+4c96f5071a41: Download complete
+1e46fe4ec11d: Verifying Checksum
+1e46fe4ec11d: Download complete
+e8810abd17b4: Verifying Checksum
+e8810abd17b4: Download complete
+0e5f8475f38b: Pull complete
+aab1e74b06d9: Verifying Checksum
+aab1e74b06d9: Download complete
+19a4b2f51a00: Pull complete
+d94c95ffdd79: Verifying Checksum
+d94c95ffdd79: Download complete
+a2d7b729ba0a: Pull complete
+a354479b7b61: Pull complete
+4f4fb700ef54: Pull complete
+529be856be6b: Verifying Checksum
+529be856be6b: Download complete
+9cda91fad04b: Verifying Checksum
+9cda91fad04b: Download complete
+af10d37ceff2: Verifying Checksum
+af10d37ceff2: Download complete
+c94d17e87b0e: Verifying Checksum
+c94d17e87b0e: Download complete
+976b7fc9f415: Verifying Checksum
+976b7fc9f415: Download complete
+a5a68040dcc6: Verifying Checksum
+a5a68040dcc6: Download complete
+c54f79260fe8: Verifying Checksum
+c54f79260fe8: Download complete
+3e6679502738: Verifying Checksum
+3e6679502738: Download complete
+5d73d0b38500: Verifying Checksum
+5d73d0b38500: Download complete
+128c5c0635fe: Verifying Checksum
+128c5c0635fe: Download complete
+2ebf2937caf9: Pull complete
+da58b8304023: Verifying Checksum
+da58b8304023: Download complete
+76300264864f: Verifying Checksum
+76300264864f: Download complete
+56dbecfc7798: Verifying Checksum
+56dbecfc7798: Download complete
+02897974a5b7: Verifying Checksum
+02897974a5b7: Download complete
+185f407b87c5: Verifying Checksum
+185f407b87c5: Download complete
+75833c2526f6: Verifying Checksum
+75833c2526f6: Download complete
+a36613f989bf: Verifying Checksum
+a36613f989bf: Download complete
+944ced295a9b: Verifying Checksum
+944ced295a9b: Download complete
+0520f9871cf4: Verifying Checksum
+0520f9871cf4: Download complete
+72890fd07d76: Verifying Checksum
+72890fd07d76: Download complete
+9f8709892bc8: Verifying Checksum
+9f8709892bc8: Download complete
+052334f7b919: Verifying Checksum
+052334f7b919: Download complete
+a12ef916fc84: Verifying Checksum
+a12ef916fc84: Download complete
+4637cfeaa2c9: Verifying Checksum
+4637cfeaa2c9: Download complete
+0a1d6b388bae: Verifying Checksum
+0a1d6b388bae: Download complete
+881147dd4e82: Verifying Checksum
+881147dd4e82: Download complete
+d3e9b2f3cfa1: Verifying Checksum
+d3e9b2f3cfa1: Download complete
+d180d1d1b06d: Verifying Checksum
+d180d1d1b06d: Download complete
+495bbd5eaab7: Verifying Checksum
+495bbd5eaab7: Download complete
+5c78297dde80: Verifying Checksum
+5c78297dde80: Download complete
+976b7fc9f415: Pull complete
+9297e2e93d2b: Pull complete
+02c8fb24051c: Pull complete
+c0246098c3bd: Pull complete
+ebc0be24d845: Pull complete
+a92306a6f18d: Pull complete
+518bb8d659cf: Pull complete
+1cc04506868f: Pull complete
+1882923ca1f7: Pull complete
+cbb9bf1f6797: Pull complete
+45055ebf6618: Pull complete
+a75ed521b65d: Pull complete
+8112a1f5cc99: Pull complete
+070d38fe452d: Pull complete
+846dfb3a18ef: Pull complete
+e1cf50030e6f: Pull complete
+d40955e3fdcb: Pull complete
+46affcb74f1b: Pull complete
+45c8da82fccc: Pull complete
+06874740a1ef: Pull complete
+4c96f5071a41: Pull complete
+1e46fe4ec11d: Pull complete
+aab1e74b06d9: Pull complete
+e8810abd17b4: Pull complete
+02897974a5b7: Pull complete
+d94c95ffdd79: Pull complete
+529be856be6b: Pull complete
+9cda91fad04b: Pull complete
+af10d37ceff2: Pull complete
+c94d17e87b0e: Pull complete
+a5a68040dcc6: Pull complete
+c54f79260fe8: Pull complete
+3e6679502738: Pull complete
+5d73d0b38500: Pull complete
+0520f9871cf4: Pull complete
+128c5c0635fe: Pull complete
+da58b8304023: Pull complete
+76300264864f: Pull complete
+56dbecfc7798: Pull complete
+a36613f989bf: Pull complete
+185f407b87c5: Pull complete
+75833c2526f6: Pull complete
+944ced295a9b: Pull complete
+9f8709892bc8: Pull complete
+72890fd07d76: Pull complete
+0a1d6b388bae: Pull complete
+052334f7b919: Pull complete
+4637cfeaa2c9: Pull complete
+a12ef916fc84: Pull complete
+5c78297dde80: Pull complete
+881147dd4e82: Pull complete
+d3e9b2f3cfa1: Pull complete
+d180d1d1b06d: Pull complete
+495bbd5eaab7: Pull complete
+Digest: sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0
+Status: Downloaded newer image for 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0
+769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0
+0670424b564b4f2b5e94fad6409092d2f3421bc1cc8b71bf68d76ce3711de06f
+Requirement already satisfied: torch==2.13.0 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 1)) (2.13.0)
+Collecting torchvision==0.28.0 (from -r /out/requirements.lock (line 2))
+  Downloading torchvision-0.28.0-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (5.6 kB)
+Requirement already satisfied: transformers==5.5.4 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 3)) (5.5.4)
+Requirement already satisfied: accelerate==1.14.0 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 4)) (1.14.0)
+Requirement already satisfied: safetensors==0.8.0 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 5)) (0.8.0)
+Requirement already satisfied: huggingface-hub==1.23.0 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 6)) (1.23.0)
+Collecting datasets==5.0.0 (from -r /out/requirements.lock (line 7))
+  Downloading datasets-5.0.0-py3-none-any.whl.metadata (23 kB)
+Collecting scikit-learn==1.9.0 (from -r /out/requirements.lock (line 8))
+  Downloading scikit_learn-1.9.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (11 kB)
+Collecting scipy==1.18.0 (from -r /out/requirements.lock (line 9))
+  Downloading scipy-1.18.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 62.3/62.3 kB 13.0 MB/s eta 0:00:00
+Requirement already satisfied: einops==0.8.2 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 10)) (0.8.2)
+Requirement already satisfied: peft==0.19.1 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 11)) (0.19.1)
+Collecting numpy==2.5.1 (from -r /out/requirements.lock (line 12))
+  Downloading numpy-2.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)
+Collecting pillow==12.3.0 (from -r /out/requirements.lock (line 13))
+  Downloading pillow-12.3.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (9.1 kB)
+Requirement already satisfied: pyyaml==6.0.3 in /usr/local/lib/python3.12/dist-packages (from -r /out/requirements.lock (line 14)) (6.0.3)
+Collecting matplotlib==3.10.8 (from -r /out/requirements.lock (line 15))
+  Downloading matplotlib-3.10.8-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (52 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 52.8/52.8 kB 154.5 MB/s eta 0:00:00
+Collecting zarr==3.2.1 (from -r /out/requirements.lock (line 16))
+  Downloading zarr-3.2.1-py3-none-any.whl.metadata (8.7 kB)
+Collecting pyarrow==25.0.0 (from -r /out/requirements.lock (line 17))
+  Downloading pyarrow-25.0.0-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (3.0 kB)
+Requirement already satisfied: filelock in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (3.30.2)
+Requirement already satisfied: typing-extensions>=4.10.0 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (4.15.0)
+Requirement already satisfied: setuptools>=77.0.3 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (82.0.1)
+Requirement already satisfied: sympy>=1.13.3 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (1.14.0)
+Requirement already satisfied: networkx>=2.5.1 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (3.6.1)
+Requirement already satisfied: jinja2 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (3.1.6)
+Requirement already satisfied: fsspec>=0.8.5 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (2026.6.0)
+Requirement already satisfied: cuda-toolkit==13.0.3 in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (13.0.3.0)
+Requirement already satisfied: cuda-bindings<14,>=13.0.3 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (13.3.1)
+Requirement already satisfied: nvidia-cudnn-cu13==9.20.0.48 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (9.20.0.48)
+Requirement already satisfied: nvidia-cusparselt-cu13==0.8.1 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (0.8.1)
+Requirement already satisfied: nvidia-nccl-cu13==2.29.7 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (2.29.7)
+Requirement already satisfied: nvidia-nvshmem-cu13==3.4.5 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (3.4.5)
+Requirement already satisfied: triton==3.7.1 in /usr/local/lib/python3.12/dist-packages (from torch==2.13.0->-r /out/requirements.lock (line 1)) (3.7.1)
+Requirement already satisfied: packaging>=20.0 in /usr/local/lib/python3.12/dist-packages (from transformers==5.5.4->-r /out/requirements.lock (line 3)) (26.2)
+Requirement already satisfied: regex>=2025.10.22 in /usr/local/lib/python3.12/dist-packages (from transformers==5.5.4->-r /out/requirements.lock (line 3)) (2026.7.10)
+Requirement already satisfied: tokenizers<=0.23.0,>=0.22.0 in /usr/local/lib/python3.12/dist-packages (from transformers==5.5.4->-r /out/requirements.lock (line 3)) (0.22.2)
+Requirement already satisfied: typer in /usr/local/lib/python3.12/dist-packages (from transformers==5.5.4->-r /out/requirements.lock (line 3)) (0.27.0)
+Requirement already satisfied: tqdm>=4.27 in /usr/local/lib/python3.12/dist-packages (from transformers==5.5.4->-r /out/requirements.lock (line 3)) (4.68.0)
+Requirement already satisfied: psutil in /usr/local/lib/python3.12/dist-packages (from accelerate==1.14.0->-r /out/requirements.lock (line 4)) (7.2.2)
+Requirement already satisfied: click<9.0.0,>=8.4.2 in /usr/local/lib/python3.12/dist-packages (from huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (8.4.2)
+Requirement already satisfied: hf-xet<2.0.0,>=1.5.1 in /usr/local/lib/python3.12/dist-packages (from huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (1.5.2)
+Requirement already satisfied: httpx<1,>=0.23.0 in /usr/local/lib/python3.12/dist-packages (from huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (0.28.1)
+Collecting dill<0.4.2,>=0.3.0 (from datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading dill-0.4.1-py3-none-any.whl.metadata (10 kB)
+Collecting pandas (from datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading pandas-3.0.3-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl.metadata (79 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 79.5/79.5 kB 106.9 MB/s eta 0:00:00
+Requirement already satisfied: requests>=2.32.2 in /usr/local/lib/python3.12/dist-packages (from datasets==5.0.0->-r /out/requirements.lock (line 7)) (2.34.2)
+Collecting xxhash (from datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading xxhash-3.8.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (15 kB)
+Collecting multiprocess<0.70.20 (from datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading multiprocess-0.70.19-py312-none-any.whl.metadata (7.5 kB)
+Collecting fsspec>=0.8.5 (from torch==2.13.0->-r /out/requirements.lock (line 1))
+  Downloading fsspec-2026.4.0-py3-none-any.whl.metadata (10 kB)
+Collecting joblib>=1.4.0 (from scikit-learn==1.9.0->-r /out/requirements.lock (line 8))
+  Downloading joblib-1.5.3-py3-none-any.whl.metadata (5.5 kB)
+Collecting narwhals>=2.0.1 (from scikit-learn==1.9.0->-r /out/requirements.lock (line 8))
+  Downloading narwhals-2.24.0-py3-none-any.whl.metadata (15 kB)
+Collecting threadpoolctl>=3.5.0 (from scikit-learn==1.9.0->-r /out/requirements.lock (line 8))
+  Downloading threadpoolctl-3.6.0-py3-none-any.whl.metadata (13 kB)
+Collecting contourpy>=1.0.1 (from matplotlib==3.10.8->-r /out/requirements.lock (line 15))
+  Downloading contourpy-1.3.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (5.5 kB)
+Collecting cycler>=0.10 (from matplotlib==3.10.8->-r /out/requirements.lock (line 15))
+  Downloading cycler-0.12.1-py3-none-any.whl.metadata (3.8 kB)
+Collecting fonttools>=4.22.0 (from matplotlib==3.10.8->-r /out/requirements.lock (line 15))
+  Downloading fonttools-4.63.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (118 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 118.7/118.7 kB 170.2 MB/s eta 0:00:00
+Collecting kiwisolver>=1.3.1 (from matplotlib==3.10.8->-r /out/requirements.lock (line 15))
+  Downloading kiwisolver-1.5.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (5.1 kB)
+Requirement already satisfied: pyparsing>=3 in /usr/lib/python3/dist-packages (from matplotlib==3.10.8->-r /out/requirements.lock (line 15)) (3.1.1)
+Requirement already satisfied: python-dateutil>=2.7 in /usr/local/lib/python3.12/dist-packages (from matplotlib==3.10.8->-r /out/requirements.lock (line 15)) (2.9.0.post0)
+Collecting donfig>=0.8 (from zarr==3.2.1->-r /out/requirements.lock (line 16))
+  Downloading donfig-0.8.1.post1-py3-none-any.whl.metadata (5.0 kB)
+Collecting google-crc32c>=1.5 (from zarr==3.2.1->-r /out/requirements.lock (line 16))
+  Downloading google_crc32c-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl.metadata (1.7 kB)
+Collecting numcodecs>=0.14 (from zarr==3.2.1->-r /out/requirements.lock (line 16))
+  Downloading numcodecs-0.16.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (3.4 kB)
+Requirement already satisfied: nvidia-cublas==13.1.1.3.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (13.1.1.3)
+Requirement already satisfied: nvidia-cuda-nvrtc==13.0.88.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (13.0.88)
+Requirement already satisfied: nvidia-cuda-runtime==13.0.96.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (13.0.96)
+Requirement already satisfied: nvidia-cufft==12.0.0.61.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (12.0.0.61)
+Requirement already satisfied: nvidia-nvjitlink<14,>=13.0.88 in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (13.3.33)
+Requirement already satisfied: nvidia-cufile==1.15.1.6.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (1.15.1.6)
+Requirement already satisfied: nvidia-cuda-cupti==13.0.85.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (13.0.85)
+Requirement already satisfied: nvidia-curand==10.4.0.35.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (10.4.0.35)
+Requirement already satisfied: nvidia-cusolver==12.0.4.66.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (12.0.4.66)
+Requirement already satisfied: nvidia-cusparse==12.6.3.3.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (12.6.3.3)
+Requirement already satisfied: nvidia-nvtx==13.0.85.* in /usr/local/lib/python3.12/dist-packages (from cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.0.3; platform_system == "Linux"->torch==2.13.0->-r /out/requirements.lock (line 1)) (13.0.85)
+Requirement already satisfied: cuda-pathfinder>=1.4.2 in /usr/local/lib/python3.12/dist-packages (from cuda-bindings<14,>=13.0.3->torch==2.13.0->-r /out/requirements.lock (line 1)) (1.5.6)
+Collecting aiohttp!=4.0.0a0,!=4.0.0a1 (from fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading aiohttp-3.14.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (8.3 kB)
+Requirement already satisfied: anyio in /usr/local/lib/python3.12/dist-packages (from httpx<1,>=0.23.0->huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (4.13.0)
+Requirement already satisfied: certifi in /usr/local/lib/python3.12/dist-packages (from httpx<1,>=0.23.0->huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (2026.5.20)
+Requirement already satisfied: httpcore==1.* in /usr/local/lib/python3.12/dist-packages (from httpx<1,>=0.23.0->huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (1.0.9)
+Requirement already satisfied: idna in /usr/local/lib/python3.12/dist-packages (from httpx<1,>=0.23.0->huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (3.18)
+Requirement already satisfied: h11>=0.16 in /usr/local/lib/python3.12/dist-packages (from httpcore==1.*->httpx<1,>=0.23.0->huggingface-hub==1.23.0->-r /out/requirements.lock (line 6)) (0.16.0)
+Requirement already satisfied: six>=1.5 in /usr/local/lib/python3.12/dist-packages (from python-dateutil>=2.7->matplotlib==3.10.8->-r /out/requirements.lock (line 15)) (1.17.0)
+Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.12/dist-packages (from requests>=2.32.2->datasets==5.0.0->-r /out/requirements.lock (line 7)) (3.4.7)
+Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.12/dist-packages (from requests>=2.32.2->datasets==5.0.0->-r /out/requirements.lock (line 7)) (2.7.0)
+Requirement already satisfied: mpmath<1.4,>=1.1.0 in /usr/local/lib/python3.12/dist-packages (from sympy>=1.13.3->torch==2.13.0->-r /out/requirements.lock (line 1)) (1.3.0)
+Requirement already satisfied: MarkupSafe>=2.0 in /usr/local/lib/python3.12/dist-packages (from jinja2->torch==2.13.0->-r /out/requirements.lock (line 1)) (3.0.3)
+Requirement already satisfied: shellingham>=1.3.0 in /usr/local/lib/python3.12/dist-packages (from typer->transformers==5.5.4->-r /out/requirements.lock (line 3)) (1.5.4)
+Requirement already satisfied: rich>=13.8.0 in /usr/local/lib/python3.12/dist-packages (from typer->transformers==5.5.4->-r /out/requirements.lock (line 3)) (15.0.0)
+Requirement already satisfied: annotated-doc>=0.0.2 in /usr/local/lib/python3.12/dist-packages (from typer->transformers==5.5.4->-r /out/requirements.lock (line 3)) (0.0.4)
+Collecting aiohappyeyeballs>=2.5.0 (from aiohttp!=4.0.0a0,!=4.0.0a1->fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl.metadata (5.9 kB)
+Collecting aiosignal>=1.4.0 (from aiohttp!=4.0.0a0,!=4.0.0a1->fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading aiosignal-1.4.0-py3-none-any.whl.metadata (3.7 kB)
+Requirement already satisfied: attrs>=17.3.0 in /usr/local/lib/python3.12/dist-packages (from aiohttp!=4.0.0a0,!=4.0.0a1->fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7)) (26.1.0)
+Collecting frozenlist>=1.1.1 (from aiohttp!=4.0.0a0,!=4.0.0a1->fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (20 kB)
+Collecting multidict<7.0,>=4.5 (from aiohttp!=4.0.0a0,!=4.0.0a1->fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading multidict-6.7.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (5.3 kB)
+Collecting propcache>=0.2.0 (from aiohttp!=4.0.0a0,!=4.0.0a1->fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading propcache-0.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (16 kB)
+Collecting yarl<2.0,>=1.17.0 (from aiohttp!=4.0.0a0,!=4.0.0a1->fsspec[http]<=2026.4.0,>=2023.1.0->datasets==5.0.0->-r /out/requirements.lock (line 7))
+  Downloading yarl-1.24.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (94 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 94.2/94.2 kB 108.8 MB/s eta 0:00:00
+Requirement already satisfied: markdown-it-py>=2.2.0 in /usr/local/lib/python3.12/dist-packages (from rich>=13.8.0->typer->transformers==5.5.4->-r /out/requirements.lock (line 3)) (4.2.0)
+Requirement already satisfied: pygments<3.0.0,>=2.13.0 in /usr/local/lib/python3.12/dist-packages (from rich>=13.8.0->typer->transformers==5.5.4->-r /out/requirements.lock (line 3)) (2.20.0)
+Requirement already satisfied: mdurl~=0.1 in /usr/local/lib/python3.12/dist-packages (from markdown-it-py>=2.2.0->rich>=13.8.0->typer->transformers==5.5.4->-r /out/requirements.lock (line 3)) (0.1.2)
+Downloading torchvision-0.28.0-cp312-cp312-manylinux_2_28_x86_64.whl (7.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.7/7.7 MB 138.9 MB/s eta 0:00:00
+Downloading datasets-5.0.0-py3-none-any.whl (555 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 555.1/555.1 kB 154.2 MB/s eta 0:00:00
+Downloading scikit_learn-1.9.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (9.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.1/9.1 MB 144.8 MB/s eta 0:00:00
+Downloading scipy-1.18.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB 136.6 MB/s eta 0:00:00
+Downloading numpy-2.5.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (16.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.7/16.7 MB 121.9 MB/s eta 0:00:00
+Downloading pillow-12.3.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (6.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.9/6.9 MB 142.2 MB/s eta 0:00:00
+Downloading matplotlib-3.10.8-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (8.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.7/8.7 MB 136.6 MB/s eta 0:00:00
+Downloading zarr-3.2.1-py3-none-any.whl (319 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 319.6/319.6 kB 180.2 MB/s eta 0:00:00
+Downloading pyarrow-25.0.0-cp312-cp312-manylinux_2_28_x86_64.whl (50.1 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 50.1/50.1 MB 134.9 MB/s eta 0:00:00
+Downloading contourpy-1.3.3-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (362 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 362.6/362.6 kB 180.5 MB/s eta 0:00:00
+Downloading cycler-0.12.1-py3-none-any.whl (8.3 kB)
+Downloading dill-0.4.1-py3-none-any.whl (120 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 120.0/120.0 kB 146.0 MB/s eta 0:00:00
+Downloading donfig-0.8.1.post1-py3-none-any.whl (21 kB)
+Downloading fonttools-4.63.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.0/5.0 MB 144.1 MB/s eta 0:00:00
+Downloading fsspec-2026.4.0-py3-none-any.whl (203 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 203.4/203.4 kB 183.9 MB/s eta 0:00:00
+Downloading google_crc32c-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl (33 kB)
+Downloading joblib-1.5.3-py3-none-any.whl (309 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 309.1/309.1 kB 121.4 MB/s eta 0:00:00
+Downloading kiwisolver-1.5.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (1.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.5/1.5 MB 129.5 MB/s eta 0:00:00
+Downloading multiprocess-0.70.19-py312-none-any.whl (150 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 150.3/150.3 kB 166.3 MB/s eta 0:00:00
+Downloading narwhals-2.24.0-py3-none-any.whl (461 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 461.0/461.0 kB 184.2 MB/s eta 0:00:00
+Downloading numcodecs-0.16.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (9.2 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.2/9.2 MB 42.4 MB/s eta 0:00:00
+Downloading threadpoolctl-3.6.0-py3-none-any.whl (18 kB)
+Downloading pandas-3.0.3-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (10.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.9/10.9 MB 13.9 MB/s eta 0:00:00
+Downloading xxhash-3.8.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (220 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 220.5/220.5 kB 166.4 MB/s eta 0:00:00
+Downloading aiohttp-3.14.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.8 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.8/1.8 MB 134.3 MB/s eta 0:00:00
+Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
+Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+Downloading frozenlist-1.8.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (242 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 242.4/242.4 kB 174.2 MB/s eta 0:00:00
+Downloading multidict-6.7.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (256 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 256.3/256.3 kB 180.0 MB/s eta 0:00:00
+Downloading propcache-0.5.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (61 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 61.6/61.6 kB 142.3 MB/s eta 0:00:00
+Downloading yarl-1.24.2-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (105 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 105.6/105.6 kB 174.8 MB/s eta 0:00:00
+Installing collected packages: xxhash, threadpoolctl, pyarrow, propcache, pillow, numpy, narwhals, multidict, kiwisolver, joblib, google-crc32c, fsspec, frozenlist, fonttools, donfig, dill, cycler, aiohappyeyeballs, yarl, scipy, pandas, numcodecs, multiprocess, contourpy, aiosignal, zarr, scikit-learn, matplotlib, aiohttp, torchvision, datasets
+  Attempting uninstall: pillow
+    Found existing installation: pillow 12.2.0
+    Uninstalling pillow-12.2.0:
+      Successfully uninstalled pillow-12.2.0
+  Attempting uninstall: numpy
+    Found existing installation: numpy 2.4.6
+    Uninstalling numpy-2.4.6:
+      Successfully uninstalled numpy-2.4.6
+  Attempting uninstall: fsspec
+    Found existing installation: fsspec 2026.6.0
+    Uninstalling fsspec-2026.6.0:
+      Successfully uninstalled fsspec-2026.6.0
+Successfully installed aiohappyeyeballs-2.7.1 aiohttp-3.14.1 aiosignal-1.4.0 contourpy-1.3.3 cycler-0.12.1 datasets-5.0.0 dill-0.4.1 donfig-0.8.1.post1 fonttools-4.63.0 frozenlist-1.8.0 fsspec-2026.4.0 google-crc32c-1.8.0 joblib-1.5.3 kiwisolver-1.5.0 matplotlib-3.10.8 multidict-6.7.1 multiprocess-0.70.19 narwhals-2.24.0 numcodecs-0.16.5 numpy-2.5.1 pandas-3.0.3 pillow-12.3.0 propcache-0.5.2 pyarrow-25.0.0 scikit-learn-1.9.0 scipy-1.18.0 threadpoolctl-3.6.0 torchvision-0.28.0 xxhash-3.8.1 yarl-1.24.2 zarr-3.2.1
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+No broken requirements found.
+{"auto_processor_class": "AutoProcessor", "autograd_gradient": 6.0, "cuda_available": false, "paligemma_class": "PaliGemmaForConditionalGeneration", "schema_version": 1, "status": "GREEN_FULL_SCIENCE_CPU_REHEARSAL", "torch_cuda": "13.0", "versions": {"accelerate": "1.14.0", "datasets": "5.0.0", "matplotlib": "3.10.8", "numpy": "2.5.1", "peft": "0.19.1", "pillow": "12.3.0", "pyarrow": "25.0.0", "scikit-learn": "1.9.0", "scipy": "1.18.0", "torch": "2.13.0", "torchvision": "0.28.0", "transformers": "5.5.4", "zarr": "3.2.1"}}
+Completed 282 Bytes/282 Bytes (3.1 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/requirements.lock to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/requirements.lock
+Completed 84 Bytes/84 Bytes (960 Bytes/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/requirements-lock.sha256 to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/requirements-lock.sha256
+Completed 639.3 KiB/639.3 KiB (24.8 MiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/pip-install-report.json to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/pip-install-report.json
+Completed 26.2 KiB/26.2 KiB (328.5 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/pip-install.log to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/pip-install.log
+Completed 30 Bytes/30 Bytes (466 Bytes/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/pip-check.txt to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/pip-check.txt
+Completed 3.9 KiB/3.9 KiB (31.6 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/pip-freeze.txt to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/pip-freeze.txt
+Completed 602 Bytes/602 Bytes (7.3 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/cpu-smoke.json to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/cpu-smoke.json
+Completed 26.8 KiB/26.8 KiB (318.2 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/container.log to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/container.log
+Completed 18.1 KiB/18.1 KiB (208.3 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/container-inspect.json to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/container-inspect.json
+Completed 2.9 KiB/2.9 KiB (41.5 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/resolution-summary.json to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/resolution-summary.json
+Completed 1.2 KiB/1.2 KiB (13.6 KiB/s) with 1 file(s) remainingupload: tmp/parallax-full-science-resolve/SHA256SUMS to s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/SHA256SUMS
+RESULTS_DURABLE run_id=full-science-resolve-v2-20260717T014825Z

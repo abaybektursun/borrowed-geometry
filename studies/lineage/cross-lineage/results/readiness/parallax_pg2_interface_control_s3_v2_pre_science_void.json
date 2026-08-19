@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T16:05:00Z",
+  "status": "VOID_PRE_SCIENCE_SOURCE_CLOSURE",
+  "run_id": "parallax-pg2-interface-control-s3-v2",
+  "failure": {
+    "type": "InterfaceJobError",
+    "message": "interface source artifact mismatch: model_cache_manifest",
+    "phase": "SOURCE_STAGING",
+    "returncode": 1,
+    "cause": "source contract artifact absent from both the 155-file base bundle and seven-object overlay set",
+    "additional_audit_finding": "optimizer_adjudication_was_also_absent_and_would_have_failed_next",
+    "science_implication": "NONE"
+  },
+  "run_evidence": {
+    "claim": {"path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_interface_control_s3_v2.json", "sha256": "7a15caad5dca9b0d7018e16ef4df9b29487b7a1e7e52367ca6a75ec22e7e855a"},
+    "launch_state": {"path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v2/launch-state.json", "sha256": "edfe9919f5940c7906fd8fc2e89322df3f11367db49235c17aca158d8e55cdff"},
+    "terminal": {"path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v2/terminal.json", "sha256": "d08e44c1587bec64632d5b0448425796e918828c9591bf9a402f1245dd15d380"},
+    "receipt": {"path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v2/receipt.json", "sha256": "792f4d6352ced44c8069088768a845a6941894d1d40699603f42b2d7b0592cdc"},
+    "execution_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v101.json", "sha256": "2c544d1de2bb7ee4eb5277a64a2755a8a9baea3715b8c9a66bb3a367dac5f91d"}
+  },
+  "durability": {
+    "sole_durable_provider": "amazon_s3",
+    "terminal_key": "parallax/results/parallax-pg2-interface-control-s3-v2/terminal.json",
+    "terminal_version_id": "v2mKVwnvAuZSttxI5WNKhWjNpdN6qJUD",
+    "terminal_bytes": 2100,
+    "terminal_sha256": "d08e44c1587bec64632d5b0448425796e918828c9591bf9a402f1245dd15d380",
+    "server_side_encryption": "AES256",
+    "artifact_versions": 0,
+    "pre_science_terminal_durable": true,
+    "post_terminal_action": "destroy",
+    "vast_persistent_storage": false
+  },
+  "resource_and_firewall_evidence": {
+    "guardian_instance_id": 45245223,
+    "worker_instance_id": 45245274,
+    "worker_gpu": "H100 NVL",
+    "worker_machine_id": 59352,
+    "worker_offer_dph": 2.162962962962963,
+    "exact_worker_id_acknowledged_before_H100_SSH": true,
+    "processor_hydration_started": false,
+    "weight_hydration_started": false,
+    "model_loads": 0,
+    "science_started": false,
+    "train_or_discovery_evaluation": false,
+    "confirmation_items_read": 0,
+    "known_instances_absent_consecutive_observations": 3,
+    "whole_account_zero_consecutive_observations": 3,
+    "active_vast_instances_after_run": 0,
+    "active_vast_volumes_after_run": 0,
+    "posted_cost": "PENDING_PROVIDER_LEDGER"
+  },
+  "automatic_retry": false,
+  "same_identity_reuse": "FORBIDDEN",
+  "required_before_fresh_identity": [
+    "prove exact source-contract closure over base bundle plus overlays",
+    "stage model_cache_manifest and optimizer_adjudication as exact additional overlays",
+    "plant missing and mismatched closure failures",
+    "pass full regression and fresh zero-create rehearsal",
+    "issue fresh source contract result keys claim launch spec and freeze"
+  ],
+  "claim_boundary": "PRE_SCIENCE_OPERATIONAL_VOID_NO_INTERFACE_CONTROL_RESULT"
+}

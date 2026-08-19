@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T18:16:59Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_PRIMARY_PG1_PROCESSOR_GREEN_ALL_PAID_ACTION_OFF",
+  "scope": "PROCESSOR_CONFOUND_GATE_CLOSED_PRIMARY_H100_EXECUTION_NOT_YET_READY",
+  "supersedes_for_execution": "parallax_execution_freeze_v110.json",
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v110.json",
+    "sha256": "a7e11fb3593159efce01f9caaabaf46bc122de08e9db6cfdfd387301c4fe4d3e",
+    "status": "FROZEN_ONE_SHOT_PRIMARY_PG1_PROCESSOR_PREFLIGHT"
+  },
+  "processor_gate": {
+    "status": "GREEN_EQUAL_DISTINCT_CONTEXT_STABLE_INTERFACE",
+    "adjudication": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/adjudication.json",
+      "sha256": "1d418bb360c401c150562cd2535db3ea95904a6c5b46592d7a357a8dd6c3c01c"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/receipt.json",
+      "sha256": "2fc511912d686ce9d68201a94ee74eda1ec15c7802771f2268712a2e60319420"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/terminal.json",
+      "sha256": "f751ef90acd6a96cafe3dea4b491ab8df9d06d6f7faa8388ebda798c5f4b2ba9",
+      "s3_version_id": "DcMFOhnKRi9raBdh8723ZeDUX2wqjXwC",
+      "bytes": 25760,
+      "encryption": "AES256"
+    },
+    "candidate_suffix_tokens": {"A": 2, "B": 2, "C": 2},
+    "candidate_suffix_token_ids": {
+      "A": [235280, 1],
+      "B": [235305, 1],
+      "C": [235288, 1]
+    },
+    "prefix_tokens": 302,
+    "image_tokens": 256,
+    "model_loads": 0,
+    "gpu_operations": 0,
+    "confirmation_items_read": 0,
+    "h100_instances_created": 0
+  },
+  "teaching_artifact": {
+    "path": "studies/lineage/cross-lineage/visuals/parallax_pg1_processor_gate_v1.svg",
+    "sha256": "50fe58ac898c425c4f700b1ebb46ae022c44757806d31d8a671a66c7585cb568",
+    "visual_QA": "GREEN_AT_1600x900_TEMP_PREVIEW_REMOVED"
+  },
+  "vast_terminal_state": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3,
+    "successful_worker_action": "DESTROY_AFTER_VERSIONED_S3_TERMINAL"
+  },
+  "remaining_gates_before_h100": [
+    "exact_primary_source_contract_and_bundle_overlay_set_equality",
+    "primary_job_contract_with_external_processor_receipt_binding",
+    "primary_worker_phase_aware_archive_and_terminal_lifecycle",
+    "primary_H100_branch_and_failure_plants",
+    "complete_primary_H100_zero_create_rehearsal",
+    "fresh_primary_H100_one_shot_execution_freeze"
+  ],
+  "authorization": {
+    "paid_action": false,
+    "AWS_compute_create": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_weight_URL_generation": false,
+    "model_weight_download": false,
+    "model_load": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "permitted_unpaid_work": [
+    "build_and_hash_primary_source_closure",
+    "implement_primary_job_worker_launcher_and_lifecycle",
+    "run_plants_and_complete_no_create_rehearsal",
+    "create_teaching_artifact_for_processor_gate"
+  ],
+  "claim_boundary": "PROCESSOR_GATE_GREEN_PRIMARY_SCIENCE_UNANSWERED_H100_NO_GO"
+}

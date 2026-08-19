@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "program": "parallax",
+  "freeze_id": "parallax-design-v1",
+  "frozen_utc": "2026-07-16T02:00:00Z",
+  "scope": "design, execution matrix, task order, truth-sprint data, runtime recipe, and big-run refusal law",
+  "artifacts": {
+    "spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_spec.md",
+      "sha256": "1ff0237d7165b685a868c133666009ab62aa7158ba01ebfeee3a5fc507fae5fb"
+    },
+    "design_audit": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_design_audit.md",
+      "sha256": "6ace288a397535f15c28fd8dc716117a1cde6c227698cf1471c25a93b575b2ba"
+    },
+    "matrix": {
+      "path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml",
+      "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"
+    },
+    "launch_template": {
+      "path": "studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml",
+      "sha256": "7c1739ebb24627ef5c9e9b64560d809b5bb0ff1334085ffe1c69ded1d9ba9545"
+    },
+    "tasks": {
+      "path": "studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+      "sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854"
+    },
+    "truth_sprint_data": {
+      "path": "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml",
+      "sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a"
+    },
+    "runtime_lock": {
+      "path": "infra/vast/parallax/requirements.lock",
+      "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"
+    },
+    "runtime_recipe": {
+      "path": "infra/vast/parallax/Dockerfile",
+      "sha256": "ee1cb8ba33f68512fd14ebdfb856de2d712fe418e28f51fd83a7380e55333b26"
+    },
+    "materialized_data": {
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/content.json",
+      "sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d"
+    },
+    "data_confound_audit": {
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/audit.json",
+      "sha256": "064045a2179f0bc9b7280366d6f501817aa990b0598bc196027b8b7e415675f2"
+    },
+    "durable_store_proof": {
+      "path": "studies/lineage/cross-lineage/results/readiness/storage_rehearsal_2026-07-15.json",
+      "sha256": "31adb469198dd60202aa3123155de24f960afe2b64dde2b700f30790d8a9806c"
+    }
+  },
+  "mutable_after_freeze": [
+    "measured resource values",
+    "resolved live Vast offer IDs",
+    "runtime bundle and H100 smoke evidence",
+    "mechanical fixes that VOID the affected arm and require a new version"
+  ],
+  "scientific_changes_require_new_freeze": true
+}

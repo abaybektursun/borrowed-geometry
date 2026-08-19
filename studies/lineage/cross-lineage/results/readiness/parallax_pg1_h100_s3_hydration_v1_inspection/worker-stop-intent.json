@@ -1,0 +1,11 @@
+{
+  "run_id": "parallax-pg1-h100-s3-hydration-v1",
+  "schema_version": 1,
+  "status": "STOP_CONFIRMED_DESTROY_PENDING",
+  "stop": {
+    "attempts": 1,
+    "status": "STOPPED"
+  },
+  "wall_time_unix": 1784274771.1214488,
+  "worker_id": 45149793
+}

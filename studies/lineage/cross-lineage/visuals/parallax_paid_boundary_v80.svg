@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX one-shot optimizer microgate boundary after freeze v80</title>
+  <desc id="desc">The exact PG1 optimizer-scale packet passed 69 planted tests and a full zero-mutation rehearsal. Freeze v80 authorizes one guarded cheapest-eligible H100 microgate, with AWS S3 as the sole durable store and no downstream science authorization.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#061321"/><stop offset="1" stop-color="#152944"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-opacity=".30"/></filter>
+    <marker id="arrow" markerWidth="11" markerHeight="11" refX="9" refY="3.5" orient="auto"><path d="M0 0L0 7L10 3.5z" fill="#7f9ab2"/></marker>
+    <style>text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#eef7ff}.title{font-size:36px;font-weight:800}.sub{font-size:18px}.head{font-size:22px;font-weight:760}.body{font-size:17px}.small{font-size:14px}.muted{fill:#a8bac9}.green{fill:#68e19b}.amber{fill:#ffc76b}.red{fill:#ff7d8a}.blue{fill:#79c7ff}.purple{fill:#c5a1ff}.card{fill:#122b3e;stroke:#35546d;stroke-width:2}.gcard{fill:#10372c;stroke:#4cd18a;stroke-width:2}.acard{fill:#3b2d18;stroke:#e6a94e;stroke-width:2}.bcard{fill:#14344a;stroke:#4e9fd7;stroke-width:2}.rcard{fill:#3a2029;stroke:#df6978;stroke-width:2}</style>
+  </defs>
+  <rect width="1400" height="900" fill="url(#bg)"/>
+  <text x="55" y="58" class="title">Ready to ask one small question—not ready for a big run</text>
+  <text x="55" y="91" class="sub muted">Freeze v80 · PG1 optimizer-scale microgate · paid execution has not started</text>
+
+  <rect x="45" y="120" width="1310" height="84" rx="20" class="gcard" filter="url(#shadow)"/>
+  <text x="75" y="153" class="head green">FULL NO-CREATE REHEARSAL: GREEN</text>
+  <text x="75" y="181" class="body">0 instances · 0 volumes · 0 claims · 0 S3 writes · 0 downloads · 0 GPU work · no credentials or URLs persisted</text>
+
+  <rect x="45" y="238" width="280" height="142" rx="18" class="bcard"/>
+  <text x="68" y="272" class="small blue">EXACT INPUT</text>
+  <text x="68" y="304" class="head">Frozen v3 packet</text>
+  <text x="68" y="333" class="body green">✓ 69 planted tests</text>
+  <text x="68" y="358" class="small muted">all direct code hashes bound</text>
+  <line x1="325" y1="309" x2="365" y2="309" stroke="#7f9ab2" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <rect x="375" y="238" width="280" height="142" rx="18" class="gcard"/>
+  <text x="398" y="272" class="small green">PURE REHEARSAL</text>
+  <text x="398" y="304" class="head">Every seam crossed</text>
+  <text x="398" y="333" class="body">S3 HEAD · market · args</text>
+  <text x="398" y="358" class="small muted">presigning + real validators</text>
+  <line x1="655" y1="309" x2="695" y2="309" stroke="#7f9ab2" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <rect x="705" y="238" width="280" height="142" rx="18" class="acard"/>
+  <text x="728" y="272" class="small amber">EXECUTION FREEZE v80</text>
+  <text x="728" y="304" class="head">One-shot authority</text>
+  <text x="728" y="333" class="body">guardian → one H100</text>
+  <text x="728" y="358" class="small muted">create failure consumes it</text>
+  <line x1="985" y1="309" x2="1025" y2="309" stroke="#7f9ab2" stroke-width="3" marker-end="url(#arrow)"/>
+
+  <rect x="1035" y="238" width="320" height="142" rx="18" class="rcard"/>
+  <text x="1058" y="272" class="small red">NOT YET EVIDENCE</text>
+  <text x="1058" y="304" class="head">Science remains unanswered</text>
+  <text x="1058" y="333" class="body">stable scale or rescue dead?</text>
+  <text x="1058" y="358" class="small muted">no promotion from readiness</text>
+
+  <rect x="45" y="414" width="640" height="260" rx="20" class="card" filter="url(#shadow)"/>
+  <text x="73" y="451" class="head">Exactly what the H100 may do</text>
+  <text x="73" y="489" class="body"><tspan class="blue">MODEL</tspan>  PaliGemma 1 fused checkpoint only</text>
+  <text x="73" y="523" class="body"><tspan class="blue">DATA</tspan>   six registered train images only</text>
+  <text x="73" y="557" class="body"><tspan class="blue">GRID</tspan>   3e-4 · 1e-4 · 3e-5 · 1e-5</text>
+  <text x="73" y="591" class="body"><tspan class="blue">WORK</tspan> four updates per learning rate</text>
+  <text x="73" y="625" class="body red">No discovery · confirmation · PG2 · promotion</text>
+  <text x="73" y="653" class="small muted">This diagnoses the exploded LR 1e-3 pilot confound.</text>
+
+  <rect x="715" y="414" width="640" height="260" rx="20" class="card" filter="url(#shadow)"/>
+  <text x="743" y="451" class="head">How paid seconds and results are protected</text>
+  <text x="743" y="489" class="body green">1. Cheap different-machine guardian arms first</text>
+  <text x="743" y="523" class="body green">2. Requery all regions; choose literal cheapest eligible H100</text>
+  <text x="743" y="557" class="body green">3. 60 s SSH clock after provider reports running</text>
+  <text x="743" y="591" class="body green">4. S3 PUT 200 + VersionId + exact controller readback</text>
+  <text x="743" y="625" class="body green">5. Worker destroys; controller proves account zero</text>
+  <text x="743" y="653" class="small muted">No retry · no Vast volume · ≤1 TB disposable scratch</text>
+
+  <rect x="45" y="708" width="1310" height="126" rx="20" class="acard" filter="url(#shadow)"/>
+  <text x="73" y="746" class="head amber">Decision after this one gate</text>
+  <text x="73" y="781" class="body"><tspan class="green">STABLE SCALE</tspan> → select the lowest registered passing LR; separately freeze one clean non-promotion pilot</text>
+  <text x="73" y="814" class="body"><tspan class="red">NO STABLE SCALE</tspan> → stop the optimizer-scale rescue; do not buy a larger run to force an answer</text>
+
+  <rect x="45" y="858" width="1310" height="28" rx="12" class="bcard"/>
+  <text x="700" y="878" text-anchor="middle" class="small"><tspan class="blue">DURABLE:</tspan> versioned private AWS S3  ·  <tspan class="purple">VAST:</tspan> disposable compute only  ·  <tspan class="red">BIG RUN:</tspan> forbidden</text>
+</svg>

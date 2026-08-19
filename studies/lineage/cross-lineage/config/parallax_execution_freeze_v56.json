@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:38:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_COMPACT_RUNTIME_PROBE_V4_AUTHORIZED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v55.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch": true,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": "ONE_CHEAP_NON_H100_ONLY",
+    "h100": false,
+    "gpu_work": "ONE_TWO_ELEMENT_TENSOR_CAPABILITY_SMOKE_ONLY",
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "runtime_probe_v4": {
+    "status": "AUTHORIZED_NOT_YET_CONSUMED",
+    "maximum_uses": 1,
+    "provider_loading_limit_seconds": 600,
+    "maximum_runtime_seconds": 60,
+    "maximum_idle_gpu_seconds_after_durable_result": 5,
+    "worker_image_compressed_bytes": 1925654692,
+    "worker_image_percent_smaller_than_v1": 36.611425257,
+    "private_registry_secret_persisted": false,
+    "model_reads": 0,
+    "data_reads": 0
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v37.json",
+      "sha256": "a5f96d0c3362b26d75cba85ea42b6d0c3a638911cd57b37db8f92417275b4fe5"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v4.json",
+      "sha256": "e317d07ab6c1fbb496e42127941bd2116d100e6b4e64755271d87de197e03e3c"
+    },
+    "preauthorization": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_preauthorization_v4.json",
+      "sha256": "b1512d77f565881bcf4028622cb3ce9a2be1fcc122901809b97df3f69e117a1e"
+    },
+    "market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_market_preflight_v4.json",
+      "sha256": "b796f2e6c54eb89abe29c3c7324781404a257a4572f778799ff3edd9ef40d1d1"
+    },
+    "registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_minimal_ecr_registry_v1.json",
+      "sha256": "984eaa1a690873a7881e706f454fa85a0050428a1f565aff4ca36e2976a944a7"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "be793ba0088e5a82abed8abae6e728bbd9a5d0aecbe76fee399f2ba96681ed41"
+    }
+  },
+  "required_before_create": {
+    "full_test_suite": "121_PASSED",
+    "current_spec_validation": "GREEN",
+    "exact_full_runtime_render_and_command_compile": "GREEN",
+    "production_shared_runtime_contract_builder_and_validator": "GREEN",
+    "vast_active_instances": 0,
+    "one_shot_claim_absent": true,
+    "ephemeral_ECR_token_source": "AWS_CLI_PROFILE_FUELOS_ONLY"
+  },
+  "next_action": "RUN_EXACT_GUARDED_ONE_SHOT_V2_THEN_REVOKE_ALL_PAID_PATHS",
+  "promotion_boundary": "NO_H100_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE_NO_RETRY"
+}

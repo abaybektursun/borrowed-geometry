@@ -1,0 +1,64 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_h100_s3_hydration_v1_inspection_inspect.json",
+  "authorization_claim_sha256": "ce0a8ad6efad3903d6f9c6c7504e74a30352014aecef465712aca8956ce84997",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/upload-journal.jsonl",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 0,
+  "expected_artifact_errors": [],
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45150104,
+  "local_artifact_retrieval": {
+    "errors": [],
+    "maximum_file_bytes": 10000000,
+    "maximum_total_bytes": 50000000,
+    "required_missing": [],
+    "retrieved": [
+      {
+        "bytes": 3472,
+        "path": "cache-hydration/result.json",
+        "sha256": "fc69d817baef1a1525e9d23de33c5e663b0703b6109cb547667bfc183c0e1bc4"
+      }
+    ],
+    "retrieved_bytes": 3472,
+    "skipped": [],
+    "status": "GREEN"
+  },
+  "local_artifact_retrieval_sha256": "7a3a505892d2ffec0c34e8e3a32f8dfd132cc90cd5f063bc65af7b3da22ca90f",
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 40.018690833006985,
+    "gateway_label": "parallax-guard-inspect-parallax-pg1-h100-s3-hydration-v1",
+    "run_id": "inspect-parallax-pg1-h100-s3-hydration-v1",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "bcc3b64257730bb2c882adc122e3a34d65bcadcac050a0b4b7c6b2372b2e7cb9",
+  "reattach_verification_sha256": "ee488a02d213b901695ea6c62f071f5df6f66ef03d835cb61be7cefbd0d6a5f4",
+  "receipt_sha256": "8c14c6c99d07683068d2b7bf615bd0066057da4c7a224f5f0067d4e5d69646e0",
+  "run_id": "parallax-pg1-h100-s3-hydration-v1",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "GREEN",
+  "verification_errors": [],
+  "volume_id": 45042496
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T16:33:00Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v3",
+  "status": "GREEN_FAILSAFE_RED_HAPPY_PATH_NO_SCIENCE_RUN",
+  "scientific_claim": false,
+  "worker": {
+    "instance_id": 45102272,
+    "gpu": "GTX 1070 Ti",
+    "offer_reliability": 0.9932825,
+    "loading_gpu_cost_per_hour": 0,
+    "running_gpu_cost_per_hour": 0.050666666666666665,
+    "running_without_ssh_ceiling_seconds": 90,
+    "terminal_state": "exited_after_provider_guard_stop",
+    "gpu_work_executed": false,
+    "teardown": "provider_STOP_then_launcher_DESTROY"
+  },
+  "gateway": {"created": false, "paid_idle_seconds": 0},
+  "live_controls": {
+    "loading_not_mistaken_for_ready": "GREEN",
+    "real_SSH_required": "GREEN_REFUSED_FALSE_READY",
+    "provider_bootstrap_orphan_STOP": "GREEN",
+    "launcher_destroy_after_STOP": "GREEN",
+    "ephemeral_key_cleanup": "GREEN",
+    "final_active_instances": 0,
+    "unexpected_ssh_keys": 0,
+    "durable_happy_path": "UNTESTED_NO_SSH"
+  },
+  "next_change": "use_literal_cheapest_suitable_H100_for_provider_class_fidelity_with_no_GPU_work_and_same_90_second_prearm_ceiling",
+  "promotion": "REFUSED"
+}

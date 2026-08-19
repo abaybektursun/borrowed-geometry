@@ -1,0 +1,20 @@
+{
+  "durability": {
+    "reason": "supervisor_exception",
+    "status": "UNPROVEN"
+  },
+  "elapsed_seconds": 12.523190727457404,
+  "failure": {
+    "message": "Command '['scp', '-q', '-i', '/tmp/parallax-lifecycle-parallax-lifecycle-live-v7/h100-ssh.key', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=/dev/null', '-P', '32818', 'root@ssh8.vast.ai:/tmp/parallax-lifecycle-live-v7/result.json', '/volume/parallax/lifecycle-runs/parallax-lifecycle-live-v7/.partial/aa98698fc986-0-result.json.part']' timed out after 2.6697445875033736 seconds",
+    "type": "TimeoutExpired"
+  },
+  "job_exit_code": null,
+  "run_id": "parallax-lifecycle-live-v7",
+  "schema_version": 1,
+  "status": "STOPPED_INTERNAL_FAILURE_DISK_PRESERVED",
+  "teardown": {
+    "attempts": 1,
+    "reason": "supervisor_exception",
+    "status": "STOPPED"
+  }
+}

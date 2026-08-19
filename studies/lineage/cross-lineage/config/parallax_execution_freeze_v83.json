@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:02:00Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_SELECTED_PILOT_NO_PAID_ACTION",
+  "scope": "post_one_seed_PG1_provisional_visual_recognition_range",
+  "run_id": "parallax-pg1-selected-scale-pilot-s3-v1",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "discovery_evaluation": false,
+    "confirmation": false,
+    "promotion": false,
+    "PG2": false,
+    "broad_run": false,
+    "science_claim_beyond_adjudication": false
+  },
+  "bound_artifacts": {
+    "prior_execution_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v82.json", "sha256": "a2c659fd5a6cbdd84d63a650f75197eb0f3e65700322b2722fbb90dfb09e5ba8"},
+    "one_shot_claim": {"path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_selected_scale_pilot_s3_v1.json", "sha256": "63f0a107bba94f0c11b498b6c7869f9c98f4365fd640cc9b442e183fe096f5ad"},
+    "controller_receipt": {"path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v2_selected_scale/receipt.json", "sha256": "f7fc89ed5476320929b9d9e285f97bea44ffdf07cb36ff7f3500f1ae314408fc"},
+    "terminal_packet": {"path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v2_selected_scale/terminal.json", "sha256": "c8693abdcd89e522ee10af982fca1b2ac579649ef285e2d186ce75bf596aaec7"},
+    "adjudication": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_v1_adjudication.json", "sha256": "d4c3825952893579ff229e0ba9f04051d41f389be8e588697faf733ba7250f97"},
+    "teaching_visual": {"path": "studies/lineage/cross-lineage/visuals/parallax_pg1_provisional_range_result_v1.svg", "sha256": "77dea4d7c254bbacea480ee90f3c06fe7d6eca29f9bf3c583528efb3556857a0"}
+  },
+  "scientific_state": {
+    "PG1_optimizer_scale_confound": "RESOLVED",
+    "PG1_visual_recognition_range_seed_17": "GREEN_MECHANICAL_PROVISIONAL",
+    "PG1_task_performance": "LOW_ACCURACY_9_OF_24_DESPITE_PROBABILITY_RANGE",
+    "G3_task_range": "NOT_GREEN",
+    "task_promotion": "FORBIDDEN",
+    "headline_use": "FORBIDDEN",
+    "PG2_learning_rate": "UNANSWERED_MUST_NOT_IMPORT_PG1_SCALE",
+    "PG2_range": "UNANSWERED",
+    "big_run": "NO_GO"
+  },
+  "durability_state": {
+    "durable_provider": "amazon_s3",
+    "archive_version": ".9cOws5SJEjl3Zmg5cJMv9tPOogHT8TF",
+    "archive_sha256": "37050dc12b9bfdbd9e9e2a3a8dd898b8fde99ed5ad6232818befd7160a3003d1",
+    "terminal_version": "YU4sk.r0FZz2PHtsUMyZIE2GWsJKj_0S",
+    "terminal_sha256": "c8693abdcd89e522ee10af982fca1b2ac579649ef285e2d186ce75bf596aaec7",
+    "controller_and_independent_HEAD": "GREEN_EXACT",
+    "vast_instances": 0,
+    "vast_volumes": 0,
+    "vast_persistent_storage": "FORBIDDEN"
+  },
+  "next_authorized_work": "READ_ONLY_AUDIT_AND_DESIGN_OF_REPLICATED_PRIMARY_AND_SEPARATELY_CALIBRATED_SUPPORTING_RANGE_MICROGATES",
+  "paid_resume_requires": [
+    "one_new_small_estimand_not_a_broad_population",
+    "PG1_second_seed_or_PG2_optimizer_calibration_chosen_by_dependency_value",
+    "alternate_interface_and_gain_uncertainty_plan_before_task_promotion",
+    "all_new_scientific_and_operational confounds planted",
+    "full_zero_mutation_no_create_rehearsal",
+    "separate_execution_freeze"
+  ],
+  "forbidden": [
+    "automatic_retry",
+    "reuse_of_consumed_v82_authorization",
+    "claim_that_G3_is_green",
+    "task_promotion_or_headline_from_one_seed",
+    "reuse_of_PG1_LR_1e-5_in_PG2_without_calibration",
+    "broad_matched_finetune_population",
+    "confirmation_read",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_local_model_data_archive_or_container_work"
+  ],
+  "cost_state": {
+    "vast_invoice": "PENDING_PROVIDER_POSTING",
+    "exact_vast_total_usd": null,
+    "quoted_rate_times_entire_launcher_wall_upper_bound_usd": 0.3142820032541957
+  },
+  "promotion_boundary": "PROVISIONAL_ONE_SEED_PRIMARY_RANGE_ONLY_NO_G3_PROMOTION_PG2_TRANSFER_OR_HEADLINE"
+}

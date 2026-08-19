@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:52:00Z",
+  "status": "FROZEN_POST_PI0_ARTIFACT_P1B_GREEN_ALL_PAID_ACTION_OFF",
+  "run_id": "parallax-pi0-endpoint-artifact-p1b-v1",
+  "source_commit": "d1538d83e000fc2226b8b68e16afe79ec0d6866d",
+  "consumed_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v124.json",
+    "sha256": "ac29f657f343a5a2f5c819f95fa6a7e46c04abf1f00d38a93dc0f74101cdf72e",
+    "reusable": false
+  },
+  "receipt": {
+    "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/receipt.json",
+    "sha256": "3ddb6726b9a8c20b61e8ecbcdf3a9ed5ab7549a589099f33e4e00bed514454e0",
+    "status": "GREEN_PI0_ENDPOINT_ARTIFACT_P1B_DURABLE"
+  },
+  "adjudication": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_endpoint_artifact_p1b_v1_adjudication.json",
+    "sha256": "8a558acf17d60323fe51b587850f3e0d786a0ddd251ed73b1693c0555f4769c8",
+    "status": "GREEN_P1B_ARTIFACT_CONTRACT_CAPTURED_P2_STILL_LOCKED"
+  },
+  "robot_discovery_selection": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_p2_discovery_selection_v1.json",
+    "sha256": "dd1fbb9dd85ef93e94f87e12a70080919284b40064e9a7114f4ec4da6b5432d4",
+    "status": "FROZEN_PI0_P2_ROBOT_DISCOVERY_SELECTION_NO_EXECUTION_AUTHORITY"
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "exact_wheel_body_read": false,
+    "exact_small_control_sidecar_body_read": false,
+    "model_or_checkpoint_body_read": false,
+    "dataset_read": false,
+    "package_install_or_import": false,
+    "simulator_start": false,
+    "model_load": false,
+    "training": false,
+    "rollout": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "terminal_account": {
+    "PARALLAX_AWS_instances": 0,
+    "PARALLAX_AWS_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0
+  },
+  "P1b_closed": [
+    "exact_hf_libero_wheel_identity_and_RECORD",
+    "exact_live_runtime_task_ID_order_for_four_suites",
+    "exact_control_preprocessor_postprocessor_and_normalization_values",
+    "deterministic_P2_robot_task_instruction_donor_and_seeds"
+  ],
+  "P2_licensed": false,
+  "remaining_before_P2": [
+    "durable_versioned_S3_pi0_base_exact_model_inputs",
+    "durable_versioned_S3_robot_positive_control_model_inputs",
+    "exact_transitive_LIBERO_runtime_build_and_cloud_smoke",
+    "exact_P2_text_VQA_discovery_item_and_shuffled_image_manifest",
+    "tested_P2_real_model_runner_no_create_resource_rehearsal_and_one_shot_freeze"
+  ],
+  "forbidden": [
+    "reuse_v124_or_automatic_retry_P1b",
+    "treat_static_artifact_contract_as_model_environment_or_endpoint_range",
+    "treat_the_robot_positive_control_as_a_primary_lineage_checkpoint",
+    "infer_a_Git_source_commit_from_the_exact_wheel",
+    "stage_or_read_model_weights_without_a_separate_packet",
+    "launch_P2_or_any_GPU_without_new_tests_no_create_and_one_shot_freeze"
+  ],
+  "next_boundary": "READ_ONLY_PRIMARY_PG1_H100_MARKET_RECHECK_OR_SEPARATE_P2_INPUT_RUNTIME_PREPARATION_PACKET_NO_PAID_AUTHORITY",
+  "claim_boundary": "P1B_STATIC_ARTIFACT_CONTRACT_AND_TERMINAL_ACCOUNT_ZERO_ONLY_ALL_PAID_ACTION_OFF"
+}

@@ -1,0 +1,23 @@
+Shutdown scheduled for Sat 2026-07-18 11:15:28 UTC, use 'shutdown -c' to cancel.
+WAITING_FOR_EXTERNAL_REAPER_RELEASE run_id=parallax-pg2-model-s3-stage-v2 instance_id=i-0177446b47280888e
+PAYLOAD_RELEASED
+DOWNLOAD_BEGIN path=config.json expected_bytes=1332
+UPLOAD_DURABLE path=config.json bytes=1332 version_id=7a4NMMU6jqP6_m_4ZyRsT.TBDKvDebZT
+DOWNLOAD_BEGIN path=generation_config.json expected_bytes=173
+UPLOAD_DURABLE path=generation_config.json bytes=173 version_id=6t.iFQMCf2pOjtgxA5wqM01h3VtCP8XY
+DOWNLOAD_BEGIN path=model-00001-of-00002.safetensors expected_bytes=4993319560
+UPLOAD_DURABLE path=model-00001-of-00002.safetensors bytes=4993319560 version_id=.OKrBS59UL.LX.SAotbt4r6YyuAQhr8e
+DOWNLOAD_BEGIN path=model-00002-of-00002.safetensors expected_bytes=1071263816
+UPLOAD_DURABLE path=model-00002-of-00002.safetensors bytes=1071263816 version_id=sKrXVF25EFu_QijL.RjZLKJqfZKhWUh9
+DOWNLOAD_BEGIN path=model.safetensors.index.json expected_bytes=75145
+UPLOAD_DURABLE path=model.safetensors.index.json bytes=75145 version_id=udKBiWXlOGOwqEpKOO7qPhMEay7ts_CA
+DOWNLOAD_BEGIN path=preprocessor_config.json expected_bytes=424
+UPLOAD_DURABLE path=preprocessor_config.json bytes=424 version_id=HDLN4R0LYJDSMUBRALvKmi8Y50_7ud5a
+DOWNLOAD_BEGIN path=special_tokens_map.json expected_bytes=733
+UPLOAD_DURABLE path=special_tokens_map.json bytes=733 version_id=bNMP9Ak0txYYFkkXsIKvOWJnKF1jXhbA
+DOWNLOAD_BEGIN path=tokenizer.json expected_bytes=34600820
+UPLOAD_DURABLE path=tokenizer.json bytes=34600820 version_id=B9uBX8zA39k1NbJEHHWPBNToi1_gPqkZ
+DOWNLOAD_BEGIN path=tokenizer_config.json expected_bytes=242593
+UPLOAD_DURABLE path=tokenizer_config.json bytes=242593 version_id=Qq706qeWPS2YilAHhEqOMAwdxOxyJ7kF
+Completed 4.2 KiB/4.2 KiB (69.4 KiB/s) with 1 file(s) remainingupload: tmp/model-stage-receipt.json to s3://pg-lineage-769063704696/parallax/cloud-builder/parallax-pg2-model-s3-stage-v2/model-stage-receipt.json
+RESULTS_DURABLE file_count=9 total_bytes=6099504596

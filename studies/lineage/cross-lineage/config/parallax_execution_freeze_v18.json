@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:42:00Z",
+  "program": "parallax",
+  "status": "FROZEN_SCOPED_GATEWAY_GUARDIAN_LOCAL_GREEN",
+  "scope": "no_paid_compute_until_scoped_key_and_weight_free_live_packet",
+  "supersedes": "parallax_execution_freeze_v17.json",
+  "reason": "gateway-first guardian architecture is locally green but its dedicated scoped key and live no-H100 proof do not yet exist",
+  "authorization": {
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "paid_control_probe_authorized": false,
+    "api_key_creation_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "research_compute_authorized": false
+  },
+  "local_gate": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "passed": 69,
+    "failed": 0
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v17.json", "sha256": "2d61a877df725139b663c7db5babead4c1fc625bca6eadf31212fef21a76ea34"},
+    "locked_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v12.json", "sha256": "b979f67cb149be565d7b813483796a640ae2285d5b331b7cc29cfadd263367eae"}
+  },
+  "enforced_invariants": [
+    "gateway guardian heartbeat exists on persistent volume before H100 create",
+    "dedicated lifecycle key permissions must equal instance_read plus instance_write",
+    "prearm timeout stops an undispatched worker",
+    "stale supervisor heartbeat stops the worker",
+    "hard runtime stops the worker even without a heartbeat file",
+    "continuous mirror plus sentinel manifest gates destroy",
+    "unproven durability stops and preserves worker disk",
+    "one-shot launch claim is consumed before market mutation"
+  ],
+  "next_authorized_action": "SEPARATELY_FREEZE_CREATION_OF_ONE_DEDICATED_SCOPED_LIFECYCLE_KEY_NO_INSTANCE"
+}

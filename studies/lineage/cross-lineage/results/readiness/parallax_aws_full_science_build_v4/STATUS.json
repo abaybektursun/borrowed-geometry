@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "run_id": "full-science-build-v4-20260717T021252Z",
+  "instance_id": "i-0b35acd0227d0dde3",
+  "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal:science-v4-20260717T021252Z",
+  "exit_code": 0,
+  "finished_utc": "2026-07-17T02:20:50Z"
+}

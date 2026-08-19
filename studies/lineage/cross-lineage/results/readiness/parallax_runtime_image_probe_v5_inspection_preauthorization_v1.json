@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:32:00Z",
+  "program": "parallax",
+  "status": "GREEN_FOR_ONE_GATEWAY_ONLY_VOLUME_INSPECTION",
+  "account_before_authorization": {
+    "active_instances": 0,
+    "volume_id": 45042496,
+    "volume_status": "created_unattached"
+  },
+  "bound_inputs": {
+    "inspection_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v41.json",
+      "sha256": "8d0c4a35c8ca1e1d7a995c0435567c83c254faeeff5a5799c4b9b1b215539195"
+    },
+    "launch_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_launch.json",
+      "sha256": "8add03a07324a65772a2669ef8dbc306fa295bb2d98723a4bb37f3d919f70e0b"
+    },
+    "launch_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v5_launch.json",
+      "sha256": "2a0320c6100497b2c12944160600e029ba2bb46119c3446da4b91917c7ba4fa0"
+    },
+    "gateway_registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_stock_image_registry_v1.json",
+      "sha256": "3ef1b25619ac186d9349c8149d085500b40b6e9df4bdcc71afafe52099c86fcb"
+    }
+  },
+  "verification": {
+    "inspection_spec_validation": "GREEN_EXACT_GATEWAY_CONTRACT",
+    "full_test_suite": "122_PASSED",
+    "inspection_claim_absent": true,
+    "vast_account_zero": true
+  },
+  "authorization": {
+    "gateway_only": true,
+    "worker": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "science": false,
+    "automatic_retry": false,
+    "maximum_uses": 1
+  },
+  "one_shot_claim": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v5_inspect.json",
+  "decision": "AUTHORIZE_ONE_EXACT_STOCK_GATEWAY_20GB_REATTACH_VERIFY_RETRIEVE_STOP_DESTROY_ACCOUNT_ZERO"
+}

@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:13:37Z",
+  "program": "parallax",
+  "stage": "training_artifact_rehearsal",
+  "status": "FROZEN",
+  "scope": "pg2_supporting_seed17_provisional_range_screen",
+  "cache_scope": "pg2_supporting_mechanical_range_screen_only",
+  "provider": "vast.ai",
+  "gpu": "H100",
+  "checkpoint": {
+    "lineage": "pg2",
+    "role": "supporting",
+    "repo": "google/paligemma2-3b-pt-224",
+    "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+    "input_manifest": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json",
+      "sha256": "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"
+    }
+  },
+  "artifacts": {
+    "infra_init": {"path": "infra/__init__.py", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+    "vast_init": {"path": "infra/vast/__init__.py", "sha256": "ab769b5e0cb60a39340b8640158cdbaf5592dd65dc520258f2613e580e4b7170"},
+    "parallax_init": {"path": "infra/vast/parallax/__init__.py", "sha256": "0826aaaa35e17e63ae7166f1ba3b5d9aee7553224ad646a2b3d42c739c0ccdcd"},
+    "training_pilot_preflight": {"path": "infra/vast/parallax/training_pilot_preflight.py", "sha256": "e4ef0a4aac0c5252c444ef2d6ffc22cf97f4813fbbcb9d3835840b885a717f34"},
+    "training_pilot_cell": {"path": "infra/vast/parallax/training_pilot_cell.py", "sha256": "63fe9c3c732bb131e8da5a3da36d6cdfed1650443f932130d04169ac8d59860b"},
+    "training_pilot_figure": {"path": "infra/vast/parallax/training_pilot_figure.py", "sha256": "ab026239276b2a4c633f7207d9361bdeb2158402d5a67f42393751fb74b0ae23"},
+    "training_common": {"path": "infra/vast/parallax/training_common.py", "sha256": "fd1f96069c6769dcf3caa1c8d42addbee28140e107e96fd4cb52b326d173eac4"},
+    "training_planted_gate": {"path": "infra/vast/parallax/training_planted_gate.py", "sha256": "0b15704ae146fbf7ba7213601ae5b5dabeecdeb9d46fadba292bc9ca8b3de347"},
+    "training_model": {"path": "infra/vast/parallax/training_model.py", "sha256": "87ea33d45ee2887f183efbaf2fd1e70408f53d77fa272a6feac527b899f7f820"},
+    "parallax_tasks": {"path": "infra/vast/parallax/parallax_tasks.py", "sha256": "24df721e5527c181f1d48222fdfb011e023f1adafc9bcb5f1a5b64b9b81b0b92"},
+    "g1_common": {"path": "infra/vast/parallax/g1_common.py", "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"},
+    "entities": {"path": "infra/vast/parallax/parallax_entities.py", "sha256": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b"},
+    "artifacts_module": {"path": "infra/vast/parallax/artifacts.py", "sha256": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9"},
+    "cache_gate_module": {"path": "infra/vast/parallax/cache_gate.py", "sha256": "dcf307791f73fc284630722f12479ea24ee90c6b9efd250475c533432b73d822"},
+    "requirements": {"path": "infra/vast/parallax/requirements.lock", "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"},
+    "pilot_config": {"path": "studies/lineage/cross-lineage/config/parallax_training_range_screen_pg2_seed17_v1.yaml", "sha256": "435a57522066854486302617a0b3d5eb2d2d68bf597d57f9627cb0d02d1775b4"},
+    "execution_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v96.json", "sha256": "a53d585ed9ff43c7c8d01cce6d91f5c52c6f1282684ae48b4bd1bd9b00ca7d0a"},
+    "range_parity": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_parity_v1.json", "sha256": "e57c57ebc90456f8ac7cb5b8eb829e4a1c09e78c2e20ad6e477bb1be1e2b127f"},
+    "optimizer_adjudication": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v3_adjudication.json", "sha256": "97e4e17140acd7d9b4b7ac4dd96ff5f51888ce561c70dd5fe987270d89d16a1d"},
+    "matrix": {"path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml", "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"},
+    "discovery_manifest": {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl", "sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"},
+    "discovery_seal": {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/discovery-seal.json", "sha256": "c22f0ec0bb74a32e1032bd24d14ac31695042fa57614442456e19798aabc13d3"},
+    "model_cache_manifest": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json", "sha256": "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"},
+    "weight_free_plants": {"path": "studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json", "sha256": "9a6ab62eeb3417f0ebfeab5cd6bb9ce749026bd887460e8b0394ff1b93434d79"}
+  },
+  "destination": {
+    "result_dir": "studies/lineage/cross-lineage/results/parallax_training_range_screen_pg2_seed17_v2",
+    "minimum_free_bytes": 50000000000,
+    "persistent_system_of_record": "amazon_s3",
+    "bucket": "pg-lineage-769063704696",
+    "region": "us-east-1",
+    "archive_key": "parallax/results/parallax-pg2-seed17-range-s3-v2/artifacts.tar",
+    "terminal_key": "parallax/results/parallax-pg2-seed17-range-s3-v2/terminal.json",
+    "vast_persistent_storage": "FORBIDDEN",
+    "vast_instance_scratch": "DISPOSABLE_ONLY"
+  },
+  "commands": {
+    "module": "infra.vast.parallax.training_pilot_cell",
+    "interpreter": "python3",
+    "invocations": 1,
+    "maximum_wall_minutes": 30
+  },
+  "exact_relation_to_PG1_seed17": {
+    "same": ["shared_scientific_code", "task_and_item_selection", "prompt_and_normalization", "adapter", "numeric_learning_rate", "seed", "batch", "steps", "snapshots", "mechanical_thresholds"],
+    "separate": ["checkpoint", "Gemma_generation", "lineage_role", "optimizer_calibration_evidence", "result_namespace"],
+    "raw_cross_generation_objective_comparison": "FORBIDDEN",
+    "single_cross_model_causal_chain": false
+  },
+  "firewalls": {
+    "supporting_lineage_only": true,
+    "promotion_eligible": false,
+    "confirmation_manifest_transferred_to_runtime": false,
+    "confirmation_items_read": 0,
+    "scientific_claim": false,
+    "cross_gemma_output": "normalized_range_verdicts_only",
+    "scientific_runtime_network_access_after_cache_gate": false,
+    "post_science_S3_transport_only": true
+  },
+  "post_run_required": [
+    "deterministic_figure_from_frozen_result",
+    "manifest_all_six_checkpoints_result_figure_and_preflight",
+    "S3_archive_HTTP_201_version_checksum_and_AES256",
+    "S3_terminal_HTTP_200_version_and_AES256",
+    "controller_HEAD_exact_archive_and_terminal_versions",
+    "three_observation_known_instance_absence_and_whole_account_zero"
+  ],
+  "stop_on": [
+    "any_source_or_parity_hash_mismatch",
+    "non_H100_destination",
+    "wrong_PG2_checkpoint_or_revision",
+    "confirmation_read",
+    "zero_delta_failure",
+    "trainable_allowlist_failure",
+    "nonfinite_or_zero_gradient",
+    "frozen_parameter_change",
+    "checkpoint_or_evaluation_failure",
+    "artifact_manifest_or_archive_mismatch",
+    "S3_artifact_or_terminal_durability_failure",
+    "wall_clock_overrun"
+  ],
+  "claim_boundary": "PG2_SUPPORTING_PROVISIONAL_RANGE_SCREEN_NOT_PROMOTION_OR_PRIMARY_CAUSAL_CHAIN",
+  "operational_delta_from_v1": {
+    "scientific_fields_changed": 0,
+    "changed_only": ["run_and_result_namespace", "post_v1_all_paid_off_execution_prerequisite"],
+    "v1_pre_science_void": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_s3_v1_pre_science_void.json"
+  }
+}

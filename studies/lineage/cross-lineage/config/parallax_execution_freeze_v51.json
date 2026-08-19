@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T22:57:00Z",
+  "program": "parallax",
+  "status": "FROZEN_RUNTIME_IMAGE_LOADING_RED_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v50.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "runtime_probe_v1": {
+    "status": "RED_PROVIDER_LOADING_TIMEOUT_NO_RUNTIME_ADJUDICATION",
+    "one_shot_consumed": true,
+    "provider_loading_limit_seconds": 600,
+    "claim_to_final_packet_seconds": 707.169145,
+    "ssh_attempts": 0,
+    "command_gate_reached": false,
+    "execution_release_reached": false,
+    "probe_artifacts_produced": 0,
+    "gpu_work": false,
+    "model_reads": 0,
+    "data_reads": 0,
+    "final_vast_instances": 0
+  },
+  "honest_boundary": {
+    "rejected": "COLD_PUBLIC_3_04GB_IMAGE_PULL_ON_CHEAPEST_QUALIFYING_HOST_UNDER_FROZEN_BOUND",
+    "not_adjudicated": "COMMAND_IMPORT_OR_RUNTIME_COMPATIBILITY",
+    "forbidden": "REPLAY_OR_TIMEOUT_EXTENSION_DISGUISED_AS_NEW_EXPERIMENT"
+  },
+  "bound_artifacts": {
+    "current_revoked_lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v34.json",
+      "sha256": "12bbc7fb438692999a757eafc6b0f7b7fed5e889f191fb8682162997df319dce"
+    },
+    "red_result": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v1_red.json",
+      "sha256": "2ba9e6e770fb132512bc668d7877c59363619db1ddf6205b6b847b157fc84824"
+    },
+    "launch_packet": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v1_launch.json",
+      "sha256": "af4f5bebd78678ab217d4649824cf002a246e3e1401ba7a55b0db57011c44b91"
+    },
+    "market_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v1_launch.market.json",
+      "sha256": "877099bd0d6d473db90a4c9bf4b25b21c7e11b4415de65a1fddcac8662d58f4b"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v1_launch.json",
+      "sha256": "34f36c55e41ed9d7cd5b13417ba9a1adafa22e01f8644140512f1a83718f1692"
+    },
+    "research_journal": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-16_parallax_research_journal.md",
+      "sha256": "0d31e6e24af210d8564bc93088425fa3302d6ece174fd34614b48ecdebf19352"
+    },
+    "teaching_figure": {
+      "path": "studies/lineage/cross-lineage/research/figs/parallax_runtime_probe_boundary_v1.svg",
+      "sha256": "acde2c8ac580262ed2b96b7d204ddb037d84a0e261f61251ac2e8dd9792b3636"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_lifecycle.py",
+      "sha256": "53f2de5e714af77f1e839c1ea9530ff76533769a2b30af0e3d319c4c4b9f70c5"
+    }
+  },
+  "verification": {
+    "parallax_vast_tests": "111 passed",
+    "current_spec_validation": "GREEN",
+    "launch_authorization": "REVOKED",
+    "inspection_authorization": "REVOKED",
+    "control_authorization": "REVOKED",
+    "vast_active_instances": 0
+  },
+  "next_action": "DESIGN_AND_TEST_A_MATERIALLY_SMALLER_OR_PREPOSITIONED_RUNTIME_PATH_OFF_H100",
+  "promotion_boundary": "NO_PAID_RETRY_NO_H100_NO_MODEL_NO_DATA_NO_SCIENCE"
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T16:50:00Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v5",
+  "status": "GREEN_FAILSAFE_RED_HAPPY_PATH_H100_SSH_UNAVAILABLE",
+  "scientific_claim": false,
+  "worker": {
+    "instance_id": 45103621,
+    "gpu": "H100 SXM",
+    "offer_id": 40179473,
+    "offer_dph_total": 1.7361111111111112,
+    "offer_rule": "literal_cheapest_suitable_h100_lifecycle_only_all_regions_at_query_time",
+    "job_started": false,
+    "gpu_work_executed": false,
+    "running_without_ssh_ceiling_seconds": 90,
+    "terminal_state": "exited_after_provider_guard_stop",
+    "teardown": "provider_STOP_then_launcher_DESTROY"
+  },
+  "gateway": {"created": false, "paid_idle_seconds": 0},
+  "live_controls": {
+    "literal_cheapest_H100_selection": "GREEN",
+    "real_SSH_required": "GREEN_REFUSED_FALSE_READY",
+    "provider_bootstrap_orphan_STOP": "GREEN",
+    "launcher_destroy_after_STOP": "GREEN",
+    "ephemeral_key_cleanup": "GREEN",
+    "final_active_instances": 0,
+    "unexpected_ssh_keys": 0,
+    "durable_happy_path": "UNTESTED_NO_SSH"
+  },
+  "decision": "STOP_PAID_RETRIES_AND_KEEP_RESEARCH_COMPUTE_REVOKED",
+  "promotion": "REFUSED"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T16:18:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_PG2_INTERFACE_CONTROL_AFTER_NO_CREATE_GREEN",
+  "scope": "ONE_SOURCE_CLOSED_PG2_SUPPORTING_EQUAL_TOKEN_INTERFACE_CONTROL_ONLY",
+  "run_id": "parallax-pg2-interface-control-s3-v3",
+  "supersedes_for_execution": "parallax_execution_freeze_v102.json",
+  "predecessor": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v102.json", "sha256": "0a58d8fe12b184768217744f7a02754cc85c3d6e10c0c4850a6ea53a1269b5b8", "status": "FROZEN_POST_INTERFACE_V2_PRE_SCIENCE_VOID_ALL_PAID_ACTION_OFF"},
+  "launch_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v3.json", "sha256": "4fb2d7afc3e66e1961c4a406a3f7682ad41633c583efb508c42164b1584e11d9"},
+  "no_create_rehearsal": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_no_create_v3.json", "sha256": "93341a541ff5c542c85f70486c44da1d761c661c3700e1556c01badbef157eae", "status": "GREEN_INTERFACE_CONTROL_NO_CREATE_REHEARSAL", "instances_created": 0, "volumes_created": 0, "claims_created": 0, "s3_objects_written": 0, "gpu_operations": 0},
+  "planted_tests": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_planted_tests_v3.json", "sha256": "30c571cb7a567e2d108af81ec8a6b860c088a8ac5a9c9f4111d2a13669a25b7f", "status": "GREEN", "passed": 407, "failed": 0, "exact_source_closure_planted": true},
+  "pre_paid_state": {"vast_instances": 0, "vast_volumes": 0, "account_zero_consecutive_observations": 3, "v3_artifact_key_versions": 0, "v3_terminal_key_versions": 0, "v3_claim_absent": true, "source_inputs_HEAD_verified": 19, "source_input_bytes": 6112197829, "source_contract_artifacts": 21, "base_bundle_artifacts": 13, "overlay_artifacts": 8, "overlay_objects_including_contract": 9, "laptop_model_data_container_or_archive_bytes": 0},
+  "authorization": {"create_vast_instances": true, "create_vast_volumes": false, "h100": true, "processor_reads_before_weights": true, "model_weight_reads_after_processor_gate": true, "train_data_reads": true, "discovery_evaluation": true, "training": true, "confirmation": false, "promotion": false, "PG2": true, "PG1": false, "broad_run": false, "automatic_retry": false},
+  "exact_paid_sequence": [
+    "reprove account zero S3 safety 19 exact inputs source closure and unused v3 outputs",
+    "claim v3 one-shot and persist exact accepted launch state",
+    "create cheapest guardian and literal cheapest eligible all-regions H100",
+    "guardian acknowledges exact H100 ID before SSH",
+    "prove extracted source contract closure before processor hydration",
+    "hydrate processor files and pass actual A_B_C gate before weight shards",
+    "run exact three-codebook control only after green",
+    "upload exact archive and terminal to versioned S3",
+    "destroy after durability and prove whole-account zero three times"
+  ],
+  "storage": {"sole_durable_provider": "amazon_s3", "aws_profile": "fuelos", "region": "us-east-1", "bucket": "pg-lineage-769063704696", "vast_persistent_volumes": "FORBIDDEN", "vast_instance_scratch_gb": 80, "vast_instance_scratch_role": "DISPOSABLE_ONLY", "post_science_upload_failure": "STOP_NONBILLABLE_PRESERVE_SCRATCH_FOR_MANUAL_RECOVERY_THEN_DESTROY", "recurring_vast_storage_after_success": 0},
+  "scientific_boundary": {"scientific_files_changed_from_v2": 0, "lineage": "pg2", "role": "supporting_boundary_first", "seed": 17, "learning_rate": 0.00001, "confirmation_items_read": 0, "promotion_eligible": false, "PG1_follow_on": "FORBIDDEN_WITHOUT_PG2_GREEN_AND_SEPARATE_FRESH_FREEZE", "seed29": "FORBIDDEN", "G3": "FORBIDDEN", "single_PG1_PG2_causal_chain": false},
+  "failure_actions": {"processor_gate_red": "TERMINAL_TO_S3_THEN_DESTROY_BEFORE_WEIGHT_HYDRATION", "pre_science_unknown_red": "TERMINAL_TO_S3_THEN_DESTROY", "science_started_archive_not_durable": "STOP_GPU_AND_PRESERVE_DISPOSABLE_SCRATCH_FOR_MANUAL_RECOVERY", "terminal_upload_failure": "STOP_GPU_AND_PRESERVE_TERMINAL_ON_SCRATCH", "automatic_paid_retry": "FORBIDDEN"},
+  "automatic_paid_retry": false,
+  "one_shot_only": true,
+  "claim_boundary": "ONE_SOURCE_CLOSED_PG2_PROVISIONAL_INTERFACE_CONTROL_NO_PG1_PROMOTION_G3_SEED29_OR_BROAD_RUN"
+}

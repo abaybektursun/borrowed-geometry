@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:52:00Z",
+  "program": "parallax",
+  "stage": "lifecycle_stock_image_redesign_v1",
+  "status": "GREEN_LOCAL_AND_REGISTRY_READ_ONLY_NO_PAID_AUTHORIZATION",
+  "scientific_claim": false,
+  "problem": {
+    "v12_worker_image": "vastai/base-image:cuda-13.1.2-auto",
+    "v12_compressed_bytes_approximate": 4790000000,
+    "v12_loading_result": "RED_EXCEEDED_600_SECONDS",
+    "timeout_extension": "REFUSED"
+  },
+  "redesign": {
+    "gateway_image": "vastai/base-image:cuda-13.1.2-auto",
+    "worker_image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "worker_variant": "stock-ubuntu24.04-py312-2026-06-15",
+    "worker_architecture": "amd64",
+    "worker_compressed_bytes": 1312938153,
+    "maximum_compressed_bytes": 1500000000,
+    "approximate_size_reduction_fraction": 0.7259,
+    "market_filter": "cpu_arch=amd64",
+    "mutable_tag_at_launch": false
+  },
+  "registry_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_stock_image_registry_v1.json",
+    "sha256": "3ef1b25619ac186d9349c8149d085500b40b6e9df4bdcc71afafe52099c86fcb"
+  },
+  "live_command_gate": {
+    "required": ["bash", "python3", "rsync", "ssh", "sha256sum"],
+    "runs_after_worker_SSH": true,
+    "runs_before_supervisor": true,
+    "runs_before_execution_release": true,
+    "failure_action": "LAUNCHER_FINALLY_STOPS_THEN_DESTROYS_WORKER_AND_GATEWAY",
+    "local_failure_plant": "GREEN"
+  },
+  "verification": {
+    "tests": "GREEN_99_PASSED",
+    "manifest_body_hash": "GREEN_EXACT",
+    "mutable_image_reference_refusal": "GREEN",
+    "split_gateway_worker_arguments": "GREEN",
+    "worker_capability_failure": "GREEN_FAILS_BEFORE_RELEASE",
+    "final_active_instances": 0
+  },
+  "frozen_no_paid_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json",
+    "sha256": "a510d9b740b61b5f98887f013d0fca18a6749dc0280fef9197e810297ee25ecc"
+  },
+  "remaining_unproven_boundary": [
+    "stock image reaches SSH within its bounded Loading window on a fresh Vast worker",
+    "required commands pass on the live image",
+    "normal result mirrors exactly and triggers immediate STOP"
+  ],
+  "paid_action_authorized": false,
+  "H100_and_science_boundary": "STILL_FROZEN"
+}

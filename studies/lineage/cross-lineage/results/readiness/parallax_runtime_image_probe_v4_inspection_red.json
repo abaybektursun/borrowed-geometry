@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:45:54Z",
+  "program": "parallax",
+  "run_id": "parallax-runtime-image-probe-v4",
+  "status": "RED_PROVIDER_GATEWAY_DISK_NO_RESULT_INSPECTION",
+  "inspection_claim_consumed": true,
+  "provider_failure": {
+    "gateway_instance_id": 45129340,
+    "stage": "provider_loading_before_SSH",
+    "message": "no space left on device",
+    "gateway_disk_gb": 10,
+    "research_volume_attached_for_reads": false,
+    "result_adjudicated": false
+  },
+  "operator_response": {
+    "waited_full_bootstrap_window": false,
+    "reason": "explicit terminal provider disk error could not become a valid inspection",
+    "immediate_cleanup_requested": true,
+    "automatic_retry": false
+  },
+  "cleanup": {
+    "final_active_instances": 0,
+    "research_volume_status": "created_unattached",
+    "research_volume_preserved": true
+  },
+  "bound_evidence": {
+    "market": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection/inspection-market.json", "sha256": "10b31ea42e6a3abf65ae4b94fc927fa8ee87034240cfc362352bffa3e03a0fde"},
+    "final_account_audit": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection/final-account-audit.json", "sha256": "fab541e4a9b66439ce15d377ef94ea6907a0ec84d5fae42f2f8f901954322b49"},
+    "claim": {"path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v4_inspect.json", "sha256": "df4fdd8ee835b2567b4d2a9c459baeaf1dc0c973a2e1bcec5399bedc3ea76c38"}
+  },
+  "decision": "REVOKE_THIS_INSPECTION_AND_REQUIRE_A_MATERIALLY_SMALLER_EXACT_GATEWAY_IMAGE_WITH_LARGER_DISK_ALLOCATION"
+}

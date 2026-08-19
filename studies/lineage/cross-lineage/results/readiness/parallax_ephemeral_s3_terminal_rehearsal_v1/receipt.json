@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:05:50Z",
+  "status": "RED_GUARDIAN_LIVENESS_RACE",
+  "run_id": "parallax-ephemeral-s3-terminal-rehearsal-v1",
+  "scope": "MECHANICAL_ONLY_NO_MODEL_NO_DATA_NO_SCIENCE",
+  "one_shot_consumed": true,
+  "automatic_retry": false,
+  "observations": [
+    "guardian instance 45218072 reached running and accepted SSH",
+    "guardian armed marker was observed before worker creation",
+    "worker instance 45218228 was created on a different machine and remained provider-loading",
+    "a subsequent independent account query showed the worker but no guardian",
+    "the controller was interrupted immediately and its finally block destroyed the worker",
+    "final independent Vast queries returned zero instances and zero volumes",
+    "the exact S3 terminal key returned HTTP 404"
+  ],
+  "guardian": {
+    "instance_id": 45218072,
+    "machine_id": 52447,
+    "gpu": "GTX 1660 S",
+    "dph_total": 0.05611111111111111,
+    "geolocation": "South Korea, KR"
+  },
+  "worker": {
+    "instance_id": 45218228,
+    "machine_id": 143275,
+    "gpu": "RTX A2000",
+    "dph_total": 0.05792592592592592,
+    "geolocation": "British Columbia, CA",
+    "last_observed_status": "loading"
+  },
+  "diagnosis": {
+    "direct_guardian_terminal_receipt_available": false,
+    "code_level_unsafe_branch": "one_successful_instance_list_without_the_previously_discovered_worker_was_treated_as_terminal_absence",
+    "compatible_with_observed_timing": true,
+    "additional_controller_gap": "worker_bootstrap_did_not_continuously_require_guardian_liveness",
+    "epistemic_boundary": "the unsafe branch and missing controller check are proven by source audit; the vanished guardian's exact terminal reason is inferred because its ephemeral receipt was destroyed with it"
+  },
+  "durability": {
+    "s3_terminal_object_present": false,
+    "head_object_http_status": 404,
+    "result_loss": false,
+    "reason": "the mechanical job never started and produced no result"
+  },
+  "resource_boundary": {
+    "h100_instances": 0,
+    "model_reads": 0,
+    "data_reads": 0,
+    "training_updates": 0,
+    "science_reads": 0,
+    "vast_volumes_created": 0,
+    "final_active_instances": 0,
+    "final_active_volumes": 0
+  },
+  "adjudication": "RED_INFRASTRUCTURE_REHEARSAL_NOT_A_SCIENCE_RESULT",
+  "required_corrections": [
+    "require_multiple_consecutive_successful absent observations before guardian self-destroy",
+    "do not count provider listing errors as worker absence",
+    "require guardian running continuously throughout worker provider-loading and SSH bootstrap"
+  ],
+  "promotion": "FORBIDDEN"
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:37:00Z",
+  "program": "parallax",
+  "status": "GREEN_FULL_SCIENCE_RUNTIME_COMPATIBLE",
+  "run_id": "parallax-full-science-image-probe-v1",
+  "image_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "worker": {
+    "instance_id": 45134042,
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "geolocation": "Poland, PL",
+    "hourly_price_usd": 0.05437037037037037,
+    "total_memory_bytes": 12473466880
+  },
+  "runtime": {
+    "torch": "2.13.0",
+    "torch_cuda": "13.0",
+    "torch_cuda_available": true,
+    "bf16_supported": true,
+    "transformers": "5.5.4",
+    "numpy": "2.5.1",
+    "exact_lock_versions": "GREEN_17_OF_17",
+    "paligemma1_gemma_config": "GREEN_WEIGHT_FREE",
+    "paligemma2_gemma2_config": "GREEN_WEIGHT_FREE",
+    "operator_symmetry_abs_error": 0.0,
+    "errors": []
+  },
+  "cuda_smoke": {
+    "work_class": "one_256x256_bf16_matmul",
+    "status": "GREEN_FINITE"
+  },
+  "reads": {
+    "model": 0,
+    "data": 0,
+    "network_by_job": 0
+  },
+  "lifecycle": {
+    "job_exit_code": 0,
+    "job_finished_elapsed_seconds": 6.34365738555789,
+    "durability_proven_elapsed_seconds": 9.633555968292058,
+    "worker_lifecycle_elapsed_seconds": 11.002164829522371,
+    "post_job_finalization_seconds": 3.2898985827341676,
+    "artifact_bytes": 1429,
+    "artifact_sha256": "438a6d43fec9e7c4056f48eb330315255588dbbea88c137f47977c5dee64fcf7",
+    "stop_attempts": 1,
+    "stop_status": "STOPPED",
+    "destroy_attempts": 1,
+    "destroy_status": "DESTROYED",
+    "final_vast_active_instances": 0
+  },
+  "retrieval": {
+    "status": "GREEN_HASH_VERIFIED",
+    "generic_wrapper_status": "RED_UNEXPECTED_ARTIFACT_BECAUSE_NO_PREDECLARED_EXPECTED_BYTE_LIST",
+    "wrapper_red_changes_runtime_adjudication": false,
+    "retrieved_bytes": 1429,
+    "retrieval_errors": [],
+    "required_missing": []
+  },
+  "evidence": {
+    "probe_sha256": "438a6d43fec9e7c4056f48eb330315255588dbbea88c137f47977c5dee64fcf7",
+    "receipt_sha256": "fa61a7debac0750cd5caa6ab5adcc69e2de9038240f2549edab107bc4943f17f",
+    "manifest_sha256": "f4d0266175f5f25007b057b03cfda29f51fbdd19803b4e9dd84862be161588dd",
+    "final_account_audit_sha256": "fab541e4a9b66439ce15d377ef94ea6907a0ec84d5fae42f2f8f901954322b49"
+  },
+  "h100_status": "NO_GO",
+  "next_gate": "SEPARATE_MODEL_AND_DATA_CACHE_PREFLIGHTS_WITHOUT_SCIENCE_RUN",
+  "claim_boundary": "FULL_IMAGE_GPU_LINKAGE_AND_WEIGHT_FREE_DUAL_LINEAGE_CONTRACTS_ONLY_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE"
+}

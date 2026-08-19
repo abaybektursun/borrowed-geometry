@@ -1,0 +1,21 @@
+{
+  "automatic_retry": false,
+  "aws_credentials_transmitted": false,
+  "failure": {
+    "message": "object mirror produced no retrievable result",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45140727,
+  "gpu_work": false,
+  "run_id": "parallax-s3-object-mirror-probe-v2",
+  "schema_version": 1,
+  "status": "RED",
+  "url_persisted": false,
+  "volume_id": 45042496,
+  "worker_created": false
+}

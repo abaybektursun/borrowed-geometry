@@ -1,0 +1,85 @@
+{
+  "durability": {
+    "entry_count": 3,
+    "job_exit_code": 0,
+    "manifest": "/volume/parallax/lifecycle-runs/parallax-lifecycle-live-v13/lifecycle/manifest.json",
+    "manifest_sha256": "54d57b61885a8b2b474d944f26a858eb96ed7e49ece6be07aca2b786fa254696",
+    "status": "GREEN",
+    "total_bytes": 2752640
+  },
+  "durability_proven_elapsed_seconds": 27.728420541621745,
+  "elapsed_seconds": 29.06379927136004,
+  "job_exit_code": 0,
+  "job_finished_elapsed_seconds": 11.509654537774622,
+  "mirror_passes": [
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [
+        {
+          "bytes": 1376256,
+          "path": "artifacts/live-plant/step-0.bin",
+          "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"
+        }
+      ],
+      "copied_count": 1,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [
+        {
+          "bytes": 128,
+          "path": "artifacts/live-plant/result.json",
+          "sha256": "3d7fea1fe366afc0330a4bc696da49b7b7a9b5ac4f3eb0c1262f8a70c161bbce"
+        }
+      ],
+      "copied_count": 1,
+      "errors": [
+        {
+          "path": "/tmp/parallax-lifecycle-live-v13/step-1.bin",
+          "stage": "copy",
+          "type": "TimeoutExpired"
+        }
+      ],
+      "final": true
+    },
+    {
+      "copied": [
+        {
+          "bytes": 1376256,
+          "path": "artifacts/live-plant/step-1.bin",
+          "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"
+        }
+      ],
+      "copied_count": 1,
+      "errors": [],
+      "final": true
+    }
+  ],
+  "post_job_finalization_seconds": 16.218766003847122,
+  "run_id": "parallax-lifecycle-live-v13",
+  "schema_version": 1,
+  "status": "DURABLE_AND_DESTROYED",
+  "teardown": {
+    "destroy": {
+      "attempts": 1,
+      "status": "DESTROYED"
+    },
+    "status": "DESTROYED",
+    "stop": {
+      "attempts": 1,
+      "status": "STOPPED"
+    }
+  }
+}

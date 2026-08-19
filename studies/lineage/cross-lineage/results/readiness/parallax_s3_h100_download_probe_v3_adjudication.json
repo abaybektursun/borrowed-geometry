@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T06:58:00Z",
+  "program": "parallax",
+  "status": "GREEN_H100_S3_RATE_GATE",
+  "scientific_result": false,
+  "frozen_boundary": {
+    "probe_bytes": 842380992,
+    "verified_copies": 48,
+    "parallel_streams": 3,
+    "projected_full_cache_bytes": 11715866017,
+    "maximum_projected_full_cache_seconds": 300
+  },
+  "measured": {
+    "elapsed_seconds": 17.04057866288349,
+    "bytes_per_second": 49433825.49765232,
+    "mib_per_second": 47.14376973881943,
+    "errors": [],
+    "verified_copies": 48,
+    "total_bytes": 842380992
+  },
+  "adjudication": {
+    "required_bytes_per_second": 39052886.72333334,
+    "required_mib_per_second": 37.243735049565636,
+    "projected_full_cache_seconds": 237.00099879092713,
+    "time_margin_seconds": 62.99900120907287,
+    "rate_over_required_multiple": 1.2658174502658872,
+    "decision": "PASS"
+  },
+  "topology_comparison": {
+    "cheap_A2000_bytes_per_second": 12168158,
+    "cheap_A2000_projected_seconds": 962.83,
+    "H100_rate_over_A2000_multiple": 4.062556181276765,
+    "interpretation": "The earlier direct-S3 RED was topology-specific, not a global object-storage boundary."
+  },
+  "controls": {
+    "exact_object_hashes": "48_OF_48",
+    "aws_credentials_present_on_vast": false,
+    "presigned_url_persisted": false,
+    "gpu_work": 0,
+    "model_loads": 0,
+    "confirmation_items_read": 0,
+    "science_items_evaluated": 0,
+    "stop_attempts": 1,
+    "destroy_attempts": 1,
+    "volume_reattach_verified": true,
+    "final_active_instances": 0
+  },
+  "evidence": {
+    "result": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_h100_download_probe_v3_inspection/artifacts/download-probe/result.json", "sha256": "d0e272db64e2a702ceef78a46678f63e027d3db7b13b7f4b9447cd92f4860002"},
+    "inspection": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_h100_download_probe_v3_inspection/inspection.json", "sha256": "6a45cc35a8cd9ff25b6b264f9ec7e13b519217e394d6afdaf3f1bf66b7f88e6d"},
+    "receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_h100_download_probe_v3_inspection/receipt.json", "sha256": "788a2e3df8d9ab8729a09800552ff3aaa0a04e19b944824d2be5fe4918063229"},
+    "reattach": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_h100_download_probe_v3_inspection/reattach-verification.json", "sha256": "3ce858c51068d462a86c85cb3abe7210633305bb479ed3e569945b3a0e142742"}
+  },
+  "next_gate": "DESIGN_AND_AUDIT_THE_FULL_VERSION_BOUND_INPUT_MIRROR_WITH_PER_OBJECT_HASHES_ATOMIC_PUBLICATION_AND_IMMEDIATE_TEARDOWN",
+  "promotion_boundary": "THE_RATE_GATE_AUTHORIZES_MIRROR_DESIGN_NOT_AN_UNAUDITED_BULK_RUN_OR_SCIENCE"
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:36:00Z",
+  "program": "parallax",
+  "status": "FROZEN_V5_RUNTIME_GREEN_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v62.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "v5_result": {
+    "status": "GREEN_RUNTIME_COMPATIBLE",
+    "exact_image_digest": "sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+    "torch_cuda_13_available": true,
+    "required_imports": "GREEN",
+    "model_class_imports_without_weights": "GREEN",
+    "two_element_cuda_autograd": "GREEN",
+    "pip_check": "GREEN",
+    "model_reads": 0,
+    "data_reads": 0,
+    "runtime_artifact_durable": true,
+    "STOP_before_DESTROY": true,
+    "final_vast_instances": 0
+  },
+  "bound_artifacts": {
+    "inspection_authorization": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v62.json",
+      "sha256": "141986e70604cf8ca773e882daa5e8d48cd8065cb2850aa5c61bec8e262fa8e9"
+    },
+    "green_result": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_green.json",
+      "sha256": "54be98bd00ffb5979b97410eda26f5bbc67e62c08e73b1c4a10778ccaab66681"
+    },
+    "probe": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_inspection_v1/artifacts/runtime-probe/probe.json",
+      "sha256": "4b7a6f8634a9e3c3856312c78676b33b9b55e5c62729ae0bbba2393a69336d87"
+    },
+    "durability_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_inspection_v1/receipt.json",
+      "sha256": "704e45b1e500a54722027948b4caddcd8f6d4287748d7310f705965b850c2ea1"
+    },
+    "inspection_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v5_inspect.json",
+      "sha256": "2dc89d42a89c575deaf9ccf4dde9933605196055b40b9b45a8fecde25cefab38"
+    }
+  },
+  "next_action": "BUILD_AND_CPU_QUALIFY_FULL_SCIENCE_DEPENDENCY_IMAGE_BEFORE_ANY_H100_MODEL_OR_DATA_PREFLIGHT",
+  "promotion_boundary": "CORE_RUNTIME_GREEN_BUT_NO_H100_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE"
+}

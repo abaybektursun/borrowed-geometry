@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">PG1 selected-scale pilot shows provisional one-seed visual-recognition range</title>
+  <desc id="desc">Objective falls and held-out target probability rises across sixteen updates, with 21 of 24 items improving. The result is mechanically green but G3 promotion remains locked.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07131e"/><stop offset="1" stop-color="#172a42"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-opacity=".34"/></filter>
+    <style>text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#f4fbff}.title{font-size:33px;font-weight:820}.sub{font-size:17px}.head{font-size:22px;font-weight:760}.body{font-size:16px}.small{font-size:13px}.tiny{font-size:11px}.muted{fill:#a9bdd0}.green{fill:#62e6ad}.cyan{fill:#58d5ff}.amber{fill:#ffc76f}.red{fill:#ff8292}.card{fill:#12283a;stroke:#355870;stroke-width:2}.good{fill:#10362e;stroke:#49cf96;stroke-width:2}.warn{fill:#382b1d;stroke:#e7aa50;stroke-width:2}.off{fill:#35202b;stroke:#d96680;stroke-width:2}.grid{stroke:#2b4559;stroke-width:1}.axis{stroke:#698398;stroke-width:1.4}</style>
+  </defs>
+  <rect width="1200" height="760" fill="url(#bg)"/>
+  <text x="55" y="56" class="title">PG1 finally has clean measurable range</text>
+  <text x="55" y="86" class="sub muted">LR 1e-5 · seed 17 · 16 updates · one discovery seed · mechanical, not promotion</text>
+  <rect x="905" y="28" width="240" height="61" rx="16" class="good"/>
+  <text x="1025" y="54" text-anchor="middle" class="small green">REGISTERED VERDICT</text>
+  <text x="1025" y="77" text-anchor="middle" class="head green">GREEN_MECHANICAL</text>
+
+  <rect x="55" y="120" width="530" height="305" rx="21" class="card" filter="url(#shadow)"/>
+  <text x="82" y="154" class="head">Fixed-anchor objective</text>
+  <text x="555" y="154" text-anchor="end" class="small green">0.702 → 0.460 · drop 0.243</text>
+  <line x1="90" y1="188" x2="90" y2="370" class="axis"/><line x1="90" y1="370" x2="550" y2="370" class="axis"/>
+  <line x1="90" y1="218" x2="550" y2="218" class="grid"/><line x1="90" y1="279" x2="550" y2="279" class="grid"/><line x1="90" y1="340" x2="550" y2="340" class="grid"/>
+  <text x="82" y="222" text-anchor="end" class="tiny muted">0.70</text><text x="82" y="283" text-anchor="end" class="tiny muted">0.60</text><text x="82" y="344" text-anchor="end" class="tiny muted">0.50</text>
+  <polyline points="90,207 119,202 148,215 205,248 320,271 550,346" fill="none" stroke="#62e6ad" stroke-width="4"/>
+  <g fill="#62e6ad"><circle cx="90" cy="207" r="5"/><circle cx="119" cy="202" r="5"/><circle cx="148" cy="215" r="5"/><circle cx="205" cy="248" r="5"/><circle cx="320" cy="271" r="5"/><circle cx="550" cy="346" r="5"/></g>
+  <text x="90" y="394" text-anchor="middle" class="tiny muted">0</text><text x="119" y="394" text-anchor="middle" class="tiny muted">1</text><text x="148" y="394" text-anchor="middle" class="tiny muted">2</text><text x="205" y="394" text-anchor="middle" class="tiny muted">4</text><text x="320" y="394" text-anchor="middle" class="tiny muted">8</text><text x="550" y="394" text-anchor="middle" class="tiny muted">16</text>
+  <text x="320" y="415" text-anchor="middle" class="small muted">update step</text>
+
+  <rect x="615" y="120" width="530" height="305" rx="21" class="card" filter="url(#shadow)"/>
+  <text x="642" y="154" class="head">Held-out target probability</text>
+  <text x="1115" y="154" text-anchor="end" class="small cyan">0.349 → 0.447 · gain 0.099</text>
+  <line x1="650" y1="188" x2="650" y2="370" class="axis"/><line x1="650" y1="370" x2="1110" y2="370" class="axis"/>
+  <line x1="650" y1="218" x2="1110" y2="218" class="grid"/><line x1="650" y1="279" x2="1110" y2="279" class="grid"/><line x1="650" y1="340" x2="1110" y2="340" class="grid"/>
+  <text x="642" y="222" text-anchor="end" class="tiny muted">0.46</text><text x="642" y="283" text-anchor="end" class="tiny muted">0.40</text><text x="642" y="344" text-anchor="end" class="tiny muted">0.34</text>
+  <polyline points="650,331 679,326 708,324 765,315 880,297 1110,233" fill="none" stroke="#58d5ff" stroke-width="4"/>
+  <g fill="#58d5ff"><circle cx="650" cy="331" r="5"/><circle cx="679" cy="326" r="5"/><circle cx="708" cy="324" r="5"/><circle cx="765" cy="315" r="5"/><circle cx="880" cy="297" r="5"/><circle cx="1110" cy="233" r="5"/></g>
+  <line x1="650" y1="360" x2="1110" y2="360" stroke="#ffc76f" stroke-dasharray="8 7"/><text x="1098" y="354" text-anchor="end" class="tiny amber">registered +0.01 threshold</text>
+  <text x="650" y="394" text-anchor="middle" class="tiny muted">0</text><text x="679" y="394" text-anchor="middle" class="tiny muted">1</text><text x="708" y="394" text-anchor="middle" class="tiny muted">2</text><text x="765" y="394" text-anchor="middle" class="tiny muted">4</text><text x="880" y="394" text-anchor="middle" class="tiny muted">8</text><text x="1110" y="394" text-anchor="middle" class="tiny muted">16</text>
+  <text x="880" y="415" text-anchor="middle" class="small muted">update step</text>
+
+  <rect x="55" y="454" width="330" height="190" rx="20" class="good" filter="url(#shadow)"/>
+  <text x="82" y="489" class="head green">BROAD RESPONSE</text>
+  <text x="82" y="536" font-size="42" font-weight="820" class="green">21 / 24</text>
+  <text x="82" y="566" class="body">items gained probability</text>
+  <text x="82" y="595" class="small">leaf spot 8/8 · rust 8/8 · healthy 5/8</text>
+  <text x="82" y="620" class="small muted">accuracy: 8/24 → 9/24</text>
+
+  <rect x="415" y="454" width="330" height="190" rx="20" class="good" filter="url(#shadow)"/>
+  <text x="442" y="489" class="head green">CONFOUNDS CLOSED</text>
+  <text x="442" y="527" class="body">✓ same step-0 behavior + model hashes</text>
+  <text x="442" y="557" class="body">✓ same items + exact batch schedule</text>
+  <text x="442" y="587" class="body">✓ 254/254 gradients · frozen exact</text>
+  <text x="442" y="617" class="body">✓ shuffle −0.0059 · confirmation 0</text>
+
+  <rect x="775" y="454" width="370" height="190" rx="20" class="off" filter="url(#shadow)"/>
+  <text x="802" y="489" class="head red">G3 STILL LOCKED</text>
+  <text x="802" y="526" class="body">○ second independent PG1 seed</text>
+  <text x="802" y="556" class="body">○ gain CI + alternate interface</text>
+  <text x="802" y="586" class="body">○ separately calibrated PG2 range</text>
+  <text x="802" y="616" class="body">○ remaining mechanism classes</text>
+
+  <rect x="55" y="672" width="1090" height="52" rx="16" class="warn"/>
+  <text x="600" y="705" text-anchor="middle" class="head amber">RESULT: provisional primary range · NOT task promotion · NOT headline · NOT PG2 transfer</text>
+  <text x="55" y="746" class="tiny muted">S3 archive 466.9 MB · exact version + SHA-256 verified · Vast final 0 instances / 0 volumes · paid execution OFF</text>
+</svg>

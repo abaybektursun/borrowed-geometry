@@ -1,0 +1,84 @@
+{
+  "arm_freeze_sha256": "1a6602936c1fe4c559550156a99456a2d2f4259f64150aa1142aa85995ff5907",
+  "cache": {
+    "content_manifest_sha256": "1bd59da75535a310c0890e4e30e27912f83b573f8c47c68fd3a9975d4c7815a6",
+    "files": 9,
+    "repositories": 1,
+    "status": "GREEN",
+    "verified_bytes": 6099504596
+  },
+  "created_utc": "2026-07-16T12:18:43.585936+00:00",
+  "destination_instance_id": 45086196,
+  "direction_file_sha256": "27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602",
+  "elapsed_seconds": 11.917711697053164,
+  "environment": {
+    "created_utc": "2026-07-16T12:18:36.938972+00:00",
+    "cuda": {
+      "available": true,
+      "bf16_supported": true,
+      "name": "NVIDIA H100 NVL",
+      "runtime": "13.0",
+      "total_memory_bytes": 99951706112
+    },
+    "model_contracts": {
+      "paligemma_gemma1_config": "GREEN",
+      "paligemma_gemma2_config": "GREEN"
+    },
+    "numpy_version": "2.5.1",
+    "operator_fixture": {
+      "symmetry_abs_error": 0.0
+    },
+    "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "schema_version": 1,
+    "status": "GREEN",
+    "transformers_version": "5.5.4",
+    "versions": {
+      "accelerate": "1.14.0",
+      "datasets": "5.0.0",
+      "einops": "0.8.2",
+      "huggingface-hub": "1.23.0",
+      "matplotlib": "3.10.8",
+      "numpy": "2.5.1",
+      "peft": "0.19.1",
+      "pillow": "12.3.0",
+      "pyarrow": "25.0.0",
+      "pyyaml": "6.0.3",
+      "safetensors": "0.8.0",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0",
+      "torch": "2.13.0",
+      "torchvision": "0.28.0",
+      "transformers": "5.5.4",
+      "zarr": "3.2.1"
+    }
+  },
+  "max_minutes": 20,
+  "mode": "NO_SCIENCE_PG2_SCALAR_OPERATOR_PREFLIGHT",
+  "provider": "vast.ai",
+  "runtime_archive_sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+  "schema_version": 1,
+  "science_items_evaluated": 0,
+  "source": {
+    "contract_sha256": "ebf996f386e198c6bd8657e825426eb465e40c8f01fe95cd30c4624a98c199a2",
+    "entries": 32,
+    "status": "GREEN"
+  },
+  "stage": "pg2_full_prefix_scalar_operator",
+  "status": "GREEN",
+  "task": {
+    "aggregate_confirmation_metadata_rows_parsed": 8,
+    "confirmation_items_evaluated": 0,
+    "content_manifest_sha256": "b644edf8df6d01ca76961c8209f3140fd5fae0ccdc4311faf81c73244fb64bba",
+    "prior_panel_metadata_rows_parsed": [
+      48,
+      48
+    ],
+    "prior_panel_overlap": {
+      "image_hashes": 0,
+      "item_ids": 0,
+      "source_identities": 0
+    },
+    "status": "GREEN"
+  }
+}

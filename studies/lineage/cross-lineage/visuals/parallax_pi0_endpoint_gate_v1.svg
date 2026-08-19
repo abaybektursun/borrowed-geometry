@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX pi0 endpoint gate: two independent instruments</title>
+  <desc id="desc">The primary PaliGemma 1 to pi0 lineage splits into a text VQA instrument and a robot-native instrument. P0 is green, later stages are locked, and no Vast hardware is running.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#08111f"/>
+      <stop offset="1" stop-color="#111c2f"/>
+    </linearGradient>
+    <linearGradient id="primary" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#000814" flood-opacity="0.48"/>
+    </filter>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24"/>
+    </marker>
+    <style>
+      .kicker { font: 700 17px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 2.2px; fill: #7dd3fc; }
+      .title { font: 800 42px Inter, ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .subtitle { font: 400 20px Inter, ui-sans-serif, system-ui, sans-serif; fill: #a9b8ce; }
+      .nodeTitle { font: 750 20px Inter, ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .nodeText { font: 450 15px Inter, ui-sans-serif, system-ui, sans-serif; fill: #becbe0; }
+      .small { font: 500 13px Inter, ui-sans-serif, system-ui, sans-serif; fill: #9fb0c8; }
+      .railTitle { font: 800 25px Inter, ui-sans-serif, system-ui, sans-serif; fill: #f8fafc; }
+      .railSub { font: 550 14px Inter, ui-sans-serif, system-ui, sans-serif; fill: #cbd5e1; }
+      .chip { font: 750 13px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: .6px; }
+      .stage { font: 750 16px Inter, ui-sans-serif, system-ui, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1480" cy="90" r="220" fill="#1d4ed8" opacity=".08"/>
+  <circle cx="120" cy="830" r="280" fill="#7c3aed" opacity=".07"/>
+
+  <text x="70" y="66" class="kicker">PARALLAX • PRIMARY LINEAGE ENDPOINT GATE</text>
+  <text x="70" y="116" class="title">One π0 endpoint. Two independent instruments.</text>
+  <text x="70" y="151" class="subtitle">A valid text readout cannot certify the robot rail; robot success cannot certify the text rail.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="190" width="210" height="92" rx="18" fill="#10243a" stroke="#38bdf8" stroke-width="2"/>
+    <text x="175" y="226" text-anchor="middle" class="nodeTitle">SigLIP + Gemma 1</text>
+    <text x="175" y="253" text-anchor="middle" class="nodeText">two parents</text>
+    <rect x="360" y="190" width="220" height="92" rx="18" fill="#17213d" stroke="#818cf8" stroke-width="2"/>
+    <text x="470" y="226" text-anchor="middle" class="nodeTitle">PaliGemma 1</text>
+    <text x="470" y="253" text-anchor="middle" class="nodeText">fused reference</text>
+    <rect x="660" y="180" width="230" height="112" rx="22" fill="#21183e" stroke="#a78bfa" stroke-width="3"/>
+    <text x="775" y="223" text-anchor="middle" class="nodeTitle">π0 base</text>
+    <text x="775" y="251" text-anchor="middle" class="nodeText">studied endpoint</text>
+    <text x="775" y="274" text-anchor="middle" class="small">immutable revision</text>
+  </g>
+  <path d="M280 236 H350" stroke="url(#primary)" stroke-width="5" marker-end="url(#arrowBlue)"/>
+  <path d="M580 236 H650" stroke="url(#primary)" stroke-width="5" marker-end="url(#arrowBlue)"/>
+
+  <path d="M890 220 C945 220 950 365 1005 365" fill="none" stroke="#38bdf8" stroke-width="4" marker-end="url(#arrowBlue)"/>
+  <path d="M890 252 C945 252 950 595 1005 595" fill="none" stroke="#fbbf24" stroke-width="4" marker-end="url(#arrowAmber)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="1005" y="310" width="525" height="195" rx="22" fill="#0d2637" stroke="#38bdf8" stroke-width="2"/>
+    <circle cx="1044" cy="351" r="19" fill="#38bdf8" opacity=".2"/>
+    <path d="M1034 351 h20 M1044 341 v20" stroke="#7dd3fc" stroke-width="3"/>
+    <text x="1077" y="358" class="railTitle">TEXT / VQA RAIL</text>
+    <text x="1040" y="389" class="railSub">Exact internal VLM path — never the action expert</text>
+    <text x="1040" y="421" class="nodeText">✓ strict load + tokenizer identity</text>
+    <text x="1040" y="449" class="nodeText">✓ inherited logits = manual lm_head logits</text>
+    <text x="1040" y="477" class="nodeText">✓ action hooks fire exactly zero times</text>
+    <rect x="1327" y="420" width="170" height="45" rx="12" fill="#123c47" stroke="#22d3ee"/>
+    <text x="1412" y="448" text-anchor="middle" class="chip" fill="#67e8f9">PG1 CONTROL</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="1005" y="540" width="525" height="210" rx="22" fill="#32230d" stroke="#fbbf24" stroke-width="2"/>
+    <circle cx="1044" cy="581" r="19" fill="#fbbf24" opacity=".2"/>
+    <path d="M1033 585 q11 -18 22 0 M1037 574 h14" fill="none" stroke="#fde68a" stroke-width="3"/>
+    <text x="1077" y="588" class="railTitle">ROBOT-NATIVE RAIL</text>
+    <text x="1040" y="619" class="railSub">Exact LIBERO environment + paired instruction intervention</text>
+    <text x="1040" y="651" class="nodeText">✓ same images, state, noise, seed, postprocess</text>
+    <text x="1040" y="679" class="nodeText">✓ action distribution + success uncertainty</text>
+    <text x="1040" y="707" class="nodeText">✓ base π0 stays the studied endpoint</text>
+    <rect x="1286" y="649" width="211" height="50" rx="12" fill="#4a3210" stroke="#fbbf24"/>
+    <text x="1391" y="670" text-anchor="middle" class="chip" fill="#fde68a">LIBERO-FINETUNED</text>
+    <text x="1391" y="688" text-anchor="middle" class="small" fill="#fcd34d">instrument control only</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="342" width="785" height="390" rx="24" fill="#0c1728" stroke="#30425e" stroke-width="2"/>
+    <text x="105" y="390" class="railTitle">Why the split matters</text>
+
+    <rect x="105" y="423" width="710" height="82" rx="16" fill="#10263a"/>
+    <text x="133" y="453" class="nodeTitle">Candidate, not conclusion</text>
+    <text x="133" y="481" class="nodeText">π0 inherits a conditional-generation PaliGemma class, but the decoder was replaced.</text>
+
+    <rect x="105" y="525" width="710" height="82" rx="16" fill="#30230f"/>
+    <text x="133" y="555" class="nodeTitle">Control, not lineage</text>
+    <text x="133" y="583" class="nodeText">A LIBERO-finetuned π0 proves the simulator works; it never substitutes for π0 base.</text>
+
+    <rect x="105" y="627" width="710" height="72" rx="16" fill="#25162c"/>
+    <text x="133" y="657" class="nodeTitle">Failure stays local</text>
+    <text x="133" y="684" class="nodeText">Bad mechanics → VOID. Valid no-range → RED. Neither becomes “π forgot everything.”</text>
+  </g>
+
+  <text x="70" y="799" class="kicker">CURRENT EXECUTION LADDER</text>
+  <g>
+    <rect x="70" y="818" width="250" height="55" rx="14" fill="#0f3d2c" stroke="#34d399" stroke-width="2"/>
+    <text x="195" y="852" text-anchor="middle" class="stage" fill="#6ee7b7">P0  GREEN • 18/18</text>
+    <rect x="338" y="818" width="290" height="55" rx="14" fill="#392d13" stroke="#fbbf24" stroke-width="2"/>
+    <text x="483" y="843" text-anchor="middle" class="stage" fill="#fde68a">P1  NEXT</text>
+    <text x="483" y="861" text-anchor="middle" class="small">cloud metadata only</text>
+    <rect x="646" y="818" width="250" height="55" rx="14" fill="#20293a" stroke="#64748b"/>
+    <text x="771" y="852" text-anchor="middle" class="stage" fill="#94a3b8">P2  LOCKED</text>
+    <rect x="914" y="818" width="250" height="55" rx="14" fill="#20293a" stroke="#64748b"/>
+    <text x="1039" y="852" text-anchor="middle" class="stage" fill="#94a3b8">P3  LOCKED</text>
+    <rect x="1190" y="805" width="340" height="68" rx="16" fill="#3a161b" stroke="#fb7185" stroke-width="2"/>
+    <text x="1360" y="835" text-anchor="middle" class="stage" fill="#fda4af">VAST: 0 INSTANCES • 0 VOLUMES</text>
+    <text x="1360" y="858" text-anchor="middle" class="small" fill="#fecdd3">H100 market gate above frozen ceiling</text>
+  </g>
+</svg>

@@ -1,0 +1,10 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "checksum_sha256_base64": "72dzwTW3e4NN4dE8daTJirejaE/9YC0YMeHxv1RnxWM=",
+  "content_length": 17549604,
+  "key": "parallax/input-staging/sha256/ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563/tokenizer.json",
+  "metadata_sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563",
+  "server_side_encryption": "AES256",
+  "status": "GREEN",
+  "version_id": "SMVEFPcw9vuph8sJhSzKuh.XKfZ54Owr"
+}

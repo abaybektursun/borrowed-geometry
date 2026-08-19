@@ -1,0 +1,25 @@
+{
+  "created_utc": "2026-07-17T06:42:51.378019+00:00",
+  "entries": [
+    {
+      "bytes": 142,
+      "path": "live-plant/result.json",
+      "sha256": "b2ec9bc5d452f73735a7980dbec6292937f5fc42d1fb7aed74ab0cf9210df5b7"
+    },
+    {
+      "bytes": 1376256,
+      "path": "live-plant/step-0.bin",
+      "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"
+    },
+    {
+      "bytes": 1376256,
+      "path": "live-plant/step-1.bin",
+      "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"
+    }
+  ],
+  "entry_count": 3,
+  "root_name": "artifacts",
+  "schema_version": 1,
+  "stage_id": "parallax-h100-managed-runtime-override-v1",
+  "total_bytes": 2752654
+}

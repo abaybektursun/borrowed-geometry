@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T20:04:15Z",
+  "status": "NO_GO_CHEAPEST_ELIGIBLE_H100_ABOVE_FROZEN_CEILING",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "attempt_packet": "v5_unlicensed",
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v5.json",
+    "sha256": "eb3e53611bde17192c8270f67fca1abcac84e65649cb7f99b0cc2a0c5b6554b8"
+  },
+  "live_no_create": {
+    "command_completed_to": "worker_market_selection_after_account_S3_source_claim_and_input_checks",
+    "green_receipt_emitted": false,
+    "expected_receipt_path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_control_no_create_v5.json",
+    "failure": "literal-cheapest eligible H100 exceeds the frozen price ceiling",
+    "instances_created": 0,
+    "volumes_created": 0,
+    "claims_created": 0,
+    "S3_objects_written": 0,
+    "model_or_data_bytes_downloaded": 0,
+    "gpu_operations": 0
+  },
+  "market": {
+    "query": "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 reliability>=0.98 disk_space>=80 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 cuda_max_good>=13 inet_down>=500",
+    "candidate_count_after_quarantine": 3,
+    "frozen_price_ceiling_dph": 2.25,
+    "cheapest_eligible": {
+      "offer_id": 37064377,
+      "machine_id": 120008,
+      "gpu_name": "H100 SXM",
+      "gpu_ram_mb": 81559,
+      "geolocation": ", US",
+      "dph_total": 2.571111111111111,
+      "reliability": 0.996853,
+      "inet_down_mbps": 10452.2,
+      "disk_bw_mb_s": 2748.0,
+      "disposable_disk_available_gb": 526.0
+    },
+    "ceiling_excess_fraction": 0.14271604938271598,
+    "decision": "REFUSE_CREATE_WITHOUT_RELAXING_A_FROZEN_COST_GATE_AFTER_OBSERVATION"
+  },
+  "quarantine": {
+    "path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v4.json",
+    "sha256": "a28727a48e0f61e287010e7c362ead3074363b39925aa364eb6f89fe90b923ba",
+    "excluded_machine_ids": [58747, 59184, 59352, 81035, 141549, 142009]
+  },
+  "terminal_account": {
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "consecutive_observations": 3,
+    "active_instances": 0,
+    "active_volumes": 0,
+    "instance_ids": [],
+    "volume_ids": []
+  },
+  "authorization": {
+    "paid_action": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "h100": false,
+    "model_or_data_read": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "next_boundary": "RERUN_COMPLETE_LIVE_NO_CREATE_ONLY_WHEN_THE_FRESH_LITERAL_CHEAPEST_ELIGIBLE_OFFER_IS_AT_OR_BELOW_2_25_DPH",
+  "claim_boundary": "TRANSIENT_MARKET_NO_GO_ONLY_NO_SCIENTIFIC_RESULT_OR_PAID_AUTHORIZATION"
+}

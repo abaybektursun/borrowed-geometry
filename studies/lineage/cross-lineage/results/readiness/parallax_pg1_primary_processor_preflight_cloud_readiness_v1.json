@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T18:02:03Z",
+  "program": "parallax",
+  "status": "GREEN_READ_ONLY_CLOUD_READINESS",
+  "run_id": "parallax-pg1-primary-processor-preflight-v1",
+  "mutation": {
+    "instances_created": 0,
+    "volumes_created": 0,
+    "s3_objects_written": 0,
+    "files_downloaded": 0
+  },
+  "vast_account": {
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3
+  },
+  "s3": {
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "versioning": "Enabled",
+    "default_encryption": "AES256",
+    "all_public_access_blocked": true
+  },
+  "immutable_input_heads": {
+    "status": "GREEN_EXACT_IMMUTABLE_INPUTS",
+    "objects": 9,
+    "bytes": 34482345,
+    "processor_objects": 8,
+    "processor_bytes": 21856089,
+    "source_bundle_objects": 1,
+    "source_bundle_bytes": 12626256,
+    "every_object_version_bound": true,
+    "every_object_AES256": true,
+    "every_checksum_and_metadata_sha256_exact": true,
+    "model_weight_objects": 0
+  },
+  "illustrative_market_observation_not_frozen_for_execution": {
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
+    "query_candidate_count": 84,
+    "offer_id": 43551311,
+    "machine_id": 23149,
+    "gpu_name": "RTX A2000",
+    "geolocation": "Poland, PL",
+    "cpu_ram_mb": 16007,
+    "cpu_cores_effective": 6.0,
+    "cuda_max_good": 13.0,
+    "inet_down_mbps": 816.6,
+    "quoted_dph_total_for_30_GB_scratch": 0.05622222222222222,
+    "execution_rule": "REQUERY_AND_RESELECT_LITERAL_CHEAPEST_ELIGIBLE_AT_CREATE_TIME",
+    "h100": false
+  },
+  "paid_action": false,
+  "automatic_retry": false
+}

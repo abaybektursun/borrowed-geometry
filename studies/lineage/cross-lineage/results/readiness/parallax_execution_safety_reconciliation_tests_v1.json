@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T16:59:23Z",
+  "program": "parallax",
+  "status": "GREEN_EXECUTION_SAFETY_RECONCILIATION",
+  "scope": "historical_hash_preservation_plus_effective_S3_ephemeral_policy",
+  "historical_inputs": {
+    "spec_sha256": "61ac281a9b0b16496651b2166b0494e49e7f73fd890e0625d9d79e4e20f67f6e",
+    "design_audit_sha256": "67032269b4f9b4cc18d25f3e7b0c3d2dfb5abc0adf1722cb8976a46c6f8bd9ba",
+    "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+    "launch_template_sha256": "ad72548f2d10d9febeb8cbc88f30e25697da86e4a2b842bfb84c4ce44e8cb0e2",
+    "byte_identical": true
+  },
+  "effective_inputs": {
+    "execution_amendment": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_safety_amendment_v2.yaml",
+      "sha256": "3987704d5884ce47d22644b033b2e4d5576314b920223ef0bdb030c7bbc220de"
+    },
+    "launch_overlay": {
+      "path": "studies/lineage/cross-lineage/config/parallax_launch_packet.s3_v2.template.yaml",
+      "sha256": "0c9fb7a487a9e86a18622d780c80197e84cab24aade07023bbd1a19329f1bd3c"
+    },
+    "validator": {
+      "path": "infra/vast/parallax/program_control.py",
+      "sha256": "24e624e2577b5fb41eea7f861b732ce0c52df1606c8bacf09b51e323d9bb72e3"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_program_control_plane.py",
+      "sha256": "b74a9825259a622473eded20d7c67d2dd7820c403fb8b5a0fcc326a50f6103a9"
+    },
+    "authoritative_reconciliation": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_authoritative_reconciliation_v2.json",
+      "sha256": "44c772a926dc7b9c2d1fbd432733eba63df1042df552cbe1e29d61e7179ade6f"
+    }
+  },
+  "tests": {
+    "focused": {
+      "command": "python3 -m pytest infra/vast/parallax/tests/test_program_control_plane.py -q",
+      "passed": 5,
+      "failed": 0,
+      "wall_seconds": 0.04
+    },
+    "full": {
+      "command": "python3 -m pytest infra/vast/parallax/tests -q",
+      "passed": 412,
+      "failed": 0,
+      "wall_seconds": 6.08
+    },
+    "planted_failures": [
+      "frozen_historical_matrix_hash_rewrite",
+      "paid_action_true",
+      "persistent_vast_volume_required",
+      "retired_continuous_mirror_returned"
+    ]
+  },
+  "effective_policy": {
+    "provider": "vast.ai",
+    "offer_selection": "literal_cheapest_eligible_all_regions_at_mutation_time",
+    "fixed_vast_scratch_minimum": "forbidden",
+    "current_rehearsed_range_cell_scratch_gb": 80,
+    "sole_durable_system_of_record": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "vast_persistent_storage": "forbidden",
+    "runtime_manifest": "sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+    "automatic_paid_retry": false,
+    "paid_action": false
+  },
+  "external_state": {
+    "vast_instances": 0,
+    "vast_volumes": 0,
+    "instances_or_volumes_created": 0,
+    "S3_objects_written": 0,
+    "GPU_operations": 0
+  },
+  "claim_boundary": "CONTROL_PLANE_ONLY_NO_SCIENCE_OR_PAID_AUTHORIZATION"
+}

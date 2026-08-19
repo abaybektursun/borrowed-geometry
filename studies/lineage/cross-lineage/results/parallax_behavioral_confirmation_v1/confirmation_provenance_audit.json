@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T10:05:00+00:00",
+  "status": "GREEN_RESULT_UNCHANGED_RESERVE_DISQUALIFIED",
+  "stage": "paired_behavioral_mde_confirmation_postrun_provenance_audit",
+  "bindings": {
+    "arm_freeze_sha256": "22a19e5eb0af2232eac8c8538bd73a837ac784350b7250c228808a82d9e10c12",
+    "confirmation_sha256": "43b68686587e0e9eda28261040dbd8367b4fb019ce3df3ca9d586b3288294609",
+    "task_manifest_sha256": "a193a82a738fc0fe82775e1b0713299496f213067653858cd41967ebebbc2c7a"
+  },
+  "correction": {
+    "legacy_field": "confirmation_unique_items_read",
+    "legacy_value": 32,
+    "confirmation_metadata_rows_parsed": 128,
+    "confirmation_unique_images_and_items_evaluated": 32,
+    "unevaluated_but_metadata_exposed_rows": 96
+  },
+  "scientific_impact": {
+    "completed_boundary_verdict_changes": false,
+    "reason": "The arm definitions, selector, directions, amplitudes, MDEs, and runner were content-addressed before any confirmation access.",
+    "remaining_rows_are_fresh_confirmation_reserve": false,
+    "required_next_action": "Materialize and seal a new independent panel before the image-vs-prompt localization confirmation."
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T04:34:00Z",
+  "program": "parallax",
+  "provider": "vast.ai",
+  "status": "RED_UNAVAILABLE",
+  "mutation": "none_read_only",
+  "question": "Can exact inputs be copied onto a local volume on the eventual H100 host before renting the H100?",
+  "h100_query": "cpu_arch=amd64 gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 reliability>=0.98 disk_space>=25 duration>=4 rentable=true rented=false static_ip=true direct_port_count>=2",
+  "volume_query": "cpu_arch=amd64 disk_space>=25 reliability>=0.98",
+  "h100_candidate_count": 11,
+  "volume_offer_count": 87,
+  "colocated_machine_count": 0,
+  "cheapest_h100_without_colocated_volume": {
+    "offer_id": 44760330,
+    "machine_id": 139170,
+    "gpu_name": "H100 SXM",
+    "dph_total": 1.7402777777777778,
+    "geolocation": "Washington, US",
+    "inet_down_mbps": 634.8
+  },
+  "other_high_bandwidth_examples_without_colocated_volume": [
+    {
+      "offer_id": 41555534,
+      "machine_id": 140932,
+      "gpu_name": "H100 SXM",
+      "dph_total": 2.3230370370370372,
+      "geolocation": "Czechia, CZ",
+      "inet_down_mbps": 9096.0
+    },
+    {
+      "offer_id": 41072831,
+      "machine_id": 55971,
+      "gpu_name": "H100 NVL",
+      "dph_total": 2.6712962962962963,
+      "geolocation": "California, US",
+      "inet_down_mbps": 8833.3
+    }
+  ],
+  "decision": "DO_NOT_BUILD_COLOCATED_LOCAL_VOLUME_PATH_AT_CURRENT_SUPPLY",
+  "next_gate": "ONE_REAL_SMALL_CONTENT_ADDRESSED_S3_UPLOAD_THEN_SEPARATE_CHEAP_NON_H100_DOWNLOAD_RATE_PROBE",
+  "h100_authorized": false,
+  "automatic_retry_authorized": false
+}

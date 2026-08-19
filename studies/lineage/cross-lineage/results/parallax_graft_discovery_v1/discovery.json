@@ -1,0 +1,4891 @@
+{
+  "bindings": {
+    "cache_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+    "config_sha256": "c9ecd9b96ce7de8662efee7b449e3f2fc57491d054fb7fdd06736a002eb288f6",
+    "g0": {
+      "path": "/workspace/parallax/source/studies/lineage/cross-lineage/results/readiness/genealogy_g0_packet_2026-07-15.json",
+      "sha256": "60f2128207e23756f719122196ffb15aa452041e9da3ebbb6c92c3338759e736"
+    },
+    "hour6": {
+      "path": "/workspace/parallax/source/studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json",
+      "sha256": "827fc2b037204b858fe626e1ec65e03b8dd95c546b936729075db1ad2816cbaa"
+    },
+    "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+    "task_content_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d"
+  },
+  "claim_boundary": "Zero-shot graft discovery separates functional range from no-range. A failed cross-graft remains remappable-or-coadapted until connector-only repair.",
+  "created_utc": "2026-07-16T08:16:53.166105+00:00",
+  "hosts": {
+    "pg1_pi": {
+      "fixed_interface_parameters": {
+        "count": 166,
+        "status": "GREEN"
+      },
+      "hook_audits": {
+        "cross_lineage": {
+          "calls": 0,
+          "tokens": null
+        },
+        "native": {
+          "calls": 0,
+          "tokens": null
+        },
+        "public_parent": {
+          "calls": 0,
+          "tokens": null
+        },
+        "shuffled_features": {
+          "calls": 17,
+          "tokens": 256
+        },
+        "wrong_image_native": {
+          "calls": 0,
+          "tokens": null
+        }
+      },
+      "identity_reconstruction": {
+        "anchor_sha256": "5dc66b828372e700bb19c60ae4dd1a6855951180f7f4f9b091cdb88ccc0193ba",
+        "exact": true,
+        "status": "GREEN"
+      },
+      "items": {
+        "cross_lineage": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -2.3823392391204834,
+            "target_probability": 0.07618917451991401,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.5827925205230713,
+            "target_probability": 0.24682081267057,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.5000712424516678,
+            "target_probability": 0.18241489848785333,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.9002599716186523,
+            "target_probability": 0.10551089595179353,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -2.023827910423279,
+            "target_probability": 0.09784469572581986,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -0.45366954803466797,
+            "target_probability": 0.3278893170180891,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.8013851642608643,
+            "target_probability": 0.18482878057387975,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.1250372752547264,
+            "target_probability": 0.8933129586214742,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.1240715980529785,
+            "target_probability": 0.8218743243655324,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.30293571949005127,
+            "target_probability": 0.23654730510078384,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.8750979602336884,
+            "target_probability": 0.13295294728272278,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.5500911474227905,
+            "target_probability": 0.1507813673479779,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.456668496131897,
+            "target_probability": 0.24317594980852766,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.6250556707382202,
+            "target_probability": 0.1645088110521749,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.8198199272155762,
+            "target_probability": 0.1963147999376814,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.0000344663858414,
+            "target_probability": 0.8808006966798131,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.5672934055328369,
+            "target_probability": 0.43397645862780243,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.5102339386940002,
+            "target_probability": 0.869359761765222,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.6879843473434448,
+            "target_probability": 0.13128439520511972,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.125034876167774,
+            "target_probability": 0.8933127299764767,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.4403485655784607,
+            "target_probability": 0.8810967396205629,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -3.1379741430282593,
+            "target_probability": 0.0362475301092088,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.125028759241104,
+            "target_probability": 0.8933121470007879,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.9408257007598877,
+            "target_probability": 0.13995474920084225,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.5000811070203781,
+            "target_probability": 0.18241342729361176,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.6250408589839935,
+            "target_probability": 0.1645108468736584,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.5640469789505005,
+            "target_probability": 0.252226891319885,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.7854325771331787,
+            "target_probability": 0.17827771227284078,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.6013232469558716,
+            "target_probability": 0.2234523207353532,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.5000711679458618,
+            "target_probability": 0.1824149095996274,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.7967469096183777,
+            "target_probability": 0.9053805856972812,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.25880444049835205,
+            "target_probability": 0.331596986705456,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.750039890408516,
+            "target_probability": 0.14804216675600845,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -3.0442148447036743,
+            "target_probability": 0.04399520727282741,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.5001015365123749,
+            "target_probability": 0.1824103804840956,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.0000334829092026,
+            "target_probability": 0.8808005934237464,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.0000434815883636,
+            "target_probability": 0.8808016431901537,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.3750169947743416,
+            "target_probability": 0.9149022781491531,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.5323668718338013,
+            "target_probability": 0.18911271468197527,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.0000262558460236,
+            "target_probability": 0.8807998346457325,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.40913939476013184,
+            "target_probability": 0.22951786088751672,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.94926917552948,
+            "target_probability": 0.4945274402201857,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.6982342004776001,
+            "target_probability": 0.20247389254511397,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.8486653566360474,
+            "target_probability": 0.45219343922284394,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "native": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.0984485149383545,
+            "target_probability": 0.212133931292161,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.6044818162918091,
+            "target_probability": 0.194569482707385,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501929998397827,
+            "target_probability": 0.2226667314171827,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.6407729387283325,
+            "target_probability": 0.11919823172586738,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.3211987018585205,
+            "target_probability": 0.1793153216524108,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.0879676342010498,
+            "target_probability": 0.18486977182145672,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.8704898357391357,
+            "target_probability": 0.17435993432237923,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.6250707507133484,
+            "target_probability": 0.8354932616145055,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 0.47677338123321533,
+            "target_probability": 0.5568444427464796,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.24059438705444336,
+            "target_probability": 0.25823679581033826,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.1251164972782135,
+            "target_probability": 0.24506345963833526,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.2718479633331299,
+            "target_probability": 0.1918389806277198,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.2999964952468872,
+            "target_probability": 0.2642987736342902,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.250137984752655,
+            "target_probability": 0.22267625391804205,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.5587458610534668,
+            "target_probability": 0.19379397623791317,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.7500875890254974,
+            "target_probability": 0.8519638491636702,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.33919692039489746,
+            "target_probability": 0.34196456135701647,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.9212725162506104,
+            "target_probability": 0.8059741353547926,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.4580281972885132,
+            "target_probability": 0.1709093850572511,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.6250682920217514,
+            "target_probability": 0.8354929236811516,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.7303595542907715,
+            "target_probability": 0.816400818720956,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -3.361117124557495,
+            "target_probability": 0.026680094444537818,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.750107318162918,
+            "target_probability": 0.8519663374137885,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.92629075050354,
+            "target_probability": 0.15757342790074463,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.5001133233308792,
+            "target_probability": 0.1824086226418862,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.3750922679901123,
+            "target_probability": 0.2017983597128183,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.12865042686462402,
+            "target_probability": 0.30501565026000177,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.36934828758239746,
+            "target_probability": 0.2107949386333644,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.4632854461669922,
+            "target_probability": 0.20904054141381026,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.1251032650470734,
+            "target_probability": 0.24506590770674874,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.7559912204742432,
+            "target_probability": 0.7597974761234986,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.22387754917144775,
+            "target_probability": 0.3287626446430072,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501314282417297,
+            "target_probability": 0.2226773887966777,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -2.902889370918274,
+            "target_probability": 0.04734312099638949,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501891255378723,
+            "target_probability": 0.22266740200632382,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.8750821948051453,
+            "target_probability": 0.8670452353239506,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.8750970661640167,
+            "target_probability": 0.8670469496520556,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.7500962167978287,
+            "target_probability": 0.851964937307513,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.315311074256897,
+            "target_probability": 0.23295684123715762,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.5001004785299301,
+            "target_probability": 0.8175894617316997,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.2500617504119873,
+            "target_probability": 0.2591593204794203,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.3552701473236084,
+            "target_probability": 0.35912297685159894,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.3033409118652344,
+            "target_probability": 0.25805041661903777,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.18538761138916016,
+            "target_probability": 0.33544243406241453,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "public_parent": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "bean_rust",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -3.9324440956115723,
+            "target_probability": 0.019116504127827495,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "B",
+            "target": "B",
+            "target_margin_nats": 0.45647382736206055,
+            "target_probability": 0.4152608873586511,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.433762788772583,
+            "target_probability": 0.3932281712227523,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "bean_rust",
+            "target": "bean_rust",
+            "target_margin_nats": 0.4067497253417969,
+            "target_probability": 0.4470785299803398,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "bean_rust",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.9108872413635254,
+            "target_probability": 0.12850999665368604,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "bean_rust",
+            "target": "bean_rust",
+            "target_margin_nats": 0.7722735404968262,
+            "target_probability": 0.6801137751921436,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.22246813774108887,
+            "target_probability": 0.23092902838841428,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.16152715682983398,
+            "target_probability": 0.5402942175033512,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.7865724563598633,
+            "target_probability": 0.8906976190698198,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.35315966606140137,
+            "target_probability": 0.33595950549784287,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.44712233543395996,
+            "target_probability": 0.6099548259837333,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "bean_rust",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -0.4460926055908203,
+            "target_probability": 0.3793447794208224,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -1.3783245086669922,
+            "target_probability": 0.11356112242247164,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.27361607551574707,
+            "target_probability": 0.5679804299404928,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.49869680404663086,
+            "target_probability": 0.26304701743795816,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.3490104675292969,
+            "target_probability": 0.41362240067839257,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.14410924911499023,
+            "target_probability": 0.34655440862007625,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.513261318206787,
+            "target_probability": 0.7543273520202995,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "bean_rust",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.9688324928283691,
+            "target_probability": 0.12234913023912938,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.1614232063293457,
+            "target_probability": 0.5402683985466306,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "angular_leaf_spot",
+            "target": "healthy",
+            "target_margin_nats": -4.849905014038086,
+            "target_probability": 0.007404708861166618,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "angular_leaf_spot",
+            "target": "bean_rust",
+            "target_margin_nats": -1.0896611213684082,
+            "target_probability": 0.243258548901261,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.19811105728149414,
+            "target_probability": 0.5493664088080045,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.4529118537902832,
+            "target_probability": 0.2477791540366734,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.1019139289855957,
+            "target_probability": 0.4745435474523868,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.20186161994934082,
+            "target_probability": 0.5502947362253147,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.8888673782348633,
+            "target_probability": 0.15877953060836028,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -1.0041391849517822,
+            "target_probability": 0.128758329990455,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.7403173446655273,
+            "target_probability": 0.18467447673631948,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.2422487735748291,
+            "target_probability": 0.43973225047526704,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "bean_rust",
+            "target": "healthy",
+            "target_margin_nats": -1.7746357917785645,
+            "target_probability": 0.12779994619618332,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.7275440692901611,
+            "target_probability": 0.5328118834973009,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.7223587036132812,
+            "target_probability": 0.6731262080659274,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -0.2510828971862793,
+            "target_probability": 0.3710953674939038,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.41784167289733887,
+            "target_probability": 0.3970333340331879,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.3110990524291992,
+            "target_probability": 0.4228464953307852,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.16409730911254883,
+            "target_probability": 0.5409325161581645,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.46056556701660156,
+            "target_probability": 0.38685166422250045,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.16797113418579102,
+            "target_probability": 0.26674865804252057,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.0744636058807373,
+            "target_probability": 0.4813926955948304,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.07147979736328125,
+            "target_probability": 0.3058122243478306,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.31050682067871094,
+            "target_probability": 0.2509497574174946,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.3201441764831543,
+            "target_probability": 0.2735047106617306,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.3508608341217041,
+            "target_probability": 0.3878293134610637,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "shuffled_features": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.3000564575195312,
+            "target_probability": 0.19005725658152148,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.17532110214233398,
+            "target_probability": 0.2774194566996241,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501722872257233,
+            "target_probability": 0.22267031650664024,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.1757118701934814,
+            "target_probability": 0.16476285112415454,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -0.7629216909408569,
+            "target_probability": 0.2628687028180335,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.6343724727630615,
+            "target_probability": 0.113391785525878,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.6414408683776855,
+            "target_probability": 0.21091511120439593,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.875061497092247,
+            "target_probability": 0.867042849319115,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 0.5640537738800049,
+            "target_probability": 0.5708675153294609,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.9407954216003418,
+            "target_probability": 0.125453469405521,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.375174731016159,
+            "target_probability": 0.20178507724306557,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.3588204383850098,
+            "target_probability": 0.17828728766681334,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.45440995693206787,
+            "target_probability": 0.23244843570197646,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501903474330902,
+            "target_probability": 0.2226671905126699,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.296694278717041,
+            "target_probability": 0.2782904814943567,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.750098556280136,
+            "target_probability": 0.8519652323643763,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.08082592487335205,
+            "target_probability": 0.32113014928593836,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.010035991668701,
+            "target_probability": 0.8195399840112337,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.067916989326477,
+            "target_probability": 0.22586561406390454,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.7500938028097153,
+            "target_probability": 0.8519646328534247,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.7767205238342285,
+            "target_probability": 0.8165371073601677,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -2.8236727714538574,
+            "target_probability": 0.037578156013088095,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.8751196265220642,
+            "target_probability": 0.8670495503104639,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.9780865907669067,
+            "target_probability": 0.13610762221039927,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.3751286566257477,
+            "target_probability": 0.20179249844848937,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.3751479536294937,
+            "target_probability": 0.2017893902538689,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.2846888303756714,
+            "target_probability": 0.25897278352515396,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "B",
+            "target": "C",
+            "target_margin_nats": -0.9532995223999023,
+            "target_probability": 0.14653137190047716,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -0.10278081893920898,
+            "target_probability": 0.2852035678472265,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2500799298286438,
+            "target_probability": 0.22268630289602134,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.6330046653747559,
+            "target_probability": 0.7361851671116831,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "B",
+            "target": "A",
+            "target_margin_nats": -0.19671416282653809,
+            "target_probability": 0.2759506598898195,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.3751580715179443,
+            "target_probability": 0.2017877605661201,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -2.6463417410850525,
+            "target_probability": 0.058699643916519016,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2502189874649048,
+            "target_probability": 0.22266223334881136,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.000110536813736,
+            "target_probability": 0.880808683145778,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 2.1251039430499077,
+            "target_probability": 0.8933193122235306,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.7501613050699234,
+            "target_probability": 0.8519731460967824,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "B",
+            "target": "D",
+            "target_margin_nats": -0.8567373752593994,
+            "target_probability": 0.14784215230019793,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.8751234263181686,
+            "target_probability": 0.867049988329934,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -1.1846728324890137,
+            "target_probability": 0.11746846627152065,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "B",
+            "target": "A",
+            "target_margin_nats": -0.03023397922515869,
+            "target_probability": 0.317094724886006,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.28776252269744873,
+            "target_probability": 0.25319883447098157,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.17709267139434814,
+            "target_probability": 0.39272932675153105,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "wrong_image_native": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -0.8386679887771606,
+            "target_probability": 0.265839533693526,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.5222960710525513,
+            "target_probability": 0.209611286657608,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2500813603401184,
+            "target_probability": 0.22268605527871266,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.508906364440918,
+            "target_probability": 0.14862675556496577,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -0.7226457595825195,
+            "target_probability": 0.26639322741248594,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.7426809072494507,
+            "target_probability": 0.0974758852590841,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.3929189443588257,
+            "target_probability": 0.24900183822091598,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.6251090466976166,
+            "target_probability": 0.835498525110535,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.2718479633331299,
+            "target_probability": 0.6843738556812506,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.3363916873931885,
+            "target_probability": 0.21994133086166803,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.250137984752655,
+            "target_probability": 0.22267625391804205,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.9212725162506104,
+            "target_probability": 0.11801115284212661,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.3010655641555786,
+            "target_probability": 0.2738499363431876,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.250135064125061,
+            "target_probability": 0.22267675945437912,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.5660980939865112,
+            "target_probability": 0.18903497337388864,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.6250682920217514,
+            "target_probability": 0.8354929236811516,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.5069484710693359,
+            "target_probability": 0.3853786481582704,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.4580281972885132,
+            "target_probability": 0.7344792181882279,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.7303595542907715,
+            "target_probability": 0.1446831066606824,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.750107318162918,
+            "target_probability": 0.8519663374137885,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.3251368999481201,
+            "target_probability": 0.7689568726081811,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.9420876502990723,
+            "target_probability": 0.1089581941428098,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.7501068711280823,
+            "target_probability": 0.8519662810338815,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.8344320058822632,
+            "target_probability": 0.14893769461917233,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.3750922679901123,
+            "target_probability": 0.2017983597128183,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.1251032650470734,
+            "target_probability": 0.24506590770674874,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.22688305377960205,
+            "target_probability": 0.24261574090103635,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "A",
+            "target": "C",
+            "target_margin_nats": -0.3154336214065552,
+            "target_probability": 0.26211348636383475,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -0.5116498470306396,
+            "target_probability": 0.20002433717896279,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501314282417297,
+            "target_probability": 0.2226773887966777,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.2633224725723267,
+            "target_probability": 0.8629104330199397,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.18965041637420654,
+            "target_probability": 0.3487191985367693,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501891255378723,
+            "target_probability": 0.22266740200632382,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.4346287250518799,
+            "target_probability": 0.15156849219249616,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.2501300573349,
+            "target_probability": 0.22267762609000505,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.8750970661640167,
+            "target_probability": 0.8670469496520556,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.7500962167978287,
+            "target_probability": 0.851964937307513,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.5001004785299301,
+            "target_probability": 0.8175894617316997,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.6093156337738037,
+            "target_probability": 0.19436546302725685,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.7501298785209656,
+            "target_probability": 0.851969182696724,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "A",
+            "target": "D",
+            "target_margin_nats": -0.522242546081543,
+            "target_probability": 0.2126190265710833,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.1296478509902954,
+            "target_probability": 0.32041552184423994,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "A",
+            "target": "B",
+            "target_margin_nats": -0.1776747703552246,
+            "target_probability": 0.26484291999143217,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "A",
+            "target": "A",
+            "target_margin_nats": 0.4369455575942993,
+            "target_probability": 0.36065214044950555,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ]
+      },
+      "range": {
+        "green_tasks": [],
+        "status": "VOID_NO_NATIVE_RANGE",
+        "tasks": {
+          "rel_a_spatial_selection": {
+            "bootstrap_95pct_lower": {
+              "shuffled": -0.009824160783003496,
+              "wrong": -0.015487330119060243
+            },
+            "items": 16,
+            "minimum_raw_effect": 0.02,
+            "native_minus_null": {
+              "shuffled": 0.019149131395297107,
+              "wrong": 6.369831694048693e-05
+            },
+            "status": "NO_RANGE"
+          },
+          "rel_b_relation_comparison": {
+            "bootstrap_95pct_lower": {
+              "shuffled": -0.014083004538634362,
+              "wrong": -0.00876254052424829
+            },
+            "items": 16,
+            "minimum_raw_effect": 0.02,
+            "native_minus_null": {
+              "shuffled": -0.005339192668296388,
+              "wrong": -0.0001770793665441736
+            },
+            "status": "NO_RANGE"
+          },
+          "vr_a_beans_balanced": {
+            "bootstrap_95pct_lower": {
+              "shuffled": -0.027480251773706724,
+              "wrong": -0.0600896995157639
+            },
+            "items": 12,
+            "minimum_raw_effect": 0.02,
+            "native_minus_null": {
+              "shuffled": -0.008611280079911425,
+              "wrong": -0.023414251391854612
+            },
+            "status": "NO_RANGE"
+          }
+        }
+      },
+      "retained_fraction": {
+        "cross_lineage": {},
+        "public_parent": {}
+      },
+      "role": "primary",
+      "status": "VOID_NO_NATIVE_RANGE",
+      "summaries": {
+        "cross_lineage": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.25,
+            "items": 16,
+            "mean_target_margin_nats": -0.3044336512684822,
+            "mean_target_probability": 0.26468738215695364
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.5,
+            "items": 16,
+            "mean_target_margin_nats": 0.2421685098670423,
+            "mean_target_probability": 0.5286069543448182
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -0.5257466783126196,
+            "mean_target_probability": 0.3706211662166124
+          }
+        },
+        "native": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.25,
+            "items": 16,
+            "mean_target_margin_nats": -0.2641790509223938,
+            "mean_target_probability": 0.25519641976061747
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.5,
+            "items": 16,
+            "mean_target_margin_nats": 0.22653956338763237,
+            "mean_target_probability": 0.5339741926078968
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -0.6881561477979025,
+            "mean_target_probability": 0.3392754758802934
+          }
+        },
+        "public_parent": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.3125,
+            "items": 16,
+            "mean_target_margin_nats": -0.2605586498975754,
+            "mean_target_probability": 0.2776850005328227
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.5,
+            "items": 16,
+            "mean_target_margin_nats": -0.0037992745637893677,
+            "mean_target_probability": 0.4988417687651076
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -0.8953903516133627,
+            "mean_target_probability": 0.3475913548463819
+          }
+        },
+        "shuffled_features": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.125,
+            "items": 16,
+            "mean_target_margin_nats": -0.44535747915506363,
+            "mean_target_probability": 0.23604728836532038
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.5,
+            "items": 16,
+            "mean_target_margin_nats": 0.28122510807588696,
+            "mean_target_probability": 0.5393133852761932
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -0.5654999564091364,
+            "mean_target_probability": 0.3478867559602048
+          }
+        },
+        "wrong_image_native": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.25,
+            "items": 16,
+            "mean_target_margin_nats": -0.25332559645175934,
+            "mean_target_probability": 0.255132721443677
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.5,
+            "items": 16,
+            "mean_target_margin_nats": 0.2265509134158492,
+            "mean_target_probability": 0.534151271974441
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -0.46024282773335773,
+            "mean_target_probability": 0.36268972727214804
+          }
+        }
+      },
+      "vision_state_contracts": {
+        "cross_lineage": {
+          "elements": 412442352,
+          "extra": 0,
+          "keys": 437,
+          "missing": 0,
+          "shape_mismatch": 0
+        },
+        "native": {
+          "elements": 412442352,
+          "extra": 0,
+          "keys": 437,
+          "missing": 0,
+          "shape_mismatch": 0
+        },
+        "public_parent": {
+          "elements": 412442352,
+          "extra": 0,
+          "keys": 437,
+          "missing": 0,
+          "shape_mismatch": 0
+        }
+      }
+    },
+    "pg2": {
+      "fixed_interface_parameters": {
+        "count": 290,
+        "status": "GREEN"
+      },
+      "hook_audits": {
+        "cross_lineage": {
+          "calls": 0,
+          "tokens": null
+        },
+        "native": {
+          "calls": 0,
+          "tokens": null
+        },
+        "public_parent": {
+          "calls": 0,
+          "tokens": null
+        },
+        "shuffled_features": {
+          "calls": 17,
+          "tokens": 256
+        },
+        "wrong_image_native": {
+          "calls": 0,
+          "tokens": null
+        }
+      },
+      "identity_reconstruction": {
+        "anchor_sha256": "9abf6749a07a092288ec0061a52b9adb85c10c92ea05fb878a7acab78307137e",
+        "exact": true,
+        "status": "GREEN"
+      },
+      "items": {
+        "cross_lineage": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -3.031646966934204,
+            "target_probability": 0.045471703875848105,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.6703593730926514,
+            "target_probability": 0.1947978671238732,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.2552022933959961,
+            "target_probability": 0.43654345433175484,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.2231433391571045,
+            "target_probability": 0.004749619759948913,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.2425460815429688,
+            "target_probability": 0.19148702571691747,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -2.818427324295044,
+            "target_probability": 0.044069936938124596,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.4102818965911865,
+            "target_probability": 0.42034810119615335,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.11643487215042114,
+            "target_probability": 0.4709241232069105,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.3362547159194946,
+            "target_probability": 0.9649720919317105,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -0.32821059226989746,
+            "target_probability": 0.26456697097846227,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.27150392532348633,
+            "target_probability": 0.43253792088045634,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -0.23261117935180664,
+            "target_probability": 0.41105297818051545,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.10900998115539551,
+            "target_probability": 0.34160110260341414,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.01922053098678589,
+            "target_probability": 0.4951950151773787,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -0.8098276853561401,
+            "target_probability": 0.17225407573876989,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.4893467426300049,
+            "target_probability": 0.3800474704690347,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "C",
+            "target": "A",
+            "target_margin_nats": -1.1686538457870483,
+            "target_probability": 0.1299500594764199,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.667030096054077,
+            "target_probability": 0.9338428536203186,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.4230408668518066,
+            "target_probability": 0.18760577824296185,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.49251145124435425,
+            "target_probability": 0.3793021126423286,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.79772686958313,
+            "target_probability": 0.9405289847834478,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.898962020874023,
+            "target_probability": 0.002407302354043347,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.013207435607910156,
+            "target_probability": 0.5033018109057954,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -0.22485005855560303,
+            "target_probability": 0.31570772420553617,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.11326861381530762,
+            "target_probability": 0.5282869170111552,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.6323400139808655,
+            "target_probability": 0.34698013624543783,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.053368449211120605,
+            "target_probability": 0.2617684118863034,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.26421642303466797,
+            "target_probability": 0.4204537095567662,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.7470022439956665,
+            "target_probability": 0.1786782925618512,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.010750353336334229,
+            "target_probability": 0.4973124375493543,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.020968437194824,
+            "target_probability": 0.9526725431299287,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "C",
+            "target": "A",
+            "target_margin_nats": -0.7853584289550781,
+            "target_probability": 0.14962382458382073,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.13988274335861206,
+            "target_probability": 0.46508622595015836,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -2.9429134130477905,
+            "target_probability": 0.045479803261273564,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.1367875337600708,
+            "target_probability": 0.4658563379848158,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.013928413391113281,
+            "target_probability": 0.5034820470546633,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.13388603925704956,
+            "target_probability": 0.533421599895278,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.022973477840423584,
+            "target_probability": 0.5057431168701485,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -0.0323638916015625,
+            "target_probability": 0.3026518966271098,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.10296940803527832,
+            "target_probability": 0.47428036876880064,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.2415788173675537,
+            "target_probability": 0.35010747389551117,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.6546622514724731,
+            "target_probability": 0.15931108472538605,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -0.5031228065490723,
+            "target_probability": 0.21869836553055666,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.41073906421661377,
+            "target_probability": 0.19949412039494435,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "native": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -3.018676996231079,
+            "target_probability": 0.04643275917184145,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -1.184650182723999,
+            "target_probability": 0.15686235536681525,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.11402839422225952,
+            "target_probability": 0.5284762500966229,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -4.54411506652832,
+            "target_probability": 0.008450051437848915,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.3689684867858887,
+            "target_probability": 0.17358496912065208,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -4.5886335372924805,
+            "target_probability": 0.008851750878282267,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.01313483715057373,
+            "target_probability": 0.35355564267031847,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.36300742626190186,
+            "target_probability": 0.4102317482948598,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.1344428062438965,
+            "target_probability": 0.9544400088479333,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.5763214826583862,
+            "target_probability": 0.45883668763793756,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.36923933029174805,
+            "target_probability": 0.5912751610343282,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -2.049023151397705,
+            "target_probability": 0.11053463322171182,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.6401462554931641,
+            "target_probability": 0.2402475490844971,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.6177241206169128,
+            "target_probability": 0.6497007585417407,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -1.5611915588378906,
+            "target_probability": 0.1177738224656233,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.8687514662742615,
+            "target_probability": 0.29551416229450006,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.6953164339065552,
+            "target_probability": 0.1925147626337654,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.7652320861816406,
+            "target_probability": 0.9753913640803722,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.1576824188232422,
+            "target_probability": 0.23541945721938837,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.6174408197402954,
+            "target_probability": 0.3503637205490816,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 4.3671205043792725,
+            "target_probability": 0.985251999473633,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.84794807434082,
+            "target_probability": 0.0024064602762164087,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.49356794357299805,
+            "target_probability": 0.3790534122558036,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.5420830249786377,
+            "target_probability": 0.4669404111440647,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.739502489566803,
+            "target_probability": 0.6768870548262873,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.006144106388092041,
+            "target_probability": 0.49846397823504796,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.5966436862945557,
+            "target_probability": 0.20301169752379056,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.07872605323791504,
+            "target_probability": 0.3490118754895724,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -1.5694334506988525,
+            "target_probability": 0.10732380542081969,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.6158002018928528,
+            "target_probability": 0.6492627684780875,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.331054925918579,
+            "target_probability": 0.9624667511914129,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.641387939453125,
+            "target_probability": 0.2218074310149858,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.361025869846344,
+            "target_probability": 0.5892887455165533,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -4.079411506652832,
+            "target_probability": 0.016091259393704083,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.11765247583389282,
+            "target_probability": 0.5293792375664248,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.2408505082130432,
+            "target_probability": 0.44007676701036574,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.11751818656921387,
+            "target_probability": 0.4706542189713091,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.49549299478530884,
+            "target_probability": 0.37860041486079743,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.47628653049468994,
+            "target_probability": 0.4231460110637204,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.6177768707275391,
+            "target_probability": 0.35028723617211466,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.7250633239746094,
+            "target_probability": 0.4400190328845274,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.921617865562439,
+            "target_probability": 0.2087683203731006,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.644904613494873,
+            "target_probability": 0.1769991148187288,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.9000788927078247,
+            "target_probability": 0.18179283797017362,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "public_parent": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -0.367154598236084,
+            "target_probability": 0.3969682083595897,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -0.4757859706878662,
+            "target_probability": 0.2085512195747599,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.8795322179794312,
+            "target_probability": 0.29327472421143524,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -6.836785316467285,
+            "target_probability": 0.0010501804184022397,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.262047290802002,
+            "target_probability": 0.2176938281337812,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.964901924133301,
+            "target_probability": 0.002252977825725703,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.8615559339523315,
+            "target_probability": 0.4690804268823593,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.8795002400875092,
+            "target_probability": 0.7067186478578426,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.2784810066223145,
+            "target_probability": 0.9021613799941414,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -1.2201651334762573,
+            "target_probability": 0.15810152386357207,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.257752001285553,
+            "target_probability": 0.22136111540297398,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.3959341049194336,
+            "target_probability": 0.19477648959653068,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.652946949005127,
+            "target_probability": 0.4380013282608055,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.1332255899906158,
+            "target_probability": 0.2435663210451174,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -1.0122421979904175,
+            "target_probability": 0.1774866500535263,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.2584862112998962,
+            "target_probability": 0.7787654074185633,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "C",
+            "target": "A",
+            "target_margin_nats": -1.033856987953186,
+            "target_probability": 0.15931242594728545,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.7227656841278076,
+            "target_probability": 0.8365748771318563,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -0.7072391510009766,
+            "target_probability": 0.31694698171247304,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.756618469953537,
+            "target_probability": 0.6806191172109435,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.7695488929748535,
+            "target_probability": 0.976708149077372,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -7.250791072845459,
+            "target_probability": 0.0006968915088964981,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.0073983669281006,
+            "target_probability": 0.7325106968984997,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -1.100354790687561,
+            "target_probability": 0.18282573692848392,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.8851253390312195,
+            "target_probability": 0.2921168097213861,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.132647544145584,
+            "target_probability": 0.24367283701970524,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.5457795858383179,
+            "target_probability": 0.40611914194210136,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.3552452325820923,
+            "target_probability": 0.3672040730000481,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -1.4424368739128113,
+            "target_probability": 0.146999884444932,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.8801953196525574,
+            "target_probability": 0.2931373055107509,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.528394937515259,
+            "target_probability": 0.9249581765681442,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "C",
+            "target": "A",
+            "target_margin_nats": -0.4431520700454712,
+            "target_probability": 0.20448203481974353,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.5076434314250946,
+            "target_probability": 0.18128829911651795,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.300730228424072,
+            "target_probability": 0.004330509154154822,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -1.1303503215312958,
+            "target_probability": 0.24409645610205094,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.1301308870315552,
+            "target_probability": 0.7558630530239779,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.1333824396133423,
+            "target_probability": 0.7564625760443862,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.005042940378189,
+            "target_probability": 0.7320489248222937,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -0.9009349346160889,
+            "target_probability": 0.18410800839413388,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 1.2583875060081482,
+            "target_probability": 0.7787484010309604,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -0.4611365795135498,
+            "target_probability": 0.21071499480710315,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "C",
+            "target": "A",
+            "target_margin_nats": -0.739852786064148,
+            "target_probability": 0.16853175436805454,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -0.4799422025680542,
+            "target_probability": 0.24128192308458654,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.20442354679107666,
+            "target_probability": 0.24403431029009226,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "shuffled_features": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -4.796735763549805,
+            "target_probability": 0.008176336997435472,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.6022806167602539,
+            "target_probability": 0.20576744388045934,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.3782772421836853,
+            "target_probability": 0.4065424724076778,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -4.501641273498535,
+            "target_probability": 0.010632528683278677,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -2.203667640686035,
+            "target_probability": 0.0969949308611028,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -4.061692714691162,
+            "target_probability": 0.01593387724627991,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.18237340450286865,
+            "target_probability": 0.3252529279823303,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.25282925367355347,
+            "target_probability": 0.5628727536991441,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.1795542240142822,
+            "target_probability": 0.9552645446824175,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.22782325744628906,
+            "target_probability": 0.3510460778782851,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.25513792037963867,
+            "target_probability": 0.4365592884375579,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -3.1202199459075928,
+            "target_probability": 0.04137236627332815,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.007499337196350098,
+            "target_probability": 0.35170168891342074,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.0009223818778991699,
+            "target_probability": 0.4997694045468742,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.4992191791534424,
+            "target_probability": 0.2114084956110238,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.1213192343711853,
+            "target_probability": 0.46970733714734814,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -1.038897156715393,
+            "target_probability": 0.14480730672655603,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.3127232789993286,
+            "target_probability": 0.9636612271689688,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -3.4690394401550293,
+            "target_probability": 0.029829132321441656,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.004332244396209717,
+            "target_probability": 0.5010830594051172,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 4.298633933067322,
+            "target_probability": 0.9861157726270915,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.992677688598633,
+            "target_probability": 0.0022623640102850335,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.12760859727859497,
+            "target_probability": 0.5318589286041,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -0.14700138568878174,
+            "target_probability": 0.3060515421211618,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.24840790033340454,
+            "target_probability": 0.5617845921820098,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.879153698682785,
+            "target_probability": 0.2933531840233953,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.4328981637954712,
+            "target_probability": 0.2218621407824705,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "C",
+            "target": "C",
+            "target_margin_nats": 0.1660761833190918,
+            "target_probability": 0.35786566374416984,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "C",
+            "target": "B",
+            "target_margin_nats": -0.39462387561798096,
+            "target_probability": 0.23298881245789851,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.12246310710906982,
+            "target_probability": 0.530577571464121,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 4.445880889892578,
+            "target_probability": 0.987842624809959,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.7505980730056763,
+            "target_probability": 0.1547694196332816,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.12225848436355591,
+            "target_probability": 0.5305266067788273,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -4.564650177955627,
+            "target_probability": 0.009873246989772015,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.0018894672393798828,
+            "target_probability": 0.4995276333306875,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.12745451927185059,
+            "target_probability": 0.5318205653020148,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.25126391649246216,
+            "target_probability": 0.5624875693253218,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.0011658072471618652,
+            "target_probability": 0.500291451778781,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.16056525707244873,
+            "target_probability": 0.37479921017599027,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "yes",
+            "target": "yes",
+            "target_margin_nats": 0.3780067563056946,
+            "target_probability": 0.5933922669808671,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.8435548543930054,
+            "target_probability": 0.4613496341793631,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.9529401063919067,
+            "target_probability": 0.1545366241707864,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.1981806755065918,
+            "target_probability": 0.27130885389500714,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.7380741834640503,
+            "target_probability": 0.18079430086910778,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ],
+        "wrong_image_native": [
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.3971505165100098,
+            "target_probability": 0.19659329034822146,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "003310e8b137ea96c360ab22f3300b5b2376737f79a44a07aba782598c35a864",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.5484282970428467,
+            "target_probability": 0.20243882466037486,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "00951ed6721b328c52f85f6acda3ea6259cf1ed458efb48fe024823ea62836bb",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.11419081687927246,
+            "target_probability": 0.5285167238655722,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -1.5558114051818848,
+            "target_probability": 0.14400158359100831,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "01965ee4e940a1768f31fdf0874f59b51d2e5f6a6fb67a1eebb5a8c56dcfca83",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -1.9776768684387207,
+            "target_probability": 0.12049062482959126,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "019973ece3c4e46447fe093f11f802262128e0cbe48a8d3b2213392167125253",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.470105171203613,
+            "target_probability": 0.004018945758549184,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "01a22cf91c3434001dea11bcdb93dfe44fa8c1308edba084f03be92a7b13a418",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.3167688846588135,
+            "target_probability": 0.31506884990661477,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "01e02143f32dc79423d4646a831949901a2155b2ce08ab24a6653eb8eb203aa4",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.4919767379760742,
+            "target_probability": 0.3794280093894143,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 2.049023151397705,
+            "target_probability": 0.8577837654196617,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "022089d1a5e1d60807e09d7d057248c9a3fa410408b45d4091bd49ba60f159da",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.7617814540863037,
+            "target_probability": 0.4682983925683649,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "02a576c6362919d2159b187374e322f77de1cbd2f4931c4d5ac44438d348bdfe",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.6177241206169128,
+            "target_probability": 0.6497007585417407,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "02ab62b3fdbec278a4f5dca295bc6d0300e622c69b4c4c503c70707ec496554c",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -3.7652320861816406,
+            "target_probability": 0.022592244944314104,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02c98a4931d33f6be86ee39dd1cb7512becc3826364cd3f2103681d8c9b90377",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.9439054727554321,
+            "target_probability": 0.20512711559926106,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "02df51bf10ce8336253f0ff7c318f7802f7571e773d3db6a05715cd611c3da21",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.7427340745925903,
+            "target_probability": 0.6775934335225307,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "02f6c0e7d65478a4dbd11981a57e9cc72db58bb6da8d6b6734bafbadd008459b",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -0.6517460346221924,
+            "target_probability": 0.18737233633807615,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "031eae7c5bdc28bafb818c194e8d66168f99d20d3c85f8e87c06cecb9d8b5874",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.6174408197402954,
+            "target_probability": 0.3503637205490816,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03433cf61e1c1d1055077a2c556611ac9200745c9488462494b21a870aa4a94e",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -1.0534348487854004,
+            "target_probability": 0.16670286901187364,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "0374ffb334414f99f83ad411c1833f1a56b19fd0c50aef926dd1fc3c06df3394",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.1576824188232422,
+            "target_probability": 0.7492339362702114,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "0393295e959f41bd49330ef9b52f128a1c06fc92021349e04a028110c73672fc",
+            "prediction": "healthy",
+            "target": "angular_leaf_spot",
+            "target_margin_nats": -4.3671205043792725,
+            "target_probability": 0.012500603724490335,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "03ade02747efe8247ce3de45a676a9e6bb1ecc67ec85490b1408bf651419f5fa",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.49356794357299805,
+            "target_probability": 0.3790534122558036,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "03b7d38f206f511779df4683244e7ddc0c64aa3a1962f9dbf78a699260d5d424",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 1.628065586090088,
+            "target_probability": 0.833892900207524,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "03d48196a8c75280001a92e5ce683c8ffcca3c2c77d5a9d48468fd80bdf00cc1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.731699228286743,
+            "target_probability": 0.0031198979503390973,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "03dbd3834c8aee182cb75f25117d142357a0e5cb06fbe82ede61c29211455fec",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.7400028109550476,
+            "target_probability": 0.32300352908330826,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "03e09e3fc8523b0885810e14ae04eb33bab920491965479ae5e572b8284d2dd4",
+            "prediction": "C",
+            "target": "D",
+            "target_margin_nats": -0.1177588701248169,
+            "target_probability": 0.3592880219465053,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "042e9a1ab4167e77a63572aba4bc3749ac306e0c429c66c5ed8d9c2542207ea2",
+            "prediction": "yes",
+            "target": "no",
+            "target_margin_nats": -0.006144106388092041,
+            "target_probability": 0.49846397823504796,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "05b229a169c0cc86d246b428d59094a71b2dcda5391a4b51ea636dc4de14965c",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.6158002018928528,
+            "target_probability": 0.6492627684780875,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "05f8f04d37f02b100c4cf9afb79d22561e5d3a83e27070682d15ae739d592131",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.5717408657073975,
+            "target_probability": 0.20849055762874422,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0620bcda7aace98625c52477b0c40d7c6a213e0c9d6fe4e3eee304bb267ec455",
+            "prediction": "D",
+            "target": "C",
+            "target_margin_nats": -0.751041054725647,
+            "target_probability": 0.2501523298008316,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0633a7f5c52ddad2db1a9e708176ecbc88f729f184c363b5a82ebd78bc880adc",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -1.1307424306869507,
+            "target_probability": 0.12658670925004092,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "0645bd6207191ebc876e79b543bf9b0528a94c02b95efd64c78dee51d6ee81eb",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.361025869846344,
+            "target_probability": 0.5892887455165533,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 1,
+            "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+            "prediction": "healthy",
+            "target": "healthy",
+            "target_margin_nats": 3.36898136138916,
+            "target_probability": 0.951165178199353,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "07c31a7c06b7e427de913f559cb7c9306b7ba5f23dc64faf949a1382bfd8fbfc",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.8652600049972534,
+            "target_probability": 0.1802813073208255,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "083113c5fd09e0b1a0bd8b1e0fed4a4144b6211abda68fb3e5de9905f91dc48c",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.11765247583389282,
+            "target_probability": 0.5293792375664248,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 3,
+            "correct": 0,
+            "item_id": "086195302fd8d313a5f67bf1dc35c71f7b4da6e5a1795daf78d9f7efe99ae9f1",
+            "prediction": "healthy",
+            "target": "bean_rust",
+            "target_margin_nats": -5.645339250564575,
+            "target_probability": 0.0033579913154353734,
+            "task_id": "vr_a_beans_balanced"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 1,
+            "item_id": "098eba95c4b847d35169cbd8fae6177231fbcdf3a06298d89d9b94a191c20406",
+            "prediction": "no",
+            "target": "no",
+            "target_margin_nats": 0.23940390348434448,
+            "target_probability": 0.5595667454267859,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "09bcd89aaf477bb1ac45576e0ae83d96a5f0303ba349ec70c1d3445f4b125180",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.11751818656921387,
+            "target_probability": 0.4706542189713091,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0a191b671daa11ee073a8d0326f7d9e789a9e4cc0db6c22e7a9575a089d171e1",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.49549299478530884,
+            "target_probability": 0.37860041486079743,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0cc8425f90805532222157590b6d0520a399de0097c26da632c1cd211f1af13f",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.6177768707275391,
+            "target_probability": 0.35028723617211466,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e2f8cf8607e850a1aae14a9cd1f844ae0826dce5fd717d647a744b05d555266",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 0.034653663635253906,
+            "target_probability": 0.3572878100561435,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 2,
+            "correct": 0,
+            "item_id": "0e4550b3fb1568b31a6d249a023719ee196a1f344fa9f389abcc080276c4d1d7",
+            "prediction": "no",
+            "target": "yes",
+            "target_margin_nats": -0.36636340618133545,
+            "target_probability": 0.4094200422356764,
+            "task_id": "rel_b_relation_comparison"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 1,
+            "item_id": "0e71b4b4b1c2edd5d0b6615b386c16941356aafe18e2a292b90b0e137927ad09",
+            "prediction": "D",
+            "target": "D",
+            "target_margin_nats": 1.2246167659759521,
+            "target_probability": 0.5680898910918716,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0f86ca001477956bd862a14c43db1d0ee8dc48286789d27b71107381caebd48f",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.29487109184265137,
+            "target_probability": 0.266822772902723,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "0fb1c9350e9b551de3149250228b11d0ff30946da660f8d575188fa3172228ff",
+            "prediction": "D",
+            "target": "B",
+            "target_margin_nats": -1.1586960554122925,
+            "target_probability": 0.1332937299312425,
+            "task_id": "rel_a_spatial_selection"
+          },
+          {
+            "candidate_count": 4,
+            "correct": 0,
+            "item_id": "10be06bf5300c8b124c9ca522c126a79b268abaa67025a3c52e56d818eace1e2",
+            "prediction": "D",
+            "target": "A",
+            "target_margin_nats": -0.9569354057312012,
+            "target_probability": 0.19426824332822165,
+            "task_id": "rel_a_spatial_selection"
+          }
+        ]
+      },
+      "range": {
+        "green_tasks": [],
+        "status": "VOID_NO_NATIVE_RANGE",
+        "tasks": {
+          "rel_a_spatial_selection": {
+            "bootstrap_95pct_lower": {
+              "shuffled": -0.032713431460872355,
+              "wrong": -0.018640201510290826
+            },
+            "items": 16,
+            "minimum_raw_effect": 0.02,
+            "native_minus_null": {
+              "shuffled": -0.00048117409117945115,
+              "wrong": 0.0068150997637953705
+            },
+            "status": "NO_RANGE"
+          },
+          "rel_b_relation_comparison": {
+            "bootstrap_95pct_lower": {
+              "shuffled": -0.07208369405457715,
+              "wrong": -0.025706146908436013
+            },
+            "items": 16,
+            "minimum_raw_effect": 0.02,
+            "native_minus_null": {
+              "shuffled": -0.014039940669370029,
+              "wrong": 0.00405829125210477
+            },
+            "status": "NO_RANGE"
+          },
+          "vr_a_beans_balanced": {
+            "bootstrap_95pct_lower": {
+              "shuffled": 0.005626860221984504,
+              "wrong": -0.006295394568413336
+            },
+            "items": 12,
+            "minimum_raw_effect": 0.02,
+            "native_minus_null": {
+              "shuffled": 0.030946875970136355,
+              "wrong": 0.04838087514619146
+            },
+            "status": "NO_RANGE"
+          }
+        }
+      },
+      "retained_fraction": {
+        "cross_lineage": {},
+        "public_parent": {}
+      },
+      "role": "supporting",
+      "status": "VOID_NO_NATIVE_RANGE",
+      "summaries": {
+        "cross_lineage": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.25,
+            "items": 16,
+            "mean_target_margin_nats": -0.3352144733071327,
+            "mean_target_probability": 0.2550008175678049
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.3125,
+            "items": 16,
+            "mean_target_margin_nats": -0.14810536801815033,
+            "mean_target_probability": 0.46364381843396696
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -0.9159425894419352,
+            "mean_target_probability": 0.39369505181625325
+          }
+        },
+        "native": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.3125,
+            "items": 16,
+            "mean_target_margin_nats": -0.4356265813112259,
+            "mean_target_probability": 0.2686632098476526
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.4375,
+            "items": 16,
+            "mean_target_margin_nats": -0.05534859001636505,
+            "mean_target_probability": 0.4867197271689953
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -1.0047174096107483,
+            "mean_target_probability": 0.3732767886927497
+          }
+        },
+        "public_parent": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.25,
+            "items": 16,
+            "mean_target_margin_nats": -0.4436722733080387,
+            "mean_target_probability": 0.24792721479134924
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.5,
+            "items": 16,
+            "mean_target_margin_nats": -0.0235952939838171,
+            "mean_target_probability": 0.4958906682773378
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -1.5655327637990315,
+            "mean_target_probability": 0.3979265541234223
+          }
+        },
+        "shuffled_features": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.25,
+            "items": 16,
+            "mean_target_margin_nats": -0.28416041284799576,
+            "mean_target_probability": 0.269144383938832
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.625,
+            "items": 16,
+            "mean_target_margin_nats": -5.683489143848419e-05,
+            "mean_target_probability": 0.5007596678383653
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -1.4561276932557423,
+            "mean_target_probability": 0.34232991272261337
+          }
+        },
+        "wrong_image_native": {
+          "rel_a_spatial_selection": {
+            "accuracy": 0.1875,
+            "items": 16,
+            "mean_target_margin_nats": -0.4587673395872116,
+            "mean_target_probability": 0.2618481100838572
+          },
+          "rel_b_relation_comparison": {
+            "accuracy": 0.4375,
+            "items": 16,
+            "mean_target_margin_nats": -0.07110952585935593,
+            "mean_target_probability": 0.48266143591689054
+          },
+          "vr_a_beans_balanced": {
+            "accuracy": 0.3333333333333333,
+            "items": 12,
+            "mean_target_margin_nats": -1.808865209420522,
+            "mean_target_probability": 0.3248959135465583
+          }
+        }
+      },
+      "vision_state_contracts": {
+        "cross_lineage": {
+          "elements": 412442352,
+          "extra": 0,
+          "keys": 437,
+          "missing": 0,
+          "shape_mismatch": 0
+        },
+        "native": {
+          "elements": 412442352,
+          "extra": 0,
+          "keys": 437,
+          "missing": 0,
+          "shape_mismatch": 0
+        },
+        "public_parent": {
+          "elements": 412442352,
+          "extra": 0,
+          "keys": 437,
+          "missing": 0,
+          "shape_mismatch": 0
+        }
+      }
+    }
+  },
+  "instance_id": 45069043,
+  "lineage_firewall": {
+    "cross_lineage_numeric_comparison": "within-host normalized retained fractions only",
+    "direct_cross_gemma_language_comparison_performed": false,
+    "primary": "pg1_pi",
+    "single_chain_across_both": false,
+    "supporting": "pg2"
+  },
+  "panel": {
+    "candidate_sequences": 132,
+    "confirmation_items_returned": 0,
+    "item_ids_sha256": "7dd70d34ab1162fe17823e70565a75895fbc8d52c624679fcf114fee31665064",
+    "items": 44,
+    "processor_pixels_sha256": "f1950f810fb602f86fb1604653746c5fce259ff8c14c8c946fcbfc548b5434d9",
+    "wrong_image_map_sha256": "50f115f36561a045a25fc7d6994e819c772aa43e8691c7a7a1f6a09e7b3a007f"
+  },
+  "provider": "vast.ai",
+  "runtime": {
+    "attention": "eager",
+    "cuda": "13.0",
+    "dtype": "bfloat16",
+    "gpu": "NVIDIA H100 PCIe",
+    "torch": "2.13.0+cu130",
+    "transformers": "5.5.4",
+    "use_cache": false
+  },
+  "schema_version": 1,
+  "stage": "shared_siglip_zero_shot_graft_discovery",
+  "status": "VOID_NO_NATIVE_RANGE"
+}

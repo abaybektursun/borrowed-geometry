@@ -1,0 +1,535 @@
+{
+  "anchor_config_sha256": "3a19dcf5fe2c971c179e3ee651fc858007ac017b051cc10947f02cb16fe78c63",
+  "cache_gate_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+  "comparison_scope": "PG1_TO_PI_WRAPPER_ANCHORS_ONLY",
+  "created_utc": "2026-07-16T07:09:20.419893+00:00",
+  "instance_id": 45058681,
+  "lineage": "pg1_pi",
+  "outputs": {
+    "pi0": {
+      "attention": [
+        "eager",
+        "eager"
+      ],
+      "cases": {
+        "blank": {
+          "camera_masks_true": [
+            1,
+            1,
+            1
+          ],
+          "camera_streams": 3,
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0_mlp": 1,
+              "vision_l0": 3
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "loss": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 1600,
+            "finite": true,
+            "l2": 30.22504997253418,
+            "mean": 0.3853224217891693,
+            "sample_sha256_float32": "f45d3e9694d9cf469f46019f9076ba45990f9564d90d05739f207069567ee3da",
+            "sample_values": 1600,
+            "shape": [
+              1,
+              50,
+              32
+            ],
+            "std": 0.6499981880187988
+          },
+          "pixels": [
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            }
+          ],
+          "prefix": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 32768,
+            "finite": true,
+            "l2": 397.37493896484375,
+            "mean": 0.008039023727178574,
+            "sample_sha256_float32": "74da048e1b036f4c305879e4d706af107d57dc56867b7ad7aa60768ebd87d8d5",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              16,
+              2048
+            ],
+            "std": 2.195192575454712
+          },
+          "prefix_attention_true": 0,
+          "prefix_padding_true": 804,
+          "prefix_tokens": 816
+        },
+        "real": {
+          "camera_masks_true": [
+            1,
+            1,
+            1
+          ],
+          "camera_streams": 3,
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0_mlp": 1,
+              "vision_l0": 3
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "loss": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 1600,
+            "finite": true,
+            "l2": 29.083166122436523,
+            "mean": 0.3665199875831604,
+            "sample_sha256_float32": "27e889f5c597668d0e1eeb594bcb10184368b25cdd6bce3c53921745bad27756",
+            "sample_values": 1600,
+            "shape": [
+              1,
+              50,
+              32
+            ],
+            "std": 0.6279388070106506
+          },
+          "pixels": [
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            }
+          ],
+          "prefix": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 32768,
+            "finite": true,
+            "l2": 400.4896545410156,
+            "mean": 0.007459467276930809,
+            "sample_sha256_float32": "2f230df7ef7740a83bc1fc4db4c2bc7f7b4f6df69b7f3d197dbad3078680a3df",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              16,
+              2048
+            ],
+            "std": 2.2124009132385254
+          },
+          "prefix_attention_true": 0,
+          "prefix_padding_true": 804,
+          "prefix_tokens": 816
+        }
+      },
+      "forward_source_sha256": "451bcb56b13075a8c794f6bda4c6776d14ae4b2af17f97c88a48346a7fda68c3",
+      "image_resolution": [
+        224,
+        224
+      ],
+      "kind": "pi0",
+      "language_layers": 18,
+      "language_width": 2048,
+      "load": {
+        "method": "native_policy_plus_frozen_key_fixer_strict_no_exception_swallow",
+        "missing_keys": 0,
+        "parameters": 4028019472,
+        "remapped_keys": 778,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.float32",
+          "elements": 1024,
+          "finite": true,
+          "l2": 7.132500171661377,
+          "mean": 0.009183846414089203,
+          "sample_sha256_float32": "478603fdf66e463af14996b8674fc28f4c2da5a7f53d0af6b50980696b90a0f4",
+          "sample_values": 1024,
+          "shape": [
+            1024
+          ],
+          "std": 0.22270135581493378
+        },
+        "source_keys": 777,
+        "unexpected_keys": 0,
+        "weights_sha256": "8229fd9a7c3c2aafc1e223567b61b5fe3e25eef873bb4233928dbee4bd836303"
+      },
+      "nonpadding_tokens": 36,
+      "prompt_grammar": "pi0_newline",
+      "prompt_sha256": "856104bd7fbf94ea5be742e8d51621cef14d616e148e6baf7830511f3d992d2d",
+      "snapshot": "/workspace/.hf_home/hub/models--lerobot--pi0_base/snapshots/25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "token_ids_sha256": "86d6b9dcb824d3a1409600e994d7fc034df7b106f5871e2854457a9fed57800d",
+      "tokenizer_max_length": 48,
+      "tokenizer_revision_scope": "exact_local_pg1_snapshot",
+      "tokenizer_snapshot": "/workspace/.hf_home/hub/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c",
+      "use_cache": false
+    },
+    "pi05": {
+      "attention": [
+        "eager",
+        "eager"
+      ],
+      "cases": {
+        "blank": {
+          "camera_masks_true": [
+            1,
+            1,
+            1
+          ],
+          "camera_streams": 3,
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0_mlp": 1,
+              "vision_l0": 3
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "loss": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 1600,
+            "finite": true,
+            "l2": 30.283199310302734,
+            "mean": 0.39561882615089417,
+            "sample_sha256_float32": "c149b4e62e5c55a30092c8d225dace62fdcb854cad1a47eeeca6f2ab30b9eeca",
+            "sample_values": 1600,
+            "shape": [
+              1,
+              50,
+              32
+            ],
+            "std": 0.6454888582229614
+          },
+          "pixels": [
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            }
+          ],
+          "prefix": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 32768,
+            "finite": true,
+            "l2": 643.9104614257812,
+            "mean": -0.06826570630073547,
+            "sample_sha256_float32": "a7912cbfcbefdbd90e0c40bcda56d1960d391b6b22fb2df278bfb8552da5f53a",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              16,
+              2048
+            ],
+            "std": 3.5564815998077393
+          },
+          "prefix_attention_true": 0,
+          "prefix_padding_true": 938,
+          "prefix_tokens": 968
+        },
+        "real": {
+          "camera_masks_true": [
+            1,
+            1,
+            1
+          ],
+          "camera_streams": 3,
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0_mlp": 1,
+              "vision_l0": 3
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "loss": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 1600,
+            "finite": true,
+            "l2": 20.03122329711914,
+            "mean": 0.2512980103492737,
+            "sample_sha256_float32": "522022d224dd28622e808c2b7e68372fd6482580e00ccf835b3a37dc07e8f2b4",
+            "sample_values": 1600,
+            "shape": [
+              1,
+              50,
+              32
+            ],
+            "std": 0.4331633746623993
+          },
+          "pixels": [
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            },
+            {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            }
+          ],
+          "prefix": {
+            "device_type": "cuda",
+            "dtype": "torch.float32",
+            "elements": 32768,
+            "finite": true,
+            "l2": 681.6734008789062,
+            "mean": -0.06372618675231934,
+            "sample_sha256_float32": "8ad60898e1f21203e4b7802c0bef7c18996f21b51483342bc5ca4ed314c80ac8",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              16,
+              2048
+            ],
+            "std": 3.765209913253784
+          },
+          "prefix_attention_true": 0,
+          "prefix_padding_true": 938,
+          "prefix_tokens": 968
+        }
+      },
+      "forward_source_sha256": "ec0ba8ae47d116b6c218d33e16d7a0481bc68d96803b617e1a6da92ff5bda3f7",
+      "image_resolution": [
+        224,
+        224
+      ],
+      "kind": "pi05",
+      "language_layers": 18,
+      "language_width": 2048,
+      "load": {
+        "method": "native_policy_plus_frozen_key_fixer_strict_no_exception_swallow",
+        "missing_keys": 0,
+        "parameters": 4143404816,
+        "remapped_keys": 813,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.float32",
+          "elements": 1024,
+          "finite": true,
+          "l2": 7.339513301849365,
+          "mean": 0.009395644068717957,
+          "sample_sha256_float32": "76ff2ddb8e2b5545771ca760a91599fb7e58cc4d76d6375625ced0aded8186d4",
+          "sample_values": 1024,
+          "shape": [
+            1024
+          ],
+          "std": 0.22916726768016815
+        },
+        "source_keys": 812,
+        "unexpected_keys": 0,
+        "weights_sha256": "0eb11ca9587678c1d2ef8cf32807c29f8ce53a2bfdfc1aa4a4c96f16fca59b0f"
+      },
+      "nonpadding_tokens": 170,
+      "prompt_grammar": "pi05_state_conditioned",
+      "prompt_sha256": "e71c5b9ad17e0461b40809980216b8bec6103a6461bf4274f6e06e9563533196",
+      "snapshot": "/workspace/.hf_home/hub/models--lerobot--pi05_base/snapshots/7de663972b7817d2c4cf2d84c821153dfea772e9",
+      "token_ids_sha256": "e3576aba2354039b955ac6a405649f4f9d111d43bdbdbf9fc02cc312622b0686",
+      "tokenizer_max_length": 200,
+      "tokenizer_revision_scope": "exact_local_pg1_snapshot",
+      "tokenizer_snapshot": "/workspace/.hf_home/hub/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c",
+      "use_cache": false
+    }
+  },
+  "pg2_imported": false,
+  "provider": "vast.ai",
+  "runtime_role": "pi_sidecar",
+  "schema_version": 1,
+  "status": "GREEN"
+}

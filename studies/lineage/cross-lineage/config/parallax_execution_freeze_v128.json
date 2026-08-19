@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:09:20Z",
+  "status": "FROZEN_POST_PI0_P2_MODEL_INPUTS_GREEN_ALL_PAID_ACTION_OFF",
+  "source_commit": "1dff479d41372c7c08a75d2bf21faefb97ac7ab5",
+  "supersedes_for_execution": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v127.json",
+  "predecessor_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v127.json",
+    "sha256": "6c2371af30f24772892143f6f6157750188866e528d407e8fcaeca9bdc98072b",
+    "status": "FROZEN_ONE_SHOT_PI0_P2_MODEL_STAGE_AWS_CPU",
+    "consumed": true,
+    "reusable": false
+  },
+  "adjudication": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_model_stage_v1_adjudication.json",
+    "sha256": "ba53d2b401d87076bdaaff52e82accba735152b55630f6e014d7416d6b67333f",
+    "status": "GREEN_PI0_P2_MODEL_INPUTS_DURABLE_RUNTIME_AND_RUNNER_STILL_LOCKED"
+  },
+  "state": {
+    "pi0_base_exact_S3_versions": "GREEN_4_FILES_14005622262_BYTES",
+    "robot_positive_control_exact_S3_versions": "GREEN_9_FILES_7011579889_BYTES_INSTRUMENT_ONLY",
+    "combined_exact_S3_versions": "GREEN_13_FILES_21017202151_BYTES",
+    "combined_exact_version_full_body_readback": "GREEN_21017202151_BYTES",
+    "exact_pi0_plus_LIBERO_runtime": "NOT_BUILT",
+    "P2_text_VQA_discovery_manifest": "NOT_FROZEN",
+    "P2_real_model_runner": "NOT_BUILT",
+    "P2_model_load": "NOT_RUN",
+    "P2_endpoint_outputs": "UNSEEN",
+    "primary_PG1_H100_cell": "MARKET_NO_GO_UNSEEN",
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "active_PARALLAX_AWS_volumes": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "incomplete_S3_multipart_uploads": 0
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "H100": false,
+    "model_or_data_read": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "required_before_next_paid_action": [
+    "freeze_the_exact_P2_text_VQA_discovery_items_and_shuffled_image_donors_without_endpoint_outputs",
+    "freeze_an_exact_transitive_pi0_plus_hf_libero_0_1_4_runtime_lock",
+    "build_and_mechanically_smoke_that_runtime_entirely_in_the_cloud",
+    "build_and_plant_test_the_minimum_real_model_P2_runner",
+    "complete_a_non_H100_resource_and_lifecycle_rehearsal",
+    "obtain_a_fresh_complete_no_create_receipt",
+    "obtain_a_separate_one_shot_execution_freeze"
+  ],
+  "forbidden": [
+    "reuse_execution_freeze_v127_or_run_id_parallax_pi0_p2_model_s3_stage_v1",
+    "interpret_input_durability_as_text_robot_preservation_transfer_or_behavioral_range",
+    "treat_the_LIBERO_positive_control_as_a_primary_lineage_edge",
+    "load_either_model_before_the_exact_runtime_and_runner_gates",
+    "start_a_simulator_or_H100_from_this_post_run_receipt",
+    "use_Vast_persistent_storage_or_move_model_bytes_through_the_laptop",
+    "relax_the_primary_PG1_2_25_DPH_H100_ceiling_after_market_observation",
+    "automatic_paid_retry"
+  ],
+  "next_boundary": "LOCAL_LIGHTWEIGHT_P2_TEXT_VQA_MANIFEST_AND_EXACT_RUNTIME_LOCK_DESIGN_NO_PAID_ACTION",
+  "claim_boundary": "PI0_MODEL_INPUTS_DURABLE_ONLY_ALL_PAID_ACTION_OFF_NO_ENDPOINT_OR_SCIENTIFIC_RESULT"
+}

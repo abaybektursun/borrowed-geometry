@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "scope": "runtime_image_compatibility_probe",
+  "run_id": "parallax-full-science-image-probe-v1",
+  "uses_gpu": true,
+  "gpu_work_class": "single_tensor_capability_smoke",
+  "scientific_claim": false,
+  "model_reads": 0,
+  "data_reads": 0,
+  "network_reads_by_job": 0,
+  "automatic_retry": false,
+  "artifact_protocol": "atomic_rename_no_background_writers",
+  "required_local_artifacts": ["full-science-probe/probe.json"],
+  "runtime": {
+    "job": {
+      "execution_site": "h100",
+      "cwd": "/tmp",
+      "environment": {"PYTHONUNBUFFERED": "1", "PYTHONPATH": "/opt/parallax", "MPLBACKEND": "Agg"},
+      "command": [
+        "python3",
+        "-c",
+        "import datetime,json,pathlib\nfrom infra.vast.parallax.artifacts import atomic_json\nfrom infra.vast.parallax.image_smoke import run\nout=pathlib.Path('/tmp/parallax-full-science-image-probe-v1/probe.json')\nout.parent.mkdir(parents=True,exist_ok=True)\nreport=run(pathlib.Path('/opt/parallax/infra/vast/parallax/requirements.lock'),require_h100=False)\nerrors=[]\ncuda=report.get('cuda',{})\nif cuda.get('available') is not True: errors.append('CUDA unavailable')\nif not str(cuda.get('runtime','')).startswith('13.'): errors.append('CUDA runtime is not 13.x')\nif cuda.get('bf16_supported') is not True: errors.append('BF16 unsupported')\nreport.update({'run_id':'{RUN_ID}','image_reference':'769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6','status':'GREEN_COMPATIBLE' if not errors else 'RED_INCOMPATIBLE','errors':errors,'model_reads':0,'data_reads':0,'network_reads_by_job':0,'gpu_work_class':'one_256x256_bf16_matmul_and_weight_free_lineage_contracts'})\natomic_json(out,report)\nprint(json.dumps({'output':str(out),'status':report['status']},sort_keys=True))\nif errors: raise SystemExit(2)"
+      ]
+    },
+    "artifact_roots": [
+      {"remote_root": "/tmp/parallax-full-science-image-probe-v1", "durable_prefix": "full-science-probe"}
+    ],
+    "required_sentinels": ["full-science-probe/probe.json"]
+  },
+  "adjudication": {
+    "green_status": "GREEN_COMPATIBLE",
+    "green_requires_exact_lock_versions": true,
+    "green_requires_pip_check_from_build": true,
+    "green_requires_cuda_13": true,
+    "green_requires_cuda_available": true,
+    "green_requires_bf16": true,
+    "green_requires_weight_free_paligemma1_gemma_contract": true,
+    "green_requires_weight_free_paligemma2_gemma2_contract": true,
+    "red_does_not_authorize_retry": true
+  },
+  "claim_boundary": "ONE_TINY_NON_H100_FULL_IMAGE_GPU_PROBE_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE"
+}

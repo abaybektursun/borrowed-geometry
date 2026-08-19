@@ -1,0 +1,13 @@
+{
+  "created_utc": "2026-07-16T09:20:33.294508+00:00",
+  "entries": [
+    {
+      "bytes": 113961,
+      "path": "confirmation.json",
+      "sha256": "43b68686587e0e9eda28261040dbd8367b4fb019ce3df3ca9d586b3288294609"
+    }
+  ],
+  "schema_version": 1,
+  "stage": "paired_behavioral_mde_confirmation",
+  "status": "GREEN_CONTENT_HASHED"
+}

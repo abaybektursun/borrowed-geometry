@@ -1,0 +1,1 @@
+{"automatic_retry": false, "exit_code": 0, "finished_utc": "2026-07-18T21:10:59.128529+00:00", "gpu_operations": 0, "instance_id": "i-01cf4257f86751326", "model_checkpoint_package_dataset_simulator_container_bodies_read": 0, "run_id": "parallax-pi0-endpoint-metadata-p1-v2", "schema_version": 1, "status": "GREEN_P1_METADATA_PROBE_COMPLETE"}

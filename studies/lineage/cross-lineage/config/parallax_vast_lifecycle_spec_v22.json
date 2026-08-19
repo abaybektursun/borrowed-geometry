@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:30:58Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "lifecycle_live_rehearsal_only",
+  "image": "vastai/base-image:cuda-13.1.2-auto",
+  "volume_mount": "/volume",
+  "authorized_volume_id": 45042496,
+  "gateway_disk_gb": 10,
+  "h100_disk_gb": 10,
+  "worker_price_ceiling_dph": 0.08,
+  "gateway_price_ceiling_dph": 0.15,
+  "direct_vast_create_forbidden": true,
+  "only_authorized_launcher": "infra.vast.parallax.guarded_launch",
+  "bootstrap_ssh_private_key": "~/.ssh/id_ed25519",
+  "bootstrap_ssh_public_key_id": 694010,
+  "relay_ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "relay_ssh_public_key_id": 1100765,
+  "scoped_lifecycle_api_key_name": "parallax-lifecycle-v2",
+  "scoped_lifecycle_api_key_file": "~/.config/parallax/vast_lifecycle_api_key_v2",
+  "scoped_lifecycle_api_key_id": 23043101,
+  "scoped_lifecycle_api_permissions": {
+    "api": {
+      "instance_read": {
+        "api.instances": {}
+      },
+      "instance_write": {
+        "api.instance": {}
+      }
+    }
+  },
+  "scoped_lifecycle_key_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2.json",
+    "sha256": "b25174c3eafee25842bfd572e22b9cb7864034c846a02e6d456fde92066cbc2d"
+  },
+  "scoped_lifecycle_key_authority": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2_authority.json",
+    "sha256": "a60c2e476e3df9c127b9cbfaad964d62b5a3180a30340a700887867ccffed699"
+  },
+  "required_live_control_evidence": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_stop_control_v2.json",
+    "sha256": "82edc4887209043c9135722b225b2db5b2472f8432aa1d3db0ace85b9a133bc8"
+  },
+  "paid_launch_authorized": true,
+  "paid_inspection_authorized": false,
+  "paid_control_probe_authorized": false,
+  "h100_research_authorized": false,
+  "lifecycle_worker_kind": "non_h100",
+  "nonresearch_min_reliability": 0.99,
+  "one_shot_authorization": {
+    "id": "parallax-lifecycle-live-v9-cheap-non-h100",
+    "claim_paths": {
+      "launch": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v9_launch.json"
+    }
+  },
+  "excluded_worker_offer_ids": [
+    40179473
+  ],
+  "excluded_worker_machine_ids": [
+    27179,
+    27182,
+    45392,
+    59378
+  ],
+  "exclusion_evidence": {
+    "v8_prearm_race_host": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection_verdict.json",
+    "adjacent_v8_provider_machine": 27182,
+    "ambiguous_v3_host_candidate": 45392,
+    "known_h100_boot_failure": 59378
+  },
+  "policy": {
+    "bootstrap_timeout_seconds": 300,
+    "bootstrap_orphan_grace_seconds": 90,
+    "maximum_worker_prearm_seconds": 120,
+    "maximum_prearm_worker_cost_usd": 0.003,
+    "maximum_worker_hard_stop_seconds": 210,
+    "supervisor_arm_timeout_seconds": 30,
+    "maximum_runtime_seconds": 60,
+    "mirror_interval_seconds": 1.0,
+    "heartbeat_timeout_seconds": 10.0,
+    "artifact_copy_timeout_seconds": 10.0,
+    "maximum_finalization_seconds": 20.0,
+    "final_sync_attempts": 2,
+    "final_sync_settle_seconds": 0.0,
+    "maximum_idle_gpu_seconds_after_durable_result": 5.0,
+    "inspection_deadman_seconds": 180,
+    "maximum_inspection_cost_usd": 0.024
+  },
+  "required_plant": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v4.json",
+    "sha256": "bb4b660583693541d80fc2f3f6200883d0a83ec5c3edf65d0c12669ddced9934"
+  },
+  "implementation": {
+    "supervisor": {
+      "path": "infra/vast/parallax/lifecycle_supervisor.py",
+      "sha256": "cd1f4a3653d94c06195e017a14d0b3d6175edfb34486de76bec25af1d5490b2b"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/lifecycle_guardian.py",
+      "sha256": "d1e215c0071f5aec9e69799d539691fd38459e62002efd2bd90517b99a91c55d"
+    },
+    "local_bootstrap_reaper": {
+      "path": "infra/vast/parallax/local_bootstrap_reaper.py",
+      "sha256": "95e2407aaf4dd2dee5aa5dcafe38bc97fee06628e929b381076239e62edba33e"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "1d3e6bf28f294930042e0105e563b8a5541b7e7980863c70321f6930d2e1fbe7"
+    },
+    "planted_gate": {
+      "path": "infra/vast/parallax/lifecycle_planted_gate.py",
+      "sha256": "3ad9e3ad063cbf9f2a67de3ead58306db6bfa0be37d4fe7eea8219e8920d4899"
+    }
+  },
+  "authorized_job_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v9.json",
+    "sha256": "f2db8d73bfe7438981c8118559cbb85d72bcd88ecc00f8cc9633e7c66170405f"
+  },
+  "required_v8_inspection_verdict": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection_verdict.json",
+    "sha256": "2664e55deea61e8e059215671ba058495d6069c6efdafc410aaaf529757fcd79"
+  },
+  "invariants": [
+    "detached_exact_label_local_reaper_is_armed_before_gateway_create",
+    "remote_guardian_is_armed_before_worker_create",
+    "supervisor_heartbeats_ARMED_WAITING_RELEASE_without_starting_job",
+    "launcher_arms_worker_then_atomically_arms_gateway_and_releases_execution",
+    "missing_execution_release_stops_worker_without_starting_job",
+    "missing_post_arm_supervisor_heartbeat_stops_worker",
+    "all_local_bootstrap_SSH_and_SCP_share_per_instance_ControlMaster_sockets",
+    "marker_commands_are_idempotent_with_three_attempt_bound",
+    "worker_uses_same_static_IP_and_direct_port_connectivity_gate_as_H100",
+    "worker_job_hides_CUDA_and_executes_no_GPU_work",
+    "every_pre_frozen_expected_artifact_must_match_before_worker_destroy",
+    "first_exact_complete_final_pass_stops_compute_without_redundant_sync",
+    "incomplete_or_unproven_artifacts_STOP_and_preserve_worker_disk",
+    "worker_STOP_precedes_DESTROY",
+    "gateway_self_destroys_only_after_durable_terminal_receipt",
+    "independent_worker_hard_STOP_is_tightly_bounded_to_210_seconds",
+    "post_run_account_must_return_to_zero",
+    "no_automatic_retry"
+  ],
+  "next_authorized_action": "CONSUME_ONE_CHEAP_NON_H100_V9_FULL_LIFECYCLE_PLANT_CLAIM",
+  "promotion_boundary": "NO_H100_RETRY_UNTIL_V9_NORMAL_PATH_AND_SEPARATE_VOLUME_REATTACH_ARE_GREEN"
+}

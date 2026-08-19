@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T03:29:12Z",
+  "program": "parallax",
+  "provider": "vast.ai",
+  "status": "GREEN",
+  "transport": "direct_ssh_scp_with_precreated_ephemeral_account_key",
+  "claim": "A representative 1 GiB high-entropy artifact was restored exactly from the persistent-volume machine to a different Vast machine and returned exactly to the persistent volume.",
+  "source": {
+    "instance_id": 45047738,
+    "machine_id": 45990,
+    "region": "Norway, NO",
+    "storage_role": "persistent_volume_gateway",
+    "volume_id": 45042496
+  },
+  "destination": {
+    "instance_id": 45047740,
+    "machine_id": 27564,
+    "region": "South Korea, KR",
+    "storage_role": "disposable_scratch"
+  },
+  "fixture_bytes": 1073741824,
+  "source_sha256": "385d76b39cab9e340c87374af7f7352ec9b8f6ee3825a54bec7c99c56297ed9d",
+  "forward_sha256": "385d76b39cab9e340c87374af7f7352ec9b8f6ee3825a54bec7c99c56297ed9d",
+  "reverse_sha256": "385d76b39cab9e340c87374af7f7352ec9b8f6ee3825a54bec7c99c56297ed9d",
+  "forward_status": "GREEN",
+  "reverse_status": "GREEN",
+  "reverse_elapsed_seconds": 186.307,
+  "reverse_mib_per_second": 5.496,
+  "forward_elapsed_seconds": null,
+  "forward_elapsed_note": "The outer terminal capture was truncated after successful completion; no unobserved timing value is imputed.",
+  "tiny_fixture_sha256": "51f41455a3020bf4228b73cf2a3dd0df674b26fb10ceaeacfb462712f05f929d",
+  "provider_helper_adjudication": {
+    "status": "RED_FALSE_DONE",
+    "helper": "vastai copy",
+    "observations": [
+      "The helper reported Done after a 1 GiB transfer but no destination artifact existed.",
+      "A second explicit-file trial also reported Done without leaving the destination file.",
+      "Helper use altered effective SSH authorization on both trial instances."
+    ],
+    "decision": "Provider copy helper is forbidden for PARALLAX research artifacts."
+  },
+  "ephemeral_key_control": {
+    "account_key_created_before_instances": true,
+    "account_key_id": 1098024,
+    "injected_at_instance_creation": true,
+    "account_key_deleted_after_rehearsal": true,
+    "local_private_key_deleted_after_rehearsal": true
+  },
+  "cleanup_status": "GREEN",
+  "cleanup": {
+    "destroyed_instance_ids": [
+      45047738,
+      45047740
+    ],
+    "active_instance_count_after_cleanup": 0,
+    "remaining_volume_ids": [
+      45042496
+    ],
+    "ephemeral_account_key_present_after_cleanup": false
+  },
+  "scope_limit": "This rehearsal validates exact cross-machine transport and recovery, not sustained throughput for the complete 71.4 GB model cache."
+}

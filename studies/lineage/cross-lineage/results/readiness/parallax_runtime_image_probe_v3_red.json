@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:32:00Z",
+  "program": "parallax",
+  "run_id": "parallax-runtime-image-probe-v3",
+  "status": "RED_RUNTIME_CONTRACT_SCHEMA_GATE_NO_EXECUTION_RELEASE",
+  "one_shot_consumed": true,
+  "automatic_retry": false,
+  "controller_failure": {
+    "stage": "RENDERING_AND_VALIDATING_RUNTIME_CONTRACT",
+    "type": "LifecycleError",
+    "message": "job.execution_site must be gateway or h100",
+    "root_cause": "the job used the descriptive non-H100 worker site label, while the lifecycle schema retains the legacy worker label h100",
+    "missing_preflight": "the prior test rendered and compiled the job but did not construct and validate the complete detached runtime contract",
+    "process_fix": "the launcher runtime-contract construction is now one shared pure function invoked identically by launch and preflight tests"
+  },
+  "honest_boundary": {
+    "compact_private_image_runtime": "NOT_ADJUDICATED",
+    "execution_release_reached": false,
+    "gpu_work_released": false,
+    "model_reads": 0,
+    "data_reads": 0,
+    "science": false
+  },
+  "cleanup": {
+    "STOP_before_DESTROY": true,
+    "gateway_instance_id": 45128574,
+    "worker_instance_id": 45128619,
+    "final_active_instances": 0
+  },
+  "bound_evidence": {
+    "launch_packet": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v3_launch.json",
+      "sha256": "1db682399b424c1a83d8b302df2be66acc3e036d2c8112b6de70502f67191ea0"
+    },
+    "market_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v3_launch.market.json",
+      "sha256": "6e18382914630d090029e6f856871fc010c23403c33ae04ab532c88d48320a95"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v3_launch.json",
+      "sha256": "fa125319f99269f19f36761115a32fc94abb5aca3ecec1e3ca73f3ca7c9735e7"
+    }
+  },
+  "decision": "REVOKE_V3_AND_PROHIBIT_NEW_PAID_AUTHORIZATION_UNTIL_THE_EXACT_SHARED_RUNTIME_CONTRACT_BUILDER_PASSES"
+}

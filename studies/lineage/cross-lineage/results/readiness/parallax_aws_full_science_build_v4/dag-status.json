@@ -1,0 +1,169 @@
+{
+  "cumulative_h100_hours": 0.0,
+  "matrix": "/opt/parallax/studies/lineage/cross-lineage/config/parallax_matrix.yaml",
+  "schema_version": 1,
+  "stages": {
+    "connector_repair_microcurves": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 6,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "device_env_cache_and_durable_roundtrip": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 0,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "discovery_shared_siglip_graft_range": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 4,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "factorial_rehearsal_interrupt_upload_restore": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 7,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "genealogy_and_model_key_inventory": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 2.0,
+      "index": 1,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "graft_controls_arm_freeze_and_sealed_items": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 5,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "one_instrumented_anchor_finetune_per_lineage": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 16,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "paired_behavioral_perturbation_confirmation_mde": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 6.0,
+      "index": 9,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "perturbation_calibration_and_arm_freeze": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 8,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "pg1_parent_pi_forward_parity": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 2,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "pg1_replay_fp64_symmetry_linearity": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 11,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "pg1_top8_if_green": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 12,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "pg2_parent_mix_forward_parity": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 3,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "pg2_scalar_operator_certification": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 10,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "pg2_top8_if_green": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 4.0,
+      "index": 13,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "provisional_newcontent_and_interface_range_screen": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 5.0,
+      "index": 15,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "provisional_perception_and_crossmodal_range_screen": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 5.0,
+      "index": 14,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    },
+    "recompute_confound_review_and_go_no_go_memo": {
+      "artifact_manifest": null,
+      "attempts": 0,
+      "budget_hours": 2.0,
+      "index": 17,
+      "note": null,
+      "status": "pending",
+      "updated_utc": null
+    }
+  }
+}

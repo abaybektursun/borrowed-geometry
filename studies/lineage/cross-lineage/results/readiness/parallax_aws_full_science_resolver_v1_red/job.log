@@ -1,0 +1,405 @@
+Shutdown scheduled for Fri 2026-07-17 02:16:46 UTC, use 'shutdown -c' to cancel.
+WAITING_FOR_EXTERNAL_REAPER_RELEASE run_id=full-science-resolve-v1-20260717T014125Z instance_id=i-07b0d399b5cd5f401
+PAYLOAD_RELEASED
+Amazon Linux 2023 repository                     72 MB/s |  71 MB     00:00    
+Amazon Linux 2023 Kernel Livepatch repository   380 kB/s |  55 kB     00:00    
+Package jq-1.8.1-60.amzn2023.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package                  Arch     Version                  Repository     Size
+================================================================================
+Installing:
+ docker                   x86_64   25.0.16-1.amzn2023.0.3   amazonlinux    47 M
+Installing dependencies:
+ container-selinux        noarch   4:2.245.0-1.amzn2023     amazonlinux    58 k
+ containerd               x86_64   2.2.5-1.amzn2023.0.1     amazonlinux    24 M
+ iptables-libs            x86_64   1.8.8-3.amzn2023.0.2     amazonlinux   401 k
+ iptables-nft             x86_64   1.8.8-3.amzn2023.0.2     amazonlinux   183 k
+ libcgroup                x86_64   3.0-1.amzn2023.0.1       amazonlinux    75 k
+ libnetfilter_conntrack   x86_64   1.0.8-2.amzn2023.0.2     amazonlinux    58 k
+ libnfnetlink             x86_64   1.0.1-19.amzn2023.0.2    amazonlinux    30 k
+ libnftnl                 x86_64   1.2.2-2.amzn2023.0.2     amazonlinux    84 k
+ pigz                     x86_64   2.5-1.amzn2023.0.4       amazonlinux    83 k
+ runc                     x86_64   1.3.5-1.amzn2023.0.2     amazonlinux   3.9 M
+
+Transaction Summary
+================================================================================
+Install  11 Packages
+
+Total download size: 76 M
+Installed size: 284 M
+Downloading Packages:
+(1/11): container-selinux-2.245.0-1.amzn2023.no 828 kB/s |  58 kB     00:00    
+(2/11): iptables-libs-1.8.8-3.amzn2023.0.2.x86_  11 MB/s | 401 kB     00:00    
+(3/11): iptables-nft-1.8.8-3.amzn2023.0.2.x86_6 2.5 MB/s | 183 kB     00:00    
+(4/11): libcgroup-3.0-1.amzn2023.0.1.x86_64.rpm 2.0 MB/s |  75 kB     00:00    
+(5/11): libnetfilter_conntrack-1.0.8-2.amzn2023 1.8 MB/s |  58 kB     00:00    
+(6/11): libnfnetlink-1.0.1-19.amzn2023.0.2.x86_ 1.1 MB/s |  30 kB     00:00    
+(7/11): libnftnl-1.2.2-2.amzn2023.0.2.x86_64.rp 2.2 MB/s |  84 kB     00:00    
+(8/11): pigz-2.5-1.amzn2023.0.4.x86_64.rpm      2.9 MB/s |  83 kB     00:00    
+(9/11): runc-1.3.5-1.amzn2023.0.2.x86_64.rpm     40 MB/s | 3.9 MB     00:00    
+(10/11): containerd-2.2.5-1.amzn2023.0.1.x86_64  45 MB/s |  24 MB     00:00    
+(11/11): docker-25.0.16-1.amzn2023.0.3.x86_64.r  40 MB/s |  47 MB     00:01    
+--------------------------------------------------------------------------------
+Total                                            63 MB/s |  76 MB     00:01     
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1 
+  Installing       : runc-1.3.5-1.amzn2023.0.2.x86_64                      1/11 
+  Installing       : containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Running scriptlet: containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Installing       : pigz-2.5-1.amzn2023.0.4.x86_64                        3/11 
+  Installing       : libnftnl-1.2.2-2.amzn2023.0.2.x86_64                  4/11 
+  Installing       : libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64             5/11 
+  Installing       : libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64    6/11 
+  Installing       : iptables-libs-1.8.8-3.amzn2023.0.2.x86_64             7/11 
+  Installing       : iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              8/11 
+  Running scriptlet: iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              8/11 
+  Installing       : libcgroup-3.0-1.amzn2023.0.1.x86_64                   9/11 
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Installing       : container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Installing       : docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+Created symlink /etc/systemd/system/sockets.target.wants/docker.socket → /usr/lib/systemd/system/docker.socket.
+
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        11/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Verifying        : container-selinux-4:2.245.0-1.amzn2023.noarch         1/11 
+  Verifying        : containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Verifying        : docker-25.0.16-1.amzn2023.0.3.x86_64                  3/11 
+  Verifying        : iptables-libs-1.8.8-3.amzn2023.0.2.x86_64             4/11 
+  Verifying        : iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              5/11 
+  Verifying        : libcgroup-3.0-1.amzn2023.0.1.x86_64                   6/11 
+  Verifying        : libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64    7/11 
+  Verifying        : libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64             8/11 
+  Verifying        : libnftnl-1.2.2-2.amzn2023.0.2.x86_64                  9/11 
+  Verifying        : pigz-2.5-1.amzn2023.0.4.x86_64                       10/11 
+  Verifying        : runc-1.3.5-1.amzn2023.0.2.x86_64                     11/11 
+
+Installed:
+  container-selinux-4:2.245.0-1.amzn2023.noarch                                 
+  containerd-2.2.5-1.amzn2023.0.1.x86_64                                        
+  docker-25.0.16-1.amzn2023.0.3.x86_64                                          
+  iptables-libs-1.8.8-3.amzn2023.0.2.x86_64                                     
+  iptables-nft-1.8.8-3.amzn2023.0.2.x86_64                                      
+  libcgroup-3.0-1.amzn2023.0.1.x86_64                                           
+  libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64                            
+  libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64                                     
+  libnftnl-1.2.2-2.amzn2023.0.2.x86_64                                          
+  pigz-2.5-1.amzn2023.0.4.x86_64                                                
+  runc-1.3.5-1.amzn2023.0.2.x86_64                                              
+
+Complete!
+Created symlink /etc/systemd/system/multi-user.target.wants/docker.service → /usr/lib/systemd/system/docker.service.
+WARNING! Your password will be stored unencrypted in /root/.docker/config.json.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+
+Login Succeeded
+769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0: Pulling from parallax/runtime-minimal
+0e5f8475f38b: Pulling fs layer
+19a4b2f51a00: Pulling fs layer
+a2d7b729ba0a: Pulling fs layer
+a354479b7b61: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+2ebf2937caf9: Pulling fs layer
+976b7fc9f415: Pulling fs layer
+9297e2e93d2b: Pulling fs layer
+02c8fb24051c: Pulling fs layer
+c0246098c3bd: Pulling fs layer
+ebc0be24d845: Pulling fs layer
+a92306a6f18d: Pulling fs layer
+518bb8d659cf: Pulling fs layer
+1cc04506868f: Pulling fs layer
+1882923ca1f7: Pulling fs layer
+cbb9bf1f6797: Pulling fs layer
+45055ebf6618: Pulling fs layer
+a75ed521b65d: Pulling fs layer
+8112a1f5cc99: Pulling fs layer
+070d38fe452d: Pulling fs layer
+846dfb3a18ef: Pulling fs layer
+e1cf50030e6f: Pulling fs layer
+d40955e3fdcb: Pulling fs layer
+46affcb74f1b: Pulling fs layer
+45c8da82fccc: Pulling fs layer
+06874740a1ef: Pulling fs layer
+4c96f5071a41: Pulling fs layer
+1e46fe4ec11d: Pulling fs layer
+aab1e74b06d9: Pulling fs layer
+e8810abd17b4: Pulling fs layer
+02897974a5b7: Pulling fs layer
+d94c95ffdd79: Pulling fs layer
+529be856be6b: Pulling fs layer
+9cda91fad04b: Pulling fs layer
+af10d37ceff2: Pulling fs layer
+c94d17e87b0e: Pulling fs layer
+a5a68040dcc6: Pulling fs layer
+c54f79260fe8: Pulling fs layer
+3e6679502738: Pulling fs layer
+5d73d0b38500: Pulling fs layer
+0520f9871cf4: Pulling fs layer
+128c5c0635fe: Pulling fs layer
+da58b8304023: Pulling fs layer
+76300264864f: Pulling fs layer
+56dbecfc7798: Pulling fs layer
+a36613f989bf: Pulling fs layer
+185f407b87c5: Pulling fs layer
+75833c2526f6: Pulling fs layer
+944ced295a9b: Pulling fs layer
+9f8709892bc8: Pulling fs layer
+72890fd07d76: Pulling fs layer
+0a1d6b388bae: Pulling fs layer
+052334f7b919: Pulling fs layer
+4637cfeaa2c9: Pulling fs layer
+a12ef916fc84: Pulling fs layer
+5c78297dde80: Pulling fs layer
+881147dd4e82: Pulling fs layer
+d3e9b2f3cfa1: Pulling fs layer
+d180d1d1b06d: Pulling fs layer
+495bbd5eaab7: Pulling fs layer
+a354479b7b61: Waiting
+4f4fb700ef54: Waiting
+2ebf2937caf9: Waiting
+976b7fc9f415: Waiting
+9297e2e93d2b: Waiting
+02c8fb24051c: Waiting
+c0246098c3bd: Waiting
+ebc0be24d845: Waiting
+a92306a6f18d: Waiting
+518bb8d659cf: Waiting
+1cc04506868f: Waiting
+1882923ca1f7: Waiting
+cbb9bf1f6797: Waiting
+45055ebf6618: Waiting
+a75ed521b65d: Waiting
+8112a1f5cc99: Waiting
+070d38fe452d: Waiting
+846dfb3a18ef: Waiting
+e1cf50030e6f: Waiting
+d40955e3fdcb: Waiting
+46affcb74f1b: Waiting
+45c8da82fccc: Waiting
+06874740a1ef: Waiting
+4c96f5071a41: Waiting
+1e46fe4ec11d: Waiting
+aab1e74b06d9: Waiting
+e8810abd17b4: Waiting
+02897974a5b7: Waiting
+d94c95ffdd79: Waiting
+529be856be6b: Waiting
+9cda91fad04b: Waiting
+af10d37ceff2: Waiting
+c94d17e87b0e: Waiting
+a5a68040dcc6: Waiting
+c54f79260fe8: Waiting
+3e6679502738: Waiting
+5d73d0b38500: Waiting
+0520f9871cf4: Waiting
+128c5c0635fe: Waiting
+da58b8304023: Waiting
+76300264864f: Waiting
+56dbecfc7798: Waiting
+a36613f989bf: Waiting
+185f407b87c5: Waiting
+75833c2526f6: Waiting
+944ced295a9b: Waiting
+9f8709892bc8: Waiting
+72890fd07d76: Waiting
+0a1d6b388bae: Waiting
+052334f7b919: Waiting
+4637cfeaa2c9: Waiting
+a12ef916fc84: Waiting
+5c78297dde80: Waiting
+881147dd4e82: Waiting
+d3e9b2f3cfa1: Waiting
+d180d1d1b06d: Waiting
+495bbd5eaab7: Waiting
+19a4b2f51a00: Verifying Checksum
+19a4b2f51a00: Download complete
+a2d7b729ba0a: Verifying Checksum
+a2d7b729ba0a: Download complete
+a354479b7b61: Verifying Checksum
+a354479b7b61: Download complete
+4f4fb700ef54: Download complete
+0e5f8475f38b: Verifying Checksum
+0e5f8475f38b: Download complete
+2ebf2937caf9: Verifying Checksum
+2ebf2937caf9: Download complete
+02c8fb24051c: Verifying Checksum
+02c8fb24051c: Download complete
+9297e2e93d2b: Verifying Checksum
+9297e2e93d2b: Download complete
+c0246098c3bd: Verifying Checksum
+c0246098c3bd: Download complete
+a92306a6f18d: Verifying Checksum
+a92306a6f18d: Download complete
+518bb8d659cf: Verifying Checksum
+518bb8d659cf: Download complete
+ebc0be24d845: Verifying Checksum
+ebc0be24d845: Download complete
+1882923ca1f7: Verifying Checksum
+1882923ca1f7: Download complete
+1cc04506868f: Verifying Checksum
+1cc04506868f: Download complete
+45055ebf6618: Verifying Checksum
+45055ebf6618: Download complete
+cbb9bf1f6797: Verifying Checksum
+cbb9bf1f6797: Download complete
+8112a1f5cc99: Verifying Checksum
+8112a1f5cc99: Download complete
+070d38fe452d: Verifying Checksum
+070d38fe452d: Download complete
+846dfb3a18ef: Verifying Checksum
+846dfb3a18ef: Download complete
+e1cf50030e6f: Verifying Checksum
+e1cf50030e6f: Download complete
+d40955e3fdcb: Verifying Checksum
+d40955e3fdcb: Download complete
+46affcb74f1b: Verifying Checksum
+46affcb74f1b: Download complete
+45c8da82fccc: Verifying Checksum
+45c8da82fccc: Download complete
+06874740a1ef: Verifying Checksum
+06874740a1ef: Download complete
+4c96f5071a41: Verifying Checksum
+4c96f5071a41: Download complete
+0e5f8475f38b: Pull complete
+a75ed521b65d: Verifying Checksum
+a75ed521b65d: Download complete
+19a4b2f51a00: Pull complete
+aab1e74b06d9: Verifying Checksum
+aab1e74b06d9: Download complete
+1e46fe4ec11d: Verifying Checksum
+1e46fe4ec11d: Download complete
+a2d7b729ba0a: Pull complete
+e8810abd17b4: Verifying Checksum
+e8810abd17b4: Download complete
+a354479b7b61: Pull complete
+d94c95ffdd79: Verifying Checksum
+d94c95ffdd79: Download complete
+4f4fb700ef54: Pull complete
+529be856be6b: Verifying Checksum
+529be856be6b: Download complete
+9cda91fad04b: Verifying Checksum
+9cda91fad04b: Download complete
+af10d37ceff2: Verifying Checksum
+af10d37ceff2: Download complete
+c94d17e87b0e: Verifying Checksum
+c94d17e87b0e: Download complete
+a5a68040dcc6: Verifying Checksum
+a5a68040dcc6: Download complete
+c54f79260fe8: Verifying Checksum
+c54f79260fe8: Download complete
+976b7fc9f415: Verifying Checksum
+976b7fc9f415: Download complete
+3e6679502738: Verifying Checksum
+3e6679502738: Download complete
+2ebf2937caf9: Pull complete
+5d73d0b38500: Verifying Checksum
+5d73d0b38500: Download complete
+128c5c0635fe: Verifying Checksum
+128c5c0635fe: Download complete
+da58b8304023: Verifying Checksum
+da58b8304023: Download complete
+76300264864f: Verifying Checksum
+76300264864f: Download complete
+02897974a5b7: Verifying Checksum
+02897974a5b7: Download complete
+0520f9871cf4: Verifying Checksum
+0520f9871cf4: Download complete
+185f407b87c5: Verifying Checksum
+185f407b87c5: Download complete
+56dbecfc7798: Verifying Checksum
+56dbecfc7798: Download complete
+75833c2526f6: Verifying Checksum
+75833c2526f6: Download complete
+a36613f989bf: Verifying Checksum
+a36613f989bf: Download complete
+944ced295a9b: Verifying Checksum
+944ced295a9b: Download complete
+9f8709892bc8: Verifying Checksum
+9f8709892bc8: Download complete
+052334f7b919: Verifying Checksum
+052334f7b919: Download complete
+72890fd07d76: Verifying Checksum
+72890fd07d76: Download complete
+a12ef916fc84: Verifying Checksum
+a12ef916fc84: Download complete
+4637cfeaa2c9: Verifying Checksum
+4637cfeaa2c9: Download complete
+881147dd4e82: Verifying Checksum
+881147dd4e82: Download complete
+d3e9b2f3cfa1: Verifying Checksum
+d3e9b2f3cfa1: Download complete
+0a1d6b388bae: Verifying Checksum
+0a1d6b388bae: Download complete
+d180d1d1b06d: Verifying Checksum
+d180d1d1b06d: Download complete
+495bbd5eaab7: Verifying Checksum
+495bbd5eaab7: Download complete
+5c78297dde80: Verifying Checksum
+5c78297dde80: Download complete
+976b7fc9f415: Pull complete
+9297e2e93d2b: Pull complete
+02c8fb24051c: Pull complete
+c0246098c3bd: Pull complete
+ebc0be24d845: Pull complete
+a92306a6f18d: Pull complete
+518bb8d659cf: Pull complete
+1cc04506868f: Pull complete
+1882923ca1f7: Pull complete
+cbb9bf1f6797: Pull complete
+45055ebf6618: Pull complete
+a75ed521b65d: Pull complete
+8112a1f5cc99: Pull complete
+070d38fe452d: Pull complete
+846dfb3a18ef: Pull complete
+e1cf50030e6f: Pull complete
+d40955e3fdcb: Pull complete
+46affcb74f1b: Pull complete
+45c8da82fccc: Pull complete
+06874740a1ef: Pull complete
+4c96f5071a41: Pull complete
+1e46fe4ec11d: Pull complete
+aab1e74b06d9: Pull complete
+e8810abd17b4: Pull complete
+02897974a5b7: Pull complete
+d94c95ffdd79: Pull complete
+529be856be6b: Pull complete
+9cda91fad04b: Pull complete
+af10d37ceff2: Pull complete
+c94d17e87b0e: Pull complete
+a5a68040dcc6: Pull complete
+c54f79260fe8: Pull complete
+3e6679502738: Pull complete
+5d73d0b38500: Pull complete
+0520f9871cf4: Pull complete
+128c5c0635fe: Pull complete
+da58b8304023: Pull complete
+76300264864f: Pull complete
+56dbecfc7798: Pull complete
+a36613f989bf: Pull complete
+185f407b87c5: Pull complete
+75833c2526f6: Pull complete
+944ced295a9b: Pull complete
+9f8709892bc8: Pull complete
+72890fd07d76: Pull complete
+0a1d6b388bae: Pull complete
+052334f7b919: Pull complete
+4637cfeaa2c9: Pull complete
+a12ef916fc84: Pull complete
+5c78297dde80: Pull complete
+881147dd4e82: Pull complete
+d3e9b2f3cfa1: Pull complete
+d180d1d1b06d: Pull complete
+495bbd5eaab7: Pull complete
+Digest: sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0
+Status: Downloaded newer image for 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0
+769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0
+7d3400c4b00a504b73c08806c943f2965d8d142f8fac97247cd1671ada8ec810
+jq: error: Could not open file /tmp/parallax-full-science-resolve/pip-install-report.json: No such file or directory

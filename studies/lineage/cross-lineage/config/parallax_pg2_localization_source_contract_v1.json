@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "status": "GREEN_SOURCE_AND_RUNTIME_CONTRACT",
+  "stage": "pg2_prefix_position_localization",
+  "runtime_archive": {
+    "bytes": 3017704443,
+    "sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b"
+  },
+  "entries": [
+    {"path": "infra/vast/parallax/artifacts.py", "bytes": 4305, "sha256": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9"},
+    {"path": "infra/vast/parallax/audit_localization_panel.py", "bytes": 4326, "sha256": "4b510dfbcc17dad45063a0ac914b030d22b48c828804541cc0da8485cc7e03cf"},
+    {"path": "infra/vast/parallax/behavioral_common.py", "bytes": 9517, "sha256": "62c4cb746c64d3d8925023bcc6865857b052065e3c2eec68c1cf04dcc69e0a45"},
+    {"path": "infra/vast/parallax/behavioral_localization.py", "bytes": 10727, "sha256": "561ded36b4c9b999404b5ab04c5ab1362a9583d8fd717d66b627309b0ce605f0"},
+    {"path": "infra/vast/parallax/behavioral_localization_model.py", "bytes": 6793, "sha256": "e49e63157bb11bcda28f0d22c244c28cbb7b86b33683ef14b945e4a441231ada"},
+    {"path": "infra/vast/parallax/behavioral_model.py", "bytes": 14980, "sha256": "741e8217615afab16b0204b3644715b6203ff07a2628c494dcc0c2c4d1e819d7"},
+    {"path": "infra/vast/parallax/cache_gate.py", "bytes": 182, "sha256": "dcf307791f73fc284630722f12479ea24ee90c6b9efd250475c533432b73d822"},
+    {"path": "infra/vast/parallax/g1_common.py", "bytes": 7330, "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"},
+    {"path": "infra/vast/parallax/image_smoke.py", "bytes": 5555, "sha256": "2d0d326c1e4920249779387fe3657ae33ebafd78fb8b8bcf0b509002f399b18b"},
+    {"path": "infra/vast/parallax/localization_calibrate.py", "bytes": 13065, "sha256": "1380c892142e118c7a849d9e1697df66d06fca4d15bbf9ee8c0416f4d077ef5d"},
+    {"path": "infra/vast/parallax/localization_confirm.py", "bytes": 11981, "sha256": "55958513172a3790ebe598754f06c0aea80a5a6c120bdbcd45afc272dcde02c4"},
+    {"path": "infra/vast/parallax/localization_freeze_confirmation.py", "bytes": 5281, "sha256": "388d3d64c1ef0007ca5e7fb677f71642abd2ca586afc3c1a61953cc37a42d181"},
+    {"path": "infra/vast/parallax/localization_preflight.py", "bytes": 7942, "sha256": "4b9566cffaf8205ad0c21d0ef097622ad2590fc5d69722b34f81c4e1ee7eb910"},
+    {"path": "infra/vast/parallax/materialize_localization_panel.py", "bytes": 3393, "sha256": "3e57002a683362593079089a9313392dc7b155e0d117fedb93584f0fcec82b54"},
+    {"path": "infra/vast/parallax/parallax_entities.py", "bytes": 2470, "sha256": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b"},
+    {"path": "infra/vast/parallax/parallax_tasks.py", "bytes": 2104, "sha256": "538178f205a3c6961e49a6084c6f3f367778ae8e5a96233fd6abee13648b8daa"},
+    {"path": "infra/vast/parallax/requirements.lock", "bytes": 519, "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"},
+    {"path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml", "bytes": 15271, "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"},
+    {"path": "studies/lineage/cross-lineage/config/parallax_pg2_localization_v1.yaml", "bytes": 5650, "sha256": "02287f6c791da3c2079a2293f9875db46d39b275ad09184fc91cdbc94fcd45aa"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_localization_v1/manifests/audit.json", "bytes": 678, "sha256": "da5f51a8d08dfc82dd020c6a5c93fea8c2699ce31db2f887cbf2277ec722775f"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_localization_v1/manifests/content.json", "bytes": 763, "sha256": "f3490e70cedfad0cd789924f4e123fcae87ed5ce078896b9a752e13b2c9e1134"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_localization_v1/manifests/confirmation.sha256", "bytes": 65, "sha256": "fe50723786815308f671816fc76c7b4e83550b5776e24c29695dd758c4a3ae76"}
+  ]
+}

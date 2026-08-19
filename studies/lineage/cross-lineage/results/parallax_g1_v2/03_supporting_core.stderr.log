@@ -1,0 +1,26 @@
+
+Loading weights:   0%|          | 0/888 [00:00<?, ?it/s]
+Loading weights:   0%|          | 4/888 [00:00<00:53, 16.60it/s]
+Loading weights:  25%|██▍       | 218/888 [00:00<00:00, 801.60it/s]
+Loading weights:  44%|████▎     | 388/888 [00:00<00:00, 1112.10it/s]
+Loading weights:  64%|██████▍   | 569/888 [00:00<00:00, 1339.75it/s]
+Loading weights:  85%|████████▌ | 755/888 [00:00<00:00, 1501.39it/s]
+Loading weights: 100%|██████████| 888/888 [00:00<00:00, 1308.75it/s]
+
+Loading weights:   0%|          | 0/288 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/288 [00:00<01:18,  3.66it/s]
+Loading weights:  19%|█▉        | 55/288 [00:00<00:01, 187.56it/s]
+Loading weights:  30%|███       | 87/288 [00:00<00:00, 228.84it/s]
+Loading weights:  41%|████▏     | 119/288 [00:00<00:00, 254.51it/s]
+Loading weights:  52%|█████▏    | 151/288 [00:00<00:00, 216.02it/s]
+Loading weights:  62%|██████▏   | 178/288 [00:00<00:00, 222.94it/s]
+Loading weights:  71%|███████   | 204/288 [00:01<00:00, 185.79it/s]
+Loading weights:  81%|████████▏ | 234/288 [00:01<00:00, 205.41it/s]
+Loading weights:  89%|████████▉ | 257/288 [00:01<00:00, 172.75it/s]
+Loading weights: 100%|██████████| 288/288 [00:01<00:00, 194.49it/s]
+
+Loading weights:   0%|          | 0/727 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 727/727 [00:00<00:00, 9594.48it/s]
+
+Loading weights:   0%|          | 0/727 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 727/727 [00:00<00:00, 9323.95it/s]

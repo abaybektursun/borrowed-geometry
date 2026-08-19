@@ -1,0 +1,19 @@
+{
+  "cache_contract_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+  "created_utc": "2026-07-16T07:04:44.765094+00:00",
+  "destination_instance_id": 45058681,
+  "direction": "durable_to_h100_scratch",
+  "payload_scope": [
+    "readiness_manifests",
+    "runtime_bundle",
+    "source_snapshot",
+    "task_data"
+  ],
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "source_manifest_sha256": "67670dcbc69c1abad92a55bac0cbaff69ae3d7864503fffe5aa9bc0c520d1f2a",
+  "status": "GREEN",
+  "transport": "direct_ssh_scp_with_precreated_ephemeral_account_key",
+  "verified_bytes": 7418487757,
+  "verified_entry_count": 5
+}

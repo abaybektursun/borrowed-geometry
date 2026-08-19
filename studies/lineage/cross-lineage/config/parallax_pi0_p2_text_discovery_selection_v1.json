@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:15:07Z",
+  "status": "FROZEN_BEFORE_P2_DISCOVERY_MANIFEST_READ",
+  "freeze_id": "parallax-pi0-p2-text-discovery-selection-v1",
+  "stage": "pi0_endpoint_p2_text_vqa_discovery_selection",
+  "claim_boundary": "MECHANICAL_DISCOVERY_PANEL_ONLY_NO_ENDPOINT_OUTPUT_OR_TEXT_PRESERVATION_CLAIM",
+  "source": {
+    "manifest_path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl",
+    "manifest_sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902",
+    "discovery_seal_path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/discovery-seal.json",
+    "discovery_seal_sha256": "c22f0ec0bb74a32e1032bd24d14ac31695042fa57614442456e19798aabc13d3",
+    "content_manifest_path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/content.json",
+    "content_manifest_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
+    "task_contract_path": "studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+    "task_contract_sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854",
+    "logical_task_identity_sha256": "61cbd91498c0a6d16c8bcdf724bf9c978dd003d4d2aad7a3bd6f9394d4d93455",
+    "allowed_splits_in_physical_manifest": [
+      "discovery_eval",
+      "train"
+    ],
+    "selected_split": "discovery_eval"
+  },
+  "selection": {
+    "task_id": "vr_b_fashion_category",
+    "task_role": "frozen_preexisting_visual_recognition_positive_control_candidate",
+    "task_stratum_count": 1,
+    "label_strata_field": "target",
+    "expected_label_strata": [
+      "ankle_boot",
+      "bag",
+      "coat",
+      "dress",
+      "pullover",
+      "sandal",
+      "shirt",
+      "sneaker",
+      "t_shirt",
+      "trouser"
+    ],
+    "items_per_label_stratum": 1,
+    "item_order": "lexicographic_item_id_ascending",
+    "expected_items": 10,
+    "requires_image": true,
+    "requires_candidate_set": true,
+    "expected_candidate_set": [
+      "t_shirt",
+      "trouser",
+      "pullover",
+      "dress",
+      "coat",
+      "sandal",
+      "shirt",
+      "sneaker",
+      "bag",
+      "ankle_boot"
+    ],
+    "selection_uses_model_outputs": false,
+    "selection_uses_endpoint_outputs": false
+  },
+  "shuffled_image_control": {
+    "scope": "within_the_single_frozen_task_stratum",
+    "order": "selected_item_id_ascending",
+    "mapping": "cyclic_shift_plus_one",
+    "requires_distinct_item_id": true,
+    "requires_distinct_target_label": true,
+    "requires_distinct_image_sha256": true,
+    "prompt_and_candidate_set_must_be_identical": true,
+    "only_image_changes_during_text_pair": true
+  },
+  "why_this_task_was_frozen": {
+    "positive_reasons_known_before_selection_read": [
+      "already_frozen_in_the_shared_PG1_discovery_bank",
+      "ten_preexisting_balanced_labels",
+      "all_items_have_images_and_a_common_candidate_set",
+      "one_per_label_yields_a_ten_item_single_mechanical_panel",
+      "cross_label_within_task_donors_make_the_image_semantically_wrong_without_changing_prompt_tokens"
+    ],
+    "excluded_from_this_minimum_rehearsal": {
+      "new_b_image_nonce_binding": "unique_targets_and_no_candidate_set_cannot_certify_candidate_suffix_scoring",
+      "vr_a_beans_balanced": "prior_44_item_registered_graft_panel_had_no_PG1_native_image_range",
+      "rel_a_spatial_selection": "prior_44_item_registered_graft_panel_had_no_PG1_native_image_range",
+      "rel_b_relation_comparison": "prior_44_item_registered_graft_panel_had_no_PG1_native_image_range"
+    },
+    "prior_graft_result_path": "studies/lineage/cross-lineage/results/parallax_graft_discovery_v1/discovery.json",
+    "prior_graft_result_sha256": "42fa7e434474d374f78318d7686c523ffbf5d526aaf1605087eff9edb159078e"
+  },
+  "output_contract": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_discovery_manifest_v1.json",
+    "must_bind_prompts_targets_candidates_source_identities_image_paths_and_manifest_image_hashes": true,
+    "must_not_open_image_bodies_on_laptop": true,
+    "exact_cloud_image_body_and_immutable_S3_versions": "PENDING_SEPARATE_CLOUD_STAGE",
+    "confirmation_values_emitted": 0,
+    "confirmation_items_read": 0
+  },
+  "forbidden": [
+    "confirmation_manifest_or_item_read",
+    "image_body_read_on_laptop",
+    "endpoint_output_read",
+    "model_load",
+    "simulator_start",
+    "GPU_or_paid_compute",
+    "Vast_instance_or_volume_create",
+    "automatic_retry",
+    "selection_change_after_rows_are_read"
+  ]
+}

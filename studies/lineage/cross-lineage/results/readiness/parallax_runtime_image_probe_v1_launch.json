@@ -1,0 +1,27 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v1_launch.json",
+  "authorization_claim_sha256": "34f36c55e41ed9d7cd5b13417ba9a1adafa22e01f8644140512f1a83718f1692",
+  "automatic_retry": false,
+  "created_instance_ids": [
+    45123679,
+    45123693
+  ],
+  "failure": {
+    "message": "instance 45123693 never accepted SSH before bootstrap timeout; attempts=0; last_error=instance never entered running state",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work_released": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v1_launch.market.json",
+  "market_receipt_sha256": "877099bd0d6d473db90a4c9bf4b25b21c7e11b4415de65a1fddcac8662d58f4b",
+  "run_id": "parallax-runtime-image-probe-v1",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stage": "CREATING_AND_QUALIFYING_WORKER",
+  "status": "RED_LAUNCH_FAILED_ACCOUNT_ZERO",
+  "worker_image": "pytorch/pytorch@sha256:db80a41f8428644cebcb3d75b0b62df334ab6c0e75785951eb25f48bfbd42407"
+}

@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:59:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_BEFORE_CHEAP_CONTROL",
+  "scope": "primary_pg1_processor_only_preflight_before_h100",
+  "run_id": "parallax-pg1-primary-processor-preflight-v1",
+  "provider": "vast.ai",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "paid_control": true,
+    "h100": false,
+    "model_weights": false,
+    "model_loads": false,
+    "gpu_operations": false,
+    "processor_reads": true,
+    "discovery_processor_anchors": true,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "science_claim": false
+  },
+  "storage": {
+    "durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
+    "ephemeral_scratch_gb": 30
+  },
+  "ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "worker_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "worker_registry_auth": {
+    "type": "aws_ecr_ephemeral",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "registry": "769063704696.dkr.ecr.us-east-1.amazonaws.com",
+    "username": "AWS",
+    "credential_source": "aws_ecr_get_login_password",
+    "persist_secret": false,
+    "maximum_token_age_seconds": 43200
+  },
+  "worker": {
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
+    "gpu_kind": "non_h100_cpu_only_processor_control",
+    "launch_mode": "managed_template_private_runtime",
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+    "template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+    "disk_gb": 30,
+    "minimum_cpu_ram_mb": 8000,
+    "minimum_cpu_cores_effective": 2,
+    "minimum_reliability": 0.95,
+    "minimum_inet_down_mbps": 100,
+    "minimum_cuda": 13.0,
+    "price_ceiling_dph": 0.12,
+    "bootstrap_seconds": 600,
+    "hard_destroy_seconds": 600
+  },
+  "job": {
+    "stage": "primary_pg1_interface_processor_preflight",
+    "command": [
+      "python3",
+      "/opt/parallax/primary_interface_processor_preflight_job.py",
+      "--contract",
+      "/run/parallax/processor-preflight-contract.json"
+    ],
+    "maximum_seconds": 300,
+    "maximum_terminal_bytes": 1048576,
+    "environment": {"CUDA_VISIBLE_DEVICES": ""},
+    "bounds": {
+      "parallel_downloads": 4,
+      "download_timeout_seconds": 180,
+      "preflight_timeout_seconds": 120,
+      "minimum_free_bytes": 5000000000
+    }
+  },
+  "inputs": {
+    "processor_manifest": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_processor_s3_manifest_v1.json",
+      "sha256": "08ba964706171465ef4dfbf08818c90a1726c136062f865d3067b4cf6b9f8941"
+    },
+    "bundle": {
+      "bucket": "pg-lineage-769063704696",
+      "region": "us-east-1",
+      "key": "parallax/input-staging/sha256/8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517/parallax-training-optimizer-scale-v1.tar.gz",
+      "version_id": "Ohfs88ITOuoRFZxeTfVCfCtx1aRAHRfs",
+      "bytes": 12626256,
+      "sha256": "8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517"
+    },
+    "bundle_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_optimizer_scale_transfer_v1/receipt.json",
+      "sha256": "3924d5b01dde6f5e6f2a4991c8ae03bdbfb2ed343e764be4a25ec7613e4ccedd"
+    },
+    "overlays": [
+      {
+        "path": "infra/vast/parallax/training_interface_control.py",
+        "sha256": "81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6"
+      },
+      {
+        "path": "infra/vast/parallax/training_interface_tokenizer_preflight.py",
+        "sha256": "1f08fd2b43ddf9933abba8650c3582c837136fc7c92fd9abececb42ffea9be31"
+      },
+      {
+        "path": "studies/lineage/cross-lineage/config/parallax_training_interface_control_pg1_primary_v1.yaml",
+        "sha256": "fa5d8ccefeacfbb57fcd223b3b4486d4adef80388ae06d48452221d738e53078"
+      }
+    ]
+  },
+  "result": {
+    "key": "parallax/results/parallax-pg1-primary-processor-preflight-v1/terminal.json",
+    "maximum_bytes": 1048576,
+    "put_url_seconds": 900,
+    "wait_seconds": 360,
+    "required_version_id": true,
+    "required_encryption": "AES256",
+    "durable_action": "destroy",
+    "upload_failure_action": "stop"
+  },
+  "one_shot_authorization": {
+    "id": "parallax-pg1-primary-processor-preflight-v1",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/one-shot-claim.json"
+  },
+  "output_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_processor_preflight_v1/receipt.json"
+  },
+  "bound_artifacts": {
+    "private_runtime_registry": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_full_science_ecr_registry_v1.json",
+      "sha256": "c3fa415fb83c04d963194b888be50fcdd0baedef72164b45f0ce2282f2c0a38b"
+    }
+  },
+  "implementation": {
+    "launcher": {
+      "path": "infra/vast/parallax/primary_interface_processor_preflight_launch.py",
+      "sha256": "e66243c90a95d864470108b58bdc0a99a38e5ecf555a298722a9ea7f42f44500"
+    },
+    "job": {
+      "path": "infra/vast/parallax/primary_interface_processor_preflight_job.py",
+      "sha256": "c29c81401ed48ec2324e8f8c31e5b1d8275d7e564e4287c39fbd3d2c684fa992"
+    },
+    "terminal_worker": {
+      "path": "infra/vast/parallax/ephemeral_s3_worker.py",
+      "sha256": "84da89dedc333cf735d201fd8c672da6f2d3c8b4e79b89aff49498905e355c3a"
+    },
+    "versioned_downloader": {
+      "path": "infra/vast/parallax/ephemeral_optimizer_scale_job.py",
+      "sha256": "adf1a0c46631ca20dcceea409d2994fc60d973d581caf07107676c2d5d212a3b"
+    }
+  },
+  "invariants": [
+    "processor_preflight_terminal_must_precede_any_H100_selection_or_create",
+    "H100_unreachable_in_this_executable",
+    "no_model_weight_URL_or_byte_enters_control_instance",
+    "CUDA_devices_hidden_and_gpu_operations_zero",
+    "model_loads_zero",
+    "confirmation_reads_zero",
+    "no_automatic_retry",
+    "literal_cheapest_eligible_non_H100_all_regions",
+    "no_Vast_persistent_storage",
+    "30_GB_disposable_scratch_only",
+    "versioned_encrypted_S3_terminal_before_destroy",
+    "upload_failure_stops_billing_and_preserves_scratch"
+  ],
+  "promotion_boundary": "PROCESSOR_CONFOUND_GATE_ONLY_NO_SCIENCE_CLAIM_OR_H100_AUTHORIZATION"
+}

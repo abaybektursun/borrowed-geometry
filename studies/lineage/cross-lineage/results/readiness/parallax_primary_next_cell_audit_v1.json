@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:35:00Z",
+  "program": "parallax",
+  "status": "GREEN_NEXT_CELL_DECISION_PAID_ACTION_OFF",
+  "scope": "PRIMARY_PG1_WITHIN_LINEAGE_DISCOVERY_NOT_PAIRED_RESCUE",
+  "selected": {
+    "id": "pg1_equal_token_interface_seed17_discovery_v1",
+    "lineage": "SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0",
+    "model": "google/paligemma-3b-pt-224@35e4f46485b4d07967e7e9935bc3786aad50687c",
+    "question": "does_primary_provisional_range_survive_length_token_prior_and_codebook_controls",
+    "metric": "token_prior_invariant_association_v1",
+    "task": "vr_a_beans_balanced",
+    "seed": 17,
+    "training_steps_per_codebook": 16,
+    "codebooks": 3,
+    "promotion_eligible": false
+  },
+  "not_answerable_from_existing_bank": {
+    "existing_pg1_training_targets": "unequal_semantic_answer_strings",
+    "selected_training_targets": "counterbalanced_equal_token_A_B_C",
+    "pg1_equal_token_training_outcome_seen": false,
+    "pg2_raw_result_transfer_to_pg1": "forbidden"
+  },
+  "lineage_boundary": {
+    "old_pg2_first_paired_branch": "closed_no_rescue",
+    "pg2_role": "supporting_boundary_only",
+    "pg2_red_blocks": "paired_or_shared_range_claim",
+    "pg2_red_does_not_block": "primary_pg1_within_lineage_discovery",
+    "single_pg1_pg2_causal_chain": false
+  },
+  "rejected_now": {
+    "pg1_seed29_original_labels": "known_label_length_confound",
+    "pg2_candidate_b": "supporting_rail_lower_priority",
+    "pg1_to_pi0_access_cell": "text_vqa_and_robot_native_positive_control_not_frozen",
+    "graft_or_factorial_scale": "registered_graft_assay_no_range"
+  },
+  "exact_science_invariants": {
+    "learning_rate": 0.00001,
+    "optimizer_origin": "independently_selected_within_pg1",
+    "schedule_sha256": "1ddf37c7dc24bcdeffcef216676a5406aa87c379ff9da2ea3b9232ae1dab10a0",
+    "train_items": 96,
+    "discovery_items": 24,
+    "confirmation_items_read": 0,
+    "adapter_rank": 4,
+    "adapter_alpha": 8,
+    "loss": "mean_of_per_example_mean_active_suffix_cross_entropy",
+    "fused_base_reset_between_codebooks": true
+  },
+  "must_be_green_before_h100_create": [
+    "new_primary_only_scientific_spec_and_source_contract",
+    "cheap_cloud_cpu_exact_pg1_processor_preflight",
+    "equal_distinct_context_stable_A_B_C_suffix_tokens",
+    "source_set_exact_closure_and_confirmation_absence",
+    "frozen_metric_integrated_in_terminal_adjudicator",
+    "all_weight_free_and_lifecycle_plants",
+    "full_regression_suite",
+    "S3_exact_version_and_checksum_input_heads",
+    "zero_create_rehearsal",
+    "fresh_one_shot_execution_freeze"
+  ],
+  "measured_projection": {
+    "scratch_gb": 80,
+    "maximum_worker_runtime_seconds": 900,
+    "prior_pg1_science_seconds": 172.99740976805333,
+    "prior_pg2_three_codebook_control_seconds": 152.9440655899234,
+    "prior_pg2_peak_cuda_bytes": 22760674304,
+    "expected_archive_upper_bytes": 2100000000,
+    "historical_listed_rate_upper_bound_usd_range": [0.32, 0.39],
+    "fresh_market_cost_ceiling_required": true
+  },
+  "durability": {
+    "sole_system_of_record": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "vast_persistent_volumes": "forbidden",
+    "success": "archive_and_terminal_exact_versions_verified_then_immediate_destroy",
+    "post_science_upload_failure": "stop_gpu_then_bounded_manual_s3_recovery",
+    "automatic_paid_retry": false
+  },
+  "authorization": {
+    "paid_action": false,
+    "aws_cpu_create": false,
+    "vast_create": false,
+    "h100": false,
+    "model_load": false,
+    "training": false,
+    "promotion": false
+  },
+  "claim_boundary": "NEXT_CELL_SELECTED_DESIGN_AND_GATES_ONLY_NO_EXECUTION_AUTHORITY"
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "scope": "lifecycle_live_rehearsal_only",
+  "run_id": "parallax-lifecycle-live-v11",
+  "uses_gpu": false,
+  "scientific_claim": false,
+  "artifact_protocol": "atomic_rename_no_background_writers",
+  "expected_artifacts": {
+    "live-plant/step-0.bin": {
+      "bytes": 1376256,
+      "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"
+    },
+    "live-plant/step-1.bin": {
+      "bytes": 1376256,
+      "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"
+    },
+    "live-plant/result.json": {
+      "bytes": 128,
+      "sha256": "599ac03ad00e81cdc737f1f88cac0909d419197d6df5ce7e9cf8bbd9c2f91dfd"
+    }
+  },
+  "runtime": {
+    "job": {
+      "execution_site": "h100",
+      "cwd": "/tmp",
+      "environment": {
+        "PYTHONUNBUFFERED": "1",
+        "CUDA_VISIBLE_DEVICES": ""
+      },
+      "command": [
+        "python3",
+        "-c",
+        "import json,os,pathlib,time\nroot=pathlib.Path('/tmp/parallax-lifecycle-live-v11')\nroot.mkdir(parents=True,exist_ok=True)\ndef atomic(name,data):\n temporary=root/('.'+name+'.partial')\n destination=root/name\n with temporary.open('wb') as handle:\n  handle.write(data);handle.flush();os.fsync(handle.fileno())\n os.replace(temporary,destination)\natomic('step-0.bin',b'parallax-live-step-0\\n'*65536)\ntime.sleep(2)\natomic('step-1.bin',b'parallax-live-step-1\\n'*65536)\ntime.sleep(2)\nresult=json.dumps(dict(status='GREEN',run_id='{RUN_ID}',atomic_writes=3,gpu_work=False,cuda_visible_devices=''),sort_keys=True).encode()+b'\\n'\natomic('result.json',result)"
+      ]
+    },
+    "artifact_roots": [
+      {
+        "remote_root": "/tmp/parallax-lifecycle-live-v11",
+        "durable_prefix": "live-plant"
+      }
+    ],
+    "required_sentinels": ["live-plant/result.json"]
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:25:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_STOCK_TRANSPORT_GATE",
+  "supersedes": "parallax_execution_freeze_v71.json",
+  "scope": "live_S3_publication_and_worker_self_destroy_only",
+  "authorization": {
+    "create_vast_instances": true,
+    "maximum_instances": 2,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "isolation": {
+    "question": "does_exact_S3_HTTP_200_plus_version_id_precede_worker_self_DESTROY_live",
+    "removed_confound": "4.34GB_private_runtime_and_managed_template_startup",
+    "worker_image": "1.31GB_proven_stock_image",
+    "worker_disk_gb": 10,
+    "guardian_machine_must_differ": true
+  },
+  "paid_budget": {
+    "maximum_guardian_dph": 0.12,
+    "maximum_worker_dph": 0.12,
+    "maximum_combined_wall_seconds": 600,
+    "maximum_total_cost_usd": 0.04,
+    "one_shot": true
+  },
+  "bound_artifacts": {
+    "storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+      "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+    },
+    "v2_red_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_rehearsal_v2/receipt.json",
+      "sha256": "3958926731a6805efa16ce1cb353fef196734eb50a389c3a53be6193aa72f945"
+    },
+    "transport_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_ephemeral_s3_terminal_stock_gate_v1.json",
+      "sha256": "663168ea0fbd3241a53e7103468db4f2393939653442b47be7cb817b8482bac5"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "348e2325064fc9729235d662f22a6beae21dcef15f966cc98583cd82c32c9516"
+    },
+    "worker": {
+      "path": "infra/vast/parallax/ephemeral_s3_worker.py",
+      "sha256": "84da89dedc333cf735d201fd8c672da6f2d3c8b4e79b89aff49498905e355c3a"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "e49321a1f9778c929561c250f5d948737a59bd3ba7662974c1be225d411cd0d5"
+    },
+    "presigner": {
+      "path": "infra/vast/parallax/s3_presign_put.py",
+      "sha256": "8f4f89c1c11c9d878a9942e0de3dddc97d5c0f1b02a011ba238b58803d8f51d4"
+    }
+  },
+  "prepaid_gates": [
+    "34_focused_tests_green",
+    "stock_overlay_validator_green",
+    "S3_versioning_public_block_and_AES256_live_green",
+    "Vast_zero_instances_zero_volumes_live_green",
+    "live_all_region_distinct_machine_market_inside_ceilings",
+    "no_ECR_no_managed_template_no_volume_flags",
+    "no_H100_no_model_no_data_no_science"
+  ],
+  "next_action": "RUN_EXACTLY_ONE_PARALLAX_EPHEMERAL_S3_TERMINAL_STOCK_GATE_V1",
+  "promotion_boundary": "PASS_CLEARS_ONLY_TRANSPORT;_H100_REQUIRES_SEPARATE_FREEZE"
+}

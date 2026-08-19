@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:45:20Z",
+  "status": "GREEN_PI0_TEXT_IMAGE_PIXEL_AUDIT_V2_PLANTED_TESTS",
+  "run_id": "parallax-pi0-p2-text-image-pixel-audit-v2",
+  "reason_class": "MECHANICAL_AUDITOR_CONTROL_ROW_SCHEMA_DEFECT",
+  "spec": {
+    "path": "infra/aws_parallax/operations/config/parallax_pi0_p2_text_image_pixel_audit_v2.json",
+    "sha256": "492463311a564254d3716d5437d25c4e08028d962ff4def963b462ddad3ddec8"
+  },
+  "launcher": {
+    "path": "infra/aws_parallax/pi0_text_image_pixel_audit_v2_launch.py",
+    "sha256": "7a2556057460b3ec7c1c2893ace3405ce250440a6c59590fa81adbf3b7fac5a5"
+  },
+  "user_data": {
+    "path": "infra/aws_parallax/pi0_text_image_pixel_audit_user_data.sh",
+    "sha256": "c320cd2bd76da41d0c9599568f9d265242d39da60036f4abce8d73989739e485"
+  },
+  "tests": {
+    "path": "infra/vast/parallax/tests/test_pi0_text_image_pixel_audit_v2_launch.py",
+    "sha256": "d737cb870f4a9d32180893bf30466a7f02599889f2a30b62a610de8aca846225",
+    "corrected_v1_plus_v2_focused_passed": 43,
+    "corrected_v1_plus_v2_focused_failed": 0,
+    "full_PARALLAX_passed": 682,
+    "full_PARALLAX_failed": 0
+  },
+  "plants": [
+    "fresh_run_and_S3_prefix_identity",
+    "predecessor_mechanical_void_binding",
+    "semantic_manifest_unchanged",
+    "first_worker_raw_and_decoded_hash_source_unchanged",
+    "audit_estimand_unchanged",
+    "named_dependency_control_fields",
+    "named_image_control_fields",
+    "all_thirteen_control_rows_decode",
+    "positional_index_five_absent",
+    "v2_profile_restoration_after_success_and_failure",
+    "zero-create_delegation_has_zero_mutation",
+    "missing_separate_execution_freeze_refuses_paid_launch",
+    "single_non-image_result_write_only",
+    "confirmation_model_GPU_and_retry_firewalls"
+  ],
+  "semantic_or_pixel_identity_changed": false,
+  "scientific_estimand_changed": false,
+  "paid_authorization": false,
+  "automatic_retry": false,
+  "claim_boundary": "CORRECTED_AUDITOR_READINESS_ONLY_NO_PIXEL_AUDIT_RESULT_OR_SCIENCE_RESULT"
+}

@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "fixed_green": true,
+    "hooks_green": true,
+    "identity_green": true,
+    "lineage_firewall": true,
+    "no_confirmation": true,
+    "no_retained_fraction_without_range": true,
+    "packet_bytes": true,
+    "packet_hash": true,
+    "scientific_status_void": true
+  },
+  "completion_evidence": "runner completion JSON in driver log plus content-hashed packet",
+  "connector_or_confirmation_licensed": false,
+  "created_utc": "2026-07-16T08:18:22.006292+00:00",
+  "driver_log_sha256": "398caf0f96a967ff173a49c7b26fce1351edbb0bfcc93850760e0dfc762ccd55",
+  "packet_sha256": "42fa7e434474d374f78318d7686c523ffbf5d526aaf1605087eff9edb159078e",
+  "schema_version": 1,
+  "scientific_status": "VOID_NO_NATIVE_RANGE",
+  "status": "GREEN_EXECUTION_AUDIT",
+  "wrapper_rc_capture": "UNAVAILABLE_EMPTY_SHELL_WRAPPER_FILE"
+}

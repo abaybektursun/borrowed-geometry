@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T22:34:34Z",
+  "status": "FROZEN_ONE_SHOT_PI0_P2_MODEL_STAGE_AWS_CPU",
+  "scope": "exact_pi0_base_and_robot_positive_control_to_durable_versioned_S3",
+  "run_id": "parallax-pi0-p2-model-s3-stage-v1",
+  "source_commit": "38cb9dbe721551fa2d07c8e359228070d33b71e8",
+  "predecessor_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v126.json",
+    "sha256": "0d0b0fb08809d4b473cf92441dd00039dd0f2646b454dc7c32bc81321958bfd6",
+    "status": "FROZEN_PRIMARY_PG1_V6_MARKET_NO_GO_POST_P1B_ALL_PAID_ACTION_OFF"
+  },
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_model_s3_stage_v1.json",
+    "sha256": "84f154fa69c046f57f1e881bd4e76c2fd14854e7f9dfbb4c39b0adc026040fd3"
+  },
+  "no_create": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_model_stage_no_create_v1.json",
+    "sha256": "dda9609ae0d82e791277dca037b1f4b1eb2f088e066f0022e3a0049fcb93f4cb",
+    "status": "GREEN_PI0_P2_MODEL_STAGE_NO_CREATE"
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_model_stage_planted_tests_v1.json",
+    "sha256": "3602344e87d5e07db7d34ee05b9e3b3e374d3b600194ec9f9362d1de175b36da",
+    "status": "GREEN_PI0_P2_MODEL_STAGE_PLANTED_TESTS"
+  },
+  "launcher": {
+    "path": "infra/aws_parallax/pi0_model_stage_launch.py",
+    "sha256": "e886cb2fc5c029d0a9359c5ab1b1d096b13dbbe05f8049e756c049a8b27a7f2b"
+  },
+  "user_data": {
+    "path": "infra/aws_parallax/pi0_model_stage_user_data.sh",
+    "sha256": "0c01ece0302ebc4b1768eeeb3835c0d916286f372dd806daf02f12064e4c692f"
+  },
+  "authorization": {
+    "paid_action": true,
+    "AWS_CPU_create": true,
+    "Vast_create": false,
+    "H100": false,
+    "exact_model_body_read": true,
+    "exact_S3_version_full_body_readback": true,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "exact_input_envelope": {
+    "source_repositories": 2,
+    "files": 13,
+    "source_body_bytes": 21017202151,
+    "S3_exact_version_full_body_readback_bytes": 21017202151,
+    "largest_single_file_bytes": 14005618584,
+    "model_loads": 0,
+    "simulator_starts": 0,
+    "GPU_operations": 0
+  },
+  "one_shot_envelope": {
+    "provider": "aws_ec2_spot_CPU",
+    "instance_type": "t3a.small",
+    "availability_zone": "us-east-1f",
+    "observed_spot_USD_per_hour": 0.0084,
+    "observed_market_utc": "2026-07-18T22:28:43.135712+00:00",
+    "frozen_spot_ceiling_USD_per_hour": 0.012,
+    "instances": 1,
+    "root_disk_gb": 30,
+    "root_disk_encrypted": true,
+    "root_disk_delete_on_termination": true,
+    "maximum_external_reaper_minutes": 100,
+    "maximum_compute_USD": 0.02,
+    "maximum_root_EBS_USD": 0.006,
+    "maximum_one_shot_infrastructure_USD": 0.03,
+    "retries": 0
+  },
+  "release_order": [
+    "revalidate_all_13_public_exact_revision_HEADs_without_body_reads",
+    "revalidate_zero_AWS_and_Vast_and_unused_one_shot_S3_prefix",
+    "revalidate_S3_versioning_encryption_public_block_worker_role_and_live_CPU_spot_ceiling",
+    "create_one_CPU_spot_instance_with_encrypted_delete_on_terminate_root_and_shutdown_termination",
+    "arm_independent_EventBridge_termination",
+    "publish_instance_bound_release",
+    "sequentially_download_one_exact_revision_file_to_disposable_scratch",
+    "require_exact_bytes_and_SHA256_LFS_SHA256_or_Git_blob_SHA1",
+    "managed_multipart_upload_to_one_collision_free_run_scoped_S3_key_with_service_checksum_metadata_and_VersionId",
+    "delete_source_scratch",
+    "download_the_exact_immutable_S3_version_in_full_and_recompute_full_body_SHA256",
+    "delete_readback_scratch_before_the_next_file",
+    "write_small_worker_receipt_and_terminal_to_versioned_encrypted_S3",
+    "worker_shutdown_immediately",
+    "controller_verify_all_13_exact_versions_sizes_service_checksums_encryption_metadata_and_readback_proofs",
+    "retain_the_13_proven_durable_versions_without_large_object_copy_or_duplicate_storage",
+    "terminate_instance_delete_schedule_and_prove_AWS_and_Vast_zero"
+  ],
+  "stop_on": [
+    "any_nonzero_cloud_account_before_create",
+    "any_prior_object_or_delete_marker_under_the_one_shot_run_prefix",
+    "any_Hugging_Face_revision_size_integrity_or_redirect_authority_drift",
+    "any_live_CPU_spot_price_above_0_012_USD_per_hour",
+    "any_worker_role_or_S3_safety_drift",
+    "reaper_not_armed_before_release",
+    "any_source_download_stall_below_8388608_bytes_per_second_for_180_seconds",
+    "any_source_byte_count_or_integrity_mismatch",
+    "any_S3_VersionId_service_checksum_encryption_or_metadata_failure",
+    "any_exact_version_full_body_readback_or_SHA256_failure",
+    "any_model_load_simulator_GPU_science_or_confirmation_read",
+    "worker_terminal_failure",
+    "any_request_for_retry"
+  ],
+  "forbidden": [
+    "single_request_PutObject_or_CopyObject_for_the_14GB_or_7GB_weights",
+    "laptop_model_or_dataset_body_bytes",
+    "Vast_instance_or_volume_creation",
+    "H100_creation",
+    "dependency_install_model_load_simulator_start_or_endpoint_evaluation",
+    "persistent_Vast_storage_or_duplicate_S3_promotion_copy",
+    "reuse_of_this_run_id_after_any_terminal_attempt",
+    "automatic_paid_retry"
+  ],
+  "claim_boundary": "ONE_CPU_MODEL_STAGING_ACTION_ONLY_NO_MODEL_LOAD_SIMULATOR_GPU_TRAINING_EVALUATION_OR_SCIENTIFIC_RESULT"
+}

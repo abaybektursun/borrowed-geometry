@@ -1,0 +1,40 @@
+{
+  "account_ssh_key_mutations": 0,
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_h100_template_control_v1_launch.json",
+  "authorization_claim_sha256": "b6984563a4dfe47e05d534e564d30b81ce2fdd60d3111cbf3023dd66a009b944",
+  "bootstrap_ssh_public_key_id": 1100765,
+  "gateway_hourly_price": 0.10162962962962963,
+  "gateway_instance_id": 45144257,
+  "h100_instance_id": 45144333,
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 82.5250029580202,
+    "gateway_label": "parallax-guard-parallax-h100-template-control-v1",
+    "run_id": "parallax-h100-template-control-v1",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_GUARDIAN",
+    "target": "remote_guardian"
+  },
+  "local_controller_required_after_arm": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_h100_template_control_v1_launch.market.json",
+  "market_receipt_sha256": "4cf86d46edd767a07321b8d142dde085f053a2bb0a4581b121061bb7af612cc3",
+  "relay_ssh_public_key_id": 1100765,
+  "run_id": "parallax-h100-template-control-v1",
+  "runtime_contract_sha256": "95963bc5ac0c7567e764b20177bfd04541323bc76f531c13f59c159c64c003cf",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "secrets_logged": false,
+  "status": "SUPERVISOR_RELEASED",
+  "volume_run_root": "/volume/parallax/lifecycle-runs/parallax-h100-template-control-v1",
+  "worker_capability_preflight": {
+    "required_commands": [
+      "bash",
+      "python3",
+      "rsync",
+      "ssh",
+      "sha256sum"
+    ],
+    "status": "GREEN"
+  },
+  "worker_hourly_price": 2.1422222222222222,
+  "worker_image": "official-template:a49dfc59f765f8c5b9c1e0c3a318a486"
+}

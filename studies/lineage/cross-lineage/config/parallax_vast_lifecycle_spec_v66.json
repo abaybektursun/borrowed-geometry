@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:46:00Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "h100_stock_ssh_control_only",
+  "image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+  "gateway_image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+  "worker_image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+  "worker_image_contract": {
+    "reference": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "architecture": "amd64",
+    "manifest_sha256": "a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "compressed_bytes": 1312938153,
+    "maximum_compressed_bytes": 1500000000,
+    "required_live_commands": [
+      "bash",
+      "python3",
+      "rsync",
+      "ssh",
+      "sha256sum"
+    ],
+    "registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_stock_image_registry_v1.json",
+      "sha256": "3ef1b25619ac186d9349c8149d085500b40b6e9df4bdcc71afafe52099c86fcb"
+    }
+  },
+  "volume_mount": "/volume",
+  "authorized_volume_id": 45042496,
+  "gateway_disk_gb": 20,
+  "h100_disk_gb": 25,
+  "worker_price_ceiling_dph": 2.0,
+  "gateway_price_ceiling_dph": 0.15,
+  "direct_vast_create_forbidden": true,
+  "only_authorized_launcher": "infra.vast.parallax.guarded_launch",
+  "bootstrap_ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "bootstrap_ssh_public_key_id": 1100765,
+  "relay_ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "relay_ssh_public_key_id": 1100765,
+  "scoped_lifecycle_api_key_name": "parallax-lifecycle-v2",
+  "scoped_lifecycle_api_key_file": "~/.config/parallax/vast_lifecycle_api_key_v2",
+  "scoped_lifecycle_api_key_id": 23043101,
+  "scoped_lifecycle_api_permissions": {
+    "api": {
+      "instance_read": {
+        "api.instances": {}
+      },
+      "instance_write": {
+        "api.instance": {}
+      }
+    }
+  },
+  "scoped_lifecycle_key_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2.json",
+    "sha256": "b25174c3eafee25842bfd572e22b9cb7864034c846a02e6d456fde92066cbc2d"
+  },
+  "scoped_lifecycle_key_authority": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2_authority.json",
+    "sha256": "a60c2e476e3df9c127b9cbfaad964d62b5a3180a30340a700887867ccffed699"
+  },
+  "required_live_control_evidence": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_gateway_ssh_qualification_v1.json",
+    "sha256": "ab9fed973effecbabbb81c69af419797ace75934e76927d67ce0e8a4d2ee30d2"
+  },
+  "paid_launch_authorized": true,
+  "paid_inspection_authorized": false,
+  "paid_control_probe_authorized": false,
+  "paid_cache_audit_authorized": false,
+  "paid_task_materialization_authorized": false,
+  "paid_object_mirror_authorized": false,
+  "h100_research_authorized": false,
+  "lifecycle_worker_kind": "h100",
+  "nonresearch_min_reliability": 0.99,
+  "nonresearch_min_cuda": 13.0,
+  "nonresearch_min_inet_down_mbps": 500.0,
+  "one_shot_authorization": {
+    "id": "parallax-h100-stock-control-v1",
+    "claim_paths": {
+      "launch": "studies/lineage/cross-lineage/results/readiness/claims/parallax_h100_stock_control_v1_launch.json"
+    }
+  },
+  "excluded_worker_offer_ids": [
+    39063424,
+    40179473,
+    43332877
+  ],
+  "excluded_worker_machine_ids": [
+    21769,
+    27179,
+    27182,
+    28722,
+    45392,
+    59378,
+    139074,
+    141549,
+    141956
+  ],
+  "policy": {
+    "bootstrap_timeout_seconds": 300,
+    "bootstrap_orphan_grace_seconds": 90,
+    "maximum_provider_loading_seconds": 300,
+    "guardian_poll_seconds": 5,
+    "maximum_worker_prearm_seconds": 60,
+    "maximum_prearm_worker_cost_usd": 0.034,
+    "maximum_worker_hard_stop_seconds": 140,
+    "maximum_gateway_lifecycle_cost_usd": 0.05,
+    "supervisor_arm_timeout_seconds": 30,
+    "maximum_runtime_seconds": 30,
+    "mirror_interval_seconds": 1,
+    "heartbeat_timeout_seconds": 10,
+    "artifact_copy_timeout_seconds": 60,
+    "maximum_finalization_seconds": 30,
+    "final_sync_attempts": 2,
+    "final_sync_settle_seconds": 0,
+    "maximum_idle_gpu_seconds_after_durable_result": 5
+  },
+  "required_plant": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v5.json",
+    "sha256": "f6ecd114e45f34c98d4b89103d16dc0de9c3e1063dfb00d5cee25213c67e2c4f"
+  },
+  "implementation": {
+    "supervisor": {
+      "path": "infra/vast/parallax/lifecycle_supervisor.py",
+      "sha256": "e8a840ba0ff885acdd6eb893ae274803714ce20e0a3905890c481b090af68674"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/lifecycle_guardian.py",
+      "sha256": "63a55c581b9c80d7e70e26ef996415ad74d147314ddbdea030347549f58f98f3"
+    },
+    "local_bootstrap_reaper": {
+      "path": "infra/vast/parallax/local_bootstrap_reaper.py",
+      "sha256": "95e2407aaf4dd2dee5aa5dcafe38bc97fee06628e929b381076239e62edba33e"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "43fcc4c3bd50190b6150aeeac534fd5036c0446f9693ffc22dd8245e74e564e0"
+    },
+    "planted_gate": {
+      "path": "infra/vast/parallax/lifecycle_planted_gate.py",
+      "sha256": "6d3e09101c92b2cffe1ae4dc38424ff4959d46f72d71230de34859f3d833c581"
+    }
+  },
+  "authorized_job_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_h100_stock_control_job_v1.json",
+    "sha256": "efaf28cf2fd06b35ba70e3ad6118ed1cb0f6e29aa9bceb02cb9198c6abb7269b"
+  },
+  "required_market_preflight": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_stock_control_market_preflight_v1.json",
+    "sha256": "55e82bf49f3f7e1ab22788a8b6beebb08091b3faa75d6527d6cf714e9c3db500"
+  },
+  "invariants": [
+    "stock_image_exact_digest_at_most_1_5GB",
+    "literal_cheapest_eligible_H100_after_two_exact_machine_exclusions",
+    "SSH_and_required_command_gate_before_release",
+    "2_752_643_exact_planted_bytes_only",
+    "CUDA_VISIBLE_DEVICES_empty_no_GPU_model_data_network_or_science",
+    "durable_artifacts_before_STOP_then_DESTROY_account_zero",
+    "no_automatic_retry"
+  ],
+  "next_authorized_action": "RUN_ONE_STOCK_IMAGE_H100_SSH_AND_DURABLE_STOP_CONTROL",
+  "promotion_boundary": "PASS_ISOLATES_CUSTOM_RUNTIME_IMAGE; FAIL_ISOLATES_VAST_H100_HOST_ACCESS; NO_MODEL_OR_SCIENCE",
+  "required_h100_runtime_boundary": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_h100_runtime_start_boundary_v1.json",
+    "sha256": "8c0039bcd14fc0a339b9a17a545ac4122440f54cd101ee01a0d0d6f80d51d0a8"
+  }
+}

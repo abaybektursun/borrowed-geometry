@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T03:57:00Z",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "parallax_task_cache_materialization",
+  "run_id": "parallax-task-cache-v2",
+  "volume_root": "/volume",
+  "final_root": "/volume/parallax/task-cache/parallax_tasks_v1",
+  "staging_root": "/volume/parallax/task-cache/.parallax_tasks_v1.materializing-v2",
+  "receipt_path": "/volume/parallax/task-cache-receipts/parallax-task-cache-v2.json",
+  "progress_path": "/volume/parallax/task-cache-receipts/parallax-task-cache-v2-progress.json",
+  "hf_cache_root": "/volume/parallax/cache/huggingface",
+  "data_config": "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml",
+  "task_config": "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+  "materialize_timeout_seconds": 900,
+  "audit_timeout_seconds": 300,
+  "maximum_payload_bytes": 70000000,
+  "source_bindings": [
+    {"path": "/opt/parallax/infra/vast/parallax/materialize_tasks.py", "sha256": "d7a8ffb1ee7be2dfb6c54487625e7dfd5039f226cb501da8655c312381333c87"},
+    {"path": "/opt/parallax/infra/vast/parallax/audit_task_bank.py", "sha256": "8e35bfa6bc5a65f891680dd506f9fea13f58e35f0fc5ff972b990e5f4ec710d7"},
+    {"path": "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml", "sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a"},
+    {"path": "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml", "sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854"}
+  ],
+  "expected": {
+    "content_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
+    "audit_sha256": "064045a2179f0bc9b7280366d6f501817aa990b0598bc196027b8b7e415675f2",
+    "items_jsonl_sha256": "a193a82a738fc0fe82775e1b0713299496f213067653858cd41967ebebbc2c7a",
+    "total_items": 4096,
+    "total_images": 2560,
+    "total_image_bytes": 49935395,
+    "cross_split_image_hashes": 0,
+    "cross_split_source_identities": 0,
+    "cross_split_nonce_or_interface_semantics": 0
+  },
+  "provenance_bindings": [
+    {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/content.json", "sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/audit.json", "sha256": "064045a2179f0bc9b7280366d6f501817aa990b0598bc196027b8b7e415675f2"},
+    {"path": "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml", "sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a"},
+    {"path": "studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml", "sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854"}
+  ],
+  "invariants": [
+    "materialize_inside_exact_live_qualified_full_science_image",
+    "pinned_huggingface_revisions_only_if_exact_cache_absent",
+    "no_laptop_payload_read_or_upload",
+    "each_subprocess_result_persisted_to_volume_before_adjudication",
+    "exact_manifest_and_split_firewall_match_before_atomic_promotion",
+    "failure_staging_removed_before_red_receipt",
+    "durable_receipt_triggers_stop_within_three_seconds",
+    "no_worker_no_model_no_gpu_work_no_training_no_science"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T15:13:14Z",
+  "program": "parallax",
+  "stage": "training_artifact_rehearsal_durability",
+  "status": "GREEN_DURABILITY_RED_OPTIMIZER_SCALE",
+  "provider": "vast.ai",
+  "offer_selection": {
+    "rule": "literal_cheapest_suitable_H100_all_regions_at_rental_time",
+    "selected_offer_id": 31427212,
+    "gpu": "H100 PCIE",
+    "gpu_ram_mib": 81559,
+    "geolocation": "Texas, US",
+    "reliability": 0.9989444,
+    "dollars_per_hour_with_100GB_disk": 1.761111111111111,
+    "next_cheapest_observed_suitable_H100_dollars_per_hour": 1.8944444444444442
+  },
+  "instances": {
+    "h100": {"id": 45096517, "started_utc": "2026-07-16T14:49:56.415756Z"},
+    "volume_gateway": {"id": 45096516, "gpu": "RTX 3060", "dollars_per_hour": 0.10014814814814815}
+  },
+  "staging": {
+    "source_bundle_sha256": "6fea1b52365a2c9fb98800e85141f1632781a5c795835bc8bb811b5fcfdbe642",
+    "runtime_archive_sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+    "pg1_cache_transfer_seconds": 924,
+    "pg1_cache_destination_bytes": 11715869305,
+    "pg2_cache_transferred": false
+  },
+  "preflight": {
+    "status": "GREEN",
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_pilot_preflight_v1.json",
+    "sha256": "b5072de9c1585e6f0a0467a6dbf26f6f0ea4dad30e3198062792727d3997d83c",
+    "verified_model_files": 12,
+    "verified_model_bytes": 11715866017,
+    "selected_image_count": 120,
+    "confirmation_capable_artifacts_present": false,
+    "science_items_evaluated": 0
+  },
+  "pilot": {
+    "invocations": 1,
+    "started_utc": "2026-07-16T15:08:36Z",
+    "ended_utc": "2026-07-16T15:09:51Z",
+    "internal_wall_seconds": 69.38663112744689,
+    "execution_status": "GREEN_MECHANICAL_EXECUTION",
+    "mechanical_verdict": "RED_OBJECTIVE_NOT_MOVING",
+    "audit_classification": "RED_OPTIMIZER_SCALE_CONFOUND_NOT_SCIENTIFIC_NO_RANGE",
+    "evidence": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v1/pilot.json",
+      "sha256": "195ed2783835c8cabbec49e8e900aa6f6b825444c586fed7649c378743e87a8e"
+    },
+    "diagnostic": {
+      "learning_rate": 0.001,
+      "step0_objective": 0.7024744153022766,
+      "step2_objective": 158.2256622314453,
+      "maximum_gradient_norm": 2683.352231660059,
+      "final_objective": 1.8656331300735474,
+      "objective_drop": -1.1631587147712708,
+      "heldout_probability_gain": -0.013829565490369511
+    },
+    "controls": {
+      "zero_delta_logits_bit_exact": true,
+      "frozen_parameter_bytes_exact": true,
+      "all_updates_finite": true,
+      "confirmation_items_read": 0,
+      "promotion_eligible": false
+    },
+    "resources": {
+      "peak_cuda_allocated_bytes": 17601005568,
+      "peak_cuda_reserved_bytes": 18977128448,
+      "checkpoint_bytes": 466589072
+    }
+  },
+  "figure": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v1/pilot.svg",
+    "sha256": "6016a662ea6ee7ca2a6ccc7b44fb213f96e0c55c10b1a95141feb3b79ecebd73",
+    "independent_replay_bit_exact": true
+  },
+  "persistent_system_of_record": {
+    "volume_id": 45042496,
+    "root": "/volume/parallax/results/training-pilot-cell-v1",
+    "upload_seconds": 42,
+    "uploaded_bytes": 466877379,
+    "all_six_checkpoint_hashes_match": true,
+    "h100_checkpoint_files_deleted_after_upload": 6,
+    "h100_checkpoint_files_remaining_before_restore": 0,
+    "final_checkpoint_restore_milliseconds": 11847,
+    "final_checkpoint_sha256": "8d0988586db9043bd0c768d6e1d1312e1b8222b8265e1b424b3c0ee778dadc2d",
+    "final_checkpoint_bytes": 87485917,
+    "final_restore_hash_exact": true
+  },
+  "cleanup": {
+    "vast_instances_after_cleanup": 0,
+    "temporary_account_ssh_key_deleted": true,
+    "temporary_local_and_gateway_private_keys_deleted": true,
+    "remaining_account_ssh_key_ids": [694010]
+  },
+  "claim_boundary": "mechanical_rehearsal_only_no_scientific_task_range_claim",
+  "next_gate": "freeze_and_pass_a_tiny_optimizer_scale_bracket_before_repeating_any_full_pilot"
+}

@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T12:37:27Z",
+  "last_audited_utc": "2026-07-16T18:42:00Z",
+  "program": "parallax",
+  "status": "SCOPED_GATEWAY_GUARDIAN_LOCAL_GREEN_ALL_PAID_COMPUTE_REVOKED",
+  "current_visual": "studies/lineage/cross-lineage/research/figs/parallax_zero_idle_lifecycle_v1.svg",
+  "worktree": {
+    "path": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax",
+    "branch": "science/parallax",
+    "fresh_for_program": true
+  },
+  "compute": {
+    "provider": "vast_ai_only",
+    "gpu_contract": "literal_cheapest_suitable_H100_all_regions_at_rental_time",
+    "active_instances": 0,
+    "legacy_mlops_reuse": false,
+    "automatic_lifecycle_required": true,
+    "h100_research_authorized": false,
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "active_execution_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v18.json"
+  },
+  "causal_rails": {
+    "primary": {
+      "path": "SigLIP+Gemma1 -> PaliGemma1 -> pi0",
+      "optional_extension": "pi0.5",
+      "role": "main_claim_lineage"
+    },
+    "supporting": {
+      "path": "SigLIP+Gemma2 -> PaliGemma2-pt -> PaliGemma2-mix",
+      "role": "supporting_boundary_and_replication_lineage"
+    },
+    "single_chain_across_both": false,
+    "cross_lineage_language_weight_comparison": false,
+    "cross_lineage_reporting": "normalized_verdicts_and_effect_sizes_only"
+  },
+  "banked_evidence": [
+    {
+      "id": "G0_genealogy",
+      "status": "GREEN_COORDINATE_COMPATIBLE_PUBLIC_PARENT",
+      "scope": "both_fusion_edges_and_later_specialization_edges",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/genealogy_g0_packet_2026-07-15.json"
+    },
+    {
+      "id": "G1_forward_parity",
+      "status": "GREEN",
+      "scope": "both_causal_rails",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json"
+    },
+    {
+      "id": "shared_siglip_graft_discovery",
+      "status": "VOID_NO_NATIVE_RANGE",
+      "scope": "bounded_shared_vision_bridge_only",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_graft_discovery_v1/discovery.json"
+    },
+    {
+      "id": "behavioral_boundary_pg1",
+      "status": "NO_RANGE",
+      "scope": "PaliGemma1_early_language_layer0",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_behavioral_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "behavioral_boundary_pg2",
+      "status": "GREEN_DIRECTIONAL_RANGE",
+      "scope": "PaliGemma2_early_language_layer0",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_behavioral_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "pg2_position_localization",
+      "status": "DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE",
+      "scope": "PaliGemma2_layer0_real_image_suffix_KL",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_pg2_localization_rescue_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "G2_pg2_scalar_operator",
+      "status": "REDESIGN_KL_QUADRATIC_IDENTITY",
+      "scope": "PaliGemma2_layer0_real_image_suffix_KL",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_pg2_scalar_operator_confirmation_v1/confirmation.json"
+    },
+    {
+      "id": "task_bank",
+      "status": "GREEN_MATERIALIZED",
+      "scope": "8_tasks_4096_items_train_discovery_confirmation",
+      "content_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
+      "evidence": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/audit.json"
+    },
+    {
+      "id": "training_weight_free_plants",
+      "status": "GREEN",
+      "scope": "determinism_frozen_bytes_checkpoint_restore_and_adjudicator_branches",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json"
+    },
+    {
+      "id": "two_lineage_real_training_gate",
+      "status": "GREEN_MECHANICAL_ONLY",
+      "scope": "PaliGemma1_primary_and_PaliGemma2_supporting_zero_then_one_update",
+      "evidence": "studies/lineage/cross-lineage/results/parallax_training_real_gate_v1/gate.json"
+    },
+    {
+      "id": "primary_volume_restore_resume",
+      "status": "GREEN_MECHANICAL_ONLY",
+      "scope": "PG1_step1_volume_delete_restore_two_fresh_process_exact_step2",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_restore_durability_v1.json"
+    },
+    {
+      "id": "primary_h100_resource_probe",
+      "status": "GREEN_MECHANICAL_ONLY",
+      "scope": "PG1_one_update_peak_CUDA_and_transfer_projection",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_resource_probe_v1.json"
+    },
+    {
+      "id": "primary_full_pilot_artifact_rehearsal",
+      "status": "GREEN_EXECUTION_RED_OPTIMIZER_SCALE_CONFOUND",
+      "scope": "PG1_16_step_nonpromotion_pilot_with_post_checkpoint_behavior_and_volume_restore",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_pilot_durability_v1.json"
+    },
+    {
+      "id": "vast_lifecycle_failure_paths",
+      "status": "V6_GREEN_FAIL_CLOSED_RED_HAPPY_PATH",
+      "scope": "one_shot_claims_host_quarantine_diagnostic_reattach_and_zero_account_cleanup_green_normal_durable_teardown_red",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v6_red.json"
+    },
+    {
+      "id": "scoped_gateway_guardian",
+      "status": "GREEN_LOCAL_75_TESTS_CORRECTED_STOP_LIVE_GREEN_H100_PLANT_PENDING",
+      "scope": "durable_registry_and_semantic_guardian_heartbeat_before_H100_create_bounded_continuous_mirror_bounded_finalization_manifest_gated_destroy",
+      "evidence": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v16.json"
+    },
+    {
+      "id": "endpoint_scoped_lifecycle_key",
+      "status": "GREEN_V2_STOP_AND_DELETE_AUTHORIZED_VOLUME_DENIED",
+      "scope": "read_api.instances_write_api.instance_secret_0600_old_key_revoked",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2_authority.json"
+    },
+    {
+      "id": "endpoint_scoped_stop_live_control",
+      "status": "GREEN_PROVIDER_STOP_OBSERVED_ACCOUNT_ZERO",
+      "scope": "cheapest_volume_gateway_detached_10_second_deadman_no_h100_no_workload",
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_stop_control_v2.json"
+    }
+  ],
+  "closed_not_missing": [
+    "graft_confirmation",
+    "connector_repair_microcurves",
+    "shared_vision_bridge_extensions",
+    "pg1_G2_replay",
+    "pg1_and_pg2_top8_operator_spectra",
+    "paired_operator_map",
+    "Q_projection",
+    "Q_constrained_training",
+    "Q_compression",
+    "Q_curve_claims"
+  ],
+  "scientifically_missing": [
+    "tiny_optimizer_scale_bracket_and_clean_full_pilot_rehearsal",
+    "within_lineage_fusion_factorial_in_both_rails",
+    "two_seed_G3_task_range_in_both_fused_bases",
+    "paired_instrumented_anchor_fine_tunes",
+    "two_task_two_seed_paired_mini_population_if_range",
+    "interface_and_access_cube_in_both_rails",
+    "pi0_later_specialization_with_robot_native_readout",
+    "PaliGemma2_mix_later_specialization_with_native_multimodal_readout",
+    "truth_sprint_adjudication_and_big_stage_launch_packets"
+  ],
+  "next_legal_path": [
+    "separately_freeze_one_lifecycle_only_H100_plant_with_no_science",
+    "plant_prearm_stale_heartbeat_hard_runtime_and_normal_durable_teardown",
+    "keep_research_mode_false_until_the_full_guardian_lifecycle_is_green_and_hash_bound",
+    "freeze_and_run_a_tiny_PG1_optimizer_scale_bracket_with_early_explosion_stop",
+    "repeat_the_full_nonpromotion_pilot_only_after_the_bracket_passes",
+    "run_the_paired_perception_range_MDE_at_at_most_four_science_cells",
+    "require_signed_GO_packet_before_remaining_classes",
+    "require_a_second_signed_GO_packet_before_second_seed_expansion"
+  ],
+  "launch_authorization": "NO_GO_ALL_PAID_COMPUTE_CORRECTED_STOP_IS_LIVE_GREEN_BUT_FULL_H100_GUARDIAN_LIFECYCLE_PLANT_IS_PENDING"
+}

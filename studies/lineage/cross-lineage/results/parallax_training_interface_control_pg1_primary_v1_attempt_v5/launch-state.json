@@ -1,0 +1,71 @@
+{
+  "automatic_retry": false,
+  "cleanup": {
+    "action": "stop_preserve",
+    "confirmation": {
+      "guardian": {
+        "consecutive_absences": 3,
+        "instance_ids": [
+          45283789
+        ],
+        "reissued_destroy_requests": 0,
+        "status": "GREEN_KNOWN_INSTANCES_CONFIRMED_ABSENT"
+      },
+      "status": "GREEN_NONDURABLE_WORKER_STOPPED_GUARDIAN_DESTROYED",
+      "worker": {
+        "consecutive_observations": 3,
+        "instance_id": 45283867,
+        "reissued_stop_requests": 0,
+        "status": "GREEN_WORKER_CONFIRMED_NONBILLABLE",
+        "terminal_state": "running"
+      }
+    },
+    "reason": "job_released_without_S3_durability"
+  },
+  "failure": null,
+  "guardian_exact_worker_ID_acknowledged": true,
+  "guardian_instance_id": 45283789,
+  "guardian_offer": {
+    "cuda_max_good": 12.4,
+    "dph_total": 0.05251851851851852,
+    "geolocation": "Poland, PL",
+    "gpu_name": "RTX 3060",
+    "gpu_ram": 12288,
+    "id": 35513221,
+    "inet_down": 866.4,
+    "inet_up": 894.6,
+    "machine_id": 22453,
+    "reliability": 0.9936879,
+    "verification": "verified"
+  },
+  "job_released": true,
+  "phase": "TERMINAL_CLEANUP_CONFIRMED",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "s3_durable": false,
+  "schema_version": 1,
+  "status": "CLEANED_AFTER_S3_DURABILITY",
+  "updated_utc": "2026-07-19T04:37:51.025684+00:00",
+  "worker_instance_id": 45283867,
+  "worker_offer": {
+    "cpu_cores_effective": 24.0,
+    "cpu_ram": 112834,
+    "cuda_max_good": 13.2,
+    "direct_port_count": 1999,
+    "disk_bw": 11980.8,
+    "disk_space": 1282.1308462616712,
+    "dph_total": 2.2065185185185183,
+    "duration": 37901747.184705496,
+    "geolocation": "Czechia, CZ",
+    "gpu_name": "H100 SXM",
+    "gpu_ram": 81559,
+    "id": 41555531,
+    "inet_down": 9198.9,
+    "inet_up": 7872.7,
+    "machine_id": 140932,
+    "num_gpus": 1,
+    "reliability": 0.9947748,
+    "static_ip": true,
+    "storage_cost": 0.5866666666666668,
+    "verification": "verified"
+  }
+}

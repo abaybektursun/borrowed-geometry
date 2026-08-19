@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:18:42Z",
+  "program": "parallax",
+  "status": "GREEN_REGISTRY_MANIFEST",
+  "readiness_status": "GREEN_REGISTRY_BUILD_PENDING_VAST_GPU_LINKAGE",
+  "repository": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal",
+  "tag": "cuda13-v6-20260717T010806Z",
+  "digest": "sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "immutable_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "architecture": "amd64",
+  "manifest_sha256": "e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "compressed_bytes": 4133936899,
+  "layer_count": 60,
+  "compressed_layer_bytes": 4133897884,
+  "largest_layer_bytes": 616724498,
+  "incremental_layer_count": 22,
+  "incremental_layer_bytes": 2208274776,
+  "largest_incremental_layer_bytes": 423744250,
+  "base_digest": "sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+  "build": {
+    "run_id": "runtime-cuda13-build-v1-20260717T010806Z",
+    "instance_id": "i-0e27a2fe36a1c5eb9",
+    "gpu": false,
+    "exit_code": 0,
+    "finished_utc": "2026-07-17T01:17:06Z",
+    "aws_active_parallax_instances_after_completion": 0,
+    "external_reaper_deleted_after_termination": true
+  },
+  "cpu_smoke": {
+    "status": "GREEN_CPU_IMPORT_AND_AUTOGRAD",
+    "pip_check": "No broken requirements found.",
+    "torch": "2.13.0+cu130",
+    "torch_cuda": "13.0",
+    "cuda_available": false,
+    "transformers": "5.5.4",
+    "peft": "0.19.1",
+    "paligemma_class": "PaliGemmaForConditionalGeneration",
+    "autograd_gradient": 4.0
+  },
+  "basic_scan": {
+    "status": "COMPLETE",
+    "critical": 80,
+    "high": 257,
+    "medium": 314,
+    "low": 20,
+    "undefined": 5,
+    "security_claim": false
+  },
+  "evidence_directory": "studies/lineage/cross-lineage/results/readiness/parallax_aws_runtime_cuda13_build_v1",
+  "evidence_sha256": {
+    "STATUS.json": "c6171cd4d7bf661ae0db29b0f6a5636e16b1eaa512b8baf8491659a34c82a996",
+    "cpu-smoke.json": "dadd06837bcc12f20f0da4a48b81b6ebf93292a6218912da0ff506eb47ffa1d2",
+    "image-history.jsonl": "8a68ece954da993818a9231b8a897b146b43ce67dc14b88c2a606356c6904ddd",
+    "image-inspect.json": "5e497e6e0621764a4a0fcb988f3d8521a356e08047c34ad2028fd1f34a48d45e",
+    "pip-check.txt": "9261363b733079a641c2e4cc9bc46ffa1d8336945a87f807b6cf68847dbc9b09",
+    "pip-freeze.txt": "27642288ee2d32db8e7a9bf03cf44799afced61607136633e4b7e196e0d1305b",
+    "push.log": "e2e7f18bacf2f27fbbcb1b8f8c771f82a33f0736428868e30220ce60f0b7722f"
+  },
+  "claim_boundary": "CPU_IMPORT_BUILD_AND_REGISTRY_INTEGRITY_ONLY_GPU_LINKAGE_UNTESTED_NO_SCIENCE_CLAIM"
+}

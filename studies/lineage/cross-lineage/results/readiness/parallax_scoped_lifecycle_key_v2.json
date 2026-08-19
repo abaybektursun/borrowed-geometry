@@ -1,0 +1,24 @@
+{
+  "api_key_id": 23043101,
+  "created_utc": "2026-07-16T19:06:50.080821+00:00",
+  "instances_created": 0,
+  "name": "parallax-lifecycle-v2",
+  "permissions": {
+    "api": {
+      "instance_read": {
+        "api.instances": {}
+      },
+      "instance_write": {
+        "api.instance": {}
+      }
+    }
+  },
+  "permissions_file": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_lifecycle_api_permissions_v4.json",
+  "permissions_sha256": "a1c590519050929f49d1651db3d61ef02161cc79b1eca249059276fc68ce2a46",
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "secret_file": "/Users/abaybektursun/.config/parallax/vast_lifecycle_api_key_v2",
+  "secret_logged": false,
+  "secret_mode": "0600",
+  "status": "CREATED_SECRET_NOT_LOGGED"
+}

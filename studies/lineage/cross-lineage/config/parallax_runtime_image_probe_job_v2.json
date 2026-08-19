@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "scope": "runtime_image_compatibility_probe",
+  "run_id": "parallax-runtime-image-probe-v2",
+  "uses_gpu": true,
+  "gpu_work_class": "single_tensor_capability_smoke",
+  "scientific_claim": false,
+  "model_reads": 0,
+  "data_reads": 0,
+  "network_reads_by_job": 0,
+  "automatic_retry": false,
+  "artifact_protocol": "atomic_rename_no_background_writers",
+  "required_local_artifacts": ["runtime-probe/probe.json"],
+  "runtime": {
+    "job": {
+      "execution_site": "cheap_non_h100_vast_worker",
+      "cwd": "/tmp",
+      "environment": {"PYTHONUNBUFFERED": "1"},
+      "command": [
+        "python3",
+        "-c",
+        "import datetime,importlib,importlib.metadata,json,os,pathlib,platform,shutil,subprocess\nroot=pathlib.Path('/tmp/parallax-runtime-image-probe-v2')\nroot.mkdir(parents=True,exist_ok=True)\ncommands=['bash','python3','rsync','ssh','sha256sum']\nmodules={'torch':'torch','transformers':'transformers','peft':'peft','PIL':'Pillow','yaml':'PyYAML','safetensors':'safetensors'}\nexpected={'torch':'2.13.0','transformers':'5.5.4','peft':'0.19.1','PIL':'12.2.0','yaml':'6.0.3','safetensors':'0.8.0'}\nimports={}\nobjects={}\nerrors=[]\nfor module,distribution in modules.items():\n try:\n  obj=importlib.import_module(module);objects[module]=obj\n  imports[module]={'status':'GREEN','version':importlib.metadata.version(distribution)}\n except Exception as error:\n  imports[module]={'status':'RED','error_type':type(error).__name__,'message':str(error)[:500]}\ncommand_paths={name:shutil.which(name) for name in commands}\nversion_errors=[name for name,value in expected.items() if imports.get(name,{}).get('version') != value]\ncommand_errors=[name for name,value in command_paths.items() if value is None]\nerrors += ['missing command: '+name for name in command_errors]\nerrors += ['version mismatch or missing: '+name for name in version_errors]\nclass_checks={}\ntry:\n from transformers import AutoProcessor,PaliGemmaForConditionalGeneration\n from peft import LoraConfig,TaskType\n from safetensors import safe_open\n class_checks={'AutoProcessor':'GREEN','PaliGemmaForConditionalGeneration':'GREEN','LoraConfig':'GREEN','TaskType':'GREEN','safe_open':'GREEN'}\nexcept Exception as error:\n class_checks={'status':'RED','error_type':type(error).__name__,'message':str(error)[:500]};errors.append('model class import failed')\ntorch_obj=objects.get('torch')\ncuda_available=bool(torch_obj.cuda.is_available()) if torch_obj is not None else None\ncuda_version=str(torch_obj.version.cuda) if torch_obj is not None else None\ndevice={}\nautograd={}\nif torch_obj is not None and cuda_available:\n try:\n  x=torch_obj.tensor([1.0,2.0],device='cuda',requires_grad=True);y=x.square().sum();y.backward();torch_obj.cuda.synchronize()\n  props=torch_obj.cuda.get_device_properties(0)\n  device={'name':torch_obj.cuda.get_device_name(0),'capability':list(torch_obj.cuda.get_device_capability(0)),'total_memory':int(props.total_memory)}\n  autograd={'status':'GREEN','result':float(y.detach().cpu()),'gradient':[float(v) for v in x.grad.detach().cpu()]}\n except Exception as error:\n  autograd={'status':'RED','error_type':type(error).__name__,'message':str(error)[:500]};errors.append('single tensor CUDA autograd failed')\nelse:\n errors.append('torch CUDA unavailable')\nif cuda_version is None or not cuda_version.startswith('13.'):\n errors.append('torch CUDA build is not 13.x')\npip=subprocess.run(['python3','-m','pip','check'],capture_output=True,text=True,check=False)\npacket={'schema_version':1,'status':'GREEN_COMPATIBLE' if not errors else 'RED_INCOMPATIBLE','run_id':'{RUN_ID}','image_reference':'769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd','created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'commands':command_paths,'imports':imports,'expected_versions':expected,'version_errors':version_errors,'command_errors':command_errors,'class_checks':class_checks,'torch_cuda_available':cuda_available,'torch_cuda_version':cuda_version,'device':device,'autograd':autograd,'python_version':platform.python_version(),'platform':platform.platform(),'pip_check_returncode':pip.returncode,'pip_check_output':(pip.stdout+pip.stderr)[:4000],'model_reads':0,'data_reads':0,'network_reads_by_job':0,'gpu_work_class':'single_tensor_capability_smoke','errors':errors}\ndata=(json.dumps(packet,indent=2,sort_keys=True)+'\\n').encode()\ntemporary=root/'.probe.json.partial'\nwith temporary.open('wb') as handle:\n handle.write(data);handle.flush();os.fsync(handle.fileno())\nos.replace(temporary,root/'probe.json')"
+      ]
+    },
+    "artifact_roots": [
+      {"remote_root": "/tmp/parallax-runtime-image-probe-v2", "durable_prefix": "runtime-probe"}
+    ],
+    "required_sentinels": ["runtime-probe/probe.json"]
+  },
+  "adjudication": {
+    "green_status": "GREEN_COMPATIBLE",
+    "red_status": "RED_INCOMPATIBLE",
+    "green_requires_exact_versions": true,
+    "green_requires_all_commands": true,
+    "green_requires_model_class_imports_without_model_reads": true,
+    "green_requires_cuda_13_build": true,
+    "green_requires_cuda_available": true,
+    "green_requires_single_tensor_autograd": true,
+    "pip_metadata_missing_nvidia_packages_is_recorded_not_gating": true,
+    "red_does_not_authorize_retry": true
+  },
+  "claim_boundary": "ONE_TINY_NON_H100_GPU_CAPABILITY_SMOKE_NO_MODEL_NO_DATA_NO_SCIENCE"
+}

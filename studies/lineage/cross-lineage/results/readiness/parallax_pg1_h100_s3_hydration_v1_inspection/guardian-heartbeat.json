@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 189.5457201851532,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "run_id": "parallax-pg1-h100-s3-hydration-v1",
+  "status": "WATCHING",
+  "wall_time_unix": 1784274769.9638355,
+  "worker_id": 45149793
+}

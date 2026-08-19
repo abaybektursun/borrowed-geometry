@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T20:04:15Z",
+  "status": "FROZEN_PRIMARY_PG1_V5_MARKET_NO_GO_ALL_PAID_ACTION_OFF",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_weight_reads": false,
+    "model_loads": false,
+    "train_data_reads": false,
+    "discovery_evaluation": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "PG1": false,
+    "PG2": false,
+    "broad_run": false,
+    "automatic_retry": false
+  },
+  "predecessor_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v118.json",
+    "sha256": "2a166e38badf265ecdf498a9375781c80ec9948850c36f40f2530aa07763e283",
+    "status": "FROZEN_POST_SECOND_PRIMARY_PG1_PROVIDER_VOID_ALL_PAID_ACTION_OFF"
+  },
+  "unlicensed_launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v5.json",
+    "sha256": "eb3e53611bde17192c8270f67fca1abcac84e65649cb7f99b0cc2a0c5b6554b8",
+    "fresh_claim_exists": false,
+    "local_attempt_outputs_exist": false,
+    "separate_execution_freeze_exists": false
+  },
+  "market_gate": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_control_market_gate_v5.json",
+    "sha256": "d19171e59351bf51802b735629e5932fecbbe0a932e92a89b0889c38821fdac2",
+    "status": "NO_GO_CHEAPEST_ELIGIBLE_H100_ABOVE_FROZEN_CEILING",
+    "frozen_ceiling_dph": 2.25,
+    "observed_cheapest_eligible_dph": 2.571111111111111
+  },
+  "machine_quarantine": {
+    "path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v4.json",
+    "sha256": "a28727a48e0f61e287010e7c362ead3074363b39925aa364eb6f89fe90b923ba",
+    "active_machine_ids": [58747, 59184, 59352, 81035, 141549, 142009]
+  },
+  "verification": {
+    "focused_primary_tests": "28/28_GREEN",
+    "complete_parallax_tests": "491/491_GREEN",
+    "live_no_create_green_receipt": false,
+    "live_no_create_refusal_reason": "MARKET_PRICE_ABOVE_FROZEN_CEILING",
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "account_zero_consecutive_observations": 3
+  },
+  "forbidden": [
+    "relax_price_ceiling_after_observing_market",
+    "treat_unlicensed_v5_packet_as_paid_authority",
+    "create_before_fresh_complete_no_create_green",
+    "reuse_any_consumed_claim",
+    "automatic_paid_retry",
+    "create_Vast_persistent_volume",
+    "load_heavy_artifacts_on_laptop"
+  ],
+  "next_paid_boundary": "FRESH_COMPLETE_LIVE_NO_CREATE_AT_OR_BELOW_2_25_DPH_THEN_NEW_SEPARATE_ONE_SHOT_EXECUTION_FREEZE",
+  "claim_boundary": "MARKET_NO_GO_AND_ALL_PAID_ACTION_OFF_NO_SCIENTIFIC_RESULT"
+}

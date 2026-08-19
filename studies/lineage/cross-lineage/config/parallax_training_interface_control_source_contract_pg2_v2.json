@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T15:50:00Z",
+  "status": "FROZEN",
+  "stage": "training_interface_control",
+  "run_id": "parallax-pg2-interface-control-s3-v2",
+  "lineage": "pg2",
+  "role": "supporting_boundary_first",
+  "confirmation_items_read": 0,
+  "paid_authorization": false,
+  "artifacts": {
+    "infra_init": {"path": "infra/__init__.py", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+    "vast_init": {"path": "infra/vast/__init__.py", "sha256": "ab769b5e0cb60a39340b8640158cdbaf5592dd65dc520258f2613e580e4b7170"},
+    "parallax_init": {"path": "infra/vast/parallax/__init__.py", "sha256": "0826aaaa35e17e63ae7166f1ba3b5d9aee7553224ad646a2b3d42c739c0ccdcd"},
+    "artifacts_module": {"path": "infra/vast/parallax/artifacts.py", "sha256": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9"},
+    "g1_common": {"path": "infra/vast/parallax/g1_common.py", "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"},
+    "entities": {"path": "infra/vast/parallax/parallax_entities.py", "sha256": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b"},
+    "parallax_tasks": {"path": "infra/vast/parallax/parallax_tasks.py", "sha256": "24df721e5527c181f1d48222fdfb011e023f1adafc9bcb5f1a5b64b9b81b0b92"},
+    "training_common": {"path": "infra/vast/parallax/training_common.py", "sha256": "fd1f96069c6769dcf3caa1c8d42addbee28140e107e96fd4cb52b326d173eac4"},
+    "training_model": {"path": "infra/vast/parallax/training_model.py", "sha256": "87ea33d45ee2887f183efbaf2fd1e70408f53d77fa272a6feac527b899f7f820"},
+    "interface_mechanics": {"path": "infra/vast/parallax/training_interface_control.py", "sha256": "81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6"},
+    "tokenizer_preflight": {"path": "infra/vast/parallax/training_interface_tokenizer_preflight.py", "sha256": "1f08fd2b43ddf9933abba8650c3582c837136fc7c92fd9abececb42ffea9be31"},
+    "interface_cell": {"path": "infra/vast/parallax/training_interface_control_cell.py", "sha256": "2bdfb7bef9137eccf51211b5708d2bef9f98fe3d2577593479ab2c24f284647e"},
+    "interface_config": {"path": "studies/lineage/cross-lineage/config/parallax_training_interface_control_v1.yaml", "sha256": "4ca5c1dfded233339cf894fe3ab66a1fb581ad1989a5f3a96da827625c3d4d61"},
+    "interface_spec": {"path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_interface_control_spec.md", "sha256": "ae7b8cedfc7dec15782c797db154bd11c7bad1f2e2ccc916788017c26d419c03"},
+    "matrix": {"path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml", "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"},
+    "discovery_manifest": {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl", "sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"},
+    "discovery_seal": {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/discovery-seal.json", "sha256": "c22f0ec0bb74a32e1032bd24d14ac31695042fa57614442456e19798aabc13d3"},
+    "model_cache_manifest": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json", "sha256": "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"},
+    "optimizer_adjudication": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v3_adjudication.json", "sha256": "97e4e17140acd7d9b4b7ac4dd96ff5f51888ce561c70dd5fe987270d89d16a1d"},
+    "requirements": {"path": "infra/vast/parallax/requirements.lock", "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"},
+    "post_v1_void_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v100.json", "sha256": "7f4aadd6c5b01a032ace64f3f1ada5ce58162488c50690888d84515ba40a16c0"}
+  },
+  "destination": {
+    "result_dir": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v2",
+    "minimum_free_bytes": 50000000000,
+    "persistent_system_of_record": "amazon_s3",
+    "bucket": "pg-lineage-769063704696",
+    "region": "us-east-1",
+    "archive_key": "parallax/results/parallax-pg2-interface-control-s3-v2/artifacts.tar",
+    "terminal_key": "parallax/results/parallax-pg2-interface-control-s3-v2/terminal.json",
+    "vast_persistent_storage": "FORBIDDEN",
+    "vast_instance_scratch": "DISPOSABLE_ONLY"
+  },
+  "scientific_delta": [
+    "three cyclic A/B/C codebooks counterbalance letter priors",
+    "per-example rather than pooled-token suffix loss",
+    "mapping-marginalized and semantic-class-uniform adjudication"
+  ],
+  "held_constant": [
+    "exact PG2 fused checkpoint",
+    "exact train and discovery item IDs",
+    "seed17 schedule hash 1ddf37c7dc24bcdeffcef216676a5406aa87c379ff9da2ea3b9232ae1dab10a0",
+    "rank4 alpha8 free LoRA plus connector",
+    "independently selected PG2 learning rate 1e-5",
+    "16 updates and snapshots 0 1 2 4 8 16",
+    "confirmation reads zero"
+  ],
+  "operational_delta_from_v1": "FRESH_IDENTITY_AND_EXACT_LAUNCH_STATE_SCHEMA_ONLY_NO_SCIENTIFIC_CHANGE",
+  "claim_boundary": "PG2_PROVISIONAL_INTERFACE_CONTROL_ONLY_NO_PROMOTION_G3_OR_PRIMARY_CHAIN"
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:01:00Z",
+  "program": "parallax",
+  "stage": "gateway_control_v2_exact_stop",
+  "status": "VOID_CONTAINER_ENVIRONMENT_READINESS_RACE",
+  "scientific_claim": false,
+  "H100_created": false,
+  "gpu_work_executed": false,
+  "gateway": {
+    "instance_id": 45107702,
+    "dph_total": 0.10014814814814815,
+    "relay_ssh": "GREEN_REAL_PROXY_CONNECTION",
+    "container_key_extraction": "VOID_SINGLE_READ_PRECEDED_ONSTART_ENVIRONMENT_WRITE",
+    "per_instance_STOP": "UNTESTED",
+    "teardown": "account_controller_destroy_in_finally"
+  },
+  "interpretation": {
+    "settled": "the registered relay key succeeded again and local cleanup returned the account to zero",
+    "not_settled": "STOP authority was not adjudicated because the key was read before Vast finished its on-start environment write",
+    "confound_fix": "bounded secret-safe readiness wait under the bootstrap lease and provider TTL"
+  },
+  "billing": {
+    "observed_usd": 0.001,
+    "billed_hours": 0.010,
+    "rate_dph": 0.0987,
+    "source": "vastai show invoices --only_charges --raw"
+  },
+  "authorization": {
+    "one_shot_claim_consumed": true,
+    "automatic_retry_authorized": false
+  },
+  "bound_raw_evidence": {
+    "result_sha256": "4090e84318650f5fd693476f1d5999ea80a5392e50ce853f02fa09a2141252c2",
+    "market_sha256": "6390171f3f60c1df48733c40707920fc16e127ac3855c84c9f15164819296daf",
+    "claim_sha256": "dc630c63a323f49061faee5889404a61cb14a0e884025687d6cf6fab9fb12e3b"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true
+  },
+  "promotion": "REFUSED_BOUNDED_READINESS_FIX_ONLY"
+}

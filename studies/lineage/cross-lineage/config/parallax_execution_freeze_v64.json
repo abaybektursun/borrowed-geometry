@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:29:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CHEAP_NON_H100_FULL_IMAGE_PROBE",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v63.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch": true,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": true,
+    "h100": false,
+    "gpu_work": true,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "one_shot": {
+    "authorization_id": "parallax-full-science-image-probe-v1",
+    "exact_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+    "worker_kind": "non_h100",
+    "all_regions": true,
+    "worker_price_ceiling_usd_per_hour": 0.08,
+    "maximum_runtime_seconds": 60,
+    "gpu_work_class": "single_tensor_capability_smoke",
+    "model_reads": 0,
+    "data_reads": 0,
+    "automatic_retry": false
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v42.json",
+      "sha256": "1a802db77b4e1d3c61318fa3048bd0d9494ceaed8cc3c5470e7747505010c817"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_full_science_image_probe_job_v1.json",
+      "sha256": "185d50af6b16c6230f41f4f5753f3e19059f924d82c59dc522b1de069c33eefd"
+    },
+    "market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_full_science_image_probe_market_preflight_v1.json",
+      "sha256": "d0d9018b8814e5d38e3e05ef4693f5d274a5417bae89d5d9140a9ed3edceb8db"
+    },
+    "registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_full_science_ecr_registry_v1.json",
+      "sha256": "c3fa415fb83c04d963194b888be50fcdd0baedef72164b45f0ce2282f2c0a38b"
+    }
+  },
+  "adjudication": "GPU_LINKAGE_AND_WEIGHT_FREE_DUAL_LINEAGE_CONTRACTS_ONLY",
+  "next_action": "CONSUME_ONE_SHOT_VIA_GUARDED_LAUNCH_THEN_RETURN_VAST_TO_ZERO",
+  "promotion_boundary": "NO_H100_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE"
+}

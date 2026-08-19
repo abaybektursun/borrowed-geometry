@@ -1,0 +1,61 @@
+{
+  "adjudicator_branches": {
+    "ABORT_NONFINITE": "ABORT_NONFINITE",
+    "GREEN_MECHANICAL": "GREEN_MECHANICAL",
+    "NO_HELDOUT_RANGE": "NO_HELDOUT_RANGE",
+    "RED_OBJECTIVE_NOT_MOVING": "RED_OBJECTIVE_NOT_MOVING",
+    "VOID_READOUT_CEILING": "VOID_READOUT_CEILING",
+    "VOID_READOUT_FLOOR": "VOID_READOUT_FLOOR",
+    "VOID_SHUFFLE_CONTROL": "VOID_SHUFFLE_CONTROL"
+  },
+  "claim_boundary": "Mechanical planted evidence only; no model, task-range, or scientific claim.",
+  "determinism": {
+    "checkpoint_sha256": "cb6ef4a0449088c9a352615321e5c5ef9e34484bf08c0d3895c0da0cdc3b1b49",
+    "exact_resume": true,
+    "restored_checkpoint_sha256": "cb6ef4a0449088c9a352615321e5c5ef9e34484bf08c0d3895c0da0cdc3b1b49",
+    "resume_schedule_sha256": "5c1c3f39e77622579291c4e7be4940cd5912e042475b6f08dc15206a004f564d",
+    "resumed_optimizer_sha256": "dd552395aac8c3796c53d0f847db29f48cb858141820af896be8c7c2b50c466c",
+    "resumed_trainable_sha256": "b0aa39c717e343c448c11f36e01bbb13d07d4b52c6817884dc9854f060512162",
+    "schedule_sha256": "42387eb9a70b78afb8477360f5e5cf01d3aa44616caa14c9f4f9c9c396e1d031",
+    "uninterrupted_optimizer_sha256": "dd552395aac8c3796c53d0f847db29f48cb858141820af896be8c7c2b50c466c",
+    "uninterrupted_trainable_sha256": "b0aa39c717e343c448c11f36e01bbb13d07d4b52c6817884dc9854f060512162"
+  },
+  "device": "cpu",
+  "frozen_parameter_bytes": {
+    "after_sha256": "7f9af2981b47b7437b87ab27aef7bc964a8f22734375fb13f3094eaa0974dfda",
+    "before_sha256": "7f9af2981b47b7437b87ab27aef7bc964a8f22734375fb13f3094eaa0974dfda",
+    "exact": true
+  },
+  "label_shuffle_plant": {
+    "maximum_allowed_shuffle_gain": 0.25,
+    "shuffle_heldout_gain": -0.005916088819503784,
+    "true_heldout_gain": 1.3862120549715655
+  },
+  "learnable_plant": {
+    "final_loss": 8.23099576336972e-05,
+    "first_step_loss": 1.3862946033477783,
+    "initial_loss": 1.3862943649291992,
+    "last_step_loss": 9.107838559430093e-05,
+    "objective_drop": 1.3862120549715655
+  },
+  "negative_gates": {
+    "all_masked_refused": true,
+    "allowlist_escape_refused": true
+  },
+  "schema_version": 1,
+  "stage": "training_harness_weight_free_gates",
+  "status": "GREEN",
+  "torch": "2.11.0",
+  "trainable_contract": {
+    "lora_parameter_count": 32,
+    "status": "GREEN",
+    "total_parameter_count": 48,
+    "trainable_fraction": 0.6666666666666666,
+    "trainable_names": [
+      "lora_A.weight",
+      "lora_B.weight"
+    ],
+    "trainable_parameter_count": 32
+  },
+  "zero_delta_identity": true
+}

@@ -1,0 +1,1 @@
+{"schema_version":1,"run_id":"runtime-base-inspect-v3-20260716T231700Z","created_utc":"2026-07-16T23:17:00Z","scope":"exact_vast_base_image_cpu_inspection","instance_type":"t3a.medium","maximum_minutes":25,"gpu":false,"model_reads":0,"data_reads":0,"template_sha256":"777a9a4568bb47a80bb7523247d7cb24b6a7374eef7a126478923f6d5c6a6bea"}

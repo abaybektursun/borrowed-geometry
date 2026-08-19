@@ -1,0 +1,27 @@
+{
+  "created_utc": "2026-07-17T03:39:18.650638+00:00",
+  "gateway_candidate_count": 1,
+  "gateway_query": "machine_id=45990 num_gpus=1 rentable=true rented=false disk_space>=20",
+  "gateway_selection_rule": "literal_cheapest_rentable_offer_on_volume_machine_at_query_time",
+  "mutation": "none_read_only",
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "selected_gateway": {
+    "cuda_max_good": 13.1,
+    "direct_port_count": 124,
+    "dph_total": 0.10162962962962963,
+    "driver_version": "590.48.01",
+    "geolocation": "Norway, NO",
+    "gpu_name": "RTX 3060",
+    "gpu_ram": 12288,
+    "id": 32178464,
+    "machine_id": 45990,
+    "num_gpus": 1,
+    "reliability": 0.9981386,
+    "static_ip": false,
+    "verification": "verified"
+  },
+  "volume_id": 45042496,
+  "worker_created": false,
+  "worker_query": null
+}

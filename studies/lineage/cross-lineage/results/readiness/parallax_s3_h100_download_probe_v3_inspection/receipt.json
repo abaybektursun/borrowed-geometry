@@ -1,0 +1,142 @@
+{
+  "durability": {
+    "entry_count": 1,
+    "job_exit_code": 0,
+    "manifest": "/volume/parallax/lifecycle-runs/parallax-s3-h100-download-probe-v3/lifecycle/manifest.json",
+    "manifest_sha256": "7fd14d40a87c484693e21941f041c9c374786f67d0db3387b26241acabad5753",
+    "previous_manifest_sha256": null,
+    "status": "GREEN",
+    "total_bytes": 1169,
+    "upload_journal": "/volume/parallax/lifecycle-runs/parallax-s3-h100-download-probe-v3/lifecycle/upload-journal.jsonl",
+    "upload_journal_sha256": "87d01cd65ae57cd5f0c326e4cc6ea96df524fe2fbe74dc308132f855ada26ab4"
+  },
+  "durability_proven_elapsed_seconds": 25.107191530056298,
+  "elapsed_seconds": 26.49194914381951,
+  "job_exit_code": 0,
+  "job_finished_elapsed_seconds": 22.853529050014913,
+  "mirror_passes": [
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [
+        {
+          "bytes": 1169,
+          "path": "artifacts/download-probe/result.json",
+          "sha256": "d0e272db64e2a702ceef78a46678f63e027d3db7b13b7f4b9447cd92f4860002"
+        }
+      ],
+      "copied_count": 1,
+      "errors": [],
+      "final": true
+    }
+  ],
+  "post_job_finalization_seconds": 2.2536624800413847,
+  "run_id": "parallax-s3-h100-download-probe-v3",
+  "schema_version": 1,
+  "status": "DURABLE_AND_DESTROYED",
+  "teardown": {
+    "destroy": {
+      "attempts": 1,
+      "status": "DESTROYED"
+    },
+    "status": "DESTROYED",
+    "stop": {
+      "attempts": 1,
+      "status": "STOPPED"
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:27:00Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_PG2_INTERACTION_DISCOVERY_ALL_PAID_ACTION_OFF",
+  "scope": "IMAGE_SIGNAL_REAL_CODEBOOK_ACQUISITION_NONUNIFORM_CONVERGENCE_HYPOTHESIS_POSTHOC",
+  "supersedes_for_execution": "parallax_execution_freeze_v107.json",
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v107.json",
+    "sha256": "02b7042c314f7faad2d7c015ed7426d9cc85f7115a3b017d3a7919783eb4e7b1",
+    "status": "FROZEN_INTERFACE_REPLAY_ADAPTER_REPAIR_ALL_PAID_ACTION_OFF"
+  },
+  "posthoc_discovery": {
+    "metric_audit": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/interaction_metric_audit_v1.json",
+      "sha256": "6c8f9b44acfa274db2316dc32f9576cd3937228014c8aae8adc125642a2a8df8",
+      "status": "DISCOVERY_POSTHOC_RED_CODEBOOK_NONUNIFORM"
+    },
+    "interpretation": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/interaction_interpretation_v1.json",
+      "sha256": "abcfe316c397a89b9351c557b1d555160331a2e96ac93f768e56b89c0f5cdf42"
+    },
+    "result_memo": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_interface_interaction_result.md",
+      "sha256": "c4dedaf6e3fb46d54111da8c2b24973d35b6e5b03006f060a97ed9854f58a812"
+    },
+    "teaching_visual": {
+      "path": "studies/lineage/cross-lineage/visuals/parallax_pg2_token_prior_invariant_interaction_v1.svg",
+      "sha256": "d4caf7d75cc11a0b488d3c039234c3d0b4d6d5d22ea4b1e87a0ab9fb5330cc80"
+    }
+  },
+  "observed": {
+    "mapping_marginalized_interaction_gain": 0.05994412744486771,
+    "bootstrap_95": [0.044339352894436294, 0.07617437088241186],
+    "balanced_label_permutation_p": 0.0001,
+    "all_mapping_marginalized_semantic_gains_positive": true,
+    "every_codebook_gain_positive": false,
+    "base_codebook_span": 0.18049930036067993,
+    "final_codebook_span": 0.03508100493086711,
+    "span_reduction_fraction": 0.8056446487007594
+  },
+  "registration_boundary": {
+    "registered_pg2_verdict": "RED_SEMANTIC_NONUNIFORM",
+    "posthoc_metric_verdict": "RED_CODEBOOK_NONUNIFORM",
+    "convergence_interpretation": "NEW_POSTHOC_HYPOTHESIS_REQUIRES_FRESH_TEST",
+    "existing_pg2_rescue_confirmation_or_promotion": "FORBIDDEN"
+  },
+  "lineage_state": {
+    "pg2": "SUPPORTING_BOUNDARY_ONLY",
+    "pg1": "PRIMARY_INTERFACE_CONTROL_NOT_RUN_STATE_UNCHANGED",
+    "single_pg1_pg2_causal_chain": false,
+    "G3": "NOT_GREEN",
+    "seed29": "FORBIDDEN"
+  },
+  "external_state": {
+    "audit": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_post_interaction_account_zero_v1.json",
+      "sha256": "9fb54ea50b63fbbd70ced37a8ceeb160c5f5fcf0c1504def81e327d0a3358884"
+    },
+    "vast_instances": 0,
+    "vast_volumes": 0,
+    "recurring_vast_storage": 0
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "data_read": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "required_before_any_paid_action": [
+    "rank_next_estimand_against_primary_pg1_to_pi0_priority",
+    "prove_question_not_answerable_from_existing_bank",
+    "freeze_unseen_source_and_confounds_after_v108",
+    "full_plants_and_no_create_rehearsal",
+    "fresh_one_shot_identity_and_paid_execution_freeze"
+  ],
+  "claim_boundary": "POSTHOC_MECHANISM_BANKED_PRIMARY_LINEAGE_UNCHANGED_NO_PAID_AUTHORITY"
+}

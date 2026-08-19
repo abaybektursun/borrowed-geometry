@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T07:57:31Z",
+  "status": "GREEN_65_PASSED",
+  "scope": "post_v2_void_exact_worker_argument_integration",
+  "command": [
+    "python3",
+    "-m",
+    "pytest",
+    "-q",
+    "infra/vast/parallax/tests/test_ephemeral_optimizer_scale.py",
+    "infra/vast/parallax/tests/test_ephemeral_s3_worker.py",
+    "infra/vast/parallax/tests/test_ephemeral_s3_launch.py",
+    "infra/vast/parallax/tests/test_ephemeral_guardian.py",
+    "infra/vast/parallax/tests/test_training_model.py",
+    "infra/vast/parallax/tests/test_training_common.py"
+  ],
+  "passed": 65,
+  "failed": 0,
+  "elapsed_seconds": 2.22,
+  "new_plant": "the_exact_frozen_optimizer_launch_spec_must_pass_through_the_imported_worker_argument_builder_and_resolve_managed_template_image_and_registry_login_arguments",
+  "corrected_implementation": {
+    "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+    "sha256": "51529b54b7e2ea83fc879ccb04dc1aea09df31ba88b691ac7e0cce86126e882a"
+  },
+  "test_source": {
+    "path": "infra/vast/parallax/tests/test_ephemeral_optimizer_scale.py",
+    "sha256": "00b4eb4eb8d43a97253e4950e9067f89d4ae2579044281e73ef105f0d2986662"
+  },
+  "paid_action": false,
+  "h100_created": false,
+  "model_or_data_downloaded": false,
+  "automatic_retry": false,
+  "promotion_boundary": "INTEGRATION_CORRECTION_ONLY_NO_NEW_EXECUTION_AUTHORIZATION"
+}

@@ -1,0 +1,35 @@
+schema_version: 1
+program: parallax
+stage: training_resource_probe
+status: frozen_before_h100
+freeze_id: parallax-training-resource-probe-v1
+authored: 2026-07-16
+
+provider:
+  name: vast.ai
+  gpu: H100
+  instance_id: 45090770
+  maximum_wall_minutes: 5
+  forbidden: [modal, aws, legacy_mlops]
+
+scope:
+  lineage: pg1_pi
+  role: primary
+  model_processes: 1
+  restored_step: 1
+  mechanical_updates: 1
+  behavior_report: false
+  confirmation_items_read: 0
+
+measurements:
+  - cuda_total_bytes
+  - cuda_free_before_bytes
+  - cuda_peak_allocated_bytes
+  - cuda_peak_reserved_bytes
+  - cuda_current_bytes_before_release
+  - cuda_free_after_update_bytes
+
+thresholds:
+  maximum_peak_reserved_fraction: 0.80
+
+claim_boundary: mechanical_resource_measurement_only_no_scientific_claim

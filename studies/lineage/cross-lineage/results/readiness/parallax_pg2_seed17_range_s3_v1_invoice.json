@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:08:59Z",
+  "status": "POSTED_PROVIDER_SUBTOTAL_AT_AUDIT_TIME",
+  "run_id": "parallax-pg2-seed17-range-s3-v1",
+  "instance_ids": [45239349, 45239408],
+  "rows": [
+    {
+      "amount_usd": 0.003,
+      "description": "guardian GPU charge",
+      "instance_id": 45239349,
+      "quantity_hours": 0.056,
+      "rate_usd_per_hour": 0.0507
+    },
+    {
+      "amount_usd": 0.062,
+      "description": "H100 GPU charge",
+      "instance_id": 45239408,
+      "quantity_hours": 0.033,
+      "rate_usd_per_hour": 1.8667
+    },
+    {
+      "amount_usd": 0.001,
+      "description": "H100 ephemeral scratch charge",
+      "instance_id": 45239408,
+      "quantity_hours": 0.046,
+      "rate_usd_per_hour": 0.0222
+    }
+  ],
+  "posted_subtotal_usd": 0.066,
+  "durable_vast_storage_usd": 0,
+  "network_transfer_usd": 0,
+  "caveat": "This is the currently posted provider subtotal; later provider adjustments are not excluded."
+}

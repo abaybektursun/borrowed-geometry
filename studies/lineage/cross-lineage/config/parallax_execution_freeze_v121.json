@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:03:00Z",
+  "status": "FROZEN_POST_PI0_METADATA_P1_V1_IAM_VOID_ALL_PAID_ACTION_OFF",
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v1",
+  "consumed_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v120.json",
+    "sha256": "ce80446042ebcabe93fe2cf74470717b60a50fa9d453310f1dc4bf41f37944d4",
+    "reusable": false
+  },
+  "void": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_endpoint_metadata_p1_v1_iam_void.json",
+    "sha256": "8bf519492732a6835a45339c2eb181f6b5501890c417079d866d3e6fb5a5de2c",
+    "status": "VOID_AWS_IAM_PREFIX_BEFORE_METADATA_PAYLOAD"
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "model_or_checkpoint_body_read": false,
+    "package_or_simulator_body_read": false,
+    "dataset_read": false,
+    "model_load": false,
+    "training": false,
+    "rollout": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "terminal_account": {
+    "PARALLAX_AWS_instances": 0,
+    "PARALLAX_AWS_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0
+  },
+  "forbidden": [
+    "reuse_v120",
+    "retry_v1",
+    "mutate_the_shared_instance_role_for_convenience",
+    "claim_worker_release_or_metadata_result",
+    "create_before_fresh_v2_tests_no_create_and_separate_freeze",
+    "any_GPU_model_package_data_simulator_rollout_or_science"
+  ],
+  "next_boundary": "FRESH_V2_USING_ALREADY_AUTHORIZED_CLOUD_BUILDER_PREFIX_WITHOUT_IAM_MUTATION",
+  "claim_boundary": "V1_IAM_VOID_AND_ACCOUNT_ZERO_ONLY_ALL_PAID_ACTION_OFF"
+}

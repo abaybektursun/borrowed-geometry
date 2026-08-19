@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-scoped-stop-control-v1",
+  "created_utc": "2026-07-16T18:57:40.049258+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v14.json",
+  "lifecycle_spec_sha256": "8689fb80057bcd224fc7aa045e6126639df3744a9a11d6f07d5424b87499c774",
+  "mode": "control",
+  "pid": 30799,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

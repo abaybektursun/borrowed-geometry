@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX core runtime gate crossed</title>
+  <desc id="desc">The corrected core CUDA runtime is green on a cheap non-H100 worker. The next gate is a full science image and cache preflight before any H100 science.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071521"/><stop offset="1" stop-color="#102d45"/></linearGradient>
+    <filter id="s"><feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#000" flood-opacity=".28"/></filter>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#7d98af"/></marker>
+    <style>.t{font:700 35px Inter,system-ui;fill:#f4fbff}.sub{font:500 17px Inter,system-ui;fill:#abc1d2}.h{font:700 20px Inter,system-ui;fill:#f4fbff}.b{font:500 15px Inter,system-ui;fill:#c9dae7}.k{font:700 13px Inter,system-ui;fill:#a9bfd2;letter-spacing:.6px}.n{font:800 30px Inter,system-ui;fill:#f4fbff}.g{fill:#0d3d37;stroke:#22ce9c;stroke-width:2;rx:16;filter:url(#s)}.amber{fill:#44371f;stroke:#ffc857;stroke-width:2;rx:16;filter:url(#s)}.lock{fill:#252d3e;stroke:#7a899d;stroke-width:2;rx:16;filter:url(#s)}.line{stroke:#7d98af;stroke-width:2.5;fill:none;marker-end:url(#a)}</style>
+  </defs>
+  <rect width="1400" height="760" fill="url(#bg)"/>
+  <text x="60" y="60" class="t">Core CUDA runtime: gate crossed</text>
+  <text x="60" y="93" class="sub">The v4 linkage failure is closed. The result is engineering readiness—not yet H100 scientific readiness.</text>
+
+  <rect x="60" y="135" width="360" height="220" class="g"/><text x="86" y="170" class="k">EXACT IMMUTABLE IMAGE</text>
+  <text x="86" y="210" class="h">CUDA 13 closure resolved</text><text x="86" y="244" class="n">19 wheels · 2.196 GB</text>
+  <text x="86" y="278" class="b">v6 image: 4.134 GB compressed</text><text x="86" y="308" class="b">pip check + CPU imports/autograd GREEN</text><text x="86" y="337" class="k">MAX NEW LAYER 423.7 MB</text>
+  <path d="M420 245L472 245" class="line"/>
+  <rect x="472" y="135" width="456" height="220" class="g"/><text x="498" y="170" class="k">LIVE VAST ADJUDICATION</text>
+  <text x="498" y="210" class="h">RTX A2000 · $0.05437/hour</text><text x="498" y="246" class="n">GREEN_COMPATIBLE</text>
+  <text x="498" y="280" class="b">Torch CUDA 13 available · classes GREEN</text><text x="498" y="310" class="b">[1,2]² → 5 · gradient [2,4]</text><text x="498" y="338" class="k">0 MODEL · 0 DATA · 0 JOB NETWORK READS</text>
+  <path d="M928 245L980 245" class="line"/>
+  <rect x="980" y="135" width="360" height="220" class="g"/><text x="1006" y="170" class="k">ZERO-IDLE PROOF</text>
+  <text x="1006" y="215" class="n">6.13 s</text><text x="1006" y="242" class="b">job finished</text>
+  <text x="1006" y="282" class="n">9.32 s</text><text x="1006" y="309" class="b">durable</text><text x="1006" y="338" class="k">10.70 s · STOP + DESTROY</text>
+
+  <rect x="60" y="420" width="820" height="230" class="amber"/><text x="88" y="457" class="k">NEXT HIGH-LEVERAGE GATE</text>
+  <text x="88" y="498" class="h">Build the full scientific dependency image on bounded AWS CPU</text>
+  <text x="88" y="537" class="b">1. Reconcile the full frozen lock with the now-proven CUDA core</text><text x="88" y="570" class="b">2. Strict imports + pip check + layer/scan audit, then one cheap qualification</text>
+  <text x="88" y="603" class="b">3. Preflight model and dataset caches separately for each lineage</text><text x="88" y="630" class="k">NO LARGE RUN BEFORE EACH CHEAP GATE PASSES</text>
+  <path d="M880 535L932 535" class="line"/>
+  <rect x="932" y="420" width="408" height="230" class="lock"/><text x="960" y="457" class="k">H100 SCIENCE</text><text x="960" y="510" class="n">STILL LOCKED</text>
+  <text x="960" y="552" class="b">Core runtime: GREEN</text><text x="960" y="582" class="b">Full science image: not qualified</text><text x="960" y="612" class="b">Model/data anchors: not live-preflighted</text><text x="960" y="638" class="k">CURRENT AWS / VAST INSTANCES: 0 / 0</text>
+  <text x="60" y="710" class="b">Primary: SigLIP + Gemma 1 → PaliGemma 1 → π0   ·   Supporting: SigLIP + Gemma 2 → PaliGemma 2-pt → 2-mix</text>
+  <text x="60" y="740" class="k">Truth boundary: runtime compatibility established; no weights, dataset, training, or scientific result.</text>
+</svg>

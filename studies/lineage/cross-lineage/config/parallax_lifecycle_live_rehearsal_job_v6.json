@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "scope": "lifecycle_live_rehearsal_only",
+  "run_id": "parallax-lifecycle-live-v6",
+  "uses_gpu": false,
+  "scientific_claim": false,
+  "runtime": {
+    "job": {
+      "execution_site": "h100",
+      "cwd": "/tmp",
+      "environment": {"PYTHONUNBUFFERED": "1", "CUDA_VISIBLE_DEVICES": ""},
+      "command": [
+        "python3",
+        "-c",
+        "import json,os,pathlib,time\nroot=pathlib.Path('/tmp/parallax-lifecycle-live-v6')\nroot.mkdir(parents=True,exist_ok=True)\ndef atomic(name,data):\n temporary=root/('.'+name+'.partial')\n destination=root/name\n with temporary.open('wb') as handle:\n  handle.write(data);handle.flush();os.fsync(handle.fileno())\n os.replace(temporary,destination)\natomic('step-0.bin',b'parallax-live-step-0\\n'*65536)\ntime.sleep(2)\natomic('step-1.bin',b'parallax-live-step-1\\n'*65536)\ntime.sleep(2)\nresult=json.dumps(dict(status='GREEN',run_id='{RUN_ID}',atomic_writes=3,gpu_work=False,cuda_visible_devices=''),sort_keys=True).encode()+b'\\n'\natomic('result.json',result)"
+      ]
+    },
+    "artifact_roots": [{"remote_root": "/tmp/parallax-lifecycle-live-v6", "durable_prefix": "live-plant"}],
+    "required_sentinels": ["live-plant/result.json"]
+  }
+}

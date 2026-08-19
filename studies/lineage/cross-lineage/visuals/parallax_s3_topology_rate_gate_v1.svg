@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="360" viewBox="0 0 940 360" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX S3 topology rate gate</title>
+  <desc id="desc">The cheap A2000 topology projects the full cache at 963 seconds and fails. The managed-runtime H100 topology projects 237 seconds and passes the frozen 300-second threshold.</desc>
+  <rect width="940" height="360" fill="#0b1020"/>
+  <text x="45" y="50" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="27" font-weight="700">S3 is viable on the research topology</text>
+  <text x="45" y="80" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="16">Projected time for exact 11.716 GB input cache · lower is better</text>
+  <line x1="100" y1="285" x2="890" y2="285" stroke="#475569" stroke-width="2"/>
+  <line x1="325" y1="105" x2="325" y2="300" stroke="#fbbf24" stroke-width="3" stroke-dasharray="8 7"/>
+  <text x="337" y="122" fill="#fbbf24" font-family="system-ui,sans-serif" font-size="15">frozen limit: 300 s</text>
+  <rect x="100" y="155" width="723" height="48" rx="8" fill="#7f1d1d"/>
+  <text x="112" y="145" fill="#fecaca" font-family="system-ui,sans-serif" font-size="16">Cheap A2000 · 11.60 MiB/s</text>
+  <text x="835" y="185" fill="#fecaca" font-family="system-ui,sans-serif" font-size="18" font-weight="700">963 s RED</text>
+  <rect x="100" y="230" width="178" height="48" rx="8" fill="#065f46"/>
+  <text x="112" y="220" fill="#a7f3d0" font-family="system-ui,sans-serif" font-size="16">H100 · 47.14 MiB/s</text>
+  <text x="290" y="260" fill="#a7f3d0" font-family="system-ui,sans-serif" font-size="18" font-weight="700">237 s GREEN</text>
+  <text x="45" y="330" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="17">63 s margin · 48/48 hashes · 4.06× faster topology · GPU work 0 · account zero</text>
+</svg>

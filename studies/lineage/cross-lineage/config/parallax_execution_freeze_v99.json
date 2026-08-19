@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T15:52:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_PG2_INTERFACE_CONTROL_AFTER_NO_CREATE_GREEN",
+  "scope": "ONE_PG2_SUPPORTING_EQUAL_TOKEN_INTERFACE_CONTROL_ONLY",
+  "run_id": "parallax-pg2-interface-control-s3-v1",
+  "supersedes_for_execution": "parallax_execution_freeze_v98.json",
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v98.json",
+    "sha256": "db3c38371f45634558e534b66442e65d3e194062f53389bea410c79a72fd337c",
+    "status": "FROZEN_POST_PG2_SEED17_LABEL_LENGTH_CONFOUND_ALL_PAID_ACTION_OFF"
+  },
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v1.json",
+    "sha256": "010cf31ed50f39a19824eebb033df88c8604bd3126348810d2a3f0ffa56dc9fd"
+  },
+  "no_create_rehearsal": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_no_create_v1.json",
+    "sha256": "20cf65cb27e2a740b54184b146bcb03f05f5321ed46d79ee3f6fdf27d755ef2a",
+    "status": "GREEN_INTERFACE_CONTROL_NO_CREATE_REHEARSAL",
+    "instances_created": 0,
+    "volumes_created": 0,
+    "claims_created": 0,
+    "s3_objects_written": 0,
+    "gpu_operations": 0
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_planted_tests_v1.json",
+    "sha256": "d7cda1728cc1899e85857bd02fdcbacd7e6bf1bb992cbbffa2cb22d17d885f9b",
+    "status": "GREEN",
+    "passed": 404,
+    "failed": 0
+  },
+  "pre_paid_state": {
+    "vast_instances": 0,
+    "vast_volumes": 0,
+    "account_zero_consecutive_observations": 3,
+    "artifact_key_versions": 0,
+    "terminal_key_versions": 0,
+    "source_inputs_HEAD_verified": 17,
+    "source_input_bytes": 6112191547,
+    "overlay_objects_staged_to_S3": 7,
+    "overlay_total_bytes": 60695,
+    "laptop_model_data_container_or_archive_bytes": 0
+  },
+  "authorization": {
+    "create_vast_instances": true,
+    "create_vast_volumes": false,
+    "h100": true,
+    "processor_reads_before_weights": true,
+    "model_weight_reads_after_processor_gate": true,
+    "train_data_reads": true,
+    "discovery_evaluation": true,
+    "training": true,
+    "confirmation": false,
+    "promotion": false,
+    "PG2": true,
+    "PG1": false,
+    "broad_run": false,
+    "automatic_retry": false
+  },
+  "exact_paid_sequence": [
+    "reprove account zero and S3 safety",
+    "reprove every immutable input HEAD and both result keys absent",
+    "claim one-shot before paid mutation",
+    "create cheapest eligible guardian",
+    "create literal cheapest eligible all-regions H100 not quarantined",
+    "guardian acknowledges exact H100 instance ID before H100 SSH",
+    "hydrate processor-only PG2 files",
+    "run actual A_B_C processor gate before any weight shard",
+    "destroy immediately on any pre-science terminal after S3 durability",
+    "hydrate weights only after processor gate green",
+    "run exactly three cyclic codebooks with exact base reset",
+    "upload exact 18-checkpoint archive to versioned S3",
+    "upload terminal to versioned S3",
+    "destroy immediately after controller-verifiable durability",
+    "prove known instances absent and whole Vast account zero three times"
+  ],
+  "storage": {
+    "sole_durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_instance_scratch_gb": 80,
+    "vast_instance_scratch_role": "DISPOSABLE_ONLY",
+    "post_science_upload_failure": "STOP_NONBILLABLE_PRESERVE_SCRATCH_FOR_MANUAL_RECOVERY_THEN_DESTROY",
+    "recurring_vast_storage_after_success": 0
+  },
+  "scientific_boundary": {
+    "lineage": "pg2",
+    "role": "supporting_boundary_first",
+    "codebooks": ["cycle_0", "cycle_1", "cycle_2"],
+    "seed": 17,
+    "learning_rate": 0.00001,
+    "confirmation_items_read": 0,
+    "promotion_eligible": false,
+    "PG1_follow_on": "FORBIDDEN_WITHOUT_PG2_GREEN_AND_SEPARATE_FRESH_FREEZE",
+    "seed29": "FORBIDDEN",
+    "G3": "FORBIDDEN",
+    "single_PG1_PG2_causal_chain": false
+  },
+  "failure_actions": {
+    "processor_gate_red": "TERMINAL_TO_S3_THEN_DESTROY_BEFORE_WEIGHT_HYDRATION",
+    "pre_science_unknown_red": "TERMINAL_TO_S3_THEN_DESTROY_NO_RESEARCH_DATA_TO_RECOVER",
+    "science_started_archive_not_durable": "STOP_GPU_AND_PRESERVE_DISPOSABLE_SCRATCH_FOR_MANUAL_RECOVERY",
+    "terminal_upload_failure": "STOP_GPU_AND_PRESERVE_TERMINAL_ON_SCRATCH",
+    "automatic_paid_retry": "FORBIDDEN"
+  },
+  "automatic_paid_retry": false,
+  "one_shot_only": true,
+  "claim_boundary": "ONE_PG2_PROVISIONAL_INTERFACE_CONTROL_NO_PG1_PROMOTION_G3_SEED29_OR_BROAD_RUN"
+}

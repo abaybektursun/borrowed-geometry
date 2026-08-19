@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"errors\": [], \"manifest_sha256\": \"262fa769f14eb7820a35e55fa1c78cda41e3b658191958e6fcd3a15b8a0ca4c7\", \"previous_manifest_sha256\": null, \"receipt_sha256\": \"b91f26bee5325a9f1d2b18cb3b16d6c1c7df3c5f435350ae1da7844a4cd55320\", \"run_id\": \"parallax-input-staging-v1\", \"schema_version\": 1, \"status\": \"GREEN\", \"upload_journal_sha256\": \"4305361ee2bd6123dd0d1e41d30265062baffc53d7c2c52edbf8f323064f7b17\", \"volume_reattach_verified\": true}\n"
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:00:26Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_PG2_SEED17_RANGE_AFTER_NO_CREATE_GREEN",
+  "scope": "parallax-pg2-seed17-range-s3-v1",
+  "run_id": "parallax-pg2-seed17-range-s3-v1",
+  "supersedes_for_execution": "parallax_execution_freeze_v94.json",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "create_vast_instances": true,
+    "create_vast_volumes": false,
+    "h100": true,
+    "model_reads": true,
+    "train_data_reads": true,
+    "discovery_evaluation": true,
+    "training": true,
+    "confirmation": false,
+    "promotion": false,
+    "PG2": true,
+    "broad_run": false,
+    "automatic_retry": false
+  },
+  "storage": {
+    "durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "vast_persistent_volumes": false,
+    "guardian_ephemeral_scratch_gb": 10,
+    "worker_ephemeral_scratch_gb": 80,
+    "blanket_scratch_allowance": false,
+    "recurring_vast_storage_after_terminal_usd_per_hour": 0
+  },
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg2_seed17_range_s3_launch_v1.json",
+    "sha256": "5e5b091bada0f5e310094eeceaede9de32d3014e2b1a4c20656f2d95df554f50"
+  },
+  "no_create_rehearsal": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_no_create_v1.json",
+    "sha256": "e6dd062f34351d0595d903f50471f7561a579f95fff3491ef5499854787ee90b"
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_planted_tests_v1.json",
+    "sha256": "4acfc09321fb62e47de0378124e22b5e3d1adb202c5d8dd426b964c2c9a6fe45"
+  },
+  "prior_all_paid_off_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v94.json",
+    "sha256": "b06a673be72a86680a5e03347b36f2aa52c5658ea3cc6e2ba8ae51688f77e2f7"
+  },
+  "lifecycle_proof": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_assignment_rehearsal_v1/receipt.json",
+    "sha256": "4679a5a13836a4b1930789df9b9a75580a57b149842d9613a1ce4a7607212ad7"
+  },
+  "one_shot": {
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_seed17_range_s3_v1.json",
+    "terminal_key": "parallax/results/parallax-pg2-seed17-range-s3-v1/terminal.json",
+    "artifact_key": "parallax/results/parallax-pg2-seed17-range-s3-v1/artifacts.tar",
+    "automatic_paid_retry": false
+  },
+  "scientific_boundary": {
+    "lineage": "pg2",
+    "role": "supporting",
+    "seed": 17,
+    "learning_rate": 0.00001,
+    "learning_rate_origin": "independently_selected_within_pg2",
+    "confirmation_reads": 0,
+    "promotion_eligible": false,
+    "raw_cross_generation_objective_comparison": false,
+    "single_cross_model_causal_chain": false
+  },
+  "terminal_requirements": [
+    "artifact_archive_versioned_encrypted_checksum_verified_in_S3_before_success_destroy",
+    "terminal_versioned_encrypted_checksum_verified_in_S3",
+    "exact_worker_ID_acknowledged_by_guardian_before_H100_SSH",
+    "worker_and_guardian_each_confirmed_absent_three_times",
+    "whole_Vast_account_confirmed_zero_three_times",
+    "no_automatic_paid_retry"
+  ],
+  "next_authorized_action": "ONE_CHEAPEST_ELIGIBLE_H100_PG2_SEED17_NONPROMOTION_RANGE_SCREEN"
+}

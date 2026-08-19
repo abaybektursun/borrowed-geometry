@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T16:16:00Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v1",
+  "status": "RED_BOOTSTRAP_NO_SSH_NO_SCIENCE_RUN",
+  "scientific_claim": false,
+  "worker": {
+    "instance_id": 45101645,
+    "gpu": "GTX 1060",
+    "state_observed": "loading",
+    "gpu_work_executed": false,
+    "teardown": "stopped_then_destroyed"
+  },
+  "gateway": {
+    "instance_id": 45101643,
+    "gpu": "RTX 3060",
+    "state_observed": "running_but_ssh_refused",
+    "teardown": "provider_bootstrap_guard_destroyed"
+  },
+  "findings": [
+    "Vast_actual_status_running_is_not_an_SSH_readiness_proof",
+    "the_nonresearch_worker_can_remain_in_unbilled_image_loading_longer_than_the_gateway_orphan_window",
+    "creating_the_gateway_before_a_nonresearch_worker_can_pay_for_idle_gateway_time",
+    "cleanup_must_tolerate_non_JSON_Vast_CLI_output",
+    "a_guard-destroyed_instance_must_be_a_terminal_bootstrap_state"
+  ],
+  "remediations_required_before_v2": [
+    "probe_a_real_SSH_command_before_ready",
+    "create_and_ready_the_nonresearch_worker_before_renting_the_gateway",
+    "pass_cancel_unavail_explicitly",
+    "treat_disappearance_after_observation_as_terminal",
+    "make_cleanup_output_parsing_nonthrowing"
+  ],
+  "final_account_audit": {
+    "active_instances": 0,
+    "unexpected_ssh_keys": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true
+  },
+  "promotion": "REFUSED"
+}

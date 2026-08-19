@@ -1,0 +1,20 @@
+WARNING:root:Vision embedding key might need handling: paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.bias
+WARNING:root:Vision embedding key might need handling: paligemma_with_expert.paligemma.model.vision_tower.vision_model.embeddings.patch_embedding.weight
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/parallax/source/infra/vast/parallax/g1_pi.py", line 294, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/parallax/source/infra/vast/parallax/g1_pi.py", line 281, in main
+    packet = run(
+             ^^^^
+  File "/workspace/parallax/source/infra/vast/parallax/g1_pi.py", line 249, in run
+    outputs[kind] = _run_policy(
+                    ^^^^^^^^^^^^
+  File "/workspace/parallax/source/infra/vast/parallax/g1_pi.py", line 178, in _run_policy
+    loss, identity = identity_replay(forward, lambda output: output, _inner_targets(policy))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/parallax/source/infra/vast/parallax/g1_common.py", line 146, in identity_replay
+    raise G1GateError(f"identity hook did not fire: {counts}")
+infra.vast.parallax.g1_common.G1GateError: identity hook did not fire: {'vision_l0': 3, 'language_l0': 0}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T14:20:00Z",
+  "program": "parallax",
+  "stage": "training_harness_real_forward_gate_durability",
+  "status": "GREEN",
+  "provider": "vast.ai",
+  "instance_id": 45090770,
+  "gpu": "NVIDIA H100 NVL",
+  "run": {
+    "started_utc": "2026-07-16T14:17:02Z",
+    "ended_utc": "2026-07-16T14:18:18Z",
+    "wall_seconds": 76,
+    "maximum_wall_seconds": 1800,
+    "science_invocations": 1,
+    "claim_boundary": "mechanical_only_no_task_range_or_scientific_claim"
+  },
+  "preflight": {
+    "status": "GREEN",
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_real_gate_preflight_v2.json",
+    "sha256": "4a632d08a8c815523d14550f54ac39fb70c01c32040f5a9c24ba1e00c596815a",
+    "verified_model_files": 21,
+    "verified_model_bytes": 17815370613,
+    "confirmation_items_read": 0
+  },
+  "source_readiness_history": {
+    "v1": {
+      "status": "RED_SOURCE_PACKAGE_IMPORT",
+      "science_invocations": 0,
+      "evidence": "studies/lineage/cross-lineage/results/readiness/parallax_training_real_gate_preflight_v1_red.json"
+    },
+    "v2": {
+      "status": "GREEN",
+      "bundle_sha256": "5164aea8c74defba2e5582d810ce741ac7536cba669401a606475fdc62e46ee0",
+      "isolated_import_smoke": true
+    }
+  },
+  "artifacts": {
+    "gate": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_real_gate_v1/gate.json",
+      "sha256": "41c3220bc1e056521b1fc6e7325ecb26a981d681c39b65cb831d8e6e3e508a79",
+      "bytes": 77513
+    },
+    "pg1_checkpoint": {
+      "persistent_path": "/volume/parallax/results/training-real-gate-v1/artifacts/pg1_pi/step-000001.pt",
+      "sha256": "38e83975075ced00f30c4299910e6d4c5e3bbd829a0b17b2abfce41fca38b3c7",
+      "bytes": 87485917
+    },
+    "pg2_checkpoint": {
+      "persistent_path": "/volume/parallax/results/training-real-gate-v1/artifacts/pg2/step-000001.pt",
+      "sha256": "4011d1443299f238a9c08f7ce0c48cec9a2fcdd9070760a754a477aed5ad5bde",
+      "bytes": 94628317
+    }
+  },
+  "persistent_system_of_record": {
+    "volume_id": 45042496,
+    "root": "/volume/parallax/results/training-real-gate-v1",
+    "all_hashes_match_h100_originals": true
+  },
+  "lineage_firewall": {
+    "primary": "pg1_pi",
+    "supporting": "pg2",
+    "single_chain_across_both": false,
+    "direct_cross_gemma_numeric_comparison": false,
+    "per_lineage_mechanical_verdicts_only": true
+  },
+  "next_gate": "one_primary_lineage_training_upload_delete_restore_resume_rehearsal"
+}

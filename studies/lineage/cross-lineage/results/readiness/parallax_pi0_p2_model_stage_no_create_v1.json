@@ -1,0 +1,218 @@
+{
+  "AWS_EC2_dry_run": "GREEN_DRY_RUN_OPERATION",
+  "absent_key_count": 13,
+  "absent_keys": [
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/pi0_base/config.json",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/pi0_base/model.safetensors",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/pi0_base/policy_postprocessor.json",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/pi0_base/policy_preprocessor.json",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/.gitattributes",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/README.md",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/config.json",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/model.safetensors",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/policy_postprocessor.json",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/policy_preprocessor.json",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/policy_preprocessor_step_5_normalizer_processor.safetensors",
+    "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/robot_positive_control/train_config.json"
+  ],
+  "account_before": {
+    "PARALLAX_AWS_instances": [],
+    "PARALLAX_AWS_schedules": [],
+    "Vast_instances": [],
+    "Vast_volumes": []
+  },
+  "claim_boundary": "MODEL_STAGING_ONLY_NO_MODEL_LOAD_SIMULATOR_GPU_TRAINING_EVALUATION_OR_SCIENTIFIC_RESULT",
+  "created_utc": "2026-07-18T22:28:43.135712+00:00",
+  "launcher": {
+    "path": "infra/aws_parallax/pi0_model_stage_launch.py",
+    "sha256": "e886cb2fc5c029d0a9359c5ab1b1d096b13dbbe05f8049e756c049a8b27a7f2b"
+  },
+  "live_spot_USD_per_hour": 0.0084,
+  "mutation": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "GPU_operations": 0,
+    "IAM_or_SSM_mutations": 0,
+    "S3_objects_written": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "model_body_bytes_read": 0,
+    "model_bytes_downloaded_to_laptop": 0
+  },
+  "paid_authorization": false,
+  "run_id": "parallax-pi0-p2-model-s3-stage-v1",
+  "s3_safety": {
+    "encryption": "AES256",
+    "public_access_blocked": true,
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "source_HEAD": [
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_base/resolve/25c379b52ba2ff8788cab921758a3cc3fe3f77f2/config.json",
+      "linked_integrity_exact": null,
+      "path": "config.json",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "pi0_base"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 302,
+      "initial_url": "https://huggingface.co/lerobot/pi0_base/resolve/25c379b52ba2ff8788cab921758a3cc3fe3f77f2/model.safetensors",
+      "linked_integrity_exact": true,
+      "path": "model.safetensors",
+      "redirects_followed": 0,
+      "revision_exact": true,
+      "source_id": "pi0_base"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_base/resolve/25c379b52ba2ff8788cab921758a3cc3fe3f77f2/policy_postprocessor.json",
+      "linked_integrity_exact": null,
+      "path": "policy_postprocessor.json",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "pi0_base"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_base/resolve/25c379b52ba2ff8788cab921758a3cc3fe3f77f2/policy_preprocessor.json",
+      "linked_integrity_exact": null,
+      "path": "policy_preprocessor.json",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "pi0_base"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/.gitattributes",
+      "linked_integrity_exact": true,
+      "path": ".gitattributes",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/README.md",
+      "linked_integrity_exact": true,
+      "path": "README.md",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/config.json",
+      "linked_integrity_exact": true,
+      "path": "config.json",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 302,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/model.safetensors",
+      "linked_integrity_exact": true,
+      "path": "model.safetensors",
+      "redirects_followed": 0,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/policy_postprocessor.json",
+      "linked_integrity_exact": true,
+      "path": "policy_postprocessor.json",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 302,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+      "linked_integrity_exact": true,
+      "path": "policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+      "redirects_followed": 0,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/policy_preprocessor.json",
+      "linked_integrity_exact": true,
+      "path": "policy_preprocessor.json",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 302,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/policy_preprocessor_step_5_normalizer_processor.safetensors",
+      "linked_integrity_exact": true,
+      "path": "policy_preprocessor_step_5_normalizer_processor.safetensors",
+      "redirects_followed": 0,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "initial_url": "https://huggingface.co/lerobot/pi0_libero_finetuned_v044/resolve/45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f/train_config.json",
+      "linked_integrity_exact": true,
+      "path": "train_config.json",
+      "redirects_followed": 1,
+      "revision_exact": true,
+      "source_id": "robot_positive_control"
+    }
+  ],
+  "source_HEAD_count": 13,
+  "source_body_bytes_read": 0,
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_model_s3_stage_v1.json",
+    "sha256": "84f154fa69c046f57f1e881bd4e76c2fd14854e7f9dfbb4c39b0adc026040fd3"
+  },
+  "spot_ceiling_USD_per_hour": 0.012,
+  "status": "GREEN_PI0_P2_MODEL_STAGE_NO_CREATE",
+  "user_data": {
+    "bash_syntax_green": true,
+    "path": "infra/aws_parallax/pi0_model_stage_user_data.sh",
+    "rendered_bytes": 10991,
+    "sha256": "0c01ece0302ebc4b1768eeeb3835c0d916286f372dd806daf02f12064e4c692f"
+  },
+  "worker_role": {
+    "compatible": true,
+    "exact_list_prefix": "parallax/cloud-builder/*",
+    "exact_object_resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "inline_policy": "parallax-cloud-builder",
+    "policy_mutation": false,
+    "role": "parallax-cloud-builder-role"
+  }
+}

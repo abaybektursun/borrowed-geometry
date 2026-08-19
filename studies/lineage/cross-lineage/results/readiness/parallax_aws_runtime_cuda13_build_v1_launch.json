@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:08:58Z",
+  "program": "parallax",
+  "status": "RELEASED_AFTER_INDEPENDENT_REAPER_ARMED",
+  "scope": "corrected_cuda13_runtime_image_build_and_cpu_smoke_only",
+  "provider": "aws",
+  "aws_profile": "fuelos",
+  "region": "us-east-1",
+  "instance_id": "i-0e27a2fe36a1c5eb9",
+  "instance_type": "t3a.large",
+  "gpu": false,
+  "root_disk_gb": 80,
+  "root_disk_delete_on_termination": true,
+  "run_id": "runtime-cuda13-build-v1-20260717T010806Z",
+  "image_tag": "cuda13-v6-20260717T010806Z",
+  "base_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+  "source_commit": "00bd4b703f9afd959ac2c10d2331def4c929632b",
+  "user_data": {
+    "path": "infra/aws_parallax/runtime_cuda13_build_user_data.sh",
+    "sha256": "5f31741c3f1b3e35803277495fa20dd8e993aeea786c12ed394015521d23d991"
+  },
+  "independent_reaper": {
+    "type": "EventBridge_Scheduler_terminateInstances",
+    "name": "parallax-reap-i-0e27a2fe36a1c5eb9",
+    "deadline_utc": "2026-07-17T02:03:08Z",
+    "armed_before_payload_release": true,
+    "action_after_completion": "DELETE"
+  },
+  "instance_backstops": {
+    "instance_initiated_shutdown_behavior": "terminate",
+    "os_shutdown_deadline_minutes_after_release": 45,
+    "continuous_S3_log_streaming_seconds": 5
+  },
+  "reads": {
+    "model": 0,
+    "data": 0
+  },
+  "durable_prefix": "s3://pg-lineage-769063704696/parallax/cloud-builder/runtime-cuda13-build-v1-20260717T010806Z/",
+  "claim_boundary": "IMAGE_CONSTRUCTION_AND_CPU_SMOKE_ONLY_NO_GPU_RUNTIME_OR_SCIENCE_CLAIM"
+}

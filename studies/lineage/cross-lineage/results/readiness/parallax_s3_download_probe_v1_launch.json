@@ -1,0 +1,26 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_s3_download_probe_v1_launch.json",
+  "authorization_claim_sha256": "8b9348ea67dddbe43d3754dea47f09b663f4ed3a242693b1fe79bf5f061405cd",
+  "automatic_retry": false,
+  "created_instance_ids": [
+    45141651
+  ],
+  "failure": {
+    "message": "instance 45141651 never accepted SSH before bootstrap timeout; attempts=95; last_error=root@ssh8.vast.ai: Permission denied (publickey).",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work_released": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_s3_download_probe_v1_launch.market.json",
+  "market_receipt_sha256": "6047bda8e18a950f8f1a66e83ea585d3d887b039b071563a7f3d9e95a1631b8e",
+  "run_id": "parallax-s3-download-probe-v1",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stage": "CREATING_AND_ARMING_GATEWAY",
+  "status": "RED_LAUNCH_FAILED_ACCOUNT_ZERO",
+  "worker_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
+}

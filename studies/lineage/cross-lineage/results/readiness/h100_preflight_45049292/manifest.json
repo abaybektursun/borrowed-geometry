@@ -1,0 +1,35 @@
+{
+  "created_utc": "2026-07-16T04:11:20.261162+00:00",
+  "entries": [
+    {
+      "bytes": 295,
+      "path": "cache-gate.json",
+      "sha256": "7dff6442fa38a6f5c2ba7235b5b9a366cfd0f034c6f3424d0c52b79562aa1f67"
+    },
+    {
+      "bytes": 497,
+      "path": "cache-hydration.json",
+      "sha256": "40ccab8272c2363c63ac583a73d3c90ea99ecfc48bd14caa71251209a7180b9a"
+    },
+    {
+      "bytes": 6791,
+      "path": "h100-preflight.json",
+      "sha256": "56c6f3affd42a3b3f852f8936c1897da9d9b3c2e4e094f5cee8927b7a5c5d593"
+    },
+    {
+      "bytes": 1030,
+      "path": "image_h100_smoke.json",
+      "sha256": "37393757b284cf4aec1c1c53acd4c838f10052ff99ddcdfdb9545aba70fd2279"
+    },
+    {
+      "bytes": 652,
+      "path": "inbound-transfer.json",
+      "sha256": "a6a9e2fc4db432aa8bd76d43cca8daaf1607e6514a34102fb9411226fe9dce92"
+    }
+  ],
+  "entry_count": 5,
+  "root_name": "parallax_output",
+  "schema_version": 1,
+  "stage_id": "h100-preflight-45049292",
+  "total_bytes": 9265
+}

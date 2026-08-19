@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:02:17Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v11",
+  "status": "GREEN_FAIL_CLOSED_RED_COLD_BOOT_AND_SSH_EXCEEDED_240_SECOND_PREARM",
+  "scientific_claim": false,
+  "promotion": "REFUSED",
+  "gpu_work_executed": false,
+  "authorization": {
+    "one_shot_consumed": true,
+    "automatic_retry": false,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v11_launch.json",
+      "sha256": "01d4557ce7003eb810d0b7e0412b6dbf06fe262254ece27cdcc4bf58f4e82968"
+    }
+  },
+  "market": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v11_launch.market.json",
+    "sha256": "f0b8a2c1d2fc3f533d668618d5b7729dbe33c6e87c10a9b90ccdcb8369a3ef33",
+    "gateway_instance_id": 45118408,
+    "gateway_machine_id": 45990,
+    "gateway_dph_total": 0.10014814814814815,
+    "worker_instance_id": 45118463,
+    "worker_machine_id": 28722,
+    "worker_gpu": "RTX 3060 laptop",
+    "worker_dph_total": 0.06770370370370371
+  },
+  "live_result": {
+    "gateway_guardian_before_worker": "GREEN",
+    "worker_provider_status_at_230_seconds": "LOADING_CONTAINER_SETUP",
+    "worker_provider_status_near_240_seconds": "RUNNING_BUT_SSH_NOT_ACCEPTED",
+    "guardian_prearm_STOP": "GREEN",
+    "launcher_observed_terminal_status": "exited",
+    "supervisor_started": false,
+    "execution_released": false,
+    "job_started": false,
+    "artifacts_expected": 3,
+    "completed_artifacts": 0,
+    "final_active_instances": 0
+  },
+  "failure": {
+    "type": "LifecycleError",
+    "message": "instance 45118463 entered terminal bootstrap state exited",
+    "root_cause": "provider cold image pull, container setup, and SSH readiness exceeded the frozen nonrenewable 240-second prearm window",
+    "interpretation": "increasing blind admission again would spend more without testing the normal lifecycle path; image/bootstrap strategy must change before another paid plant"
+  },
+  "controls_that_worked": [
+    "one-shot authorization prevented an automatic retry",
+    "gateway guardian existed on persistent storage before worker creation",
+    "guardian stopped the worker at the prearm boundary before any job release",
+    "two-phase execution gate prevented job start",
+    "launcher cleanup destroyed the stopped worker and gateway",
+    "Vast account returned to zero immediately after launcher exit"
+  ],
+  "cost": {
+    "frozen_absolute_ceiling_usd": 0.034833333333333334,
+    "exact_invoice_available": false,
+    "note": "provider invoice posting can lag; no amount below the frozen ceiling is asserted as exact"
+  },
+  "forbidden_next_move": "DO_NOT_LENGTHEN_PREARM_AND_RETRY_BLINDLY",
+  "required_redesign": "prove a fast or cache-qualified worker bootstrap path locally/read-only, then separately freeze any paid validation",
+  "H100_and_science_boundary": "STILL_FROZEN"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:08:27Z",
+  "program": "parallax",
+  "status": "FROZEN_CORRECTED_SCOPED_STOP_CONTROL_V2_ONLY",
+  "provider": "vast.ai",
+  "reason": "v2 key passed instance list, STOP, DELETE, and volume-denial prechecks; one cheap live STOP proof remains",
+  "authorization": {
+    "control_probe_spec": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v15.json",
+    "create_instances": "one_cheapest_gateway_on_volume_machine_only",
+    "paid_compute": "control_gateway_only",
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "verified": {
+    "active_instances": 0,
+    "tests": "75 passed",
+    "old_key_id_23042202": "REVOKED",
+    "new_key_id": 23043101,
+    "new_key_name": "parallax-lifecycle-v2",
+    "new_secret_mode": "0600",
+    "authority": {
+      "instance_list": "ALLOWED",
+      "stop_nonexistent_http": 404,
+      "destroy_nonexistent_http": 404,
+      "volume_http": 401
+    },
+    "locked_spec_sha256": "a254052d1885ef153aa64366a8db5617574536eb4720e7ecda1a5d463da0cb63"
+  },
+  "cost_ceiling_usd": 0.02,
+  "required_terminal_state": "provider-observed STOP then destroy and account zero",
+  "next_action": "RUN_CONTROL_V2_ONCE"
+}

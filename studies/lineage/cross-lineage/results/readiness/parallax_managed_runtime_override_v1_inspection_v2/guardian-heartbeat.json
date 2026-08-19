@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 50.170755113475025,
+  "billing_phase": "provider_unknown_assume_billable",
+  "provider_status": "provider_listing_unavailable_assume_billable",
+  "run_id": "parallax-managed-runtime-override-v1",
+  "status": "WATCHING",
+  "wall_time_unix": 1784269392.471054,
+  "worker_id": 45145108
+}

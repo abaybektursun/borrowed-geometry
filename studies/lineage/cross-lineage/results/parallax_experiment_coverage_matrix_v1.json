@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:40:03Z",
+  "program": "parallax",
+  "status": "SCIENCE_COVERAGE_INCOMPLETE_STORIES_ALREADY_DIVERGE",
+  "lineages": {
+    "primary_fused": "SigLIP+Gemma1_to_PaliGemma1",
+    "primary_later": "PaliGemma1_to_pi0",
+    "supporting_fused": "SigLIP+Gemma2_to_PaliGemma2_pt",
+    "supporting_later": "PaliGemma2_pt_to_PaliGemma2_mix"
+  },
+  "status_vocabulary": {
+    "VALID": "scientific instrument and range support the stated local verdict",
+    "VOID": "experiment executed but its scientific contrast is uninterpretable",
+    "REDESIGN": "numerical identity invalidates the instrument at this site",
+    "UNSEEN": "no scientific model observation exists",
+    "MISSING": "required experiment has not been executed",
+    "NOT_LICENSED": "a prerequisite branch failed; scaling would violate the frozen design",
+    "NOT_APPLICABLE": "the experiment is intentionally lineage-specific"
+  },
+  "experiments": [
+    {
+      "id": "genealogy_and_fusion_jump_certificate",
+      "spec": "G0_G1_and_Study_A",
+      "sharing": "MATCHED_MECHANICAL_GRAMMAR",
+      "primary_fused": {"status": "VALID", "verdict": "G1_GREEN"},
+      "supporting_fused": {"status": "VALID", "verdict": "G1_GREEN"},
+      "same_story": "MECHANICS_ONLY",
+      "missing": "parent provenance remains weaker than byte-identical initialization on some edges",
+      "completion_requirement": true
+    },
+    {
+      "id": "shared_siglip_zero_shot_graft",
+      "spec": "Study_B_5_2",
+      "sharing": "SAME_ASSAY_BOTH_FUSED_BASES",
+      "primary_fused": {"status": "VOID", "verdict": "VOID_NO_NATIVE_RANGE"},
+      "supporting_fused": {"status": "VOID", "verdict": "VOID_NO_NATIVE_RANGE"},
+      "same_story": "SAME_VOID_ONLY_NOT_MECHANISTIC_EQUIVALENCE",
+      "missing": "portability, remappability, and co-adaptation remain unanswered",
+      "completion_requirement": "formal_VOID_satisfies_this_exact_assay_but_not_the_parentage_question"
+    },
+    {
+      "id": "two_by_two_vision_language_fusion_factorial",
+      "spec": "Study_B_5_1",
+      "sharing": "MATCHED_WITHIN_EACH_FUSED_SHELL",
+      "primary_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "supporting_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "same_story": "UNKNOWN",
+      "missing": "both connector-only factorials with matched tasks and seeds",
+      "completion_requirement": true
+    },
+    {
+      "id": "early_language_matched_energy_behavioral_field",
+      "spec": "Q2_and_Study_A",
+      "sharing": "SAME_NORMALIZED_ASSAY_INDEPENDENT_CALIBRATION",
+      "primary_fused": {"status": "VALID", "verdict": "NO_RANGE"},
+      "supporting_fused": {"status": "VALID", "verdict": "GREEN_DIRECTIONAL_RANGE"},
+      "same_story": "NO_LINEAGE_SEPARATION",
+      "missing": "nothing for the exact frozen layer-0 cells; broader scope is not implied",
+      "completion_requirement": "complete_for_exact_cells"
+    },
+    {
+      "id": "prefix_position_localization",
+      "spec": "conditional_Q2_localization",
+      "sharing": "BRANCH_CONDITIONAL_NOT_FORCED_PAIRED",
+      "primary_fused": {"status": "NOT_LICENSED", "verdict": "PRIMARY_RANGE_BELOW_MDE"},
+      "supporting_fused": {"status": "VALID", "verdict": "DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE"},
+      "same_story": "NOT_COMPARABLE",
+      "missing": "no PG1 localization is scientifically licensed at this site",
+      "completion_requirement": false
+    },
+    {
+      "id": "scalar_susceptibility_operator",
+      "spec": "G2_and_Study_A",
+      "sharing": "LINEAGE_SITE_LOSS_MODE_LOCAL",
+      "primary_fused": {"status": "MISSING", "verdict": "NO_VALID_PAIRED_OPERATOR_PACKET"},
+      "supporting_fused": {"status": "REDESIGN", "verdict": "REDESIGN_KL_QUADRATIC_IDENTITY"},
+      "same_story": "UNKNOWN_NO_PAIRED_VALID_INSTRUMENT",
+      "missing": "formal required-site coverage in PG1 and a redesigned PG2 measurement if operator-dependent work is revisited",
+      "completion_requirement": true
+    },
+    {
+      "id": "clean_equal_token_task_range",
+      "spec": "Study_C_6_2",
+      "sharing": "SAME_INTERFACE_GRAMMAR_SEPARATE_VERDICTS",
+      "primary_fused": {"status": "UNSEEN", "verdict": "NEXT_MINIMUM_DECISIVE_CELL"},
+      "supporting_fused": {"status": "VALID", "verdict": "RED_CODEBOOK_NONUNIFORM"},
+      "same_story": "UNKNOWN_PRIMARY_MISSING",
+      "missing": "PG1 seed-17 clean outcome, then a fresh second discovery seed in every lineage/task eligible for promotion",
+      "completion_requirement": true
+    },
+    {
+      "id": "matched_controlled_finetune_population",
+      "spec": "Study_C_6_3",
+      "sharing": "REQUIRED_BOTH_FUSED_BASES",
+      "primary_fused": {"status": "MISSING", "verdict": "NO_PROMOTED_POPULATION"},
+      "supporting_fused": {"status": "MISSING", "verdict": "NO_PROMOTED_POPULATION"},
+      "same_story": "UNKNOWN",
+      "missing": "at least two promoted tasks, two seeds, matched controlled capacity, and complete trajectories in both lineages",
+      "completion_requirement": true
+    },
+    {
+      "id": "shared_write_and_untouched_space",
+      "spec": "Study_C_6_5",
+      "sharing": "SEPARATE_WITHIN_LINEAGE_DISCOVERY_THEN_NORMALIZED_COMPARISON",
+      "primary_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "supporting_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "same_story": "UNKNOWN",
+      "missing": "leave-one-task-out geometry, matched nulls, held-out full-update functional install/remove, and module matrix",
+      "completion_requirement": true
+    },
+    {
+      "id": "sealed_storage_curve_collapse",
+      "spec": "Study_C_6_6",
+      "sharing": "NORMALIZED_PREDICTION_ACROSS_LINEAGES",
+      "primary_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "supporting_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "same_story": "UNKNOWN",
+      "missing": "discovery fit, sealed-task predictions, raw-rank and update-energy baselines, and lineage equivalence test",
+      "completion_requirement": true
+    },
+    {
+      "id": "route_before_spread_and_operator_drift",
+      "spec": "Study_D",
+      "sharing": "MATCHED_REPRESENTATIVE_TRAJECTORIES",
+      "primary_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "supporting_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "same_story": "UNKNOWN",
+      "missing": "matched promoted tasks, two seeds, post-training snapshot evaluation, and locally valid operator where used",
+      "completion_requirement": true
+    },
+    {
+      "id": "causal_affordance_and_risk",
+      "spec": "Study_E_8_1_to_8_3",
+      "sharing": "CONDITIONAL_ON_RANGE_AND_OPERATOR_CONTRAST",
+      "primary_fused": {"status": "NOT_LICENSED", "verdict": "TASK_RANGE_AND_OPERATOR_GATES_NOT_GREEN"},
+      "supporting_fused": {"status": "NOT_LICENSED", "verdict": "OPERATOR_INVALID"},
+      "same_story": "UNKNOWN",
+      "missing": "valid task range, Q-vs-Sigma contrast, one-cell surgery rehearsal, then matched causal arms",
+      "completion_requirement": "wherever_range_exists"
+    },
+    {
+      "id": "compression_boundary",
+      "spec": "Study_E_8_4",
+      "sharing": "CONDITIONAL_ON_LOCAL_G2",
+      "primary_fused": {"status": "NOT_LICENSED", "verdict": "NO_LOCAL_G2"},
+      "supporting_fused": {"status": "NOT_LICENSED", "verdict": "LOCAL_G2_REDESIGN"},
+      "same_story": "UNKNOWN",
+      "missing": "valid local operator and one equal-budget pilot before any rate ladder",
+      "completion_requirement": false
+    },
+    {
+      "id": "matched_interface_access_and_recovery",
+      "spec": "Study_F_9_1_to_9_3",
+      "sharing": "MATCHED_SEMANTICS_WITHIN_LINEAGE_NORMALIZATION",
+      "primary_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "supporting_fused": {"status": "MISSING", "verdict": "UNSEEN"},
+      "primary_later": {"status": "UNSEEN", "verdict": "NO_PI0_SCIENTIFIC_RESULT"},
+      "supporting_later": {"status": "UNSEEN", "verdict": "NO_PG2_MIX_SCIENTIFIC_RESULT"},
+      "same_story": "UNKNOWN",
+      "missing": "validated view-specific positive controls, matched item cube, demonstrated drop, recovery surface, and causal localization",
+      "completion_requirement": true
+    },
+    {
+      "id": "later_specialization_native_readouts",
+      "spec": "Q7_and_Study_F_9_4",
+      "sharing": "ANALOGOUS_NOT_REPLICATION",
+      "primary_later": {"status": "UNSEEN", "verdict": "PI0_TEXT_AND_ROBOT_OUTCOMES_UNSEEN"},
+      "supporting_later": {"status": "UNSEEN", "verdict": "PG2_MIX_NATIVE_OUTCOMES_UNSEEN"},
+      "same_story": "NOT_YET_OBSERVED_AND_NEVER_A_SINGLE_CHAIN",
+      "missing": "pi0 text/VQA and robot-native arms plus PG2-mix native multimodal and text arms, each with its own positive controls",
+      "completion_requirement": true
+    }
+  ],
+  "summary": {
+    "experiment_families": 15,
+    "families_with_valid_observation_in_both_fused_bases": 2,
+    "families_with_same_valid_scientific_story": 0,
+    "families_with_explicit_lineage_separation": 1,
+    "families_with_same_void_only": 1,
+    "families_missing_or_unseen_for_completion": 10,
+    "paired_fine_tuning_story_licensed": false,
+    "later_specialization_story_licensed": false,
+    "program_complete": false
+  },
+  "next_scientific_order": [
+    "observe_pg1_equal_token_seed17_discovery",
+    "branch_to_fresh_primary_replication_or_next_frozen_candidate",
+    "promote_only_after_two_independent_discovery_seeds_per_lineage",
+    "run_two_task_two_seed_controlled_population_before_geometry_or_dynamics_scale",
+    "treat_pi0_and_pg2_mix_as_analogous_endpoint_studies_with_independent_positive_controls"
+  ],
+  "claim_boundary": "COVERAGE_AND_ORDERING_ONLY_NO_NEW_MODEL_RESULT"
+}

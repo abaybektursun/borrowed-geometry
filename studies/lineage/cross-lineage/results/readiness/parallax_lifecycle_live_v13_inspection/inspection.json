@@ -1,0 +1,41 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v13_inspect.json",
+  "authorization_claim_sha256": "5b7af047618ffa4081e5a8414f30cb2231f9e285b36d073297309d97cde5f22b",
+  "copied_files": [
+    "lifecycle/receipt.json",
+    "lifecycle/manifest.json",
+    "lifecycle/reattach-verification.json",
+    "lifecycle/guardian.log",
+    "lifecycle/guardian-heartbeat.json",
+    "lifecycle/guardian-discovery.json",
+    "lifecycle/guardian-receipt.json",
+    "lifecycle/launch-registry.json",
+    "lifecycle/supervisor.log",
+    "lifecycle/watchdog.log",
+    "lifecycle/heartbeat.json",
+    "lifecycle/relay-ssh-probe.json",
+    "lifecycle/worker-stop-intent.json",
+    "lifecycle/gateway-teardown-intent.json",
+    "job.log"
+  ],
+  "expected_artifact_count": 3,
+  "expected_artifact_errors": [],
+  "gateway_instance_id": 45121952,
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 42.81613583303988,
+    "gateway_label": "parallax-guard-inspect-parallax-lifecycle-live-v13",
+    "run_id": "inspect-parallax-lifecycle-live-v13",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "manifest_sha256": "54d57b61885a8b2b474d944f26a858eb96ed7e49ece6be07aca2b786fa254696",
+  "reattach_verification_sha256": "25ff1aa582049e613ba0aa59b95d182c40a4222b464c1ae355845492e4ff10d1",
+  "receipt_sha256": "836752da8ec25cd11679d69a80e8cecde682517fb5b4183f797d4310e4827223",
+  "run_id": "parallax-lifecycle-live-v13",
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "GREEN",
+  "verification_errors": [],
+  "volume_id": 45042496
+}

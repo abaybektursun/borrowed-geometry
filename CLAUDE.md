@@ -1,5 +1,33 @@
 # CLAUDE.md — project rules for this repo
 
+## Cloud-only execution safety (MANDATORY, governs all work)
+
+The user's laptop is a control plane only. Never run container/image pulls or builds, dependency
+resolution, model/dataset downloads, archive creation/extraction, large checksums, training,
+inference, or other disk/CPU/memory/network-intensive work locally. Do not start Docker Desktop or
+local VMs. Local work is limited to small text/source/config edits, lightweight read-only
+inspection, and git. When uncertain, treat the action as cloud work.
+
+Use cloud compute for every substantive operation. AWS commands must use the literal profile
+`fuelos` and an explicit region; no other AWS profile is permitted. PARALLAX GPU science remains on
+Vast.ai unless the user explicitly changes it. This is a hard safety boundary established after a
+prohibited local Docker pull exhausted the laptop disk on 2026-07-16.
+
+## Science / infrastructure separation (MANDATORY)
+
+- The primary agent is the scientific lead. Its context is reserved for hypotheses, experimental
+  design, confound control, observations, adjudication, and interpretation.
+- Delegate provisioning, cloud lifecycle, durability, shutdown, packaging, runtime construction,
+  and cost-control implementation to bounded infrastructure sub-agents. Do not serially absorb
+  those tasks into the primary research thread.
+- Infrastructure sub-agents keep detailed evidence under `infra/**/operations/` and report back to
+  the primary agent only the experiment-facing gate state and the evidence path needed to audit it.
+- Never write infrastructure chronology, provider incidents, storage mechanics, packaging work,
+  shutdown behavior, or cost accounting into a science journal. A science journal contains only
+  questions, preregistered contrasts, confounds, observations, verdicts, and implications.
+- Readiness and lifecycle success are not scientific progress. They may license a scientific test,
+  but must never appear as a result or inflate the research narrative.
+
 ## Epistemics — how we choose and judge work (MANDATORY, governs all below)
 
 The rules in this file are instances of four commitments. When in doubt, these win.

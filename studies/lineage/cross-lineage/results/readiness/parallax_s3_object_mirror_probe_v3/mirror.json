@@ -1,0 +1,41 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_s3_object_mirror_probe_v3_mirror.json",
+  "authorization_claim_sha256": "f45fb03c87a2e245bebae73deef41917937b01e967e2efa33f7446a2672e9179",
+  "automatic_retry": false,
+  "aws_credentials_transmitted": false,
+  "confirmation_items_read": 0,
+  "durable_volume_result": "/volume/parallax/object-mirror/parallax-s3-object-mirror-probe-v3/result.json",
+  "elapsed_seconds": 2.0500945039093494,
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_dph_total": 0.10162962962962963,
+  "gateway_instance_id": 45140902,
+  "gpu_work": false,
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 35.944441957981326,
+    "gateway_label": "parallax-guard-parallax-s3-object-mirror-probe-v3",
+    "run_id": "parallax-s3-object-mirror-probe-v3",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "mirror_result": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_s3_object_mirror_probe_v3/mirror-result.json",
+  "mirror_result_sha256": "994d2c6c4fe3f154a6ccd3b6f88b04405665c38784ee4a3218affc5efb171890",
+  "model_loaded": false,
+  "result_triggered_stop_armed": true,
+  "run_id": "parallax-s3-object-mirror-probe-v3",
+  "s3_head": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_s3_object_mirror_probe_v3/s3-head.json",
+  "s3_head_sha256": "7067fc0120a509c14bac59c93ad22181dd78166bb584071426524673bf3be851",
+  "schema_version": 1,
+  "science_items_evaluated": 0,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "GREEN",
+  "stop_before_destroy_requested": true,
+  "url_persisted": false,
+  "verified_bytes": 17549604,
+  "volume_id": 45042496,
+  "worker_created": false
+}

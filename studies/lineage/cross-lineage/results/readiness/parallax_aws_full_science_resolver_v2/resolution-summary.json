@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "status": "GREEN_RESOLVED_AND_REHEARSED",
+  "install_count": 31,
+  "installs": [
+    {
+      "name": "torchvision",
+      "version": "0.28.0",
+      "requested": true
+    },
+    {
+      "name": "datasets",
+      "version": "5.0.0",
+      "requested": true
+    },
+    {
+      "name": "scikit-learn",
+      "version": "1.9.0",
+      "requested": true
+    },
+    {
+      "name": "scipy",
+      "version": "1.18.0",
+      "requested": true
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.1",
+      "requested": true
+    },
+    {
+      "name": "pillow",
+      "version": "12.3.0",
+      "requested": true
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.10.8",
+      "requested": true
+    },
+    {
+      "name": "zarr",
+      "version": "3.2.1",
+      "requested": true
+    },
+    {
+      "name": "pyarrow",
+      "version": "25.0.0",
+      "requested": true
+    },
+    {
+      "name": "contourpy",
+      "version": "1.3.3",
+      "requested": false
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1",
+      "requested": false
+    },
+    {
+      "name": "dill",
+      "version": "0.4.1",
+      "requested": false
+    },
+    {
+      "name": "donfig",
+      "version": "0.8.1.post1",
+      "requested": false
+    },
+    {
+      "name": "fonttools",
+      "version": "4.63.0",
+      "requested": false
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.4.0",
+      "requested": false
+    },
+    {
+      "name": "google-crc32c",
+      "version": "1.8.0",
+      "requested": false
+    },
+    {
+      "name": "joblib",
+      "version": "1.5.3",
+      "requested": false
+    },
+    {
+      "name": "kiwisolver",
+      "version": "1.5.0",
+      "requested": false
+    },
+    {
+      "name": "multiprocess",
+      "version": "0.70.19",
+      "requested": false
+    },
+    {
+      "name": "narwhals",
+      "version": "2.24.0",
+      "requested": false
+    },
+    {
+      "name": "numcodecs",
+      "version": "0.16.5",
+      "requested": false
+    },
+    {
+      "name": "threadpoolctl",
+      "version": "3.6.0",
+      "requested": false
+    },
+    {
+      "name": "pandas",
+      "version": "3.0.3",
+      "requested": false
+    },
+    {
+      "name": "xxhash",
+      "version": "3.8.1",
+      "requested": false
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.1",
+      "requested": false
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "requested": false
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "requested": false
+    },
+    {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "requested": false
+    },
+    {
+      "name": "multidict",
+      "version": "6.7.1",
+      "requested": false
+    },
+    {
+      "name": "propcache",
+      "version": "0.5.2",
+      "requested": false
+    },
+    {
+      "name": "yarl",
+      "version": "1.24.2",
+      "requested": false
+    }
+  ]
+}

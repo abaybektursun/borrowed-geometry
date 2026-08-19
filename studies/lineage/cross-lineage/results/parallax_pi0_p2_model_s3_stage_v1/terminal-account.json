@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "verified_utc": "2026-07-18T23:03:44Z",
+  "status": "GREEN_TERMINAL_ACCOUNT_ZERO_AND_NO_INCOMPLETE_MULTIPART_UPLOADS",
+  "run_id": "parallax-pi0-p2-model-s3-stage-v1",
+  "worker": {
+    "instance_id": "i-0c9f3d888f0a3feb8",
+    "provider": "aws_ec2_spot_CPU",
+    "instance_type": "t3a.small",
+    "launch_utc": "2026-07-18T22:36:22Z",
+    "terminal_status_utc": "2026-07-18T22:59:43Z",
+    "state": "terminated",
+    "state_transition_reason": "User initiated",
+    "root_volume_present": false
+  },
+  "live_account": {
+    "active_PARALLAX_AWS_instances": [],
+    "active_PARALLAX_AWS_schedules": [],
+    "active_tagged_PARALLAX_AWS_volumes": [],
+    "active_Vast_instances": [],
+    "active_Vast_volumes": [],
+    "incomplete_S3_multipart_uploads_under_run_prefix": []
+  },
+  "durable_model_store": {
+    "provider": "amazon_s3",
+    "profile_used_by_control_plane": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "prefix": "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/",
+    "immutable_version_count": 13,
+    "delete_marker_count": 0,
+    "total_bytes": 21017202151
+  },
+  "GPU_operations": 0,
+  "automatic_retry": false
+}

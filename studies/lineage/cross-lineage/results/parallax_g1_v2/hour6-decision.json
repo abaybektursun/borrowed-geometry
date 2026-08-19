@@ -1,0 +1,60 @@
+{
+  "checks": {
+    "all_image_token_counts_256_blank": true,
+    "all_image_token_counts_256_real": true,
+    "identity_hook_count": true,
+    "identity_hooks_all_green": true,
+    "pg2_pt_mix_pixels_blank": true,
+    "pg2_pt_mix_pixels_real": true,
+    "pg2_pt_mix_tokens_blank": true,
+    "pg2_pt_mix_tokens_real": true,
+    "pi_native_cache_disabled": true,
+    "pi_strict_load": true,
+    "pi_three_camera_streams": true,
+    "shared_patch_geometry": true,
+    "shared_processor_pixels_pg1_pg2pt_blank": true,
+    "shared_processor_pixels_pg1_pg2pt_real": true,
+    "shared_siglip_anchor_blank": true,
+    "shared_siglip_anchor_real": true,
+    "shared_siglip_pixels_blank": true,
+    "shared_siglip_pixels_real": true
+  },
+  "comparison_scope": {
+    "cross_lineage_future": "normalized_verdicts_only",
+    "shared": [
+      "pixel_preprocessing",
+      "patch_geometry",
+      "standalone_siglip_anchor"
+    ],
+    "within_lineage_only": [
+      "language_parent",
+      "fused_language",
+      "later_checkpoint"
+    ]
+  },
+  "created_utc": "2026-07-16T07:09:41.444159+00:00",
+  "hour_6_decision": "GO",
+  "inputs": {
+    "pi_sidecar": {
+      "path": "/workspace/parallax/results/paired-g1-v2/pi-sidecar.json",
+      "sha256": "3dd7993ec382b654edac47a53eed6c6c55422970a0e9e1392c71d19113af6b64"
+    },
+    "primary_core": {
+      "path": "/workspace/parallax/results/paired-g1-v2/primary-core.json",
+      "sha256": "44d4f5ef4a5ef990fbe5e183c61dd8c5538948291825a9e40572c3a8d5862426"
+    },
+    "supporting_core": {
+      "path": "/workspace/parallax/results/paired-g1-v2/supporting-core.json",
+      "sha256": "116533bb2d0ace3f2d1bec8dfe20380f42069c225457509459fe2d4fb683dfb8"
+    }
+  },
+  "lineage_claims": {
+    "direct_cross_gemma_language_comparison_performed": false,
+    "primary": "SigLIP+Gemma1_to_PaliGemma1_to_pi0_with_pi05_optional_extension",
+    "shared_siglip_bridge_licensed": true,
+    "single_chain_across_both": false,
+    "supporting": "SigLIP+Gemma2_to_PaliGemma2_pt_to_PaliGemma2_mix"
+  },
+  "schema_version": 1,
+  "status": "GREEN"
+}

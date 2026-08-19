@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:49:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_REDESIGNED_V4_INSPECTION_AUTHORIZED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v58.json",
+  "authorization": {
+    "create_instances": "ONE_EXACT_STOCK_GATEWAY_FOR_INSPECTION_ONLY",
+    "paid_launch": false,
+    "paid_inspection": true,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "bound_artifacts": {
+    "prior_revocation": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v58.json", "sha256": "2b3ef4617f16a56401d82a2fb79aa8ebbf9b512b6278e525605f87b62957bd5a"},
+    "inspection_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v39.json", "sha256": "3b9c9609d1923dfeef0d1bb5106e41fbfbbd747f0484c0fd2ae61359938cafba"},
+    "preauthorization": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_inspection_preauthorization_v5.json", "sha256": "00bfcff91d6dfaa802e0d3e41fb000b44e87b4fb06fd346aa63f64222d266f22"}
+  },
+  "material_redesign": {
+    "exact_gateway_compressed_bytes": 1312938153,
+    "gateway_disk_gb": 20,
+    "failed_gateway_disk_gb": 10,
+    "mutable_auto_image_forbidden": true
+  },
+  "next_action": "CONSUME_ONE_V4_INSPECTION_ATTEMPT_2_CLAIM_THEN_REVOKE_ALL_PAID_PATHS",
+  "promotion_boundary": "INSPECTION_ONLY_NO_WORKER_NO_GPU_NO_MODEL_NO_DATA_NO_SCIENCE"
+}

@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T04:26:00Z",
+  "program": "parallax",
+  "run_id": "parallax-input-staging-v1",
+  "status": "RED_STAGING_RATE",
+  "decision": "ABORT_BEFORE_FROZEN_HARD_DEADLINE",
+  "scope": "pg1_input_staging_rehearsal_only",
+  "worker": {
+    "instance_id": 45138968,
+    "gpu": "RTX A2000",
+    "geolocation": "Poland",
+    "price_usd_per_hour": 0.055296296296296295,
+    "gpu_utilization_percent": 0.0
+  },
+  "gateway": {
+    "instance_id": 45138945,
+    "geolocation": "Norway",
+    "price_usd_per_hour": 0.10162962962962963,
+    "gpu_utilization_percent": 0.0
+  },
+  "direct_worker_measurement": {
+    "first_observed_utc": "2026-07-17T04:20:31Z",
+    "first_bytes": 3102358917,
+    "second_observed_utc": "2026-07-17T04:21:10Z",
+    "second_bytes": 3266985349,
+    "sample_seconds": 39,
+    "delta_bytes": 164626432,
+    "bytes_per_second": 4221190.564102564,
+    "mebibytes_per_second": 4.0256410256410255
+  },
+  "deadline_projection": {
+    "registered_model_bytes": 11715866017,
+    "conservative_remaining_bytes": 8448880668,
+    "projected_remaining_seconds": 2001.5397409086775,
+    "frozen_runtime_seconds": 2400,
+    "elapsed_at_second_observation_seconds": 965,
+    "remaining_authorized_seconds": 1435,
+    "projected_overrun_seconds": 566.5397409086775
+  },
+  "result": {
+    "status": "RED",
+    "bytes": 641,
+    "sha256": "c1e1faff4ca95155c938cc664a5be386dfc1172c6f894038fde390eaf00ef248",
+    "confirmation_items_read": 0,
+    "science_items_evaluated": 0,
+    "gpu_work": false,
+    "model_loaded": false
+  },
+  "durability": {
+    "status": "DURABLE_AND_DESTROYED",
+    "durability_proven_elapsed_seconds": 946.1654640221968,
+    "post_job_finalization_seconds": 3.3204737519845366,
+    "stop_attempts": 1,
+    "destroy_attempts": 1,
+    "volume_reattach_verified": true,
+    "inspection_status": "GREEN",
+    "final_active_instances": 0
+  },
+  "interpretation": "Serial cross-region rsync from the local Vast volume to accelerator scratch is not an admissible first-cell path. This is an infrastructure boundary only and supplies no scientific evidence.",
+  "next_gate": "PREPOSITION_EXACT_CONTENT_ADDRESSED_INPUTS_IN_HIGH_BANDWIDTH_CLOUD_OBJECT_STORAGE_THEN_TINY_NON_H100_DOWNLOAD_RATE_AND_HASH_TEST",
+  "h100_authorized": false,
+  "automatic_retry_authorized": false
+}

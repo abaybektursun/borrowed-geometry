@@ -1,0 +1,257 @@
+{
+  "attach_cycles": 2,
+  "cleanup_errors": [],
+  "cleanup_status": "GREEN",
+  "created_utc": "2026-07-16T01:45:48.253513+00:00",
+  "elapsed_seconds": 151.684,
+  "events": [
+    {
+      "elapsed_seconds": 0.408,
+      "operation": "show volumes",
+      "success": true,
+      "utc": "2026-07-16T01:45:47.829900+00:00"
+    },
+    {
+      "elapsed_seconds": 0.423,
+      "operation": "show instances",
+      "success": true,
+      "utc": "2026-07-16T01:45:48.253454+00:00"
+    },
+    {
+      "elapsed_seconds": 0.384,
+      "operation": "create volume",
+      "success": true,
+      "utc": "2026-07-16T01:45:48.640080+00:00"
+    },
+    {
+      "elapsed_seconds": 0.358,
+      "operation": "search offers",
+      "success": true,
+      "utc": "2026-07-16T01:45:48.997868+00:00"
+    },
+    {
+      "elapsed_seconds": 0.59,
+      "operation": "create instance",
+      "success": true,
+      "utc": "2026-07-16T01:45:49.588181+00:00"
+    },
+    {
+      "elapsed_seconds": 0.363,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:45:49.951563+00:00"
+    },
+    {
+      "elapsed_seconds": 0.378,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:45:55.338839+00:00"
+    },
+    {
+      "elapsed_seconds": 0.368,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:00.716340+00:00"
+    },
+    {
+      "elapsed_seconds": 0.357,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:06.700614+00:00"
+    },
+    {
+      "elapsed_seconds": 0.369,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:12.339048+00:00"
+    },
+    {
+      "elapsed_seconds": 0.379,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:17.983122+00:00"
+    },
+    {
+      "elapsed_seconds": 4.454,
+      "operation": "scp",
+      "success": true,
+      "utc": "2026-07-16T01:46:24.457902+00:00"
+    },
+    {
+      "elapsed_seconds": 4.356,
+      "operation": "scp",
+      "success": true,
+      "utc": "2026-07-16T01:46:28.814338+00:00"
+    },
+    {
+      "elapsed_seconds": 0.646,
+      "operation": "destroy instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:29.461643+00:00"
+    },
+    {
+      "elapsed_seconds": 0.366,
+      "operation": "search offers",
+      "success": true,
+      "utc": "2026-07-16T01:46:34.831444+00:00"
+    },
+    {
+      "elapsed_seconds": 0.661,
+      "operation": "create instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:35.492907+00:00"
+    },
+    {
+      "elapsed_seconds": 0.351,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:35.843816+00:00"
+    },
+    {
+      "elapsed_seconds": 1.249,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:42.100084+00:00"
+    },
+    {
+      "elapsed_seconds": 0.371,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:47.479456+00:00"
+    },
+    {
+      "elapsed_seconds": 0.369,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:52.858145+00:00"
+    },
+    {
+      "elapsed_seconds": 0.409,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:46:58.267493+00:00"
+    },
+    {
+      "elapsed_seconds": 0.376,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:03.648237+00:00"
+    },
+    {
+      "elapsed_seconds": 0.368,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:09.025619+00:00"
+    },
+    {
+      "elapsed_seconds": 0.371,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:14.405207+00:00"
+    },
+    {
+      "elapsed_seconds": 0.369,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:19.784066+00:00"
+    },
+    {
+      "elapsed_seconds": 1.265,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:26.059019+00:00"
+    },
+    {
+      "elapsed_seconds": 0.358,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:31.420511+00:00"
+    },
+    {
+      "elapsed_seconds": 0.356,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:36.784855+00:00"
+    },
+    {
+      "elapsed_seconds": 0.371,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:42.162859+00:00"
+    },
+    {
+      "elapsed_seconds": 0.362,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:47.533833+00:00"
+    },
+    {
+      "elapsed_seconds": 0.356,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:53.474605+00:00"
+    },
+    {
+      "elapsed_seconds": 0.354,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:47:59.098101+00:00"
+    },
+    {
+      "elapsed_seconds": 0.369,
+      "operation": "show instance",
+      "success": true,
+      "utc": "2026-07-16T01:48:04.759030+00:00"
+    },
+    {
+      "elapsed_seconds": 5.091,
+      "operation": "scp",
+      "success": true,
+      "utc": "2026-07-16T01:48:12.373050+00:00"
+    },
+    {
+      "elapsed_seconds": 0.59,
+      "operation": "destroy instance",
+      "success": true,
+      "utc": "2026-07-16T01:48:12.964913+00:00"
+    },
+    {
+      "elapsed_seconds": 0.425,
+      "operation": "show instances",
+      "success": true,
+      "utc": "2026-07-16T01:48:18.397941+00:00"
+    },
+    {
+      "elapsed_seconds": 0.401,
+      "operation": "show instances",
+      "success": true,
+      "utc": "2026-07-16T01:48:18.798502+00:00"
+    },
+    {
+      "elapsed_seconds": 0.34,
+      "operation": "delete volume",
+      "success": true,
+      "utc": "2026-07-16T01:48:19.138210+00:00"
+    },
+    {
+      "elapsed_seconds": 0.384,
+      "operation": "show volumes",
+      "success": true,
+      "utc": "2026-07-16T01:48:19.521966+00:00"
+    },
+    {
+      "elapsed_seconds": 0.412,
+      "operation": "show volumes",
+      "success": true,
+      "utc": "2026-07-16T01:48:19.933933+00:00"
+    }
+  ],
+  "fixture_bytes": 1048576,
+  "fixture_sha256": "5f390d176a771b45368d2755c1eeac495b19f8c71563588acac415a922249b1b",
+  "machine_id": 45990,
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "status": "GREEN",
+  "volume_offer_id": 32178476,
+  "volume_size_gb": 15
+}

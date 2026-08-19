@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "created_utc": "2026-07-18T06:25:00Z",
+  "status": "FROZEN_BEFORE_PAID_REHEARSAL",
+  "scope": "ephemeral_s3_terminal_transport_gate",
+  "run_id": "parallax-ephemeral-s3-terminal-stock-gate-v1",
+  "base_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_ephemeral_s3_terminal_rehearsal_v1.json",
+    "sha256": "eea9381bf062d952182e6d9d04b3e4f4e2cd65a8238f923b5abb97a93cf57dcb"
+  },
+  "justification": {
+    "unresolved_boundary": "combined_live_S3_HTTP_200_version_id_then_worker_self_DESTROY",
+    "v2_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_rehearsal_v2/receipt.json",
+      "sha256": "3958926731a6805efa16ce1cb353fef196734eb50a389c3a53be6193aa72f945"
+    },
+    "only_semantic_changes": [
+      "new_one_shot_run_identity_and_S3_key",
+      "replace_4.34GB_private_runtime_with_1.31GB_proven_stock_image",
+      "reduce_ephemeral_worker_disk_from_32GB_to_10GB",
+      "remove_ECR_login_and_managed_template_from_transport_only_worker"
+    ]
+  },
+  "one_shot_authorization": {
+    "id": "parallax-ephemeral-s3-terminal-stock-gate-v1",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_ephemeral_s3_terminal_stock_gate_v1.json"
+  },
+  "result_key": "parallax/results/parallax-ephemeral-s3-terminal-stock-gate-v1/terminal.json",
+  "output_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_stock_gate_v1/receipt.json"
+  },
+  "worker_override": {
+    "launch_mode": "stock_direct_ssh",
+    "image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "disk_gb": 10,
+    "minimum_cuda": 0,
+    "bootstrap_seconds": 180
+  },
+  "implementation": {
+    "launcher": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "348e2325064fc9729235d662f22a6beae21dcef15f966cc98583cd82c32c9516"
+    },
+    "worker": {
+      "path": "infra/vast/parallax/ephemeral_s3_worker.py",
+      "sha256": "84da89dedc333cf735d201fd8c672da6f2d3c8b4e79b89aff49498905e355c3a"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "e49321a1f9778c929561c250f5d948737a59bd3ba7662974c1be225d411cd0d5"
+    },
+    "presigner": {
+      "path": "infra/vast/parallax/s3_presign_put.py",
+      "sha256": "8f4f89c1c11c9d878a9942e0de3dddc97d5c0f1b02a011ba238b58803d8f51d4"
+    }
+  }
+}

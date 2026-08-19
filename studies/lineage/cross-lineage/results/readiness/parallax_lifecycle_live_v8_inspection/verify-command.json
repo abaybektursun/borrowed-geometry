@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stderr": "Warning: Permanently added '[ssh7.vast.ai]:36056' (ED25519) to the list of known hosts.\r\nWelcome to vast.ai. If authentication fails, try again after a few seconds, and double check your ssh key.\nHave fun!\n",
+  "stdout": "{\"errors\": [\"manifest missing after reattach\", \"receipt durability is not GREEN\", \"worker teardown is not terminal\"], \"manifest_sha256\": null, \"receipt_sha256\": \"24a694bda78a93ccd66d0cdce69806b84ca6ff77cbb917e6e512f393bd99ce4d\", \"run_id\": \"parallax-lifecycle-live-v8\", \"schema_version\": 1, \"status\": \"RED\", \"volume_reattach_verified\": true}\n"
+}

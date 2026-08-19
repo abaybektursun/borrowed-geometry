@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:44:17Z",
+  "program": "parallax",
+  "status": "FROZEN_REDACTED_PERMISSION_DIAGNOSTIC_ONLY",
+  "provider": "vast.ai",
+  "reason": "observe only Vast's returned permission shape, then revoke; no secret persistence or instance action",
+  "authorization": {
+    "create_then_revoke_named_api_key": "parallax-lifecycle-v1",
+    "persist_secret": false,
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "preconditions": {
+    "active_instances": 0,
+    "matching_named_keys": 0,
+    "secret_file_exists": false,
+    "tests": "74 passed",
+    "permissions_sha256": "2dd083aa334aba03d91f02ab34b157e9accab9bd0594320d772bc4d4c0db46e4",
+    "creator_sha256": "0d1ba073d2c71b84c6af374a921d10977a13c859119b5d9b2a7479f046d33cd7"
+  },
+  "allowed_output": "returned permissions only; secret remains captured in memory and is never printed",
+  "required_terminal_state": "named key absent, secret absent, active instances zero",
+  "next_action": "DIAGNOSE_PERMISSION_REWRITE_THEN_REFREEZE"
+}

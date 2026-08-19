@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:43:06Z",
+  "status": "FROZEN_BEFORE_AWS_CPU_REHEARSAL",
+  "run_id": "parallax-pi0-p2-text-image-pixel-audit-v2",
+  "scope": "independent_nonproducing_pixel_audit_of_exact_durable_Linux_candidate_versions",
+  "claim_boundary": "RUNTIME_IMAGE_PACKAGING_ADJUDICATION_ONLY_NO_MODEL_ENDPOINT_SIMULATOR_GPU_TRAINING_CONFIRMATION_OR_SCIENCE_RESULT",
+  "input_envelope": {
+    "provider": "amazon_s3",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "source_run_id": "parallax-pi0-p2-text-image-s3-stage-v1",
+    "exact_dependency_versions": 3,
+    "exact_candidate_image_versions": 10,
+    "exact_total_versions": 13,
+    "dependency_bytes": 33492935,
+    "candidate_image_bytes": 128190,
+    "total_body_bytes": 33621125,
+    "Fashion_MNIST_source_split": "train",
+    "maximum_decompressed_source_index": 488,
+    "Fashion_MNIST_test_or_confirmation_source_versions": 0,
+    "public_network_dataset_wheel_or_candidate_body_requests": 0
+  },
+  "audit_contract": {
+    "implementation_independent_of_producer_and_first_controller": true,
+    "exact_version_size_SHA256_encryption_check_before_use": true,
+    "Pillow_install": "exact_recovered_12.1.1_cp312_wheel_no_index_no_dependencies",
+    "semantic_item_ID_recomputation": true,
+    "source_label_and_index_recomputation": true,
+    "raw_28x28_SHA256_recomputation": true,
+    "transform": "L_to_RGB_then_224x224_Pillow_Image_Resampling_BICUBIC",
+    "reconstructed_decoded_RGB_SHA256_recomputation": true,
+    "candidate_PNG_decoded_RGB_SHA256_recomputation": true,
+    "first_worker_hash_comparison": true,
+    "new_or_rewritten_image_object_count": 0,
+    "green_requires_all_ten_exact": true
+  },
+  "destination": {
+    "provider": "amazon_s3",
+    "aws_profile_control_plane": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "private": true,
+    "versioning_required": true,
+    "server_side_encryption": "AES256",
+    "full_object_SHA256_service_checksum_required": true,
+    "durable_run_prefix": "parallax/cloud-builder/parallax-pi0-p2-text-image-pixel-audit-v2/",
+    "result_key": "parallax/cloud-builder/parallax-pi0-p2-text-image-pixel-audit-v2/pixel-audit-receipt.json",
+    "exact_result_version_readback_required": true
+  },
+  "compute": {
+    "provider": "aws_ec2",
+    "gpu": false,
+    "instance_type": "t3a.small",
+    "market": "spot",
+    "availability_zone": "us-east-1f",
+    "subnet_id": "subnet-0f8f8a2f0d08df4b5",
+    "ami": "ami-0fd6240f599091088",
+    "root_disk_gb": 8,
+    "root_disk_type": "gp3",
+    "root_disk_encrypted": true,
+    "root_disk_delete_on_termination": true,
+    "instance_initiated_shutdown_behavior": "terminate",
+    "os_shutdown_minutes": 10,
+    "independent_reaper_minutes": 15,
+    "automatic_retry": false
+  },
+  "cost_gate": {
+    "maximum_spot_USD_per_hour": 0.012,
+    "maximum_reaper_lifetime_minutes": 15,
+    "maximum_compute_USD": 0.003,
+    "maximum_root_EBS_USD": 0.001,
+    "maximum_one_shot_infrastructure_USD": 0.01,
+    "automatic_paid_retry": false
+  },
+  "identity_and_access": {
+    "instance_profile": "parallax-cloud-builder-profile",
+    "instance_role": "parallax-cloud-builder-role",
+    "existing_inline_policy": "parallax-cloud-builder",
+    "exact_object_resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "temporary_credential": false,
+    "policy_mutation": false
+  },
+  "authorizations": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "exact_thirteen_S3_body_reads": false,
+    "new_image_write": false,
+    "confirmation_items_read": false,
+    "model_body_read": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "automatic_retry": false
+  },
+  "bound_artifacts": {
+    "packaging_amendment": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-19_parallax_pi0_text_image_packaging_amendment.md",
+      "sha256": "dad605ee65803dc0fa34a9cf473d1aa8ed7103faa0ce6ae45022f46e5392d432"
+    },
+    "post_stage_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v133.json",
+      "sha256": "a6b6bd2808532fc07f79b3b94c885cebd3c39b9ccb42dbee07bbba5c526dee46"
+    },
+    "first_worker_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_text_image_s3_stage_v1/worker-receipt.json",
+      "sha256": "fa1f83bbbbe10682af13857d49dde2e4a1ae5b8cb59baa6dc08ae6165ef8ca0c"
+    },
+    "semantic_manifest": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_discovery_manifest_v1.json",
+      "sha256": "ec7125ca69fdb3e478ee198a74d5690099fdfec0d0d5f6c8993cb3f3053e6287"
+    },
+    "independent_metadata_audit": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_text_image_stage_v1_independent_metadata_audit.json",
+      "sha256": "368fcb0f216163ad6fc5ad025fcb93ad19e4b7fe87f70399ddb616f7e88fea7b"
+    },
+    "predecessor_pixel_audit_void": {
+      "path": "infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/controller-adjudication.json",
+      "sha256": "2bd385148d816ef0f88a127eb4eefcc2070654aef4f217f378d989f6b07fc85b"
+    },
+    "predecessor_all_paid_off": {
+      "path": "infra/aws_parallax/operations/freezes/parallax_pi0_text_image_pixel_audit_post_void_v1.json",
+      "sha256": "4824db37bfbbcf46bd31c939f272ce425450747d154eda5b1f5af0aab403757e"
+    },
+    "aws_lifecycle_controller": {
+      "path": "infra/aws_parallax/pg2_model_stage_launch.py",
+      "sha256": "286be7c05a1534215940858e3d69299955c513a9962aa089e8ab09179c8b1ea4"
+    }
+  },
+  "stop_on": [
+    "any_input_version_size_SHA256_encryption_or_metadata_mismatch",
+    "any_semantic_item_ID_target_label_or_source_index_mismatch",
+    "any_raw_28x28_SHA256_mismatch",
+    "any_reconstructed_candidate_or_first_worker_decoded_RGB_SHA256_mismatch",
+    "any_Fashion_MNIST_test_or_confirmation_source_request",
+    "any_new_or_rewritten_image_object",
+    "any_model_simulator_GPU_training_or_endpoint_operation",
+    "any_result_durability_or_exact_version_readback_failure",
+    "reaper_not_armed_before_release",
+    "any_nonzero_cloud_account_after_cleanup",
+    "any_request_for_retry"
+  ],
+  "forbidden": [
+    "laptop_dependency_dataset_or_image_body_bytes",
+    "public_network_dataset_wheel_or_candidate_body_request",
+    "Fashion_MNIST_test_or_confirmation_source",
+    "new_image_materialization_or_upload",
+    "model_or_checkpoint_read",
+    "model_load_simulator_start_rollout_training_or_endpoint_evaluation",
+    "Vast_instance_volume_or_H100_creation",
+    "Docker_or_local_VM",
+    "automatic_paid_retry"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-input-staging-v1-inspection",
+  "created_utc": "2026-07-17T04:22:05.076130+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v55.json",
+  "lifecycle_spec_sha256": "0c87994912f551550d35b63fdd0b171e1b86102fbe15d17d2614b5ef203cea38",
+  "mode": "inspect",
+  "pid": 25033,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

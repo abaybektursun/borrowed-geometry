@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T19:35:00Z",
+  "status": "SUPERSEDED_BEFORE_PAID_MUTATION",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v3.json",
+    "sha256": "85603be7400b5b264e619ca8f452cc2f367fbae0508e96f2d6629822c795f493"
+  },
+  "execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v116.json",
+    "sha256": "8396d3c6a8a330aefb33ca8807e72d9ddc1b66604c41e1e8f3bdd8e54a6343a2"
+  },
+  "reason": "attempt-specific local launch-state receipt and terminal paths added before any create",
+  "replacement_launch_spec": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v4.json",
+  "instances_created": 0,
+  "h100_instances_created": 0,
+  "vast_volumes_created": 0,
+  "s3_result_objects_written": 0,
+  "gpu_operations": 0,
+  "paid_action": false,
+  "automatic_retry": false
+}

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:33:04Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CHEAP_NON_H100_V9_LIFECYCLE_PLANT_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v35.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch_max_uses": 1,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "non_h100_lifecycle_worker": true,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "exact_scope": {
+    "run_id": "parallax-lifecycle-live-v9",
+    "job": "four-second atomic byte plant with CUDA_VISIBLE_DEVICES empty",
+    "persistent_volume_id": 45042496,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v9_launch.json"
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v22.json",
+      "sha256": "fe11ba85db9cca2234629c663b9b294e2b4381a4f09fcfd4cb31cd98d621a759"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v9_preauthorization_gate.json",
+      "sha256": "8e19ed519fecea9d3d1da02adeb8989b122263394b1330dc95826ff8c186d99a"
+    }
+  },
+  "required_before_mutation": [
+    "account_has_zero_instances",
+    "claim_path_does_not_exist",
+    "all_bound_hashes_match",
+    "91_lifecycle_tests_pass",
+    "9_weight_free_branches_pass",
+    "3_of_3_local_exact_bytes_match"
+  ],
+  "normal_path": [
+    "gateway_guardian_before_worker",
+    "supervisor_waiting_release_before_job",
+    "worker_arm_then_gateway_arm_and_execution_release",
+    "first_exact_complete_pass_STOP_then_DESTROY",
+    "gateway_self_destroy_after_terminal_receipt"
+  ],
+  "failure_path": [
+    "missing_release_never_starts_job",
+    "missing_heartbeat_or_unproven_bytes_STOP_and_preserve_disk",
+    "independent_210_second_worker_hard_STOP",
+    "independent_660_second_gateway_DESTROY",
+    "no_automatic_retry"
+  ],
+  "promotion_boundary": "NO_H100_RETRY_UNTIL_SEPARATE_V9_VOLUME_REATTACH_PROVES_ALL_THREE_EXACT_ARTIFACTS",
+  "next_action": "CONSUME_SINGLE_V9_GUARDED_LAUNCH_CLAIM"
+}

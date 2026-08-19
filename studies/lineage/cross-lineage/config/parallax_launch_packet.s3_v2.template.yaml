@@ -1,0 +1,115 @@
+# Compose with the hash-frozen v1 launch template. All non-listed sections are inherited exactly;
+# lifecycle is replaced in full and resource_projection_additions are mandatory.
+schema_version: 2
+program: parallax
+status: FROZEN_S3_EPHEMERAL_LAUNCH_TEMPLATE_OVERLAY
+created_utc: 2026-07-18T16:48:00Z
+
+composition:
+  base_template:
+    path: studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml
+    sha256: ad72548f2d10d9febeb8cbc88f30e25697da86e4a2b842bfb84c4ce44e8cb0e2
+  execution_amendment:
+    path: studies/lineage/cross-lineage/config/parallax_execution_safety_amendment_v2.yaml
+    sha256: 3987704d5884ce47d22644b033b2e4d5576314b920223ef0bdb030c7bbc220de
+  strategy: inherit_all_base_sections_replace_lifecycle_add_resource_projection_fields
+  inherited_sections:
+    - freeze
+    - big_run_trigger
+    - science
+    - range
+    - confounds
+    - mechanics
+    - one_cell_rehearsal
+    - numerics
+    - analysis
+    - stop_rules
+    - review
+    - go
+  old_lifecycle_fields_authoritative: false
+  base_resources_authoritative_with_additions_below: true
+
+lifecycle:
+  provider: vast.ai
+  launcher: REQUIRED_HASH_BOUND_EPHEMERAL_S3_LAUNCHER
+  launcher_sha256: REQUIRED
+  runtime_image: 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6
+  runtime_managed_template_hash: a49dfc59f765f8c5b9c1e0c3a318a486
+  direct_vast_create_forbidden: true
+  offer_selection: literal_cheapest_eligible_all_regions_at_mutation_time
+  suitability_gate_before_price_ordering: true
+  machine_quarantine_before_price_ordering: true
+  exact_offer_census_evidence: REQUIRED_ARTIFACT_PATH
+  worker:
+    gpu_count: 1
+    gpu_kind: H100_80GB_or_larger
+    exact_scratch_gb: REQUIRED_MEASURED_PLUS_30PCT
+    reserve_disk_fraction: 0.20
+    persistent_volume: forbidden
+    storage_gateway: forbidden
+    aws_credentials: forbidden
+    dependency_install: forbidden
+    maximum_idle_gpu_seconds_after_durable_result: 5
+    bootstrap_deadline_seconds: REQUIRED_MEASURED
+    hard_destroy_ttl_seconds: REQUIRED
+  guardian:
+    created_before_h100: true
+    exact_worker_id_acknowledged_before_job_release: true
+    independent_hard_destroy_ttl: true
+    evidence: REQUIRED_ARTIFACT_PATH
+  aws_s3:
+    role: sole_durable_system_of_record
+    profile: fuelos
+    region: us-east-1
+    bucket: REQUIRED
+    versioning: REQUIRED_GREEN
+    server_side_encryption: AES256
+    inputs_exact_version_or_checksum_head: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+    presigned_least_authority_transfer: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+    artifact_exact_version_and_sha256: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+    terminal_exact_version_and_sha256: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+    controller_version_pinned_readback: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  phase_gates:
+    source_set_closure_before_processor: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+    processor_or_interface_preflight_before_weights: {status: REQUIRED_GREEN_OR_NOT_APPLICABLE, evidence: REQUIRED_ARTIFACT_PATH}
+    weight_hydration_before_science: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+    science_started_marker: REQUIRED
+    pre_science_failure_action: terminal_to_s3_then_destroy
+    post_science_upload_failure_action: stop_gpu_preserve_scratch_for_bounded_manual_s3_recovery
+  teardown:
+    archive_and_terminal_durable_before_destroy: true
+    destroy_known_instances: true
+    known_instance_absence_consecutive_observations: 3
+    whole_account_zero_required: true
+    recurring_vast_storage_after_success: 0
+    evidence: REQUIRED_ARTIFACT_PATH
+  laptop_boundary:
+    model_bytes: 0
+    dataset_bytes: 0
+    container_bytes: 0
+    archive_bytes: 0
+    evidence: REQUIRED_ARTIFACT_PATH
+  automatic_paid_retry: forbidden
+  weight_free_plants: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  state_recorder_exact_schema_plant: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  source_closure_missing_and_mismatch_plants: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  tokenizer_or_interface_red_teardown_plant: {status: REQUIRED_GREEN_OR_NOT_APPLICABLE, evidence: REQUIRED_ARTIFACT_PATH}
+  no_create_rehearsal: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+  one_shot_claim_absent_before_mutation: {status: REQUIRED_GREEN, evidence: REQUIRED_ARTIFACT_PATH}
+
+resource_projection_additions:
+  current_s3_planning_allocation_tb: 1
+  projected_s3_fraction_after_stage: REQUIRED_LT_1_OR_SEPARATE_RETENTION_REVIEW
+  fixed_vast_scratch_minimum: forbidden
+  scratch_request_rule: measured_peak_plus_30pct
+  current_rehearsed_range_cell_scratch_gb: 80
+  recurring_vast_storage_after_success: 0
+
+review_additions:
+  frozen_historical_hashes_green: REQUIRED
+  execution_amendment_hash_green: REQUIRED
+  effective_policy_validator_green: REQUIRED_ARTIFACT_PATH
+  current_vast_account_zero: REQUIRED_ARTIFACT_PATH
+  current_paid_authorization: NO_GO
+
+go: false

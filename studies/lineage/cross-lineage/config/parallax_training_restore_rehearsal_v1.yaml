@@ -1,0 +1,59 @@
+schema_version: 1
+program: parallax
+stage: training_restore_rehearsal
+status: frozen_before_h100
+freeze_id: parallax-training-restore-rehearsal-v1
+authored: 2026-07-16
+
+provider:
+  name: vast.ai
+  gpu: H100
+  instance_id: 45090770
+  maximum_wall_minutes: 10
+  forbidden: [modal, aws, legacy_mlops]
+
+lineage:
+  id: pg1_pi
+  role: primary
+  checkpoint_role: fused
+  supporting_lineage_run: false
+
+source_checkpoint:
+  step: 1
+  bytes: 87485917
+  sha256: 38e83975075ced00f30c4299910e6d4c5e3bbd829a0b17b2abfce41fca38b3c7
+  persistent_path: /volume/parallax/results/training-real-gate-v1/artifacts/pg1_pi/step-000001.pt
+  h100_original_must_be_deleted_before_restore: true
+  restored_copy_hash_must_match: true
+
+resume:
+  branches: 2
+  fresh_model_process_per_branch: true
+  start_step: 1
+  stop_step: 2
+  exact_fields:
+    - initial_trainable_sha256
+    - initial_optimizer_sha256
+    - final_trainable_sha256
+    - final_optimizer_sha256
+    - frozen_before_sha256
+    - frozen_after_sha256
+  update_metrics_exact: true
+  resumed_checkpoint_step: 2
+
+firewalls:
+  confirmation_items_read: 0
+  science_claim: false
+  task_range_adjudication: false
+  cross_gemma_comparison: false
+
+required_external_receipt:
+  - persistent_source_hash_verified
+  - h100_original_deleted
+  - volume_copy_restored_to_h100
+  - restored_hash_verified
+  - upload_bytes_measured
+  - restore_bytes_measured
+  - restore_wall_seconds_measured
+
+claim_boundary: mechanical_storage_and_resume_only_no_scientific_claim

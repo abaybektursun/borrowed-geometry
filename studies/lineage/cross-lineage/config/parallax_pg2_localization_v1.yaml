@@ -1,0 +1,141 @@
+schema_version: 1
+program: parallax
+stage: pg2_prefix_position_localization
+status: frozen_before_new_panel_materialization
+freeze_id: parallax-pg2-localization-v1
+authored: 2026-07-16
+
+question: >-
+  Is the sealed PaliGemma-2 early-language directional range concentrated at image-token positions,
+  prompt/BOS positions, both, or only their distributed full-prefix combination?
+
+prerequisites:
+  behavioral_confirmation_sha256: 43b68686587e0e9eda28261040dbd8367b4fb019ce3df3ca9d586b3288294609
+  behavioral_verdict: GREEN_DIRECTIONAL_RANGE
+  provenance_audit_status: GREEN_RESULT_UNCHANGED_RESERVE_DISQUALIFIED
+  old_confirmation_rows_may_be_reused: false
+
+lineage:
+  id: pg2
+  role: supporting
+  checkpoint: google/paligemma2-3b-pt-224
+  revision: 96eeb174da13ca1a2b247e4d0867436296c36420
+  primary_pg1_site_remains_canceled: true
+  pi_and_pi05_implications: none
+
+site:
+  component: language_residual
+  layer_index: 0
+  hook: output_of_complete_decoder_layer
+  dtype: bfloat16
+  attention: eager
+  use_cache: false
+  teacher_forced_suffix_positions: forbidden
+  expected_image_tokens_per_item: 256
+  image_token_index_source: model_config
+
+direction:
+  source: parallax_behavioral_calibration_v1/pg2-direction.safetensors
+  file_sha256: 27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602
+  tensor_sha256: 2d779cd4b96443d04532cc08288cfb32f8231ae131e30ce24e1f8edd7c72de7c
+  may_be_refit: false
+  random_seed_namespace: parallax-pg2-localization-v1
+
+new_panel:
+  task_id: rel_a_spatial_selection_localization_v1
+  generator: infra/vast/parallax/materialize_localization_panel.py
+  generator_seed_domains:
+    discovery_eval: parallax-localization-shapes-v1-discovery
+    confirmation_eval: parallax-localization-shapes-v1-confirmation
+  generated_only_after_design_generator_calibration_confirmation_and_adjudicator_are_committed: true
+  discovery_items: 16
+  confirmation_items: 32
+  candidates: [A, B, C, D]
+  discovery_per_target: 4
+  confirmation_per_target: 8
+  cross_split_source_image_and_item_hash_overlap_max: 0
+  item_level_confirmation_metadata_emission_before_execution_freeze: forbidden
+  frozen_aggregate_only_panel_audit_after_design_commit: allowed
+
+locations:
+  full_prefix: all_nonpadding_nonsuffix_positions
+  image_tokens: full_prefix_and_input_id_equals_model_image_token_index
+  prompt_tokens: full_prefix_minus_image_tokens
+  partition_must_be_exact_and_disjoint: true
+
+energy:
+  reference: full_prefix_total_l2_per_item
+  common_reference_amplitude_ladder: [0.0003, 0.001, 0.003]
+  full_sensitive_median_suffix_kl_window: [0.001, 0.05]
+  every_sensitive_location_p90_suffix_kl_max: 0.2
+  selected_amplitude_rule: >-
+    smallest amplitude with full-sensitive discovery median suffix KL in [0.001,0.05], while every
+    sensitive location has p90 suffix KL <= 0.2
+  location_per_token_scale: reference_amplitude_times_sqrt(full_prefix_tokens/location_tokens)
+  maximum_location_per_token_activation_rms_fraction: 0.005
+  exact_total_energy_matched_across_locations_per_item: true
+  injected_bfloat16_max_relative_total_energy_error: 0.005
+
+cells:
+  arms:
+    - full_sensitive
+    - full_rotated
+    - full_white
+    - image_sensitive
+    - image_rotated
+    - prompt_sensitive
+    - prompt_rotated
+  rotated_control: >-
+    deterministic item-specific coherent unit vector orthogonal to sensitive; the identical vector
+    is reused across image-token and prompt-token masks for each item
+  white_control_scope: full_prefix_positive_replication_only
+  baseline_forward_shared_within_item: true
+
+mde:
+  floor_source: >-
+    maximum of 0.01 nats, the prior PG2 frozen MDE 0.01623500026762481, the 97.5-percent discovery
+    sign-flip band of full-rotated minus full-white damage, and the corresponding band of
+    rotated-image minus rotated-prompt damage
+  copied_to_pg1: forbidden
+  fixed_minimum_nats: 0.01
+  prior_pg2_frozen_mde_nats: 0.01623500026762481
+  sign_flip_draws: 20000
+  sign_flip_absolute_two_sided_quantile: 0.975
+  bootstrap_draws: 20000
+  familywise_lower_quantile: 0.00625
+
+adjudication:
+  full_positive_control: >-
+    full sensitive must beat both full rotated and full white by at least the MDE with both
+    familywise lower bounds above zero
+  location_advantage: sensitive_minus_rotated_within_location
+  location_contrast: image_advantage_minus_prompt_advantage
+  worlds:
+    - VOID_NO_FULL_PREFIX_REPLICATION
+    - IMAGE_TOKEN_POSITION_DOMINANT
+    - PROMPT_POSITION_DOMINANT
+    - MIXED_POSITION_RANGE
+    - DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE
+  semantic_image_content_claim_licensed: false
+
+branch_rules:
+  VOID_NO_FULL_PREFIX_REPLICATION: cancel_pg2_operator_escalation_at_this_assay
+  PROMPT_POSITION_DOMINANT: cancel_multimodal_operator_claim_and_test_language_prefix_only_if_needed
+  IMAGE_TOKEN_POSITION_DOMINANT: license_one_image_position_scalar_g2_cell_before_any_spectrum
+  MIXED_POSITION_RANGE: license_one_full_prefix_scalar_g2_cell_only
+  DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE: license_one_full_prefix_scalar_g2_instrumentation_cell_only
+  full_operator_atlas: forbidden
+  top8_before_scalar_g2_green: forbidden
+
+hard_stops:
+  - old_confirmation_panel_reused
+  - new_panel_generated_before_all_scientific_runners_and_adjudicator_are_committed
+  - confirmation_item_level_metadata_exposed_outside_frozen_aggregate_audit_before_execution_freeze
+  - image_prompt_masks_fail_exact_partition
+  - image_token_count_not_256
+  - suffix_or_padding_position_affected
+  - identity_or_zero_add_not_exact
+  - total_energy_mismatch
+  - localized_per_token_amplitude_above_0.005_activation_rms
+  - any_location_saturated
+  - parameter_identity_pointer_or_mutation_version_changes

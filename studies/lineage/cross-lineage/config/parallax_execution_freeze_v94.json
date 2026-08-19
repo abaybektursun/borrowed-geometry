@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T13:23:30Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_PG2_OPTIMIZER_GREEN_ALL_PAID_ACTION_OFF",
+  "scope": "PG2_optimizer_answered_seed17_range_not_run",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v3",
+  "supersedes_for_execution": "parallax_execution_freeze_v93.json",
+  "result": {
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_optimizer_scale_s3_v3.json",
+      "sha256": "096be1ed2c4bdd5bc3c24465d74c865c1d504b43e026b7c3cc54f2a04543f0c5"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_pg2_v3/receipt.json",
+      "sha256": "10648d492b4677abaf4c9046a5a689fe15d6229d5c4c03dd03d759a245120409"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_pg2_v3/terminal.json",
+      "sha256": "25062e4659b0f26b1590c37f41a051736b39cfbf8fdeb165b20ddc4198a42e09"
+    },
+    "launch_state": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_pg2_v3/launch-state.json",
+      "sha256": "5bd014e1e33ef91998ee937842f253b1444198f4130c246a4aabc52224716dec"
+    },
+    "adjudication": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v3_adjudication.json",
+      "sha256": "97e4e17140acd7d9b4b7ac4dd96ff5f51888ce561c70dd5fe987270d89d16a1d"
+    },
+    "invoice": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v3_invoice.json",
+      "sha256": "085bb772a49f9506e9681d345ad392f6d8785fdae86a07c1a2da89d2277eaddb"
+    },
+    "teaching_visual": {
+      "path": "studies/lineage/cross-lineage/visuals/parallax_pg2_optimizer_scale_result_v1.svg",
+      "sha256": "07f29c48fca2f966d73b6641f371569c7227fc560a5f0e9f6922b2ec6d8b2d5e"
+    }
+  },
+  "state": {
+    "PG1_optimizer_scale": "ANSWERED_LR_1E_5",
+    "PG1_seed_17_range": "PROVISIONAL_RANGE_NONPROMOTION",
+    "PG2_optimizer_scale": "ANSWERED_LR_1E_5_INDEPENDENTLY",
+    "PG2_seed_17_range": "UNANSWERED",
+    "PG1_seed_29": "NOT_RUN",
+    "PG2_seed_29": "NOT_RUN",
+    "G3": "NOT_GREEN",
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "posted_provider_subtotal_usd": 0.361
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "required_before_any_fresh_paid_action": [
+    "freeze_exact_PG2_seed17_nonpromotion_range_source_contract",
+    "bind_independently_selected_PG2_LR_1e_5_without_importing_PG1_result",
+    "hold_task_images_prompt_adapter_batch_update_schedule_and_seed17_fixed",
+    "prove_all_small_source_lineage_and_evaluation_firewall_checks_before_model_hydration",
+    "pass_planted_tests_and_fresh_zero_create_rehearsal",
+    "issue_separate_one_shot_execution_freeze_with_current_market_and_account_zero"
+  ],
+  "forbidden": [
+    "reuse_or_retry_PG2_optimizer_v3",
+    "any_PG1_seed29_before_PG2_seed17_range_decision",
+    "any_automatic_paid_retry",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_laptop_model_or_data_bytes",
+    "any_confirmation_item_read",
+    "any_promotion_or_G3_claim",
+    "any_raw_cross_generation_objective_comparison",
+    "any_single_PG1_to_PG2_causal_chain_claim"
+  ],
+  "next_high_information_action": "DESIGN_AND_PREFLIGHT_ONE_PG2_SEED17_NONPROMOTION_RANGE_SCREEN_AT_LR_1E_5",
+  "claim_boundary": "PG2_SUPPORTING_OPTIMIZER_SCALE_ANSWERED_TASK_RANGE_STILL_UNANSWERED"
+}

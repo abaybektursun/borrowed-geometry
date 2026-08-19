@@ -1,0 +1,11 @@
+{
+  "active_instance_count_before_probe": 0,
+  "instance_list_allowed": true,
+  "instance_manage_authorized": true,
+  "nonexistent_instance_destroy_http_status": 404,
+  "nonexistent_instance_stop_http_status": 404,
+  "secret_logged": false,
+  "status": "GREEN",
+  "volume_endpoint_denied": true,
+  "volume_endpoint_http_status": 401
+}

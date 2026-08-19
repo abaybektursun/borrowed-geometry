@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "status": "GREEN_STAGE_SPECIFIC_CACHE_CONTRACT",
+  "provider": "vast.ai",
+  "stage": "pg2_prefix_position_localization",
+  "content_manifest_sha256": "1bd59da75535a310c0890e4e30e27912f83b573f8c47c68fd3a9975d4c7815a6",
+  "source_full_cache_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+  "repositories": [
+    {
+      "repo": "google/paligemma2-3b-pt-224",
+      "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+      "files": [
+        {"bytes": 1332, "path": "config.json", "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640"},
+        {"bytes": 173, "path": "generation_config.json", "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3"},
+        {"bytes": 4993319560, "path": "model-00001-of-00002.safetensors", "sha256": "34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd"},
+        {"bytes": 1071263816, "path": "model-00002-of-00002.safetensors", "sha256": "02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5"},
+        {"bytes": 75145, "path": "model.safetensors.index.json", "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e"},
+        {"bytes": 424, "path": "preprocessor_config.json", "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24"},
+        {"bytes": 733, "path": "special_tokens_map.json", "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d"},
+        {"bytes": 34600820, "path": "tokenizer.json", "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da"},
+        {"bytes": 242593, "path": "tokenizer_config.json", "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad"}
+      ]
+    }
+  ]
+}

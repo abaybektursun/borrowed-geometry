@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T03:08:00Z",
+  "program": "parallax",
+  "status": "FROZEN_PG1_CACHE_GREEN_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v66.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "paid_cache_audit": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "result": {
+    "status": "GREEN_EXACT_PG1_CACHE_INTEGRITY",
+    "repository": "google/paligemma-3b-pt-224",
+    "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+    "file_count": 12,
+    "verified_bytes": 11715866017,
+    "all_size_and_sha256_bindings_match": true,
+    "hash_elapsed_seconds": 36.33091437071562,
+    "durable_volume_result": "/volume/parallax/cache-audits/parallax-pg1-cache-audit-v2/audit-result.json",
+    "result_triggered_stop_armed": true,
+    "worker_created": false,
+    "h100_created": false,
+    "gpu_work": false,
+    "model_loaded": false,
+    "network_reads": 0,
+    "final_vast_instances": 0
+  },
+  "bound_artifacts": {
+    "audit": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_audit_v2/audit.json",
+      "sha256": "b775dfc025e23465f60d76036e45179e3a9d093ba6e84b42514f9b3c7ae36d67"
+    },
+    "audit_result": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_audit_v2/audit-result.json",
+      "sha256": "e07ab147e5db2865f0e89bba3a54702177f5bd8f810ec060bfecaff33c9f6258"
+    },
+    "account_zero": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_audit_v2/final-account-audit.json",
+      "sha256": "fab541e4a9b66439ce15d377ef94ea6907a0ec84d5fae42f2f8f901954322b49"
+    },
+    "authorization_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_cache_audit_v2_audit.json",
+      "sha256": "0abc3ceab124d7403583d41b7e415e174e50922d4282c4c25a3b4ed94ae5b166"
+    }
+  },
+  "next_action": "CLOUD_MATERIALIZE_EXACT_TASK_SUBSET_THEN_PROVE_STAGING_ON_CHEAP_NON_H100",
+  "promotion_boundary": "PG1_WEIGHT_CACHE_GREEN_BUT_NO_DATA_STAGING_NO_H100_NO_MODEL_LOAD_NO_TRAINING_NO_SCIENCE"
+}

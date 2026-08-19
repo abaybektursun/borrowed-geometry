@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "task_counts": {
+    "iface_a_permuted_abcd": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "iface_b_nonce_output_codes": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "new_a_nonce_fact_binding": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "new_b_image_nonce_binding": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "rel_a_spatial_selection": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "rel_b_relation_comparison": {
+      "confirmation_eval": 128,
+      "discovery_eval": 128,
+      "train": 256
+    },
+    "vr_a_beans_balanced": {
+      "confirmation_eval": 96,
+      "discovery_eval": 96,
+      "train": 192
+    },
+    "vr_b_fashion_category": {
+      "confirmation_eval": 160,
+      "discovery_eval": 160,
+      "train": 320
+    }
+  },
+  "total_items": 4096
+}

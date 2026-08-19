@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX S3-only H100 lifecycle after machine-eligibility correction</title>
+  <desc id="desc">A mode-specific evidence registry filters H100 machines before price ordering. Versioned AWS S3 is the sole durable store, Vast supplies only disposable compute and scratch, and S3 durability precedes immediate self-destroy.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071522"/><stop offset="1" stop-color="#12253a"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="7" stdDeviation="9" flood-opacity=".30"/></filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#73d9a0"/></marker>
+    <style>text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#eef7ff}.title{font-size:35px;font-weight:800}.head{font-size:24px;font-weight:750}.body{font-size:18px}.small{font-size:15px}.tiny{font-size:13px}.muted{fill:#a6b7c8}.green{fill:#73d9a0}.amber{fill:#ffc56e}.red{fill:#ff7c87}.card{fill:#132b3d;stroke:#31516a;stroke-width:2}.gcard{fill:#10362b;stroke:#4ac98a;stroke-width:2}.acard{fill:#3a2b18;stroke:#e6a547;stroke-width:2}.rcard{fill:#3b2028;stroke:#dc6674;stroke-width:2}</style>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bg)"/>
+  <text x="55" y="61" class="title">AWS owns durability. Vast owns only the current minute.</text>
+  <text x="55" y="93" class="body muted">S3-only H100 path · eligibility correction · freeze v79</text>
+
+  <rect x="55" y="122" width="1090" height="145" rx="20" class="card" filter="url(#shadow)"/>
+  <text x="82" y="158" class="small amber">BEFORE ANY H100 CREATE</text>
+  <rect x="82" y="178" width="315" height="62" rx="13" class="acard"/>
+  <text x="100" y="204" class="small">Exact-mode evidence registry</text>
+  <text x="100" y="226" class="tiny muted">active 59184 · 81035 · 141549</text>
+  <line x1="397" y1="209" x2="470" y2="209" stroke="#73d9a0" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="480" y="178" width="285" height="62" rx="13" class="gcard"/>
+  <text x="500" y="204" class="small green">Exact suitability filter</text>
+  <text x="500" y="226" class="tiny muted">80 GB · RAM · disk · network</text>
+  <line x1="765" y1="209" x2="838" y2="209" stroke="#73d9a0" stroke-width="4" marker-end="url(#arrow)"/>
+  <rect x="848" y="178" width="270" height="62" rx="13" class="gcard"/>
+  <text x="868" y="204" class="small green">Cheapest eligible offer</text>
+  <text x="868" y="226" class="tiny muted">fresh all-region price ordering</text>
+
+  <rect x="55" y="294" width="1090" height="235" rx="20" class="card" filter="url(#shadow)"/>
+  <rect x="82" y="341" width="245" height="122" rx="16" class="gcard"/>
+  <text x="105" y="373" class="small green">SOLE DURABLE STORE</text>
+  <text x="105" y="407" class="head">AWS S3</text>
+  <text x="105" y="435" class="small muted">versioned · private · AES256</text>
+  <line x1="327" y1="402" x2="445" y2="402" stroke="#73d9a0" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="345" y="383" class="tiny green">exact version GETs</text>
+  <rect x="455" y="341" width="290" height="122" rx="16" class="card"/>
+  <text x="478" y="373" class="small">VAST DISPOSABLE WORKER</text>
+  <text x="478" y="407" class="head">H100 + scratch</text>
+  <text x="478" y="435" class="small muted">≤ 1 TB · no volume · no AWS key</text>
+  <line x1="745" y1="402" x2="863" y2="402" stroke="#73d9a0" stroke-width="4" marker-end="url(#arrow)"/>
+  <text x="757" y="371" class="tiny green">HTTP 200 + VersionId</text>
+  <text x="774" y="389" class="tiny green">then self-DESTROY</text>
+  <rect x="873" y="341" width="245" height="122" rx="16" class="gcard"/>
+  <text x="896" y="373" class="small green">DURABLE TERMINAL</text>
+  <text x="896" y="407" class="head">AWS S3</text>
+  <text x="896" y="435" class="small muted">exact controller restore</text>
+  <text x="600" y="496" text-anchor="middle" class="small muted">Different-machine guardian · 60 s post-running SSH cutoff · 960 s worker hard bound</text>
+
+  <rect x="55" y="555" width="520" height="112" rx="18" class="gcard"/>
+  <text x="80" y="591" class="head green">SUCCESS PATH</text>
+  <text x="80" y="622" class="body">S3 proven → immediate destroy → zero resources</text>
+  <text x="80" y="648" class="small muted">No recurring Vast storage charge.</text>
+  <rect x="605" y="555" width="540" height="112" rx="18" class="rcard"/>
+  <text x="630" y="591" class="head red">S3 FAILURE PATH</text>
+  <text x="630" y="622" class="body">STOP worker → preserve scratch → bounded recovery</text>
+  <text x="630" y="648" class="small muted">Never destroy the only result copy.</text>
+  <text x="600" y="701" text-anchor="middle" class="small amber">Current audited state: 0 instances · 0 volumes · v2 VOID before H100 create · paid work OFF</text>
+</svg>

@@ -1,0 +1,9 @@
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 3186.76it/s]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 4153.23it/s]
+Fetching 12 files:   0%|          | 0/12 [00:00<?, ?it/s]Fetching 12 files: 100%|██████████| 12/12 [00:00<00:00, 5159.05it/s]
+Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files:  25%|██▌       | 1/4 [00:00<00:00,  5.98it/s]Fetching 4 files:  50%|█████     | 2/4 [02:09<02:32, 76.18s/it]Fetching 4 files: 100%|██████████| 4/4 [02:09<00:00, 32.39s/it]
+Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files:  25%|██▌       | 1/4 [00:00<00:00,  5.95it/s]Fetching 4 files:  50%|█████     | 2/4 [02:12<02:36, 78.03s/it]Fetching 4 files: 100%|██████████| 4/4 [02:12<00:00, 33.17s/it]
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Fetching 10 files:  10%|█         | 1/10 [00:00<00:03,  2.80it/s]Fetching 10 files:  30%|███       | 3/10 [01:34<04:04, 34.94s/it]Fetching 10 files: 100%|██████████| 10/10 [01:34<00:00,  9.45s/it]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:  11%|█         | 1/9 [00:00<00:02,  3.24it/s]Fetching 9 files:  33%|███▎      | 3/9 [00:58<02:10, 21.71s/it]Fetching 9 files: 100%|██████████| 9/9 [00:58<00:00,  6.52s/it]
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files:  11%|█         | 1/9 [00:00<00:02,  3.20it/s]Fetching 9 files:  33%|███▎      | 3/9 [00:56<02:06, 21.03s/it]Fetching 9 files: 100%|██████████| 9/9 [00:56<00:00,  6.32s/it]
+{"output": "/workspace/parallax/evidence/cache-hydration.json", "status": "GREEN", "verified_bytes": 71411428681}

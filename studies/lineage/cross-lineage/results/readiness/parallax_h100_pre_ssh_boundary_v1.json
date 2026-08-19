@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:52:00Z",
+  "program": "parallax",
+  "status": "RED_REPRODUCED_ACROSS_CUSTOM_AND_STOCK_DIGEST_IMAGES",
+  "attempt_count": 3,
+  "distinct_machine_count": 3,
+  "attempts": [
+    {"machine_id": 141956, "gpu": "H100 PCIE", "image_class": "custom_runtime_digest", "terminal_state": "exited", "ssh_ready": false},
+    {"machine_id": 141549, "gpu": "H100 NVL", "image_class": "custom_runtime_digest", "terminal_state": "exited", "ssh_ready": false},
+    {"machine_id": 81035, "gpu": "H100 PCIE", "image_class": "stock_image_digest", "terminal_state": "exited", "ssh_ready": false}
+  ],
+  "common_path": {
+    "create_mode": "raw_cli_image_plus_ssh_direct",
+    "gpu_work_released": false,
+    "job_released": false,
+    "model_or_data_read": false,
+    "final_active_instances_each_attempt": 0
+  },
+  "adjudication": {
+    "custom_runtime_image_is_sole_cause": "REJECTED",
+    "raw_launch_mode_or_H100_host_access_remains": "LIVE",
+    "third_raw_cli_image_retry": "FORBIDDEN"
+  },
+  "next_gate": "ONE_CURRENT_OFFICIAL_RECOMMENDED_NVIDIA_CUDA_TEMPLATE_CONTROL",
+  "scientific_status": "NO_SCIENTIFIC_RESULT"
+}

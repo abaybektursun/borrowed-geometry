@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:32:39Z",
+  "status": "FROZEN_POST_PI0_TEXT_IMAGE_PIXEL_AUDIT_VOID_ALL_PAID_ACTION_OFF",
+  "run_id": "parallax-pi0-p2-text-image-pixel-audit-v1",
+  "consumed_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v134.json",
+    "sha256": "12eee18a47be3399b060360417af023e662cee95056913858803c6cc8d51888d"
+  },
+  "raw_terminal_status": {
+    "path": "infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/STATUS.json",
+    "sha256": "7d7bb3e03f73f4b585cc2aaca550af762b60a7d7276f919b1431ca2f7241f35b",
+    "reported_status": "RED_PI0_TEXT_IMAGE_PIXEL_AUDIT_EXIT",
+    "exit_code": 1
+  },
+  "raw_terminal_log": {
+    "path": "infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/job.log",
+    "sha256": "f2ab51538b5d494449630421ff4472481b39aaf359d7c99e480d2b9b701e310b"
+  },
+  "controller_adjudication": {
+    "path": "infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/controller-adjudication.json",
+    "sha256": "2bd385148d816ef0f88a127eb4eefcc2070654aef4f217f378d989f6b07fc85b",
+    "status": "VOID_INSTRUMENT_COMPACT_DEPENDENCY_ROW_INDEX"
+  },
+  "boundary": {
+    "exact_input_versions_recovered": 13,
+    "pixel_comparisons_completed": 0,
+    "durable_pixel_audit_receipt_created": false,
+    "scientific_input_package_licensed": false,
+    "attempts_consumed": 1,
+    "automatic_retry": false
+  },
+  "post_defect_fix": {
+    "user_data_path": "infra/aws_parallax/pi0_text_image_pixel_audit_user_data.sh",
+    "user_data_sha256": "c320cd2bd76da41d0c9599568f9d265242d39da60036f4abce8d73989739e485",
+    "launcher_path": "infra/aws_parallax/pi0_text_image_pixel_audit_launch.py",
+    "launcher_sha256": "8d9761cb8e64e47101b88698707d8bc050bb362b0efca0ab17b6dfe0e768273f",
+    "named_control_fields_replace_positional_indices": true,
+    "focused_tests_passed": 36,
+    "full_PARALLAX_tests_passed": 666,
+    "paid_execution_authorized": false
+  },
+  "terminal_state": {
+    "PARALLAX_AWS_instances": 0,
+    "PARALLAX_AWS_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0,
+    "paid_compute_active": false
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "exact_S3_body_read": false,
+    "new_image_write": false,
+    "confirmation_items_read": false,
+    "model_body_read": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "automatic_retry": false
+  },
+  "claim_boundary": "INSTRUMENT_VOID_NO_PIXEL_EQUIVALENCE_OR_SCIENCE_RESULT_INPUT_PACKAGE_UNLICENSED"
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:53:00Z",
+  "program": "parallax",
+  "status": "FROZEN_STOCK_IMAGE_REDESIGN_GREEN_ALL_PAID_ACTIONS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v44.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "final_live_state": {
+    "active_instances": 0,
+    "H100_created": false
+  },
+  "bound_artifacts": {
+    "no_paid_lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v27.json",
+      "sha256": "a510d9b740b61b5f98887f013d0fca18a6749dc0280fef9197e810297ee25ecc"
+    },
+    "stock_image_redesign": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_stock_image_redesign_v1.json",
+      "sha256": "af405e4e65c2daafd8f196690c8b9cc3628145d1014ea9b0acaa3c218964972f"
+    }
+  },
+  "audit_conclusion": {
+    "exact_amd64_image_digest": "GREEN",
+    "compressed_size_gate": "GREEN_1_313GB_LE_1_5GB",
+    "split_gateway_worker_images": "GREEN",
+    "live_command_fail_closed_gate": "GREEN_LOCAL_PLANT",
+    "tests": "GREEN_99_PASSED",
+    "normal_live_result_teardown": "STILL_UNPROVEN"
+  },
+  "promotion_boundary": "NO_PAID_STOCK_IMAGE_PLANT_UNTIL_A_NEW_ONE_SHOT_SPEC_AND_PREAUTHORIZATION_PACKET_BIND_THIS_REDESIGN",
+  "next_action": "AUDIT_AND_COMMIT_STOCK_IMAGE_REDESIGN_NO_PROVIDER_MUTATION"
+}

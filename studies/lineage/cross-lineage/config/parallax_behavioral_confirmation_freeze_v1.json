@@ -1,0 +1,47 @@
+{
+  "bindings": {
+    "calibration_manifest_sha256": "4b4d6f7ded3f69fab8eb3213d544fc6493628be694cb93adb1a759f106dc0044",
+    "calibration_sha256": "a993e59a01ad3c89dcc618b07d6c3561c9806d56642d271fafb726e0410f27a8",
+    "config_sha256": "358378fd13f5cedac31df3338982add049b6f8844b198c144dc608b02cc68fa1",
+    "confirmation_runner_sha256": "4b3db4bb3f98d94c2576a53125b6a8b9bc7364b33d741840bf21727d3539c428"
+  },
+  "confirmation_content_digest": "939181b2fb42ae420955add9a4c4a7b20c9a287767cd0a0757e47d06ec18230b",
+  "confirmation_items_read_before_freeze": 0,
+  "confirmation_seal_sha256": "2646699092778a1fd6b5b8bb9ebf39b7eabdb528d3e1b479b47246c6c7fc565f",
+  "created_utc": "2026-07-16T09:17:26.409582+00:00",
+  "lineage_firewall": {
+    "independent_amplitudes_and_mdes": true,
+    "primary": "pg1_pi",
+    "raw_cross_gemma_comparison": false,
+    "supporting": "pg2"
+  },
+  "lineages": {
+    "pg1_pi": {
+      "checkpoint": {
+        "repo": "google/paligemma-3b-pt-224",
+        "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c"
+      },
+      "direction_file": "pg1_pi-direction.safetensors",
+      "direction_sha256": "cbf8aa8deeae974b7c46cafa1f105c9a00d79572c2065b1b4a6e3498f87defa1",
+      "direction_tensor_sha256": "4c3c3e173618cd60c4c660c22f3d573e50f8ce341ebd5dc6723e607d3d2617ea",
+      "frozen_mde_nats": 0.016358468681573868,
+      "role": "primary",
+      "selected_amplitude": 0.0003
+    },
+    "pg2": {
+      "checkpoint": {
+        "repo": "google/paligemma2-3b-pt-224",
+        "revision": "96eeb174da13ca1a2b247e4d0867436296c36420"
+      },
+      "direction_file": "pg2-direction.safetensors",
+      "direction_sha256": "27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602",
+      "direction_tensor_sha256": "2d779cd4b96443d04532cc08288cfb32f8231ae131e30ce24e1f8edd7c72de7c",
+      "frozen_mde_nats": 0.01623500026762481,
+      "role": "supporting",
+      "selected_amplitude": 0.001
+    }
+  },
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "status": "FROZEN_FOR_CONFIRMATION"
+}

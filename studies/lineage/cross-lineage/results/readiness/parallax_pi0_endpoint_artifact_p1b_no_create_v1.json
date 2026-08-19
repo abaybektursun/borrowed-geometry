@@ -1,0 +1,64 @@
+{
+  "AWS_EC2_dry_run": "GREEN_DRY_RUN_OPERATION",
+  "account_before": {
+    "PARALLAX_AWS_instances": [],
+    "PARALLAX_AWS_schedules": [],
+    "Vast_instances": [],
+    "Vast_volumes": []
+  },
+  "claim_boundary": "P1B_EXACT_RUNTIME_AND_CONTROL_ARTIFACT_INSPECTION_ONLY_NO_MODEL_DATA_SIMULATOR_ROLLOUT_GPU_OR_SCIENCE",
+  "created_utc": "2026-07-18T21:40:30.483059+00:00",
+  "instance_role_prefix_compatibility": {
+    "compatible": true,
+    "exact_list_prefix": "parallax/cloud-builder/*",
+    "exact_object_resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "inline_policy": "parallax-cloud-builder",
+    "policy_mutation": false,
+    "probe_prefix": "parallax/cloud-builder/parallax-pi0-endpoint-artifact-p1b-v1",
+    "required_object_actions": [
+      "s3:GetObject",
+      "s3:GetObjectVersion",
+      "s3:PutObject"
+    ],
+    "role": "parallax-cloud-builder-role"
+  },
+  "launcher": {
+    "path": "infra/aws_parallax/pi0_endpoint_artifact_launch.py",
+    "sha256": "45cd513abf97b6b20a40b4a00d72b37d20c78a81fc18830654ee37b336dfdca4"
+  },
+  "mutation": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "GPU_operations": 0,
+    "S3_objects_written": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "external_body_bytes_read": 0,
+    "laptop_heavy_bytes": 0,
+    "model_or_checkpoint_bodies_read": 0,
+    "package_installs_or_imports": 0
+  },
+  "paid_authorization": false,
+  "probe": {
+    "path": "infra/aws_parallax/pi0_endpoint_artifact_probe.py",
+    "sha256": "960c542c68f328382f76158e827ad45514f8e447e634877d852ef2faf5763ae0"
+  },
+  "run_id": "parallax-pi0-endpoint-artifact-p1b-v1",
+  "s3_safety": {
+    "encryption": "AES256",
+    "public_access_blocked": true,
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_artifact_p1b_v1.json",
+    "sha256": "6e3b3238aa51a2ab59d970fa898b5a7d9aaeee2b05fe3a93c436cbe4d9b32753"
+  },
+  "status": "GREEN_PI0_ENDPOINT_ARTIFACT_P1B_NO_CREATE",
+  "user_data": {
+    "bash_syntax_green": true,
+    "path": "infra/aws_parallax/pi0_endpoint_artifact_user_data.sh",
+    "rendered_bytes": 5492,
+    "sha256": "6883d0d982163d101ddf39022dd70e58f92b05aebf3114fe2a6fc1b35bce4fbe"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "durability": {
+    "entry_count": 1,
+    "job_exit_code": 0,
+    "manifest": "/volume/parallax/lifecycle-runs/parallax-runtime-image-probe-v5/lifecycle/manifest.json",
+    "manifest_sha256": "6e0625b3594cba39c020fbe5008753f6a68ddffe44699035c3fa273f9a23e46b",
+    "previous_manifest_sha256": null,
+    "status": "GREEN",
+    "total_bytes": 1992,
+    "upload_journal": "/volume/parallax/lifecycle-runs/parallax-runtime-image-probe-v5/lifecycle/upload-journal.jsonl",
+    "upload_journal_sha256": "ba4325a17f48404e25132f3b06d2726630a40731b56af98cb41b719ea185ca3a"
+  },
+  "durability_proven_elapsed_seconds": 9.324247168377042,
+  "elapsed_seconds": 10.69738650508225,
+  "job_exit_code": 0,
+  "job_finished_elapsed_seconds": 6.130886092782021,
+  "mirror_passes": [
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [],
+      "copied_count": 0,
+      "errors": [],
+      "final": false
+    },
+    {
+      "copied": [
+        {
+          "bytes": 1992,
+          "path": "artifacts/runtime-probe/probe.json",
+          "sha256": "4b7a6f8634a9e3c3856312c78676b33b9b55e5c62729ae0bbba2393a69336d87"
+        }
+      ],
+      "copied_count": 1,
+      "errors": [],
+      "final": true
+    }
+  ],
+  "post_job_finalization_seconds": 3.1933610755950212,
+  "run_id": "parallax-runtime-image-probe-v5",
+  "schema_version": 1,
+  "status": "DURABLE_AND_DESTROYED",
+  "teardown": {
+    "destroy": {
+      "attempts": 1,
+      "status": "DESTROYED"
+    },
+    "status": "DESTROYED",
+    "stop": {
+      "attempts": 1,
+      "status": "STOPPED"
+    }
+  }
+}

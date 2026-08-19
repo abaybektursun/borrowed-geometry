@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T22:27:46Z",
+  "status": "GREEN_PI0_P2_MODEL_STAGE_PLANTED_TESTS",
+  "run_id": "parallax-pi0-p2-model-s3-stage-v1",
+  "scope": "local_lightweight_source_config_and_mocked_lifecycle_tests_only",
+  "bindings": {
+    "spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_model_s3_stage_v1.json",
+      "sha256": "84f154fa69c046f57f1e881bd4e76c2fd14854e7f9dfbb4c39b0adc026040fd3"
+    },
+    "launcher": {
+      "path": "infra/aws_parallax/pi0_model_stage_launch.py",
+      "sha256": "e886cb2fc5c029d0a9359c5ab1b1d096b13dbbe05f8049e756c049a8b27a7f2b"
+    },
+    "user_data": {
+      "path": "infra/aws_parallax/pi0_model_stage_user_data.sh",
+      "sha256": "0c01ece0302ebc4b1768eeeb3835c0d916286f372dd806daf02f12064e4c692f"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_pi0_model_stage_launch.py",
+      "sha256": "c000b9f284b6fde98a3d8e647a5e9ea78910bd9e28c451a8d725fdd1db7d4c83"
+    }
+  },
+  "focused_test": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests/test_pi0_model_stage_launch.py",
+    "passed": 20,
+    "failed": 0,
+    "elapsed_seconds": 0.06
+  },
+  "full_parallax_test_suite": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "passed": 586,
+    "failed": 0,
+    "elapsed_seconds": 6.81
+  },
+  "planted_failures_covered": [
+    "source_repo_or_revision_drift",
+    "file_count_size_integrity_or_order_drift_against_the_audited_13_file_inventory",
+    "GPU_compute_drift",
+    "spot_cost_ceiling_drift",
+    "paid_authority_in_the_inert_spec",
+    "user_data_larger_than_EC2_raw_limit",
+    "nonsequential_or_incomplete_worker_stage_rows",
+    "missing_external_reaper_release_gate",
+    "missing_OS_shutdown_or_delete_on_termination",
+    "dependency_install_container_or_H100_work_in_the_stager",
+    "Hugging_Face_revision_integrity_size_or_redirect_authority_drift",
+    "unknown_destination_collision_from_same_basename_across_the_two_repositories",
+    "missing_or_duplicate_worker_file",
+    "wrong_source_integrity_or_observed_SHA256",
+    "missing_exact_immutable_version_full_body_readback",
+    "readback_SHA256_mismatch",
+    "missing_S3_service_checksum",
+    "full_object_checksum_rejected_when_wrong",
+    "large_multipart_composite_checksum_handled_only_with_separate_full_version_readback_proof",
+    "spot_price_above_the_frozen_CPU_ceiling",
+    "worker_created_before_ephemeral_delete_on_termination_contract",
+    "release_written_before_the_independent_reaper_is_armed",
+    "worker_failure_without_controller_termination_and_schedule_cleanup",
+    "missing_or_unbound_one_shot_execution_freeze"
+  ],
+  "important_design_correction_from_adversarial_audit": {
+    "caught_before_paid_action": true,
+    "issue": "S3 PutObject and CopyObject cannot carry the 14.0 GB and 7.0 GB weight files because each exceeds the 5 GB single-request ceiling",
+    "correction": "use AWS CLI managed multipart upload directly to collision-free run-scoped durable keys; record exact VersionId; delete source scratch; download that exact immutable version in full and rehash it; retain the proven version without a second large-object copy",
+    "scientific_or_model_bytes_read": 0
+  },
+  "mutation": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "S3_objects_written": 0,
+    "model_or_dataset_body_bytes_read": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "GPU_operations": 0
+  },
+  "paid_authorization": false,
+  "claim_boundary": "TEST_EVIDENCE_ONLY_NO_MODEL_STAGING_MODEL_LOAD_SIMULATOR_GPU_OR_SCIENCE"
+}

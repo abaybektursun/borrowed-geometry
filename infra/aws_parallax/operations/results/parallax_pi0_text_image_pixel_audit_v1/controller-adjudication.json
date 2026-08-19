@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:30:00Z",
+  "status": "VOID_INSTRUMENT_COMPACT_DEPENDENCY_ROW_INDEX",
+  "run_id": "parallax-pi0-p2-text-image-pixel-audit-v1",
+  "attempts": 1,
+  "automatic_retry": false,
+  "scientific_input_package_licensed": false,
+  "failure": {
+    "phase": "independent_worker_control_row_decode_before_any_pixel_comparison",
+    "exception": "IndexError: list index out of range",
+    "cause": "dependency control rows contain five fields but the embedded auditor selected field index five instead of four for the local path",
+    "exact_input_versions_recovered_before_failure": 13,
+    "pixel_comparisons_completed": 0,
+    "durable_pixel_audit_receipt_created": false
+  },
+  "durable_evidence": {
+    "terminal_status": {
+      "path": "infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/STATUS.json",
+      "sha256": "7d7bb3e03f73f4b585cc2aaca550af762b60a7d7276f919b1431ca2f7241f35b",
+      "S3_version_id": "6R5Ii7pjFgOnoGmZesLlYGbVethQ.2SD",
+      "reported_status": "RED_PI0_TEXT_IMAGE_PIXEL_AUDIT_EXIT",
+      "exit_code": 1
+    },
+    "terminal_log": {
+      "path": "infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/job.log",
+      "sha256": "f2ab51538b5d494449630421ff4472481b39aaf359d7c99e480d2b9b701e310b",
+      "S3_version_id": "Z0l6o83eCAXJLfyN3.GiAzsb3oIGBrV_"
+    },
+    "pixel_audit_receipt_S3_versions": 0
+  },
+  "side_effect_boundary": {
+    "new_or_rewritten_image_objects": 0,
+    "confirmation_items_read": 0,
+    "model_loads": 0,
+    "simulator_starts": 0,
+    "GPU_operations": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0
+  },
+  "terminal_state": {
+    "worker_instance_id": "i-0891d5a7f4ec20684",
+    "worker_instance_state": "terminated",
+    "PARALLAX_AWS_instances": 0,
+    "PARALLAX_AWS_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0,
+    "paid_compute_active": false
+  },
+  "claim_boundary": "INSTRUMENT_VOID_NO_PIXEL_EQUIVALENCE_OR_SCIENCE_RESULT_INPUT_PACKAGE_REMAINS_UNLICENSED"
+}

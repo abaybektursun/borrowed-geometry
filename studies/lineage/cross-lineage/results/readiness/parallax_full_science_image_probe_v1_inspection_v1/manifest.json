@@ -1,0 +1,15 @@
+{
+  "created_utc": "2026-07-17T02:34:33.192443+00:00",
+  "entries": [
+    {
+      "bytes": 1429,
+      "path": "full-science-probe/probe.json",
+      "sha256": "438a6d43fec9e7c4056f48eb330315255588dbbea88c137f47977c5dee64fcf7"
+    }
+  ],
+  "entry_count": 1,
+  "root_name": "artifacts",
+  "schema_version": 1,
+  "stage_id": "parallax-full-science-image-probe-v1",
+  "total_bytes": 1429
+}

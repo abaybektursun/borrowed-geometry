@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:39:00Z",
+  "program": "parallax",
+  "status": "FROZEN_PRIMARY_PG1_INTERFACE_SCIENCE_ALL_PAID_ACTION_OFF",
+  "scope": "NEXT_PRIMARY_CELL_SELECTED_AND_WEIGHT_FREE_ADJUDICATOR_GREEN_EXECUTION_NOT_READY",
+  "supersedes_for_execution": "parallax_execution_freeze_v108.json",
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v108.json",
+    "sha256": "00ba4ad20d95f09c64bdcfd91dc5043c6d4184e1791a52966a0065642797f996",
+    "status": "FROZEN_POST_PG2_INTERACTION_DISCOVERY_ALL_PAID_ACTION_OFF"
+  },
+  "selected_next_cell": {
+    "id": "pg1_equal_token_interface_seed17_discovery_v1",
+    "lineage": "SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0",
+    "decision_audit": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_primary_next_cell_audit_v1.json",
+      "sha256": "c7437eddce4532b71299003c7f6a3b712484a5bfea9185f680c761cde69866b4"
+    },
+    "science_spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_pg1_primary_interface_control_spec.md",
+      "sha256": "e2623b5220c5c86aca3f84580e637d0f98f3fc147e2d5e2941f757f0659cc3d2"
+    },
+    "science_config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_training_interface_control_pg1_primary_v1.yaml",
+      "sha256": "fa5d8ccefeacfbb57fcd223b3b4486d4adef80388ae06d48452221d738e53078"
+    },
+    "adapter": {
+      "path": "infra/vast/parallax/training_interface_control_primary_cell.py",
+      "sha256": "faf4acbadccbcb730ca7388131611b3facf4e15d70cb4523ad3360973441491a"
+    },
+    "plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_plants_v1.json",
+      "sha256": "910ed0118ca6446a47e4650d9095fed086bde4e4f9802f13f245e19fd33a7e40",
+      "focused_passed": 28,
+      "full_passed": 430,
+      "failed": 0
+    }
+  },
+  "lineage_boundary": {
+    "pg1": "PRIMARY_WITHIN_LINEAGE_DISCOVERY",
+    "pg2": "SUPPORTING_PAIRED_BRANCH_CLOSED_NO_RESCUE",
+    "pg2_green_dependency_for_selected_cell": false,
+    "paired_or_shared_range_claim": false,
+    "single_pg1_pg2_causal_chain": false
+  },
+  "scientific_boundary": {
+    "source_and_original_pg1_result_seen": true,
+    "equal_token_pg1_training_outcome_seen": false,
+    "use": "DISCOVERY_NONPROMOTION",
+    "primary_metric": "token_prior_invariant_association_v1",
+    "probability_metric": "DIAGNOSTIC_ONLY",
+    "confirmation": "FORBIDDEN",
+    "promotion": "FORBIDDEN",
+    "G3": "NOT_GREEN",
+    "seed29": "FORBIDDEN"
+  },
+  "remaining_gates": [
+    "cheap_cloud_cpu_pg1_processor_preflight_implementation_and_plants",
+    "source_contract_and_exact_s3_input_closure",
+    "primary_specific_job_worker_launcher_and_lifecycle_plants",
+    "complete_no_create_rehearsal",
+    "fresh_one_shot_execution_freeze"
+  ],
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "data_read": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "permitted_unpaid_work": [
+    "implement_and_plant_test_external_processor_gate",
+    "build_exact_source_contract_and_primary_lifecycle_without_cloud_mutation",
+    "run_complete_no_create_rehearsal_after_all_sources_are_frozen"
+  ],
+  "claim_boundary": "PRIMARY_SCIENCE_SELECTED_EXECUTION_STILL_NO_GO"
+}

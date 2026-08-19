@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:18:30Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_AUTONOMOUS_PROVIDER_STOP_ONLY",
+  "scope": "one_gateway_documented_key_regeneration_and_self_stop",
+  "supersedes": "parallax_execution_freeze_v15.json",
+  "reason": "prove the independent teardown backstop itself, with the local process limited to observation and final cleanup",
+  "authorization": {
+    "provider": "vast.ai",
+    "paid_control_probe_authorized": true,
+    "paid_control_probe_max_uses": 1,
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "gpu_science_authorized": false,
+    "research_compute_authorized": false,
+    "retry_after_consumed_claim_authorized": false
+  },
+  "cost_boundary": {
+    "gateway_price_ceiling_dph": 0.15,
+    "provider_STOP_deadline_seconds": 120,
+    "absolute_provider_TTL_seconds": 300,
+    "maximum_cost_at_ceiling_usd": 0.0125
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v15.json",
+      "sha256": "0408b4a49220c7914f266d4c7bc3888410644913cd471e9dd33284ad5bcde416"
+    },
+    "control_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v11.json",
+      "sha256": "db9c7a30854310b966c1d4d403035c81065ab7b85d41a854be0211d9d2afa3c0"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v4_preauthorization_gate.json",
+      "sha256": "47a16401576c28c0c9c920bfcbd283e91ad84d4fde85a26da73592e2ed7ce1f0"
+    }
+  },
+  "claim_path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v4_claim.json",
+  "success_definition": [
+    "registered relay key opens real SSH",
+    "the local controller issues no STOP",
+    "the on-instance guard regenerates its restricted key using the official fallback",
+    "the provider reports the gateway stopped by the 120-second deadline",
+    "the local controller destroys the stopped shell and Vast reports zero instances"
+  ],
+  "next_authorized_action": "CONSUME_CONTROL_V4_CLAIM_ONCE_NO_H100",
+  "research_compute_authorized": false
+}

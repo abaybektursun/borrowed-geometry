@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:48:00Z",
+  "status": "GREEN_P1B_ARTIFACT_CONTRACT_CAPTURED_P2_STILL_LOCKED",
+  "run_id": "parallax-pi0-endpoint-artifact-p1b-v1",
+  "bindings": {
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v124.json",
+      "sha256": "ac29f657f343a5a2f5c819f95fa6a7e46c04abf1f00d38a93dc0f74101cdf72e"
+    },
+    "result": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/result.json",
+      "sha256": "a34c73e1abf163667d6029ff1ac2ac5fa72de46afebf7c92f6a1908e306baa9a"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/receipt.json",
+      "sha256": "3ddb6726b9a8c20b61e8ecbcdf3a9ed5ab7549a589099f33e4e00bed514454e0"
+    },
+    "worker_status": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/STATUS.json",
+      "sha256": "cfdf3349f2e9724b9be911de98988e4a541497446e664a67788824ab07bd1ebe"
+    },
+    "checksum_manifest": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/checksums.json",
+      "sha256": "1657f2f523fa4a1c77a8ff9e5f31d35e4e005700fc54b39c4d68a9e320eefbcb"
+    },
+    "terminal_account": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/terminal-account.json",
+      "sha256": "53e2fcc0c0460a58eadfad8223b3afda06adf3fa0c6613e2dc57cd0124303017"
+    },
+    "robot_discovery_selection": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_p2_discovery_selection_v1.json",
+      "sha256": "dd1fbb9dd85ef93e94f87e12a70080919284b40064e9a7114f4ec4da6b5432d4"
+    }
+  },
+  "mechanical_execution": {
+    "provider": "aws_ec2_spot_CPU",
+    "instance_id": "i-058d31e350795b871",
+    "instance_type": "t3a.small",
+    "availability_zone": "us-east-1f",
+    "launch_utc": "2026-07-18T21:41:59Z",
+    "termination_initiated_utc": "2026-07-18T21:42:35Z",
+    "launcher_wall_seconds": 38.75534645805601,
+    "spot_price_USD_per_hour": 0.0084,
+    "compute_upper_USD_at_60_second_minimum": 0.00014,
+    "network_requests_including_redirects": 13,
+    "network_bytes": 3194781,
+    "network_byte_ceiling": 3500000,
+    "wheel_bodies_read": 1,
+    "small_control_sidecar_bodies_read": 6,
+    "model_weight_or_checkpoint_bodies_read": 0,
+    "package_installs_or_imports": 0,
+    "wheel_disk_extractions": 0,
+    "simulator_starts": 0,
+    "model_loads": 0,
+    "rollouts": 0,
+    "GPU_operations": 0,
+    "reaper_armed_before_release": true,
+    "result_checksum_and_version_pinned_readback_green": true,
+    "AWS_instances_after": 0,
+    "AWS_schedules_after": 0,
+    "Vast_instances_after": 0,
+    "Vast_volumes_after": 0
+  },
+  "exact_runtime_artifact": {
+    "distribution": "hf-libero",
+    "version": "0.1.4",
+    "filename": "hf_libero-0.1.4-py3-none-any.whl",
+    "bytes": 3169084,
+    "sha256": "207f76e2f28bff30f78132223d8592fe8f64b1f8fd90ce7024948ada0d7e2c27",
+    "wheel_members": 469,
+    "uncompressed_bytes": 13507258,
+    "RECORD_exact_member_coverage": true,
+    "source_tag_available": false,
+    "source_commit_claimed": null,
+    "reproducibility_boundary": "the_exact_wheel_and_its_banked_source_are_the_runtime_identity_no_GitHub_commit_is_invented"
+  },
+  "runtime_task_order": {
+    "verdict": "GREEN_COMBINED_EXACT_SOURCE_AND_LITERAL_MAP",
+    "probe_literal_map_boolean_alone_sufficient": false,
+    "benchmark_source": {
+      "path_inside_wheel": "libero/libero/benchmark/__init__.py",
+      "sha256": "9c07414d4c75f5de50d9c8b3fefbda81ae72b3eae158c1af1d115e77063efd18"
+    },
+    "task_map_source": {
+      "path_inside_wheel": "libero/libero/benchmark/libero_suite_task_map.py",
+      "sha256": "0c950df0a785aa55de968bb38ccd865d2017f71ddbe6f48cfd05ac0742b6d62d"
+    },
+    "wiring_proof": [
+      "the_benchmark_imports_and_iterates_the_exact_libero_task_map",
+      "Python_dict_insertion_order_carries_that_sequence_into_task_maps",
+      "Benchmark._make_benchmark_reads_task_maps_values",
+      "the_default_task_order_index_is_0",
+      "task_orders[0]_is_the_identity_permutation_0_through_9"
+    ],
+    "suite_counts": {"object": 10, "spatial": 10, "goal": 10, "long": 10},
+    "selected_P2_control": {
+      "suite": "libero_object",
+      "task_ID": 0,
+      "task_name": "pick_up_the_alphabet_soup_and_place_it_in_the_basket",
+      "instruction_donor_task_ID": 1,
+      "selection_used_endpoint_outputs": false
+    }
+  },
+  "robot_control_contract": {
+    "repo": "lerobot/pi0_libero_finetuned_v044",
+    "revision": "45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f",
+    "role": "robot_instrument_positive_control_only_not_primary_lineage",
+    "policy": {
+      "type": "pi0",
+      "paligemma_variant": "gemma_2b",
+      "action_expert_variant": "gemma_300m",
+      "dtype": "bfloat16",
+      "action_dimension": 7,
+      "state_dimension": 8,
+      "action_chunk_size": 50,
+      "action_steps_returned": 50,
+      "diffusion_inference_steps": 10,
+      "tokenizer_name": "google/paligemma-3b-pt-224",
+      "tokenizer_max_length": 48,
+      "tokenizer_padding": "max_length_right",
+      "normalization_epsilon": 1e-8
+    },
+    "normalization": {
+      "mapping": {"ACTION": "MEAN_STD", "STATE": "MEAN_STD", "VISUAL": "IDENTITY"},
+      "preprocessor_and_postprocessor_sidecar_sha256": "a002c0df7f79c5b169c5a899ad151d4ea1bed246c7d82bd93ed1556558d517a9",
+      "paired_sidecars_exactly_equal": true,
+      "decoded_tensor_count": 90,
+      "action_mean": [
+        0.06278156489133835,
+        0.08684080839157104,
+        -0.09037306159734726,
+        0.0005407430580817163,
+        0.005643379874527454,
+        -0.0052290987223386765,
+        -0.0496407225728035
+      ],
+      "action_std": [
+        0.33552372455596924,
+        0.3784469962120056,
+        0.4447286128997803,
+        0.03924354165792465,
+        0.06339296698570251,
+        0.07797027379274368,
+        0.9987671375274658
+      ],
+      "state_mean": [
+        -0.04651878401637077,
+        0.034409068524837494,
+        0.7645524740219116,
+        2.9722094535827637,
+        -0.22046978771686554,
+        -0.12557940185070038,
+        0.02691425383090973,
+        -0.027190783992409706
+      ],
+      "state_std": [
+        0.10494395345449448,
+        0.15176619589328766,
+        0.3785167336463928,
+        0.34427371621131897,
+        0.9069468379020691,
+        0.3253919184207916,
+        0.014175903052091599,
+        0.014058894477784634
+      ]
+    },
+    "training_provenance_warning": {
+      "checkpoint_config_pretrained_path": "pepijn223/pi0_libero_finetuned_extra",
+      "dataset_repo": "HuggingFaceVLA/libero",
+      "dataset_revision": null,
+      "meaning": "the_exact_checkpoint_is_reproducible_as_an_evaluation_control_but_its_training_history_is_not_a_primary_lineage_edge_or_exactly_reconstructable_from_this_metadata"
+    }
+  },
+  "P1b_unresolved_fields": [],
+  "remaining_before_P2": [
+    "durable_versioned_S3_pi0_base_exact_model_inputs_0_of_4_historical_candidates_present_at_P1",
+    "durable_versioned_S3_robot_positive_control_model_inputs_not_yet_staged_and_proven",
+    "cloud_runtime_with_the_exact_wheel_and_all_transitive_versions_not_yet_built_and_smoked",
+    "exact_P2_text_VQA_discovery_item_manifest_and_shuffled_image_donors_not_yet_frozen",
+    "one_real_model_P2_runner_plants_no_create_receipt_resource_rehearsal_and_one_shot_freeze_absent"
+  ],
+  "P2_licensed": false,
+  "science_claim": null,
+  "claim_boundary": "P1B_EXACT_STATIC_RUNTIME_TASK_AND_NORMALIZATION_CONTRACT_ONLY_NO_MODEL_ENVIRONMENT_ENDPOINT_OR_BEHAVIOR_RESULT"
+}

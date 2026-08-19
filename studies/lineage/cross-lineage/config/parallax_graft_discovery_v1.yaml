@@ -1,0 +1,71 @@
+schema_version: 1
+program: parallax
+stage: shared_siglip_zero_shot_graft
+status: frozen_before_discovery
+freeze_id: parallax-graft-discovery-v1
+authored: 2026-07-16
+
+prerequisites:
+  hour6_packet: studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json
+  required_hour6_decision: GO
+  g0_packet: studies/lineage/cross-lineage/results/readiness/genealogy_g0_packet_2026-07-15.json
+  required_g0_status: GREEN_COORDINATE_COMPATIBLE_PUBLIC_PARENT
+
+scope:
+  primary_host: pg1_pi
+  supporting_host: pg2
+  comparison: registered_shared_siglip_vision_bridge_only
+  direct_cross_gemma_language_comparison: forbidden
+  cross_lineage_outputs: normalized_within_host_verdicts_only
+  zero_shot_failure_claim: remappable_or_coadapted_unresolved_until_connector_repair
+
+panel:
+  split: discovery_eval
+  selection: lexicographically_first_item_ids_within_task_target_stratum
+  per_target:
+    vr_a_beans_balanced: 4
+    rel_a_spatial_selection: 4
+    rel_b_relation_comparison: 8
+  expected_items: 44
+  confirmation_read: forbidden
+
+cells:
+  donors: [native, public_parent, cross_lineage, shuffled_features]
+  host_count: 2
+  registered_cell_count: 8
+  wrong_image_native_control_per_host: true
+  native_identity_reconstruction: required_exact
+
+scoring:
+  image_marker: explicit_paligemma_image_token
+  primary: candidate_suffix_log_likelihood_sum
+  diagnostic: candidate_suffix_log_likelihood_mean
+  functional_score: softmax_probability_of_registered_target_over_candidates
+  batch_size: 8
+  use_cache: false
+  attention: eager
+  dtype: bfloat16
+
+range_gate:
+  metric: paired_target_probability
+  native_must_beat: [shuffled_features, wrong_image]
+  deterministic_bootstrap_draws: 10000
+  one_sided_lower_quantile: 0.05
+  minimum_raw_effect: 0.02
+  at_least_one_task_required: true
+  no_range_branch: VOID_NO_NATIVE_RANGE
+
+hard_stops:
+  - task_bank_audit_not_green
+  - hour6_or_g0_binding_mismatch
+  - processor_pixels_not_exact_across_hosts
+  - donor_key_or_shape_mismatch
+  - fixed_interface_parameter_version_changed
+  - native_identity_reconstruction_not_exact
+  - shuffled_feature_hook_not_fired
+  - native_positive_or_both_nulls_not_finite
+
+next_stage_rule:
+  connector_training_before_discovery_packet: forbidden
+  connector_training_if_no_native_range: forbidden
+  discovery_packet_must_be_content_hashed_and_durable: true

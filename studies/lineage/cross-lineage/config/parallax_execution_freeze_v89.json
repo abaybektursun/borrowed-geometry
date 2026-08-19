@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T12:21:30Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CHEAP_LIFECYCLE_REHEARSAL",
+  "scope": "parallax-lifecycle-assignment-rehearsal-v1",
+  "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "create_vast_instances": "ONE_CHEAP_GUARDIAN_THEN_ONE_CHEAP_NON_H100_WORKER",
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_or_data_reads": false,
+    "training_or_inference": false,
+    "maximum_quoted_dph_each": 0.12,
+    "maximum_provider_deadman_seconds_each": 300,
+    "maximum_rate_times_deadman_envelope_usd": 0.02
+  },
+  "one_shot": {
+    "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_assignment_rehearsal_v1.json",
+    "terminal_s3_key": "parallax/control-plane/parallax-lifecycle-assignment-rehearsal-v1/terminal.json",
+    "claim_must_be_absent": true,
+    "terminal_key_must_be_absent": true,
+    "create_failure_consumes_authorization": true
+  },
+  "bound_artifacts": {
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_assignment_rehearsal_v1.json",
+      "sha256": "32b127b1224cd6efa92b879a6e22e51f27d067b829df5389ce16f1a5ead347b6"
+    },
+    "no_create": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_assignment_no_create_v1.json",
+      "sha256": "5890539b6fd1117bb25cee83f0795a81fcb94d55b603bddec33a5ee15f647fb4"
+    },
+    "hardening_tests": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_hardening_tests_v1.json",
+      "sha256": "b25b0ed2925c52be4a130387deaac7e31f0216255b64cc7894fcbc2328e080a1"
+    },
+    "incident": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v1_pre_ssh_void.json",
+      "sha256": "69ea807eaf51b1d8be5562254b7eabf70fc40775523fd5a90dfa99bcd4bd2ed0"
+    }
+  },
+  "stop_on": [
+    "ANY_HASH_OR_SCHEMA_DRIFT",
+    "ANY_NONZERO_VAST_ACCOUNT",
+    "ANY_EXISTING_CLAIM_OR_TERMINAL_S3_VERSION",
+    "NO_TWO_ELIGIBLE_NON_H100_OFFERS_AT_OR_BELOW_PRICE_CEILING_ON_DIFFERENT_MACHINES",
+    "GUARDIAN_NOT_ARMED_LIVE_OR_EXACTLY_ACKNOWLEDGED",
+    "ANY_DESTROY_STOP_OR_ACCOUNT_ZERO_CONFIRMATION_FAILURE",
+    "ANY_S3_VERSION_CHECKSUM_ENCRYPTION_OR_READBACK_FAILURE"
+  ],
+  "next_authorized_action": "CREATE_ONE_CHEAP_NON_H100_GUARDIAN_THEN_ONE_CHEAP_NON_H100_WORKER_ONLY",
+  "promotion_boundary": "LIFECYCLE_MECHANICAL_PROOF_ONLY_NO_H100_SCIENCE_OR_FRESH_PG2_AUTHORIZATION"
+}

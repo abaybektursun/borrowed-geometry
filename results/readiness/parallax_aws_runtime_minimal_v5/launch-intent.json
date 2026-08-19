@@ -1,0 +1,1 @@
+{"schema_version":1,"run_id":"runtime-minimal-build-v5-20260716T235745Z","created_utc":"2026-07-16T23:57:45Z","scope":"minimal_runtime_mpmath_pin","instance_type":"t3a.large","maximum_minutes":45,"gpu":false,"model_reads":0,"data_reads":0,"image_tag":"torch213-min-v5-20260716T235745Z","template_sha256":"29231a9436047578de57a6da0d8b3df81f6f471aed1a09ed14b23ebda5b1f3fd"}

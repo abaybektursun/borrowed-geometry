@@ -1,0 +1,17 @@
+{
+  "cleanup_errors": [],
+  "cleanup_status": "GREEN",
+  "created_utc": "2026-07-16T01:27:48.180317+00:00",
+  "elapsed_seconds": 0.325,
+  "events": [],
+  "failure": {
+    "message": "Vast command failed: failed with error 422: invalid volume name: parallax-rehearsal-delete-me. Max length 64, alphanumeric and underscore characters only",
+    "type": "RuntimeError"
+  },
+  "machine_id": 45990,
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "status": "RED_REHEARSAL",
+  "volume_offer_id": 32178476,
+  "volume_size_gb": 15
+}

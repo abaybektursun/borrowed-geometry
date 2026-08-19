@@ -1,0 +1,16 @@
+{
+  "errors": [],
+  "maximum_file_bytes": 10000000,
+  "maximum_total_bytes": 50000000,
+  "required_missing": [],
+  "retrieved": [
+    {
+      "bytes": 641,
+      "path": "input-staging/result.json",
+      "sha256": "c1e1faff4ca95155c938cc664a5be386dfc1172c6f894038fde390eaf00ef248"
+    }
+  ],
+  "retrieved_bytes": 641,
+  "skipped": [],
+  "status": "GREEN"
+}

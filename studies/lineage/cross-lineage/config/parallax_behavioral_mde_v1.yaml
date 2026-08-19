@@ -1,0 +1,99 @@
+schema_version: 1
+program: parallax
+stage: paired_behavioral_mde
+status: frozen_before_calibration
+freeze_id: parallax-behavioral-mde-v1
+authored: 2026-07-16
+
+prerequisite:
+  hour6_packet: studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json
+  required_decision: GO
+  graft_result_is_not_a_prerequisite: true
+
+lineages:
+  primary: pg1_pi
+  supporting: pg2
+  checkpoint_role: fused
+  cross_lineage_numeric_comparison: forbidden
+  cross_lineage_outputs: [range_verdict, mde_normalized_effect, construction_order]
+
+site:
+  component: language_residual
+  layer_index: 0
+  normalized_depth: 0.0
+  hook: output_of_complete_decoder_layer
+  affected_positions: nonpadding_image_and_prompt_prefix_only
+  teacher_forced_suffix_positions: forbidden
+
+panel:
+  task_id: rel_a_spatial_selection
+  discovery_split: discovery_eval
+  discovery_per_target: 4
+  discovery_items: 16
+  confirmation_split: confirmation_eval
+  confirmation_per_target: 8
+  confirmation_items: 32
+  selection: lexicographically_first_item_ids_within_target
+  confirmation_access_before_arm_freeze: forbidden
+
+direction:
+  sensitive: normalized_discovery_average_gradient_of_target_nll_under_uniform_token_field
+  sign: increase_discovery_target_nll
+  rotated: deterministic_item_specific_random_unit_vector_orthogonal_to_sensitive
+  white: deterministic_item_and_token_specific_random_unit_vectors_orthogonal_to_sensitive
+  random_seed_namespace: parallax-behavioral-mde-v1
+
+energy:
+  amplitude_unit: fraction_of_unperturbed_site_activation_rms
+  exact_per_affected_token_norm: true
+  injected_bfloat16_max_relative_norm_error: 0.005
+  constructions: [sensitive_coherent, rotated_coherent, white]
+  amplitude_ladder: [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1]
+  selected_amplitude_rule: smallest_sensitive_coherent_amplitude_with_median_kl_in_window
+  median_kl_window: [0.001, 0.05]
+  p90_kl_saturation_max: 0.2
+  no_usable_amplitude_branch: VOID_NO_READABLE_AMPLITUDE
+
+readout:
+  primary: target_suffix_nll_increase_nats_per_token
+  secondary: base_to_perturbed_suffix_kl_nats_per_token
+  base_target_nll_retained: true
+  eager_attention: true
+  use_cache: false
+  dtype: bfloat16
+
+intrinsic_mde:
+  calibration_null_contrast: rotated_minus_white_damage
+  sign_flip_draws: 20000
+  absolute_two_sided_quantile: 0.975
+  minimum_nats: 0.01
+  lineage_specific_numeric_freeze: true
+  confirmation_gate:
+    sensitive_must_beat_each_null_by_frozen_mde: true
+    paired_bootstrap_lower_must_be_positive: true
+    bootstrap_draws: 20000
+    familywise_lower_quantile: 0.0125
+
+logical_cells:
+  calibration: 2
+  sealed_confirmation: 6
+  total_confirmation_does_not_exceed_big_run_cell_threshold: true
+
+hard_stops:
+  - g1_binding_mismatch
+  - task_bank_audit_not_green
+  - identity_hook_not_exact
+  - hook_count_mismatch
+  - nonfinite_base_or_perturbed_logits
+  - affected_position_mismatch
+  - teacher_forced_suffix_position_affected
+  - per_token_energy_mismatch
+  - discovery_direction_zero_or_nonfinite
+  - confirmation_read_before_content_hashed_arm_freeze
+  - copied_numeric_amplitude_or_mde_across_lineages
+
+branch_rules:
+  no_range_lineage: cancel_operator_prediction_fleet_at_this_site
+  range_plus_future_g2_green: license_limited_prediction_test_at_this_site
+  operator_spectrum_without_range: instrumentation_only
+  full_operator_atlas: forbidden

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:55:10Z",
+  "program": "parallax",
+  "status": "GREEN_FULL_SCIENCE_CPU_REHEARSAL",
+  "run_id": "full-science-resolve-v2-20260717T014825Z",
+  "base_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "requirements_source_sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b",
+  "normalized_pin_set_sha256": "fb23f8959892e0b29cd5e4dd861ee2ab7e8047278231eb0a62d9dc09458dff4f",
+  "normalized_pin_set_exact_match": true,
+  "pip_install_count": 31,
+  "requested_installs_or_upgrades": 9,
+  "transitive_installs_or_changes": 22,
+  "notable_resolver_change": "fsspec_2026_6_0_to_2026_4_0_to_satisfy_datasets_5_0_0",
+  "pip_check": "No broken requirements found.",
+  "cpu_smoke": {
+    "status": "GREEN_FULL_SCIENCE_CPU_REHEARSAL",
+    "torch_cuda": "13.0",
+    "cuda_available": false,
+    "autograd_gradient": 6.0,
+    "paligemma_class": "PaliGemmaForConditionalGeneration",
+    "auto_processor_class": "AutoProcessor",
+    "all_frozen_top_level_versions_exact": true
+  },
+  "container_size": {
+    "base_rootfs_bytes": 8660570882,
+    "rehearsed_rootfs_bytes": 9319692564,
+    "writable_delta_bytes": 659121682
+  },
+  "execution": {
+    "provider": "aws",
+    "instance_id": "i-092c711b5dcaf8659",
+    "instance_type": "t3a.large",
+    "gpu": false,
+    "exit_code": 0,
+    "finished_utc": "2026-07-17T01:55:10Z",
+    "active_parallax_aws_instances_after": 0,
+    "external_reaper_deleted_after_termination": true
+  },
+  "reads": {"model": 0, "data": 0},
+  "image_push": false,
+  "evidence_directory": "studies/lineage/cross-lineage/results/readiness/parallax_aws_full_science_resolver_v2",
+  "evidence_sha256": {
+    "STATUS.json": "cf3c5ea65f5374a73fb3193fbc5be7d1db2bc0d3c8cf22b89ccc8ac584d47b0a",
+    "cpu-smoke.json": "4caf67527d9b0d755810c07c56c6747332a52d5be970e9983bf0b866b5465338",
+    "pip-check.txt": "9261363b733079a641c2e4cc9bc46ffa1d8336945a87f807b6cf68847dbc9b09",
+    "pip-freeze.txt": "9848aefe5d5f9a56930fdbd8d74ab4c98b1c5ca66b3e517b7b8d1d51a68b012a",
+    "pip-install-report.json": "753cac306b7501f73391445386cb029afce410d16b3079d7b0d0cbfb084760dc",
+    "resolution-summary.json": "7940413e46692cac88ce13f5f08a41852278f1f6bde95d4be22c560925e1753a",
+    "container-inspect.json": "cf42e806ba40eafa0779f352f5fa0dd6b4a5e124eb5061b8c689631d43b7a87e"
+  },
+  "claim_boundary": "FULL_DEPENDENCY_LOCK_RESOLVED_AND_CPU_REHEARSED_NO_PUBLISHED_IMAGE_NO_GPU_MODEL_DATA_OR_SCIENCE"
+}

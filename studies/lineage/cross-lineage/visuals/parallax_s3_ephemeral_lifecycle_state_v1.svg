@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX S3 and ephemeral Vast lifecycle state after rehearsal v2</title>
+  <desc id="desc">AWS S3 is the durable system of record, Vast storage is zero, guardian stop protection is live-proven, combined S3 publication and self-destroy remains unverified, and H100 science is locked.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07111f"/><stop offset="1" stop-color="#101d31"/></linearGradient>
+    <filter id="shadow"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-opacity=".3"/></filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#8da2bf"/></marker>
+    <style>
+      text{font-family:Inter,ui-sans-serif,system-ui,sans-serif;fill:#eef5ff}.muted{fill:#9fb0c8}.tiny{font-size:13px}.small{font-size:16px}.body{font-size:19px}.head{font-size:25px;font-weight:700}.title{font-size:34px;font-weight:800}.green{fill:#55d68b}.amber{fill:#ffbf69}.red{fill:#ff6b7a}.blue{fill:#65b8ff}.card{fill:#13243a;stroke:#29415f;stroke-width:2}.greenCard{fill:#102d27;stroke:#37b978;stroke-width:2}.amberCard{fill:#332719;stroke:#e99b37;stroke-width:2}.redCard{fill:#351d27;stroke:#db596b;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1200" height="720" fill="url(#bg)"/>
+  <text x="60" y="64" class="title">Storage fixed. Lifecycle fail-closed. H100 still locked.</text>
+  <text x="60" y="95" class="body muted">State after two one-shot, non-H100 mechanical rehearsals · 2026-07-18</text>
+
+  <rect x="55" y="130" width="1090" height="245" rx="22" class="card" filter="url(#shadow)"/>
+  <text x="85" y="168" class="head">The intended cloud path</text>
+
+  <rect x="85" y="198" width="240" height="125" rx="16" class="greenCard"/>
+  <text x="110" y="232" class="small green">DURABLE SOURCE</text>
+  <text x="110" y="265" class="head">AWS S3</text>
+  <text x="110" y="292" class="small muted">versioned · private · AES256</text>
+
+  <line x1="325" y1="260" x2="456" y2="260" stroke="#8da2bf" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="355" y="242" class="tiny muted">exact GET versions</text>
+
+  <rect x="465" y="198" width="270" height="125" rx="16" class="card"/>
+  <text x="490" y="232" class="small blue">DISPOSABLE COMPUTE</text>
+  <text x="490" y="265" class="head">Vast worker</text>
+  <text x="490" y="292" class="small muted">ephemeral scratch only · no volume</text>
+
+  <line x1="735" y1="260" x2="866" y2="260" stroke="#8da2bf" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="749" y="228" class="tiny amber">HTTP 200 + version ID</text>
+  <text x="765" y="246" class="tiny amber">then self-DESTROY</text>
+
+  <rect x="875" y="198" width="240" height="125" rx="16" class="amberCard"/>
+  <text x="900" y="232" class="small amber">DURABLE RESULT</text>
+  <text x="900" y="265" class="head">AWS S3</text>
+  <text x="900" y="292" class="small muted">full hash verified by control plane</text>
+
+  <rect x="470" y="336" width="260" height="25" rx="12" fill="#1b354a" stroke="#4f7596"/>
+  <text x="600" y="354" text-anchor="middle" class="tiny blue">different-machine guardian watches worker</text>
+  <line x1="600" y1="336" x2="600" y2="324" stroke="#65b8ff" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="55" y="400" width="525" height="215" rx="22" class="greenCard" filter="url(#shadow)"/>
+  <text x="85" y="440" class="head green">LIVE-PROVEN</text>
+  <text x="85" y="477" class="body">✓ S3 is the only durable store</text>
+  <text x="85" y="509" class="body">✓ Vast: zero instances, zero volumes</text>
+  <text x="85" y="541" class="body">✓ Guardian stays through provider loading</text>
+  <text x="85" y="573" class="body">✓ Guardian independently STOPs over-budget worker</text>
+  <text x="85" y="598" class="tiny muted">No laptop intervention required for the live STOP.</text>
+
+  <rect x="605" y="400" width="540" height="215" rx="22" class="amberCard" filter="url(#shadow)"/>
+  <text x="635" y="440" class="head amber">NOT YET LIVE-PROVEN</text>
+  <text x="635" y="477" class="body">○ Combined S3 result PUT → worker self-DESTROY</text>
+  <text x="635" y="515" class="small red">v1 RED</text><text x="720" y="515" class="small">one-list guardian liveness race</text>
+  <text x="635" y="548" class="small red">v2 RED</text><text x="720" y="548" class="small">bootstrap budget expired before durability</text>
+  <text x="635" y="582" class="small muted">Final clock/wait fixes: unit-tested only</text>
+
+  <rect x="55" y="642" width="1090" height="48" rx="15" class="redCard"/>
+  <text x="600" y="674" text-anchor="middle" class="head red">EXECUTION FREEZE v71 · NO PAID RUN · NO H100 · NO SCIENCE · NO AUTOMATIC RETRY</text>
+</svg>

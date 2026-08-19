@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-pg1-h100-s3-hydration-v1",
+  "created_utc": "2026-07-17T07:47:52.989084+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v79.json",
+  "lifecycle_spec_sha256": "3b802a7391bd2aef49ada8be9411b2b07f60c21499955ac1f563d64ad5b760d3",
+  "mode": "launch",
+  "pid": 54292,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

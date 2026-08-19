@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:04:55Z",
+  "status": "GREEN_PI0_P2_MODEL_INPUTS_DURABLE_RUNTIME_AND_RUNNER_STILL_LOCKED",
+  "run_id": "parallax-pi0-p2-model-s3-stage-v1",
+  "bindings": {
+    "controller_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/controller-receipt.json",
+      "sha256": "15efd46a9606012c58680645d745d3efb23b5fdc01ef26372021b7e1bfc15d85"
+    },
+    "worker_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/worker-receipt.json",
+      "sha256": "faecf8797ca6118de3f7b6aa1a604d96a96117d876e8b37a403831d7142b25d2"
+    },
+    "independent_recomputation": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_model_stage_v1_independent_recomputation.json",
+      "sha256": "fccefe22adbb3ac65c36a605d240d5fe76fcc274dc3755296e399a0f796028a5",
+      "status": "GREEN_INDEPENDENT_PI0_MODEL_STAGE_RECOMPUTATION"
+    },
+    "terminal_account": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/terminal-account.json",
+      "sha256": "d1dae6b38d524d312bc920d9caee90b1dba161ee62e98590d360ac990cd8bd78",
+      "status": "GREEN_TERMINAL_ACCOUNT_ZERO_AND_NO_INCOMPLETE_MULTIPART_UPLOADS"
+    }
+  },
+  "model_inputs": {
+    "verdict": "GREEN_EXACT_DURABLE_VERSIONED_S3",
+    "provider": "amazon_s3",
+    "bucket": "pg-lineage-769063704696",
+    "region": "us-east-1",
+    "prefix": "parallax/cloud-builder/parallax-pi0-p2-model-s3-stage-v1/files/",
+    "exact_file_versions": 13,
+    "total_bytes": 21017202151,
+    "source_body_bytes": 21017202151,
+    "exact_immutable_version_full_body_readback_bytes": 21017202151,
+    "endpoint": {
+      "repo": "lerobot/pi0_base",
+      "revision": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "role": "primary_lineage_endpoint",
+      "files": 4,
+      "bytes": 14005622262
+    },
+    "positive_control": {
+      "repo": "lerobot/pi0_libero_finetuned_v044",
+      "revision": "45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f",
+      "role": "mechanical_positive_control_only_not_a_primary_lineage_edge",
+      "files": 9,
+      "bytes": 7011579889
+    },
+    "full_manifest": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/controller-receipt.json"
+  },
+  "execution": {
+    "provider": "aws_ec2_spot_CPU",
+    "instance_id": "i-0c9f3d888f0a3feb8",
+    "instance_type": "t3a.small",
+    "wall_seconds": 1417.037385417032,
+    "observed_compute_USD": 0.0033064205659730744,
+    "compute_plus_frozen_root_EBS_upper_USD": 0.009306420565973075,
+    "frozen_one_shot_infrastructure_ceiling_USD": 0.03,
+    "reaper_armed_before_release": true,
+    "worker_shutdown_after_durable_terminal": true,
+    "terminal_whole_account_zero": true,
+    "incomplete_multipart_uploads_after": 0,
+    "automatic_retry": false
+  },
+  "scientific_state": {
+    "science_claim": null,
+    "P2_licensed": false,
+    "model_loads": 0,
+    "simulator_starts": 0,
+    "GPU_operations": 0,
+    "endpoint_outputs_read": 0,
+    "confirmation_items_read": 0,
+    "meaning": "The exact endpoint and positive-control bytes are now recoverable inputs. This establishes no text range, robot range, preservation, transfer, or behavioral result."
+  },
+  "remaining_before_P2": [
+    "freeze_and_build_an_exact_transitive_pi0_plus_hf_libero_0_1_4_runtime_entirely_in_the_cloud",
+    "smoke_that_runtime_without_endpoint_discovery_or_confirmation_outputs",
+    "freeze_the_exact_P2_text_VQA_discovery_item_and_shuffled_image_donors_without_endpoint_outputs",
+    "build_and_plant_test_the_minimum_real_model_P2_runner",
+    "complete_a_non_H100_resource_and_lifecycle_rehearsal",
+    "obtain_a_separate_one_shot_P2_execution_freeze"
+  ],
+  "next_boundary": "EXACT_PI0_PLUS_LIBERO_RUNTIME_LOCK_BUILD_AND_MECHANICAL_SMOKE_NO_ENDPOINT_SCIENCE",
+  "claim_boundary": "MODEL_INPUTS_READY_ONLY_NO_MODEL_LOAD_RUNTIME_RANGE_ENDPOINT_EVALUATION_OR_SCIENTIFIC_RESULT"
+}

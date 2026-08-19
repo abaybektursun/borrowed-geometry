@@ -1,0 +1,16 @@
+{
+  "errors": [],
+  "maximum_file_bytes": 10000000,
+  "maximum_total_bytes": 50000000,
+  "required_missing": [],
+  "retrieved": [
+    {
+      "bytes": 1429,
+      "path": "full-science-probe/probe.json",
+      "sha256": "438a6d43fec9e7c4056f48eb330315255588dbbea88c137f47977c5dee64fcf7"
+    }
+  ],
+  "retrieved_bytes": 1429,
+  "skipped": [],
+  "status": "GREEN"
+}

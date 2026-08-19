@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T22:01:33Z",
+  "provider": "vast.ai",
+  "run_id": "parallax-lifecycle-live-v13",
+  "status": "GREEN_ACCOUNT_ZERO",
+  "query_succeeded": true,
+  "active_instances": 0,
+  "instance_ids": [],
+  "observed_after": "launch_worker_gateway_teardown_and_separate_inspection_gateway_teardown"
+}

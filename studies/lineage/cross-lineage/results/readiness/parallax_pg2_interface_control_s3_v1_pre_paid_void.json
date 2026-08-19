@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T15:47:00Z",
+  "status": "VOID_BEFORE_ANY_PAID_MUTATION",
+  "run_id": "parallax-pg2-interface-control-s3-v1",
+  "failure": {
+    "type": "PG2OptimizerLaunchError",
+    "message": "PG2 optimizer launch state is malformed",
+    "phase": "AFTER_ONE_SHOT_CLAIM_BEFORE_FIRST_LAUNCH_STATE_AND_PAID_MUTATION",
+    "cause": "interface state added pre_science_terminal_durable to a reused exact-schema recorder",
+    "science_implication": "NONE"
+  },
+  "consumed_identity": {
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_interface_control_s3_v1.json",
+      "sha256": "658aa4d1b81e61fd77ac93ac03e1db3ee32948911f5348497ff3d9f51d7de7d1"
+    },
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v1.json",
+      "sha256": "010cf31ed50f39a19824eebb033df88c8604bd3126348810d2a3f0ffa56dc9fd"
+    },
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v99.json",
+      "sha256": "9fe2edf45cee3dc9604c7f01f9f588359975a032115241aa24c10767fa2161c9"
+    }
+  },
+  "proved_absent_after_failure": {
+    "vast_instances": 0,
+    "vast_volumes": 0,
+    "guardian_created": false,
+    "h100_created": false,
+    "model_or_data_downloads": 0,
+    "model_loads": 0,
+    "train_discovery_confirmation_reads": 0,
+    "gpu_seconds": 0,
+    "artifact_key_versions_or_delete_markers": 0,
+    "terminal_key_versions_or_delete_markers": 0,
+    "persistent_vast_storage": false,
+    "posted_cost_usd": 0
+  },
+  "automatic_retry": false,
+  "same_identity_reuse": "FORBIDDEN",
+  "required_before_fresh_identity": [
+    "remove the unfrozen launch-state field or use an exact interface recorder",
+    "plant the exact initial interface state through the recorder",
+    "run the full regression suite",
+    "issue a fresh source contract result keys claim spec no-create receipt and freeze"
+  ],
+  "claim_boundary": "OPERATIONAL_VOID_NO_PAID_RESOURCE_SCIENCE_RESULT_OR_COST"
+}

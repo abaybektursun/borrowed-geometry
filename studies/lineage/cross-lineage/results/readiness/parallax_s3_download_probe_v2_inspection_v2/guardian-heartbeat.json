@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 100.27690817043185,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "run_id": "parallax-s3-download-probe-v2",
+  "status": "WATCHING",
+  "wall_time_unix": 1784265378.0006588,
+  "worker_id": 45142143
+}

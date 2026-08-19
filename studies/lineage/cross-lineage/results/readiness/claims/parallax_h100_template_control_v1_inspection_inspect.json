@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-h100-template-control-v1-inspection",
+  "created_utc": "2026-07-17T06:02:06.218386+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v68.json",
+  "lifecycle_spec_sha256": "c1c93b2ad7101964a7748d1e2c661e41379ec0da4954ba3d574425f7f543f673",
+  "mode": "inspect",
+  "pid": 39189,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

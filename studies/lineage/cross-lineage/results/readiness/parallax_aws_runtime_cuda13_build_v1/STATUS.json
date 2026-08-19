@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "run_id": "runtime-cuda13-build-v1-20260717T010806Z",
+  "instance_id": "i-0e27a2fe36a1c5eb9",
+  "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal:cuda13-v6-20260717T010806Z",
+  "exit_code": 0,
+  "finished_utc": "2026-07-17T01:17:06Z"
+}

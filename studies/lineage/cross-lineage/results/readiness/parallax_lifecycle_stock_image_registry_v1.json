@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:45:00Z",
+  "program": "parallax",
+  "stage": "lifecycle_stock_image_registry_v1",
+  "status": "GREEN_REGISTRY_MANIFEST",
+  "scientific_claim": false,
+  "mutation": "none_read_only",
+  "repository": "vastai/base-image",
+  "tag": "stock-ubuntu24.04-py312-2026-06-15",
+  "reference": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+  "architecture": "amd64",
+  "os": "linux",
+  "index_sha256": "3445c236c7d5249cab94388ff1f3346b4c8ef64d8c530b75c1c366f023508531",
+  "manifest_sha256": "a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+  "manifest_body_sha256_verified": true,
+  "manifest_bytes": 6014,
+  "config_sha256": "3f33013963ca14ca6de4018cc4fc1300d325d0487a63fc5f0d144aa29fe6ad63",
+  "config_bytes": 24956,
+  "layer_count": 30,
+  "compressed_bytes": 1312938153,
+  "maximum_compressed_bytes": 1500000000,
+  "previous_worker_image": {
+    "tag": "cuda-13.1.2-auto",
+    "compressed_bytes": 4790000000,
+    "approximate_reduction_fraction": 0.7259
+  },
+  "official_sources": {
+    "registry": "https://registry-1.docker.io/v2/vastai/base-image/",
+    "source_repository": "https://github.com/vast-ai/base-image",
+    "vast_template_guidance": "https://docs.vast.ai/guides/instances/choosing/templates"
+  },
+  "required_live_commands": ["bash", "python3", "rsync", "ssh", "sha256sum"],
+  "live_command_status": "UNPROVEN_MUST_PASS_BEFORE_SUPERVISOR_OR_JOB_RELEASE",
+  "paid_action_authorized": false
+}

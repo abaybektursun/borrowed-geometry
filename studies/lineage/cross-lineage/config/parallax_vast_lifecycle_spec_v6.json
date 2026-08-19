@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:51:00Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "gateway_exact_STOP_control_probe_only",
+  "image": "vastai/base-image:cuda-13.1.2-auto",
+  "volume_mount": "/volume",
+  "authorized_volume_id": 45042496,
+  "gateway_disk_gb": 10,
+  "h100_disk_gb": 10,
+  "worker_price_ceiling_dph": 2.0,
+  "gateway_price_ceiling_dph": 0.15,
+  "direct_vast_create_forbidden": true,
+  "only_authorized_launcher": "infra.vast.parallax.guarded_launch control-probe",
+  "bootstrap_ssh_private_key": "~/.ssh/id_ed25519",
+  "bootstrap_ssh_public_key_id": 694010,
+  "relay_ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "relay_ssh_public_key_id": 1100765,
+  "paid_launch_authorized": false,
+  "paid_inspection_authorized": false,
+  "paid_control_probe_authorized": true,
+  "one_shot_authorization": {
+    "id": "parallax-gateway-control-v2-one-shot",
+    "claim_paths": {
+      "control": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v2_claim.json"
+    }
+  },
+  "nonresearch_creation_order": "gateway_only_no_H100",
+  "nonresearch_min_reliability": 0.98,
+  "lifecycle_worker_kind": "h100",
+  "excluded_worker_offer_ids": [40179473],
+  "excluded_worker_machine_ids": [59378],
+  "policy": {
+    "bootstrap_timeout_seconds": 300,
+    "bootstrap_orphan_grace_seconds": 90,
+    "maximum_runtime_seconds": 60,
+    "mirror_interval_seconds": 1.0,
+    "heartbeat_timeout_seconds": 10.0,
+    "final_sync_attempts": 3,
+    "final_sync_settle_seconds": 0.25
+  },
+  "required_plant": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v1.json",
+    "sha256": "cc51bbfc95c821a1c8f05e30ff63bb83a009d708501dcb07faba796a0ba8144c"
+  },
+  "implementation": {
+    "supervisor": {"path": "infra/vast/parallax/lifecycle_supervisor.py", "sha256": "dc9c0a45fe14bf02ba28ec0509b52aadcc593a918f7fb716ba2a36467bba4f43"},
+    "launcher": {"path": "infra/vast/parallax/guarded_launch.py", "sha256": "af5b4e8bf685e0578adaed1e06c4e8fb96cffffb6154c06626b64ffc3bf8e070"},
+    "planted_gate": {"path": "infra/vast/parallax/lifecycle_planted_gate.py", "sha256": "eed4b7fa5e339af761a70f34d8758a5329bbeec8a294c4139d97c6ccc1779cb6"}
+  },
+  "success_definition": [
+    "registered relay key passes real SSH again",
+    "container-injected key is extracted without logging",
+    "that exact key returns STOPPED for its own live instance",
+    "account controller destroys stopped gateway in finally",
+    "account returns to zero"
+  ],
+  "forbidden_operator": "GET_is_not_a_gate_for_action_scoped_token",
+  "next_authorized_action": "CONSUME_ONE_EXACT_STOP_CONTROL_CLAIM_NO_H100",
+  "h100_research_authorized": false
+}

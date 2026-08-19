@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:21:44Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_V8_VOLUME_INSPECTION_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v33.json",
+  "authorization": {
+    "create_instances": true,
+    "gateway_only": true,
+    "paid_inspection_max_uses": 1,
+    "paid_launch": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "exact_scope": {
+    "run_id": "parallax-lifecycle-live-v8",
+    "persistent_volume_id": 45042496,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v8_inspect.json",
+    "output_dir": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection"
+  },
+  "bound_artifacts": {
+    "inspection_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v21.json",
+      "sha256": "0ce3a9d36e0a41d909d3200ea63800a4dc6074f660f2ce6d2533c44091cd7670"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v8_inspection_preauthorization_gate.json",
+      "sha256": "daca75b6dc7a1468452e1e9fa6ea6474fe2fed70dcf364d69f6fe2a68ac4903f"
+    }
+  },
+  "required_before_mutation": [
+    "account_has_zero_instances",
+    "inspection_claim_absent",
+    "all_bound_hashes_match",
+    "90_lifecycle_tests_pass",
+    "9_weight_free_branches_pass"
+  ],
+  "required_after_inspection": [
+    "gateway_STOP_then_DESTROY",
+    "account_returns_to_zero",
+    "no_automatic_retry",
+    "v8_launch_remains_red_even_if_historical_bytes_are_green"
+  ],
+  "next_action": "CONSUME_SINGLE_GATEWAY_INSPECTION_CLAIM"
+}

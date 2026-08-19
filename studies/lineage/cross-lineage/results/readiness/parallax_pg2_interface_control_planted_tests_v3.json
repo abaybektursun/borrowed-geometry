@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T16:16:00Z",
+  "status": "GREEN",
+  "run_id": "parallax-pg2-interface-control-s3-v3",
+  "scope": "FULL_REGRESSION_AFTER_EXACT_SOURCE_CLOSURE_GATE",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests",
+  "exit_code": 0,
+  "passed": 407,
+  "failed": 0,
+  "wall_seconds": 6.07,
+  "paid_action": false,
+  "vast_instances_created": 0,
+  "vast_volumes_created": 0,
+  "gpu_operations": 0,
+  "confirmation_items_read": 0,
+  "automatic_retry": false,
+  "new_load_bearing_plants": {
+    "exact_source_closure": "21 contract artifacts equal 13 base-bundle artifacts plus 8 artifact overlays",
+    "overlay_delta": "9 exact objects including the source contract itself",
+    "missing_artifact": "fails before paid action",
+    "mismatched_overlay": "fails before paid action",
+    "historical_v2_failure": "model manifest and optimizer adjudication are both now explicit overlays"
+  },
+  "scientific_parity": {
+    "science_files_changed_from_v2": 0,
+    "interface_mechanics_sha256": "81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6",
+    "tokenizer_preflight_sha256": "1f08fd2b43ddf9933abba8650c3582c837136fc7c92fd9abececb42ffea9be31",
+    "interface_cell_sha256": "2bdfb7bef9137eccf51211b5708d2bef9f98fe3d2577593479ab2c24f284647e"
+  },
+  "bound_sources": {
+    "launch_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v3.json", "sha256": "4fb2d7afc3e66e1961c4a406a3f7682ad41633c583efb508c42164b1584e11d9"},
+    "no_create": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_no_create_v3.json", "sha256": "93341a541ff5c542c85f70486c44da1d761c661c3700e1556c01badbef157eae"},
+    "launcher": {"path": "infra/vast/parallax/ephemeral_interface_control_launch.py", "sha256": "61771e05fee3001d75c0b4267309fb260aefbe498a99999ef8f4eff7a2e8c6c7"},
+    "job": {"path": "infra/vast/parallax/ephemeral_interface_control_job.py", "sha256": "c2ba15dc19b020b87f3a7212dbca72adb87a102baaf2575707e860d8d770df7b"},
+    "worker": {"path": "infra/vast/parallax/ephemeral_interface_control_worker.py", "sha256": "464b8634f663dab5d26fab5358e25a03ad1160043925533670285904bfb35f3c"},
+    "source_gate": {"path": "infra/vast/parallax/interface_control_source_gate.py", "sha256": "d61dc1ba88a5a484fb897e0487a0c09d83935bd1f9b74faed77de94058b19e5c"},
+    "source_closure_tests": {"path": "infra/vast/parallax/tests/test_interface_control_source_and_overlay.py", "sha256": "c5b817e8078d1e6ca27f8165624ac285bcb7e05347886ac844de8698ca141bef"}
+  },
+  "claim_boundary": "GREEN_FRESH_SOURCE_CLOSED_CONSTRUCTION_ONLY_NO_PAID_SCIENCE_OR_PROMOTION"
+}

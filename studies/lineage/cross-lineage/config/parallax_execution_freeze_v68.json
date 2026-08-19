@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T05:25:50Z",
+  "program": "parallax",
+  "status": "FROZEN_INFRA_CLOSED_S3_DURABLE_VAST_ZERO",
+  "provider": "vast.ai",
+  "durable_provider": "amazon_s3",
+  "supersedes": "parallax_execution_freeze_v67.json",
+  "authorization": {
+    "create_instances": false,
+    "create_vast_volumes": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "paid_cache_audit": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "terminal_state": {
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0,
+    "retired_volume_id": 45042496,
+    "retired_volume_deleted": true,
+    "legacy_volume_controller_mutation_cli_enabled": false,
+    "archive_restore_proof": "GREEN_EXACT"
+  },
+  "bound_artifacts": {
+    "storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v1.json",
+      "sha256": "19c2a3f7f7ef86b9faddb40d444748b3dac014ed4b932f90da38fa8f40517262"
+    },
+    "retirement_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_vast_storage_retirement_v1.json",
+      "sha256": "0b5f6ee8a5c43a51e6426ad3545ab28d55a7e1ec6b49186bc1ad35d6db77064d"
+    },
+    "retired_controller": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "1c4310550e05077a614e5770fa98e239b93246ed42e25e7d54607b31783815ae"
+    }
+  },
+  "s3_archive": {
+    "bucket": "pg-lineage-769063704696",
+    "key": "parallax/input-staging/archive/sha256/a51fe232777c0c6082857b39015dabcf26488020b86bbca75c6ec1c35cfa885f/parallax-final-archive-20260718.tar.zst",
+    "version_id": "9TQwOLvr8i2qeMgBzzAFUrPXkMOklnrx",
+    "bytes": 500540005,
+    "sha256": "a51fe232777c0c6082857b39015dabcf26488020b86bbca75c6ec1c35cfa885f"
+  },
+  "next_action": "NONE_INFRASTRUCTURE_COMPLETE",
+  "promotion_boundary": "A_NEW_SEPARATELY_FROZEN_SCIENCE_GATE_MUST_USE_S3_AND_EPHEMERAL_VAST_SCRATCH_ONLY"
+}

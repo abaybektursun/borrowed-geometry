@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T09:16:00Z",
+  "program": "parallax",
+  "stage": "training_artifact_rehearsal",
+  "status": "FROZEN_SELECTED_SCALE_DELTA",
+  "lineage": "pg1_pi",
+  "role": "primary",
+  "promotion_eligible": false,
+  "base_config": {
+    "path": "studies/lineage/cross-lineage/config/parallax_training_pilot_cell_v1.yaml",
+    "sha256": "d6987a5b82f1f2aa1c54681acbe2e8184f7298a7907356ac13288ff892eadd6c"
+  },
+  "selected_config": {
+    "path": "studies/lineage/cross-lineage/config/parallax_training_pilot_cell_v2.yaml",
+    "sha256": "690a4401b086cd280aca6f7d78a2e4dda82635a899cfd85aef4dd596fb34530f"
+  },
+  "selection_evidence": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v3_adjudication.json",
+    "sha256": "1c991caf81b084ce88ff5fdcbc5a80cc1bc6fdb63308006c8b658f9e59cd2880",
+    "verdict": "GREEN_SELECTED_SCALE",
+    "selected_learning_rate": 0.00001,
+    "registered_rule": "lowest_learning_rate_passing_bounded_target_window"
+  },
+  "permitted_scientific_mutations": [
+    {
+      "json_pointer": "/optimizer/learning_rate",
+      "before": 0.001,
+      "after": 0.00001,
+      "reason": "exact pre-registered optimizer-scale selection"
+    }
+  ],
+  "permitted_administrative_mutations": [
+    {
+      "json_pointer": "/freeze_id",
+      "before": "parallax-training-pilot-cell-v1",
+      "after": "parallax-training-pilot-cell-v2-selected-scale"
+    },
+    {
+      "json_pointer": "/authored",
+      "before": "2026-07-16",
+      "after": "2026-07-18"
+    },
+    {
+      "json_pointer": "/provider/forbidden",
+      "before": ["modal", "aws", "legacy_mlops"],
+      "after": ["modal", "aws_gpu", "legacy_mlops", "vast_persistent_storage"]
+    },
+    {
+      "json_pointer": "/required_outputs/9",
+      "before": "upload_delete_restore_receipt",
+      "after": "S3_upload_version_checksum_and_controller_HEAD_receipt"
+    }
+  ],
+  "scientific_fields_required_identical": [
+    "/lineage",
+    "/panel",
+    "/adapter",
+    "/optimizer/family",
+    "/optimizer/weight_decay",
+    "/optimizer/seed",
+    "/optimizer/batch_size",
+    "/optimizer/steps",
+    "/optimizer/snapshots",
+    "/runtime",
+    "/mechanical_adjudication",
+    "/claim_boundary"
+  ],
+  "forbidden_mutations": [
+    "task_or_split_change",
+    "item_selection_change",
+    "seed_change",
+    "adapter_change",
+    "update_or_snapshot_change",
+    "evaluation_threshold_change",
+    "confirmation_read",
+    "promotion_eligibility",
+    "automatic_retry",
+    "PG2_or_cross_lineage_work"
+  ],
+  "observed_complete_config_diff_count": 5,
+  "observed_scientific_diff_count": 1,
+  "all_other_fields_identical": true,
+  "authorization": "CONFIGURATION_AUDIT_ONLY_NO_PAID_COMPUTE"
+}

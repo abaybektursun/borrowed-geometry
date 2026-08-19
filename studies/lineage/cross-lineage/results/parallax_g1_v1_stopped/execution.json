@@ -1,0 +1,33 @@
+{
+  "created_utc": "2026-07-16T06:58:35.841535+00:00",
+  "elapsed_seconds": 155.6824836579617,
+  "error": "G1GateError: G1 step stopped: 02_pi_sidecar returncode=1",
+  "instance_id": 45058681,
+  "provider": "vast.ai",
+  "runtime_firewall": {
+    "core_site": "/workspace/parallax/runtime/core-active/1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b/site-packages",
+    "old_mlops_paths_supplied": false,
+    "pi_site": "/workspace/parallax/runtime/pi-active/315ce695ed4c3b1c99e774b4d4bb615d590c7626c59a34b257cb647cdfcd43ff/site-packages",
+    "sites_distinct": true
+  },
+  "schema_version": 1,
+  "status": "STOPPED",
+  "steps": [
+    {
+      "elapsed_seconds": 16.81599771301262,
+      "module": "infra.vast.parallax.g1_core",
+      "name": "01_primary_core",
+      "returncode": 0,
+      "stderr": "01_primary_core.stderr.log",
+      "stdout": "01_primary_core.stdout.log"
+    },
+    {
+      "elapsed_seconds": 138.86633374198573,
+      "module": "infra.vast.parallax.g1_pi",
+      "name": "02_pi_sidecar",
+      "returncode": 1,
+      "stderr": "02_pi_sidecar.stderr.log",
+      "stdout": "02_pi_sidecar.stdout.log"
+    }
+  ]
+}

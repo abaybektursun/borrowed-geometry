@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:51:00Z",
+  "status": "GREEN_PG2_CHECKPOINT_READY_AMBER_DUPLICATE_STORAGE",
+  "scope": "adjudicate_exact_PG2_checkpoint_staging_and_post_durability_cleanup",
+  "run_id": "parallax-pg2-model-s3-stage-v2",
+  "bound_artifacts": {
+    "freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v85.json", "sha256": "e7817c530e624ad96123a60cfbbb4e2135ff866cf3f7462dff8a1ab6a82ac059"},
+    "controller_receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2/controller-receipt.json", "sha256": "54b7ca149efd7ffd1bf3e5c9b89537172724e0338e76f960ca86fe8e9a778c81"},
+    "worker_receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2/worker-receipt.json", "sha256": "2d761e7ae830ae44da62d380260086b26661fb824c32914f94cf89530f90959c"},
+    "terminal": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2/STATUS.json", "sha256": "d2afe94231f43f10bde52ea1c52c2905804a4dce6dda716627df4f56f90df9d2"},
+    "hydration_manifest": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json", "sha256": "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"}
+  },
+  "verdicts": {
+    "exact_source_revision": "GREEN",
+    "nine_worker_SHA256_checks": "GREEN",
+    "nine_full_object_S3_checksums": "GREEN",
+    "nine_content_addressed_final_versions": "GREEN",
+    "independent_controller_HEAD_recompute": "GREEN",
+    "PG2_H100_input_manifest": "GREEN",
+    "worker_terminal": "GREEN_EXIT_0",
+    "compute_and_secret_cleanup": "GREEN_ZERO",
+    "temporary_version_deletion": "AMBER_EXPLICITLY_DENIED_BY_DURABILITY_POLICY",
+    "controller_process_terminal": "RED_EXIT_1_AFTER_ALL_FINALS_VERIFIED"
+  },
+  "data_accounting": {
+    "unique_final_files": 9,
+    "unique_final_bytes": 6099504596,
+    "immutable_temporary_duplicate_files": 9,
+    "immutable_temporary_duplicate_bytes": 6099504596,
+    "total_PG2_model_bytes_currently_stored": 12199009192,
+    "unique_data_lost": 0,
+    "laptop_model_bytes": 0
+  },
+  "mechanical_interpretation": "the_exact_PG2_checkpoint_is_ready_for_version_bound_H100_hydration",
+  "cleanup_interpretation": "the_controller_assumed_verified_temporary_versions_could_be_permanently_deleted_but_the_bucket_correctly_forbids_DeleteObjectVersion",
+  "future_correction": "when_the_full_SHA256_is_known_before_upload_PUT_directly_to_the_content_addressed_final_key_and_verify_that_immutable_version_without_a_second_copy",
+  "not_required": "do_not_rerun_or_redownload_PG2",
+  "scientific_interpretation": "NONE_MODEL_WAS_NOT_LOADED_AND_NO_TASK_ITEM_WAS_READ",
+  "cloud_terminal": {
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "temporary_SSM_parameters": 0,
+    "temporary_IAM_policies": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "automatic_retry": false
+  },
+  "next_gate": "design_and_plant_separate_PG2_train_only_optimizer_scale_microgate_before_any_H100",
+  "claim_boundary": "PG2_INPUT_READY_ONLY_NO_MODEL_LOAD_OPTIMIZER_RANGE_LINEAGE_COMPARISON_OR_SCIENTIFIC_RESULT"
+}

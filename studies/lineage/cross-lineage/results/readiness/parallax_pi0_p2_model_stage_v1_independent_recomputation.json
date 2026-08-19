@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:03:44Z",
+  "status": "GREEN_INDEPENDENT_PI0_MODEL_STAGE_RECOMPUTATION",
+  "run_id": "parallax-pi0-p2-model-s3-stage-v1",
+  "source_commit": "979be46ee9f84ea8994ff2ed9022a4c773920620",
+  "source_artifacts": {
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v127.json",
+      "sha256": "6c2371af30f24772892143f6f6157750188866e528d407e8fcaeca9bdc98072b"
+    },
+    "controller_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/controller-receipt.json",
+      "sha256": "15efd46a9606012c58680645d745d3efb23b5fdc01ef26372021b7e1bfc15d85"
+    },
+    "worker_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/worker-receipt.json",
+      "sha256": "faecf8797ca6118de3f7b6aa1a604d96a96117d876e8b37a403831d7142b25d2"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/STATUS.json",
+      "sha256": "67fbef661e0d86f7a988414ed09f4d6c00b916266f56fddc1a44ed30893048e6"
+    },
+    "job_log": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_model_s3_stage_v1/job.log",
+      "sha256": "4f1ed14d2b4792099fc678e4b0feef1f4ed2974e63297fa6f94cb7ae591622e7"
+    }
+  },
+  "recomputation": {
+    "expected_identity_source": "studies/lineage/cross-lineage/config/parallax_pi0_p2_model_s3_stage_v1.json",
+    "expected_identity_count": 13,
+    "controller_identity_count": 13,
+    "worker_identity_count": 13,
+    "identity_sets_exactly_equal": true,
+    "duplicate_source_id_and_path_count": 0,
+    "exact_file_versions": 13,
+    "exact_bytes": 21017202151,
+    "source_body_bytes": 21017202151,
+    "exact_version_full_body_readback_bytes": 21017202151,
+    "source_SHA256_or_LFS_SHA256_rows_exact": 7,
+    "source_Git_blob_SHA1_rows_exact": 6,
+    "content_addressed_SHA256_identities_recorded": 13,
+    "readback_SHA256_matches_content_identity": 13,
+    "full_SHA256_base64_recomputed_from_hex_and_exact": 13,
+    "live_exact_version_HEAD_count": 13,
+    "live_HEAD_byte_total": 21017202151,
+    "live_HEAD_version_id_exact": 13,
+    "live_HEAD_AES256_exact": 13,
+    "live_HEAD_SHA256_metadata_exact": 13,
+    "live_HEAD_source_revision_metadata_exact": 13,
+    "live_HEAD_service_checksum_exact": 13,
+    "S3_service_checksum_types": {
+      "FULL_OBJECT": 11,
+      "COMPOSITE": 2
+    },
+    "multipart_composite_rows": [
+      {
+        "source_id": "pi0_base",
+        "path": "model.safetensors",
+        "bytes": 14005618584,
+        "part_count": 1670,
+        "full_body_SHA256_source": "exact_immutable_version_worker_readback"
+      },
+      {
+        "source_id": "robot_positive_control",
+        "path": "model.safetensors",
+        "bytes": 7011548640,
+        "part_count": 836,
+        "full_body_SHA256_source": "exact_immutable_version_worker_readback"
+      }
+    ],
+    "incomplete_multipart_upload_count_after": 0,
+    "delete_marker_count_under_model_prefix": 0
+  },
+  "mechanical_execution": {
+    "instance_id": "i-0c9f3d888f0a3feb8",
+    "instance_type": "t3a.small",
+    "availability_zone": "us-east-1f",
+    "launch_utc": "2026-07-18T22:36:22Z",
+    "worker_terminal_utc": "2026-07-18T22:59:43Z",
+    "controller_wall_seconds": 1417.037385417032,
+    "spot_USD_per_hour": 0.0084,
+    "observed_compute_USD": 0.0033064205659730744,
+    "compute_plus_frozen_root_EBS_upper_USD": 0.009306420565973075,
+    "frozen_one_shot_infrastructure_ceiling_USD": 0.03,
+    "reaper_armed_before_release": true,
+    "worker_self_shutdown_after_durable_terminal": true,
+    "controller_forced_terminal_confirmation": true,
+    "automatic_retry": false
+  },
+  "forbidden_work_audit": {
+    "laptop_model_bytes": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "GPU_operations": 0,
+    "model_loads": 0,
+    "simulator_starts": 0,
+    "science_items_read": 0,
+    "confirmation_items_read": 0
+  },
+  "terminal_account": {
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "active_tagged_PARALLAX_AWS_volumes": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "incomplete_S3_multipart_uploads": 0
+  },
+  "claim_boundary": "MODEL_INPUT_DURABILITY_RECOMPUTATION_ONLY_NO_MODEL_LOAD_SIMULATOR_GPU_EVALUATION_OR_SCIENTIFIC_RESULT"
+}

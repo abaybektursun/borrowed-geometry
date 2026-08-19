@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:45:55Z",
+  "status": "FROZEN_PI0_P2_ROBOT_DISCOVERY_SELECTION_NO_EXECUTION_AUTHORITY",
+  "scope": "deterministic_pre_output_LIBERO_task_instruction_and_seed_selection",
+  "source": {
+    "P1b_result": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/result.json",
+      "sha256": "a34c73e1abf163667d6029ff1ac2ac5fa72de46afebf7c92f6a1908e306baa9a"
+    },
+    "wheel": {
+      "filename": "hf_libero-0.1.4-py3-none-any.whl",
+      "sha256": "207f76e2f28bff30f78132223d8592fe8f64b1f8fd90ce7024948ada0d7e2c27"
+    },
+    "runtime_benchmark_source": {
+      "path_inside_wheel": "libero/libero/benchmark/__init__.py",
+      "sha256": "9c07414d4c75f5de50d9c8b3fefbda81ae72b3eae158c1af1d115e77063efd18"
+    },
+    "task_map_source": {
+      "path_inside_wheel": "libero/libero/benchmark/libero_suite_task_map.py",
+      "sha256": "0c950df0a785aa55de968bb38ccd865d2017f71ddbe6f48cfd05ac0742b6d62d"
+    },
+    "control_checkpoint": {
+      "repo": "lerobot/pi0_libero_finetuned_v044",
+      "revision": "45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f"
+    }
+  },
+  "runtime_order_proof": {
+    "suite_order_frozen_before_artifact_read": ["object", "spatial", "goal", "long"],
+    "runtime_suite_names": {
+      "object": "libero_object",
+      "spatial": "libero_spatial",
+      "goal": "libero_goal",
+      "long": "libero_10"
+    },
+    "task_map_is_live_not_dead_data": [
+      "benchmark___init___imports_libero_task_map",
+      "task_maps_is_built_by_ordered_iteration_over_libero_task_map[suite]",
+      "Benchmark._make_benchmark_reads_list(task_maps[self.name].values())",
+      "default_task_order_index_is_0",
+      "task_orders[0]_is_exact_identity_permutation_0_through_9",
+      "each_required_suite_subclass_calls__make_benchmark_with_default_0"
+    ],
+    "runtime_instruction_rule": "grab_language_from_filename(task_name_plus_.bddl)_not_the_BDDL_annotation",
+    "raw_probe_boolean_alone_is_not_the_proof": true,
+    "combined_exact_source_and_literal_map_proves_default_runtime_order": true
+  },
+  "selection_rule": {
+    "control_task": "take_the_first_suite_in_the_P0_frozen_suite_order_then_task_ID_0_under_exact_default_runtime_order",
+    "shuffled_instruction_donor": "take_the_next_task_ID_in_the_same_suite_without_reading_any_model_or_endpoint_output",
+    "seed_rule": "uint31_from_first_8_hex_chars_of_SHA256(UTF8(namespace_pipe_wheel_sha256_pipe_control_revision_pipe_runtime_suite_pipe_task_ID_pipe_role))",
+    "namespace": "parallax-pi0-p2-v1",
+    "endpoint_outputs_read_for_selection": 0
+  },
+  "control_task": {
+    "suite_short": "object",
+    "runtime_suite": "libero_object",
+    "task_order_index": 0,
+    "task_ID": 0,
+    "task_name": "pick_up_the_alphabet_soup_and_place_it_in_the_basket",
+    "runtime_instruction": "pick up the alphabet soup and place it in the basket",
+    "BDDL_annotated_language": "Pick the alphabet soup and place it in the basket",
+    "BDDL_path_inside_wheel": "libero/libero/bddl_files/libero_object/pick_up_the_alphabet_soup_and_place_it_in_the_basket.bddl",
+    "BDDL_sha256": "df088984da13131f8332ee0f13a7896c6a97afd02ee5007a42e8fc5e0893571e",
+    "episode_horizon": 280
+  },
+  "shuffled_instruction_donor": {
+    "same_suite": true,
+    "task_order_index": 0,
+    "task_ID": 1,
+    "task_name": "pick_up_the_cream_cheese_and_place_it_in_the_basket",
+    "runtime_instruction": "pick up the cream cheese and place it in the basket",
+    "BDDL_annotated_language": "Pick the cream cheese and place it in the basket",
+    "BDDL_path_inside_wheel": "libero/libero/bddl_files/libero_object/pick_up_the_cream_cheese_and_place_it_in_the_basket.bddl",
+    "BDDL_sha256": "7019f37ee158d67a21338a6df0c441dd8f84979b946b5e20bb49463ef0508ea2"
+  },
+  "seeds": {
+    "environment_reset_step_smoke": {
+      "role": "environment_smoke",
+      "sha256": "3d46d67b6691bad108803123f8dc32a94c77bf5cc7ab0ca68c138fdb85e1ecb6",
+      "uint31": 1028052603
+    },
+    "positive_control_episode_0": {
+      "role": "control_episode_0",
+      "sha256": "99c699f6aeca4692588db914f45576905c5b3e4a2fca7f6d89314c5c6a8b24b7",
+      "uint31": 432445942
+    },
+    "positive_control_episode_1": {
+      "role": "control_episode_1",
+      "sha256": "20547d37fecf29fb9e408ac624622d92029e5c3dd61ab09b5ead299ae730bb85",
+      "uint31": 542407991
+    },
+    "paired_action_noise": {
+      "role": "paired_action_noise",
+      "sha256": "262beead92128d95bbc8cca1f7ad550b82aaf87383b0f908740e5ea376537dcb",
+      "uint31": 640413357
+    }
+  },
+  "P2_budget": {
+    "environment_reset_step_smokes": 1,
+    "positive_control_discovery_episodes": 2,
+    "paired_pi0_base_action_inputs": 1,
+    "confirmation_episodes": 0,
+    "success_claim_permitted": false
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "model_or_dataset_read": false,
+    "simulator_start": false,
+    "rollout": false,
+    "confirmation": false,
+    "automatic_retry": false
+  },
+  "P2_licensed": false,
+  "claim_boundary": "DISCOVERY_SELECTION_ONLY_NO_MODEL_ENVIRONMENT_ROLLOUT_OR_SCIENCE"
+}

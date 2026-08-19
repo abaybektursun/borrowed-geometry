@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:25:00Z",
+  "program": "parallax",
+  "stage": "gateway_control_v4_autonomous_regenerated_key_stop",
+  "status": "RED_REGENERATED_RESTRICTED_KEY_DID_NOT_STOP",
+  "scientific_claim": false,
+  "H100_created": false,
+  "gpu_work_executed": false,
+  "gateway": {
+    "instance_id": 45108405,
+    "dph_total": 0.10014814814814815,
+    "relay_ssh": "GREEN_REAL_PROXY_CONNECTION",
+    "provider_side_regeneration": "ARMED",
+    "provider_side_STOP_deadline_seconds": 120,
+    "provider_side_STOP_observation_seconds": 180,
+    "per_instance_STOP": "RED_NOT_OBSERVED_LAST_STATUS_RUNNING",
+    "local_STOP_issued": false,
+    "teardown": "account_controller_destroy_in_finally"
+  },
+  "interpretation": {
+    "documented_regeneration_path": "RED_ON_THIS_LIVE_IMAGE_AND_ACCOUNT_CONFIGURATION",
+    "self_issued_provider_guards": "RETIRED_AS_TRUSTED_LAYER",
+    "replacement": "short_lived_scoped_instance_read_write_key_on_independent_gateway_and_deadmen"
+  },
+  "billing": {
+    "observed_usd": 0.006,
+    "billed_hours": 0.062,
+    "rate_dph": 0.0987,
+    "all_gateway_control_diagnostics_usd": 0.009,
+    "source": "vastai show invoices --only_charges --raw"
+  },
+  "authorization": {
+    "one_shot_claim_consumed": true,
+    "automatic_retry_authorized": false
+  },
+  "bound_raw_evidence": {
+    "result_sha256": "171c3d68993192432a5bb3683b662fd9c128d134154d8dace3d404e700c38f71",
+    "market_sha256": "75b5f775c629d0a3878d2dc54d8c97e333df65760d51ea0e86a1c7a6cc2b98a0",
+    "claim_sha256": "b21282aad0d6ac09d3e206a99e20ec93736166ddf722751b5c5817ca78783823"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true
+  },
+  "promotion": "REFUSED_SCOPED_GATEWAY_KEY_REDESIGN_ONLY"
+}

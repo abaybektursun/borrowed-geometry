@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:35:58Z",
+  "program": "parallax",
+  "stage": "lifecycle_v7_preauthorization_gate",
+  "status": "GREEN_FOR_ONE_LIFECYCLE_ONLY_LAUNCH",
+  "scientific_claim": false,
+  "gpu_work_authorized": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "tests": {
+    "lifecycle_subsystem": "84 passed",
+    "detached_local_reaper_process_plant": "GREEN",
+    "weight_free_state_machine_plants": "GREEN",
+    "broader_legacy_suite": "186 passed, 3 unrelated pre-existing contract failures; not represented as green"
+  },
+  "bound_inputs": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v17.json",
+      "sha256": "edb840a0ca075db81162d33f802b794434483cedd36f1bccf9f2e27305e93bdf"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v7.json",
+      "sha256": "91c8949101fe1b09ceac4b6a7318a61617fb915ed12b9880e2e53f969c84e1ff"
+    },
+    "weight_free_plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v2.json",
+      "sha256": "4734c0822fb34e3fe91e102338d6a887e3b42c941bce62ca63d6bfa018faf6f8"
+    },
+    "live_stop_control": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_stop_control_v2.json",
+      "sha256": "82edc4887209043c9135722b225b2db5b2472f8432aa1d3db0ace85b9a133bc8"
+    }
+  },
+  "read_only_market_preflight": {
+    "created_utc": "2026-07-16T19:35:04.868457+00:00",
+    "all_regions": true,
+    "gateway_candidate_count": 1,
+    "worker_candidate_count": 11,
+    "selected_gateway": {
+      "offer_id": 32178464,
+      "machine_id": 45990,
+      "gpu_name": "RTX 3060",
+      "geolocation": "Norway, NO",
+      "dph_total": 0.10014814814814815
+    },
+    "selected_worker": {
+      "offer_id": 44760327,
+      "machine_id": 139170,
+      "gpu_name": "H100 SXM",
+      "geolocation": "Washington, US",
+      "dph_total": 1.7361111111111112,
+      "gpu_ram_mb": 81559,
+      "reliability": 0.9807208
+    },
+    "worker_rule": "literal_cheapest_suitable_h100_lifecycle_only_all_regions_at_query_time",
+    "known_failed_worker_machine_excluded": 59378
+  },
+  "cost_bounds": {
+    "worker_price_ceiling_dph": 2.0,
+    "worker_prearm_seconds": 120,
+    "worker_prearm_ceiling_usd": 0.06666666666666667,
+    "normal_worker_create_through_finalization_ceiling_seconds": 188,
+    "normal_worker_ceiling_usd": 0.10444444444444445,
+    "gateway_price_ceiling_dph": 0.15,
+    "gateway_absolute_deadman_seconds": 660,
+    "gateway_absolute_ceiling_usd": 0.0275,
+    "expected_actual_cost_is_materially_lower": true
+  },
+  "confound_audit": {
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "CUDA_visible": false,
+    "scientific_metric_computed": false,
+    "only_tested_variable": "Vast lifecycle and artifact durability",
+    "expected_artifact_bytes_frozen": true
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v7_launch.json",
+    "exists_before_launch": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_NO_SCIENCE_NO_GPU_WORK_LIFECYCLE_H100_PLANT"
+}

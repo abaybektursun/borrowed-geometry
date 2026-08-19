@@ -1,0 +1,328 @@
+{
+  "created_utc": "2026-07-16T02:01:34.048827+00:00",
+  "mode": "OFF_GPU_METADATA_ONLY",
+  "projection": {
+    "contingency_multiplier": 1.3,
+    "first_six_hour_artifact_allowance_gib": 100,
+    "note": "Conservatively counts the persistent model cache against disposable scratch even though the cache remains on the mounted Vast volume.",
+    "projected_disk_fraction": 0.49791839660145343,
+    "projected_peak_bytes": 267317903685,
+    "required_max_fraction": 0.8,
+    "runtime_allowance_gib": 25,
+    "scratch_gb": 500.0
+  },
+  "repositories": [
+    {
+      "files": [
+        {
+          "bytes": 588,
+          "path": "config.json"
+        },
+        {
+          "bytes": 3509549856,
+          "path": "model.safetensors"
+        },
+        {
+          "bytes": 394,
+          "path": "preprocessor_config.json"
+        },
+        {
+          "bytes": 409,
+          "path": "special_tokens_map.json"
+        },
+        {
+          "bytes": 798330,
+          "path": "spiece.model"
+        },
+        {
+          "bytes": 711,
+          "path": "tokenizer_config.json"
+        }
+      ],
+      "repo": "google/siglip-so400m-patch14-224",
+      "required_bytes": 3510350288,
+      "revision": "d04cf29fca7b6374f74d8bea1969314492266b5e"
+    },
+    {
+      "files": [
+        {
+          "bytes": 627,
+          "path": "config.json"
+        },
+        {
+          "bytes": 137,
+          "path": "generation_config.json"
+        },
+        {
+          "bytes": 4945242264,
+          "path": "model-00001-of-00002.safetensors"
+        },
+        {
+          "bytes": 67121608,
+          "path": "model-00002-of-00002.safetensors"
+        },
+        {
+          "bytes": 13489,
+          "path": "model.safetensors.index.json"
+        },
+        {
+          "bytes": 636,
+          "path": "special_tokens_map.json"
+        },
+        {
+          "bytes": 17518497,
+          "path": "tokenizer.json"
+        },
+        {
+          "bytes": 4241003,
+          "path": "tokenizer.model"
+        },
+        {
+          "bytes": 33556,
+          "path": "tokenizer_config.json"
+        }
+      ],
+      "repo": "google/gemma-2b",
+      "required_bytes": 5034171817,
+      "revision": "9cf48e52b224239de00d483ec8eb84fb8d0f3a3a"
+    },
+    {
+      "files": [
+        {
+          "bytes": 24,
+          "path": "added_tokens.json"
+        },
+        {
+          "bytes": 1027,
+          "path": "config.json"
+        },
+        {
+          "bytes": 137,
+          "path": "generation_config.json"
+        },
+        {
+          "bytes": 4953412480,
+          "path": "model-00001-of-00003.safetensors"
+        },
+        {
+          "bytes": 4999820608,
+          "path": "model-00002-of-00003.safetensors"
+        },
+        {
+          "bytes": 1740714288,
+          "path": "model-00003-of-00003.safetensors"
+        },
+        {
+          "bytes": 62552,
+          "path": "model.safetensors.index.json"
+        },
+        {
+          "bytes": 699,
+          "path": "preprocessor_config.json"
+        },
+        {
+          "bytes": 607,
+          "path": "special_tokens_map.json"
+        },
+        {
+          "bytes": 17549604,
+          "path": "tokenizer.json"
+        },
+        {
+          "bytes": 4264023,
+          "path": "tokenizer.model"
+        },
+        {
+          "bytes": 39968,
+          "path": "tokenizer_config.json"
+        }
+      ],
+      "repo": "google/paligemma-3b-pt-224",
+      "required_bytes": 11715866017,
+      "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1895,
+          "path": "config.json"
+        },
+        {
+          "bytes": 14005618584,
+          "path": "model.safetensors"
+        },
+        {
+          "bytes": 565,
+          "path": "policy_postprocessor.json"
+        },
+        {
+          "bytes": 1218,
+          "path": "policy_preprocessor.json"
+        }
+      ],
+      "repo": "lerobot/pi0_base",
+      "required_bytes": 14005622262,
+      "revision": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1896,
+          "path": "config.json"
+        },
+        {
+          "bytes": 14467165872,
+          "path": "model.safetensors"
+        },
+        {
+          "bytes": 567,
+          "path": "policy_postprocessor.json"
+        },
+        {
+          "bytes": 1241,
+          "path": "policy_preprocessor.json"
+        }
+      ],
+      "repo": "lerobot/pi05_base",
+      "required_bytes": 14467169576,
+      "revision": "7de663972b7817d2c4cf2d84c821153dfea772e9"
+    },
+    {
+      "files": [
+        {
+          "bytes": 818,
+          "path": "config.json"
+        },
+        {
+          "bytes": 168,
+          "path": "generation_config.json"
+        },
+        {
+          "bytes": 4992576136,
+          "path": "model-00001-of-00003.safetensors"
+        },
+        {
+          "bytes": 4983443424,
+          "path": "model-00002-of-00003.safetensors"
+        },
+        {
+          "bytes": 481381384,
+          "path": "model-00003-of-00003.safetensors"
+        },
+        {
+          "bytes": 24224,
+          "path": "model.safetensors.index.json"
+        },
+        {
+          "bytes": 636,
+          "path": "special_tokens_map.json"
+        },
+        {
+          "bytes": 17525357,
+          "path": "tokenizer.json"
+        },
+        {
+          "bytes": 4241003,
+          "path": "tokenizer.model"
+        },
+        {
+          "bytes": 46379,
+          "path": "tokenizer_config.json"
+        }
+      ],
+      "repo": "google/gemma-2-2b",
+      "required_bytes": 10479239529,
+      "revision": "c5ebcd40d208330abc697524c919956e692655cf"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1332,
+          "path": "config.json"
+        },
+        {
+          "bytes": 173,
+          "path": "generation_config.json"
+        },
+        {
+          "bytes": 4993319560,
+          "path": "model-00001-of-00002.safetensors"
+        },
+        {
+          "bytes": 1071263816,
+          "path": "model-00002-of-00002.safetensors"
+        },
+        {
+          "bytes": 75145,
+          "path": "model.safetensors.index.json"
+        },
+        {
+          "bytes": 424,
+          "path": "preprocessor_config.json"
+        },
+        {
+          "bytes": 733,
+          "path": "special_tokens_map.json"
+        },
+        {
+          "bytes": 34600820,
+          "path": "tokenizer.json"
+        },
+        {
+          "bytes": 242593,
+          "path": "tokenizer_config.json"
+        }
+      ],
+      "repo": "google/paligemma2-3b-pt-224",
+      "required_bytes": 6099504596,
+      "revision": "96eeb174da13ca1a2b247e4d0867436296c36420"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1332,
+          "path": "config.json"
+        },
+        {
+          "bytes": 173,
+          "path": "generation_config.json"
+        },
+        {
+          "bytes": 4993319560,
+          "path": "model-00001-of-00002.safetensors"
+        },
+        {
+          "bytes": 1071263816,
+          "path": "model-00002-of-00002.safetensors"
+        },
+        {
+          "bytes": 75145,
+          "path": "model.safetensors.index.json"
+        },
+        {
+          "bytes": 424,
+          "path": "preprocessor_config.json"
+        },
+        {
+          "bytes": 733,
+          "path": "special_tokens_map.json"
+        },
+        {
+          "bytes": 34600820,
+          "path": "tokenizer.json"
+        },
+        {
+          "bytes": 242593,
+          "path": "tokenizer_config.json"
+        }
+      ],
+      "repo": "google/paligemma2-3b-mix-224",
+      "required_bytes": 6099504596,
+      "revision": "8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78"
+    }
+  ],
+  "required_cache_bytes": 71411428681,
+  "schema_version": 1,
+  "status": "GREEN",
+  "unique_repository_count": 8
+}

@@ -1,0 +1,84 @@
+{
+  "autograd": {
+    "gradient": [
+      2.0,
+      4.0
+    ],
+    "result": 5.0,
+    "status": "GREEN"
+  },
+  "class_checks": {
+    "AutoProcessor": "GREEN",
+    "LoraConfig": "GREEN",
+    "PaliGemmaForConditionalGeneration": "GREEN",
+    "TaskType": "GREEN",
+    "safe_open": "GREEN"
+  },
+  "command_errors": [],
+  "commands": {
+    "bash": "/usr/bin/bash",
+    "python3": "/usr/bin/python3",
+    "rsync": "/usr/bin/rsync",
+    "sha256sum": "/usr/bin/sha256sum",
+    "ssh": "/usr/bin/ssh"
+  },
+  "created_utc": "2026-07-17T01:30:35.896319+00:00",
+  "data_reads": 0,
+  "device": {
+    "capability": [
+      8,
+      6
+    ],
+    "name": "NVIDIA RTX A2000 12GB",
+    "total_memory": 12473466880
+  },
+  "errors": [],
+  "expected_versions": {
+    "PIL": "12.2.0",
+    "peft": "0.19.1",
+    "safetensors": "0.8.0",
+    "torch": "2.13.0",
+    "transformers": "5.5.4",
+    "yaml": "6.0.3"
+  },
+  "gpu_work_class": "single_tensor_capability_smoke",
+  "image_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "imports": {
+    "PIL": {
+      "status": "GREEN",
+      "version": "12.2.0"
+    },
+    "peft": {
+      "status": "GREEN",
+      "version": "0.19.1"
+    },
+    "safetensors": {
+      "status": "GREEN",
+      "version": "0.8.0"
+    },
+    "torch": {
+      "status": "GREEN",
+      "version": "2.13.0"
+    },
+    "transformers": {
+      "status": "GREEN",
+      "version": "5.5.4"
+    },
+    "yaml": {
+      "status": "GREEN",
+      "version": "6.0.3"
+    }
+  },
+  "model_reads": 0,
+  "network_reads_by_job": 0,
+  "pip_check_output": "No broken requirements found.\n",
+  "pip_check_returncode": 0,
+  "platform": "Linux-6.8.0-124-generic-x86_64-with-glibc2.39",
+  "python_version": "3.12.3",
+  "run_id": "parallax-runtime-image-probe-v5",
+  "schema_version": 1,
+  "status": "GREEN_COMPATIBLE",
+  "torch_cuda_available": true,
+  "torch_cuda_version": "13.0",
+  "version_errors": []
+}

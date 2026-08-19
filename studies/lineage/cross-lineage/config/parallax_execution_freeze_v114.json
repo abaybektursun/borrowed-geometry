@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T19:17:00Z",
+  "status": "FROZEN_POST_PRIMARY_PG1_PROVIDER_VOID_ALL_PAID_ACTION_OFF",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_weight_reads": false,
+    "model_loads": false,
+    "train_data_reads": false,
+    "discovery_evaluation": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "PG1": false,
+    "PG2": false,
+    "broad_run": false,
+    "automatic_retry": false
+  },
+  "consumed_one_shot_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v113.json",
+    "sha256": "b5dc7a620662ca77ac0d8349f31b8d69f77e85b3a7b78e0df89d519dc178dbeb",
+    "status": "FROZEN_ONE_SHOT_PRIMARY_PG1_INTERFACE_AFTER_NO_CREATE_GREEN"
+  },
+  "pre_science_adjudication": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1/pre_science_adjudication.json",
+    "sha256": "99dbcfbe1ff7d721721dc0b5217702d32f1875a77fc46b9c693be3be503c0b9a",
+    "status": "VOID_PROVIDER_BOOTSTRAP_BEFORE_JOB_RELEASE",
+    "scientific_outcome": "UNSEEN"
+  },
+  "machine_quarantine": {
+    "path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v3.json",
+    "sha256": "b97b3bbde5b07d3321958b95e26d29ff84ed7a65e60d6dbbd65f94bdadf238c6",
+    "new_active_machine_id": 58747
+  },
+  "teaching_artifact": {
+    "path": "studies/lineage/cross-lineage/visuals/parallax_pg1_provider_void_v1.svg",
+    "sha256": "31ba111c26c6f9487a4735605082eb178807e3548b729b497613d5ed2cd7e29e"
+  },
+  "state": {
+    "job_released": false,
+    "signed_model_urls_released": 0,
+    "model_bytes_downloaded": 0,
+    "model_loads": 0,
+    "training_steps": 0,
+    "confirmation_items_read": 0,
+    "gpu_science_operations": 0,
+    "s3_result_versions": 0,
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "account_zero_consecutive_observations": 3
+  },
+  "forbidden": [
+    "automatic_paid_retry",
+    "same_machine_retry_58747",
+    "reuse_consumed_v2_claim",
+    "treat_provider_void_as_scientific_evidence",
+    "create_Vast_persistent_volume",
+    "store_durable_artifacts_on_Vast",
+    "load_heavy_artifacts_on_laptop"
+  ],
+  "next_paid_boundary": "NEW_QUARANTINE_SPEC_NO_CREATE_PLANTS_AND_ONE_SHOT_FREEZE_REQUIRED",
+  "claim_boundary": "ALL_PAID_ACTION_OFF_AFTER_PROVIDER_VOID_NO_SCIENTIFIC_RESULT"
+}

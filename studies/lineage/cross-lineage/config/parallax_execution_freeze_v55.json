@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:32:00Z",
+  "program": "parallax",
+  "status": "FROZEN_V3_RUNTIME_CONTRACT_RED_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v54.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "runtime_probe_v3": {
+    "status": "RED_RUNTIME_CONTRACT_SCHEMA_GATE_NO_EXECUTION_RELEASE",
+    "one_shot_consumed": true,
+    "execution_release_reached": false,
+    "gpu_work": false,
+    "model_reads": 0,
+    "data_reads": 0,
+    "final_vast_instances": 0
+  },
+  "bound_artifacts": {
+    "prior_authorization": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v54.json",
+      "sha256": "39f6d0d77e0885dad8bf5d00bdc4b812bbacd6ca79fadfc1729816def923db94"
+    },
+    "red_result": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v3_red.json",
+      "sha256": "803f78b3f1f9cb05700a0669a3252c68b79f63b525d6cd5e95572d313c020b74"
+    },
+    "launch_packet": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v3_launch.json",
+      "sha256": "1db682399b424c1a83d8b302df2be66acc3e036d2c8112b6de70502f67191ea0"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v3_launch.json",
+      "sha256": "fa125319f99269f19f36761115a32fc94abb5aca3ecec1e3ca73f3ca7c9735e7"
+    },
+    "shared_runtime_contract_builder": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "be793ba0088e5a82abed8abae6e728bbd9a5d0aecbe76fee399f2ba96681ed41"
+    }
+  },
+  "required_before_any_new_paid_authorization": [
+    "new_unique_run_id_and_claim_path",
+    "exact_job_rendered_by_shared_builder",
+    "complete_runtime_contract_validated_by_production_validator",
+    "final_embedded_python_command_compiles",
+    "full_test_suite_green",
+    "vast_account_zero"
+  ],
+  "next_action": "BUILD_AND_VALIDATE_COMPLETE_V4_RUNTIME_CONTRACT_OFFLINE_BEFORE_ANY_PAID_AUTHORIZATION",
+  "promotion_boundary": "NO_PAID_ACTION_NO_H100_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE"
+}

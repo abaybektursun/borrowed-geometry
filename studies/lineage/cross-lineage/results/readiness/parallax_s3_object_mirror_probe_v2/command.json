@@ -1,0 +1,5 @@
+{
+  "returncode": 1,
+  "stderr": "Traceback (most recent call last):\n  File \"<frozen runpy>\", line 189, in _run_module_as_main\n  File \"<frozen runpy>\", line 112, in _get_module_details\n  File \"/opt/parallax-object-mirror/infra/vast/parallax/__init__.py\", line 3, in <module>\n    from .artifacts import ArtifactManifest\nModuleNotFoundError: No module named 'infra.vast.parallax.artifacts'\n",
+  "stdout": ""
+}

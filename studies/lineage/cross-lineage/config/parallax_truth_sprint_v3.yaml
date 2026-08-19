@@ -1,0 +1,226 @@
+program: parallax
+status: frozen
+version: 3
+authored: 2026-07-16
+scope: execution_order_only
+supersedes: parallax_truth_sprint_v2.yaml
+preserves:
+  - all_estimands
+  - all_arm_definitions
+  - all_adjudication_thresholds
+  - frozen_candidate_order
+  - confirmation_firewall
+  - lineage_firewall
+  - big_run_definition_and_launch_packet
+reason:
+  - shared_siglip_graft_discovery_landed_VOID_NO_NATIVE_RANGE
+  - graft_confirmation_and_connector_repair_are_therefore_cancelled
+  - artifact_factorial_rehearsal_was_accidentally_downstream_of_the_cancelled_graft_branch
+  - G2_redesign_cancels_Q_dependent_descendants_but_not_task_range_or_free_lora_observation
+  - next_paid_stage_must_measure_one_training_cell_before_any_range_census
+
+provider_contract:
+  provider: vast_ai_only
+  gpu: H100
+  market: all_regions
+  selection: literal_lowest_price_offer_that_passes_the_frozen_suitability_gate
+  legacy_orchestration_reuse: forbidden
+  forbidden_providers: [modal, aws]
+  persistent_system_of_record: vast_volume
+
+hard_rules:
+  science_before_both_g1_packets: forbidden
+  direct_language_weight_comparison_across_gemma_generations: forbidden
+  pg2_threshold_copied_from_pg1: forbidden
+  confirmation_read_before_arm_freeze: forbidden
+  q_dependent_science_after_failed_g2: forbidden
+  graft_repair_after_void_no_native_range: forbidden
+  old_mlops_runtime_or_deployment_reuse: forbidden
+  h100_training_before_weight_free_and_planted_tests: forbidden
+  range_census_before_one_cell_rehearsal: forbidden
+  cumulative_big_run_without_content_hashed_go_packet: forbidden
+  run_if_preprocessing_or_tokenization_parity_fails: forbidden
+  run_if_training_objective_or_gradient_plants_fail: forbidden
+  run_if_frozen_parameter_or_optimizer_scope_audit_fails: forbidden
+  run_if_interrupt_resume_replay_fails: forbidden
+  run_if_artifact_restore_fails: forbidden
+
+banked_stages:
+  - {id: h100_no_science_preflight, status: GREEN}
+  - {id: pg1_g1, status: GREEN}
+  - {id: pg2_g1, status: GREEN}
+  - {id: paired_g1_confound_close, status: GREEN}
+  - {id: shared_siglip_zero_shot_graft, status: VOID_NO_NATIVE_RANGE}
+  - {id: paired_behavioral_mde_pg1, status: NO_RANGE}
+  - {id: paired_behavioral_mde_pg2, status: GREEN_DIRECTIONAL_RANGE}
+  - {id: pg2_position_localization, status: DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE}
+  - {id: pg2_scalar_g2, status: REDESIGN_KL_QUADRATIC_IDENTITY}
+
+cancelled_branches:
+  - id: graft_confirmation
+    reason: frozen_graft_discovery_had_no_native_range
+  - id: connector_repair_microcurves
+    reason: connector_repair_cannot_rescue_an_assay_without_native_range
+  - id: shared_vision_bridge_extensions
+    reason: frozen_shared_siglip_branch_rule
+  - id: pg1_replay_g2
+    reason: pg2_scalar_g2_not_green
+  - id: pg1_top8
+    reason: scalar_pair_not_green
+  - id: pg2_top8
+    reason: pg2_scalar_g2_not_green
+  - id: paired_operator_map
+    reason: G2_operator_failed
+  - id: q_projection_q_constrained_training_q_compression_q_curves
+    reason: G2_operator_failed
+
+stages:
+  - id: training_harness_weight_free_gates
+    paid_h100: false
+    purpose: prove_loss_mask_optimizer_lora_checkpoint_resume_and_adjudicator_mechanics
+    prerequisites:
+      - paired_g1_confound_close
+      - materialized_task_bank_green
+      - pg2_scalar_g2_closed
+    controls:
+      - planted_learnable_batch_decreases_loss
+      - label_shuffle_does_not_fake_heldout_gain
+      - all_target_tokens_masked_is_refused
+      - lora_zero_delta_identity
+      - exact_trainable_parameter_allowlist
+      - frozen_parameter_hashes_unchanged
+      - deterministic_batch_order_and_seed_replay
+      - optimizer_state_round_trip
+      - interrupted_and_uninterrupted_toy_updates_match
+      - every_adjudicator_branch_exercised
+    output: training_harness_gate_packet
+    stop_on_failure: true
+
+  - id: training_harness_real_forward_gate
+    paid_h100: true
+    purpose: real_checkpoint_zero_step_and_one_update_mechanical_smoke_without_scientific_adjudication
+    prerequisites:
+      - training_harness_weight_free_gates
+      - h100_suitability_preflight_green
+      - vast_volume_round_trip_green
+    maximum_hours: 0.5
+    controls:
+      - discovery_train_rows_only
+      - confirmation_payload_not_opened
+      - native_processor_and_lineage_tokenization
+      - finite_loss_and_gradients
+      - nonzero_resolved_lora_update
+      - base_weights_byte_stable
+      - post_write_evaluation_is_rng_isolated
+    output: gateway_real_forward_gate_packet
+    stop_on_failure: true
+
+  - id: training_artifact_rehearsal
+    label: PILOT_MECHANICAL_NOT_PROMOTION_ELIGIBLE
+    purpose: one_free_lora_cell_train_evaluate_adjudicate_figure_interrupt_upload_delete_restore_resume
+    prerequisites:
+      - training_harness_real_forward_gate
+    maximum_cells: 1
+    maximum_hours: 6
+    reads: [train, discovery_eval]
+    forbidden_reads: [confirmation_eval]
+    controls:
+      - actual_h100_identity
+      - eager_use_cache_false
+      - deterministic_seed_replay
+      - interrupted_vs_uninterrupted_update_match
+      - exact_artifact_checksum_round_trip
+      - evaluation_after_checkpoint_write
+      - figure_stub_from_frozen_result
+      - measured_memory_runtime_bytes_and_upload_rate
+    output: exact_restore_and_measured_task_range_projection
+    stop_on_failure: true
+    scientific_use: none
+
+  - id: paired_task_range_mde
+    purpose: first_high_leverage_training_range_read_in_both_causal_rails
+    prerequisites:
+      - training_artifact_rehearsal
+      - training_artifact_rehearsal_resource_projection
+    execution:
+      candidate_order: frozen_parallax_tasks_v1
+      class: visual_recognition
+      candidates: [vr_a_beans_balanced, vr_b_fashion_category]
+      first_candidate_first: true
+      seeds_per_lineage: 1
+      seed: 17
+      maximum_science_cells: 4
+      maximum_total_training_or_intervention_cells_including_rehearsal: 5
+      maximum_cumulative_h100_hours_including_real_gate_and_rehearsal: 6
+      stop_before_science_if_measured_projection_exceeds_six_hours: true
+      paired_cell_unit: same_candidate_same_seed_both_lineages
+      stop_class_on_provisional_shared_range: true
+      advance_to_next_candidate_if_either_lineage_fails_provisional_range: true
+    promotion_status: PROVISIONAL_ONLY
+    output: paired_perception_range_mde_with_all_attempted_candidates
+
+  - id: provisional_task_range_census
+    purpose: complete_first_seed_range_census_without_evading_cumulative_big_run_law
+    prerequisites:
+      - paired_task_range_mde
+      - content_hashed_task_range_go_packet
+    execution:
+      candidate_order: frozen_parallax_tasks_v1
+      remaining_classes: [visual_relation, new_content, interface_remap]
+      first_candidate_first: true
+      seeds_per_lineage: 1
+      seed: 17
+      paired_cell_unit: same_candidate_same_seed_both_lineages
+      stop_class_on_provisional_shared_range: true
+      advance_to_next_candidate_if_either_lineage_fails_provisional_range: true
+      stop_before_launch_if_measured_projection_triggers_any_packet_limit: true
+    promotion_status: PROVISIONAL_ONLY
+    output: complete_one_seed_candidate_census_with_failures
+
+  - id: replicated_task_range
+    purpose: obtain_promotion_eligible_two_seed_range_only_where_one_seed_screen_licenses_it
+    prerequisites:
+      - provisional_task_range_census
+      - content_hashed_second_seed_go_packet
+    execution:
+      second_seed: 29
+      promotion_requires_two_independent_seeds_per_lineage: true
+      no_threshold_copy_between_lineages: true
+      every_rejected_candidate_retained: true
+    output: G3_shared_or_lineage_specific_range_map
+
+  - id: paired_instrumented_anchors
+    purpose: one_minimal_instrumented_anchor_per_lineage_plus_minimal_replay
+    prerequisites:
+      - replicated_task_range
+      - at_least_one_task_with_range_per_required_anchor_lineage
+      - arm_specific_confound_audit
+      - content_hashed_anchor_go_packet_if_big
+    controls:
+      - same_data_order_and_token_budget
+      - evaluation_after_checkpoint_write
+      - minimally_instrumented_replay
+      - label_shuffle_and_contamination_controls
+    output: paired_anchor_trajectories_or_censored_range
+
+  - id: sprint_adjudication
+    purpose: independent_recompute_confound_review_resource_reforecast
+    prerequisites: [paired_instrumented_anchors_or_formal_no_range_boundary]
+    output: stagewise_go_no_go_memo
+
+launch_packet_boundary:
+  definition:
+    h100_hours: greater_than_6
+    output_gb: greater_than_100
+    cells: greater_than_8
+  cumulative_accounting: true
+  split_commands_do_not_evade_threshold: true
+  rehearsal_required_before_projection: true
+  explicit_go_required: true
+
+next_decisive_targets:
+  - training_harness_all_plants_green
+  - one_real_h100_cell_restores_exactly
+  - paired_perception_range_mde_in_both_lineages
+  - signed_go_or_no_go_before_the_remaining_class_census
+  - separate_signed_go_or_no_go_before_any_second_seed_expansion

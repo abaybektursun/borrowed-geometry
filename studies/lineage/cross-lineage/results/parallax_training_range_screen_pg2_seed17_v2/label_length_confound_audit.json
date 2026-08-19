@@ -1,0 +1,766 @@
+{
+  "audit_inputs_sha256": "6a964ce58b64db2fd7c7b58331945c44221476a7b808f9e74b8d32e458b0d827",
+  "claim_boundary": {
+    "licensed": [
+      "PG1 and PG2 each moved under the registered summed-score mechanical screen",
+      "the PG2 registered aggregate is exactly reproducible from banked rows"
+    ],
+    "not_licensed": [
+      "clean shared task range",
+      "class-uniform PG2 range",
+      "promotion to G3",
+      "seed29 launch before interface control"
+    ]
+  },
+  "confound": {
+    "candidate_suffix_tokens": {
+      "angular_leaf_spot": 6,
+      "bean_rust": 4,
+      "healthy": 2
+    },
+    "decisive_observation": "PG2 clears the frozen 0.01 gain threshold under registered sum scoring but not under the post-hoc mean-score diagnostic",
+    "diagnostic_evaluation_normalization": "softmax_over_candidate_log_likelihood_means",
+    "mechanism": "longer target labels contribute more active training tokens, while summed candidate likelihood penalizes longer answer strings at evaluation",
+    "registered_evaluation_normalization": "softmax_over_candidate_log_likelihood_sums",
+    "training_normalization": "cross_entropy_mean_over_all_active_suffix_tokens_in_batch",
+    "unequal_answer_token_counts": true
+  },
+  "interpretive_verdict": "VOID_SHARED_RANGE_LABEL_LENGTH_CONFOUND",
+  "lineages": {
+    "pg1_pi": {
+      "candidate_suffix_tokens": {
+        "angular_leaf_spot": 6,
+        "bean_rust": 4,
+        "healthy": 2
+      },
+      "confirmation_items_read": 0,
+      "diagnostic_mean_score": {
+        "curve": [
+          {
+            "accuracy": 0.2916666666666667,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.875,
+                "items": 8,
+                "mean_target_probability": 0.4034442670285915
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.2704860773973819
+              },
+              "healthy": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.3536837446563869
+              }
+            },
+            "mean_target_probability": 0.34253802969412006,
+            "objective": 0.7024744153022766,
+            "step": 0
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.41161914171717334
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.27478974375480947
+              },
+              "healthy": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.3476452571025176
+              }
+            },
+            "mean_target_probability": 0.34468471419150015,
+            "objective": 0.710850715637207,
+            "step": 1
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.4131597177780507
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.27781721381409286
+              },
+              "healthy": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.3459702815528495
+              }
+            },
+            "mean_target_probability": 0.34564907104833104,
+            "objective": 0.688751220703125,
+            "step": 2
+          },
+          {
+            "accuracy": 0.375,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.40987889874288796
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.27480706930791265
+              },
+              "healthy": {
+                "accuracy": 0.125,
+                "items": 8,
+                "mean_target_probability": 0.36449429073259804
+              }
+            },
+            "mean_target_probability": 0.3497267529277996,
+            "objective": 0.6303247809410095,
+            "step": 4
+          },
+          {
+            "accuracy": 0.5,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.4088453472175441
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.27988756061792497
+              },
+              "healthy": {
+                "accuracy": 0.5,
+                "items": 8,
+                "mean_target_probability": 0.38177004766193623
+              }
+            },
+            "mean_target_probability": 0.3568343184991351,
+            "objective": 0.5903699994087219,
+            "step": 8
+          },
+          {
+            "accuracy": 0.625,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.4328722349471034
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.3044984897668659
+              },
+              "healthy": {
+                "accuracy": 0.875,
+                "items": 8,
+                "mean_target_probability": 0.388550211381125
+              }
+            },
+            "mean_target_probability": 0.37530697869836477,
+            "objective": 0.4596445560455322,
+            "step": 16
+          }
+        ],
+        "direction_counts": {
+          "improved": 23,
+          "unchanged": 0,
+          "worsened": 1
+        },
+        "direction_counts_by_target": {
+          "angular_leaf_spot": {
+            "improved": 8,
+            "unchanged": 0,
+            "worsened": 0
+          },
+          "bean_rust": {
+            "improved": 8,
+            "unchanged": 0,
+            "worsened": 0
+          },
+          "healthy": {
+            "improved": 7,
+            "unchanged": 0,
+            "worsened": 1
+          }
+        },
+        "gain": 0.03276894900424471,
+        "status": "POST_HOC_DIAGNOSTIC_NOT_PREREGISTERED_NOT_PROMOTIONAL",
+        "threshold_shown_for_sensitivity_only": 0.01,
+        "would_clear_registered_threshold": true
+      },
+      "lineage": "pg1_pi",
+      "registered_sum_score": {
+        "clears_threshold": true,
+        "curve": [
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.16708343785457683
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.09419221361446643
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.7845260624963787
+              }
+            },
+            "mean_target_probability": 0.3486005713218073,
+            "objective": 0.7024744153022766,
+            "step": 0
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.18910749561107215
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.1014871252342506
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.7704344484993233
+              }
+            },
+            "mean_target_probability": 0.3536763564482153,
+            "objective": 0.710850715637207,
+            "step": 1
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.19971359098046693
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.10707019902181807
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.7624356721855209
+              }
+            },
+            "mean_target_probability": 0.3564064873959352,
+            "objective": 0.688751220703125,
+            "step": 2
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.20104359239576364
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.10331975268605816
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.7917657574348429
+              }
+            },
+            "mean_target_probability": 0.36537636750555497,
+            "objective": 0.6303247809410095,
+            "step": 4
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.22502686092352658
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.11472076294217716
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.8088762278879776
+              }
+            },
+            "mean_target_probability": 0.3828746172512271,
+            "objective": 0.5903699994087219,
+            "step": 8
+          },
+          {
+            "accuracy": 0.375,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.125,
+                "items": 8,
+                "mean_target_probability": 0.36499329777114164
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.17311015388182419
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.8033334485042788
+              }
+            },
+            "mean_target_probability": 0.4471456333857482,
+            "objective": 0.4596445560455322,
+            "step": 16
+          }
+        ],
+        "direction_counts": {
+          "improved": 21,
+          "unchanged": 0,
+          "worsened": 3
+        },
+        "direction_counts_by_target": {
+          "angular_leaf_spot": {
+            "improved": 8,
+            "unchanged": 0,
+            "worsened": 0
+          },
+          "bean_rust": {
+            "improved": 8,
+            "unchanged": 0,
+            "worsened": 0
+          },
+          "healthy": {
+            "improved": 5,
+            "unchanged": 0,
+            "worsened": 3
+          }
+        },
+        "gain": 0.09854506206394092,
+        "status": "VERIFIED_REGISTERED_RESULT",
+        "threshold": 0.01,
+        "verdict": "GREEN_MECHANICAL"
+      },
+      "role": "primary",
+      "run_id": "parallax-pg1-selected-scale-pilot-s3-v1",
+      "schedule_sha256": "1ddf37c7dc24bcdeffcef216676a5406aa87c379ff9da2ea3b9232ae1dab10a0",
+      "terminal_path": "studies/lineage/cross-lineage/results/parallax_training_pilot_cell_v2_selected_scale/terminal.json",
+      "terminal_sha256": "c8693abdcd89e522ee10af982fca1b2ac579649ef285e2d186ce75bf596aaec7"
+    },
+    "pg2": {
+      "candidate_suffix_tokens": {
+        "angular_leaf_spot": 6,
+        "bean_rust": 4,
+        "healthy": 2
+      },
+      "confirmation_items_read": 0,
+      "diagnostic_mean_score": {
+        "curve": [
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.5599764992055523
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.22118612919504588
+              },
+              "healthy": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.36493330053801726
+              }
+            },
+            "mean_target_probability": 0.38203197631287183,
+            "objective": 1.4640941619873047,
+            "step": 0
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.5682673055894675
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.23515775776588102
+              },
+              "healthy": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.3463970259361606
+              }
+            },
+            "mean_target_probability": 0.3832740297638364,
+            "objective": 1.330353856086731,
+            "step": 1
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.5691825351430367
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.2511844333764585
+              },
+              "healthy": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.3473339437489424
+              }
+            },
+            "mean_target_probability": 0.38923363742281253,
+            "objective": 1.1911410093307495,
+            "step": 2
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.5435710995103187
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.263362518265639
+              },
+              "healthy": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.3675653260443727
+              }
+            },
+            "mean_target_probability": 0.3914996479401101,
+            "objective": 1.0299558639526367,
+            "step": 4
+          },
+          {
+            "accuracy": 0.4583333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.46023518516612383
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.29736876389976846
+              },
+              "healthy": {
+                "accuracy": 0.375,
+                "items": 8,
+                "mean_target_probability": 0.39923544719285287
+              }
+            },
+            "mean_target_probability": 0.38561313208624837,
+            "objective": 0.690893828868866,
+            "step": 8
+          },
+          {
+            "accuracy": 0.5416666666666666,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.875,
+                "items": 8,
+                "mean_target_probability": 0.4292705348033036
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.30859427538225975
+              },
+              "healthy": {
+                "accuracy": 0.75,
+                "items": 8,
+                "mean_target_probability": 0.41592948452959355
+              }
+            },
+            "mean_target_probability": 0.38459809823838564,
+            "objective": 0.4053131639957428,
+            "step": 16
+          }
+        ],
+        "direction_counts": {
+          "improved": 14,
+          "unchanged": 0,
+          "worsened": 10
+        },
+        "direction_counts_by_target": {
+          "angular_leaf_spot": {
+            "improved": 0,
+            "unchanged": 0,
+            "worsened": 8
+          },
+          "bean_rust": {
+            "improved": 8,
+            "unchanged": 0,
+            "worsened": 0
+          },
+          "healthy": {
+            "improved": 6,
+            "unchanged": 0,
+            "worsened": 2
+          }
+        },
+        "gain": 0.002566121925513809,
+        "status": "POST_HOC_DIAGNOSTIC_NOT_PREREGISTERED_NOT_PROMOTIONAL",
+        "threshold_shown_for_sensitivity_only": 0.01,
+        "would_clear_registered_threshold": false
+      },
+      "lineage": "pg2",
+      "registered_sum_score": {
+        "clears_threshold": true,
+        "curve": [
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.14785233393808636
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.021829638290117605
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.9346295129754332
+              }
+            },
+            "mean_target_probability": 0.36810382840121236,
+            "objective": 1.4640941619873047,
+            "step": 0
+          },
+          {
+            "accuracy": 0.3333333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.23133257847044703
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.03421367085090991
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.9002787674750072
+              }
+            },
+            "mean_target_probability": 0.3886083389321214,
+            "objective": 1.330353856086731,
+            "step": 1
+          },
+          {
+            "accuracy": 0.4583333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.375,
+                "items": 8,
+                "mean_target_probability": 0.3018479705049579
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.05296311188341335
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.8663816433460919
+              }
+            },
+            "mean_target_probability": 0.40706424191148777,
+            "objective": 1.1911410093307495,
+            "step": 2
+          },
+          {
+            "accuracy": 0.4583333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.375,
+                "items": 8,
+                "mean_target_probability": 0.3578510410132659
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.07568314296041802
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.8358646926909598
+              }
+            },
+            "mean_target_probability": 0.4231329588882146,
+            "objective": 1.0299558639526367,
+            "step": 4
+          },
+          {
+            "accuracy": 0.4583333333333333,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.375,
+                "items": 8,
+                "mean_target_probability": 0.31968045602345896
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.14933889040424145
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.8149016153590652
+              }
+            },
+            "mean_target_probability": 0.4279736539289219,
+            "objective": 0.690893828868866,
+            "step": 8
+          },
+          {
+            "accuracy": 0.5,
+            "by_target": {
+              "angular_leaf_spot": {
+                "accuracy": 0.5,
+                "items": 8,
+                "mean_target_probability": 0.3760043522457583
+              },
+              "bean_rust": {
+                "accuracy": 0.0,
+                "items": 8,
+                "mean_target_probability": 0.18053412978167904
+              },
+              "healthy": {
+                "accuracy": 1.0,
+                "items": 8,
+                "mean_target_probability": 0.7956715022029749
+              }
+            },
+            "mean_target_probability": 0.4507366614101374,
+            "objective": 0.4053131639957428,
+            "step": 16
+          }
+        ],
+        "direction_counts": {
+          "improved": 16,
+          "unchanged": 0,
+          "worsened": 8
+        },
+        "direction_counts_by_target": {
+          "angular_leaf_spot": {
+            "improved": 8,
+            "unchanged": 0,
+            "worsened": 0
+          },
+          "bean_rust": {
+            "improved": 8,
+            "unchanged": 0,
+            "worsened": 0
+          },
+          "healthy": {
+            "improved": 0,
+            "unchanged": 0,
+            "worsened": 8
+          }
+        },
+        "gain": 0.08263283300892504,
+        "status": "VERIFIED_REGISTERED_RESULT",
+        "threshold": 0.01,
+        "verdict": "GREEN_MECHANICAL"
+      },
+      "role": "supporting",
+      "run_id": "parallax-pg2-seed17-range-s3-v2",
+      "schedule_sha256": "1ddf37c7dc24bcdeffcef216676a5406aa87c379ff9da2ea3b9232ae1dab10a0",
+      "terminal_path": "studies/lineage/cross-lineage/results/parallax_training_range_screen_pg2_seed17_v2/terminal.json",
+      "terminal_sha256": "0e5661f5b4f03f0891321514d3d10e99abd99f97a2c5e562d5ebf8b4580db836"
+    }
+  },
+  "next_gate": {
+    "g3": "NOT_GREEN",
+    "paid_action": "OFF",
+    "required_before_any_paid_range_continuation": [
+      "freeze equal-token answer verbalizers",
+      "make per-example training normalization explicit and plant-tested",
+      "verify candidate ranking is length-invariant under the frozen evaluation rule",
+      "calibrate any probability-gain threshold to that one frozen evaluation rule",
+      "run a tiny two-lineage interface-control cell before any second range seed"
+    ],
+    "seed29": "FORBIDDEN"
+  },
+  "parity": {
+    "same_candidates_and_token_counts": true,
+    "same_schedule": true
+  },
+  "registered_result_disposition": "PRESERVED_AS_GREEN_MECHANICAL_UNDER_REGISTERED_SUM_SCORE_ONLY",
+  "schema_version": 1,
+  "source_evidence": {
+    "evaluation_callsite": {
+      "path": "infra/vast/parallax/training_model.py",
+      "sha256": "87ea33d45ee2887f183efbaf2fd1e70408f53d77fa272a6feac527b899f7f820"
+    },
+    "registered_item_score": {
+      "path": "infra/vast/parallax/graft_common.py",
+      "sha256": "c7b2bf86a9b1fe8e413564582e17968742a2bdf7b16436d2ba68ae28d9568e1a"
+    },
+    "training_loss": {
+      "path": "infra/vast/parallax/training_common.py",
+      "sha256": "fd1f96069c6769dcf3caa1c8d42addbee28140e107e96fd4cb52b326d173eac4"
+    }
+  },
+  "status": "RED_FOR_SHARED_RANGE_PROMOTION"
+}

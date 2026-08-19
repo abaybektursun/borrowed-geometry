@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:48:50Z",
+  "status": "GREEN_PI0_TEXT_IMAGE_PIXEL_AUDIT_PLANTED_TESTS",
+  "run_id": "parallax-pi0-p2-text-image-pixel-audit-v2",
+  "source_plants": {
+    "path": "infra/aws_parallax/operations/readiness/parallax_pi0_text_image_pixel_audit_v2_plants.json",
+    "sha256": "234d0db0f9788f56aa64ebd2dd26a8f3cad4b349139504cb25cbb786bf934eed",
+    "status": "GREEN_PI0_TEXT_IMAGE_PIXEL_AUDIT_V2_PLANTED_TESTS"
+  },
+  "corrected_v1_plus_v2_focused_passed": 43,
+  "corrected_v1_plus_v2_focused_failed": 0,
+  "full_PARALLAX_passed": 682,
+  "full_PARALLAX_failed": 0,
+  "named_control_fields": true,
+  "positional_dependency_path_index": false,
+  "semantic_or_pixel_identity_changed": false,
+  "scientific_estimand_changed": false,
+  "paid_authorization": false,
+  "automatic_retry": false,
+  "claim_boundary": "EXECUTION_FREEZE_COMPATIBILITY_RECEIPT_FOR_ALREADY_GREEN_V2_PLANTS_NO_RESULT"
+}

@@ -1,0 +1,15 @@
+{
+  "created_utc": "2026-07-17T06:56:09.315755+00:00",
+  "entries": [
+    {
+      "bytes": 1169,
+      "path": "download-probe/result.json",
+      "sha256": "d0e272db64e2a702ceef78a46678f63e027d3db7b13b7f4b9447cd92f4860002"
+    }
+  ],
+  "entry_count": 1,
+  "root_name": "artifacts",
+  "schema_version": 1,
+  "stage_id": "parallax-s3-h100-download-probe-v3",
+  "total_bytes": 1169
+}

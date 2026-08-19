@@ -1,0 +1,132 @@
+{
+  "content_manifest_sha256": "61edcc8042ed48524413210533f9e97e5e5edf308424974ed839217f2b7869b6",
+  "mode": "NO_SCIENCE_CACHE_SUBSET",
+  "provider": "vast.ai",
+  "repositories": [
+    {
+      "files": [
+        {
+          "bytes": 24,
+          "path": "added_tokens.json",
+          "sha256": "7d0bad90030d638a4bf89a82e91206e25f1fbe0012f14bca21666a64b643bc49"
+        },
+        {
+          "bytes": 1027,
+          "path": "config.json",
+          "sha256": "e00c72cdff16296bf1229c3267b99f5247d8c740cae84336866338d64fa7918f"
+        },
+        {
+          "bytes": 137,
+          "path": "generation_config.json",
+          "sha256": "e851cababc44e9fbd81a42b19f9220638832bf8a17e0927bb7cbba97b446893d"
+        },
+        {
+          "bytes": 4953412480,
+          "path": "model-00001-of-00003.safetensors",
+          "sha256": "22f48f9c252403ca55bce4f488b5d0b731c3f42850d3ef718f992e328248a6da"
+        },
+        {
+          "bytes": 4999820608,
+          "path": "model-00002-of-00003.safetensors",
+          "sha256": "b2b70c8b29f36554dd92a97d002cf0bcb867d3f5dc0a983d587f1598513e4cf0"
+        },
+        {
+          "bytes": 1740714288,
+          "path": "model-00003-of-00003.safetensors",
+          "sha256": "3e5197dfc42a88f4b1134d484c73b9cda815b630da87aa16ecf9c26a99cddb6a"
+        },
+        {
+          "bytes": 62552,
+          "path": "model.safetensors.index.json",
+          "sha256": "4c409fac461b069803703357d42cbd5eb822778ccc959af82da07b5899f1b6ef"
+        },
+        {
+          "bytes": 699,
+          "path": "preprocessor_config.json",
+          "sha256": "ae5e5f748a642ae71344facf4012b1607852db13f080e42cd12b5db4e75ca7e8"
+        },
+        {
+          "bytes": 607,
+          "path": "special_tokens_map.json",
+          "sha256": "5ef37093ae4236587b6e8266acb815b46e2db8ce656c66552bfa574d32880405"
+        },
+        {
+          "bytes": 17549604,
+          "path": "tokenizer.json",
+          "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563"
+        },
+        {
+          "bytes": 4264023,
+          "path": "tokenizer.model",
+          "sha256": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6"
+        },
+        {
+          "bytes": 39968,
+          "path": "tokenizer_config.json",
+          "sha256": "3259402b1d1802e02417d7bff75a889ec61d359d15be6050a957b307c48edbbe"
+        }
+      ],
+      "repo": "google/paligemma-3b-pt-224",
+      "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1332,
+          "path": "config.json",
+          "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640"
+        },
+        {
+          "bytes": 173,
+          "path": "generation_config.json",
+          "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3"
+        },
+        {
+          "bytes": 4993319560,
+          "path": "model-00001-of-00002.safetensors",
+          "sha256": "34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd"
+        },
+        {
+          "bytes": 1071263816,
+          "path": "model-00002-of-00002.safetensors",
+          "sha256": "02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5"
+        },
+        {
+          "bytes": 75145,
+          "path": "model.safetensors.index.json",
+          "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e"
+        },
+        {
+          "bytes": 424,
+          "path": "preprocessor_config.json",
+          "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24"
+        },
+        {
+          "bytes": 733,
+          "path": "special_tokens_map.json",
+          "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d"
+        },
+        {
+          "bytes": 34600820,
+          "path": "tokenizer.json",
+          "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da"
+        },
+        {
+          "bytes": 242593,
+          "path": "tokenizer_config.json",
+          "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad"
+        }
+      ],
+      "repo": "google/paligemma2-3b-pt-224",
+      "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--paligemma2-3b-pt-224/snapshots/96eeb174da13ca1a2b247e4d0867436296c36420"
+    }
+  ],
+  "repository_count": 2,
+  "schema_version": 1,
+  "source_manifest_sha256": "5b22eb680d7e9f4325a7af237e523886606d0d412f0efe9ff662d54e2b108994",
+  "status": "GREEN",
+  "verified_bytes": 17815370613,
+  "verified_file_count": 21
+}

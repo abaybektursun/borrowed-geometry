@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:35:00Z",
+  "program": "parallax",
+  "status": "GREEN_RUNTIME_COMPATIBLE",
+  "run_id": "parallax-runtime-image-probe-v5",
+  "image_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "worker": {
+    "instance_id": 45131118,
+    "gpu": "NVIDIA RTX A2000 12GB",
+    "geolocation": "Poland, PL",
+    "hourly_price_usd": 0.05437037037037037,
+    "cuda_capability": [8, 6],
+    "total_memory_bytes": 12473466880,
+    "billable_running_elapsed_seconds": 61.28846458811313
+  },
+  "runtime": {
+    "torch": "2.13.0",
+    "torch_cuda": "13.0",
+    "torch_cuda_available": true,
+    "transformers": "5.5.4",
+    "peft": "0.19.1",
+    "pillow": "12.2.0",
+    "pyyaml": "6.0.3",
+    "safetensors": "0.8.0",
+    "pip_check_returncode": 0,
+    "required_commands": "GREEN",
+    "model_class_imports": "GREEN",
+    "version_errors": [],
+    "errors": []
+  },
+  "cuda_smoke": {
+    "work_class": "single_tensor_capability_smoke",
+    "input": [1.0, 2.0],
+    "sum_of_squares": 5.0,
+    "gradient": [2.0, 4.0],
+    "status": "GREEN"
+  },
+  "reads": {
+    "model": 0,
+    "data": 0,
+    "network_by_job": 0
+  },
+  "lifecycle": {
+    "job_exit_code": 0,
+    "job_finished_elapsed_seconds": 6.130886092782021,
+    "durability_proven_elapsed_seconds": 9.324247168377042,
+    "worker_lifecycle_elapsed_seconds": 10.69738650508225,
+    "post_job_finalization_seconds": 3.1933610755950212,
+    "artifact_bytes": 1992,
+    "artifact_sha256": "4b7a6f8634a9e3c3856312c78676b33b9b55e5c62729ae0bbba2393a69336d87",
+    "stop_attempts": 1,
+    "stop_status": "STOPPED",
+    "destroy_attempts": 1,
+    "destroy_status": "DESTROYED",
+    "final_vast_active_instances": 0
+  },
+  "retrieval": {
+    "status": "GREEN_HASH_VERIFIED",
+    "generic_wrapper_status": "RED_UNEXPECTED_ARTIFACT_BECAUSE_NO_PREDECLARED_EXPECTED_BYTE_LIST",
+    "wrapper_red_changes_runtime_adjudication": false,
+    "retrieved_bytes": 1992,
+    "retrieval_errors": [],
+    "required_missing": []
+  },
+  "evidence": {
+    "probe": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_inspection_v1/artifacts/runtime-probe/probe.json",
+      "sha256": "4b7a6f8634a9e3c3856312c78676b33b9b55e5c62729ae0bbba2393a69336d87"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_inspection_v1/receipt.json",
+      "sha256": "704e45b1e500a54722027948b4caddcd8f6d4287748d7310f705965b850c2ea1"
+    },
+    "manifest": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_inspection_v1/manifest.json",
+      "sha256": "6e0625b3594cba39c020fbe5008753f6a68ddffe44699035c3fa273f9a23e46b"
+    },
+    "final_account_audit": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v5_inspection_v1/final-account-audit.json",
+      "sha256": "fab541e4a9b66439ce15d377ef94ea6907a0ec84d5fae42f2f8f901954322b49"
+    }
+  },
+  "claim_boundary": "CORRECTED_CORE_RUNTIME_GPU_LINKAGE_ONLY_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE_FULL_SCIENCE_IMAGE_NOT_YET_QUALIFIED"
+}

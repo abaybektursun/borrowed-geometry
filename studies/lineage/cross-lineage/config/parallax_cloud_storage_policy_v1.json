@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T05:25:50Z",
+  "status": "FROZEN",
+  "scope": "parallax_cloud_storage_and_lifecycle",
+  "architecture": {
+    "durable_system_of_record": "amazon_s3",
+    "compute_provider": "vast.ai",
+    "vast_storage_role": "ephemeral_instance_scratch_only",
+    "local_laptop_role": "control_plane_and_small_text_receipts_only"
+  },
+  "s3": {
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "versioning_required": true,
+    "public_access_block_required": true,
+    "server_side_encryption_required": "AES256",
+    "content_addressed_keys_required": true,
+    "full_object_sha256_required": true,
+    "version_id_required_before_teardown": true
+  },
+  "vast": {
+    "persistent_volumes_forbidden": true,
+    "gateway_volume_relay_forbidden": true,
+    "maximum_ephemeral_scratch_gb": 1000,
+    "scratch_destroyed_with_instance": true,
+    "provider_side_stop_and_destroy_deadmen_required": true,
+    "cheapest_eligible_h100_required_for_h100_work": true,
+    "no_h100_before_non_h100_or_synthetic_gate": true
+  },
+  "terminal_order": [
+    "write_result_atomically_on_ephemeral_scratch",
+    "upload_result_to_versioned_private_s3",
+    "verify_size_sha256_encryption_and_version_id_from_aws_control_plane",
+    "persist_small_receipt_in_git",
+    "stop_instance",
+    "destroy_instance",
+    "prove_zero_vast_instances_and_zero_vast_volumes"
+  ],
+  "cost_invariants": {
+    "recurring_vast_storage_usd_per_hour_after_run": 0,
+    "active_vast_instances_after_run": 0,
+    "active_vast_volumes_after_run": 0,
+    "automatic_paid_retry": false
+  },
+  "retired": {
+    "persistent_volume_id": 45042496,
+    "persistent_volume_size_gb": 4000,
+    "legacy_controller": "infra.vast.parallax.guarded_launch",
+    "legacy_controller_mutation_cli_enabled": false
+  },
+  "next_authorized_action": "NONE_INFRASTRUCTURE_CLOSED_REQUIRES_SEPARATELY_FROZEN_SCIENCE_GATE"
+}

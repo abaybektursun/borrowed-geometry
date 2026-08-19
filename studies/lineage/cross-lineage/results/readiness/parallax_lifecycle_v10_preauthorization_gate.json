@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:39:59Z",
+  "program": "parallax",
+  "stage": "lifecycle_v10_preauthorization_gate",
+  "status": "GREEN_FOR_ONE_CHEAP_NON_H100_LIFECYCLE_LAUNCH",
+  "scientific_claim": false,
+  "account_before_authorization": {"active_instances": 0, "persistent_volume_id": 45042496},
+  "tests": {
+    "lifecycle_subsystem": "92 passed",
+    "weight_free_state_machine_plants": "GREEN_9_OF_9",
+    "exact_frozen_job_local_plant": "GREEN_3_OF_3",
+    "old_105_byte_ControlPath_regression": "GREEN_REJECTED",
+    "new_short_ControlPath_bound": "GREEN_AT_MOST_80_BYTES",
+    "two_phase_execution_release": "GREEN_LOCAL"
+  },
+  "bound_inputs": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v23.json",
+      "sha256": "c8215a69b5f31f4c78768b5d37f7e18c790d4168bfda65345acc3d2944c898f8"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v10.json",
+      "sha256": "fc06afba3a5f6e82ce7d0f9987a41801e91ebb8fc14a22a959090e719d580332"
+    },
+    "local_exact_job_plant": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v10_local_byte_plant.json",
+      "sha256": "b731385c13d5f1e342b7bfebaf08af13667d1a832f16b22ac66fdc4dc7b78bb0"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v10_market_preflight.json",
+      "sha256": "5d53108dd71d97e39e78f6041ae41be4e0000b355fc0b14749522ec661025c89"
+    }
+  },
+  "cost_bounds": {
+    "worker_price_ceiling_dph": 0.08,
+    "worker_prearm_seconds": 120,
+    "worker_hard_stop_seconds": 210,
+    "gateway_price_ceiling_dph": 0.15,
+    "gateway_deadman_seconds": 660,
+    "combined_absolute_ceiling_usd": 0.03216666666666667
+  },
+  "confound_audit": {
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "CUDA_visible": false,
+    "worker_or_H100_exists_before_launch": false,
+    "same_connectivity_gate_as_H100": true,
+    "job_cannot_start_before_phase_two_release": true,
+    "exact_artifact_set_required_before_destroy": true,
+    "automatic_retry": false
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v10_launch.json",
+    "exists_before_launch": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_CHEAP_NON_H100_NO_GPU_WORK_V10_PLANT"
+}
