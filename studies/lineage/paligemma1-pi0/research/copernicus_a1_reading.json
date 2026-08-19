@@ -1,0 +1,760 @@
+{
+  "prefix": "copernicus_a1",
+  "verdict_as_recorded": "VOID-INSTRUMENT",
+  "decisive_k_used": null,
+  "clean_ppl_C": 21.11821383260726,
+  "n_windows_C": 219,
+  "saturation_flags": {
+    "anti/128": true,
+    "anti/16": true,
+    "anti/2": true,
+    "anti/32": true,
+    "anti/4": true,
+    "anti/64": true,
+    "anti/8": true,
+    "core/128": false,
+    "core/16": false,
+    "core/2": false,
+    "core/32": false,
+    "core/4": false,
+    "core/64": false,
+    "core/8": false,
+    "topenergy/128": true,
+    "topenergy/16": true,
+    "topenergy/2": false,
+    "topenergy/32": true,
+    "topenergy/4": true,
+    "topenergy/64": true,
+    "topenergy/8": true
+  },
+  "per_k": {
+    "2": {
+      "core": {
+        "dnll": 0.876428286671147,
+        "ppl": 50.73237006124886,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 0.8764426127261404,
+          "lo": 0.8623683372551539,
+          "hi": 0.8909888799352704,
+          "lo_one_sided": 0.8645928895170173,
+          "hi_one_sided": 0.88879249384194,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.014310271340058245,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "anti": {
+        "dnll": 4.316525434198677,
+        "ppl": 1582.3420160273809,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 4.31653976025367,
+          "lo": 4.2483801849249705,
+          "hi": 4.381049230558355,
+          "lo_one_sided": 4.2608829458730995,
+          "hi_one_sided": 4.371218110655917,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.06633452281669205,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "topenergy": {
+        "dnll": 1.6990655464558984,
+        "ppl": 115.49201916059434,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 1.6990798725108918,
+          "lo": 1.6725683415881514,
+          "hi": 1.727039201166998,
+          "lo_one_sided": 1.6776075265763835,
+          "hi_one_sided": 1.7231004424503142,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.027235429789423282,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "core_minus_topenergy": {
+        "point": -0.8226372597847513,
+        "lo": -0.8504262769141049,
+        "hi": -0.7980463501439337,
+        "lo_one_sided": -0.8451128955939949,
+        "hi_one_sided": -0.8019123870623325,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.026189963385085613,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "core_minus_anti": {
+        "point": -3.4400971475275304,
+        "lo": -3.5057464168419323,
+        "hi": -3.3730837025125178,
+        "lo_one_sided": -3.494738336124267,
+        "hi_one_sided": -3.3835207085061367,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.06633135716470728,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "anti_minus_core": {
+        "point": 3.4400971475275304,
+        "lo": 3.3730837025125178,
+        "hi": 3.5057464168419323,
+        "lo_one_sided": 3.3835207085061367,
+        "hi_one_sided": 3.494738336124267,
+        "p_le0": 0.0,
+        "n_windows": 219,
+        "half_width": 0.06633135716470728,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      }
+    },
+    "4": {
+      "core": {
+        "dnll": 0.9899922854645666,
+        "ppl": 56.833626614038174,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 0.9908864993313191,
+          "lo": 0.9756360395464081,
+          "hi": 1.0061755186399353,
+          "lo_one_sided": 0.9777213600723311,
+          "hi_one_sided": 1.0037460086793268,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.015269739546763583,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "anti": {
+        "dnll": 4.527917394244603,
+        "ppl": 1954.8197666279907,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 4.528811608111355,
+          "lo": 4.45847753095306,
+          "hi": 4.59615993632648,
+          "lo_one_sided": 4.4726397636812205,
+          "hi_one_sided": 4.584816617496423,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.06884120268670957,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "topenergy": {
+        "dnll": 3.8805191434416555,
+        "ppl": 1023.1639595596157,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 3.881413357308408,
+          "lo": 3.7871658011490794,
+          "hi": 3.9721433345844583,
+          "lo_one_sided": 3.8050914039715296,
+          "hi_one_sided": 3.9580947863565736,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.09248876671768946,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "core_minus_topenergy": {
+        "point": -2.890526857977089,
+        "lo": -2.9785882741305056,
+        "hi": -2.8028108736014463,
+        "lo_one_sided": -2.9650100157660337,
+        "hi_one_sided": -2.819026210401081,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.08788870026452966,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "core_minus_anti": {
+        "point": -3.537925108780036,
+        "lo": -3.6053271410120997,
+        "hi": -3.4680618052379004,
+        "lo_one_sided": -3.5948218491143953,
+        "hi_one_sided": -3.4813301392641085,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.06863266788709965,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "anti_minus_core": {
+        "point": 3.537925108780036,
+        "lo": 3.4680618052379004,
+        "hi": 3.6053271410120997,
+        "lo_one_sided": 3.4813301392641085,
+        "hi_one_sided": 3.5948218491143953,
+        "p_le0": 0.0,
+        "n_windows": 219,
+        "half_width": 0.06863266788709965,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      }
+    },
+    "8": {
+      "core": {
+        "dnll": 1.0806520065787453,
+        "ppl": 62.22693157281679,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 1.0791387662599576,
+          "lo": 1.0616475306078612,
+          "hi": 1.0973321605119168,
+          "lo_one_sided": 1.0641230084860003,
+          "hi_one_sided": 1.0941973710654436,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.017842314952027816,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "anti": {
+        "dnll": 4.945671807562265,
+        "ppl": 2968.487047849534,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 4.944158567243477,
+          "lo": 4.85838609035455,
+          "hi": 5.028803296451926,
+          "lo_one_sided": 4.871710461035552,
+          "hi_one_sided": 5.012522600641844,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.08520860304868805,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "topenergy": {
+        "dnll": 5.756074174375047,
+        "ppl": 6675.571231214572,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 5.75456093405626,
+          "lo": 5.6147646512295735,
+          "hi": 5.8979988453780505,
+          "lo_one_sided": 5.634381344899808,
+          "hi_one_sided": 5.874283093064039,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.14161709707423853,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "core_minus_topenergy": {
+        "point": -4.6754221677963015,
+        "lo": -4.815247531903696,
+        "hi": -4.53602781193968,
+        "lo_one_sided": -4.792447418586068,
+        "hi_one_sided": -4.557090920022327,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.13960985998200792,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "core_minus_anti": {
+        "point": -3.8650198009835197,
+        "lo": -3.9514482308314456,
+        "hi": -3.78182871573098,
+        "lo_one_sided": -3.9332972108408772,
+        "hi_one_sided": -3.7941093273289233,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.0848097575502329,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "anti_minus_core": {
+        "point": 3.8650198009835197,
+        "lo": 3.78182871573098,
+        "hi": 3.9514482308314456,
+        "lo_one_sided": 3.7941093273289233,
+        "hi_one_sided": 3.9332972108408772,
+        "p_le0": 0.0,
+        "n_windows": 219,
+        "half_width": 0.0848097575502329,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      }
+    },
+    "16": {
+      "core": {
+        "dnll": 1.1204271752854353,
+        "ppl": 64.75190093559043,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 1.1168631569827139,
+          "lo": 1.0981760545699817,
+          "hi": 1.1360867317489722,
+          "lo_one_sided": 1.1006347673924581,
+          "hi_one_sided": 1.133243292832252,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.018955338589495274,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "anti": {
+        "dnll": 5.394717436457856,
+        "ppl": 4651.073440686754,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 5.391153418155135,
+          "lo": 5.3001515759979245,
+          "hi": 5.483917290471225,
+          "lo_one_sided": 5.311724180322409,
+          "hi_one_sided": 5.467955840017548,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.09188285723665013,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "topenergy": {
+        "dnll": 8.384582484693212,
+        "ppl": 92477.2888709885,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 8.38101846639049,
+          "lo": 8.155638341970896,
+          "hi": 8.604080061052137,
+          "lo_one_sided": 8.194724504520993,
+          "hi_one_sided": 8.568296395116217,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.22422085954062076,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "core_minus_topenergy": {
+        "point": -7.2641553094077755,
+        "lo": -7.487862989834155,
+        "hi": -7.042739448330496,
+        "lo_one_sided": -7.454521180724012,
+        "hi_one_sided": -7.078108978843104,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.22256177075182926,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "core_minus_anti": {
+        "point": -4.27429026117242,
+        "lo": -4.367836345554511,
+        "hi": -4.1814301216369545,
+        "lo_one_sided": -4.353424637413117,
+        "hi_one_sided": -4.19506260685139,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.09320311195877817,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "anti_minus_core": {
+        "point": 4.27429026117242,
+        "lo": 4.1814301216369545,
+        "hi": 4.367836345554511,
+        "lo_one_sided": 4.19506260685139,
+        "hi_one_sided": 4.353424637413117,
+        "p_le0": 0.0,
+        "n_windows": 219,
+        "half_width": 0.09320311195877817,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      }
+    },
+    "32": {
+      "core": {
+        "dnll": 1.2274605048986462,
+        "ppl": 72.06701051942851,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 1.2172123572676816,
+          "lo": 1.1958424199330961,
+          "hi": 1.2381733291579857,
+          "lo_one_sided": 1.1994261787284595,
+          "hi_one_sided": 1.2352256860749677,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.02116545461244479,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "anti": {
+        "dnll": 6.217122886106158,
+        "ppl": 10585.69424506202,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 6.206874738475193,
+          "lo": 6.111550737150805,
+          "hi": 6.304992242572651,
+          "lo_one_sided": 6.125939286304357,
+          "hi_one_sided": 6.286276174688158,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.09672075271092329,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "topenergy": {
+        "dnll": 13.198363607865328,
+        "ppl": 11392883.804832023,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 13.188115460234362,
+          "lo": 12.765146078929158,
+          "hi": 13.622387003939483,
+          "lo_one_sided": 12.825968342802424,
+          "hi_one_sided": 13.550003786856436,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.4286204625051626,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "core_minus_topenergy": {
+        "point": -11.97090310296668,
+        "lo": -12.40227506198033,
+        "hi": -11.541032025558632,
+        "lo_one_sided": -12.333980824255496,
+        "hi_one_sided": -11.60490365772967,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.4306215182108488,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "core_minus_anti": {
+        "point": -4.989662381207512,
+        "lo": -5.089198712878964,
+        "hi": -4.891988647631464,
+        "lo_one_sided": -5.069268184818304,
+        "hi_one_sided": -4.90792019493599,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.09860503262375042,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "anti_minus_core": {
+        "point": 4.989662381207512,
+        "lo": 4.891988647631464,
+        "hi": 5.0891987128789635,
+        "lo_one_sided": 4.90792019493599,
+        "hi_one_sided": 5.069268184818304,
+        "p_le0": 0.0,
+        "n_windows": 219,
+        "half_width": 0.09860503262374998,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      }
+    },
+    "64": {
+      "core": {
+        "dnll": 1.2644470866968298,
+        "ppl": 74.78243039620538,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 1.2374049775057747,
+          "lo": 1.2155614922207563,
+          "hi": 1.2591032846252255,
+          "lo_one_sided": 1.2186570602761828,
+          "hi_one_sided": 1.2562319182555364,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.021770896202234602,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "anti": {
+        "dnll": 6.120647896038483,
+        "ppl": 9612.155543834519,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 6.093605786847428,
+          "lo": 5.993399968509306,
+          "hi": 6.190718374346299,
+          "lo_one_sided": 6.0110483343750944,
+          "hi_one_sided": 6.176156672239804,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.09865920291849672,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "topenergy": {
+        "dnll": 20.919230989866104,
+        "ppl": 25689980083.57289,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 20.89218888067505,
+          "lo": 19.775470817166635,
+          "hi": 21.9586105731742,
+          "lo_one_sided": 19.966713164717365,
+          "hi_one_sided": 21.7988358309,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 1.0915698780037832,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "core_minus_topenergy": {
+        "point": -19.654783903169275,
+        "lo": -20.734176399419297,
+        "hi": -18.544294494271977,
+        "lo_one_sided": -20.55776713556686,
+        "hi_one_sided": -18.72908144762541,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 1.0949409525736602,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "core_minus_anti": {
+        "point": -4.8562008093416535,
+        "lo": -4.953713307332514,
+        "hi": -4.752879134728749,
+        "lo_one_sided": -4.940793178596624,
+        "hi_one_sided": -4.771437013405163,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.10041708630188229,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "anti_minus_core": {
+        "point": 4.8562008093416535,
+        "lo": 4.752879134728749,
+        "hi": 4.953713307332514,
+        "lo_one_sided": 4.771437013405163,
+        "hi_one_sided": 4.940793178596624,
+        "p_le0": 0.0,
+        "n_windows": 219,
+        "half_width": 0.10041708630188229,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      }
+    },
+    "128": {
+      "core": {
+        "dnll": 1.2177631112873994,
+        "ppl": 71.37152599586308,
+        "cap_sat": false,
+        "vs_random": {
+          "point": 1.1293459289190428,
+          "lo": 1.1076470187252025,
+          "hi": 1.1501094747894245,
+          "lo_one_sided": 1.1109831771576635,
+          "hi_one_sided": 1.1471660502173802,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.02123122803211097,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "anti": {
+        "dnll": 4.7962665612635975,
+        "ppl": 2556.5205279732236,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 4.707849378895241,
+          "lo": 4.599573721134243,
+          "hi": 4.8220218635816146,
+          "lo_one_sided": 4.613045968262659,
+          "hi_one_sided": 4.801528181077576,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 0.1112240712236856,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "topenergy": {
+        "dnll": 20.535658136593057,
+        "ppl": 17505728716.4917,
+        "cap_sat": true,
+        "vs_random": {
+          "point": 20.4472409542247,
+          "lo": 19.393153220366273,
+          "hi": 21.477218430137704,
+          "lo_one_sided": 19.567849334662824,
+          "hi_one_sided": 21.314643107519487,
+          "p_le0": 0.0,
+          "n_windows": 219,
+          "half_width": 1.0420326048857156,
+          "n_boot": 2000,
+          "seed": 1337,
+          "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+        }
+      },
+      "core_minus_topenergy": {
+        "point": -19.317895025305656,
+        "lo": -20.351066769984094,
+        "hi": -18.265172469969052,
+        "lo_one_sided": -20.190177926036654,
+        "hi_one_sided": -18.434212946954375,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 1.042947150007521,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "core_minus_anti": {
+        "point": -3.578503449976198,
+        "lo": -3.692243392889824,
+        "hi": -3.468925481897936,
+        "lo_one_sided": -3.673104058416504,
+        "hi_one_sided": -3.4844462451997957,
+        "p_le0": 1.0,
+        "n_windows": 219,
+        "half_width": 0.11165895549594418,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      },
+      "anti_minus_core": {
+        "point": 3.578503449976198,
+        "lo": 3.468925481897936,
+        "hi": 3.6922433928898237,
+        "lo_one_sided": 3.4844462451997957,
+        "hi_one_sided": 3.673104058416504,
+        "p_le0": 0.0,
+        "n_windows": 219,
+        "half_width": 0.11165895549594396,
+        "n_boot": 2000,
+        "seed": 1337,
+        "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+      }
+    }
+  },
+  "set_difference": {
+    "dim": 128,
+    "core_minus_te_dnll": 0.03610582499508075,
+    "te_minus_core_dnll": 12.883031662839475,
+    "contrast": {
+      "point": -12.846925837844395,
+      "lo": -13.239922394120759,
+      "hi": -12.436567025365862,
+      "lo_one_sided": -13.183248186349703,
+      "hi_one_sided": -12.504424789537406,
+      "p_le0": 1.0,
+      "n_windows": 219,
+      "half_width": 0.40167768437744833,
+      "n_boot": 2000,
+      "seed": 1337,
+      "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+    }
+  },
+  "equal_energy": {
+    "k_b": 2,
+    "k_b_energy_D": 0.2748234051866575,
+    "core_energy_D": 0.2800794185260955,
+    "contrast": {
+      "point": -0.4813024351684989,
+      "lo": -0.5101011342957517,
+      "hi": -0.4540277369475412,
+      "lo_one_sided": -0.506333089370261,
+      "hi_one_sided": -0.45840345516736664,
+      "p_le0": 1.0,
+      "n_windows": 219,
+      "half_width": 0.028036698674105215,
+      "n_boot": 2000,
+      "seed": 1337,
+      "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+    }
+  },
+  "small_k_gate": {
+    "k": 8,
+    "realised_dim": 8,
+    "dnll": 0.3195036826594633,
+    "contrast_vs_matched_dim_random": {
+      "point": 0.31799044234067564,
+      "lo": 0.30877307244210245,
+      "hi": 0.3270256170767685,
+      "lo_one_sided": 0.31037061163929475,
+      "hi_one_sided": 0.32574144608502087,
+      "p_le0": 0.0,
+      "n_windows": 219,
+      "half_width": 0.00912627231733304,
+      "n_boot": 2000,
+      "seed": 1337,
+      "construction": "paired bootstrap of log ppl(num)-log ppl(den) on a shared window resample"
+    },
+    "m_sup": 0.105909683164312,
+    "fires": true,
+    "band": "2.5-97.5 quantile interval over 5 draws",
+    "prediction": "fires \u2014 a residual sink-specific component at small k (\u00a711, low-mid)",
+    "note": "recomputed from banked per-window rows because the in-job gate is inside the branch a VOID verdict skips; the rule and margin are the frozen ones"
+  },
+  "scope": {
+    "scope_core/128": 12.850823163862877,
+    "scope_topenergy/128": 42.90298753192732
+  }
+}

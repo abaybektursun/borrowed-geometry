@@ -55,6 +55,18 @@ partial; the same text-shell scope-limit binds PCR).** Verdict ledger + frontier
 
 ## Program arcs & verdict ledger (the map)
 
+**COPERNICUS (open 2026-08-17, `science/copernicus`).** Successor to MERCATOR; decides the two
+questions MERCATOR left open. Spec (frozen v0.7):
+[`paligemma1-pi0/research/2026-08-17_copernicus_program_spec.md`](paligemma1-pi0/research/2026-08-17_copernicus_program_spec.md)
+· journal `…/2026-08-17_copernicus_journal.md` · board `…/copernicus_board.md` · arm ledger
+`…/copernicus_arms.tsv`. Primaries: **CO-A1** (item 27 — does the sink carry load-bearing cargo, or
+is it a parking lot?) and **CO-A2** (item 86 — is the release a mechanism, or optimizer degradation
+wearing one?). Landed (W-0 complete): **CO-A2 MECHANISM-CLEAN** (learning-rate degradation does not explain the release; noise ladder COVERAGE-IMPOSSIBLE) · **CO-B3 REFUTER-FIRED** (release depth-uniform) · **CO-A1 VOID-INSTRUMENT** (twin gate + no unflagged k; item 27 NOT decided, full reading shipped) · **CO-F1 REFUTER-FIRED** (γ² is not the sink address) · **CO-M4 REFUTER-FIRED** (item 54 — core motion under SGD is diffusive,
+but no more so than a matched-random subspace of the same width). Result doc:
+[`paligemma1-pi0/research/2026-08-17_copernicus_result.md`](paligemma1-pi0/research/2026-08-17_copernicus_result.md).
+**CO-X4 PARKED** — its stated input, short-run ΔW, is banked nowhere (unlock = any run that banks
+short-FT ΔW or per-layer Grams).
+
 Verdict **labels** + result-doc pointers only — every number lives in the cited result doc +
 `results/<ws>/metrics.json` at its freeze tag (never quote a number from this index; recompute from
 the artifact — see baseline discipline in [`../../CLAUDE.md`](../../CLAUDE.md)). Per-workstream detail:

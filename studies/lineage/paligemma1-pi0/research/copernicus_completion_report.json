@@ -1,0 +1,1234 @@
+{
+  "object": "copernicus_completion_report_v1",
+  "program": "copernicus",
+  "arms_total": 45,
+  "rows": [
+    {
+      "arm": "A1b",
+      "kind": "PRIM",
+      "item": "27+87",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_a1_banks (522 banks, hashes verified)",
+      "provenance": {
+        "branch": "science/copernicus",
+        "commit_sha": "b69c64b64d0d68f900039463c6a56b21b6931191",
+        "dirty": true,
+        "dirty_files": [
+          "ests/test_copernicus_core.py"
+        ],
+        "program": "copernicus",
+        "source": "scripts/copernicus_stamp.py",
+        "stamped_utc": "2026-08-17T18:56:17Z",
+        "tags_at_head": [
+          "copernicus-freeze-v0.7"
+        ]
+      },
+      "utc": "2026-08-17T20:41:24Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a1_banks/out",
+      "verdict_from_artifact": null,
+      "gates": {},
+      "prediction_grid": [],
+      "status": "INCOMPLETE",
+      "incomplete_reason": "artifact present but no gates.json"
+    },
+    {
+      "arm": "A1",
+      "kind": "PRIM",
+      "item": "27+87",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "VOID-INSTRUMENT",
+      "artifact_note": "results/copernicus_a1 (twin gate + no unflagged k; reading shipped)",
+      "provenance": {
+        "branch": "science/copernicus",
+        "commit_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18",
+        "dirty": false,
+        "dirty_files": [],
+        "program": "copernicus",
+        "source": "scripts/copernicus_stamp.py",
+        "stamped_utc": "2026-08-17T20:43:05Z",
+        "tags_at_head": []
+      },
+      "utc": "2026-08-17T20:50:15Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a1/out",
+      "verdict_from_artifact": "VOID-INSTRUMENT",
+      "gates": {
+        "a1_anchor_reproduction": {
+          "ok": true,
+          "band": "anchor bootstrap CI x3 on the damage leg; 15% on clean ppl"
+        },
+        "a1_bottomsigma_floor": {
+          "ok": true,
+          "band": "frozen D-half band (thresholds.json): 2.5-97.5 quantile interval over 5 draws"
+        },
+        "a1_equal_k_adjudicating": {
+          "ok": true,
+          "band": "frozen ceiling c*=0.25 (\u00a72.1)"
+        },
+        "a1_permutation_twins_inside_reference": {
+          "ok": false,
+          "band": "each twin against its OWN same-construction reference draws (\u00a76.1.2)"
+        },
+        "a1_primary": {
+          "ok": false,
+          "band": "\u00a76.1.5 branch set + precedence table, scored against the frozen D-half bands in thresholds.json"
+        },
+        "a1_sane_ppl": {
+          "ok": true,
+          "band": "frozen 2x the anchor's clean value"
+        },
+        "a1_topsigma_dynamic_range": {
+          "ok": true,
+          "band": "frozen D-half band (thresholds.json): 2.5-97.5 quantile interval over 5 draws"
+        },
+        "a1_small_k_residual_sink_specific": {
+          "ok": true,
+          "band": "2.5-97.5 quantile interval over 5 draws"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A1::primary",
+          "arm": "CO-A1",
+          "gate": "primary",
+          "prediction": "director \u00a711: TRAFFIC at the decisive k=128 on the equal-ENERGY contrast (topenergy >= core); the small-k residual fires",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T20:46:34Z",
+          "logged_at_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18",
+          "gate_alias": null,
+          "outcome": {
+            "a1_primary": false
+          }
+        },
+        {
+          "id": "CO-A1::small_k",
+          "arm": "CO-A1",
+          "gate": "small_k",
+          "prediction": "core-minus-topenergy at k=8 exits its random band by > m_sup(8)",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T20:46:34Z",
+          "logged_at_sha": "b65dd029e463e6343154ccea73ef50d2c56d0b18",
+          "gate_alias": null,
+          "outcome": {
+            "a1_small_k_residual_sink_specific": true
+          }
+        },
+        {
+          "gate": "a1_anchor_reproduction",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_anchor_reproduction": true
+          }
+        },
+        {
+          "gate": "a1_bottomsigma_floor",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_bottomsigma_floor": true
+          }
+        },
+        {
+          "gate": "a1_equal_k_adjudicating",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_equal_k_adjudicating": true
+          }
+        },
+        {
+          "gate": "a1_permutation_twins_inside_reference",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_permutation_twins_inside_reference": false
+          }
+        },
+        {
+          "gate": "a1_sane_ppl",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_sane_ppl": true
+          }
+        },
+        {
+          "gate": "a1_topsigma_dynamic_range",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1_topsigma_dynamic_range": true
+          }
+        }
+      ],
+      "status": "COMPLETE",
+      "ledger_matches_artifact": true
+    },
+    {
+      "arm": "A1r",
+      "kind": "PRIM",
+      "item": "27+87",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "AMBIGUOUS",
+      "artifact_note": "results/copernicus_a1r2 (dec k=4; equal-k non-adjudicating; small-k FIRES)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a1r2/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "a1r_bottomsigma_floor": {
+          "ok": true,
+          "band": "inherited frozen D-half band (v0.7 thresholds.json)"
+        },
+        "a1r_decisive_k_exists": {
+          "ok": true,
+          "band": "\u00a7A1.1: half-width <= 0.10 nats AND dNLL < ln(1000) on every adjudicated bank; k falls to the largest all-valid width"
+        },
+        "a1r_equal_k_adjudicating": {
+          "ok": false,
+          "band": "frozen ceiling c*=0.25 (\u00a72.1, inherited)"
+        },
+        "a1r_primary": {
+          "ok": false,
+          "band": "\u00a76.1.5 branch set + precedence (inherited verbatim), scored on C2"
+        },
+        "a1r_sane_ppl": {
+          "ok": true,
+          "band": "frozen 2x the anchor's clean value"
+        },
+        "a1r_small_k_residual_sink_specific": {
+          "ok": true,
+          "band": "2.5-97.5 quantile interval over 5 draws"
+        },
+        "a1r_topsigma_dynamic_range": {
+          "ok": true,
+          "band": "inherited frozen D-half band (v0.7 thresholds.json)"
+        },
+        "a1r_twin_battery__core": {
+          "ok": true,
+          "band": "two-sided Mann-Whitney rank-sum, 5 twin draws vs 5 reference draws, alpha=0.05; passes when the populations do NOT separate"
+        },
+        "a1r_twin_battery__topenergy": {
+          "ok": true,
+          "band": "two-sided Mann-Whitney rank-sum, 5 twin draws vs 5 reference draws, alpha=0.05; passes when the populations do NOT separate"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A1r::a1r_primary",
+          "arm": "CO-A1r",
+          "gate": "a1r_primary",
+          "prediction": "director \u00a7A1.3: the repaired instrument PASSES its gates and the verdict lands TRAFFIC on the inherited v0.7 branch rules",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:48:36Z",
+          "logged_at_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+          "gate_alias": null,
+          "outcome": {
+            "a1r_primary": false
+          }
+        },
+        {
+          "id": "CO-A1r::a1r_twin_battery",
+          "arm": "CO-A1r",
+          "gate": "a1r_twin_battery",
+          "prediction": "both twin batteries PASS \u2014 twin and reference are the same construction, so the populations should not separate",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:48:36Z",
+          "logged_at_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+          "gate_alias": null,
+          "outcome": {
+            "a1r_twin_battery__core": true,
+            "a1r_twin_battery__topenergy": true
+          }
+        },
+        {
+          "id": "CO-A1r::a1r_small_k",
+          "arm": "CO-A1r",
+          "gate": "a1r_small_k",
+          "prediction": "the small-k residual (core-minus-topenergy at k=8) replicates on C2 and fires",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T22:48:36Z",
+          "logged_at_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+          "gate_alias": null,
+          "outcome": {
+            "a1r_small_k_residual_sink_specific": true
+          }
+        },
+        {
+          "gate": "a1r_bottomsigma_floor",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_bottomsigma_floor": true
+          }
+        },
+        {
+          "gate": "a1r_decisive_k_exists",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_decisive_k_exists": true
+          }
+        },
+        {
+          "gate": "a1r_equal_k_adjudicating",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_equal_k_adjudicating": false
+          }
+        },
+        {
+          "gate": "a1r_sane_ppl",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_sane_ppl": true
+          }
+        },
+        {
+          "gate": "a1r_topsigma_dynamic_range",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a1r_topsigma_dynamic_range": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
+    },
+    {
+      "arm": "A2",
+      "kind": "PRIM",
+      "item": "86",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "DUAL: COVERAGE-IMPOSSIBLE (frozen band) | MECHANISM-CLEAN (repaired band, post-hoc)",
+      "artifact_note": "results/copernicus_a2_score4 (item 96: post-unblind band change c6bfe7c2 flipped the branch; lr:8e-5 fails frozen admissibility by 0.26%)",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T20:53:06Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T20:53:47Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score4/out",
+      "verdict_from_artifact": "MECHANISM-CLEAN",
+      "gates": {
+        "a2_anchor_recompute": {
+          "ok": true,
+          "band": null
+        },
+        "a2_primary": {
+          "ok": true,
+          "band": "per-ladder 95% prediction interval at hadamard's own ppl (\u00a72.2)"
+        },
+        "a2_vhat_gate_fails_on_hadamard": {
+          "ok": true,
+          "band": "the composite denominator-intactness gate MUST fail on the rotated arm; a validity gate that cannot fail is a defect (\u00a76.5)"
+        },
+        "b3_depth_nonuniform": {
+          "ok": false,
+          "band": "sign-test construction; no seed bootstrap at n=3"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A2::primary",
+          "arm": "CO-A2",
+          "gate": "primary",
+          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "a2_primary": true
+          }
+        },
+        {
+          "id": "CO-B3::depth",
+          "arm": "CO-B3",
+          "gate": "depth",
+          "prediction": "release strong in the interior (L1-L16), weak at L17",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "b3_depth_nonuniform": false
+          }
+        },
+        {
+          "gate": "a2_anchor_recompute",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_anchor_recompute": true
+          }
+        },
+        {
+          "gate": "a2_vhat_gate_fails_on_hadamard",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_vhat_gate_fails_on_hadamard": true
+          }
+        }
+      ],
+      "status": "INCOMPLETE",
+      "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
+      "ledger_matches_artifact": false
+    },
+    {
+      "arm": "A2n",
+      "kind": "PRIM",
+      "item": "86",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "COVERAGE-IMPOSSIBLE",
+      "artifact_note": "results/copernicus_a2n_score (item 96 PROMOTE: noise:1.7e-1 seeds straddle hadamard ppl at ZERO release \u2014 independent-dose refutation of the degradation confound, currently in discarded rows)",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T22:59:05Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T22:59:47Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2n_score/out",
+      "verdict_from_artifact": "COVERAGE-IMPOSSIBLE",
+      "gates": {
+        "a2_anchor_recompute": {
+          "ok": true,
+          "band": null
+        },
+        "a2_primary": {
+          "ok": false,
+          "band": "per-ladder 95% prediction interval at hadamard's own ppl (\u00a72.2)"
+        },
+        "a2_vhat_gate_fails_on_hadamard": {
+          "ok": true,
+          "band": "the composite denominator-intactness gate MUST fail on the rotated arm; a validity gate that cannot fail is a defect (\u00a76.5)"
+        },
+        "b3_depth_nonuniform": {
+          "ok": false,
+          "band": "sign-test construction; no seed bootstrap at n=3"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A2::primary",
+          "arm": "CO-A2",
+          "gate": "primary",
+          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:39:47Z",
+          "logged_at_sha": "e694f46228695b44c659eb7a4bebc40d209b93c3",
+          "gate_alias": null,
+          "outcome": {
+            "a2_primary": false
+          }
+        },
+        {
+          "id": "CO-B3::depth",
+          "arm": "CO-B3",
+          "gate": "depth",
+          "prediction": "release strong in the interior (L1-L16), weak at L17",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T22:39:47Z",
+          "logged_at_sha": "e694f46228695b44c659eb7a4bebc40d209b93c3",
+          "gate_alias": null,
+          "outcome": {
+            "b3_depth_nonuniform": false
+          }
+        },
+        {
+          "gate": "a2_anchor_recompute",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_anchor_recompute": true
+          }
+        },
+        {
+          "gate": "a2_vhat_gate_fails_on_hadamard",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_vhat_gate_fails_on_hadamard": true
+          }
+        }
+      ],
+      "status": "INCOMPLETE",
+      "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
+      "ledger_matches_artifact": true
+    },
+    {
+      "arm": "B1",
+      "kind": "VERD",
+      "item": "22+75",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE",
+      "artifact_note": "results/copernicus_b1_score ((i) VOID pc-shortfall 26.9x; (iii) 44x Haar; (ii) not banked)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "B2",
+      "kind": "VERD",
+      "item": "23",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "artifact_note": "results/copernicus_b2b4 (cos2 0.2265 vs Haar 0.0166, ~14x)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_b2b4/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "b2b4_shadow_match__B2_L17_output_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B2_L17_output_shadow_unfolded": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B4_L0_embedding_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b4_weaker_than_b2": {
+          "ok": true,
+          "band": "\u00a711 CO-B4 predicts the L0 shadow is weaker than L17's"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-B2::b2b4_shadow_match__B2_L17_output_shadow",
+          "arm": "CO-B2",
+          "gate": "b2b4_shadow_match__B2_L17_output_shadow",
+          "prediction": "shadow alignment above Haar on the residual side",
+          "confidence": "mid",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B2_L17_output_shadow": true,
+            "b2b4_shadow_match__B2_L17_output_shadow_unfolded": true
+          }
+        },
+        {
+          "id": "CO-B4::b2b4_shadow_match__B4_L0_embedding_shadow",
+          "arm": "CO-B4",
+          "gate": "b2b4_shadow_match__B4_L0_embedding_shadow",
+          "prediction": "the L0 shadow is WEAKER than L17's (embedding side messier)",
+          "confidence": "low",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B4_L0_embedding_shadow": true
+          }
+        },
+        {
+          "gate": "b4_weaker_than_b2",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "b4_weaker_than_b2": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
+    },
+    {
+      "arm": "B3",
+      "kind": "RIDE",
+      "item": "24",
+      "wave": "W0",
+      "state": "BANKED",
+      "verdict": "REFUTER-FIRED",
+      "artifact_note": "results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T20:53:06Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T20:53:47Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_a2_score4/out",
+      "verdict_from_artifact": "REFUTER-FIRED",
+      "verdict_source": "own gate on a shared artifact (rider)",
+      "gates": {
+        "a2_anchor_recompute": {
+          "ok": true,
+          "band": null
+        },
+        "a2_primary": {
+          "ok": true,
+          "band": "per-ladder 95% prediction interval at hadamard's own ppl (\u00a72.2)"
+        },
+        "a2_vhat_gate_fails_on_hadamard": {
+          "ok": true,
+          "band": "the composite denominator-intactness gate MUST fail on the rotated arm; a validity gate that cannot fail is a defect (\u00a76.5)"
+        },
+        "b3_depth_nonuniform": {
+          "ok": false,
+          "band": "sign-test construction; no seed bootstrap at n=3"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-A2::primary",
+          "arm": "CO-A2",
+          "gate": "primary",
+          "prediction": "director \u00a711: MECHANISM-CLEAN \u2014 hadamard sits above both ladders' prediction intervals on the release signature S",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "a2_primary": true
+          }
+        },
+        {
+          "id": "CO-B3::depth",
+          "arm": "CO-B3",
+          "gate": "depth",
+          "prediction": "release strong in the interior (L1-L16), weak at L17",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:27:33Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "b3_depth_nonuniform": false
+          }
+        },
+        {
+          "gate": "a2_anchor_recompute",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_anchor_recompute": true
+          }
+        },
+        {
+          "gate": "a2_vhat_gate_fails_on_hadamard",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "a2_vhat_gate_fails_on_hadamard": true
+          }
+        }
+      ],
+      "status": "INCOMPLETE",
+      "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
+      "ledger_matches_artifact": true
+    },
+    {
+      "arm": "B4",
+      "kind": "VERD",
+      "item": "25",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "REFUTER-DID-NOT-FIRE",
+      "artifact_note": "results/copernicus_b2b4 (cos2 0.0214, ~1.26x Haar; weaker than L17 as predicted)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_b2b4/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "b2b4_shadow_match__B2_L17_output_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B2_L17_output_shadow_unfolded": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b2b4_shadow_match__B4_L0_embedding_shadow": {
+          "ok": true,
+          "band": "MATCH needs cos\u00b2 above BOTH the Haar band and the spectrum-preserving rotation twin band (\u00a76.3); below either -> H-B0"
+        },
+        "b4_weaker_than_b2": {
+          "ok": true,
+          "band": "\u00a711 CO-B4 predicts the L0 shadow is weaker than L17's"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-B2::b2b4_shadow_match__B2_L17_output_shadow",
+          "arm": "CO-B2",
+          "gate": "b2b4_shadow_match__B2_L17_output_shadow",
+          "prediction": "shadow alignment above Haar on the residual side",
+          "confidence": "mid",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B2_L17_output_shadow": true,
+            "b2b4_shadow_match__B2_L17_output_shadow_unfolded": true
+          }
+        },
+        {
+          "id": "CO-B4::b2b4_shadow_match__B4_L0_embedding_shadow",
+          "arm": "CO-B4",
+          "gate": "b2b4_shadow_match__B4_L0_embedding_shadow",
+          "prediction": "the L0 shadow is WEAKER than L17's (embedding side messier)",
+          "confidence": "low",
+          "logged_utc": "2026-08-18T00:27:40Z",
+          "logged_at_sha": "7ab44953987aefe69f956c9e47267df7ebc03c45",
+          "gate_alias": null,
+          "outcome": {
+            "b2b4_shadow_match__B4_L0_embedding_shadow": true
+          }
+        },
+        {
+          "gate": "b4_weaker_than_b2",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "b4_weaker_than_b2": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
+    },
+    {
+      "arm": "B5",
+      "kind": "VERD",
+      "item": "77",
+      "wave": "-",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "PRAGNANZ banked only K16; no rank-32 endpoint object exists",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "B6",
+      "kind": "VERD",
+      "item": "61",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "REFUTER-FIRED",
+      "artifact_note": "results/copernicus_b6 (CHANGED: cos2 0.0154 at the Haar floor; self-band 0.905-0.930)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_b6/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "b6_shadow_substantially_unchanged": {
+          "ok": false,
+          "band": "SUBSTANTIALLY-UNCHANGED iff inside the final-vs-final self-band; CHANGED iff at/below the Haar floor; between -> GRADED, reported as such (\u00a76.3)"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-B6::b6_shadow_substantially_unchanged",
+          "arm": "CO-B6",
+          "gate": "b6_shadow_substantially_unchanged",
+          "prediction": "the shadow content is SUBSTANTIALLY UNCHANGED from step 0 to final \u2014 newborn tissue",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-18T00:52:02Z",
+          "logged_at_sha": "0e4b1ec74435f01cdf4a1a01ca46ee3f76a5a456",
+          "gate_alias": null,
+          "outcome": {
+            "b6_shadow_substantially_unchanged": false
+          }
+        }
+      ],
+      "status": "COMPLETE"
+    },
+    {
+      "arm": "M1",
+      "kind": "VERD",
+      "item": "28",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M2",
+      "kind": "VERD",
+      "item": "31",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M3",
+      "kind": "VERD",
+      "item": "16",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M4",
+      "kind": "VERD",
+      "item": "54",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "REFUTER-FIRED",
+      "artifact_note": "results/copernicus_m4c (numbers = m4b; label corrected to \u00a76.3)",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "597d83930d476759b09428b28480cf66f90eb488",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T19:20:36Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T19:24:16Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_m4c/out",
+      "verdict_from_artifact": "REFUTER-FIRED",
+      "gates": {
+        "m4_diffusive_core": {
+          "ok": false,
+          "band": "paired block bootstrap of D(core)-D(random) on a SHARED 25-step resample, 2000 draws"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-M4::diffusive_core",
+          "arm": "CO-M4",
+          "gate": "diffusive_core",
+          "prediction": "core motion under SGD is substantially diffusive (net << path), i.e. D(core) below the SGD arm's own matched-random band",
+          "confidence": "mid",
+          "logged_utc": "2026-08-17T19:21:21Z",
+          "logged_at_sha": "597d83930d476759b09428b28480cf66f90eb488",
+          "gate_alias": null,
+          "outcome": {
+            "m4_diffusive_core": false
+          }
+        }
+      ],
+      "status": "COMPLETE",
+      "ledger_matches_artifact": true
+    },
+    {
+      "arm": "M4r",
+      "kind": "RIDE",
+      "item": "63",
+      "wave": "-",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "DEFERRED-with-unlock: M4 runs from banked data, no SGD run",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "M5",
+      "kind": "VERD",
+      "item": "78",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F1",
+      "kind": "VERD",
+      "item": "74",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "REFUTER-FIRED",
+      "artifact_note": "results/copernicus_f1",
+      "provenance": {
+        "program": "copernicus",
+        "commit_sha": "9ad0df46867796d5d450a54d9a3a50a10f3c9f06",
+        "branch": "science/copernicus",
+        "tags_at_head": [],
+        "dirty": false,
+        "dirty_files": [],
+        "stamped_utc": "2026-08-17T19:25:30Z",
+        "source": "scripts/copernicus_stamp.py"
+      },
+      "utc": "2026-08-17T19:31:53Z",
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_f1/out",
+      "verdict_from_artifact": "REFUTER-FIRED",
+      "gates": {
+        "f1b_gamma2_above_random": {
+          "ok": true,
+          "band": "M-8's own random scorer over the same sites"
+        },
+        "f1b_gamma2_matches_activation_scorer": {
+          "ok": false,
+          "band": "bootstrap CI of the mean over the banked same-site cells; BEATS/MATCHES = gamma-squared's mean lies within or above it (\u00a76.3)"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-F1::gamma_predicts_address",
+          "arm": "CO-F1",
+          "gate": "gamma_predicts_address",
+          "prediction": "\u03b3\u00b2 correlates with topenergy, NOT with the sink coordinates; the sink is tiny-\u03b3 at most reader sites (pass-through)",
+          "confidence": "low-mid",
+          "logged_utc": "2026-08-17T19:26:46Z",
+          "logged_at_sha": "9ad0df46867796d5d450a54d9a3a50a10f3c9f06",
+          "gate_alias": "f1b_gamma2_matches_activation_scorer",
+          "outcome": {
+            "f1b_gamma2_matches_activation_scorer": false
+          }
+        },
+        {
+          "gate": "f1b_gamma2_above_random",
+          "prediction": "UNPREDICTED \u2014 gate carries no pre-logged expectation",
+          "outcome": {
+            "f1b_gamma2_above_random": true
+          }
+        }
+      ],
+      "status": "COMPLETE",
+      "ledger_matches_artifact": true
+    },
+    {
+      "arm": "F2",
+      "kind": "VERD",
+      "item": "item76",
+      "wave": "WF",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "unlock: >=24 independent Q estimates (cleave_qcert_* has 4x3); gate needs m of 24",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F3",
+      "kind": "VERD",
+      "item": "15",
+      "wave": "-",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "per-token class/position labels not banked; unlock = bank them alongside the e_U series",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "F4",
+      "kind": "CHART",
+      "item": "49",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_f4c (L9 dossier; mining note re-derived; L0 core energy 0.0007x Haar)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "F5",
+      "kind": "VERD",
+      "item": "item50",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_f5d REFUTER-FIRED (rho 0.0017 inside shuffle band; n_models=2)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "F6",
+      "kind": "VERD",
+      "item": "item80",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_f6b WORSE-THAN-MEAN (improvement -0.0415, CI excludes 0 negative side)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "F7",
+      "kind": "CHART",
+      "item": "43",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_f7 (A killed at its killer; overshoot = 0.00045n over 0.00115n)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "F8",
+      "kind": "CHART",
+      "item": "62",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_f8 (674 leads read 48 cells; 1967 leads write 23, all down_proj+o_proj)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "F9",
+      "kind": "CHART",
+      "item": "39",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "f93 frozen 0/5 3-class; f94 sensitivity: Qwen 118 modern-RL invisible to PPO-era markers",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "F10",
+      "kind": "CHART",
+      "item": "51",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_f10b (46/46 unlock verified; 46-225x chance, ordering is spike-count artifact; outlier-index cell carried)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "X1a",
+      "kind": "CHART",
+      "item": "40",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "-",
+      "artifact_note": "results/copernicus_x1a2 (331 survive / 399; only 126 DISTINCT OWNERS \u2014 top owner 41)",
+      "provenance": null,
+      "utc": null,
+      "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_x1a2/out",
+      "verdict_from_artifact": null,
+      "gates": {
+        "x1a_roster_survives": {
+          "ok": true,
+          "band": "X1b (VERDICT-BEARING) runs iff >= 12 repos survive key-aligned shape validation with no adapter contamination (\u00a76.3)"
+        }
+      },
+      "prediction_grid": [
+        {
+          "id": "CO-X1a::x1a_roster_survives",
+          "arm": "CO-X1a",
+          "gate": "x1a_roster_survives",
+          "prediction": "at least 12 smolVLA repos survive key-aligned shape validation, unlocking X1b",
+          "confidence": "low",
+          "logged_utc": "2026-08-18T01:38:04Z",
+          "logged_at_sha": "ee58aa9329b6be5947883cecce7a787e32b75dee",
+          "gate_alias": null,
+          "outcome": {
+            "x1a_roster_survives": true
+          }
+        }
+      ],
+      "status": "COMPLETE"
+    },
+    {
+      "arm": "X1b",
+      "kind": "VERD",
+      "item": "40",
+      "wave": "W1",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "artifact_note": "item 101: owner-dedup REQUIRED before running; 331 survivors are 126 owners (observabot 41, un1c0rnio 25, jccj 19)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "X2",
+      "kind": "VERD",
+      "item": "53+82",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "ADJUDICATED",
+      "artifact_note": "results/copernicus_x2score28c (7/7 types; down/o/v follow, q/k/gate/up escape; N1 pull 0.99-1.00; 7-layer run VOID)",
+      "status": "NO-ARTIFACT"
+    },
+    {
+      "arm": "X3",
+      "kind": "VERD",
+      "item": "82",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X4",
+      "kind": "VERD",
+      "item": "13",
+      "wave": "-",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "no short-run dW banked anywhere; unlock = a run banking dW/Grams",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X5",
+      "kind": "VERD",
+      "item": "45",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X6a",
+      "kind": "CHART",
+      "item": "51",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "load fix + 2 validity gates",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "X6b",
+      "kind": "VERD",
+      "item": "51",
+      "wave": "W1",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "re-score; runs iff X6a passes",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V1",
+      "kind": "VERD",
+      "item": "14",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V1r",
+      "kind": "RIDE",
+      "item": "64",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "sonification demo; parks with V1",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V2",
+      "kind": "VERD",
+      "item": "33",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V3",
+      "kind": "VERD",
+      "item": "37",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V4",
+      "kind": "VERD",
+      "item": "81",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V5",
+      "kind": "VERD",
+      "item": "52",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V6a",
+      "kind": "VERD",
+      "item": "20",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "runs only if Neuronpedia lacks it",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V6b",
+      "kind": "VERD",
+      "item": "20",
+      "wave": "-",
+      "state": "PARKED",
+      "verdict": "-",
+      "artifact_note": "no J-lens vectors exist in the bucket",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "V7",
+      "kind": "VERD",
+      "item": "41",
+      "wave": "W2",
+      "state": "PLANNED",
+      "verdict": "-",
+      "artifact_note": "-",
+      "status": "NOT-RUN"
+    },
+    {
+      "arm": "DOC75",
+      "kind": "CHART",
+      "item": "75",
+      "wave": "WF",
+      "state": "BANKED",
+      "verdict": "CLOSED",
+      "artifact_note": "no avoidance-ratio row ships; audited by grep, journaled",
+      "status": "NO-ARTIFACT"
+    }
+  ],
+  "superseded": {
+    "copernicus_m4": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)",
+    "copernicus_a2": "copernicus_a2c (killed: uncalibrated bands)",
+    "copernicus_a2b": "copernicus_a2c (killed: two instances, one prefix)",
+    "copernicus_m4b": "copernicus_m4c (label corrected to \u00a76.3; numbers identical)"
+  },
+  "summary": {
+    "banked": 6,
+    "complete": 8,
+    "incomplete": 4,
+    "not_run": 22,
+    "verdicts": {
+      "A1": "VOID-INSTRUMENT",
+      "A2": "MECHANISM-CLEAN",
+      "A2n": "COVERAGE-IMPOSSIBLE",
+      "B3": "REFUTER-FIRED",
+      "M4": "REFUTER-FIRED",
+      "F1": "REFUTER-FIRED"
+    },
+    "ledger_disagreements": [
+      "A2"
+    ],
+    "unspent_expectations": [],
+    "unpredicted_gates": [
+      "A1:a1_anchor_reproduction",
+      "A1:a1_bottomsigma_floor",
+      "A1:a1_equal_k_adjudicating",
+      "A1:a1_permutation_twins_inside_reference",
+      "A1:a1_sane_ppl",
+      "A1:a1_topsigma_dynamic_range",
+      "A1r:a1r_bottomsigma_floor",
+      "A1r:a1r_decisive_k_exists",
+      "A1r:a1r_equal_k_adjudicating",
+      "A1r:a1r_sane_ppl",
+      "A1r:a1r_topsigma_dynamic_range",
+      "A2:a2_anchor_recompute",
+      "A2:a2_vhat_gate_fails_on_hadamard",
+      "A2n:a2_anchor_recompute",
+      "A2n:a2_vhat_gate_fails_on_hadamard",
+      "B2:b4_weaker_than_b2",
+      "B3:a2_anchor_recompute",
+      "B3:a2_vhat_gate_fails_on_hadamard",
+      "B4:b4_weaker_than_b2",
+      "F1:f1b_gamma2_above_random"
+    ]
+  },
+  "headline": "ROSTER 45 arms \u2014 BANKED=22 \u00b7 BLOCKED=1 \u00b7 PARKED=6 \u00b7 PLANNED=16"
+}
