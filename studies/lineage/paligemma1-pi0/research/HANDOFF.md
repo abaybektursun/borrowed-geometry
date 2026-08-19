@@ -1,22 +1,26 @@
-# AMUNDSEN — handoff (rewritten at every wave boundary and before every session end)
+# AMUNDSEN — handoff (closeout)
 
-**Run / unrun / parked over the full 7-arm roster:** run 5 (AM-1, AM-3, AM-4, AM-5, AM-6) ·
-running 2 (AM-2 respawned, AM-5b) · unrun 1 (AM-7, blocked on AM-2) · plus AM-1b (exploratory
-spectrum-matched control) queued and the AM-6 pre-gate banked. Ledger: `amundsen_arms.tsv`.
+**Run / unrun / parked over the full 7-arm roster: run 7, unrun 0, parked 0.** Plus three riders
+(AM-6's $0 pre-gate, AM-5b's pre-authorised continuation, AM-1b's exploratory spectrum-matched
+control) and two free curiosity analyses. Ledger: `amundsen_arms.tsv`.
 
-## State at this handoff
-- Six of seven chartered arms banked plus three riders. AM-2 = INTRINSIC-COST (R/U 1.1035, 3/3
-  seed signs, no divergences). Only AM-7 remains.
-- AM-7's lrs are filled from AM-2 by the declared criterion (task-loss minimisers):
-  unrotated 1e-5, hadamard 3e-6.
-- Preflight PASS at `ae38a61e`; stamp installed.
+## Verdict tokens
+AM-1 VOID-INSTRUMENT (planted clause) · AM-1b FINDING-SURVIVES · AM-2 INTRINSIC-COST ·
+AM-3 AMBIGUOUS (magnitude reading carries it) · AM-4 AMBIGUOUS (replicates in kind) ·
+AM-5 AMBIGUOUS-EXTEND → AM-5b (extension consumed; windowed tracker at parity) · AM-6 REAL ·
+AM-6 pre-gate NO-FIT · AM-7 TRANSIENT-ONLY.
 
-## Exact next action
-1. `bash scripts/amundsen_check.sh`
-2. `cd infra/vast && python3 controller.py plan manifests/am7_evals.json` then `rent`.
-3. `collect_amundsen.py am7` → `analysis_amundsen.py am7` → `figures_amundsen.py am7`.
-4. Closeout: `amundsen_registry.py`, fill `2026-08-19_amundsen_result.md`, reconcile spend,
-   then the result-review skill.
+## State
+- Spend **$8.29 of the $20.00 ceiling**, 10 rentals, reconciled to vast invoices.
+- No live rentals; no live EC2; the Lambda reaper stays armed on its 5-minute schedule.
+- Freeze tag `amundsen-freeze-v1.0` (`f07c63a0`, 2026-08-19T05:35:45Z).
+
+## What is left
+1. The result-review skill over this program's artifacts.
+2. Propagate: queue items 4/5/6/7/10/11/12 return as DONE entries with their verdicts; the
+   programs registry gets one AMUNDSEN line; the forward items in the result doc get charters.
+3. The security item in the result doc (credentials in pre-existing S3 build logs) is the owner's
+   call: rotate, scrub, or accept.
 
 ## Resume rules
 - Per-cell S3 markers make a re-rent resume: it redoes at most one cell.

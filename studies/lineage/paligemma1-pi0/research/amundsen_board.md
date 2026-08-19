@@ -25,8 +25,11 @@ State lives here + `amundsen_arms.tsv`. Narrative lives in `2026-08-18_amundsen_
 - [x] **Wave 2:** AM-5 AMBIGUOUS-EXTEND → AM-5b (extension consumed) · AM-6 REAL.
 - [x] **Riders:** AM-6 pre-gate NO-FIT · AM-1b FINDING-SURVIVES · two free curiosity analyses
       (core32↔top-energy overlap; the reader-gain mechanism).
-- [ ] AM-7 running, then closeout: grid filled 1:1, spend reconciled to the cent, result doc,
-      result-review skill.
+- [x] **AM-7 TRANSIENT-ONLY.** All seven chartered arms and all three riders are BANKED.
+- [x] Closeout: §11 grid filled 1:1, spend reconciled to vast invoices, artifact registry emitted
+      (`amundsen_registry.json` / `_metrics` / `_controls`), result doc written
+      (`2026-08-19_amundsen_result.md`).
+- [ ] Result-review skill pass, then propagate verdicts to the queue and the programs registry.
 
 ## THE SEVEN ARMS (one line each; ledger in `amundsen_arms.tsv`)
 
