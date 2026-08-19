@@ -296,8 +296,8 @@
       "item": "86",
       "wave": "W0",
       "state": "BANKED",
-      "verdict": "MECHANISM-CLEAN",
-      "artifact_note": "results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)",
+      "verdict": "DUAL: COVERAGE-IMPOSSIBLE (frozen band) | MECHANISM-CLEAN (repaired band, post-hoc)",
+      "artifact_note": "results/copernicus_a2_score4 (item 96: post-unblind band change c6bfe7c2 flipped the branch; lr:8e-5 fails frozen admissibility by 0.26%)",
       "provenance": {
         "program": "copernicus",
         "commit_sha": "178689a12e705bde5ea1aafc284da6a1a90b506e",
@@ -373,7 +373,7 @@
       ],
       "status": "INCOMPLETE",
       "incomplete_reason": "gates without a recorded band: ['a2_anchor_recompute']",
-      "ledger_matches_artifact": true
+      "ledger_matches_artifact": false
     },
     {
       "arm": "A2n",
@@ -382,7 +382,7 @@
       "wave": "W0",
       "state": "BANKED",
       "verdict": "COVERAGE-IMPOSSIBLE",
-      "artifact_note": "results/copernicus_a2n_score (bracketing arms fail the v-hat gate)",
+      "artifact_note": "results/copernicus_a2n_score (item 96 PROMOTE: noise:1.7e-1 seeds straddle hadamard ppl at ZERO release \u2014 independent-dose refutation of the degradation confound, currently in discarded rows)",
       "provenance": {
         "program": "copernicus",
         "commit_sha": "2cda507ce8ee5060d3de69717a7a5759f3a19ebb",
@@ -985,7 +985,7 @@
       "wave": "WF",
       "state": "BANKED",
       "verdict": "-",
-      "artifact_note": "results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)",
+      "artifact_note": "results/copernicus_x1a2 (331 survive / 399; only 126 DISTINCT OWNERS \u2014 top owner 41)",
       "provenance": null,
       "utc": null,
       "s3_prefix": "s3://pg-lineage-769063704696/results/copernicus_x1a2/out",
@@ -1018,9 +1018,9 @@
       "kind": "VERD",
       "item": "40",
       "wave": "W1",
-      "state": "UNLOCKED",
+      "state": "BLOCKED",
       "verdict": "-",
-      "artifact_note": "census; 331 survivors banked @ x1a2",
+      "artifact_note": "item 101: owner-dedup REQUIRED before running; 331 survivors are 126 owners (observabot 41, un1c0rnio 25, jccj 19)",
       "status": "NO-ARTIFACT"
     },
     {
@@ -1203,7 +1203,9 @@
       "M4": "REFUTER-FIRED",
       "F1": "REFUTER-FIRED"
     },
-    "ledger_disagreements": [],
+    "ledger_disagreements": [
+      "A2"
+    ],
     "unspent_expectations": [],
     "unpredicted_gates": [
       "A1:a1_anchor_reproduction",
@@ -1228,5 +1230,5 @@
       "F1:f1b_gamma2_above_random"
     ]
   },
-  "headline": "ROSTER 45 arms \u2014 BANKED=22 \u00b7 PARKED=6 \u00b7 PLANNED=16 \u00b7 UNLOCKED=1"
+  "headline": "ROSTER 45 arms \u2014 BANKED=22 \u00b7 BLOCKED=1 \u00b7 PARKED=6 \u00b7 PLANNED=16"
 }

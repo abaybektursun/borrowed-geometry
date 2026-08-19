@@ -1,16 +1,16 @@
-# COPERNICUS HANDOFF — end of session 3
+# COPERNICUS HANDOFF — end of session 4
 
-Written by `scripts/copernicus_session_end.sh` at 2026-08-19T08:51:39Z.
-Commit: d81c8c7e018e12467a3f76d32bf8d03a14327681 on science/copernicus.
+Written by `scripts/copernicus_session_end.sh` at 2026-08-19T13:25:35Z.
+Commit: 373eb0bc386b615357b76a86eba7996794a1e774 on science/copernicus.
 
 ## Roster headline
 ```
-ROSTER 45 arms — BANKED=22 · PARKED=6 · PLANNED=16 · UNLOCKED=1
+ROSTER 45 arms — BANKED=22 · BLOCKED=1 · PARKED=6 · PLANNED=16
 ```
 
 ## EXACT NEXT ACTION
 
-W-F IS COMPLETE. All W-F arms are banked or parked with unlocks; CO-X2 closed ADJUDICATED at 28 layers (results/copernicus_x2score28c). Session 4 = W-1: M1, M2, M3, M5, X1b, X3, X5, X6a/b. X1b is UNLOCKED — 331 shape-validated smolVLA survivors banked at results/copernicus_x1a2, census floor was 12. STANDING NOTES: (1) an EventBridge reaper does NOT govern run_job.sh's in-instance 'timeout --signal=KILL'; size --budget-min at launch (this killed CO-B1 seven hours in). (2) do not run scripts/copernicus_report.py by hand after a session end; it stales HANDOFF.md and trips the A3 gate. (3) g6e.2xlarge falls back to g6e.xlarge (32 GB host) under capacity pressure — check a job's memory model against the SMALLEST type in its fallback list, not the one requested; this OOMed the first 28-layer score. (4) CO-X2's marginal cells (down_proj, o_proj) need more DRAWS, not more layers — the bands are non-degenerate now, just narrow.
+SESSION 4 OPENS WITH THE DIRECTOR RELAY (review: ../ntm-frozen-gemma/studies/lineage/paligemma1-pi0/research/2026-08-18_copernicus_wf_review.md — it is in the MAIN worktree, not this one). Applied already: item 96 (A2 ledger now carries BOTH readings) and item 101 (X1b BLOCKED). Carried, in order: (1) item 101 FIRST and BLOCKING — dedup X1a's 331 survivors to one repo per owner (126 owners; observabot 41, un1c0rnio 25, jccj 19) before X1b runs at all; reuse the cap in infra/aws_pg/jobs/copernicus_x2_manifest.py, which already implements and tests it. (2) item 96 remainder — re-score A2 under BOTH band constructions and promote the A2n noise:1.7e-1 rows (free, no new compute). (3) item 97 — profile-matched-null CPU job over B2/B4/B1(iii)/F10 using conserved_core_probes.energy_matched_subspace (verified two-directional); CO-X2's N1 makes this urgent, a spectrum-matched null reproduced rho~1.0 with no basis relationship. (4) X2 rider (cheap, score-stage only) — more N2 draws on down_proj/o_proj/gate_proj/up_proj, whose margins are ~1x their band width; stage results/copernicus_x2s28b is banked so no re-stream, just raise n_draws and rerun --stage score. (5) item 102 — the process pack; its last clause (scoring-construction changes auto-bank BOTH readings) would have caught 96 mechanically. THEN W-1: M1, M2, M3, M5, X1b (after dedup), X3, X5, X6a/b. STANDING NOTES: (a) an EventBridge reaper does NOT govern run_job.sh's in-instance timeout --signal=KILL; size --budget-min at launch (killed CO-B1 at 7h). (b) never run scripts/copernicus_report.py by hand after a session end; it stales HANDOFF.md and trips the A3 gate. (c) g6e.2xlarge falls back to g6e.xlarge (32 GB host) under capacity pressure — check a job's memory model against the SMALLEST type in its fallback list (OOMed the first 28-layer score). (d) the programs memory says items 96-102 live in this worktree's research dir; they do not, they are in the main worktree.
 
 ## Open jobs
 ```
@@ -35,8 +35,8 @@ no pg-lineage instances running  ->  $0 GPU spend
 A1b	PRIM	27+87	W0	BANKED	-	results/copernicus_a1_banks (522 banks, hashes verified)
 A1	PRIM	27+87	W0	BANKED	VOID-INSTRUMENT	results/copernicus_a1 (twin gate + no unflagged k; reading shipped)
 A1r	PRIM	27+87	W0	BANKED	AMBIGUOUS	results/copernicus_a1r2 (dec k=4; equal-k non-adjudicating; small-k FIRES)
-A2	PRIM	86	W0	BANKED	MECHANISM-CLEAN	results/copernicus_a2_score4 (lr ladder only; noise COVERAGE-IMPOSSIBLE)
-A2n	PRIM	86	W0	BANKED	COVERAGE-IMPOSSIBLE	results/copernicus_a2n_score (bracketing arms fail the v-hat gate)
+A2	PRIM	86	W0	BANKED	DUAL: COVERAGE-IMPOSSIBLE (frozen band) | MECHANISM-CLEAN (repaired band, post-hoc)	results/copernicus_a2_score4 (item 96: post-unblind band change c6bfe7c2 flipped the branch; lr:8e-5 fails frozen admissibility by 0.26%)
+A2n	PRIM	86	W0	BANKED	COVERAGE-IMPOSSIBLE	results/copernicus_a2n_score (item 96 PROMOTE: noise:1.7e-1 seeds straddle hadamard ppl at ZERO release — independent-dose refutation of the degradation confound, currently in discarded rows)
 B1	VERD	22+75	WF	BANKED	REFUTER-DID-NOT-FIRE-ON-(iii)-ALONE	results/copernicus_b1_score ((i) VOID pc-shortfall 26.9x; (iii) 44x Haar; (ii) not banked)
 B2	VERD	23	WF	BANKED	REFUTER-DID-NOT-FIRE	results/copernicus_b2b4 (cos2 0.2265 vs Haar 0.0166, ~14x)
 B3	RIDE	24	W0	BANKED	REFUTER-FIRED	results/copernicus_a2_score4 (depth uniform: 8/16 all seeds)
@@ -59,8 +59,8 @@ F7	CHART	43	WF	BANKED	-	results/copernicus_f7 (A killed at its killer; overshoot
 F8	CHART	62	WF	BANKED	-	results/copernicus_f8 (674 leads read 48 cells; 1967 leads write 23, all down_proj+o_proj)
 F9	CHART	39	WF	BANKED	-	f93 frozen 0/5 3-class; f94 sensitivity: Qwen 118 modern-RL invisible to PPO-era markers
 F10	CHART	51	WF	BANKED	-	results/copernicus_f10b (46/46 unlock verified; 46-225x chance, ordering is spike-count artifact; outlier-index cell carried)
-X1a	CHART	40	WF	BANKED	-	results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)
-X1b	VERD	40	W1	UNLOCKED	-	census; 331 survivors banked @ x1a2
+X1a	CHART	40	WF	BANKED	-	results/copernicus_x1a2 (331 survive / 399; only 126 DISTINCT OWNERS — top owner 41)
+X1b	VERD	40	W1	BLOCKED	-	item 101: owner-dedup REQUIRED before running; 331 survivors are 126 owners (observabot 41, un1c0rnio 25, jccj 19)
 X2	VERD	53+82	WF	BANKED	ADJUDICATED	results/copernicus_x2score28c (7/7 types; down/o/v follow, q/k/gate/up escape; N1 pull 0.99-1.00; 7-layer run VOID)
 X3	VERD	82	W1	PLANNED	-	-
 X4	VERD	13	-	PARKED	-	no short-run dW banked anywhere; unlock = a run banking dW/Grams
