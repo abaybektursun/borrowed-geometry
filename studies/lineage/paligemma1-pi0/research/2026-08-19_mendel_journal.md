@@ -998,3 +998,75 @@ specific joint or the gripper — which would turn a geometric observation into 
 costs nothing but reading the LeRobot action spec.
 
 **Status (23 rows):** 10 run · 9 planned · 4 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-6 (the LoRA column) — LORA-RESPECTS-CORE
+
+`results/mendel_mn6_v1`, 27 min on r7i. Artifacts: `mendel/mn6_metrics.json`, `mendel/mn6_gates.json`.
+
+**The corpus had to be built, because the one the queue names is not one.** Queue item 18 calls
+this "one CPU pass over cached adapter deltas (banked LoRA corpora; X1a survivors post-dedup)".
+`copernicus_x1a2/out/copernicus_x1a.json` is a census of **full** fine-tunes of
+`lerobot/smolvla_base` and its `reject_reasons` explicitly contains *"adapter/LoRA repo (delta would
+measure the adapter's rank)": 2* — it threw LoRA out on purpose. No S3 prefix in the bucket holds a
+LoRA/PEFT/adapter corpus. So the arm censused HuggingFace for adapters declaring PG1 as base:
+**256 found across 145 owners**, one per owner (111 rejected by the cap — the SmolVLA census's
+41-repos-from-one-owner is why that cap exists), **40 used**, 1 skipped for carrying no LM-decoder
+LoRA pair on our coordinate axis. Rank 8–16, α 8–32, one adapter using rsLoRA — the α/r (or
+α/√r) scaling is read per repo, since a delta computed without it is wrong by a repo-dependent
+constant.
+
+**Positive control first:** the planted co-location is recovered at 0.899999999999999 against an
+expected 0.9 (abs error 1e-15). The instrument is not VOID.
+
+### The result
+
+| | sink `core32` | energy-matched control |
+|---|---|---|
+| mean write fraction | **0.1193** | 0.1321 |
+
+**LoRA writes 9.7% LESS of its energy into the sink than into an equally energetic subspace.**
+
+| unit of analysis | delta | 95% CI |
+|---|---|---|
+| per cell (n = 4320) | −0.01283 | [−0.01342, −0.01219] |
+| **per adapter (n = 40)** | **−0.01283** | **[−0.01659, −0.00967]** |
+
+The banked CI is over cells, and 4320 cells come from only 40 adapters (108 each), so cells within
+an adapter are not independent and a cell-level interval over-counts. Recomputed at the adapter
+level the interval widens as it should and still excludes zero comfortably. Two more readings at
+that level: **39 of 40 adapters** have sink < energy (sign test exact p = **3.7e-11**), and a
+repo-label permutation on the sink fraction gives **p = 0.785**, so no small set of repos is
+driving it.
+
+Consistent across every type, strongest where the MLP reads the residual stream:
+
+| type | gate_proj | up_proj | q_proj | o_proj | v_proj | k_proj |
+|---|---|---|---|---|---|---|
+| sink − energy | −0.0192 | −0.0166 | −0.0135 | −0.0106 | −0.0100 | −0.0071 |
+
+### Why this matters, and the prediction it breaks
+
+The arm's KILL was "LoRA deltas deliver into the core at matched-null rates → the storage threat
+model re-scopes to full-FT attackers only, and every 'all fine-tunes avoid it' sentence takes a
+full-FT qualifier." **The KILL does not fire.** The sink-avoidance property extends to PEFT, so no
+full-FT qualifier is needed and item 14's realistic attacker — who runs PEFT — faces the same
+avoided subspace.
+
+The director's §11 row predicted the opposite at 0.6: *"LoRA does NOT respect the core (factor-space
+divisor)"*. The mechanistic reasoning behind that prediction is sound — Adam's divisor acts on the
+A/B factor coordinates, not on W's — and it is nonetheless wrong here. **MISS.** That the product
+BA still lands away from the sink, without the optimizer ever seeing W's coordinates, is the
+interesting part and is not explained by anything currently in the program.
+
+### Caveats carried
+
+The energy-matched control is built in the COORDINATE basis from G4's per-coordinate (diagonal)
+activation energy. That is a legitimate energy-matched control and a coordinate-aligned one; G4b
+banks the true activation eigenbasis and this contrast should be rebuilt on it. 233 of 4320 cells
+sit ABOVE the band, so the avoidance is not uniform. And the effect is modest in absolute terms —
+9.7% relative, not an order of magnitude.
+
+**Status (23 rows):** 11 run · 8 planned · 4 blocked-with-unlock.

@@ -14,7 +14,7 @@ MN-2	ARM	26b	W1	PLANNED	-	-
 MN-3	ARM	32	W1	PLANNED	-	-
 MN-4	ARM	16	W1	BANKED	NO-REACH	results/mendel_mn4_v1 (refined-energy -0.118 [-0.143,-0.097]; membership 0.046 vs energy 0.394)
 MN-5	ARM	17t0	W1	BANKED	NO-TIER-BEATS-DW	mendel/mn5_metrics.json (floor 0.9429 = tier0 0.9429; rho -0.473 p 0.084; tiers 0.5/1 blocked on features)
-MN-6	ARM	18	W1	PLANNED	-	-
+MN-6	ARM	18	W1	BANKED	LORA-RESPECTS-CORE	results/mendel_mn6_v1 (sink 0.1193 vs energy-matched 0.1321; adapter-level -0.0128 [-0.0166,-0.0097], 39/40 adapters, sign p=3.7e-11)
 MN-7	ARM	15b	W1	BLOCKED	-	needs activation Gram E[xx^T] (only the diagonal is banked); SGD deltas FOUND at copernicus_m4c/out/_lag/sgd_s0|s1
 MN-8	ARM	24+95	W1	PLANNED	-	-
 MN-9	ARM	19	W1	BANKED	UNEXCEPTIONAL	mendel/mn9_metrics.json (gap 4.435 ranks 26/126, 4/18 in-type; all 18 layers 2-4 props outside own tail null)
