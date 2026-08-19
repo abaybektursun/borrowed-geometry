@@ -222,6 +222,18 @@ was still falling. Not a scar; not yet parity.
 - **ppl-only.** Every AM-1/AM-3 claim is scoped to wikitext-style corpus perplexity. Capability
   language is reserved to AM-7.
 
+## A security finding, reported not buried
+
+Both EC2 launchers exported credentials with shell tracing on and then uploaded the trace to S3.
+`code/shackleton/build_logs/*.log` — fourteen logs, all written before this program — therefore
+contain the **AWS secret access key** for the `fuelos` profile, and `launch_builder.sh`'s logs also
+contain the **HF token**. The bucket is private (an unrelated AWS account gets AccessDenied), so
+this is not a public exposure, but the credentials are sitting in artifacts that anyone with bucket
+read access can fetch. The code is fixed (tracing is off for those lines in both launchers), the
+pre-existing logs are **left in place rather than quietly deleted** — they are SHACKLETON's
+provenance — and the decision to rotate the key, scrub the logs, or accept the risk belongs to the
+owner. Flagged here so it is on the record rather than in a commit message.
+
 ## Reproduce every number in this document
 
 ```bash
