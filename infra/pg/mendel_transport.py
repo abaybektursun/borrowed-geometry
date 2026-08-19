@@ -58,44 +58,113 @@ def haar_address(n_total: int, k: int, seed: int):
 
 
 # ---------------------------------------------------------------------------
+# The hop side: where a SINGLE hop declined to write
+# ---------------------------------------------------------------------------
+def column_write_energy(dW):
+    """Per-input-coordinate write energy of one hop: e_j = ‖ΔW[:, j]‖² / ‖ΔW‖²_F, summing to 1.
+
+    THIS, not a bottom-k eigenbasis, is the single-hop analogue of the house `core32`
+    construction, and the reason is arithmetic rather than taste.
+
+    `core32` is the bottom-32 eigenspace of a CONSENSUS Gram Σ_i ΔW_iᵀΔW_i over a whole fine-tune
+    cloud. Applied to ONE hop the same recipe breaks on this architecture's MQA matrices:
+    k_proj / v_proj have ΔW of shape 256×2048, so ΔWᵀΔW has rank ≤ 256 and a 1792-dimensional NULL
+    SPACE, and the "bottom 32 eigenvectors" are an essentially arbitrary basis drawn from it. On a
+    ΔW with a planted quiet coordinate set the eigenbasis readout recovers that set at Jaccard
+    ≈ 0.03–0.10 (chance is 0.008) while column energy recovers it at 1.000 — measured, in
+    tests/test_mendel_transport.py, not asserted.
+
+    Where the eigenbasis IS well posed — q/o_proj (2048×2048) and gate/up_proj (16384×2048) — the
+    two readouts agree exactly (both 1.000 on the same construction). So column energy is not a
+    weaker substitute: it is correct everywhere the eigenbasis is correct, and correct where the
+    eigenbasis is not. It is also a plain sum over output rows, which is what makes the split-half
+    stability gate (A7) meaningful — a row-subsampled eigenbasis of a square ΔW is rank-deficient
+    (1024 < 2048) and could not check itself.
+
+    The PARENT side keeps the banked `core32` leverage unchanged — the parent has a real cloud, so
+    its consensus bank is well posed, and keeping it is what makes MN-1's numbers commensurable
+    with M-8's 0.4160 reference.
+    """
+    import numpy as np
+    D = np.asarray(dW, dtype=np.float64)
+    assert D.ndim == 2, f"dW must be 2-D (out, in), got {D.shape}"
+    tot = float((D ** 2).sum())
+    assert tot > 0, "zero ΔW — this hop wrote nothing, its sink address is undefined"
+    return (D ** 2).sum(axis=0) / tot
+
+
+def hop_sink_address(dW, k: int):
+    """The hop's sink address: the k input coordinates with the SMALLEST write energy.
+
+    Note the direction. The parent's address is the TOP-k by `core32` leverage (coordinates most
+    aligned with the low-motion consensus subspace); the hop's is the BOTTOM-k by write energy
+    (coordinates this hop moved least). Both name "the sink", from the two sides; getting the sign
+    wrong here would invert the whole arm, so the two selectors are written next to each other.
+    """
+    import numpy as np
+    e = np.asarray(column_write_energy(dW), dtype=np.float64)
+    return W0.top_k_coords(-e, k)
+
+
+def split_half_stability(dW, k: int) -> dict:
+    """The instrument's self-consistency on this cell (freeze amendment A7).
+
+    ΔW's output rows are split by index parity; each half yields its own write-energy profile and
+    its own address. Their Jaccard says whether this cell's address is a property of the hop or of
+    the particular rows that happened to be measured. Parity rather than a random split so the
+    halves are deterministic and interleaved — a contiguous split would confound the halves with
+    head index on the attention matrices.
+    """
+    import numpy as np
+    D = np.asarray(dW, dtype=np.float64)
+    a, b = D[0::2, :], D[1::2, :]
+    assert a.shape[0] >= 1 and b.shape[0] >= 1, f"cannot split {D.shape[0]} rows in half"
+    A, B = hop_sink_address(a, k), hop_sink_address(b, k)
+    return {"self_jaccard": float(W0.jaccard(A, B)), "n_rows": int(D.shape[0]),
+            "k": int(k), "n_total": int(D.shape[1])}
+
+
+# ---------------------------------------------------------------------------
 # MN-1 — the address shape
 # ---------------------------------------------------------------------------
-def transport_cell(*, U_parent, U_child, traffic_score, k: int, seed: int, n_haar: int = 8) -> dict:
+def transport_cell(*, U_parent, dW_hop, traffic_score, k: int, seed: int, n_haar: int = 8) -> dict:
     """One (type, layer) cell of one hop: observed transport vs the traffic-predicted null.
 
-      observed_j = Jaccard( address(parent sink bank), address(child sink bank) )
-      traffic_j  = Jaccard( address(parent activation traffic), address(child sink bank) )
-      delta      = observed_j - traffic_j
+      observed = Jaccard( top-k leverage of the PARENT's core32 , bottom-k write energy of ΔW )
+      traffic  = Jaccard( top-k of the PARENT's activation RMS   , bottom-k write energy of ΔW )
+      delta    = observed - traffic
 
     `traffic_score` is the PARENT's per-coordinate activation RMS on the frozen batch — the same
-    incumbent M-8's REFUTER is written against. It predicts the child's address using nothing but
-    where the parent's activations are large, so `delta` is the part of the child's address that
-    the parent's SINK explains and the parent's TRAFFIC does not.
+    incumbent M-8's REFUTER is written against, and the one that BEAT the mechanism predictor
+    (0.4160 vs 0.3068 mean Jaccard against the banked core32). It predicts where this hop declined
+    to write using nothing but where the parent's activations are large, so `delta` is the part of
+    the hop's sink that the parent's SINK explains and the parent's TRAFFIC does not.
 
-    The haar band is n_haar independent random addresses scored the same way; it is the chance
-    floor, reported beside the structured null and never in place of it.
+    The haar band is n_haar independent random addresses scored the same way: the chance floor,
+    reported beside the structured null and never in place of it.
     """
     import numpy as np
     Up = np.asarray(U_parent, dtype=np.float64)
-    Uc = np.asarray(U_child, dtype=np.float64)
+    D = np.asarray(dW_hop, dtype=np.float64)
     tr = np.asarray(traffic_score, dtype=np.float64).ravel()
-    assert Up.ndim == 2 and Uc.ndim == 2, f"banks must be 2-D, got {Up.shape} / {Uc.shape}"
-    assert Up.shape[0] == Uc.shape[0] == tr.size, (
-        f"parent bank {Up.shape}, child bank {Uc.shape} and traffic {tr.shape} disagree about the "
-        f"coordinate axis — they must all be indexed by the SAME input dimension")
-    n = int(Uc.shape[0])
+    assert Up.ndim == 2 and D.ndim == 2, f"expected 2-D bank / ΔW, got {Up.shape} / {D.shape}"
+    assert Up.shape[0] == D.shape[1] == tr.size, (
+        f"parent bank {Up.shape}, ΔW {D.shape} and traffic {tr.shape} disagree about the "
+        f"coordinate axis — all three must be indexed by the SAME input dimension")
+    n = int(D.shape[1])
     assert 0 < k <= n, f"k={k} outside 1..{n}"
 
-    child = bank_address(Uc, k)
-    obs = W0.overlap_stats(bank_address(Up, k), child, n)
-    tra = W0.overlap_stats(score_address(tr, k), child, n)
-    haar = [W0.overlap_stats(haar_address(n, k, seed * 1_000_003 + i), child, n)["jaccard"]
+    hop = hop_sink_address(D, k)
+    obs = W0.overlap_stats(bank_address(Up, k), hop, n)
+    tra = W0.overlap_stats(score_address(tr, k), hop, n)
+    haar = [W0.overlap_stats(haar_address(n, k, seed * 1_000_003 + i), hop, n)["jaccard"]
             for i in range(n_haar)]
-    return {"observed": obs, "traffic": tra,
+    return {"observed": obs, "traffic": tra, "hop_address": hop,
             "haar_jaccard": [float(x) for x in haar],
             "haar_mean": float(np.mean(haar)),
             "haar_lo": float(np.min(haar)), "haar_hi": float(np.max(haar)),
             "delta": float(obs["jaccard"] - tra["jaccard"]),
+            "stability": split_half_stability(D, k),
             "k": int(k), "n_total": n, "seed": int(seed), "n_haar": int(n_haar)}
 
 

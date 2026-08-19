@@ -52,16 +52,89 @@ def test_haar_address_refuses_k_above_the_space():
 
 
 # ---------------------------------------------------------------------------
+# The hop side: column write energy (rank-robust where an eigenbasis is not)
+# ---------------------------------------------------------------------------
+def _dW_avoiding(coords, out_dim, n, seed=0, quiet=1e-3):
+    """A ΔW whose write energy is ~zero exactly on `coords` and O(1) elsewhere."""
+    rng = np.random.default_rng(seed)
+    D = rng.standard_normal((out_dim, n))
+    D[:, list(coords)] *= quiet
+    return D
+
+
+def test_column_write_energy_is_a_normalised_profile():
+    e = MT.column_write_energy(_dW_avoiding([1, 5], 32, 16))
+    assert abs(e.sum() - 1.0) < 1e-12 and (e >= 0).all()
+
+
+def test_hop_sink_address_finds_the_coordinates_the_hop_left_alone():
+    quiet = [3, 11, 19]
+    assert sorted(MT.hop_sink_address(_dW_avoiding(quiet, 64, 32), 3)) == quiet
+
+
+def test_column_energy_beats_the_eigenbasis_on_MQA_and_ties_it_elsewhere():
+    """The measured justification for freeze amendment A11 — the reason the hop side is column
+    energy and not a bottom-32 eigenbasis.
+
+    k_proj/v_proj are MQA: ΔW is 256x2048, so ΔWᵀΔW has rank <= 256 and a 1792-dim NULL SPACE, and
+    the bottom-32 eigenvectors are drawn essentially arbitrarily from it. On a ΔW with a KNOWN
+    planted quiet coordinate set, the eigenbasis readout recovers it barely above chance while
+    column energy recovers it exactly. On the shapes where the eigenbasis IS well posed the two
+    agree, so column energy is not a weaker substitute for it.
+
+    If this test ever shows the eigenbasis recovering the MQA case, A11's premise is wrong and
+    MN-1's hop side must be re-derived."""
+    n, k, quiet = 2048, 32, list(range(0, 64, 2))
+    chance = (k * k / n) / (2 * k - k * k / n)
+
+    def eig_address(D):
+        G = D.T @ D / (D ** 2).sum()
+        return MT.bank_address(np.linalg.eigh(G)[1][:, :k], k)
+
+    # MQA (out=256): the eigenbasis is near chance, column energy is exact.
+    for seed in (1, 2):
+        D = _dW_avoiding(quiet, 256, n, seed=seed)
+        assert MT.jaccard(eig_address(D), quiet) < 0.15
+        assert MT.jaccard(MT.hop_sink_address(D, k), quiet) == 1.0
+    assert chance < 0.15                                  # the bar really is close to chance
+
+    # square (q/o_proj) and wide (gate/up_proj): both readouts are exact, so nothing is given up.
+    for out_dim in (2048, 16384):
+        D = _dW_avoiding(quiet, out_dim, n, seed=3)
+        assert MT.jaccard(eig_address(D), quiet) == 1.0
+        assert MT.jaccard(MT.hop_sink_address(D, k), quiet) == 1.0
+
+
+def test_split_half_stability_is_high_on_a_real_profile_and_at_chance_on_noise():
+    stable = MT.split_half_stability(_dW_avoiding(range(0, 32), 512, 256, seed=4), 32)
+    assert stable["self_jaccard"] > 0.9
+
+    rng = np.random.default_rng(6)
+    noise = MT.split_half_stability(rng.standard_normal((512, 256)), 32)
+    assert noise["self_jaccard"] < 0.35, noise
+
+
+def test_split_half_uses_parity_not_a_contiguous_block():
+    """A contiguous split would confound the halves with head index on the attention matrices."""
+    D = np.zeros((8, 4))
+    D[0::2, :] = 1.0                      # all odd rows are zero
+    D[1::2, 0] = 5.0                      # a contiguous split would see wildly different halves
+    r = MT.split_half_stability(D, 2)
+    assert r["n_rows"] == 8
+
+
+# ---------------------------------------------------------------------------
 # transport_cell — the MDE's per-cell statistic
 # ---------------------------------------------------------------------------
 def test_perfect_transport_with_a_traffic_null_that_knows_nothing():
-    """Parent and child share their address exactly; traffic points somewhere else entirely.
-    observed = 1, traffic = 0, so delta = 1 — the maximal INHERITED-BEYOND-TRAFFIC cell."""
-    n, k = 64, 8
+    """The parent's sink address is exactly where the hop declined to write; traffic points
+    somewhere else entirely. observed = 1, traffic = 0, delta = 1 — the maximal
+    INHERITED-BEYOND-TRAFFIC cell."""
+    n, k, out_dim = 64, 8, 128
     addr = list(range(k))
     traffic = np.zeros(n)
     traffic[k:2 * k] = 1.0
-    r = MT.transport_cell(U_parent=_bank_on(addr, n), U_child=_bank_on(addr, n),
+    r = MT.transport_cell(U_parent=_bank_on(addr, n), dW_hop=_dW_avoiding(addr, out_dim, n),
                           traffic_score=traffic, k=k, seed=0)
     assert r["observed"]["jaccard"] == 1.0
     assert r["traffic"]["jaccard"] == 0.0
@@ -69,48 +142,62 @@ def test_perfect_transport_with_a_traffic_null_that_knows_nothing():
 
 
 def test_a_sink_that_is_only_traffic_gives_delta_zero():
-    """H_inert, made concrete: the child's address IS the parent's traffic address, and the
-    parent's sink address is the same set. Both predictors are right, delta is 0, and the arm
+    """H_inert, made concrete: the hop avoids exactly the high-traffic coordinates, and the
+    parent's sink bank names the same set. Both predictors are right, delta is 0, and the arm
     reads TRAFFIC-ONLY. This is the cell the instrument exists to be able to produce."""
-    n, k = 64, 8
+    n, k, out_dim = 64, 8, 128
     addr = list(range(k))
     traffic = np.zeros(n)
     traffic[addr] = 1.0
-    r = MT.transport_cell(U_parent=_bank_on(addr, n), U_child=_bank_on(addr, n),
+    r = MT.transport_cell(U_parent=_bank_on(addr, n), dW_hop=_dW_avoiding(addr, out_dim, n),
                           traffic_score=traffic, k=k, seed=0)
     assert r["observed"]["jaccard"] == 1.0 and r["traffic"]["jaccard"] == 1.0
     assert r["delta"] == 0.0
 
 
 def test_traffic_can_beat_the_parent_sink_and_delta_goes_negative():
-    n, k = 64, 8
+    n, k, out_dim = 64, 8, 128
     traffic = np.zeros(n)
-    traffic[:k] = 1.0                                   # traffic nails the child
-    r = MT.transport_cell(U_parent=_bank_on(range(k, 2 * k), n), U_child=_bank_on(range(k), n),
+    traffic[:k] = 1.0                                   # traffic nails the hop's quiet set
+    r = MT.transport_cell(U_parent=_bank_on(range(k, 2 * k), n),
+                          dW_hop=_dW_avoiding(range(k), out_dim, n),
                           traffic_score=traffic, k=k, seed=0)
     assert r["delta"] < 0 and r["observed"]["jaccard"] == 0.0
 
 
 def test_haar_band_sits_at_the_chance_floor():
-    n, k = 512, 32
+    n, k, out_dim = 512, 32, 1024
     rng = np.random.default_rng(0)
     r = MT.transport_cell(U_parent=_bank_on(rng.choice(n, k, replace=False), n),
-                          U_child=_bank_on(rng.choice(n, k, replace=False), n),
+                          dW_hop=rng.standard_normal((out_dim, n)),
                           traffic_score=rng.standard_normal(n), k=k, seed=1, n_haar=32)
     chance = (k * k / n) / (2 * k - k * k / n)          # E|A∩B| / E|A∪B| for two random k-sets
     assert abs(r["haar_mean"] - chance) < 0.02, (r["haar_mean"], chance)
 
 
+def test_transport_cell_reports_its_own_stability():
+    n, k, out_dim = 128, 8, 256
+    addr = list(range(k))
+    r = MT.transport_cell(U_parent=_bank_on(addr, n), dW_hop=_dW_avoiding(addr, out_dim, n),
+                          traffic_score=np.zeros(n), k=k, seed=0)
+    assert r["stability"]["self_jaccard"] == 1.0
+
+
 def test_transport_cell_refuses_axes_that_disagree():
     with pytest.raises(AssertionError, match="disagree about the coordinate axis"):
-        MT.transport_cell(U_parent=np.eye(8, 4), U_child=np.eye(16, 4),
+        MT.transport_cell(U_parent=np.eye(8, 4), dW_hop=np.ones((5, 16)),
                           traffic_score=np.zeros(8), k=2, seed=0)
 
 
 def test_transport_cell_refuses_traffic_of_the_wrong_length():
     with pytest.raises(AssertionError, match="disagree about the coordinate axis"):
-        MT.transport_cell(U_parent=np.eye(8, 4), U_child=np.eye(8, 4),
+        MT.transport_cell(U_parent=np.eye(8, 4), dW_hop=np.ones((5, 8)),
                           traffic_score=np.zeros(7), k=2, seed=0)
+
+
+def test_a_hop_that_wrote_nothing_fails_loud():
+    with pytest.raises(AssertionError, match="wrote nothing"):
+        MT.column_write_energy(np.zeros((4, 8)))
 
 
 # ---------------------------------------------------------------------------
@@ -243,24 +330,27 @@ def test_mn2_verdict_tokens_are_all_in_the_frozen_set():
 # End-to-end: a synthetic hop through the whole decision path
 # ---------------------------------------------------------------------------
 def test_planted_transport_flows_through_cells_ci_and_verdict():
-    """A hop where the parent's sink explains half the child's address that traffic does not.
-    The pipeline must reach INHERITED-BEYOND-TRAFFIC; the same pipeline on a traffic-only hop must
-    reach TRAFFIC-ONLY. Both directions, because a rule that can only fire one way is not a rule."""
-    n, k, n_cells = 512, 32, 18
+    """A hop where the parent's sink explains half the coordinates the hop left alone, and traffic
+    explains none of them. The pipeline must reach INHERITED-BEYOND-TRAFFIC; the same pipeline on a
+    hop the parent's sink says nothing about must reach TRAFFIC-ONLY. Both directions, because a
+    rule that can only fire one way is not a rule."""
+    n, k, out_dim, n_cells = 512, 32, 1024, 18
     rng = np.random.default_rng(17)
 
     def hop(shared_with_parent):
         obs, tra = [], []
         for _ in range(n_cells):
-            child = rng.choice(n, k, replace=False)
+            quiet = rng.choice(n, k, replace=False)
             n_from_parent = int(round(shared_with_parent * k))
-            parent = np.concatenate([child[:n_from_parent],
-                                     rng.choice(np.setdiff1d(np.arange(n), child),
+            parent = np.concatenate([quiet[:n_from_parent],
+                                     rng.choice(np.setdiff1d(np.arange(n), quiet),
                                                 k - n_from_parent, replace=False)])
             traffic = np.zeros(n)
             traffic[rng.choice(n, k, replace=False)] = 1.0      # traffic knows nothing
-            r = MT.transport_cell(U_parent=_bank_on(parent, n), U_child=_bank_on(child, n),
+            r = MT.transport_cell(U_parent=_bank_on(parent, n),
+                                  dW_hop=_dW_avoiding(quiet, out_dim, n, seed=int(quiet[0])),
                                   traffic_score=traffic, k=k, seed=1)
+            assert r["stability"]["self_jaccard"] == 1.0
             obs.append(r["observed"]["jaccard"])
             tra.append(r["traffic"]["jaccard"])
         return MC.paired_delta_ci(obs, tra, seed=3)

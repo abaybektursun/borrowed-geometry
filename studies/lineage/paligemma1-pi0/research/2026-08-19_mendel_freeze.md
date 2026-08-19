@@ -21,7 +21,7 @@ Every row is a decision made BEFORE any number was produced, with the artifact t
 |---|---|---|
 | A1 | MN-1's estimand fully specified: hop sink vs parent sink vs parent traffic | §2 leaves "sink-address overlap" ambiguous between three readings |
 | A2 | **`pg1→ft_i` hops use a LEAVE-ONE-OUT parent bank** | PG1's `core32` is the consensus over exactly those 24 ΔW — measuring transport into one of its own constituents is circular |
-| A3 | MN-1 restricted to the 6 residual types (n=2048); `down_proj` dropped-and-disclosed | 16384² eigendecomposition × 24 LOO draws is not affordable inside §12's CPU budget |
+| A3 | MN-1 restricted to the 6 residual types (n=2048); `down_proj` dropped-and-disclosed | the LOO parent bank (A2) needs one eigendecomposition per (cell, held-out FT); at `down_proj`'s 16384² that is 432 draws and does not fit §12's CPU budget |
 | A4 | `g2b→pg1` hop restricted to `q_proj` (18 cells) | `shackleton_census_g2b` banked `q_proj` only (36 files: core32+anti32 × 18 layers) |
 | A5 | The traffic null is the **incumbent that already won**, not a straw man | `mercator_w0gpu4`: M-8's REFUTER FIRED — predictor 0.3068 vs activation-magnitude **0.4160** Jaccard, beating it on only 12/72 cells |
 | A6 | G4's "Jaccard 0.416-class" target identified as the **activation-magnitude baseline mean**, not the predictor's | same artifact; the completion report's M-8 note states both numbers |
@@ -29,6 +29,41 @@ Every row is a decision made BEFORE any number was produced, with the artifact t
 | A8 | PG1 activation-RMS is **not banked** → G4 recomputes it and banks the vectors | `mercator_w0gpu4` saved `predicted_score__*.npy` only; `act_rms` was consumed and discarded |
 | A9 | MN-3's KILL rule re-pointed from the haar control to the **structured** control | §5's standing rule is "never haar alone"; the spec's MN-3 row named haar as the kill bar while listing highway-projection among its controls — an internal inconsistency |
 | A10 | Arms whose external gate cannot land in this program are declared BLOCKED-WITH-UNLOCK up front, not discovered late | MN-15/MN-19 are gated on queue items 96/97 which belong to the executor relay, not to MENDEL |
+| A11 | MN-1's HOP side is per-coordinate **column write energy**, not a bottom-32 eigenbasis | on MQA matrices (k/v_proj, ΔW is 256×2048) a single hop's Gram has a 1792-dim null space; measured recovery of a planted quiet set is Jaccard 0.03–0.10 (chance 0.008) vs 1.000 for column energy |
+
+---
+
+## 0b. A11 — why the hop side is not an eigenbasis
+
+The parent of a hop has a fine-tune CLOUD, so its `core32` — the bottom-32 eigenspace of the
+consensus Gram — is a well-posed object and is used unchanged. A single hop has no cloud, and
+applying the same recipe to one ΔW breaks on this architecture:
+
+* `k_proj` / `v_proj` are **MQA**: ΔW is 256×2048, so ΔWᵀΔW has rank ≤ 256 and a **1792-dimensional
+  null space**. Its "bottom 32 eigenvectors" are drawn essentially arbitrarily from that null
+  space.
+* `q_proj` / `o_proj` are exactly square, so a row-subsampled stability probe (A7) makes each half
+  rank-deficient (1024 < 2048) — the instrument could not check itself.
+
+Measured on a ΔW with a KNOWN planted quiet coordinate set (n=2048, k=32, chance Jaccard 0.008):
+
+| shape | eigenbasis recovery | column-energy recovery |
+|---|---|---|
+| 256×2048 (k/v_proj, MQA) | **0.03 – 0.10** | **1.000** |
+| 2048×2048 (q/o_proj) | 1.000 | 1.000 |
+| 16384×2048 (gate/up_proj) | 1.000 | 1.000 |
+
+So the hop's sink address is frozen as **the k input coordinates with the smallest normalised
+column write energy** `e_j = ‖ΔW[:,j]‖²/‖ΔW‖²_F`. This is not a weaker substitute for the
+eigenbasis: it is exact wherever the eigenbasis is exact, and exact where the eigenbasis is not.
+It is also a plain sum over output rows, which is what makes the split-half gate meaningful.
+
+Direction convention, stated because getting it wrong would invert the arm: the PARENT's address
+is the **top**-k by `core32` leverage; the HOP's is the **bottom**-k by write energy. Both name
+"the sink", from the two sides.
+
+Consequence for scope: all 6 residual types stay in (A3's `down_proj` exclusion is unchanged, for
+cost). The pre-A11 plan would have had to drop `k_proj`/`v_proj` outright.
 
 ---
 
@@ -41,14 +76,14 @@ with that sentence. The frozen one:
 **A hop** is an ordered pair (parent model P, child model C) for which ΔW = W_C − W_P is
 key-aligned and computable on the Gemma-1-2B decoder (18 layers).
 
-**The hop's own sink address** `A_hop` — where THIS hop declined to write. Built by the house
-construction applied to a single hop instead of to a cloud: the Gram
-`G_hop = ΔWᵀΔW / ‖ΔW‖²_F`, its eigenvectors ascending, `core32 = V[:, :32]`
-(`humboldt_core.build_banks`, reused verbatim), address = top-k coordinates by leverage
-`ℓ_i = ‖U[i,:]‖²` (`mercator_predict.measured_address`, reused verbatim).
+**The hop's own sink address** `A_hop` — where THIS hop declined to write: the **bottom**-k input
+coordinates by normalised column write energy `e_j = ‖ΔW[:,j]‖² / ‖ΔW‖²_F` (amendment A11; §0b
+gives the measured reason this is not an eigenbasis).
 
-**The transport predictor** `A_parent` — the PARENT model's own banked sink address, from its
-consensus `core32`. This is the "was the sink already there" predictor.
+**The transport predictor** `A_parent` — the PARENT model's own banked sink address: the **top**-k
+coordinates by leverage `ℓ_i = ‖U[i,:]‖²` of its consensus `core32`
+(`mercator_predict.measured_address`, reused verbatim — the same readout M-8's 0.4160 is scored
+against). This is the "was the sink already there" predictor.
 
 **The traffic predictor** `A_traffic` — top-k coordinates of the parent's per-coordinate
 activation RMS on the frozen wikitext batch. This is M-8's named incumbent, unchanged.
@@ -103,6 +138,10 @@ G_loo(i) = G_all − ΔW_iᵀΔW_i / ‖ΔW_i‖²_F
 The Gram is a sum, so this costs one subtraction plus one eigendecomposition per (cell, i) — no
 second pass over the weights. The leave-one-out bank is out-of-sample with respect to the child
 it is used to predict, which is what makes the number a transport measurement.
+
+Note this is the ONLY eigendecomposition MN-1 performs. After A11 the hop side is a column-norm
+sum, so eigh is confined to rebuilding the PARENT bank for the FT family; the three backbone hops
+read their parent bank straight off S3 and do no eigendecomposition at all.
 
 **The `g2b→pg1` hop needs no such fix**: gemma-2b's census roster is 12 community fine-tunes
 (`Telugu-LLM-Labs/…`, `NexaAI/Octopus-v2`, `kykim0/…`, `abhinand/gemma-2b-tamil`,
