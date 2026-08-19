@@ -1996,3 +1996,76 @@ has**; what survives is that the two clearest *readers* (q_proj, k_proj) escape 
 layers — the bands are non-degenerate now, they are simply narrow.
 
 Recorded because the seven tokens read as seven equal findings, and three of them are not.
+
+## 2026-08-19 — Director relay applied: items 96 / 97 / 101 / 102 + the X2 rider
+
+Received via the user relay from the W-0 + W-F review
+(`2026-08-18_copernicus_wf_review.md`, main worktree — **not** in this worktree's research dir,
+which is why an earlier search here found nothing; the programs memory says "its research dir" and
+that pointer is wrong). Two items are applied here; three are carried into the queue.
+
+### APPLIED — item 101 (blocking): X1b must not run on 331 undeduped survivors
+
+**Verified from the artifact before acting, not taken on relay.** `results/copernicus_x1a2`:
+331 survivors, **126 distinct owners**, matching the review's figure exactly. The concentration is
+severe:
+
+| owner | repos |
+|---|---|
+| observabot | 41 |
+| un1c0rnio | 25 |
+| jccj | 19 |
+| calvinh99 | 11 |
+| satvikahuja | 9 |
+
+The top three hold 85 of 331 (26%); the median owner holds 1. A census over that roster weights one
+lab's sweep 41× against a typical contributor.
+
+**This is my error, and it is the same one I had already found and fixed one arm earlier.** When
+building the Llama cloud for CO-X2 I caught exactly this — 14 of 24 members were within-sweep
+siblings from three owners — and imposed a one-repo-per-owner cap, journaling that "sweep members
+share initialisation, data and hyperparameters, so their deltas are near-duplicates". I never went
+back and applied the same reasoning to X1a's smolVLA census, which had already banked. Worse, my
+handoff told the next session *"X1b is UNLOCKED — 331 shape-validated survivors"*, which is an
+instruction to walk into the trap. The review flags that it has now been raised twice.
+
+Ledger corrected: **X1b is BLOCKED**, not UNLOCKED, pending owner-dedup; X1a's row now carries the
+owner count beside the survivor count, because 331 without 126 is the misleading half.
+
+### APPLIED — item 96: the A2 ledger row carried a bare token it is not entitled to
+
+The review's gravest finding, reconstructed from S3 and git at one thresholds hash:
+`a2_score2` → **COVERAGE-IMPOSSIBLE**; commit `c6bfe7c2` two minutes later changes the
+admissibility band construction (quantile-over-3-draws → range-widened-by-width, 3.16× wider);
+`a2_score3` → **MECHANISM-CLEAN**; score4 banked. Under the frozen band `lr:8e-5` misses
+admissibility by 0.26%, no ladder brackets, and the spec's own precedence returns
+COVERAGE-IMPOSSIBLE. The commit message names the unrotated-arm rescue and never mentions the arm
+that flipped the branch; no journal, result doc or report records a flip. **A post-unblind
+scoring-rule change on the confirmatory primary.**
+
+The ledger row said `MECHANISM-CLEAN` and nothing else. It now records **both readings** —
+COVERAGE-IMPOSSIBLE under the frozen band, MECHANISM-CLEAN under the repaired band with the repair
+disclosed post-hoc — which is what the no-rule-swap contract makes the verdict of record. The A2n
+row is marked for promotion: `noise:1.7e-1`'s three seeds straddle hadamard's ppl at **zero
+release**, an independent-dose refutation of the degradation confound currently sitting in rows
+labelled "context that cannot be scored".
+
+Recorded plainly: the band was repaired post-hoc where repair rescued the primary, and held rigid
+at a 0.0013 miss where relaxing would have completed the noise ladder. Neither is wrong alone;
+together they are the pattern the rule exists to prevent.
+
+### CARRIED — items 97, 102, and the X2 rider
+
+- **97** — profile-matched-null CPU job over B2 / B4 / B1(iii) / F10. Machinery is in-tree:
+  `conserved_core_probes.energy_matched_subspace`, verified two-directional. Bears directly on
+  CO-X2's N1 result: a spectrum-matched null reproduced ρ ≈ 1.0 with no basis relationship, so
+  every bottom-band claim in those four arms needs its magnitude-matched null beside Haar.
+- **102** — the process pack: report discovery by convention; re-derive from raw; auto-superseded
+  artifacts; frozen-token enforcement; `stamp.py` fix; expectations + gates + register mandatory per
+  verdict-bearing job; scoring-construction changes auto-bank BOTH readings. That last clause would
+  have caught item 96 mechanically.
+- **X2 rider (cheap, score-stage only)** — more N2 draws on the four marginal cells
+  (`down_proj`, `o_proj`, `gate_proj`, `up_proj`), whose margins are ~1× their band width. The
+  28-layer stage at `results/copernicus_x2s28b` is banked, so this needs no re-stream: raise the
+  draw count and re-run `--stage score`. Independently reached in this journal's own margin
+  addendum — the bands are non-degenerate now, just narrow.
