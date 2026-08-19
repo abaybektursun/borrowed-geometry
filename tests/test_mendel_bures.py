@@ -42,17 +42,22 @@ def test_the_original_cost_has_an_unusable_band_on_a_heavy_tail_stream():
     assert not st["tail_ok"]
 
 
-def test_log1p_repairs_the_band_without_touching_the_assignment():
-    """The minimal repair. log1p is strictly increasing, so the Hungarian assignment is IDENTICAL
-    and no scientific decision changes — only the band statistics become readable."""
+def test_log1p_repairs_the_band_tail():
     atlas = MB.heavy_tail_stream(K=K, d=D, r=R, seed=2, tail_sigma=3.0)
-    a = MB.perturb(atlas, seed=3, rel=0.05)
-    b = MB.perturb(atlas, seed=4, rel=0.05)
-    C0 = MB.cost_matrix_variant(a, b, "original")
-    C1 = MB.cost_matrix_variant(a, b, "log1p")
-    assert MB.assignment_is_unchanged(C0, C1)
     assert _bands(atlas, "log1p", seed=2)["width_ratio"] < _bands(atlas, "original",
                                                                   seed=2)["width_ratio"]
+
+
+def test_a_monotone_transform_does_NOT_preserve_the_hungarian_assignment():
+    """The claim this module made until the banked atlases falsified it, now pinned as a
+    counterexample. Hungarian minimises a SUM; a monotone map on entries preserves the order of
+    entries but not of sums. C = [[1,5],[5,10]] assigns anti-diagonally because 10 < 11, and
+    log1p(C) assigns diagonally because 3.091 < 3.584."""
+    C = np.array([[1.0, 5.0], [5.0, 10.0]])
+    assert not MB.assignment_is_unchanged(C, np.log1p(C))
+    assert C[0, 1] + C[1, 0] < C[0, 0] + C[1, 1]
+    L = np.log1p(C)
+    assert L[0, 0] + L[1, 1] < L[0, 1] + L[1, 0]
 
 
 def test_whitening_removes_the_scale_heterogeneity_it_targets():
@@ -96,6 +101,7 @@ def test_the_gate_passes_a_healthy_well_separated_band():
     ch = rng.normal(20.0, 1.0, 400)
     st = MB.band_statistics(sh, ch, "original")
     assert st["ordering_ok"] and st["tail_ok"] and st["separation_ok"] and st["passes"]
+    assert st["median_separates"] and st["median_separation"] > 10
 
 
 def test_relative_variant_uses_a_median_multiple_not_a_tail_quantile():

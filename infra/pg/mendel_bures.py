@@ -19,11 +19,14 @@ repairs are possible in principle and they are NOT equivalent:
      comparing, so the cost measures SHAPE difference rather than size difference. Changes the
      cost's ordering, so it changes the Hungarian assignment: a genuinely different instrument.
 
-  B. `log1p`     — the identical cost, squashed monotonically. Because log1p is strictly
-     increasing it leaves the assignment EXACTLY unchanged and only re-scales the band
-     statistics. If the failure is purely that quantiles of a heavy tail are unusable, this fixes
-     it while changing no scientific decision — the minimal repair, and the one to prefer if it
-     passes.
+  B. `log1p`     — the identical cost, squashed monotonically. It preserves the order of every
+     INDIVIDUAL cost entry, so it makes a heavy-tailed band readable. It does NOT, however,
+     preserve the Hungarian assignment: Hungarian minimises a SUM, and a monotone map on entries
+     does not preserve the order of sums. Counterexample, verified in the dry-run:
+     C = [[1, 5], [5, 10]] assigns anti-diagonally (10 < 11) and log1p(C) assigns diagonally
+     (3.091 < 3.584). So log1p is a genuine change of instrument too — a smaller one than
+     whitening, but not free, and this module claimed otherwise until the banked atlases said
+     so.
 
   C. `relative`  — keep the raw cost and replace the p97.5 threshold with a MULTIPLE OF THE
      MEDIAN, i.e. stop using a tail quantile as a threshold at all.
@@ -115,6 +118,7 @@ def band_statistics(split_half_costs, shuffled_costs, variant: str) -> dict:
     ch = np.asarray(shuffled_costs, dtype=np.float64).ravel()
     assert sh.size >= 4 and ch.size >= 50, f"degenerate pools: {sh.size} split-half, {ch.size} chance"
     med = float(np.median(sh))
+    med_chance = float(np.median(ch))
     p975 = float(np.percentile(sh, GC.TAU_MOVE_PCTL))
     tau_move = RELATIVE_TAU_MULT * med if variant == "relative" else p975
     tau_chance = float(np.percentile(ch, GC.TAU_CHANCE_PCTL))
@@ -123,7 +127,15 @@ def band_statistics(split_half_costs, shuffled_costs, variant: str) -> dict:
     ordering_ok = tau_move < tau_chance
     tail_ok = width_ratio <= WIDTH_RATIO_BAR
     sep_ok = separation >= SEPARATION_BAR
+    # The MEDIAN separation, reported beside the quantile gate. The gate is deliberately strict
+    # (non-overlapping tails); the medians answer the different and prior question of whether an
+    # atlas half matches its own other half BETTER THAN CHANCE AT ALL. A variant can fail the gate
+    # while still carrying signal, and declaring an instrument class dead without checking that
+    # would be over-reading a strict threshold.
+    median_separation = med_chance / med if med > 0 else float("inf")
     return {"variant": variant, "median": med, "p97.5": p975,
+            "median_chance": med_chance, "median_separation": median_separation,
+            "median_separates": bool(median_separation > 1.0),
             "tau_move": tau_move, "tau_chance": tau_chance,
             "width_ratio": width_ratio, "separation": separation,
             "ordering_ok": bool(ordering_ok), "tail_ok": bool(tail_ok),
@@ -136,9 +148,9 @@ def band_statistics(split_half_costs, shuffled_costs, variant: str) -> dict:
 def assignment_is_unchanged(C_a, C_b) -> bool:
     """Do two cost matrices induce the SAME Hungarian assignment?
 
-    Used to certify the `log1p` claim. If it holds, that variant changed no scientific decision and
-    only made the bands readable — which is the difference between repairing an instrument and
-    replacing it.
+    Reported, never assumed. A monotone transform of the entries does NOT guarantee this, because
+    Hungarian minimises a sum (see the module docstring's counterexample), so whether a variant
+    changed any decision is an empirical question about the data it ran on.
     """
     import numpy as np
     _ra, ca, _ = GC.hungarian(np.asarray(C_a, dtype=np.float64))

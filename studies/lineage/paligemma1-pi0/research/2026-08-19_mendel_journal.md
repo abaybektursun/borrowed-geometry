@@ -869,3 +869,69 @@ each other in a way π0 and π0.5 are not. `mendel_ft_family.py` is written and 
 once for MN-1's hop, MN-2 and MN-5's tier 1 together.
 
 **Status (23 rows):** 8 run · 11 planned · 4 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-10 (the Bures repair) — NO-VARIANT-PASSES, but the instrument is not dead
+
+Artifacts: `mendel/mn10_metrics.json`, `mendel/mn10_gates.json`, `mendel/mn10_manifest.json`.
+Re-scored the banked GESTALT atlases (`gestalt_arm_d`, `gestalt_arm_d2`; pg1 / pi0 / ftmax / ftmin
+× site9 / site14, K=32, d=2048, rank 2) under four cost variants.
+
+**The frozen gate fails in all 32 cells. Verdict: NO-VARIANT-PASSES.** The clause that fails is
+always the same one, and it is not the tail: `tau_move < tau_chance` (ORDERING) fails everywhere,
+under every variant.
+
+**But the medians separate in all 32 cells.** An atlas half matches its own other half better than
+chance everywhere — median identity cost is 3.2×–11.3× cheaper than median chance cost under the
+original cost, up to **15.7×** for whitened at pi0/site9. So the instrument carries real identity
+signal. What it cannot do is put a THRESHOLD between identity and chance, because the two
+distributions overlap in the tails that the frozen rule's p97.5-vs-p2.5 thresholds read.
+
+That distinction matters and it changes the consequence. What is dead is the **per-component label
+class** — GESTALT's survived / moved / died assignment, which needs a threshold. What survives is a
+**distributional readout**: comparing whole cost distributions against the split-half band. MN-13
+and MN-18 should be re-scoped to that readout rather than abandoned.
+
+### The repairs trade against each other, which is why none wins
+
+| variant | width ratio (tail) | median separation (signal) |
+|---|---|---|
+| original | 3.3 – 11 570 | 3.2 – 11.3 |
+| whitened | 2.6 – 321 | 3.2 – **15.7** |
+| **log1p** | **1.16 – 2.99** | 1.14 – 1.58 |
+| relative | (same cost as original) | 3.2 – 11.3 |
+
+`log1p` completely fixes the heavy tail — width ratio falls from 11 570 to 2.99 at pi0/site9 — and
+in doing so squashes the signal with it, from 11.3× to 1.58×. `whitened` keeps the signal and keeps
+a fat tail. Squashing the tail and preserving the separation are the same operation pulling in
+opposite directions, which is why no variant clears both clauses.
+
+### An error of mine that the artifacts caught
+
+This module shipped claiming that `log1p`, being strictly increasing, "leaves the assignment
+EXACTLY unchanged" and was therefore the free repair. **That is false.** The Hungarian assignment
+minimises a SUM, and a monotone map on individual entries does not preserve the order of sums.
+The counterexample is now a test:
+
+```
+C = [[1, 5], [5, 10]]        anti-diagonal wins: 5 + 5 = 10  <  1 + 10 = 11
+log1p(C)                     diagonal wins:  0.693 + 2.398 = 3.091  <  3.584
+```
+
+My synthetic dry-run had "confirmed" the invariance — it passed because on that construction the
+assignment happened to be the identity under both costs. A test that passes for the wrong reason is
+exactly the cannot-fail failure this program is written against, and it took the real atlases
+(`mn10_log1p_preserves_the_assignment` = false on pg1/site9) to expose it. Docstring corrected, the
+gate demoted from "a failure here would be a bug" to RECORDED, and the counterexample pinned.
+
+### site14, checked rather than inherited
+
+The queue excludes L14 as having "no readout range". Scored anyway: site14's medians separate at
+3.2–8.8×, comparable to site9's, and its tails are *narrower* (width 1.16–33.9 vs 1.30–11 570). So
+the exclusion is not obviously right on this statistic. It stays excluded from the verdict because
+the rider is frozen, but the ground for it should be re-examined — it is not "no range" by the
+measure MN-10 reads.
+
+**Status (23 rows):** 9 run · 10 planned · 4 blocked-with-unlock.

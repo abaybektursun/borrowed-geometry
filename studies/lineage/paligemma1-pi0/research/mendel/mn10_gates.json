@@ -1,0 +1,32 @@
+{
+  "mn10_a_variant_passes_everywhere": {
+    "_required": false,
+    "excluded_site": 14,
+    "note": "site14 is scored but excluded from the verdict by the queue's own rider",
+    "ok": false,
+    "passing": {
+      "log1p": [
+        0,
+        4
+      ],
+      "original": [
+        0,
+        4
+      ],
+      "relative": [
+        0,
+        4
+      ],
+      "whitened": [
+        0,
+        4
+      ]
+    },
+    "winners": []
+  },
+  "mn10_log1p_preserves_the_assignment": {
+    "_required": false,
+    "note": "RECORDED, not required. A monotone map on entries does NOT preserve a Hungarian assignment, because Hungarian minimises a SUM \u2014 this module claimed otherwise until the banked atlases falsified it. Whether log1p changed any decision here is an empirical fact about these atlases.",
+    "ok": false
+  }
+}
