@@ -755,3 +755,20 @@ per-step speed** (per-step cost is within ~1% between the gauges, as the banked 
 showed: 134.5 s vs 135.9 s for 1200 steps). At a realistic fine-tune length the 32 s would be
 negligible. Both the matched-step and matched-wall-clock rows are banked; the honest sentence is
 that the matched-wall-clock row here mostly prices a fixed setup against a very short run.
+
+## 2026-08-19 — infra changes made DURING execution (complete list, all post-freeze)
+
+The freeze tag covers the instruments and the rules. These are the harness changes execution
+forced; none touches a decision rule or a cell's science, and each is in the git history with its
+reason:
+
+| change | why |
+|---|---|
+| ship gate compares the stamped commit's **infra/ TREE** to HEAD's, not whole-repo SHAs | what ships is `git archive HEAD infra`; a journal commit was invalidating a green preflight |
+| `launch_preflight.sh` falls back across GPU instance types | `g6e.2xlarge` hit `InsufficientInstanceCapacity`; the gate must not be blocked by one type in one AZ |
+| preflight box uses the AMI's own torch python (wrapper, not symlink) and no apt | the DLAMI has no ensurepip, apt fought unattended-upgrades for the dpkg lock (25 silent minutes), and a symlink into a venv silently drops its site-packages |
+| credentials exported with `set +x` in both EC2 launchers | the S3-uploaded logs contained the AWS secret key (and, in `launch_builder.sh`, the HF token) — see the security note in the result doc |
+| `run_cells.py` flushes its cell-boundary prints | `lifecycle.sh` pipes stdout through `tee`, so those lines lagged the work by tens of minutes in the live log (detection was never affected; readability was) |
+| watchdog closes the ledger row when an instance vanishes WITH a completion marker | a healthy rental self-destroys between polls, so every clean rental stayed `open` forever |
+| `controller.py plan` prints host RAM and cores per offer | the AM-2 starvation incident above |
+| `collect_amundsen.py` maps `am5b_*` rentals to their `am5b_cont` cell id | the continuation's cell is not named `am5_cont` |
