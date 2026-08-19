@@ -248,7 +248,7 @@ def main():
                                ("LORA-DELIVERS-INTO-CORE" if delivers else "AMBIGUOUS"))
     gates.record("mn6_sink_below_energy_matched", bool(delta["ci_hi"] < 0), **delta)
     gates.record("mn6_energy_controls_actually_matched",
-                 match_report["frac_matched"] >= 0.9, **match_report)
+                 match_report["fraction_matched"] >= 0.9, **match_report)
     gates.record("mn6_survives_on_matched_cells_only",
                  bool(delta_matched is not None and delta_matched["ci_hi"] < 0),
                  n_cells=len(ok), **(delta_matched or {}))

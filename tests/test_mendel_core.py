@@ -457,3 +457,52 @@ def test_multi_group_statistic_is_zero_when_every_group_has_the_same_mean():
 def test_multi_group_refuses_a_single_group_or_an_empty_one():
     with pytest.raises(AssertionError, match="at least two groups"):
         MC.permutation_pvalue_multi([1.0, 2.0, 3.0], ["a", "a", "a"], n_perm=10)
+
+
+def _write_eigenbank(d, t, L, n=64, k_bank=16, descending=True, n_evals=None):
+    V = np.linalg.qr(np.random.default_rng(0).standard_normal((n, n)))[0][:, :k_bank]
+    e = np.sort(np.random.default_rng(1).random(n_evals or n))[::-1].copy()
+    if not descending:
+        e = e[::-1].copy()
+    np.save(d / f"act_gram_evecs__{t}__L{L}.npy", V.astype(np.float32))
+    np.save(d / f"act_gram_evals__{t}__L{L}.npy", e)
+    return V, e
+
+
+def test_the_eigenbank_loader_aligns_g4bs_truncated_vectors_with_its_full_spectrum(tmp_path):
+    """The bug that killed two separate arms. G4b truncates the eigenVECTORS to top_k and banks
+    the eigenVALUES in full; a consumer that re-sorts by the full spectrum and indexes the
+    truncated matrix gets `index 512 is out of bounds for axis 1 with size 512`. MN-7 hit it after
+    a 48 GB weight sync and 400 training steps."""
+    V, e = _write_eigenbank(tmp_path, "q_proj", 0, n=64, k_bank=16)
+    Vg, eg, share = MC.load_activation_eigenbank(tmp_path, "q_proj", 0)
+    assert Vg.shape == (64, 16) and eg.shape == (16,)
+    assert eg.size == Vg.shape[1], "the whole point: the pair comes back ALIGNED"
+    assert abs(share - e[:16].sum() / e.sum()) < 1e-12
+    assert 0.0 < share <= 1.0
+
+
+def test_the_eigenbank_loader_refuses_an_ascending_spectrum(tmp_path):
+    _write_eigenbank(tmp_path, "v_proj", 3, descending=False)
+    with pytest.raises(AssertionError, match="DESCENDING"):
+        MC.load_activation_eigenbank(tmp_path, "v_proj", 3)
+
+
+def test_the_eigenbank_loader_refuses_fewer_values_than_vectors(tmp_path):
+    _write_eigenbank(tmp_path, "k_proj", 5, n=64, k_bank=32, n_evals=16)
+    with pytest.raises(AssertionError, match="fewer values than vectors"):
+        MC.load_activation_eigenbank(tmp_path, "k_proj", 5)
+
+
+def test_no_mendel_job_loads_the_eigenbank_by_hand_any_more():
+    """The class fix, pinned. I fixed this bug in MN-13 and did not grep for the pattern, so MN-7
+    repeated it and cost a full GPU run. Every consumer must go through the shared loader."""
+    import pathlib
+    import re
+    jobs = pathlib.Path(MC.__file__).resolve().parent.parent / "aws_pg" / "jobs"
+    for f in sorted(jobs.glob("mendel_*.py")):
+        if f.name.startswith("mendel_g4b"):
+            continue                      # g4b is the producer, not a consumer
+        src = f.read_text()
+        hand = re.findall(r'np\.load\([^)]*act_gram_evals__', src)
+        assert not hand, f"{f.name} loads act_gram_evals by hand: {hand}"

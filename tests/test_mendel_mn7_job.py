@@ -117,3 +117,36 @@ def test_both_training_jobs_go_online_before_touching_the_hub():
         assert src.count("from huggingface_hub import HfApi") == 1
         assert src.index("hf_online_setup()") < src.index("from huggingface_hub import HfApi"), (
             f"{mod.__name__} touches the hub before going online")
+
+
+def test_mn7s_control_assignment_satisfies_the_section_5_trinity(tmp_path):
+    """Replays exactly the control_ids MN-7 registers and runs the real §5 check.
+
+    This job filed BOTH optimizers as `treatment`, leaving no structured member, and
+    check_control_trinity would have asserted at the very end — after 400 training steps and a
+    48 GB weight sync. Adam IS the structured control: a real optimizer on identical data for
+    identical steps, which is what §5 means by structured, as opposed to a random subspace."""
+    from infra.pg import mendel_core as MC
+    at = MC.Atlas(tmp_path, arm="MN-7", run_id="t", wave="W1", queue_item="15b")
+    for o in ("sgd", "adam"):
+        at.add("out_of_span_fraction", value=0.4, layer=0, type="q_proj", bank_id=o,
+               control_id=MC.TREATMENT if o == "sgd" else MC.STRUCTURED)
+        at.add("out_of_span_fraction", value=0.9, layer=0, type="q_proj", bank_id=o,
+               control_id=MC.HAAR)
+    at.add_ci("out_of_span_fraction", [0.5, 0.6], bank_id="sgd", control_id=MC.SHUFFLE, seed=1)
+    report = at.check_control_trinity(["out_of_span_fraction"])
+    assert set(report["out_of_span_fraction"]) >= {"treatment", "structured", "haar", "shuffle"}
+
+
+def test_filing_both_optimizers_as_treatment_would_FAIL_the_trinity(tmp_path):
+    """The mutant: the exact mistake this job shipped with must still be rejected."""
+    from infra.pg import mendel_core as MC
+    at = MC.Atlas(tmp_path, arm="MN-7", run_id="t", wave="W1", queue_item="15b")
+    for o in ("sgd", "adam"):
+        at.add("out_of_span_fraction", value=0.4, layer=0, type="q_proj", bank_id=o,
+               control_id=MC.TREATMENT)
+    at.add("out_of_span_fraction", value=0.9, layer=0, type="q_proj", bank_id="sgd",
+           control_id=MC.HAAR)
+    at.add_ci("out_of_span_fraction", [0.5], bank_id="sgd", control_id=MC.SHUFFLE, seed=1)
+    with pytest.raises(AssertionError, match="structured"):
+        at.check_control_trinity(["out_of_span_fraction"])

@@ -513,6 +513,38 @@ def energy_matched_control_gram(evecs, evals, k: int, e_target: float, seed: int
                "basis": basis, "n_basis": int(e.size)}
 
 
+def load_activation_eigenbank(vec_dir, t: str, layer: int):
+    """G4b's banked activation eigensystem for one site, with its two halves ALIGNED.
+
+    G4b banks the eigenVECTORS truncated to its top_k (512 of 2048) and the eigenVALUES in FULL —
+    `mendel_g4b_activation_gram.py:150` truncates V, line 151 does not truncate w. Every consumer
+    must therefore cut the spectrum to the banked width before using the pair, and two of them did
+    not: MN-13 and MN-7 each died with `index 512 is out of bounds for axis 1 with size 512`. MN-7
+    died after a 48 GB weight sync and 400 completed training steps, on the first site it touched.
+    I fixed MN-13 and did not grep for the same pattern, which is why MN-7 then repeated it.
+
+    Centralised so a third consumer cannot. Returns (V, e, trace_share) where trace_share is the
+    fraction of the activation trace the banked span holds — worth carrying, because everything
+    measured against this basis is measured inside that span.
+
+    The descending convention is ASSERTED rather than imposed: the truncation already discarded
+    the eigenvectors a reordering would need, so there is nothing to reorder with.
+    """
+    import numpy as np
+    d = pathlib.Path(vec_dir)
+    V = np.load(d / f"act_gram_evecs__{t}__L{layer}.npy").astype(np.float64)
+    e_full = np.load(d / f"act_gram_evals__{t}__L{layer}.npy").astype(np.float64)
+    assert V.ndim == 2 and e_full.ndim == 1, (V.shape, e_full.shape)
+    assert e_full.size >= V.shape[1], (
+        f"{t}/L{layer}: {e_full.size} eigenvalues for {V.shape[1]} eigenvectors — fewer values "
+        f"than vectors means the pair cannot be aligned at all")
+    assert (np.diff(e_full) <= 1e-9 * max(float(e_full.max()), 1.0)).all(), (
+        f"{t}/L{layer}: eigenvalues are not DESCENDING, so the banked top-k vectors are not the "
+        f"top-k of this spectrum and the truncation cannot be aligned")
+    e = e_full[: V.shape[1]]
+    return V, e, float(e.sum() / e_full.sum())
+
+
 def sink_energy_share(evecs, evals, U) -> float:
     """tr(Uᵀ Σ U) / tr(Σ) for Σ = V diag(evals) Vᵀ — the activation energy the sink removes.
 

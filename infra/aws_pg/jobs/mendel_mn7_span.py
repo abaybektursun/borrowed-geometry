@@ -232,18 +232,26 @@ def main():
 
     cells = []
     for (t, L) in sorted(sites):
-        V = np.load(vec / f"act_gram_evecs__{t}__L{L}.npy").astype(np.float64)
-        ea = np.load(vec / f"act_gram_evals__{t}__L{L}.npy").astype(np.float64)
-        order = np.argsort(-ea)                       # order imposed, never inherited
-        V = np.ascontiguousarray(V[:, order])
+        # Through the shared loader: G4b banks the eigenVECTORS truncated to 512 and the
+        # eigenVALUES in full, so re-sorting by the full spectrum and indexing the truncated
+        # matrix is an IndexError. It killed this job once, after the weight sync and 400
+        # training steps, on the first site it touched.
+        V, _ea, _share = MC.load_activation_eigenbank(vec, t, L)
         for r in R_LADDER:
             for o in ("sgd", "adam"):
                 row = span_row(deltas[o][(t, L)], V, r, H.cell_seed(a.seed, ARM, o, t, L, r))
                 cells.append({"optimizer": o, "type": t, "layer": L,
                               "delta_norm": norms[o][f"{t}_L{L}"], **row})
                 if r == R_PRIMARY:
+                    # SGD is the treatment; ADAM IS THE STRUCTURED CONTROL. It is a real
+                    # optimizer trained on identical data for identical steps, which is exactly
+                    # what §5 means by structured — not a random subspace. Filing both as
+                    # `treatment` left the arm with no structured member and
+                    # check_control_trinity would have asserted at the very end, after all
+                    # training. Caught by reproducing the assert offline, not by a launch.
                     at.add("out_of_span_fraction", value=row["out_of_span"], layer=L, type=t,
-                           bank_id=o, control_id=MC.TREATMENT,
+                           bank_id=o,
+                           control_id=MC.TREATMENT if o == "sgd" else MC.STRUCTURED,
                            flags={"r": r, "in_span": row["in_span"],
                                   "delta_norm": norms[o][f"{t}_L{L}"]})
                     at.add("out_of_span_fraction", value=row["random_out_of_span_mean"], layer=L,
@@ -263,9 +271,7 @@ def main():
     rng = np.random.default_rng(a.seed)
     shuf = []
     for (t, L) in sorted(sites):
-        V = np.load(vec / f"act_gram_evecs__{t}__L{L}.npy").astype(np.float64)
-        ea = np.load(vec / f"act_gram_evals__{t}__L{L}.npy").astype(np.float64)
-        V = np.ascontiguousarray(V[:, np.argsort(-ea)])[:, :R_PRIMARY]
+        V = MC.load_activation_eigenbank(vec, t, L)[0][:, :R_PRIMARY]
         d = deltas["sgd"][(t, L)]
         p = rng.permutation(d.shape[1])
         shuf.append(float(np.sqrt(max(0.0, 1.0 - float(write_fraction(d[:, p], V)) ** 2))))

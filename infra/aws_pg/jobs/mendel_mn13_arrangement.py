@@ -109,33 +109,22 @@ def cell_controls(U_sink, evecs, evals, k_bank: int, seed: int) -> dict:
     that lies obliquely to the coordinate frame, and core32 is an eigenbasis of a Gram with no
     reason to be axis-aligned.
 
-    G4B BANKS THE TWO HALVES AT DIFFERENT LENGTHS. `act_gram_evecs` is truncated to the top 512
-    columns; `act_gram_evals` is the FULL 2048-long descending spectrum (g4b line 150 truncates V,
-    line 151 does not truncate w). The first version of this function sorted over all 2048 values
-    and indexed a 512-column matrix, which is an IndexError, and it cost a launch.
-
-    Unlike `stiff_projector`, the order here is ASSERTED rather than imposed, and that is forced
-    rather than chosen: the truncation already discarded the eigenvectors a reordering would need,
-    so there is nothing to reorder with. What can be checked is that the bank really is descending,
-    and it is checked.
+    The (evecs, evals) pair must arrive ALIGNED — same width — which is what
+    `MC.load_activation_eigenbank` guarantees. G4b banks the vectors truncated to its top 512 and
+    the values in full, and doing that alignment at each call site is what killed MN-13 v1 and
+    MN-7 v2 with the same IndexError.
     """
-    e_full = np.asarray(evals, dtype=np.float64)
     V = np.asarray(evecs, dtype=np.float64)
-    assert e_full.size >= V.shape[1], (
-        f"g4b banked {e_full.size} eigenvalues for {V.shape[1]} eigenvectors — fewer values than "
-        f"vectors means the pair cannot be aligned at all")
-    assert (np.diff(e_full) <= 1e-9 * max(float(e_full.max()), 1.0)).all(), (
-        "g4b's eigenvalues are not DESCENDING, so the banked top-k vectors are not the top-k "
-        "of this spectrum and the truncation cannot be aligned")
-    e = e_full[: V.shape[1]]
-    trace_share = float(e.sum() / e_full.sum())
+    e = np.asarray(evals, dtype=np.float64)
+    assert V.ndim == 2 and e.ndim == 1 and V.shape[1] == e.size, (
+        f"eigenbank not aligned: {V.shape[1]} vectors vs {e.size} values — load it with "
+        f"MC.load_activation_eigenbank, which cuts the full spectrum to the banked width")
     e_sink = MC.sink_energy_share(V, e, U_sink)
     U_energy, match = MC.energy_matched_control_gram(V, e, k_bank, e_sink, seed)
     rng = np.random.default_rng(seed + 7)
     haar = [np.linalg.qr(rng.standard_normal((U_sink.shape[0], k_bank)))[0]
             for _ in range(N_HAAR)]
-    return {"U_energy": U_energy, "haar": haar, "e_sink": e_sink, "match": match,
-            "trace_share": trace_share}
+    return {"U_energy": U_energy, "haar": haar, "e_sink": e_sink, "match": match}
 
 
 def hop_cell(dP: np.ndarray, U_sink, ctrl: dict) -> dict:
@@ -148,6 +137,113 @@ def hop_cell(dP: np.ndarray, U_sink, ctrl: dict) -> dict:
     return {**cell, **band, "e_sink_target": ctrl["e_sink"],
             "e_matched_actual": m["e_achieved"], "energy_match_rel_error": m["rel_error"],
             "energy_matched_ok": m["matched"]}
+
+
+def aggregate(cells, matches, trace_shares, *, hops, layers, queue_item: str, seed: int) -> dict:
+    """Everything after the grid — the shuffle, the frozen rule, the robustness pair, the gate
+    payloads and the metrics body — as a PURE function of the computed cells.
+
+    EXTRACTED SO THE DRY-RUN GATE CAN EXECUTE IT. Three consecutive MN-13 launches died in this
+    region while a 244-test suite passed green: a two-group permutation test handed three hop
+    labels, then a report key spelled `frac_matched` against a producer that returns
+    `fraction_matched`. Neither is reachable by testing pure helpers, and each cost a full
+    instance and the entire 810-cell grid to discover — the most expensive possible place to find
+    a one-word mistake. Nothing here touches S3, the atlas writer or the filesystem, so a test can
+    run the whole path on synthetic cells in milliseconds.
+    """
+    prim = [c for c in cells if c["k"] == K_PRIMARY]
+    assert prim, f"no cells at the primary k={K_PRIMARY}"
+
+    # THREE hops, so the k-group form. `permutation_pvalue` is structurally two-group (its
+    # statistic is a difference of means and it enumerates with comb(n, n_a)); handed three labels
+    # it asserts, which it should.
+    perm = MC.permutation_pvalue_multi([c["sink"] for c in prim], [c["hop"] for c in prim],
+                                       seed=seed)
+    paired = MC.paired_delta_ci([c["sink"] for c in prim], [c["energy"] for c in prim], seed=seed)
+
+    # THE FROZEN RULE IS ONE-SIDED, because MN-2's is and the roster says MN-13 mirrors it:
+    # SINK-COUPLED requires the arrangement change to land in the sink MORE than in the
+    # energy-matched control. A change landing LESS returns ENERGY-ONLY under the rule as written,
+    # however large the gap. An earlier version scored it two-sided; the spec does not license
+    # that and no freeze amendment adds it. See MN-2 for the same correction.
+    above = [c for c in prim if c["above_band"]]
+    below = [c for c in prim if c["below_band"]]
+    n_types = len({c["type"] for c in above})
+    n_layers = len({c["layer"] for c in above})
+    if paired["ci_lo"] > 0 and n_types >= 2 and n_layers >= 2:
+        verdict = "SINK-COUPLED"
+    elif not above:
+        verdict = "ENERGY-ONLY"
+    else:
+        verdict = "AMBIGUOUS"
+    verdict = MP.check_verdict(ARM, verdict)
+
+    match_report = MC.energy_match_report(matches)
+    ok = [c for c in prim if c["energy_matched_ok"]]
+    paired_matched = (MC.paired_delta_ci([c["sink"] for c in ok], [c["energy"] for c in ok],
+                                         seed=seed) if len(ok) >= 8 else None)
+    paired_haar = MC.paired_delta_ci([c["sink"] for c in prim], [c["haar_mean"] for c in prim],
+                                     seed=seed)
+    by_k = {k: MC.paired_delta_ci([c["sink"] for c in cells if c["k"] == k],
+                                  [c["energy"] for c in cells if c["k"] == k], seed=seed)
+            for k in sorted({c["k"] for c in cells})}
+
+    gate_rows = {
+        "mn13_sink_ABOVE_energy_band": (
+            bool(paired["ci_lo"] > 0),
+            {"n_above_types": n_types, "n_above_layers": n_layers, "n_cells_above": len(above),
+             "n_cells_below": len(below), **paired}),
+        "mn13_energy_controls_actually_matched": (
+            match_report["fraction_matched"] >= 0.9, dict(match_report)),
+        "mn13_survives_on_matched_cells_only": (
+            bool(paired_matched is not None and
+                 (paired_matched["ci_hi"] < 0 or paired_matched["ci_lo"] > 0)),
+            {"n_cells": len(ok), **(paired_matched or {})}),
+        "mn13_survives_against_the_haar_band": (
+            bool(paired_haar["ci_hi"] < 0 or paired_haar["ci_lo"] > 0), dict(paired_haar)),
+    }
+    metrics = {
+        "arm": ARM, "verdict": verdict, "queue_item": queue_item,
+        "hops": ["->".join(h) for h in hops], "layers": list(layers), "types": list(TYPES),
+        "k_primary": K_PRIMARY, "k_ladder": list(K_LADDER), "n_cells": len(cells),
+        "sink_vs_energy": paired, "k_ladder_contrasts": by_k, "hop_shuffle": perm,
+        "energy_match_report": match_report,
+        "banked_span_trace_share": {
+            "median": float(np.median(trace_shares)), "min": float(np.min(trace_shares)),
+            "max": float(np.max(trace_shares)),
+            "what": ("fraction of the activation trace inside G4b's banked top-512 span. e_sink "
+                     "and the control's achieved energy are both measured inside it, so the match "
+                     "is internally consistent; this number says how much of the activation "
+                     "energy that span holds")},
+        "energy_matched_basis": (
+            "G4b's banked activation Gram eigenbasis (top 512 per site), NOT the diagonal "
+            "per-coordinate proxy MN-2 and MN-6 shipped with. G4b's metrics name MN-13 as the "
+            "consumer of exactly this. e_sink and the control's achieved energy are both measured "
+            "inside the same truncated span, so the match is internally consistent"),
+        "sink_vs_energy_matched_cells_only": paired_matched,
+        "sink_vs_haar_band": paired_haar,
+        "observed_direction": {
+            "n_cells_above_band": len(above), "n_cells_below_band": len(below),
+            "above_types": n_types, "above_layers": n_layers,
+            "sink_mean": paired["treatment_mean"],
+            "energy_matched_mean": paired["control_mean"],
+            "note": ("the frozen rule is one-sided; this block describes what was measured, "
+                     "whichever way it points, and is not a second verdict")},
+        "legs_not_attempted": {
+            "repaired_bures_arrangement": (
+                "BLOCKED by MN-10 NO-VARIANT-PASSES — no cost variant passed its own split-half "
+                "stability gate, so the repaired-Bures instrument does not exist"),
+            "latloc_L16_of_26_locus": (
+                "BLOCKED and NOT by MN-10 — LATLOC reports at LAYER grain on the 26-layer gemma-2 "
+                "lineage; there is no coordinate-level locus to co-locate and its layer index is "
+                "not MENDEL's, so importing it would cross the generation firewall on numbers")},
+    }
+    headline = {"verdict": verdict, "delta": round(paired["delta_mean"], 5),
+                "ci": [round(paired["ci_lo"], 5), round(paired["ci_hi"], 5)],
+                "n_above": len(above), "n_below": len(below),
+                "fraction_matched": round(match_report["fraction_matched"], 3)}
+    return {"verdict": verdict, "prim": prim, "shuffle": perm, "gates": gate_rows,
+            "metrics": metrics, "headline": headline}
 
 
 def main():
@@ -196,9 +292,9 @@ def main():
                 assert U.shape[0] == proj[(sorted(banks)[0], L)].shape[0], (
                     f"axis mismatch at {t} L{L}: core32 is {U.shape[0]}-dim but TESSERA's Q is "
                     f"{proj[(sorted(banks)[0], L)].shape[0]}-dim — different spaces")
-                ev = np.load(vec / f"act_gram_evecs__{t}__L{L}.npy")
-                ea = np.load(vec / f"act_gram_evals__{t}__L{L}.npy")
+                ev, ea, share = MC.load_activation_eigenbank(vec, t, L)
                 c = cell_controls(U, ev, ea, U.shape[1], H.cell_seed(a.seed, ARM, t, L, k))
+                c["trace_share"] = share
                 ctrl[(t, L)] = {**c, "U": U}
                 trace_shares.append(c["trace_share"])
                 matches.append(c["match"])
@@ -221,102 +317,19 @@ def main():
                                           "energy_matched_ok": row["energy_matched_ok"]})
             print(f"[mn13] k={k} {hop}: done {len(layers)} layers", flush=True)
 
-    # ---- the shuffle member: hop labels permuted on the sink fraction, at the primary k --------
-    prim = [c for c in cells if c["k"] == K_PRIMARY]
-    # THREE hops, so the k-group form. `permutation_pvalue` is structurally two-group (its
-    # statistic is a difference of means and it enumerates with comb(n, n_a)); handed three labels
-    # it asserts, which it should — but it left this arm with no shuffle member, and the assert
-    # fired only AFTER the whole 810-cell grid had been computed.
-    perm = MC.permutation_pvalue_multi([c["sink"] for c in prim], [c["hop"] for c in prim],
-                                       seed=a.seed)
-    at.add_ci("arrangement_write_fraction", [c["sink"] for c in prim], bank_id="sink",
+    agg = aggregate(cells, matches, trace_shares, hops=hops, layers=layers,
+                    queue_item=meta["item"], seed=a.seed)
+    at.add_ci("arrangement_write_fraction", [c["sink"] for c in agg["prim"]], bank_id="sink",
               control_id=MC.SHUFFLE, seed=a.seed,
-              flags={"p_hop_label_permutation": perm["p_value"], "method": perm["method"]})
-
-    # ---- the frozen rule, on the primary k, on all cells ---------------------------------------
-    paired = MC.paired_delta_ci([c["sink"] for c in prim], [c["energy"] for c in prim],
-                                seed=a.seed)
-    # THE FROZEN RULE IS ONE-SIDED, because MN-2's is and the roster says MN-13 mirrors it:
-    # SINK-COUPLED requires the arrangement change to land in the sink MORE than in the
-    # energy-matched control. A change landing LESS returns ENERGY-ONLY under the rule as written,
-    # however large the gap. An earlier version of this file scored it two-sided; that is a rule
-    # the spec does not license and no freeze amendment adds. See MN-2 for the same correction.
-    above = [c for c in prim if c["above_band"]]
-    below = [c for c in prim if c["below_band"]]
-    n_types = len({c["type"] for c in above})
-    n_layers = len({c["layer"] for c in above})
-    if paired["ci_lo"] > 0 and n_types >= 2 and n_layers >= 2:
-        verdict = "SINK-COUPLED"
-    elif not above:
-        verdict = "ENERGY-ONLY"
-    else:
-        verdict = "AMBIGUOUS"
-    verdict = MP.check_verdict(ARM, verdict)
-    observed_direction = {
-        "n_cells_above_band": len(above), "n_cells_below_band": len(below),
-        "above_types": n_types, "above_layers": n_layers,
-        "sink_mean": paired["treatment_mean"], "energy_matched_mean": paired["control_mean"],
-        "note": ("the frozen rule is one-sided; this block describes what was measured, whichever "
-                 "way it points, and is not a second verdict")}
-
-    match_report = MC.energy_match_report(matches)
-    ok = [c for c in prim if c["energy_matched_ok"]]
-    paired_matched = (MC.paired_delta_ci([c["sink"] for c in ok], [c["energy"] for c in ok],
-                                         seed=a.seed) if len(ok) >= 8 else None)
-    paired_haar = MC.paired_delta_ci([c["sink"] for c in prim], [c["haar_mean"] for c in prim],
-                                     seed=a.seed)
-    gates.record("mn13_sink_ABOVE_energy_band", bool(paired["ci_lo"] > 0),
-                 n_above_types=n_types, n_above_layers=n_layers, n_cells_above=len(above),
-                 n_cells_below=len(below), **paired)
-    gates.record("mn13_energy_controls_actually_matched",
-                 match_report["frac_matched"] >= 0.9, **match_report)
-    gates.record("mn13_survives_on_matched_cells_only",
-                 bool(paired_matched is not None and
-                      (paired_matched["ci_hi"] < 0 or paired_matched["ci_lo"] > 0)),
-                 n_cells=len(ok), **(paired_matched or {}))
-    gates.record("mn13_survives_against_the_haar_band",
-                 bool(paired_haar["ci_hi"] < 0 or paired_haar["ci_lo"] > 0), **paired_haar)
+              flags={"p_hop_label_permutation": agg["shuffle"]["p_value"],
+                     "method": agg["shuffle"]["method"]})
+    for name, (ok, payload) in agg["gates"].items():
+        gates.record(name, ok, **payload)
     at.check_control_trinity(["arrangement_write_fraction"])
     info = at.to_parquet()
     man.write()
-
-    by_k = {k: MC.paired_delta_ci([c["sink"] for c in cells if c["k"] == k],
-                                  [c["energy"] for c in cells if c["k"] == k], seed=a.seed)
-            for k in K_LADDER}
-    MC.write_metrics(out, {
-        "arm": ARM, "verdict": verdict, "queue_item": meta["item"],
-        "hops": ["->".join(h) for h in hops], "layers": layers, "types": list(TYPES),
-        "k_primary": K_PRIMARY, "k_ladder": list(K_LADDER), "n_cells": len(cells),
-        "sink_vs_energy": paired, "k_ladder_contrasts": by_k, "hop_shuffle": perm,
-        "energy_match_report": match_report,
-        "banked_span_trace_share": {
-            "median": float(np.median(trace_shares)), "min": float(np.min(trace_shares)),
-            "max": float(np.max(trace_shares)),
-            "what": ("fraction of the activation trace inside G4b's banked top-512 span. e_sink "
-                     "and the control's achieved energy are both measured inside it, so the match "
-                     "is internally consistent; this number says how much of the activation "
-                     "energy that span holds")},
-        "energy_matched_basis": (
-            "G4b's banked activation Gram eigenbasis (top 512 per site), NOT the diagonal "
-            "per-coordinate proxy MN-2 and MN-6 shipped with. G4b's metrics name MN-13 as the "
-            "consumer of exactly this. e_sink and the control's achieved energy are both measured "
-            "inside the same truncated span, so the match is internally consistent"),
-        "sink_vs_energy_matched_cells_only": paired_matched,
-        "sink_vs_haar_band": paired_haar,
-        "observed_direction": observed_direction,
-        "legs_not_attempted": {
-            "repaired_bures_arrangement": (
-                "BLOCKED by MN-10 NO-VARIANT-PASSES — no cost variant passed its own split-half "
-                "stability gate, so the repaired-Bures instrument does not exist"),
-            "latloc_L16_of_26_locus": (
-                "BLOCKED and NOT by MN-10 — LATLOC reports at LAYER grain on the 26-layer gemma-2 "
-                "lineage; there is no coordinate-level locus to co-locate and its layer index is "
-                "not MENDEL's, so importing it would cross the generation firewall on numbers")},
-        "cells": cells, "atlas": info})
-    print("MN13_OK " + json.dumps({
-        "verdict": verdict, "delta": round(paired["delta_mean"], 5),
-        "ci": [round(paired["ci_lo"], 5), round(paired["ci_hi"], 5)],
-        "n_above": len(above), "n_below": len(below), "frac_matched": round(match_report["frac_matched"], 3)}))
+    MC.write_metrics(out, {**agg["metrics"], "cells": cells, "atlas": info})
+    print("MN13_OK " + json.dumps(agg["headline"]))
     return 0
 
 

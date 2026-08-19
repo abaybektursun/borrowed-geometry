@@ -256,7 +256,7 @@ def main():
         "note": ("the frozen rule is one-sided and anticipated the opposite sign; this block is "
                  "the description of what was measured, not a second verdict")}
     gates.record("mn2_energy_controls_actually_matched",
-                 match_report["frac_matched"] >= 0.9, **match_report)
+                 match_report["fraction_matched"] >= 0.9, **match_report)
     gates.record("mn2_survives_on_matched_cells_only",
                  bool(paired_matched is not None and
                       (paired_matched["ci_hi"] < 0 or paired_matched["ci_lo"] > 0)),
