@@ -244,3 +244,19 @@ claimed away.
 |---|---|---|---|
 | director (spec §11) | ENERGY-ACCOUNT, energymatched ≥ 0.7× core's cost, conf 0.65 | E = 4.96× core | **MISSED** — the direction of the failure was not on the table |
 | executor (this journal) | ENERGY-ACCOUNT, E/C ∈ [0.6, 1.2], conf 0.70 | E/C = 4.96 [4.11, 5.94] | **MISSED** |
+
+## 2026-08-19 — WAVE 1 launched (three concurrent rentals), with the costed record
+
+| arm | rental | host | $/hr | projected billed | projected $ | declared max_billed_h |
+|---|---|---|---|---|---|---|
+| AM-3 | `am3_softread` | 1× RTX 3090 | 0.133 | ~20 min | ~$0.05 | 2 |
+| AM-2 | `am2_lrsweep` | 1× RTX PRO 6000 WS | 1.222 | ~90 min | ~$1.85 | 5 |
+| AM-4 | `am4_llama70b` | 4× RTX PRO 5000 | 2.632 | ~45 min | ~$2.00 | 3 |
+
+Wave-1 projection **~$3.90**, program total after wave 1 ~$4.06 of the $20.00 ceiling.
+§12's ">$5 single rental needs a costed record before launch" is not triggered by any projection
+here, but AM-4's *declared ceiling* would allow $7.9 if it ran to its bound, so it gets the record
+anyway (written minutes after launch, which is the honest timestamp): AM-4 bills a ~141 GB in-run
+weights download plus two 49-window sweeps over an 80-layer model at three sites; if it is still
+running at ~1.2 h billed the trade has already failed and it should be killed and re-scoped rather
+than left to its ceiling.

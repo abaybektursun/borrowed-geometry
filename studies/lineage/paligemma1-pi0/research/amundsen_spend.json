@@ -22,5 +22,41 @@
       }
     },
     "unbilled_loading_hours": 0.306
+  },
+  {
+    "rental": "am3_softread",
+    "instance_id": 48086450,
+    "offer_id": "45307565",
+    "machine_id": 142168,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:39:32Z",
+    "status": "open",
+    "realized_usd": null
+  },
+  {
+    "rental": "am2_lrsweep",
+    "instance_id": 48086455,
+    "offer_id": "44726863",
+    "machine_id": 112243,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:39:35Z",
+    "status": "open",
+    "realized_usd": null
+  },
+  {
+    "rental": "am4_llama70b",
+    "instance_id": 48086465,
+    "offer_id": "45540327",
+    "machine_id": 98453,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:39:46Z",
+    "status": "open",
+    "realized_usd": null
   }
 ]
