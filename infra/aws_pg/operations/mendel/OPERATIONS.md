@@ -36,6 +36,7 @@ layers); `shackleton_census_g2b/out/banks` = 36 files (`q_proj` ONLY × 18 × {c
 |---|---|---|---|---|---|---|
 | 2026-08-19T17:10:53Z | G4 | `results/mendel_g4_v1` | g6e.2xlarge | — (never launched) | 150 min | FAILED at launch — `InsufficientInstanceCapacity` in every AZ. No instance, no S3 write, $0. Retried; 4 attempts at ~3 min spacing, capacity returned on the 4th. |
 | 2026-08-19T17:22:38Z | G4 | `results/mendel_g4_v1` | g6e.2xlarge | `i-04b05ffd3226e25d2` | 150 min | OK — `STATUS exit=0`, 18.1 min wall (17:22:38Z→17:40:46Z), self-terminated, fleet empty. `verdict=REPRODUCED`, all 3 gates ok. |
+| 2026-08-19T17:59:06Z | MN-4 | `results/mendel_mn4_v1` | r7i.2xlarge | `i-008bbd97e138ab314` | 60 min | OK — `STATUS exit=0`, 91 s wall (17:59:10Z→18:00:41Z), self-terminated. `verdict=NO-REACH`, 126 cells, gate `mn4_map_not_mostly_censored` ok. Launch was HELD ~5 min on a dirty tree (see below); gate re-run on the shipped tree. |
 
 ## Defects found in shared infrastructure
 
@@ -68,3 +69,14 @@ and a journal doc, leaving `mendel_g4_preflight.py` and `mendel_core.py` byte-id
 loop must therefore re-stamp before EVERY attempt (it does) and the launched sha must be diffed
 against the gated sha before the result is trusted. Do not assume the pre-launch gate covers the
 tree that actually shipped.
+
+**Same race, caught the other way (2026-08-19, MN-4).** At 17:54Z the tree was dirty with exactly
+two untracked files — `infra/aws_pg/jobs/mendel_mn4_tstar.py` and `tests/test_mendel_mn4_job.py`,
+written 51 s and 85 s *after* the HEAD commit `24d651d8` ("MENDEL MN-4"). The science had been
+committed and the transport had not. **Launching then would have shipped them anyway**:
+`pg.package_code()` tars the *working tree*'s `infra/` dir, not `git archive`, so untracked files
+ride along — the run would have produced correct numbers under a `dirty=true` stamp naming no
+commit that contains the code that produced them. The launch was held instead; the sibling session
+committed `b4146f5e` at 17:58:40Z (126 tests, both files in), the gate was re-run on the new HEAD,
+and the stamp went out `dirty=false` with gated sha == launched sha. Rule: on a dirty tree, hold
+and re-gate — never lean on the fact that the tarball would have carried the file.

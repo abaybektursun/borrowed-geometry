@@ -560,3 +560,99 @@ a *richer continuous* feature to correlate against survival rate — the readout
 power here.
 
 **Status (23 rows):** 5 run (G1, G2, G3, G4, MN-5) · 15 planned · 3 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-4 (the T*-map and the membership law) — NO-REACH
+
+`results/mendel_mn4_v1`, 126 cells, k = 32. Artifacts: `mendel/mn4_metrics.json`,
+`mendel/mn4_gates.json`, `mendel/mn4_manifest.json`.
+
+**Provenance cross-check first.** MN-4's `activation_energy` scorer restricted to M-8's four types
+gives **0.41597866552692** against G4's banked **0.41597866552692153** — agreement to 14
+significant figures on an independently recomputed 72-cell subset. The banks and vectors are the
+objects they claim to be. (The arm ran in 91 s; that is genuine, because after amendment A11 MN-4
+performs no eigendecomposition at all — only top-k selections and set overlaps.)
+
+### The result
+
+| scorer | mean Jaccard vs the measured core32 address |
+|---|---|
+| `activation_energy` (the incumbent) | **0.3941** |
+| `refined` (energy pool, re-ranked by r) | 0.2760 |
+| `t_star_membership` (rank by r alone) | 0.0459 |
+| `random` | 0.0073 |
+
+`refined` − `activation_energy` = **−0.118 [−0.143, −0.097]**, CI clear of zero *on the wrong
+side*. **Verdict: NO-REACH** — membership does not add to an activation-energy-only baseline; it
+subtracts from it.
+
+The failure is informative rather than blank. `t_star_membership` scores 0.046 against a chance
+floor of 0.007 — barely above random, so ranking coordinates by consistency is nearly useless for
+locating the sink. And because `refined` re-orders the activation pool by that nearly-useless
+signal, it actively destroys ordering that activation energy had right. Consistency carries a
+little information about the sink and far less than energy does, so letting it override energy
+costs 0.118 Jaccard.
+
+### The censoring worry was unfounded — my BR1 was badly wrong
+
+I predicted the T = 24 batch would censor most coordinates at the 1/√T = 0.204 consistency floor.
+Measured censored fraction: **mean 0.0023, max 0.091**. Essentially nothing is censored — PG1's
+gradient columns are far more consistent than I assumed, so the T*-map is well resolved and the
+floor correction, while still necessary for correctness, turned out not to be load-bearing on this
+substrate. Good to have built it; wrong about why.
+
+### The consistency signature — the pooled number hid the structure
+
+This is the question G2/T3 registered, and the pooled answer is misleading.
+
+Pooled: mean r inside the sink / outside = **0.9591**, paired CI **[−0.109, +0.038]** on the
+difference — includes zero. That reads as "no signature". But a sign test over the 126 cells gives
+**80/126 cells with r_in < r_out, exact two-sided p = 0.0031** — a real directional effect. The
+two disagree because the types are heterogeneous and pooling averages them away:
+
+| type | r_in / r_out | activation_energy | membership |
+|---|---|---|---|
+| `k_proj` | **0.580** | 0.486 | 0.079 |
+| `o_proj` | **0.809** | 0.235 | 0.033 |
+| `q_proj` | 0.936 | 0.470 | 0.051 |
+| `v_proj` | 0.959 | 0.473 | 0.059 |
+| `up_proj` | 0.974 | 0.525 | 0.049 |
+| `gate_proj` | 0.995 | 0.511 | 0.049 |
+| `down_proj` | **1.460** | 0.059 | 0.002 |
+
+So the signature is **real, concentrated in the attention input types — strongest at `k_proj`
+(sink coordinates ~42% less consistent than the rest) — and REVERSED at `down_proj`**, whose sink
+coordinates are ~46% *more* consistent. `down_proj` is also where activation energy collapses
+(0.059 vs ~0.5 elsewhere); it reads on the 16384-dim MLP-intermediate axis rather than the
+residual stream, and it behaves like a different object throughout.
+
+Relative to G2/T3: the V3 substrate showed a flat consistency signature (ρ_bank/ρ_pop 0.899–1.066)
+beside an 8.4× delivery separation. MN-4 on PG1's own gradients finds the signature is present but
+**far too weak to locate the sink** — 0.046 Jaccard against 0.394 for energy. Both substrates agree
+that consistency is not what makes the sink findable. SINKFORM Result 7 ("Adam's sink is the
+low-consistency set") is directionally supported at `k_proj`/`o_proj` and contradicted at
+`down_proj`, and in no case does it have the measurement reach the membership law needs.
+
+### Prediction grid, filled 1:1
+
+| # | prediction | conf | actual | outcome |
+|---|---|---|---|---|
+| BR1 | censored fraction > 0.5 in a majority of cells | 0.70 | 0.0 of cells | **MISS** |
+| BR2 | mean r inside the sink LOWER than outside, ratio ∈ [0.5, 1.0) | 0.55 | 0.959 | **see below** |
+| BR3 | `t_star_membership` alone scores below `activation_energy` | 0.70 | 0.046 vs 0.394 | **HIT** |
+| BR4 | `refined` does NOT beat `activation_energy` → NO-REACH | 0.60 | −0.118 | **HIT** |
+
+**BR2 is scored MISS by the frozen rule and the dual reading is banked** (§6/b). The hit condition
+I committed required both the point estimate in [0.5, 1.0) *and* the CI to exclude zero, because
+the claim asserted a signature *exists*. The point estimate 0.959 does lie in the registered
+interval (literal reading: hit); the CI [−0.109, +0.038] includes zero (substantive reading:
+miss); and the sign test is significant at p = 0.0031 (a third reading the registration did not
+anticipate, favouring the claim's direction). Frozen scoring stands at MISS; all three readings
+are reported rather than the one that flatters the registration.
+
+2 of 4 retrodictions hit. Under the frozen rule LAW-HOLDS required `refined` to beat energy, which
+it does not, so no retrodiction count could have rescued the arm.
+
+**Status (23 rows):** 6 run (G1, G2, G3, G4, MN-4, MN-5) · 14 planned · 3 blocked-with-unlock.
