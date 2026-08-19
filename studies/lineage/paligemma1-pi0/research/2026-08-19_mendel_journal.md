@@ -1119,3 +1119,75 @@ cheapest route to a real tier 1.
 
 **Status (23 rows):** 11 run · 6 planned · 6 blocked-with-unlock (MN-7, MN-13, MN-14, MN-15,
 MN-18, MN-19).
+
+
+---
+
+## 2026-08-19 — G4b (the activation span) — BANKED, and it unblocks MN-7
+
+`results/mendel_g4b_v1`. 108 sites (6 residual types × 18 layers), top-512 eigenvectors of the
+activation second-moment matrix plus the full spectrum, on the same frozen batch as G4 (base sha
+and window count asserted equal before anything was computed).
+
+**A fact worth having on its own.** The top-512 of 2048 directions carry a median **94.3%** of the
+activation energy (min 86.0%, max 98.9%), and the spectrum's participation ratio is **2.6 – 7.2**.
+Out of 2048 coordinates, effectively fewer than about seven directions carry the activation energy
+at these sites. That is the massive-activation phenomenon stated as a number on this substrate, and
+it is why a diagonal was never going to substitute for the span.
+
+Consumers: MN-7 (the SGD out-of-span test) and MN-2/MN-13 (a non-diagonal energy-matched control).
+
+---
+
+## 2026-08-19 — MN-8 (magnitude structure as the object) — AMBIGUOUS, and the pooled number hides two clusters
+
+`results/mendel_mn8_v1`, 126 cells. Artifacts: `mendel/mn8_metrics.json`, `mendel/mn8_gates.json`.
+
+Ran on **five** per-coordinate statistics, not six: `topsigma_leverage` is a MERCATOR row-side bank
+and is absent from the input-side library. Recorded, not silently dropped.
+
+Overall median pairwise |Spearman| = **0.2297**, between the frozen CATALOG bar (0.2) and the
+ONE-OBJECT bar (0.5), so the frozen token is **AMBIGUOUS**. Permutation null: median 0.0147,
+p95 0.046 — so every pair below is above chance, but most only modestly.
+
+The pooled median is the wrong summary, and the pair table says why:
+
+| pair | median \|ρ\| |
+|---|---|
+| consistency_r ↔ gradient_magnitude | **0.865** |
+| activation_rms ↔ gradient_magnitude | **0.656** |
+| activation_rms ↔ consistency_r | 0.342 |
+| activation_rms ↔ bottomsigma_leverage | 0.318 |
+| activation_rms ↔ core32_leverage | 0.240 |
+| bottomsigma_leverage ↔ core32_leverage | 0.219 |
+| bottomsigma_leverage ↔ gradient_magnitude | 0.152 |
+| core32_leverage ↔ gradient_magnitude | 0.143 |
+| bottomsigma_leverage ↔ consistency_r | 0.092 |
+| consistency_r ↔ core32_leverage | **0.063** |
+
+**There are two clusters, not one anatomy.** A gradient/activation cluster — activation RMS,
+gradient magnitude, consistency — coheres at 0.34–0.87. A weight-geometry cluster — `core32`
+leverage and `bottomsigma` leverage — coheres weakly at 0.22. Across the two the coupling is
+0.06–0.32, and the weakest pair in the whole table is consistency against `core32` leverage at
+**0.063**, essentially unrelated.
+
+So the arm's Q2 — "are coordinate-magnitude and activation-magnitude structure ONE anatomy or
+TWO?" — has an answer, and it is **two**. What a coordinate's activations and gradients do is
+nearly one object; where a coordinate sits in the consensus weight geometry is a different one, and
+knowing the first tells you very little about the second. The frozen AMBIGUOUS token is the pooled
+median splitting the difference between those two regimes; the substantive reading is the table.
+
+This also bears on MN-4, independently. MN-4 found consistency ranking almost useless for locating
+the sink (0.046 Jaccard against a 0.394 activation incumbent). MN-8 says why in a different
+currency: consistency and `core32` leverage share almost no ordering at all (0.063). Two arms, two
+instruments, the same conclusion — the sink's location is not a consistency fact.
+
+**Q1 not attempted.** Whether one statistic unifies ≥3 of the six sightings needs each sighting's
+per-coordinate data from six different programs' artifacts; adjudicating from headline numbers
+would be the prose-quoting the provenance rule forbids. The six are named with their programs in
+the metrics so the residual is a list.
+
+**L0 mining (item 95) confirmed at the artifact:** 370,688 dead elementwise entries at L0 and
+**exactly 0 at every one of L1–L17**. Layer-unique, as the queue recorded.
+
+**Status (23 rows):** 13 run · 4 planned · 6 blocked-with-unlock.
