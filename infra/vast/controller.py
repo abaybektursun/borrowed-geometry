@@ -87,9 +87,14 @@ def search_offers(man, bid=False, exclude_machines=()):
 def cmd_plan(man, bid):
     offers = search_offers(man, bid)
     for o in offers[:8]:
+        # cpu_ram is shown because it is a real failure mode, not a nicety: a
+        # host that allots ~12 GB per GPU slot starves any instrument that holds
+        # full fp32 logits in numpy (AMUNDSEN's AM-2 lost ~30 min to exactly
+        # that, GPU idle, one core pegged)
         print(f"offer {o['id']:>10}  {o['num_gpus']}x {o['gpu_name']:<18} "
               f"${o['dph_total']:.3f}/hr  work=${1000*o['dph_total']/max(o.get('dlperf',1),1):.2f}m  min_bid=${o.get('min_bid', 0):.3f}  "
               f"down={o['inet_down']:.0f}Mb/s  disk=${o['storage_cost']:.2f}/GB/mo  "
+              f"ram={o.get('cpu_ram', 0)/1024:.0f}GB/{o.get('cpu_cores_effective', 0):.0f}c  "
               f"rel={o.get('reliability2', o.get('reliability', 0)):.3f}  "
               f"m{o.get('machine_id')}  {o['geolocation']}")
     print(f"\n{len(offers)} offers ({len(wedged_machines())} wedged hosts excluded)")

@@ -487,3 +487,34 @@ EXPLORATORY, post-hoc, one model, one site. It is a hypothesis-to-kill, not a fi
 intervention that would earn it is a control matched on removed energy AND on the coordinate
 support (a "same-coordinates, random-directions-within" arm) — which is precisely what
 `magmatched32` half-does, and `magmatched32` costs +2.31, i.e. 15× core32 at 1.65× the energy.
+
+## 2026-08-19 — AM-2 defect: a host that starves the instrument of RAM, with the GPU idle
+
+The first AM-2 rental (48086455, RTX PRO 6000 WS, Taiwan) took **48 minutes to load** (one poll
+short of the watchdog's wedge kill — `LOAD_KILL_POLLS = 25` is documented as generous, and it was
+right) and then sat for **~30 minutes inside the smoke cell** with:
+
+- `gpu_util = 0.0` across three samples one minute apart,
+- `cpu_util` pegged at exactly one core (6.26% of 16),
+- `vmem_usage = 14.8 GB` — so the fp32 PG1 *was* resident on the GPU,
+- `mem_usage = 9.0 GB` of host RAM against a per-GPU-slot share of about 12 GB
+  (the machine advertises 192 GB across 16 GPUs).
+
+The last log output was the model load and the eight processor calls of the two
+`_reference_logits` passes; the next statement is `G.function_preservation`, which converts two
+(1080, 257216) fp32 logit arrays to **float64** and diffs them — about 6.6 GB of fresh allocation
+on top of a 9 GB resident set. On a 12 GB slot that is a swap storm, and a swap storm is exactly
+what "GPU idle, one core busy, no output" looks like.
+
+**This is a harness gap, not a bug in the science code:** the offer filter constrains GPU RAM,
+bandwidth, reliability and storage price, and has never constrained HOST RAM — while the PG1 arms
+need ~10–15 GB of it for a check that is deliberately done in float64. `controller.py plan` now
+prints `ram=<GB>/<cores>` per offer so the trade is visible at selection time; the durable fix
+(a `cpu_ram` floor in the offer filter, expressed per GPU slot) is left as a named infra item
+rather than slipped in mid-program.
+
+Action taken: destroyed (ledger stamped `killed_operator` / `wedged` with the reason), then
+`controller.py respawn am2_lrsweep --exclude-machine 112243` — which reuses the banked manifest and
+code, excludes the starved machine, and landed on the same fat host (1.5 TB RAM, 48 cores) that has
+been running AM-5b without trouble. Zero cells had banked, so nothing was lost but time and
+$0.015 of storage.

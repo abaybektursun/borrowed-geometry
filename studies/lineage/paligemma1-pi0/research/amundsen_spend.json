@@ -54,16 +54,22 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:39:35Z",
-    "status": "open",
-    "realized_usd": 0.015,
+    "status": "killed_operator",
+    "realized_usd": 0.514,
     "billing": {
+      "gpu": {
+        "usd": 0.487,
+        "hours": 0.406
+      },
       "storage": {
-        "usd": 0.015,
-        "hours": 0.694
+        "usd": 0.027,
+        "hours": 1.202
       }
     },
-    "unbilled_loading_hours": 0.694,
-    "load_min": 48.3
+    "unbilled_loading_hours": 0.796,
+    "load_min": 48.3,
+    "host_verdict": "wedged",
+    "note": "GPU idle, one CPU core pegged, ~30 min with no progress past the fp32 full-logit function-preservation check; the offer gave ~12 GB of host RAM per GPU slot and that check allocates ~7 GB on top of a ~9 GB resident set"
   },
   {
     "rental": "am4_llama70b",
@@ -129,16 +135,16 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:40:59Z",
     "status": "done",
-    "realized_usd": 0.999,
+    "realized_usd": 1.076,
     "load_min": 3.5,
     "billing": {
       "gpu": {
-        "usd": 0.989,
-        "hours": 0.602
+        "usd": 1.065,
+        "hours": 0.648
       },
       "storage": {
-        "usd": 0.01,
-        "hours": 0.672
+        "usd": 0.011,
+        "hours": 0.718
       }
     },
     "unbilled_loading_hours": 0.07,
@@ -154,7 +160,30 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T07:34:53Z",
     "status": "open",
-    "realized_usd": null,
-    "load_min": 0.0
+    "realized_usd": 0.46,
+    "load_min": 0.0,
+    "billing": {
+      "gpu": {
+        "usd": 0.456,
+        "hours": 0.278
+      },
+      "storage": {
+        "usd": 0.004,
+        "hours": 0.278
+      }
+    },
+    "unbilled_loading_hours": 0.0
+  },
+  {
+    "rental": "am2_lrsweep",
+    "instance_id": 48091421,
+    "offer_id": 45468290,
+    "machine_id": 57442,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": true,
+    "created_utc": "2026-08-19T07:57:24Z",
+    "status": "open",
+    "realized_usd": null
   }
 ]
