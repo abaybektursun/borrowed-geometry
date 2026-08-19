@@ -116,6 +116,25 @@ Artifacts: `amundsen_am6_verdict.json` · `amundsen_am6_pregate.json` ·
 
 ---
 
+## §11 prediction grid, filled 1:1
+
+Both rows are filled for every arm — the director's from the spec, the executor's from the journal,
+both registered before any arm was scored. Neither row is retro-fitted.
+
+| arm | director (spec §11) | conf | executor (journal) | conf | actual | outcome |
+|---|---|---|---|---|---|---|
+| AM-1 | ENERGY-ACCOUNT | 0.65 | ENERGY-ACCOUNT, E/C ∈ [0.6, 1.2] | 0.70 | E/C = 4.96 [4.11, 5.94]; frozen token VOID-INSTRUMENT | **both missed** |
+| AM-2 | INTRINSIC-COST | 0.55 | PARTIAL | 0.50 | *(filled at closeout)* | |
+| AM-3 | ROUTED-AROUND | 0.50 | AMBIGUOUS on the frozen rule, magnitude reading carries it | 0.45 | AMBIGUOUS; magnitude ρ = 0.937, p = 0.0048; core below the twin band at 6/6 rungs | **director missed, executor landed** |
+| AM-4 | REPLICATES in kind | 0.40 | REPLICATES | 0.70 | replicates in kind at L3; frozen token AMBIGUOUS | **both partial** |
+| AM-5 | SCAR | 0.55 | RE-FORMATION | 0.60 | AMBIGUOUS-EXTEND at 3000; at 5000 the cumulative tracker plateaus at 1.32 and the windowed tracker reaches 0.95 | **director missed; executor landed on the substance, not the token** |
+| AM-6 | REAL | 0.50 | REAL | 0.60 | REAL, 7/8 cells | **both landed** |
+| AM-7 | TRANSIENT-ONLY | 0.60 | TRANSIENT-ONLY | 0.75 | *(filled at closeout)* | |
+| AM-1b (rider) | — | — | finding SURVIVES, specmatched ≳ 0.5 | 0.60 | +0.7668, S/C = 5.03 | **landed** |
+| AM-6 pre-gate | — | — | (no expectation registered) | — | NO-FIT → AM-6 runs | — |
+
+---
+
 ## What the program changes about the world-model
 
 **1. The sink subspace is high-energy and function-cheap — the "load-bearing" reading inverts.**
