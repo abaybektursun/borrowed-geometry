@@ -8,7 +8,7 @@
   "env": {
     "HF_ONLINE": "1"
   },
-  "_comment": "AM-7: benchmarks on the retuned pair. lrs are AM-2's best-of and are FILLED IN FROM AM-2's VERDICT before this manifest is shipped (placeholder 1e-05 = the banked recipe until then). Reference gauge first: it sets the wall-clock budget the rotated arm is also evaluated at.",
+  "_comment": "AM-7: benchmarks on the retuned pair. lrs are AM-2's best-of and come from AM-2's verdict (INTRINSIC-COST): unrotated 1e-05, hadamard 3e-06. Reference gauge first: it sets the wall-clock budget the rotated arm is also evaluated at.",
   "cells": [
     {
       "id": "am7_smoke",
@@ -22,7 +22,7 @@
       ],
       "lrs": {
         "unrotated": 1e-05,
-        "hadamard": 1e-05
+        "hadamard": 3e-06
       },
       "n_train": 24,
       "n_eval": 8,
@@ -41,7 +41,7 @@
       ],
       "lrs": {
         "unrotated": 1e-05,
-        "hadamard": 1e-05
+        "hadamard": 3e-06
       },
       "n_per_subject": 8
     }

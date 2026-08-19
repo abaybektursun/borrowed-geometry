@@ -675,3 +675,49 @@ ppl-minimising best-of, both are reported and the not-run pair is named.
 
 (Partial data visible at the time of writing: at 120 steps the task-loss-minimising lr is 3e-5 for
 unrotated and 1e-5 for hadamard; the 1200-step rungs that decide it are not in yet.)
+
+## 2026-08-19 — AM-2 (both-sides lr sweep) — BANKED · **INTRINSIC-COST**
+
+Rental `amundsen_am2_lrsweep` (respawn), RTX PRO 6000 S, 9 cells, ~2.6 h billed. All 48
+(gauge, seed) rows present; **no cell diverged** — the two lr = 1e-4 cells that were ordered last
+precisely because they might, completed with finite (very bad) numbers. Verdict
+`amundsen_am2_verdict.json` · rows `amundsen_am2_cells.json` · figure
+`figures/amundsen/am2_lr_sweep.png`.
+
+### The sweep (mean over 3 seeds)
+
+| lr | unrotated ppl | hadamard ppl | unrotated task | hadamard task |
+|---|---|---|---|---|
+| 3e-6 | **23.039** | **25.424** | 2.6129 | **2.4641** |
+| 1e-5 | 23.444 | 31.486 | **2.5085** | 2.5516 |
+| 3e-5 | 25.657 | 51.373 | 2.6752 | 3.2156 |
+| 1e-4 | 32.845 | 247.258 | 2.8712 | 4.6001 |
+
+Coverage clause satisfied on both sides: 4 lr values spanning 33× (the rule requires ≥4 spanning ≥8×).
+
+### Verdict
+
+R = 25.424 (hadamard @ 3e-6), U = 23.039 (unrotated @ 3e-6) → **R/U = 1.1035**, at or above the
+1.10 bar, with the per-seed sign test **3/3** (1.1232, 1.0936, 1.0937). → **INTRINSIC-COST**.
+
+**Two honesties about that.** First, it is a knife-edge: the ratio of means clears 1.10 by 0.0035,
+and two of the three per-seed ratios (1.0936, 1.0937) sit BELOW 1.10 individually. The frozen rule
+tests the ratio of means plus the SIGN per seed, and on that rule it passes cleanly — but a reader
+should know the margin is thin, and that a 1.05 bar or a 1.15 bar would have returned PARTIAL.
+Second, the rotated arm's ppl cost is monotone in lr and minimised at the smallest rung, so
+"retuning" for ppl means "train less"; the gap never closes at any lr tested.
+
+**The complementary half, which the ppl-only rule does not see:** at its own best lr the rotated
+arm's held-out TRAINING-TASK loss (2.4641) BEATS the unrotated arm's best (2.5085). The rotation
+buys training-task loss and pays wikitext perplexity, and retuning both sides does not undo either
+side of that trade.
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director | INTRINSIC-COST (retune closes ≤ half the gap), conf 0.55 | INTRINSIC-COST, R/U 1.1035 | **LANDED** |
+| executor | PARTIAL, conf 0.50 | INTRINSIC-COST | **MISSED** |
+
+### AM-7's learning rates follow, by the criterion declared before this sweep finished
+
+task-loss minimisers: **unrotated 1e-5, hadamard 3e-6** (the ppl minimiser would have been 3e-6 for
+both; that pair is named here as the alternative not run).
