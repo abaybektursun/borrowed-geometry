@@ -13,3 +13,4 @@ AM-5b	PRIM	92	W2	BANKED	AMBIGUOUS-EXTEND-consumed/windowed-RE-FORMATION	results/
 AM-6g	RIDE	11	PRE	BANKED	NO-FIT-RUN-AM6	amundsen_am6_pregate.json
 AM-6	PRIM	11	W2	BANKED	REAL	results/amundsen_am6_v3seeds (7/8 cells keep sign; haar flat)
 AM-7	PRIM	6+12	W2	BANKED	TRANSIENT-ONLY	results/amundsen_am7_evals (BH rejects neither; mmlu_blankimg floor-limited, cloze informative)
+REVIEW	RIDE	-	POST	BANKED	SELF-AUDIT-DONE/CRITIC-OPEN	2026-08-19_amundsen_review.md (11/11 re-derived; different-model critic pass still required)

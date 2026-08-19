@@ -29,7 +29,11 @@ State lives here + `amundsen_arms.tsv`. Narrative lives in `2026-08-18_amundsen_
 - [x] Closeout: §11 grid filled 1:1, spend reconciled to vast invoices, artifact registry emitted
       (`amundsen_registry.json` / `_metrics` / `_controls`), result doc written
       (`2026-08-19_amundsen_result.md`).
-- [ ] Result-review skill pass, then propagate verdicts to the queue and the programs registry.
+- [x] Result-review pass: `2026-08-19_amundsen_review.md` (11/11 numbers re-derived, cannot-fail
+      battery, 384 unopened atlas rows mined → the sink's suppression is lr-invariant over 33×).
+- [ ] **Different-model critic pass — OPEN.** No AMUNDSEN claim propagates beyond this worktree
+      until it runs; a self-audit is not a critic pass.
+- [ ] Propagate verdicts to the queue (items 4/5/6/7/10/11/12 → DONE) and the programs registry.
 
 ## THE SEVEN ARMS (one line each; ledger in `amundsen_arms.tsv`)
 

@@ -1,6 +1,10 @@
 # AMUNDSEN — result
 
-Closeout of `2026-08-18_amundsen_program_spec.md`. Journal (append-only, predictions before
+Closeout of `2026-08-18_amundsen_program_spec.md`. **Reviewed:**
+`2026-08-19_amundsen_review.md` re-derived all 11 load-bearing numbers from artifacts by a second
+code path (11/11 agree), ran the cannot-fail battery over every gate, and mined 384 previously
+unopened atlas rows. That review is a SELF-audit; **the different-model critic pass required
+before these claims propagate is OPEN**. Journal (append-only, predictions before
 unblinding): `2026-08-18_amundsen_journal.md`. Board: `amundsen_board.md`. Arm ledger:
 `amundsen_arms.tsv`. Spend: `amundsen_spend.json`, reconciled to vast invoices.
 
