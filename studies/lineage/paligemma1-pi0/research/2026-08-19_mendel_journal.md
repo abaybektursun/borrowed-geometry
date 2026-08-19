@@ -437,3 +437,60 @@ substrate, a different seed and a different estimator, and MN-4 is the first tes
 on PG1's own gradients in the bank's own coordinates. Either answer is a result: BR2 confirmed
 localises G2's puzzle to the estimator; BR2 refuted says the sink is not consistency-selected here
 either, and SINKFORM Result 7 does not describe this substrate.
+
+
+---
+
+## 2026-08-19 — MN-5 pre-registration (committed BEFORE the arm is scored)
+
+### The stratum, and why it is not the whole matrix
+
+PLENUM's 50 units are heterogeneous: 16 film checkpoints (U3/U3c x 8 steps), the 24 official
+`ft-*` fine-tunes, and 10 others (gemma-2b, pg1, pi0, pi05, u3, u3c, u4, stitch0, rand_dec,
+matched_dw). MN-5 runs on the **24 `ft-*` fine-tunes only**. Pooling the rest is exactly the
+"extrapolation outside the intervention family" risk §2 names for this arm, and it would also make
+tier 0 incomparable — a film checkpoint's ΔW is measured from a different base than a fine-tune's.
+
+**A systematic gap, disclosed:** all **49** unlabelled cells in the matrix are the **grounding**
+faculty — every single grounding cell is unadjudicated. That is not scattered missingness, it is
+one faculty missing entirely, so MN-5 runs on caption / ocr / reading / vqa and says so.
+
+The split is **by unit**, sha1 content-hash of the unit id. A fine-tune contributes up to four
+faculty cells sharing one ΔW; a cell-level split would put the same weight-delta on both sides of
+the firewall and every tier would leak.
+
+The outcome is binary — retained vs not-retained (consumed ∪ partial) — matching the two-class
+convention the sealed predictors were scored on, so the floor and the tiers are commensurable.
+
+### The ladder, and which rungs exist
+
+| rung | feature | status |
+|---|---|---|
+| tier −1 | majority class from the train half | the FLOOR (freeze A12) |
+| tier 0 | total ‖ΔW‖_F per fine-tune, from `dW_fro2_by_ft` | RUNNABLE — banked in `humboldt/humboldt_a1` |
+| tier 0.5 | QUORUM curvature footprint | **BLOCKED-WITH-UNLOCK** |
+| tier 1 | realized-motion / v̂ statistics | **BLOCKED-WITH-UNLOCK** |
+
+Both blocks are on FEATURES, not compute, and both unlocks are named now rather than discovered
+later. `quorum_verdict` banks capability-level quantities (`rho_break`, `per_capability`,
+`redundancy_ratio_median`) and no per-fine-tune footprint. No realized-motion series exists for the
+official fine-tunes — they are published endpoints, not trajectories. The natural unlock for
+tier 1 is MN-1's FT-family stage, which produces per-fine-tune column write-energy profiles on
+exactly these 24 units.
+
+Beside the coarse threshold, the arm also reports the Spearman correlation of ‖ΔW‖ with each
+unit's faculty-survival rate. A threshold fit on ~12 units is a blunt use of a continuous feature;
+a null on the rank correlation is a much stronger statement than a null on the threshold alone.
+
+### Registered predictions (mine, before looking)
+
+| # | prediction | conf |
+|---|---|---|
+| MN5-a | tier 0 (‖ΔW‖) does NOT beat the majority-class floor out of sample → **NO-TIER-BEATS-DW** | 0.70 |
+| MN5-b | \|Spearman(‖ΔW‖, survival rate)\| < 0.4 and its permutation p > 0.10 | 0.65 |
+
+The reasoning behind both, stated so a hit cannot be claimed as insight after the fact: PLENUM's
+four sealed predictors encode far richer priors than a single weight norm and all four scored
+*below* a constant predictor, and the outcome is ~80% "retained" — there is very little variance
+for any feature to explain. If ‖ΔW‖ nonetheless beats the floor, that is a genuine surprise and
+the forecasting direction gains its first working feature.
