@@ -1967,3 +1967,32 @@ reader/writer split, and it was not predicted.
 **Provenance note:** `results/copernicus_x2s28b`'s launch stamp reads `dirty=true` from a stray
 untracked shell script left by a failed `sed -i`; the shipped `infra/` tree was clean. Recorded
 rather than re-stamped away.
+
+### CO-X2 addendum — four of the seven verdicts are hair-thin, and the tokens hide it
+
+A verdict token says only "outside the band". It does not say by how much, and here the margins span
+two orders of magnitude:
+
+| type | ρ − N2 median | N2 band width | margin / width | verdict |
+|---|---|---|---|---|
+| q_proj | **−0.354** | 0.028 | ~13× | escapes |
+| k_proj | **−0.259** | 0.011 | ~24× | escapes |
+| v_proj | **+0.220** | 0.038 | ~6× | follows |
+| gate_proj | −0.036 | 0.005 | ~7× | escapes |
+| up_proj | −0.030 | 0.007 | ~4× | escapes |
+| o_proj | +0.020 | 0.019 | ~1× | follows |
+| down_proj | **+0.003** | 0.004 | **<1×** | follows |
+
+`down_proj` clears its band by less than the band's own width, and `o_proj` by about one width —
+from 50 draws of a null whose spread is itself small. Both are *technically* outside and both are
+too thin to carry an interpretation. The robust statements are the three at the top:
+**q_proj and k_proj escape the construction pull decisively, and v_proj follows it decisively.**
+
+This matters for the reader/writer reading floated above. That reading leaned on `o_proj` joining
+`down_proj` and `v_proj` as writers that follow — and `o_proj` and `down_proj` are exactly the two
+thinnest cells in the table. **The reader/writer split is not supported at the resolution this arm
+has**; what survives is that the two clearest *readers* (q_proj, k_proj) escape and the clearest
+*writer* (v_proj) follows. Whether that generalises needs more draws on the marginal cells, not more
+layers — the bands are non-degenerate now, they are simply narrow.
+
+Recorded because the seven tokens read as seven equal findings, and three of them are not.
