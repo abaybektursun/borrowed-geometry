@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:42:00Z",
+  "program": "parallax",
+  "status": "GREEN_FOR_ONE_BOUNDED_PERSISTENT_VOLUME_INSPECTION",
+  "account_before_authorization": {"active_instances": 0, "volume_id": 45042496},
+  "bound_inputs": {
+    "inspection_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v38.json",
+      "sha256": "52702fae0c519caf8ce3fa8c0117fc95ac447dbd244dac01c3129c673e2e627a"
+    },
+    "v4_launch_packet": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_launch.json",
+      "sha256": "779af462c3583abccade04068e9eba8492d7bf88ceeb07bb7c778df5808a2d34"
+    },
+    "v4_launch_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v4_launch.json",
+      "sha256": "d72ec000256d3c427580c2624a4ddf7c2bd811491fe090fc5bcf528cbd27d4df"
+    }
+  },
+  "verification": {
+    "v4_supervisor_released": true,
+    "v4_final_vast_instances": 0,
+    "persistent_volume_status": "created_unattached",
+    "inspection_spec_validation": "GREEN",
+    "inspection_create_signature_regression_test": "GREEN",
+    "full_test_suite": "121_PASSED",
+    "inspection_claim_absent": true
+  },
+  "authorization": {
+    "gateway_only": true,
+    "worker": false,
+    "GPU_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "science": false,
+    "automatic_retry": false,
+    "inspection_deadman_seconds": 180,
+    "maximum_local_file_bytes": 10000000,
+    "maximum_local_total_bytes": 50000000,
+    "gateway_cost_ceiling_excluding_bandwidth_usd": 0.02125
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v4_inspect.json",
+    "exists_before_inspection": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_ONE_GATEWAY_REATTACH_VERIFY_RETRIEVE_STOP_DESTROY_ACCOUNT_ZERO"
+}

@@ -1,0 +1,18 @@
+PROBE_UTC=2026-07-16T23:20:45Z
+ARCH=x86_64
+COMMAND_bash=PRESENT:/usr/bin/bash
+COMMAND_python3=PRESENT:/usr/bin/python3
+COMMAND_python=ABSENT
+COMMAND_pip3=PRESENT:/usr/bin/pip3
+COMMAND_pip=PRESENT:/usr/bin/pip
+COMMAND_rsync=PRESENT:/usr/bin/rsync
+COMMAND_ssh=ABSENT
+COMMAND_sha256sum=PRESENT:/usr/bin/sha256sum
+COMMAND_git=PRESENT:/usr/bin/git
+COMMAND_curl=PRESENT:/usr/bin/curl
+COMMAND_wget=PRESENT:/usr/bin/wget
+Python 3.12.3
+{"present": {"PIL": true, "numpy": true, "peft": false, "safetensors": false, "torch": false, "transformers": false, "yaml": true}, "versions": {"PIL": "12.2.0", "numpy": "2.4.6", "peft": "ABSENT:ModuleNotFoundError", "safetensors": "ABSENT:ModuleNotFoundError", "torch": "ABSENT:ModuleNotFoundError", "transformers": "ABSENT:ModuleNotFoundError", "yaml": "6.0.3"}}
+943M	/opt
+490M	/usr/local/lib/python3.12
+305M	/venv

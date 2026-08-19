@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T04:44:00Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "pg1_s3_object_mirror_probe_only",
+  "image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+  "volume_mount": "/volume",
+  "authorized_volume_id": 45042496,
+  "gateway_disk_gb": 20,
+  "h100_disk_gb": 20,
+  "gateway_price_ceiling_dph": 0.15,
+  "worker_price_ceiling_dph": 0.0,
+  "direct_vast_create_forbidden": true,
+  "only_authorized_launcher": "infra.vast.parallax.guarded_launch",
+  "bootstrap_ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "bootstrap_ssh_public_key_id": 1100765,
+  "relay_ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "relay_ssh_public_key_id": 1100765,
+  "scoped_lifecycle_api_key_name": "parallax-lifecycle-v2",
+  "scoped_lifecycle_api_key_file": "~/.config/parallax/vast_lifecycle_api_key_v2",
+  "scoped_lifecycle_api_key_id": 23043101,
+  "scoped_lifecycle_api_permissions": {
+    "api": {
+      "instance_read": {"api.instances": {}},
+      "instance_write": {"api.instance": {}}
+    }
+  },
+  "scoped_lifecycle_key_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2.json",
+    "sha256": "b25174c3eafee25842bfd572e22b9cb7864034c846a02e6d456fde92066cbc2d"
+  },
+  "scoped_lifecycle_key_authority": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v2_authority.json",
+    "sha256": "a60c2e476e3df9c127b9cbfaad964d62b5a3180a30340a700887867ccffed699"
+  },
+  "required_live_control_evidence": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_gateway_ssh_qualification_v1.json",
+    "sha256": "ab9fed973effecbabbb81c69af419797ace75934e76927d67ce0e8a4d2ee30d2"
+  },
+  "paid_launch_authorized": false,
+  "paid_inspection_authorized": false,
+  "paid_control_probe_authorized": false,
+  "paid_cache_audit_authorized": false,
+  "paid_task_materialization_authorized": false,
+  "paid_object_mirror_authorized": true,
+  "h100_research_authorized": false,
+  "lifecycle_worker_kind": "non_h100",
+  "one_shot_authorization": {
+    "id": "parallax-s3-object-mirror-probe-v2",
+    "claim_paths": {
+      "mirror": "studies/lineage/cross-lineage/results/readiness/claims/parallax_s3_object_mirror_probe_v2_mirror.json"
+    }
+  },
+  "policy": {
+    "bootstrap_timeout_seconds": 300,
+    "bootstrap_orphan_grace_seconds": 90,
+    "artifact_copy_timeout_seconds": 60,
+    "maximum_finalization_seconds": 30,
+    "object_mirror_deadman_seconds": 600,
+    "maximum_object_mirror_cost_usd": 0.039
+  },
+  "inspection_gateway_image_contract": {
+    "reference": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "architecture": "amd64",
+    "compressed_bytes": 1312938153,
+    "maximum_compressed_bytes": 1500000000,
+    "registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_stock_image_registry_v1.json",
+      "sha256": "3ef1b25619ac186d9349c8149d085500b40b6e9df4bdcc71afafe52099c86fcb"
+    }
+  },
+  "authorized_object_mirror_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_s3_object_mirror_probe_v2.json",
+    "sha256": "4d8303ef06f2c83684c28832bf7d852488cdbfdba55c1e02c50bad4de5333b93"
+  },
+  "required_cache_audit_evidence": [
+    {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_audit_v2/audit.json",
+      "sha256": "b775dfc025e23465f60d76036e45179e3a9d093ba6e84b42514f9b3c7ae36d67"
+    },
+    {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_audit_v2/audit-result.json",
+      "sha256": "e07ab147e5db2865f0e89bba3a54702177f5bd8f810ec060bfecaff33c9f6258"
+    }
+  ],
+  "required_plant": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v5.json",
+    "sha256": "f6ecd114e45f34c98d4b89103d16dc0de9c3e1063dfb00d5cee25213c67e2c4f"
+  },
+  "implementation": {
+    "local_bootstrap_reaper": {
+      "path": "infra/vast/parallax/local_bootstrap_reaper.py",
+      "sha256": "95e2407aaf4dd2dee5aa5dcafe38bc97fee06628e929b381076239e62edba33e"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "150ebb96b41fe658a349d997b37f2caaccd31e6c914b4676705234295a0420be"
+    },
+    "object_mirror": {
+      "path": "infra/vast/parallax/s3_object_mirror.py",
+      "sha256": "f4a8de090a8a5df960d410b8f2099a9be602ce3464d54a3d31139583b4c747b2"
+    },
+    "presigned_put": {
+      "path": "infra/vast/parallax/s3_presign_put.py",
+      "sha256": "063b2f4b9ed01400009c6a0ee054155cd0af87dc89448137ef13a1dc7792ff3e"
+    },
+    "planted_gate": {
+      "path": "infra/vast/parallax/lifecycle_planted_gate.py",
+      "sha256": "6d3e09101c92b2cffe1ae4dc38424ff4959d46f72d71230de34859f3d833c581"
+    }
+  },
+  "correction_from": {
+    "lifecycle_spec": "parallax_vast_lifecycle_spec_v56.json",
+    "failure": "object_mirror_control_socket_role_missing_from_closed_role_to_prefix_map",
+    "source_or_network_read_before_failure": false,
+    "semantic_change": "register_object_mirror_role_and_po_prefix_with_regression_test"
+  },
+  "invariants": [
+    "one_cheapest_gateway_on_existing_volume_machine",
+    "one_real_17MB_PG1_cache_object_only",
+    "AWS_signing_uses_fuelos_profile_and_us_east_1_only",
+    "AWS_credentials_never_leave_control_plane",
+    "single_use_PUT_URL_never_persisted",
+    "S3_service_validates_SHA256_and_SSE_AES256",
+    "durable_volume_result_before_STOP_then_DESTROY",
+    "no_worker_no_GPU_no_model_load_no_science_no_confirmation_no_automatic_retry",
+    "final_Vast_account_zero"
+  ],
+  "next_authorized_action": "ONE_SEPARATELY_FROZEN_CORRECTED_SMALL_OBJECT_UPLOAD",
+  "promotion_boundary": "OBJECT_MIRROR_MECHANISM_ONLY_NO_FULL_MODEL_NO_DOWNLOAD_PROBE_NO_H100_NO_SCIENCE"
+}

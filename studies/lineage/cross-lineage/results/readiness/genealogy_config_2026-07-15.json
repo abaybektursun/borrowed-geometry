@@ -1,0 +1,242 @@
+{
+  "checks": {
+    "pg1_pi": {
+      "gemma_to_paligemma_shell": {
+        "differences_excluding_vocab_expansion": {},
+        "exact_weight_ancestry": "UNPROVEN",
+        "fused_vocab_size": 257216,
+        "parent_vocab_size": 256000,
+        "status": "GREEN_CONFIG_ONLY"
+      },
+      "paligemma_to_pi_declared_shell": {
+        "pi05_paligemma_variant": "gemma_2b",
+        "pi0_paligemma_variant": "gemma_2b",
+        "status": "GREEN_CONFIG_ONLY",
+        "strict_key_and_forward_parity": "UNPROVEN"
+      },
+      "siglip_to_paligemma_shell": {
+        "differences_excluding_connector_projection": {},
+        "exact_weight_ancestry": "UNPROVEN",
+        "status": "GREEN_CONFIG_ONLY"
+      }
+    },
+    "pg2": {
+      "gemma_to_paligemma_shell": {
+        "differences_excluding_vocab_expansion": {},
+        "exact_weight_ancestry": "UNPROVEN",
+        "fused_vocab_size": 257216,
+        "parent_vocab_size": 256000,
+        "status": "GREEN_CONFIG_ONLY"
+      },
+      "siglip_to_paligemma_shell": {
+        "differences_excluding_connector_projection": {},
+        "exact_weight_ancestry": "UNPROVEN",
+        "status": "GREEN_CONFIG_ONLY"
+      }
+    }
+  },
+  "claim_boundary": "Config compatibility supports spending the gated weight-level preflight; it does not establish either SigLIP+Gemma initialization jump or PG1-to-pi parity.",
+  "created_utc": "2026-07-16T01:01:38.943794+00:00",
+  "matrix": "studies/lineage/cross-lineage/config/parallax_matrix.yaml",
+  "mode": "metadata_and_config_only_no_model_weights",
+  "resolved_models": {
+    "pg1_pi.fused": {
+      "config": {
+        "hidden_size": 2048,
+        "model_type": "paligemma",
+        "vocab_size": 257216
+      },
+      "gated": "manual",
+      "private": false,
+      "repo": "google/paligemma-3b-pt-224",
+      "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+      "text_config": {
+        "hidden_size": 2048,
+        "intermediate_size": 16384,
+        "model_type": "gemma",
+        "num_attention_heads": 8,
+        "num_hidden_layers": 18,
+        "num_key_value_heads": 1,
+        "vocab_size": 257216
+      },
+      "vision_config": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "model_type": "siglip_vision_model",
+        "num_attention_heads": 16,
+        "num_hidden_layers": 27,
+        "patch_size": 14
+      }
+    },
+    "pg1_pi.language_parent": {
+      "config": {
+        "hidden_size": 2048,
+        "intermediate_size": 16384,
+        "model_type": "gemma",
+        "num_attention_heads": 8,
+        "num_hidden_layers": 18,
+        "num_key_value_heads": 1,
+        "vocab_size": 256000
+      },
+      "gated": "manual",
+      "private": false,
+      "repo": "google/gemma-2b",
+      "revision": "9cf48e52b224239de00d483ec8eb84fb8d0f3a3a"
+    },
+    "pg1_pi.later[0]": {
+      "action_expert_variant": "gemma_300m",
+      "chunk_size": 50,
+      "config": {},
+      "dtype": "float32",
+      "gated": false,
+      "image_resolution": [
+        224,
+        224
+      ],
+      "n_action_steps": 50,
+      "paligemma_variant": "gemma_2b",
+      "private": false,
+      "repo": "lerobot/pi0_base",
+      "revision": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "tokenizer_max_length": 48,
+      "type": "pi0"
+    },
+    "pg1_pi.later[1]": {
+      "action_expert_variant": "gemma_300m",
+      "chunk_size": 50,
+      "config": {},
+      "dtype": "float32",
+      "gated": false,
+      "image_resolution": [
+        224,
+        224
+      ],
+      "n_action_steps": 50,
+      "paligemma_variant": "gemma_2b",
+      "private": false,
+      "repo": "lerobot/pi05_base",
+      "revision": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+      "tokenizer_max_length": 200,
+      "type": "pi05"
+    },
+    "pg1_pi.vision_parent_candidate": {
+      "config": {
+        "model_type": "siglip"
+      },
+      "gated": false,
+      "private": false,
+      "repo": "google/siglip-so400m-patch14-224",
+      "revision": "d04cf29fca7b6374f74d8bea1969314492266b5e",
+      "text_config": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "model_type": "siglip_text_model",
+        "num_attention_heads": 16,
+        "num_hidden_layers": 27
+      },
+      "vision_config": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "model_type": "siglip_vision_model",
+        "num_attention_heads": 16,
+        "num_hidden_layers": 27,
+        "patch_size": 14
+      }
+    },
+    "pg2.fused": {
+      "config": {
+        "model_type": "paligemma",
+        "num_hidden_layers": 26
+      },
+      "gated": "manual",
+      "private": false,
+      "repo": "google/paligemma2-3b-pt-224",
+      "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+      "text_config": {
+        "hidden_size": 2304,
+        "intermediate_size": 9216,
+        "model_type": "gemma2",
+        "num_attention_heads": 8,
+        "num_hidden_layers": 26,
+        "num_key_value_heads": 4,
+        "vocab_size": 257216
+      },
+      "vision_config": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "model_type": "siglip_vision_model",
+        "num_attention_heads": 16,
+        "num_hidden_layers": 27,
+        "patch_size": 14
+      }
+    },
+    "pg2.language_parent": {
+      "config": {
+        "hidden_size": 2304,
+        "intermediate_size": 9216,
+        "model_type": "gemma2",
+        "num_attention_heads": 8,
+        "num_hidden_layers": 26,
+        "num_key_value_heads": 4,
+        "vocab_size": 256000
+      },
+      "gated": "manual",
+      "private": false,
+      "repo": "google/gemma-2-2b",
+      "revision": "c5ebcd40d208330abc697524c919956e692655cf"
+    },
+    "pg2.later[0]": {
+      "config": {
+        "model_type": "paligemma",
+        "num_hidden_layers": 26
+      },
+      "gated": "manual",
+      "private": false,
+      "repo": "google/paligemma2-3b-mix-224",
+      "revision": "8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78",
+      "text_config": {
+        "hidden_size": 2304,
+        "intermediate_size": 9216,
+        "model_type": "gemma2",
+        "num_attention_heads": 8,
+        "num_hidden_layers": 26,
+        "num_key_value_heads": 4,
+        "vocab_size": 257216
+      },
+      "vision_config": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "model_type": "siglip_vision_model",
+        "num_attention_heads": 16,
+        "num_hidden_layers": 27,
+        "patch_size": 14
+      }
+    },
+    "pg2.vision_parent_candidate": {
+      "config": {
+        "model_type": "siglip"
+      },
+      "gated": false,
+      "private": false,
+      "repo": "google/siglip-so400m-patch14-224",
+      "revision": "d04cf29fca7b6374f74d8bea1969314492266b5e",
+      "text_config": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "model_type": "siglip_text_model",
+        "num_attention_heads": 16,
+        "num_hidden_layers": 27
+      },
+      "vision_config": {
+        "hidden_size": 1152,
+        "intermediate_size": 4304,
+        "model_type": "siglip_vision_model",
+        "num_attention_heads": 16,
+        "num_hidden_layers": 27,
+        "patch_size": 14
+      }
+    }
+  },
+  "schema_version": 1,
+  "verdict": "GREEN_CONFIG_ONLY_WEIGHTS_UNPROVEN"
+}

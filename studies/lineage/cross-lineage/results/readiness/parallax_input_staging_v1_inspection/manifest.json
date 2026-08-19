@@ -1,0 +1,15 @@
+{
+  "created_utc": "2026-07-17T04:21:45.403301+00:00",
+  "entries": [
+    {
+      "bytes": 641,
+      "path": "input-staging/result.json",
+      "sha256": "c1e1faff4ca95155c938cc664a5be386dfc1172c6f894038fde390eaf00ef248"
+    }
+  ],
+  "entry_count": 1,
+  "root_name": "artifacts",
+  "schema_version": 1,
+  "stage_id": "parallax-input-staging-v1",
+  "total_bytes": 641
+}

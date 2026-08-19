@@ -1,0 +1,149 @@
+{
+  "commands": [
+    {
+      "arguments": [
+        "/usr/bin/python3",
+        "-m",
+        "pip",
+        "install",
+        "--disable-pip-version-check",
+        "--no-deps",
+        "--only-binary=:all:",
+        "--target",
+        "/tmp/parallax-pillow-12.1.1",
+        "pillow==12.1.1"
+      ],
+      "elapsed_seconds": 2.791927643120289,
+      "returncode": 0,
+      "stderr_tail": "WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv\n",
+      "stdout_tail": "Collecting pillow==12.1.1\n  Downloading pillow-12.1.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (8.8 kB)\nDownloading pillow-12.1.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (7.0 MB)\n   \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 7.0/7.0 MB 34.7 MB/s eta 0:00:00\nInstalling collected packages: pillow\nSuccessfully installed pillow-12.1.1\n"
+    },
+    {
+      "arguments": [
+        "/usr/bin/python3",
+        "-c",
+        "import PIL,sys; print(PIL.__version__); sys.exit(0 if PIL.__version__ == sys.argv[1] else 2)",
+        "12.1.1"
+      ],
+      "elapsed_seconds": 0.03542921785265207,
+      "returncode": 0,
+      "stderr_tail": "",
+      "stdout_tail": "12.1.1\n"
+    },
+    {
+      "arguments": [
+        "/usr/bin/python3",
+        "-c",
+        "import json,sys;from huggingface_hub import HfApi;rows=json.loads(sys.argv[1]);api=HfApi();out=[{'repo':r['repo'],'expected':r['revision'],'actual':api.dataset_info(r['repo'],revision=r['revision']).sha} for r in rows];assert all(x['actual']==x['expected'] for x in out),out;print(json.dumps(out,sort_keys=True))",
+        "[{\"repo\": \"AI-Lab-Makerere/beans\", \"revision\": \"27aa014ce09b193e1a6f58112d4a66e0eddb69c5\"}, {\"repo\": \"zalando-datasets/fashion_mnist\", \"revision\": \"531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2\"}]"
+      ],
+      "elapsed_seconds": 1.2726003965362906,
+      "returncode": 0,
+      "stderr_tail": "",
+      "stdout_tail": "[{\"actual\": \"27aa014ce09b193e1a6f58112d4a66e0eddb69c5\", \"expected\": \"27aa014ce09b193e1a6f58112d4a66e0eddb69c5\", \"repo\": \"AI-Lab-Makerere/beans\"}, {\"actual\": \"531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2\", \"expected\": \"531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2\", \"repo\": \"zalando-datasets/fashion_mnist\"}]\n"
+    },
+    {
+      "arguments": [
+        "/usr/bin/python3",
+        "-m",
+        "infra.vast.parallax.materialize_tasks",
+        "--data-config",
+        "/opt/parallax-lifecycle/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
+        "--identity-data-config",
+        "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml",
+        "--task-config",
+        "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+        "--root",
+        "/volume/parallax/task-cache/.parallax_tasks_v1.materializing-v6"
+      ],
+      "elapsed_seconds": 65.04524395056069,
+      "returncode": 0,
+      "stderr_tail": "Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n",
+      "stdout_tail": "{\n  \"confirmation_seal_sha256\": \"939181b2fb42ae420955add9a4c4a7b20c9a287767cd0a0757e47d06ec18230b\",\n  \"data_config_sha256\": \"4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a\",\n  \"items_jsonl_sha256\": \"bfca446090da9d3ed66cd041ad38d1a953b7f2876c8f32c348ebef887c80f3ae\",\n  \"payload_policy\": \"local_payload_ignored_manifest_tracked\",\n  \"schema_version\": 1,\n  \"split_summary\": {\n    \"iface_a_permuted_abcd\": {\n      \"confirmation_eval\": 128,\n      \"discovery_eval\": 128,\n      \"train\": 256\n    },\n    \"iface_b_nonce_output_codes\": {\n      \"confirmation_eval\": 128,\n      \"discovery_eval\": 128,\n      \"train\": 256\n    },\n    \"new_a_nonce_fact_binding\": {\n      \"confirmation_eval\": 128,\n      \"discovery_eval\": 128,\n      \"train\": 256\n    },\n    \"new_b_image_nonce_binding\": {\n      \"confirmation_eval\": 128,\n      \"discovery_eval\": 128,\n      \"train\": 256\n    },\n    \"rel_a_spatial_selection\": {\n      \"confirmation_eval\": 128,\n      \"discovery_eval\": 128,\n      \"train\": 256\n    },\n    \"rel_b_relation_comparison\": {\n      \"confirmation_eval\": 128,\n      \"discovery_eval\": 128,\n      \"train\": 256\n    },\n    \"vr_a_beans_balanced\": {\n      \"confirmation_eval\": 96,\n      \"discovery_eval\": 96,\n      \"train\": 192\n    },\n    \"vr_b_fashion_category\": {\n      \"confirmation_eval\": 160,\n      \"discovery_eval\": 160,\n      \"train\": 320\n    }\n  },\n  \"status\": \"GREEN_MATERIALIZED\",\n  \"task_config_sha256\": \"92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854\",\n  \"total_image_bytes\": 50080067,\n  \"total_images\": 2560,\n  \"total_items\": 4096,\n  \"unique_image_hashes\": 2048,\n  \"unique_item_ids\": 4096\n}\n"
+    },
+    {
+      "arguments": [
+        "/usr/bin/python3",
+        "-m",
+        "infra.vast.parallax.audit_task_bank",
+        "--root",
+        "/volume/parallax/task-cache/.parallax_tasks_v1.materializing-v6",
+        "--output",
+        "/volume/parallax/task-cache/.parallax_tasks_v1.materializing-v6/manifests/audit.json"
+      ],
+      "elapsed_seconds": 0.5505542512983084,
+      "returncode": 0,
+      "stderr_tail": "",
+      "stdout_tail": "{\"output\": \"/volume/parallax/task-cache/.parallax_tasks_v1.materializing-v6/manifests/audit.json\", \"status\": \"GREEN\", \"errors\": []}\n"
+    }
+  ],
+  "created_utc": "2026-07-17T03:51:19.703284+00:00",
+  "elapsed_seconds": 73.28678659442812,
+  "final_root": "/volume/parallax/task-cache/parallax_tasks_v1",
+  "gpu_work": false,
+  "model_reads": 0,
+  "network_policy": "pinned_huggingface_datasets_only_if_cache_absent",
+  "progress_path": "/volume/parallax/task-cache-receipts/parallax-task-cache-v6-progress.json",
+  "reused_existing": false,
+  "run_id": "parallax-task-cache-v6",
+  "schema_version": 1,
+  "source_checks": [
+    {
+      "match": true,
+      "path": "/opt/parallax-lifecycle/infra/vast/parallax/materialize_tasks.py",
+      "sha256": "03fcad841183eea9500f719f5ef220fd06206263e8fe632a53d1dbf75dc8cc61"
+    },
+    {
+      "match": true,
+      "path": "/opt/parallax-lifecycle/infra/vast/parallax/audit_task_bank.py",
+      "sha256": "8e35bfa6bc5a65f891680dd506f9fea13f58e35f0fc5ff972b990e5f4ec710d7"
+    },
+    {
+      "match": true,
+      "path": "/opt/parallax-lifecycle/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
+      "sha256": "6e5379733b2bea89a0eda7c827ccf2ffdbdc068e55c2dcfb90c4ea1d7fe49a8f"
+    },
+    {
+      "match": true,
+      "path": "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml",
+      "sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a"
+    },
+    {
+      "match": true,
+      "path": "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+      "sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854"
+    }
+  ],
+  "status": "GREEN",
+  "verification": {
+    "actual": {
+      "audit_sha256": "388bdcdf07ad8044f94313b05fb04571006bb777081a247603e3321c6224eadb",
+      "content_sha256": "849d96729ce30c05771d7ec262c62f868b3c2cf0632e734f031506564d10f34f",
+      "decoded_pixels_sha256": "4132cee97a1a081846c958aa51f7cba3d6abeaf989df1297dbb374ac7ab36bd6",
+      "items_jsonl_sha256": "bfca446090da9d3ed66cd041ad38d1a953b7f2876c8f32c348ebef887c80f3ae",
+      "semantic_items_sha256": "61cbd91498c0a6d16c8bcdf724bf9c978dd003d4d2aad7a3bd6f9394d4d93455"
+    },
+    "checks": {
+      "audit_green": true,
+      "audit_sha256": true,
+      "content_green": true,
+      "content_sha256": true,
+      "decoded_pixels_sha256": true,
+      "items_jsonl_sha256": true,
+      "payload_ceiling": true,
+      "semantic_items_sha256": true,
+      "split_image_firewall": true,
+      "split_semantic_firewall": true,
+      "split_source_firewall": true,
+      "total_image_bytes": true,
+      "total_images": true,
+      "total_items": true
+    },
+    "failed": [],
+    "payload_bytes": 52744480,
+    "status": "GREEN",
+    "total_image_bytes": 50080067,
+    "total_images": 2560,
+    "total_items": 4096
+  }
+}

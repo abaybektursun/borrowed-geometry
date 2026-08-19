@@ -1,0 +1,77 @@
+schema_version: 1
+program: parallax
+stage: training_optimizer_scale_microgate
+status: frozen_before_h100
+freeze_id: parallax-training-optimizer-scale-gate-v1
+authored: 2026-07-16
+
+provider:
+  name: vast.ai
+  gpu: H100
+  market: all_regions
+  offer_rule: literal_cheapest_offer_passing_suitability_gate
+  maximum_wall_minutes: 10
+  forbidden: [modal, aws, legacy_mlops]
+
+lineage:
+  id: pg1_pi
+  role: primary
+  checkpoint_role: fused
+  promotion_eligible: false
+
+panel:
+  task_id: vr_a_beans_balanced
+  train_split: train
+  discovery_split: discovery_eval
+  train_per_target: 32
+  discovery_per_target: 8
+  payload_reason: reuse_exact_confirmation_firewalled_pilot_payload
+  confirmation_reads: 0
+
+probe:
+  split: train_only
+  train_per_target: 2
+  repeated_identical_batch: true
+  discovery_reads: 0
+  confirmation_reads: 0
+
+adapter:
+  type: free_lora_plus_connector
+  rank: 4
+  alpha: 8
+  dropout: 0.0
+  bias: none
+  target_scope: language_model_only
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  connector_trainable: true
+  vision_trainable: false
+  trainable_master_dtype: float32
+
+optimizer:
+  family: AdamW
+  learning_rates: [0.0003, 0.0001, 0.00003, 0.00001]
+  weight_decay: 0.0
+  seed: 17
+  updates_per_arm: 4
+  batch_size: 6
+  fresh_identical_model_start_per_arm: true
+
+runtime:
+  model_dtype: bfloat16
+  autocast: bfloat16
+  attention: eager
+  use_cache: false
+  local_files_only: true
+  deterministic_algorithms: true
+
+adjudication:
+  minimum_final_objective_ratio: 0.5
+  maximum_final_objective_ratio: 0.9
+  maximum_objective_ratio: 1.25
+  maximum_gradient_norm: 500.0
+  hard_stop_objective_ratio: 4.0
+  hard_stop_gradient_norm: 5000.0
+  selection_rule: lowest_learning_rate_passing_bounded_target_window
+  promotion_use: forbidden
+
+claim_boundary: OPTIMIZER_SCALE_MICROGATE_NOT_PROMOTION_ELIGIBLE

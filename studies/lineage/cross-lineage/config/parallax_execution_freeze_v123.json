@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:22:00Z",
+  "status": "FROZEN_POST_PI0_METADATA_P1_PARTIAL_ALL_PAID_ACTION_OFF",
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v2",
+  "source_commit": "43251a08d5a4efa64c96d77163e7e33b290c755d",
+  "consumed_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v122.json",
+    "sha256": "71fc0266a4dc725cee54e9e0ef4808bf71dee58ce89d934627a253c9b97bcc98",
+    "reusable": false
+  },
+  "receipt": {
+    "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v2/receipt.json",
+    "sha256": "0f2be435e2e068a08950871af44bb01adc0cb54e4ff4da2b0d0e1e81fe025223",
+    "status": "GREEN_PI0_ENDPOINT_METADATA_P1_DURABLE"
+  },
+  "adjudication": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_endpoint_metadata_p1_v2_adjudication.json",
+    "sha256": "2e8411c29231dd939c98597f5c95d5ff151eceddc5a28ef73b5b036a8ad4743b",
+    "status": "GREEN_P1_METADATA_CAPTURED_P1B_REQUIRED_P2_LOCKED"
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "model_or_checkpoint_body_read": false,
+    "package_or_simulator_body_read": false,
+    "dataset_read": false,
+    "model_load": false,
+    "training": false,
+    "rollout": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "terminal_account": {
+    "PARALLAX_AWS_instances": 0,
+    "PARALLAX_AWS_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0
+  },
+  "P2_licensed": false,
+  "unresolved_before_P2": [
+    "exact_runtime_task_ID_order",
+    "exact_control_preprocessor_postprocessor_and_normalization_contract",
+    "deterministic_task_IDs_and_episode_seeds",
+    "durable_S3_pi0_base_inputs",
+    "durable_S3_robot_positive_control_inputs"
+  ],
+  "forbidden": [
+    "reuse_v122",
+    "treat_P1_mechanical_green_as_full_identity_green",
+    "infer_source_commit_from_an_absent_tag",
+    "install_or_import_the_LIBERO_wheel_without_a_separate_P1b_packet",
+    "stage_model_weights_or_launch_P2",
+    "any_GPU_rollout_endpoint_or_science_claim",
+    "automatic_retry"
+  ],
+  "next_boundary": "SEPARATE_P1B_EXACT_WHEEL_AND_SMALL_CONTROL_SIDECAR_INSPECTION_PACKET_WITH_TEST_NO_CREATE_AND_ONE_SHOT_FREEZE",
+  "claim_boundary": "P1_METADATA_PARTIAL_AND_ACCOUNT_ZERO_ONLY_ALL_PAID_ACTION_OFF"
+}

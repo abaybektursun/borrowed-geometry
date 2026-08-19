@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:08:20Z",
+  "program": "parallax",
+  "stage": "lifecycle_v8_preauthorization_gate",
+  "status": "GREEN_FOR_ONE_CHEAP_NON_H100_LIFECYCLE_LAUNCH",
+  "scientific_claim": false,
+  "gpu_work_authorized": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "tests": {
+    "lifecycle_subsystem": "88 passed",
+    "weight_free_state_machine_plants": "GREEN_8_OF_8",
+    "exact_frozen_job_local_plant": "GREEN_3_OF_3_BYTE_BINDINGS",
+    "detached_local_reaper_process_plant": "GREEN"
+  },
+  "bound_inputs": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json",
+      "sha256": "f8e6274bb22f71c899bf9536d9455702d5d14256da161f818c6de3f2d8e42805"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v8.json",
+      "sha256": "f8ecceabd658c4627727b405b6b68eb13f7855257552cbf86cabb2f588a9b95f"
+    },
+    "weight_free_plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v3.json",
+      "sha256": "118503c4892405d05d57acb980951ef40722e73f04def0b248db7bbd25275d2f"
+    },
+    "local_exact_job_plant": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v8_local_byte_plant.json",
+      "sha256": "73fb1bf4bf4ed2cd2bfbcf7126addcab4f42c5208747296ea515afec9c801854"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v8_market_preflight.json",
+      "sha256": "ad8fab2fbcd613fa749ce32591d088e85b8d4c7db9b3aee98802b1667a53ea28"
+    },
+    "live_stop_control": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_stop_control_v2.json",
+      "sha256": "82edc4887209043c9135722b225b2db5b2472f8432aa1d3db0ace85b9a133bc8"
+    }
+  },
+  "read_only_market_snapshot": {
+    "all_regions": true,
+    "gateway_candidate_count": 1,
+    "worker_candidate_count": 94,
+    "selected_gateway": {
+      "offer_id": 32178464,
+      "machine_id": 45990,
+      "gpu_name": "RTX 3060",
+      "geolocation": "Norway, NO",
+      "dph_total": 0.10014814814814815
+    },
+    "selected_worker": {
+      "offer_id": 42680870,
+      "machine_id": 22716,
+      "gpu_name": "RTX 3060",
+      "geolocation": "Poland, PL",
+      "dph_total": 0.06185185185185186,
+      "reliability": 0.9996059,
+      "static_ip": true,
+      "direct_port_count": 9
+    },
+    "selection_at_mutation_time": "fresh cheapest suitable offer under the same frozen query and ceilings"
+  },
+  "cost_bounds": {
+    "worker_price_ceiling_dph": 0.08,
+    "worker_prearm_seconds": 120,
+    "worker_prearm_ceiling_usd": 0.0026666666666666666,
+    "worker_independent_hard_stop_seconds": 210,
+    "worker_hard_stop_ceiling_usd": 0.004666666666666667,
+    "gateway_price_ceiling_dph": 0.15,
+    "gateway_absolute_deadman_seconds": 660,
+    "gateway_absolute_ceiling_usd": 0.0275,
+    "combined_absolute_ceiling_usd": 0.03216666666666667,
+    "expected_actual_cost_is_materially_lower": true
+  },
+  "confound_audit": {
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "CUDA_visible": false,
+    "scientific_metric_computed": false,
+    "only_tested_variable": "Vast lifecycle and exact artifact durability",
+    "same_worker_connectivity_gate_as_H100": true,
+    "known_or_ambiguous_failed_hosts_excluded": true,
+    "every_expected_artifact_bound_by_size_and_sha256_before_destroy": true,
+    "first_exact_complete_pass_triggers_immediate_STOP_then_DESTROY": true,
+    "incomplete_or_unproven_artifacts_trigger_STOP_and_disk_preservation": true
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v8_launch.json",
+    "exists_before_launch": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_CHEAP_NON_H100_NO_SCIENCE_NO_GPU_WORK_FULL_LIFECYCLE_PLANT",
+  "promotion_boundary": "NO_H100_RETRY_UNTIL_V8_NORMAL_PATH_AND_SEPARATE_VOLUME_REATTACH_ARE_GREEN"
+}

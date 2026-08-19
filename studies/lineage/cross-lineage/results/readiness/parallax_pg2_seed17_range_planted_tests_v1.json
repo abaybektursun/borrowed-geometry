@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T13:59:49Z",
+  "status": "GREEN",
+  "scope": "pg2_seed17_range_source_job_storage_and_lifecycle_plants",
+  "run_id": "parallax-pg2-seed17-range-s3-v1",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests",
+  "exit_code": 0,
+  "tests_passed": 357,
+  "elapsed_seconds": 5.73,
+  "focused_tests_passed": 23,
+  "plants": [
+    "PG2_scientific_parity_drift_refused",
+    "PG1_optimizer_answer_import_as_PG2_answer_refused",
+    "PG2_supporting_lineage_or_primary_chain_drift_refused",
+    "confirmation_read_or_promotion_drift_refused",
+    "PG1_model_inventory_under_PG2_identity_refused",
+    "missing_or_changed_overlay_refused",
+    "registered_shared_source_replacement_requires_exact_old_hash_and_atomic_promotion",
+    "blanket_1TB_scratch_request_refused_by_job_and_launcher",
+    "worker_disk_must_equal_80GB",
+    "persistent_Vast_volume_create_arguments_refused",
+    "guardian_exact_worker_ID_assignment_and_ack_precede_H100_SSH",
+    "cleanup_uses_repeated_known_instance_and_whole_account_zero_proof",
+    "consumed_PG1_and_PG2_launch_packets_refuse_current_hash_drift"
+  ],
+  "bindings": {
+    "launch_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_seed17_range_s3_launch_v1.json", "sha256": "5e5b091bada0f5e310094eeceaede9de32d3014e2b1a4c20656f2d95df554f50"},
+    "no_create": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_no_create_v1.json", "sha256": "e6dd062f34351d0595d903f50471f7561a579f95fff3491ef5499854787ee90b"},
+    "overlay_receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_overlays_s3_v1.json", "sha256": "f8fd1cb0d00af016f3f29c1ff8df93b4ab533c2ecc0f0c9dd38421f8cc79e755"},
+    "storage_policy": {"path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v3.json", "sha256": "4e86827cdcd731b4be8ab77e57820764dfbd1e82412d92b6e6464b49d4da9a12"},
+    "launcher": {"path": "infra/vast/parallax/ephemeral_pilot_launch.py", "sha256": "cc3ce6a1fc5b541fd9f29a3554e842e01c363cc43f72925e2e66d38bfb1e4ab3"},
+    "job": {"path": "infra/vast/parallax/ephemeral_pilot_job.py", "sha256": "335930b3cbb8da4799bdcf5024ec03c6d0312a2c872bf94e6f7fe52f10963ec2"},
+    "worker": {"path": "infra/vast/parallax/ephemeral_pilot_worker.py", "sha256": "842bb96eca415620fb15fda1636714ac40dbfdc26958d14e0c021f0d4d1a5303"},
+    "no_create_implementation": {"path": "infra/vast/parallax/pilot_no_create_rehearsal.py", "sha256": "8dbf4a39795ad45182fa6cdece32ee23b2b539c24ff0eb6ab68b44f072b1ba6e"},
+    "overlay_stage": {"path": "infra/vast/parallax/pg2_range_overlay_stage.py", "sha256": "75578613710f5d74f9c0d3e612e8b428c0f5b83bcfbc960fb4fe8bdba100346f"},
+    "source_gate": {"path": "infra/vast/parallax/pg2_range_source_gate.py", "sha256": "79332880a12cd4d6688aa8b0b13c8b8a1e5c2e113e1a2ae212d9dfccdc3cbb0f"}
+  },
+  "paid_action": false,
+  "vast_resources_created": 0,
+  "confirmation_items_read": 0,
+  "promotion_eligible": false
+}

@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"errors\": [], \"manifest_sha256\": \"6e0625b3594cba39c020fbe5008753f6a68ddffe44699035c3fa273f9a23e46b\", \"previous_manifest_sha256\": null, \"receipt_sha256\": \"704e45b1e500a54722027948b4caddcd8f6d4287748d7310f705965b850c2ea1\", \"run_id\": \"parallax-runtime-image-probe-v5\", \"schema_version\": 1, \"status\": \"GREEN\", \"upload_journal_sha256\": \"ba4325a17f48404e25132f3b06d2726630a40731b56af98cb41b719ea185ca3a\", \"volume_reattach_verified\": true}\n"
+}

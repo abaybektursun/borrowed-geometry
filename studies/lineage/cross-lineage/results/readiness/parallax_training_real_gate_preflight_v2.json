@@ -1,0 +1,65 @@
+{
+  "cache_gate_sha256": "61edcc8042ed48524413210533f9e97e5e5edf308424974ed839217f2b7869b6",
+  "confirmation_items_read": 0,
+  "created_utc": "2026-07-16T14:15:52.682729+00:00",
+  "cuda": "13.0",
+  "disk": {
+    "free_bytes": 80753897472,
+    "minimum_free_bytes": 50000000000
+  },
+  "gpu": "NVIDIA H100 NVL",
+  "h100_planted_gate": {
+    "exact_resume": true,
+    "frozen_bytes_exact": true,
+    "status": "GREEN"
+  },
+  "instance_id": 45090770,
+  "model_cache_manifest": {
+    "path": "/root/parallax/work-v2/studies/lineage/cross-lineage/results/readiness/training_real_gate_model_cache_v1.json",
+    "sha256": "40e2485bec6ef2ac30f65caf01701fa15bca2f5eb401554eceff967d0521a07d",
+    "verified_bytes": 17815370613,
+    "verified_files": 21
+  },
+  "provider": "vast.ai",
+  "result_dir_absent": true,
+  "runtime_versions": {
+    "peft": "0.19.1",
+    "pillow": "12.3.0",
+    "pyyaml": "6.0.3",
+    "safetensors": "0.8.0",
+    "torch": "2.13.0",
+    "transformers": "5.5.4"
+  },
+  "schema_version": 1,
+  "science_items_evaluated": 0,
+  "selected_item_ids": [
+    "0676919d64ce1ced65703b59afa48546dc7600f706d5b906441919f919b9c84a",
+    "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+    "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+    "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+    "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+    "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19"
+  ],
+  "snapshots": {
+    "pg1_pi": {
+      "bytes": 11715866017,
+      "files": 12,
+      "path": "/root/parallax/cache/huggingface/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c",
+      "repo": "google/paligemma-3b-pt-224",
+      "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c"
+    },
+    "pg2": {
+      "bytes": 6099504596,
+      "files": 9,
+      "path": "/root/parallax/cache/huggingface/models--google--paligemma2-3b-pt-224/snapshots/96eeb174da13ca1a2b247e4d0867436296c36420",
+      "repo": "google/paligemma2-3b-pt-224",
+      "revision": "96eeb174da13ca1a2b247e4d0867436296c36420"
+    }
+  },
+  "source_contract": {
+    "path": "/root/parallax/work-v2/studies/lineage/cross-lineage/config/parallax_training_real_gate_source_contract_v2.json",
+    "sha256": "039410c0d95499c80934af285caab768383c07a361e884e7b838871dc5ebcb66"
+  },
+  "stage": "training_harness_real_forward_gate_preflight",
+  "status": "GREEN"
+}

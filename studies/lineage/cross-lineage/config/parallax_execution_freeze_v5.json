@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T15:20:00Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "scope": "optimizer_scale_microgate_only",
+  "supersedes": "parallax_execution_freeze_v4.json",
+  "reason": "the v4 full pilot completed mechanically but exposed a pre-science learning-rate instability",
+  "preserves": [
+    "all scientific estimands",
+    "all arm definitions outside optimizer scale",
+    "frozen task ordering",
+    "confirmation firewall",
+    "lineage firewall",
+    "paired science NO-GO"
+  ],
+  "artifacts": {
+    "optimizer_scale_runner": {
+      "path": "infra/vast/parallax/training_optimizer_scale_gate.py",
+      "sha256": "13b1fa0321863a71c58bf46a53939a8a13b5d1aab50f394c522ee802484f992f"
+    },
+    "optimizer_scale_config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_gate_v1.yaml",
+      "sha256": "0bcdd23166025103860165fb79ebbd885f374132d4c1f7299f51d7dfab252da6"
+    },
+    "pilot_durability": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_pilot_durability_v1.json",
+      "sha256": "45e6f56d094dba148ba3959654b5a46ebbac05311e093c93a1ce28bce2cdbaa7"
+    },
+    "mid_sprint_audit": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-16_parallax_mid_sprint_audit.md",
+      "sha256": "79b9a27451cebcc7c653354cce35cb691e436951dd6fb013c418ee6877239dc5"
+    },
+    "machine_readable_state": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_mid_sprint_state_2026-07-16.json",
+      "sha256": "d67d8c447fc87824f0a347694139ebdd30e5c7e6d7e76933b60f9b38216c9c7a"
+    }
+  },
+  "completed_gate": {
+    "full_pilot_execution": "GREEN_MECHANICAL_EXECUTION",
+    "full_pilot_adjudication": "RED_OBJECTIVE_NOT_MOVING",
+    "audit_classification": "RED_OPTIMIZER_SCALE_CONFOUND_NOT_SCIENTIFIC_NO_RANGE"
+  },
+  "next_authorized_action": "RUN_ONE_PG1_TRAIN_ONLY_OPTIMIZER_SCALE_MICROGATE",
+  "authorization": {
+    "h100_launch_authorized": true,
+    "provider": "vast.ai",
+    "gpu": "H100",
+    "market": "all_regions",
+    "offer_rule": "literal_cheapest_suitable_offer_at_rental_time",
+    "maximum_cells": 1,
+    "maximum_wall_minutes": 10,
+    "lineage": "pg1_pi",
+    "task": "vr_a_beans_balanced",
+    "split": "train_only",
+    "learning_rates": [0.0003, 0.0001, 0.00003, 0.00001],
+    "updates_per_arm": 4,
+    "scientific_claim": false,
+    "promotion_eligible": false,
+    "discovery_items_read": 0,
+    "confirmation_items_read": 0,
+    "forbidden": ["modal", "aws", "legacy_mlops"]
+  },
+  "branching": {
+    "GREEN_SELECTED_SCALE": "freeze_one_full_nonpromotion_pilot_repeat_with_only_learning_rate_changed",
+    "RED_NO_STABLE_SCALE": "stop_and_redesign_optimizer_or_trainable_scope_without_running_full_pilot"
+  },
+  "full_pilot_repeat_authorized": false,
+  "paired_task_range_mde_authorized": false
+}

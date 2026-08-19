@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-s3-download-probe-v1",
+  "created_utc": "2026-07-17T05:04:43.144806+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v59.json",
+  "lifecycle_spec_sha256": "68b935eb3a8b9acf69d03df86c321df2ad4ed2f04c9ad95f55fdaeebaf4104c8",
+  "mode": "launch",
+  "pid": 30201,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 39.045329842716455,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "run_id": "parallax-full-science-image-probe-v1",
+  "status": "WATCHING",
+  "wall_time_unix": 1784255673.918876,
+  "worker_id": 45134042
+}

@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T16:30:00Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "scope": "lifecycle_live_rehearsal_only",
+  "supersedes": "parallax_execution_freeze_v5.json",
+  "reason": "all research compute is revoked until automatic durability and teardown are proven live",
+  "authorization": {
+    "provider": "vast.ai",
+    "h100_research_launch_authorized": false,
+    "gpu_science_authorized": false,
+    "one_cheapest_suitable_h100_lifecycle_only_rehearsal_authorized": true,
+    "lifecycle_rehearsal_gpu_work_authorized": false,
+    "manual_offer_id_injection_authorized": false,
+    "direct_vast_instance_creation_authorized": false,
+    "only_launcher": "infra.vast.parallax.guarded_launch",
+    "local_controller_required_after_arm": false,
+    "forbidden": [
+      "modal",
+      "aws",
+      "legacy_mlops",
+      "unsupervised_vast_launch",
+      "research_before_live_lifecycle_green"
+    ]
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json",
+      "sha256": "0c949b8a7c18c4dfa558eed7a5dccf4a2feaf568d2fa355453bec8ddb6e4567e"
+    },
+    "live_rehearsal_job": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v5.json",
+      "sha256": "0a69a6c2df92e676d9e3b3f2185a9b808e8985a6a4d98cbf082d46762931ab68"
+    },
+    "weight_free_plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v1.json",
+      "sha256": "cc51bbfc95c821a1c8f05e30ff63bb83a009d708501dcb07faba796a0ba8144c"
+    }
+  },
+  "promotion_requirements": [
+    "live_atomic_artifacts_are_continuously_mirrored_to_the_persistent_volume",
+    "manifest_and_restored_bytes_verify_exactly",
+    "worker_stop_precedes_destroy_after_green_durability",
+    "worker_and_gateway_disappear_without_local_controller_help",
+    "provider_bootstrap_orphan_guard_is_observed_armed",
+    "provider_hard_TTL_is_observed_armed",
+    "zero_unexpected_paid_instances_remain"
+  ],
+  "failed_live_attempt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v1_red.json",
+    "sha256": "2ccce08dbab69f3a670bb5664381c6741e1e7f4ad4727d1611a566cc8f7c479a"
+  },
+  "failed_live_attempt_v2": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v2_red.json",
+    "sha256": "3cf4a3d84a4abdd8c298ee96c2673158be3689886637b6e2b4941b83cc5b0c82"
+  },
+  "failed_live_attempt_v3": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v3_red.json",
+    "sha256": "e5b68521737bfdbcc74d3d18aa5751c9db0a56c2f9991ec6a9913941cb80def1"
+  },
+  "failed_live_attempt_v4": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v4_red.json",
+    "sha256": "54bcfd2f48cf7f598d205538d870dbe65765ff2dd3ed24fa83057b29281b2ced"
+  },
+  "next_authorized_action": "RUN_ONE_CHEAPEST_SUITABLE_H100_LIFECYCLE_ONLY_REHEARSAL_V5_NO_GPU_WORK",
+  "optimizer_scale_microgate_authorized": false,
+  "full_pilot_repeat_authorized": false,
+  "paired_science_authorized": false
+}

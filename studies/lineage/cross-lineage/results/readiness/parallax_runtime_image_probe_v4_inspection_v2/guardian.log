@@ -1,0 +1,1 @@
+{"billable_clock_started": true, "billable_elapsed_seconds": 45.59098998084664, "billing_phase": "provider_running", "provider_status": "running", "reason": "durability_green_stop_intent", "run_id": "parallax-runtime-image-probe-v4", "schema_version": 1, "status": "STOPPED", "teardown": {"already_absent": true, "attempts": 1, "status": "STOPPED"}, "worker_id": 45129077}

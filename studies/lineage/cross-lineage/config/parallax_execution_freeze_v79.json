@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T07:58:29Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_V2_PRECREATE_VOID_NO_PAID_ACTION",
+  "supersedes": "parallax_execution_freeze_v78.json",
+  "scope": "post_parallax-pg1-optimizer-scale-s3-v2_argument_integration_failure",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "adjudication": {
+    "execution": "VOID_BEFORE_H100_CREATE_WORKER_ARGUMENT_INTEGRATION_MISMATCH",
+    "science": "UNANSWERED",
+    "optimizer_scale": "UNANSWERED",
+    "claim_consumed": true,
+    "guardian_only": true,
+    "h100_created": false,
+    "source_or_model_downloads": 0,
+    "gpu_operations": 0,
+    "posted_total_usd": 0.003,
+    "automatic_third_attempt": false
+  },
+  "terminal_state": {
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0,
+    "s3_terminal_versions": 0,
+    "s3_terminal_delete_markers": 0
+  },
+  "post_void_correction": {
+    "registered_launch_literal_supported_by_worker_argument_builder": true,
+    "exact_spec_to_argument_builder_integration_plant": "GREEN",
+    "focused_tests_passed": 65,
+    "correction_authorizes_paid_action": false
+  },
+  "bound_artifacts": {
+    "v78": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v78.json",
+      "sha256": "03d1c70a868ae221fd273bf3424a53d47a883b384961e6718e40e3d7e9c8bc8f"
+    },
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v2.json",
+      "sha256": "890d746e96d675a7162c8703326b7b54e39c1bf1af72dcc05a7394b9c62a0801"
+    },
+    "failure": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v2_precreate_failure.json",
+      "sha256": "76683e69699d0a630bd3fdd3d752a143b2df8c473dc04ad8bcc9f82b7a24ee07"
+    },
+    "post_void_plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_post_void_planted_tests_v1.json",
+      "sha256": "b729610ddbf9aa656511599e5a16c6fe8123a1d722b6c9a74fc1e9402edffa11"
+    }
+  },
+  "next_action": "STOP_INFRASTRUCTURE_WORK_AND_RETURN_TO_DELIBERATE_RESEARCH_REVIEW_BEFORE_ANY_FUTURE_PAID_GATE",
+  "promotion_boundary": "NO_AUTOMATIC_RETRY;_NO_PAID_ACTION_NO_H100_NO_SCIENCE"
+}

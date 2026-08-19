@@ -1,0 +1,148 @@
+schema_version: 1
+program: parallax
+status: frozen_candidate_order
+freeze_id: parallax-tasks-v1
+authored: 2026-07-15
+
+firewalls:
+  item: [train, discovery_eval, confirmation_eval]
+  task: [basis_discovery, heldout_task_confirmation]
+  seed: [recipe_stability, confirmation]
+  confirmation_item_hashes_unread_during_discovery: true
+  promotion_reads_only: [heldout_gain, reachable_ceiling, seed_noise, contamination, label_shuffle]
+  promotion_forbids: [forgetting, Q_alignment, shared_write, causal_arm_contrasts]
+  minimum_discovery_training_seeds_per_lineage: 2
+  truth_sprint_seed_count_is_provisional: true
+
+shared_contract:
+  lineages: [pg1_pi, pg2]
+  same_semantic_items: true
+  lineage_native_token_ids: true
+  exact_prompt_text_shared_when_tokenizers_allow: true
+  metrics:
+    primary: exact_match_normalized
+    alternates: [candidate_log_likelihood, answer_identity, free_generation]
+  answer_normalization: nfkc_lower_strip_punctuation_collapse_whitespace
+  no_cross_lineage_numeric_threshold_copy: true
+
+candidate_order:
+  - class: visual_recognition
+    truth_sprint: true
+    candidates:
+      - id: vr_a_beans_balanced
+        source: hf_beans_pinned
+        prompt: "Identify the condition of the bean leaf. Answer with one label: {labels}."
+        target_view: answer_text
+        isolates: natural_image_category_readout
+      - id: vr_b_fashion_category
+        source: hf_fashion_mnist_pinned
+        prompt: "Identify the clothing category. Answer with one label: {labels}."
+        target_view: answer_text
+        isolates: fine_grained_category_readout
+  - class: visual_relation
+    truth_sprint: true
+    candidates:
+      - id: rel_a_spatial_selection
+        source: synthetic_shapes_v1
+        prompt: "Which labeled shape is {relation} the {reference}? Answer A, B, C, or D."
+        target_view: answer_letter
+        isolates: spatial_selection
+      - id: rel_b_relation_comparison
+        source: synthetic_shapes_v1
+        prompt: "Is the {first} {relation} the {second}? Answer yes or no."
+        target_view: answer_text
+        isolates: relation_composition
+  - class: ocr_grounding
+    truth_sprint: false
+    candidates:
+      - id: ocr_a_short_textvqa
+        source: textvqa_revision_to_freeze_before_use
+        prompt: "Read the image and answer briefly: {question}"
+        target_view: short_answer_text
+        isolates: natural_visual_text_binding
+      - id: ocr_b_rendered_text
+        source: synthetic_rendered_text_v1
+        prompt: "Read the image and answer briefly: {question}"
+        target_view: short_answer_text
+        isolates: controlled_visual_text_binding
+  - class: passage_reading
+    truth_sprint: false
+    candidates:
+      - id: read_a_answer_in_passage
+        source: synthetic_passage_v1
+        prompt: "Passage: {passage}\nQuestion: {question}\nAnswer:"
+        target_view: supplied_passage
+        isolates: literal_reading_without_stored_content
+      - id: read_b_compositional_passage
+        source: synthetic_passage_v1
+        prompt: "Passage: {passage}\nQuestion: {question}\nAnswer:"
+        target_view: supplied_passage
+        isolates: compositional_reading_without_stored_content
+  - class: stored_content
+    truth_sprint: false
+    candidates:
+      - id: stored_a_mmlu_answer_cloze
+        source: cais_mmlu_revision_to_freeze_before_use
+        prompt: "Question: {question}\nAnswer: {answer_prefix}"
+        target_view: cloze_recognition
+        isolates: existing_content_access
+      - id: stored_b_common_fact_cloze
+        source: curated_fact_bank_to_freeze_before_use
+        prompt: "Complete the fact: {prefix}"
+        target_view: cloze_recognition
+        isolates: common_fact_access
+  - class: new_content
+    truth_sprint: true
+    candidates:
+      - id: new_a_nonce_fact_binding
+        source: synthetic_nonce_facts_v1
+        prompt: "{context}\nQuestion: {question}\nAnswer:"
+        target_view: answer_text
+        isolates: text_new_content_acquisition
+      - id: new_b_image_nonce_binding
+        source: synthetic_nonce_images_v1
+        prompt: "This symbol is called {nonce}. Remember it."
+        evaluation_prompt: "What is this symbol called?"
+        target_view: answer_text
+        isolates: visual_new_content_acquisition
+  - class: interface_remap
+    truth_sprint: true
+    candidates:
+      - id: iface_a_permuted_abcd
+        source: synthetic_interface_v1
+        prompt: "{question}\nA. {a}\nB. {b}\nC. {c}\nD. {d}\nAnswer with the letter."
+        target_view: answer_letter
+        isolates: output_code_remap_with_content_fixed
+      - id: iface_b_nonce_output_codes
+        source: synthetic_interface_v1
+        prompt: "{question}\nAnswer only with the registered code."
+        target_view: nonce_code
+        isolates: stable_novel_output_interface
+  - class: generation_style
+    truth_sprint: false
+    candidates:
+      - id: gen_a_caption_record
+        source: caption_bank_revision_to_freeze_before_use
+        prompt: "Describe the image as: object=<...>; attribute=<...>; setting=<...>."
+        target_view: free_generation
+        isolates: structured_generation
+      - id: gen_b_caption_style
+        source: caption_bank_revision_to_freeze_before_use
+        prompt: "Describe the image in exactly {length} words using {style} style."
+        target_view: free_generation
+        isolates: style_and_length_control
+
+promotion:
+  lineage_independent: true
+  requires:
+    - objective_moves
+    - heldout_gain_ci_excludes_zero
+    - gain_clears_discovery_frozen_fraction_of_reachable_ceiling
+    - not_base_saturated
+    - not_floor_limited
+    - primary_and_alternate_view_valid
+    - contamination_control_green
+    - label_shuffle_control_green
+    - two_discovery_training_seeds
+  paired_primary_requires_range_in_both_lineages: true
+  retain_and_report_every_rejected_candidate: true

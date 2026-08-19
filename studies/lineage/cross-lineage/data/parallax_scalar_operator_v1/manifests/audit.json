@@ -1,0 +1,28 @@
+{
+  "content_manifest_sha256": "b644edf8df6d01ca76961c8209f3140fd5fae0ccdc4311faf81c73244fb64bba",
+  "errors": [],
+  "items_jsonl_sha256": "d6855f4d8e9876ed8069f9ce6f065771cc6794a64cae9f58c1b62ba31dc8559d",
+  "prior_panel_metadata_rows_parsed": [
+    48,
+    48
+  ],
+  "prior_panel_overlap": {
+    "image_hashes": 0,
+    "item_ids": 0,
+    "source_identities": 0
+  },
+  "schema_version": 1,
+  "split_counts": {
+    "confirmation_eval": 8
+  },
+  "status": "GREEN",
+  "target_balance": {
+    "A": 2,
+    "B": 2,
+    "C": 2,
+    "D": 2
+  },
+  "unique_image_hashes": 8,
+  "unique_item_ids": 8,
+  "unique_source_identities": 8
+}

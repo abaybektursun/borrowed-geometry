@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:50:40Z",
+  "program": "parallax",
+  "status": "FROZEN_EXECUTION_OVERRIDE_NO_PAID_ACTION",
+  "scope": "pg1_optimizer_scale_microgate_storage_and_lifecycle_only",
+  "reason": "AWS_S3_is_the_only_durable_store;_persistent_Vast_storage_is_unnecessary_and_forbidden",
+  "applies_to": {
+    "source_contract": {
+      "path": "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_source_contract_v1.json",
+      "sha256": "fe693a6f9ed9542170a5cba8e539308875f09e1143e33375032136da94c212c9"
+    },
+    "storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+      "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+    },
+    "transport_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v75.json",
+      "sha256": "523d12bd32415da4b881edefa90bf5722415b6158b773157375f74db6483dc9c"
+    }
+  },
+  "override": {
+    "source_contract_field": "destination.persistent_system_of_record",
+    "historical_value": "vast_volume_45042496",
+    "replacement": "private_versioned_amazon_s3_exact_object_versions",
+    "post_run_phrase": {
+      "historical": "persistent_upload_hash_verification",
+      "replacement": "S3_HTTP_200_plus_version_id_then_exact_immutable_GET_size_SHA256_encryption_and_identity_verification"
+    }
+  },
+  "invariants": {
+    "durable_provider": "amazon_s3",
+    "aws_profile_on_control_plane": "fuelos",
+    "aws_region": "us-east-1",
+    "aws_credentials_on_vast_worker": false,
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_volume_gateway": "FORBIDDEN",
+    "vast_copy": "FORBIDDEN",
+    "vast_instance_disk": "EPHEMERAL_SCRATCH_ONLY",
+    "maximum_ephemeral_scratch_gb": 1000,
+    "scratch_destroyed_with_worker": true,
+    "automatic_paid_retry": false
+  },
+  "terminal_order": [
+    "hydrate_exact_versioned_inputs_from_S3_to_ephemeral_scratch_and_verify_each_hash",
+    "run_the_bounded_microgate",
+    "write_terminal_result_atomically_on_ephemeral_scratch",
+    "PUT_terminal_result_to_private_versioned_S3",
+    "require_HTTP_200_and_version_id",
+    "worker_self_DESTROY_immediately",
+    "controller_GETs_the_exact_immutable_version_and_verifies_identity",
+    "guardian_self_DESTROYs",
+    "prove_zero_Vast_instances_and_zero_Vast_volumes"
+  ],
+  "failure_order": [
+    "worker_self_STOPs_if_terminal_S3_PUT_is_not_durable",
+    "independent_guardian_bounds_GPU_billing",
+    "preserve_ephemeral_scratch_only_for_bounded_recovery",
+    "recover_to_S3_or_record_failure_then_DESTROY",
+    "prove_zero_Vast_instances_and_zero_Vast_volumes"
+  ],
+  "scientific_contract": {
+    "source_bytes_changed": false,
+    "matrix_changed": false,
+    "task_or_split_changed": false,
+    "optimizer_or_threshold_changed": false,
+    "claim_scope_changed": false,
+    "execution_only_override": true
+  },
+  "authorization": {
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_or_data_read": false,
+    "training": false,
+    "science": false
+  },
+  "next_required_artifact": "separate_content_hashed_H100_microgate_execution_freeze_binding_this_amendment_and_current_market",
+  "promotion_boundary": "POLICY_CORRECTION_ONLY;_NO_PAID_ACTION_OR_SCIENTIFIC_PROMOTION"
+}

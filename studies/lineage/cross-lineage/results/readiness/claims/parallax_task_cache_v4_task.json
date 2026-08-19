@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-task-cache-v4",
+  "created_utc": "2026-07-17T03:39:17.871424+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v51.json",
+  "lifecycle_spec_sha256": "46d205c24db554eae1f141b56bdbc46a31294124805b6f5811b6adf9cfc7b1f5",
+  "mode": "task",
+  "pid": 21569,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

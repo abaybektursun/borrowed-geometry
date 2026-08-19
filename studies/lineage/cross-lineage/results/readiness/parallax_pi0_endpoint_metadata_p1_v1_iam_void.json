@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:02:00Z",
+  "status": "VOID_AWS_IAM_PREFIX_BEFORE_METADATA_PAYLOAD",
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v1",
+  "instance": {
+    "instance_id": "i-0c4ab04e4f3ab7b33",
+    "instance_type": "t3a.small",
+    "lifecycle": "spot",
+    "availability_zone": "us-east-1f",
+    "launch_utc": "2026-07-18T20:56:18Z",
+    "user_termination_utc": "2026-07-18T20:59:19Z",
+    "paid_wall_seconds_upper": 181,
+    "spot_price_usd_per_hour": 0.0084,
+    "compute_cost_usd_upper": 0.000423,
+    "terminal_state": "terminated",
+    "attached_volumes_after_termination": []
+  },
+  "failure": {
+    "class": "INSTANCE_ROLE_S3_PREFIX_MISMATCH",
+    "attempted_prefix": "arn:aws:s3:::pg-lineage-769063704696/parallax/metadata-probes/*",
+    "role": "parallax-cloud-builder-role",
+    "inline_policy": "parallax-cloud-builder",
+    "allowed_prefix": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "console_terminal_line": "WAITING_FOR_EXTERNAL_REAPER_RELEASE run_id=parallax-pi0-endpoint-metadata-p1-v1 instance_id=i-0c4ab04e4f3ab7b33",
+    "payload_release_observed_by_worker": false,
+    "public_metadata_requests": 0,
+    "public_metadata_bytes": 0,
+    "model_checkpoint_package_dataset_simulator_container_bodies_read": 0,
+    "GPU_operations": 0,
+    "science_items_read": 0
+  },
+  "durable_s3_versions": [
+    {
+      "key": "parallax/metadata-probes/parallax-pi0-endpoint-metadata-p1-v1/input/spec.json",
+      "version_id": "WRm2nRrLiZZRcwQK5I.0pNcMV_2knjTo",
+      "bytes": 6275,
+      "role": "exact_small_input"
+    },
+    {
+      "key": "parallax/metadata-probes/parallax-pi0-endpoint-metadata-p1-v1/input/probe.py",
+      "version_id": "z9wJCtP.dwHvQ4oEjCqCCcXpSyZqfRNf",
+      "bytes": 27543,
+      "role": "exact_small_input"
+    },
+    {
+      "key": "parallax/metadata-probes/parallax-pi0-endpoint-metadata-p1-v1/RELEASE.json",
+      "version_id": "IeFsTA7sUorC0hNtR4t4dtJMxYGIKciy",
+      "bytes": 205,
+      "role": "controller_release_not_readable_by_worker"
+    }
+  ],
+  "absent_s3_outputs": [
+    "job.log",
+    "result.json",
+    "checksums.json",
+    "STATUS.json"
+  ],
+  "terminal_account": {
+    "path": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v1/terminal-account.json",
+    "sha256": "53e2fcc0c0460a58eadfad8223b3afda06adf3fa0c6613e2dc57cd0124303017",
+    "PARALLAX_AWS_instances": 0,
+    "PARALLAX_AWS_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0
+  },
+  "bindings": {
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v120.json",
+      "sha256": "ce80446042ebcabe93fe2cf74470717b60a50fa9d453310f1dc4bf41f37944d4"
+    },
+    "spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_metadata_p1_v1.json",
+      "sha256": "944d4d5ed327d0336e7a0aea61b8daca3a7add7d958d648ab0b9e01408d40e1b"
+    }
+  },
+  "automatic_retry": false,
+  "retry_authorized": false,
+  "P1_result": null,
+  "P2_licensed": false,
+  "science_claim": null,
+  "next_boundary": "FRESH_V2_SPEC_PREFIXED_UNDER_EXISTING_EXACT_ROLE_POLICY_THEN_NEW_TEST_NO_CREATE_AND_ONE_SHOT_FREEZE",
+  "claim_boundary": "PRE_PAYLOAD_IAM_VOID_ONLY_NO_METADATA_OR_SCIENCE_RESULT"
+}

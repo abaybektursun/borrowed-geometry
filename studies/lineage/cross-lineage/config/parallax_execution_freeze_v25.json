@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:03:20Z",
+  "program": "parallax",
+  "status": "FROZEN_NO_COMPUTE_PERMISSION_DIAGNOSTIC_ONLY",
+  "provider": "vast.ai",
+  "reason": "v14 live scoped STOP was RED with HTTP 401; identify the manage endpoint key using nonexistent ID requests",
+  "authorization": {
+    "temporary_api_keys": "endpoint_candidates_only_auto_revoke",
+    "nonexistent_instance_put": 999999999,
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "preconditions": {
+    "active_instances": 0,
+    "temporary_probe_keys": 0,
+    "tests": "75 passed",
+    "red_control_receipt_sha256": "8c0d846d880872b57ae8b2150b8852ab70049fc81fb3b819f58fb01b9cab7ae1",
+    "diagnostic": {
+      "path": "infra/vast/parallax/scoped_permission_probe.py",
+      "sha256": "4a22603d156822dde1ce0a832ef4b55947f736ca09ef34c110845decadece5c7"
+    }
+  },
+  "candidate_endpoints": [
+    "api.instance",
+    "api.instance.manage",
+    "api.instance.update",
+    "api.instance.destroy",
+    "api.instances.manage",
+    "api.instances.update"
+  ],
+  "output": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_permission_probe_v1.json",
+  "required_terminal_state": "all temporary keys absent and active instances zero",
+  "next_action": "RUN_DIAGNOSTIC_ONCE_AND_REFREEZE"
+}

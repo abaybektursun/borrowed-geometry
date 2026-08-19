@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T18:57:00Z",
+  "status": "SUPERSEDED_BEFORE_PAID_MUTATION",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v1.json",
+    "sha256": "b925a2696548e2e3a6c7f90eab0a1ecd681b10b817446f3dfc08b751349e656e"
+  },
+  "execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v112.json",
+    "sha256": "2e83d9c4412aaad63d15a567d0d3b2bcf4b61c277a73e99f1aa87959061d49c2"
+  },
+  "reason": "worker-independent exact 14-object overlay identity inventory added before launch",
+  "replacement_launch_spec": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v2.json",
+  "replacement_freeze": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v113.json",
+  "instances_created": 0,
+  "h100_instances_created": 0,
+  "vast_volumes_created": 0,
+  "s3_result_objects_written": 0,
+  "gpu_operations": 0,
+  "paid_action": false,
+  "automatic_retry": false
+}

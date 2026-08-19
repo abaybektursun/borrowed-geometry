@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:30:32Z",
+  "status": "GREEN",
+  "scope": "PG2_model_S3_stage_planted_and_regression_tests",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests",
+  "exit_code": 0,
+  "tests_passed": 277,
+  "wall_seconds": 6.49,
+  "targeted_test_file": {
+    "path": "infra/vast/parallax/tests/test_pg2_model_stage_launch.py",
+    "sha256": "a19c81f58dfa4425b931e21d17011880dff72ef718565c7e51b5debda38d76b1",
+    "tests": 7
+  },
+  "bound_artifacts": {
+    "spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_model_s3_stage_v1.json", "sha256": "85afd897006a97551cd55ac427a25be7cd690f436a965213b4979fa36df191bf"},
+    "no_create": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_no_create_v2.json", "sha256": "79d28a058630e5c88e9aacf972e454c028d5fcba91d044613eb26e8dd9218c5e"},
+    "user_data": {"path": "infra/aws_parallax/pg2_model_stage_user_data.sh", "sha256": "70a81b199380116ded57db53f38aff6f5848f7813cbafeaae34a043f84028430"},
+    "controller": {"path": "infra/aws_parallax/pg2_model_stage_launch.py", "sha256": "d89c2581aa10017010d17c75bcc35d7432f1cde5d9fe0ae08848fdec04f11abe"}
+  },
+  "planted_failures": [
+    "GPU_or_compute_contract_drift_refused",
+    "file_byte_identity_drift_refused",
+    "credential_absent_from_user_data_and_create_arguments",
+    "unresolved_user_data_placeholder_refused",
+    "non_content_addressed_final_key_refused",
+    "existing_temporary_or_final_object_refused",
+    "nonzero_AWS_or_Vast_account_refused",
+    "missing_EventBridge_release_keeps_payload_inert",
+    "full_object_checksum_or_version_failure_blocks_final_promotion",
+    "temporary_objects_retained_until_final_versions_verify",
+    "automatic_retry_absent"
+  ],
+  "live_read_only_evidence": {
+    "AWS_EC2_exact_construction_dry_run": "GREEN_DRY_RUN_OPERATION",
+    "authenticated_HuggingFace_HEADs": 9,
+    "exact_revision_HEADs": 9,
+    "exact_size_HEADs": 9,
+    "model_bodies_downloaded": 0,
+    "absent_temporary_and_final_keys": 18,
+    "S3_versioning": "Enabled",
+    "S3_encryption": "AES256",
+    "S3_public_access_blocked": true,
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0
+  },
+  "mutation": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "SSM_parameters_created": 0,
+    "IAM_policies_created": 0,
+    "S3_objects_written": 0,
+    "model_bytes_downloaded_to_laptop": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "GPU_operations": 0
+  },
+  "paid_authorization": false,
+  "claim_boundary": "TEST_AND_NO_CREATE_ONLY_NO_MODEL_STAGING_LOAD_GPU_OR_SCIENCE"
+}

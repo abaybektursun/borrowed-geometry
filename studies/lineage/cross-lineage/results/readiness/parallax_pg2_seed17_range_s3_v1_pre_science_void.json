@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:08:59Z",
+  "status": "VOID_PRE_SCIENCE_H100_SSH_ACCESS_BOUNDARY",
+  "run_id": "parallax-pg2-seed17-range-s3-v1",
+  "scope": "one_shot_consumed_before_worker_SSH_or_job_release",
+  "cause": {
+    "proven": "selected H100 reported running but direct SSH did not become reachable within the frozen post-running deadline",
+    "deadline_seconds": 60,
+    "attempts": 13,
+    "last_error": "SSH probe timed out inside post-running deadline",
+    "unproven": "whether the host SSH service, provider port mapping, or transient network path was the underlying fault"
+  },
+  "instances": {
+    "guardian": {
+      "instance_id": 45239349,
+      "machine_id": 21746,
+      "gpu_name": "RTX 3060",
+      "geolocation": "Poland, PL",
+      "quoted_total_usd_per_hour": 0.05251851851851852
+    },
+    "worker": {
+      "instance_id": 45239408,
+      "machine_id": 142009,
+      "offer_id": 43097894,
+      "gpu_name": "H100 PCIE",
+      "geolocation": "United Arab Emirates, AE",
+      "quoted_total_usd_per_hour": 1.8888888888888886,
+      "ephemeral_scratch_gb": 80
+    }
+  },
+  "lifecycle": {
+    "guardian_exact_worker_ID_acknowledged": true,
+    "job_released": false,
+    "worker_cleanup_action": "destroy",
+    "worker_and_guardian_consecutive_absences": 3,
+    "whole_account_consecutive_zero_observations": 3,
+    "active_instances_after": 0,
+    "active_volumes_after": 0,
+    "automatic_paid_retry": false
+  },
+  "data_and_science": {
+    "worker_SSH_reached": false,
+    "presigned_input_contract_created": false,
+    "source_or_model_bytes_downloaded": 0,
+    "model_loads": 0,
+    "train_items_read": 0,
+    "discovery_items_read": 0,
+    "confirmation_items_read": 0,
+    "training_updates": 0,
+    "scientific_result": false
+  },
+  "durability": {
+    "artifact_key": "parallax/results/parallax-pg2-seed17-range-s3-v1/artifacts.tar",
+    "artifact_versions_or_delete_markers": 0,
+    "terminal_key": "parallax/results/parallax-pg2-seed17-range-s3-v1/terminal.json",
+    "terminal_versions_or_delete_markers": 0,
+    "claim_consumed": true,
+    "vast_persistent_volumes_created": 0
+  },
+  "evidence": {
+    "launch_state": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_range_screen_pg2_seed17_v1/launch-state.json",
+      "sha256": "baf0f43c378845ffb057282f97a091922e23cebd30f1b080b65a6d47759f140a"
+    },
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_seed17_range_s3_v1.json",
+      "sha256": "bee06bb3a69e1227cb41f1c4eca39bdfb9938c3850b11619120fb07854b78d28"
+    },
+    "invoice": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_s3_v1_invoice.json",
+      "sha256": "e73dd1e4ec20db1b0c4da3b526de499e38b32c7f85a589c9092720e35f52c0cb"
+    }
+  },
+  "posted_provider_subtotal_usd": 0.066,
+  "next_boundary": "quarantine_machine_142009_return_all_paid_action_off_then_issue_any_fresh_identity_only_after_new_no_create",
+  "claim_boundary": "NO_PG2_RANGE_EVIDENCE_AND_NO_CHANGE_TO_SCIENTIFIC_STATE"
+}

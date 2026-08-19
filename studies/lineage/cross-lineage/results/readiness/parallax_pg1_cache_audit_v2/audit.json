@@ -1,0 +1,36 @@
+{
+  "audit_id": "parallax-pg1-cache-audit-v2",
+  "audit_result": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_pg1_cache_audit_v2/audit-result.json",
+  "audit_result_sha256": "e07ab147e5db2865f0e89bba3a54702177f5bd8f810ec060bfecaff33c9f6258",
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_cache_audit_v2_audit.json",
+  "authorization_claim_sha256": "0abc3ceab124d7403583d41b7e415e174e50922d4282c4c25a3b4ed94ae5b166",
+  "automatic_retry": false,
+  "durable_volume_result": "/volume/parallax/cache-audits/parallax-pg1-cache-audit-v2/audit-result.json",
+  "elapsed_seconds": 36.33091437071562,
+  "file_count": 12,
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_dph_total": 0.10162962962962963,
+  "gateway_instance_id": 45135675,
+  "gpu_work": false,
+  "local_bootstrap_reaper": {
+    "elapsed_seconds": 30.898492541047744,
+    "gateway_label": "parallax-guard-parallax-pg1-cache-audit-v2",
+    "run_id": "parallax-pg1-cache-audit-v2",
+    "schema_version": 1,
+    "status": "HANDED_OFF_TO_REMOTE_SCOPED_DEADMAN",
+    "target": "remote_scoped_deadman"
+  },
+  "model_loaded": false,
+  "result_triggered_stop_armed": true,
+  "schema_version": 1,
+  "scoped_lifecycle_api_key_id": 23043101,
+  "status": "GREEN",
+  "stop_before_destroy_requested": true,
+  "verified_bytes": 11715866017,
+  "volume_id": 45042496,
+  "worker_created": false
+}

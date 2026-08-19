@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX input staging gate comparison</title>
+  <desc id="desc">Both tested cross-host paths miss the five minute target. S3 is exact and faster than serial rsync, but projects 963 seconds.</desc>
+  <rect width="1200" height="520" fill="#0b1020"/>
+  <text x="60" y="70" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="34" font-weight="700">Input staging: exact, safe — still too slow</text>
+  <text x="60" y="108" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="19">Projected time for the exact 11.716 GB PaliGemma-1 cache</text>
+  <line x1="250" y1="170" x2="1100" y2="170" stroke="#334155" stroke-width="2"/>
+  <line x1="250" y1="170" x2="250" y2="420" stroke="#334155" stroke-width="2"/>
+  <line x1="405" y1="155" x2="405" y2="420" stroke="#22c55e" stroke-width="3" stroke-dasharray="8 8"/>
+  <text x="405" y="145" text-anchor="middle" fill="#4ade80" font-family="system-ui,sans-serif" font-size="16">300 s gate</text>
+  <text x="230" y="235" text-anchor="end" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="19">S3 → worker</text>
+  <rect x="250" y="200" width="497" height="54" rx="8" fill="#f59e0b"/>
+  <text x="765" y="234" fill="#fef3c7" font-family="system-ui,sans-serif" font-size="19" font-weight="700">963 s · 11.60 MiB/s · 48/48 exact</text>
+  <text x="230" y="335" text-anchor="end" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="19">Vast volume → worker</text>
+  <rect x="250" y="300" width="850" height="54" rx="8" fill="#ef4444"/>
+  <text x="1080" y="334" text-anchor="end" fill="#fee2e2" font-family="system-ui,sans-serif" font-size="19" font-weight="700">≈2,910 s · 4.03 MiB/s · aborted early</text>
+  <text x="60" y="460" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="21" font-weight="700">Decision: no full mirror, no H100 science, no retry of either path.</text>
+  <text x="60" y="494" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="17">Next gate must test a materially different topology, not spend more on a known miss.</text>
+</svg>

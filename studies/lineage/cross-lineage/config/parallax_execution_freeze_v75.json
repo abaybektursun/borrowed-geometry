@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:40:00Z",
+  "program": "parallax",
+  "status": "FROZEN_TRANSPORT_GREEN_NO_PAID_ACTION",
+  "supersedes": "parallax_execution_freeze_v74.json",
+  "scope": "post_corrected_stock_transport_gate_v2",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "terminal_state": {
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0,
+    "live_S3_then_self_destroy_proof": "GREEN",
+    "guardian_self_destroy": "GREEN_ACCOUNT_ZERO",
+    "transport_promotion_only": true
+  },
+  "bound_artifacts": {
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_ephemeral_s3_terminal_stock_gate_v2.json",
+      "sha256": "5a7fae02ba94ca5e72be4d78b41c89290f48cdfce96f0203080d08c952b2cda2"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_stock_gate_v2/receipt.json",
+      "sha256": "eadfa5ab2ecdc20a6bb929e0dd3a9ee3fbeddc7ab61a716d0eb185b59d48887c"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_stock_gate_v2/terminal.json",
+      "sha256": "3bfd583f3acc284b6f3011e0fd85c678f7a15d6b7d8648a5dd3a95dc2d94d419"
+    },
+    "storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+      "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+    }
+  },
+  "live_proof": {
+    "guardian": {
+      "instance_id": 45219810,
+      "machine_id": 52447,
+      "gpu": "GTX 1660 S",
+      "dph_total": 0.05611111111111111
+    },
+    "worker": {
+      "instance_id": 45219836,
+      "machine_id": 139007,
+      "gpu": "RTX 2070",
+      "dph_total": 0.05611111111111111
+    },
+    "S3": {
+      "bucket": "pg-lineage-769063704696",
+      "key": "parallax/results/parallax-ephemeral-s3-terminal-stock-gate-v2/terminal.json",
+      "version_id": "BGUs7E9w22iFPBf9X3cqP05Ne1x2acqQ",
+      "bytes": 1178,
+      "sha256": "3bfd583f3acc284b6f3011e0fd85c678f7a15d6b7d8648a5dd3a95dc2d94d419",
+      "server_side_encryption": "AES256",
+      "independent_full_restore_byte_identical": true
+    },
+    "job_wall_seconds": 0.11465778085403144,
+    "lifecycle_wall_seconds": 99.27710145909805,
+    "automatic_retry": false
+  },
+  "promotion_boundary": "TRANSPORT_ONLY;_NO_H100_MODEL_DATA_TRAINING_OR_SCIENCE_AUTHORIZATION",
+  "next_action": "READ_ONLY_AUDIT_AND_SEPARATE_FREEZE_OF_REGISTERED_PG1_OPTIMIZER_SCALE_MICROGATE"
+}

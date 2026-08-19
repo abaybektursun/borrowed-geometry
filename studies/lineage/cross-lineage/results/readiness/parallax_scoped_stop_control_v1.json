@@ -1,0 +1,30 @@
+{
+  "account_destroy_requested_in_finally": true,
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_scoped_stop_control_v1.json",
+  "endpoint_scoped_STOP": "PENDING",
+  "failure": {
+    "message": "provider-side STOP was not observed; last status=running",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work": false,
+  "instance_id": 45110588,
+  "relay_ssh": "GREEN",
+  "schema_version": 1,
+  "scoped_deadman_armed": "GREEN",
+  "scoped_key_authority": {
+    "active_instance_count_before_probe": 0,
+    "instance_list_allowed": true,
+    "secret_logged": false,
+    "status": "GREEN",
+    "volume_endpoint_denied": true,
+    "volume_endpoint_http_status": 401
+  },
+  "scoped_lifecycle_api_key_id": 23042202,
+  "stage": "vast_gateway_control_probe",
+  "status": "RED"
+}

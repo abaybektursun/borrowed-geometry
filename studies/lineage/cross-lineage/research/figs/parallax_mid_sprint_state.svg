@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX mid-sprint state</title>
+  <desc id="desc">Two separate PaliGemma causal rails, completed and failed gates, and the next legal training path.</desc>
+  <defs>
+    <style>
+      .bg{fill:#09111f}.panel{fill:#111d31;stroke:#263a58;stroke-width:2}.title{font:700 38px ui-sans-serif,system-ui;fill:#f5f7fb}.sub{font:500 19px ui-sans-serif,system-ui;fill:#aab8cc}.rail{font:700 23px ui-sans-serif,system-ui;fill:#fff}.node{stroke-width:3;rx:18}.green{fill:#123d36;stroke:#38d39f}.amber{fill:#43351b;stroke:#f3b83f}.red{fill:#401f29;stroke:#ff6b7a}.blue{fill:#172f4f;stroke:#64a8ff}.gray{fill:#242d3d;stroke:#738198}.txt{font:650 18px ui-sans-serif,system-ui;fill:#f6f8fc}.small{font:500 15px ui-sans-serif,system-ui;fill:#c3cedd}.tiny{font:600 13px ui-sans-serif,system-ui;fill:#aab8cc;letter-spacing:.4px}.arrow{stroke:#7086a5;stroke-width:4;fill:none;marker-end:url(#m)}.dash{stroke-dasharray:9 8}.divider{stroke:#263a58;stroke-width:2}.callout{fill:#0d2742;stroke:#4f9ce8;stroke-width:2;rx:16}.step{font:700 17px ui-sans-serif,system-ui;fill:#eaf3ff}.num{font:800 19px ui-sans-serif,system-ui;fill:#72b5ff}.legend{font:600 14px ui-sans-serif,system-ui;fill:#d7dfeb}
+    </style>
+    <marker id="m" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7086a5"/></marker>
+  </defs>
+  <rect class="bg" width="1600" height="1080"/>
+  <text class="title" x="70" y="68">PARALLAX: two causal rails, one experimental grammar</text>
+  <text class="sub" x="70" y="103">Primary claims stay on PaliGemma 1 → π; PaliGemma 2 is a supporting boundary model.</text>
+
+  <rect class="panel" x="55" y="135" width="1490" height="470" rx="24"/>
+  <text class="rail" x="88" y="185">PRIMARY RAIL</text>
+  <text class="tiny" x="88" y="210">MAIN CLAIM LINEAGE</text>
+  <rect class="node green" x="88" y="235" width="235" height="96"/>
+  <text class="txt" x="205" y="273" text-anchor="middle">SigLIP + Gemma 1</text><text class="small" x="205" y="301" text-anchor="middle">G0 / G1 green</text>
+  <path class="arrow" d="M323 283 H385"/><text class="tiny" x="354" y="263" text-anchor="middle">FUSION</text>
+  <rect class="node amber" x="385" y="235" width="235" height="96"/>
+  <text class="txt" x="502" y="273" text-anchor="middle">PaliGemma 1</text><text class="small" x="502" y="301" text-anchor="middle">behavior: NO RANGE</text>
+  <path class="arrow" d="M620 283 H682"/>
+  <rect class="node blue" x="682" y="235" width="205" height="96"/>
+  <text class="txt" x="784" y="273" text-anchor="middle">π0</text><text class="small" x="784" y="301" text-anchor="middle">still missing</text>
+  <path class="arrow dash" d="M887 283 H940"/>
+  <rect class="node gray" x="940" y="235" width="180" height="96"/>
+  <text class="txt" x="1030" y="273" text-anchor="middle">π0.5</text><text class="small" x="1030" y="301" text-anchor="middle">optional</text>
+
+  <line class="divider" x1="88" y1="365" x2="1510" y2="365"/>
+  <text class="rail" x="88" y="415">SUPPORTING RAIL</text>
+  <text class="tiny" x="88" y="440">BOUNDARY / REPLICATION LINEAGE</text>
+  <rect class="node green" x="88" y="465" width="235" height="96"/>
+  <text class="txt" x="205" y="503" text-anchor="middle">SigLIP + Gemma 2</text><text class="small" x="205" y="531" text-anchor="middle">G0 / G1 green</text>
+  <path class="arrow" d="M323 513 H385"/><text class="tiny" x="354" y="493" text-anchor="middle">FUSION</text>
+  <rect class="node green" x="385" y="465" width="235" height="96"/>
+  <text class="txt" x="502" y="499" text-anchor="middle">PaliGemma 2-pt</text><text class="small" x="502" y="527" text-anchor="middle">directional range</text><text class="small" x="502" y="549" text-anchor="middle">G2 redesign</text>
+  <path class="arrow" d="M620 513 H682"/>
+  <rect class="node blue" x="682" y="465" width="238" height="96"/>
+  <text class="txt" x="801" y="503" text-anchor="middle">PaliGemma 2-mix</text><text class="small" x="801" y="531" text-anchor="middle">still missing</text>
+
+  <rect class="node red" x="1190" y="218" width="310" height="132"/>
+  <text class="txt" x="1345" y="252" text-anchor="middle">Shared SigLIP graft</text><text class="small" x="1345" y="280" text-anchor="middle">VOID: no native range</text><text class="tiny" x="1345" y="309" text-anchor="middle">BRIDGE CLOSED</text><text class="tiny" x="1345" y="329" text-anchor="middle">RAILS STAY SEPARATE</text>
+  <path class="arrow dash" d="M1190 284 H1135 V513 H920"/>
+
+  <rect class="panel" x="55" y="635" width="1490" height="365" rx="24"/>
+  <text class="rail" x="88" y="687">NEXT LEGAL PATH — NO H100 RENTAL BEFORE LOCAL PLANTED GATES</text>
+  <rect class="callout" x="88" y="725" width="250" height="170"/>
+  <text class="num" x="112" y="758">1</text><text class="step" x="143" y="758">Planted trainer tests</text>
+  <text class="small" x="112" y="793">loss mask · LoRA identity</text><text class="small" x="112" y="819">optimizer scope · determinism</text><text class="small" x="112" y="845">interrupt/resume · adjudicator</text><text class="tiny" x="112" y="876">LOCAL / NO PAID GPU</text>
+  <path class="arrow" d="M338 810 H378"/>
+  <rect class="callout" x="378" y="725" width="250" height="170"/>
+  <text class="num" x="402" y="758">2</text><text class="step" x="433" y="758">H100 one-update gate</text>
+  <text class="small" x="402" y="793">native processor · finite grads</text><text class="small" x="402" y="819">base weights byte-stable</text><text class="small" x="402" y="845">confirmation remains sealed</text><text class="tiny" x="402" y="876">≤ 30 MIN / MECHANICAL</text>
+  <path class="arrow" d="M628 810 H668"/>
+  <rect class="callout" x="668" y="725" width="250" height="170"/>
+  <text class="num" x="692" y="758">3</text><text class="step" x="723" y="758">One H100 cell</text>
+  <text class="small" x="692" y="793">cheapest suitable Vast H100</text><text class="small" x="692" y="819">train · restore · resume</text><text class="small" x="692" y="845">measure time / bytes / memory</text><text class="tiny" x="692" y="876">PILOT — NO SCIENCE CLAIM</text>
+  <path class="arrow" d="M918 810 H958"/>
+  <rect class="callout" x="958" y="725" width="250" height="170"/>
+  <text class="num" x="982" y="758">4</text><text class="step" x="1013" y="758">Paired range MDE</text>
+  <text class="small" x="982" y="793">perception · both lineages</text><text class="small" x="982" y="819">≤ 4 science cells</text><text class="small" x="982" y="845">provisional only</text><text class="tiny" x="982" y="876">FIRST CAUSAL TRAINING READ</text>
+  <path class="arrow" d="M1208 810 H1248"/>
+  <rect class="callout" x="1248" y="725" width="250" height="170"/>
+  <text class="num" x="1272" y="758">5</text><text class="step" x="1303" y="758">Signed GO packet</text>
+  <text class="small" x="1272" y="793">before remaining classes</text><text class="small" x="1272" y="819">second packet for seed 2</text><text class="small" x="1272" y="845">NO-GO is a valid result</text><text class="tiny" x="1272" y="876">CONTENT-HASHED DECISION</text>
+
+  <rect x="88" y="930" width="16" height="16" fill="#123d36" stroke="#38d39f"/><text class="legend" x="114" y="944">banked green</text>
+  <rect x="245" y="930" width="16" height="16" fill="#43351b" stroke="#f3b83f"/><text class="legend" x="271" y="944">bounded / no range</text>
+  <rect x="445" y="930" width="16" height="16" fill="#401f29" stroke="#ff6b7a"/><text class="legend" x="471" y="944">closed by registered gate</text>
+  <rect x="690" y="930" width="16" height="16" fill="#172f4f" stroke="#64a8ff"/><text class="legend" x="716" y="944">scientifically missing</text>
+  <text class="tiny" x="1498" y="969" text-anchor="end">Vast.ai only · H100 · new PARALLAX runtime</text>
+</svg>

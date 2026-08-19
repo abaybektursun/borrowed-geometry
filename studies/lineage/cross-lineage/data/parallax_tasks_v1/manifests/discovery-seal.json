@@ -1,0 +1,15 @@
+{
+  "confirmation_values_emitted": 0,
+  "discovery_manifest_sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902",
+  "discovery_rows": 3072,
+  "policy": "training_runtimes_must_open_only_items.discovery.jsonl",
+  "routed_counts": {
+    "confirmation_eval": 1024,
+    "discovery_eval": 1024,
+    "train": 2048
+  },
+  "schema_version": 1,
+  "source_manifest_sha256": "a193a82a738fc0fe82775e1b0713299496f213067653858cd41967ebebbc2c7a",
+  "source_rows": 4096,
+  "status": "GREEN"
+}

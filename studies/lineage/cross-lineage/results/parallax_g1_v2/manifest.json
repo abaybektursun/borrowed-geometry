@@ -1,0 +1,75 @@
+{
+  "created_utc": "2026-07-16T07:09:41.457042+00:00",
+  "entries": [
+    {
+      "bytes": 1623,
+      "path": "01_primary_core.stderr.log",
+      "sha256": "9161506c43472d8796bb7edaa76df1b630922242149cc3b226f18194f5312126"
+    },
+    {
+      "bytes": 113,
+      "path": "01_primary_core.stdout.log",
+      "sha256": "73bbe727dac36f148da7e88d5ef8e8fdd620b47e774e02dd94e0ebf7a3db9586"
+    },
+    {
+      "bytes": 778,
+      "path": "02_pi_sidecar.stderr.log",
+      "sha256": "a95b489f7260e8562b988ab4fd0595df8dc415608cc75a95d3c34f33abb60e04"
+    },
+    {
+      "bytes": 111,
+      "path": "02_pi_sidecar.stdout.log",
+      "sha256": "570460d86ddfffc8868d4ede2039b6b9d19c5562191197fc272221b4188948ed"
+    },
+    {
+      "bytes": 1678,
+      "path": "03_supporting_core.stderr.log",
+      "sha256": "e71ed3b4b212a2c13b668f18c1aa494fa9df0aba2bed6f296e935534ec9f97ba"
+    },
+    {
+      "bytes": 113,
+      "path": "03_supporting_core.stdout.log",
+      "sha256": "2654d703f7c03530358191ae27a5e37df040c0cf38de818b305744e9a2c5ac08"
+    },
+    {
+      "bytes": 0,
+      "path": "04_paired_adjudication.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 112,
+      "path": "04_paired_adjudication.stdout.log",
+      "sha256": "3495b9f52e918b44fa46e43be534cc9132768f5e0c76022ab3edf8f68076fb13"
+    },
+    {
+      "bytes": 1629,
+      "path": "execution.json",
+      "sha256": "4562c23acf2a1439d84885b60aae0a43f6d569b177257f5a0fe919854af9d325"
+    },
+    {
+      "bytes": 2064,
+      "path": "hour6-decision.json",
+      "sha256": "827fc2b037204b858fe626e1ec65e03b8dd95c546b936729075db1ad2816cbaa"
+    },
+    {
+      "bytes": 16937,
+      "path": "pi-sidecar.json",
+      "sha256": "3dd7993ec382b654edac47a53eed6c6c55422970a0e9e1392c71d19113af6b64"
+    },
+    {
+      "bytes": 9849,
+      "path": "primary-core.json",
+      "sha256": "44d4f5ef4a5ef990fbe5e183c61dd8c5538948291825a9e40572c3a8d5862426"
+    },
+    {
+      "bytes": 14017,
+      "path": "supporting-core.json",
+      "sha256": "116533bb2d0ace3f2d1bec8dfe20380f42069c225457509459fe2d4fb683dfb8"
+    }
+  ],
+  "entry_count": 13,
+  "root_name": "paired-g1-v2",
+  "schema_version": 1,
+  "stage_id": "paired_g1",
+  "total_bytes": 49024
+}

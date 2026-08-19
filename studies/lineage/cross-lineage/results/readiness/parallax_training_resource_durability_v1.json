@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T14:36:00Z",
+  "program": "parallax",
+  "stage": "training_resource_probe_durability",
+  "status": "GREEN",
+  "provider": "vast.ai",
+  "instance_id": 45090770,
+  "run": {
+    "started_utc": "2026-07-16T14:33:40Z",
+    "ended_utc": "2026-07-16T14:34:11Z",
+    "wall_seconds": 31,
+    "maximum_wall_seconds": 300,
+    "invocations": 1,
+    "lineage": "pg1_pi",
+    "confirmation_items_read": 0
+  },
+  "cuda_memory": {
+    "total_bytes": 99951706112,
+    "peak_allocated_bytes": 11853672448,
+    "peak_reserved_bytes": 12033458176,
+    "peak_reserved_fraction": 0.12039272408733089,
+    "maximum_peak_reserved_fraction": 0.8,
+    "headroom_passed": true
+  },
+  "artifact": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_resource_probe_v1.json",
+    "sha256": "e578c87efc9943211b58fe95d7c8e62b7fcedb81609cc4cb3506da3bc8ed97ac",
+    "persistent_path": "/volume/parallax/results/training-resource-probe-v1/parallax_training_resource_probe_v1.json",
+    "persistent_hash_matches_h100_original": true
+  },
+  "cleanup": {
+    "vast_instances_after_cleanup": 0,
+    "temporary_account_ssh_key_deleted": true,
+    "temporary_local_and_gateway_private_keys_deleted": true,
+    "remaining_account_ssh_key_ids": [694010]
+  },
+  "claim_boundary": "mechanical_resource_measurement_only_no_scientific_claim"
+}

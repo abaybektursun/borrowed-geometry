@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:26:25Z",
+  "program": "parallax",
+  "stage": "lifecycle_v8_persistent_volume_inspection_verdict",
+  "status": "RED_CONFIRMED_PREARM_RACE_NO_COMPLETED_ARTIFACTS_FALSELY_CERTIFIED",
+  "scientific_claim": false,
+  "promotion": "REFUSED",
+  "inspection": {
+    "gateway_instance_id": 45116057,
+    "worker_created": false,
+    "H100_created": false,
+    "gpu_work_executed": false,
+    "final_active_instances": 0,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v8_inspect.json",
+      "sha256": "710ef07912102ca5e032504d0f28763def5174cb823492410cc8a88db350242e"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection/inspection.json",
+      "sha256": "268986be33d7b893e3274226e619fa67f5306d9caf702d814a0345fb2813d88c",
+      "status": "RED"
+    }
+  },
+  "causal_sequence": [
+    "gateway relay SSH probe reached the worker successfully",
+    "the old supervisor immediately started the job before phase-two launcher release",
+    "the nonrenewable 120-second guardian prearm deadline expired before the launcher wrote its worker marker",
+    "guardian issued worker STOP successfully",
+    "that STOP terminated the in-flight relay SSH job with exit 255",
+    "all later scans failed because the worker was stopped",
+    "exact durability stayed UNPROVEN and the supervisor requested STOP rather than DESTROY",
+    "launcher exception cleanup then destroyed the already-stopped worker and gateway"
+  ],
+  "bound_evidence": {
+    "supervisor_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection/receipt.json",
+      "sha256": "24a694bda78a93ccd66d0cdce69806b84ca6ff77cbb917e6e512f393bd99ce4d",
+      "job_exit_code": 255,
+      "durability": "UNPROVEN",
+      "teardown": "STOPPED"
+    },
+    "guardian_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection/guardian-receipt.json",
+      "sha256": "fc90ec4c1f8727b8f46ee1367eb774937982434fa3d7383e8ae85506305964f5",
+      "reason": "prearm_timeout",
+      "teardown": "STOPPED"
+    },
+    "relay_probe": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection/relay-ssh-probe.json",
+      "sha256": "a1af9c2e4fe999f01b0c3ebcf04a54e9501972cc7678ccff88c4f5cd5d7aecb0",
+      "status": "GREEN"
+    }
+  },
+  "artifact_accounting": {
+    "expected_artifacts": 3,
+    "completed_expected_artifacts": 0,
+    "durably_certified_artifacts": 0,
+    "manifest_written": false,
+    "false_green": false,
+    "completed_bytes_lost": 0,
+    "interpretation": "the job never completed; this is a control-path miss, not loss of a completed result"
+  },
+  "controls_that_worked": [
+    "guardian prearm deadline ended billing",
+    "supervisor refused durability without exact sentinel",
+    "unproven path preserved disk with STOP",
+    "watchdog observed terminal supervisor receipt",
+    "launcher failure cleanup returned account to zero",
+    "inspection gateway returned account to zero"
+  ],
+  "required_before_any_retry": [
+    "two_phase_supervisor_waiting_release_is_locally_green",
+    "launcher_worker_and_gateway_marker_commands_are_short_bounded_idempotent_retries",
+    "local bootstrap SSH and SCP reuse persistent multiplexed connections",
+    "known v8 worker machine 27179 is excluded",
+    "fresh full test and zero-account audit",
+    "separate one-shot cheap non-H100 freeze"
+  ],
+  "H100_and_science_boundary": "STILL_FROZEN"
+}

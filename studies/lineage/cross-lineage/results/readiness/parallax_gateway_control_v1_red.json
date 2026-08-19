@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:49:00Z",
+  "program": "parallax",
+  "stage": "gateway_control_v1",
+  "status": "VOID_WRONG_PROBE_OPERATOR_RELAY_GREEN",
+  "scientific_claim": false,
+  "H100_created": false,
+  "gpu_work_executed": false,
+  "gateway": {
+    "instance_id": 45107049,
+    "dph_total": 0.10014814814814815,
+    "relay_ssh": "GREEN_REAL_PROXY_CONNECTION",
+    "remote_GET": "RED",
+    "per_instance_STOP": "UNTESTED_STOPPED_TOO_EARLY_BY_PROBE_BRANCH",
+    "teardown": "account_controller_destroy_in_finally"
+  },
+  "interpretation": {
+    "relay_result": "the exact pre-registered key ID 1100765 is accepted by Vast SSH proxy",
+    "GET_result": "does not adjudicate STOP authority because the per-instance token may be action-scoped",
+    "required_next_operator": "read container-injected key then invoke the exact live STOP action without a GET prerequisite"
+  },
+  "billing": {
+    "observed_usd": 0.001,
+    "billed_hours": 0.011,
+    "rate_dph": 0.0987,
+    "source": "vastai show invoices --raw"
+  },
+  "authorization": {
+    "one_shot_claim_consumed": true,
+    "automatic_retry_authorized": false
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "persistent_volume_preserved": true
+  },
+  "promotion": "REFUSED_OPERATOR_REDESIGN_ONLY"
+}

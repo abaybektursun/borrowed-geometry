@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T07:05:00Z",
+  "program": "parallax",
+  "stage": "G1",
+  "status": "FROZEN_BEFORE_G1",
+  "supersedes": "parallax_g1_freeze_v2.json",
+  "science_started": true,
+  "previous_execution": {
+    "version": "paired-g1-v1",
+    "status": "STOPPED",
+    "manifest_path": "studies/lineage/cross-lineage/results/parallax_g1_v1_stopped/manifest.json",
+    "manifest_sha256": "9be70f8cf91f991f68ec53ffb8f4816fcea62109965fcff053cd3dbd912f7532",
+    "execution_sha256": "d3cc7f790666e01dbdda4fed825973811ce0a57ae3416a98a3cd6bbb0a0f1818",
+    "scientific_result_claimable": false,
+    "failure": "native coupled pi forward bypasses decoder-layer __call__, so the whole-layer observation hook cannot fire"
+  },
+  "mechanical_revision": {
+    "scope": "identity_hook_target_only",
+    "old_target": "paligemma.language_model.layers[0]",
+    "new_target": "paligemma.language_model.layers[0].mlp",
+    "reason": "compute_layer_complete invokes layer.mlp directly in both pi0 and pi05",
+    "estimand_changed": false,
+    "prompt_or_input_changed": false,
+    "checkpoint_or_runtime_changed": false,
+    "threshold_changed": false
+  },
+  "anchor_contract": {
+    "path": "studies/lineage/cross-lineage/config/parallax_g1_anchors_v2.yaml",
+    "sha256": "3a19dcf5fe2c971c179e3ee651fc858007ac017b051cc10947f02cb16fe78c63"
+  },
+  "runner_artifacts": {
+    "pi_runner": {
+      "path": "infra/vast/parallax/g1_pi.py",
+      "sha256": "80249a01a3c7365c99b3da28ba6c2de124351e8d713635c349b35f53214d338b"
+    },
+    "common": {
+      "path": "infra/vast/parallax/g1_common.py",
+      "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"
+    },
+    "sequence": {
+      "path": "infra/vast/parallax/g1_sequence.py",
+      "sha256": "46d4bafeb8b25899d047724249e84eb7514a587c40cd12f8c26c6d50350c0092"
+    }
+  },
+  "entry_points": {
+    "sequence": "infra.vast.parallax.g1_sequence",
+    "core": "infra.vast.parallax.g1_core",
+    "pi_sidecar": "infra.vast.parallax.g1_pi",
+    "paired_adjudicator": "infra.vast.parallax.g1_adjudicate"
+  },
+  "invariants": [
+    "G1 v1 remains stopped and cannot support a scientific claim.",
+    "The primary and supporting rails are not one chain.",
+    "Both rails include their SigLIP and Gemma parent-to-PaliGemma fusion jump.",
+    "The pi wrapper uses only the exact local PaliGemma-1 tokenizer snapshot.",
+    "No direct cross-Gemma language comparison is licensed.",
+    "Any further mechanical edit voids this freeze and requires a new version."
+  ]
+}

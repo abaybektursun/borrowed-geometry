@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:05:00Z",
+  "status": "FROZEN_P1_METADATA_NO_PAID_AUTHORITY",
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v2",
+  "scope": "pi0_LIBERO_identity_metadata_only",
+  "pinned_lerobot_commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1",
+  "network": {
+    "total_byte_limit": 5000000,
+    "max_redirects": 2,
+    "max_requests": 32,
+    "timeout_seconds": 20,
+    "dynamic_tree_max_bytes": 1500000,
+    "dynamic_source_max_bytes": 200000,
+    "user_agent": "parallax-pi0-metadata-p1/1.0 (metadata-only; no blobs)",
+    "requests": [
+      {
+        "id": "hf_control_alias",
+        "url": "https://huggingface.co/api/models/lerobot/pi0_libero_finetuned?blobs=true",
+        "kind": "json",
+        "max_bytes": 500000
+      },
+      {
+        "id": "pypi_hf_libero",
+        "url": "https://pypi.org/pypi/hf-libero/json",
+        "kind": "json",
+        "max_bytes": 750000
+      },
+      {
+        "id": "libero_tags",
+        "url": "https://api.github.com/repos/huggingface/lerobot-libero/tags?per_page=100",
+        "kind": "json",
+        "max_bytes": 500000
+      },
+      {
+        "id": "lerobot_pyproject",
+        "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/pyproject.toml",
+        "kind": "text",
+        "max_bytes": 200000
+      },
+      {
+        "id": "lerobot_env_configs",
+        "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/configs.py",
+        "kind": "text",
+        "max_bytes": 300000
+      },
+      {
+        "id": "lerobot_env_libero",
+        "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/libero.py",
+        "kind": "text",
+        "max_bytes": 300000
+      },
+      {
+        "id": "lerobot_env_factory",
+        "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/envs/factory.py",
+        "kind": "text",
+        "max_bytes": 200000
+      },
+      {
+        "id": "lerobot_eval",
+        "url": "https://raw.githubusercontent.com/huggingface/lerobot/3f2179f3b69708b6ad009b2e7685dd9d05269ee1/src/lerobot/scripts/lerobot_eval.py",
+        "kind": "text",
+        "max_bytes": 500000
+      }
+    ],
+    "forbidden_body_classes": [
+      "model_weights",
+      "checkpoint_files",
+      "python_distributions",
+      "datasets",
+      "simulator_assets",
+      "containers",
+      "archives"
+    ]
+  },
+  "source_needles": {
+    "lerobot_pyproject": [
+      "hf-libero>=0.1.4,<0.2.0"
+    ],
+    "lerobot_env_configs": [
+      "class LiberoEnv",
+      "task: str = \"libero_10\"",
+      "task_ids: list[int] | None = None",
+      "fps: int = 30",
+      "obs_type: str = \"pixels_agent_pos\"",
+      "camera_name: str = \"agentview_image,robot0_eye_in_hand_image\"",
+      "observation_height: int = 360",
+      "observation_width: int = 360",
+      "shape=(7,)",
+      "kwargs[\"task_ids\"] = self.task_ids",
+      "from .libero import create_libero_envs"
+    ],
+    "lerobot_env_libero": [
+      "ACTION_DIM = 7",
+      "ACTION_LOW = -1.0",
+      "ACTION_HIGH = 1.0",
+      "TASK_SUITE_MAX_STEPS",
+      "\"libero_spatial\": 280",
+      "\"libero_object\": 280",
+      "\"libero_goal\": 300",
+      "\"libero_10\": 520",
+      "agentview_image,robot0_eye_in_hand_image",
+      "return list(range(total_tasks))",
+      "is_success = self._env.check_success()",
+      "terminated = done or is_success"
+    ],
+    "lerobot_env_factory": [
+      "return env_cfg.get_env_processors()",
+      "return cfg.create_envs"
+    ],
+    "lerobot_eval": [
+      "batch_successes = einops.reduce",
+      "\"pc_success\"",
+      "\"per_episode\""
+    ]
+  },
+  "s3_inventory": {
+    "provider": "amazon_s3",
+    "profile_on_control_plane": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "operation": "HEAD_only_no_get_object",
+    "derived_key_rule": "parallax/input-staging/sha256/{sha256}/{basename}",
+    "pg1_manifest": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pg1_h100_s3_hydration_job_v1.json",
+      "sha256": "fc186748f7a19ca922aac1a25f09745b366d1b4efb62353dc2254a5bc303fbab",
+      "repo": "google/paligemma-3b-pt-224",
+      "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c"
+    },
+    "pi0_inventory": {
+      "path": "studies/lineage/cross-lineage/results/readiness/model_cache_2026-07-15.json",
+      "sha256": "5b22eb680d7e9f4325a7af237e523886606d0d412f0efe9ff662d54e2b108994",
+      "repo": "lerobot/pi0_base",
+      "revision": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2"
+    }
+  },
+  "instance_role_contract": {
+    "role": "parallax-cloud-builder-role",
+    "inline_policy": "parallax-cloud-builder",
+    "exact_object_resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "required_object_actions": [
+      "s3:GetObject",
+      "s3:GetObjectVersion",
+      "s3:PutObject"
+    ],
+    "exact_list_prefix": "parallax/cloud-builder/*",
+    "policy_mutation": false
+  },
+  "compute": {
+    "provider": "aws_ec2",
+    "gpu": false,
+    "instance_type": "t3a.small",
+    "market": "spot",
+    "availability_zone": "us-east-1f",
+    "subnet_id": "subnet-0f8f8a2f0d08df4b5",
+    "ami": "ami-0fd6240f599091088",
+    "root_disk_gb": 8,
+    "root_disk_type": "gp3",
+    "root_disk_encrypted": true,
+    "root_disk_delete_on_termination": true,
+    "instance_initiated_shutdown_behavior": "terminate",
+    "os_shutdown_minutes": 8,
+    "independent_reaper_minutes": 12,
+    "automatic_retry": false
+  },
+  "durability": {
+    "bucket": "pg-lineage-769063704696",
+    "prefix": "parallax/cloud-builder/parallax-pi0-endpoint-metadata-p1-v2",
+    "versioning_required": true,
+    "server_side_encryption": "AES256",
+    "result_checksum_required": true,
+    "status_uploaded_last": true,
+    "immediate_shutdown_after_upload": true
+  },
+  "bound_artifacts": {
+    "p0_spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_pi0_endpoint_gate_spec.md",
+      "sha256": "c1fab73b214b3214eaf374379d73ed5f0cc95a075164442bb55b0e31425954d9"
+    },
+    "v1_IAM_void": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_endpoint_metadata_p1_v1_iam_void.json",
+      "sha256": "8bf519492732a6835a45339c2eb181f6b5501890c417079d866d3e6fb5a5de2c"
+    },
+    "post_v1_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v121.json",
+      "sha256": "802cf0fe32d88c6c4114d8e77049e0b72923a9133cfebfce5a3e8761884f143b"
+    }
+  },
+  "authorizations": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "model_or_checkpoint_body_read": false,
+    "package_or_simulator_body_read": false,
+    "dataset_read": false,
+    "model_load": false,
+    "training": false,
+    "rollout": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "claim_boundary": "P1_METADATA_IDENTITY_ENUMERATION_ONLY_NO_MODEL_PACKAGE_DATA_SIMULATOR_GPU_OR_SCIENCE"
+}

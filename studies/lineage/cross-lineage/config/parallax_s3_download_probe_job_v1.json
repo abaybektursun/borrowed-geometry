@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:00:00Z",
+  "program": "parallax",
+  "run_id": "parallax-s3-download-probe-v1",
+  "status": "FROZEN",
+  "scope": "s3_worker_download_probe_only",
+  "uses_gpu": false,
+  "scientific_claim": false,
+  "model_reads": 0,
+  "science_data_reads": 0,
+  "network_downloads": 48,
+  "source": {
+    "bucket": "pg-lineage-769063704696",
+    "region": "us-east-1",
+    "key": "parallax/input-staging/sha256/ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563/tokenizer.json",
+    "version_id": "SMVEFPcw9vuph8sJhSzKuh.XKfZ54Owr",
+    "bytes": 17549604,
+    "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563",
+    "checksum_sha256_base64": "72dzwTW3e4NN4dE8daTJirejaE/9YC0YMeHxv1RnxWM="
+  },
+  "repetitions": 48,
+  "parallel_streams": 3,
+  "maximum_download_bytes": 842380992,
+  "projected_full_cache_bytes": 11715866017,
+  "maximum_projected_full_cache_seconds": 300,
+  "runtime_timeout_seconds": 150,
+  "worker_scratch_root": "/root/parallax-s3-download-probe",
+  "confirmation_items_read": 0,
+  "science_items_evaluated": 0,
+  "model_loads": 0,
+  "gpu_work": 0,
+  "artifact_protocol": "atomic_rename_no_background_writers",
+  "automatic_retry": false,
+  "source_bindings": [
+    {
+      "path": "infra/vast/parallax/s3_download_probe.py",
+      "sha256": "63380c4467da2c26a242451bf08b988e8c70e3e7ff93be3864584dfb7e1ec6c0"
+    },
+    {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_object_mirror_probe_v3/mirror.json",
+      "sha256": "be7e7fc2e6d160add924f11ff0522d5f920cde8fabd6dcb2dfbaf8c85f3b1ca1"
+    },
+    {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_object_mirror_probe_v3/s3-head.json",
+      "sha256": "7067fc0120a509c14bac59c93ad22181dd78166bb584071426524673bf3be851"
+    }
+  ],
+  "runtime": {
+    "job": {
+      "execution_site": "gateway",
+      "cwd": "/tmp",
+      "environment": {
+        "PYTHONUNBUFFERED": "1",
+        "CUDA_VISIBLE_DEVICES": ""
+      },
+      "command": [
+        "python3",
+        "-m",
+        "infra.vast.parallax.s3_download_probe",
+        "--spec",
+        "/opt/parallax-lifecycle/studies/lineage/cross-lineage/config/parallax_s3_download_probe_job_v1.json",
+        "--url-file",
+        "/tmp/parallax-lifecycle-parallax-s3-download-probe-v1/s3-get-url.secret",
+        "--worker-host",
+        "{H100_HOST}",
+        "--worker-port",
+        "{H100_PORT}",
+        "--worker-key",
+        "{H100_SSH_KEY}",
+        "--worker-result-root",
+        "/tmp/parallax-s3-download-probe-v1"
+      ]
+    },
+    "artifact_roots": [
+      {
+        "remote_root": "/tmp/parallax-s3-download-probe-v1",
+        "durable_prefix": "download-probe"
+      }
+    ],
+    "required_sentinels": [
+      "download-probe/result.json"
+    ]
+  },
+  "expected_artifacts": null,
+  "required_local_artifacts": [
+    "download-probe/result.json"
+  ],
+  "claim_boundary": "NETWORK_AND_STORAGE_RATE_ONLY_NO_MODEL_NO_DATA_NO_GPU_NO_SCIENCE",
+  "adjudication": {
+    "green": "all_48_exact_and_projected_11.716GB_at_or_below_300_seconds",
+    "red": "any_byte_or_hash_mismatch_or_projected_window_above_300_seconds",
+    "void": "worker_or_URL_instrument_failure_before_any_complete_download"
+  }
+}

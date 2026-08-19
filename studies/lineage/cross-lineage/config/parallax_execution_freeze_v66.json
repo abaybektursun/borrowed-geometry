@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:38:00Z",
+  "program": "parallax",
+  "status": "FROZEN_FULL_IMAGE_RUNTIME_GREEN_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v65.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "result": {
+    "status": "GREEN_FULL_SCIENCE_RUNTIME_COMPATIBLE",
+    "exact_image_digest": "sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+    "torch_cuda_13_available": true,
+    "bf16": true,
+    "exact_lock_versions": "GREEN_17_OF_17",
+    "paligemma1_gemma_contract": "GREEN",
+    "paligemma2_gemma2_contract": "GREEN",
+    "model_reads": 0,
+    "data_reads": 0,
+    "runtime_artifact_durable": true,
+    "STOP_before_DESTROY": true,
+    "final_vast_instances": 0
+  },
+  "bound_artifacts": {
+    "green_result": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_full_science_image_probe_v1_green.json",
+      "sha256": "6cbcf2641efe45c71ebd06d823777a30aaa05362fd03bd064cdb7ca8e948d34b"
+    },
+    "probe": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_full_science_image_probe_v1_inspection_v1/artifacts/full-science-probe/probe.json",
+      "sha256": "438a6d43fec9e7c4056f48eb330315255588dbbea88c137f47977c5dee64fcf7"
+    },
+    "durability_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_full_science_image_probe_v1_inspection_v1/receipt.json",
+      "sha256": "fa61a7debac0750cd5caa6ab5adcc69e2de9038240f2549edab107bc4943f17f"
+    },
+    "inspection_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_full_science_image_probe_v1_inspect.json",
+      "sha256": "264066ba1318237d099a1310f42badacfda705896fcb558c257619606d6e0e94"
+    }
+  },
+  "next_action": "DESIGN_AND_FREEZE_SEPARATE_MODEL_AND_DATA_CACHE_PREFLIGHTS_BEFORE_ANY_H100",
+  "promotion_boundary": "FULL_RUNTIME_GREEN_BUT_NO_H100_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE"
+}

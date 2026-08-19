@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:52:00Z",
+  "status": "FROZEN_POST_PG2_MODEL_STAGE",
+  "scope": "PG2_checkpoint_ready_all_paid_action_off",
+  "run_id": "parallax-pg2-model-s3-stage-v2",
+  "supersedes_for_execution": "parallax_execution_freeze_v85.json",
+  "adjudication": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2_adjudication.json",
+    "sha256": "5879d280bede16cfdb6aeec3f40ffd0b74433e60f8250aeba8e120952c0691d0"
+  },
+  "state": {
+    "PG2_checkpoint_in_content_addressed_S3": "GREEN_EXACT_9_FILES_6099504596_BYTES",
+    "PG2_H100_hydration_manifest": "GREEN_HEAD_VERIFIED",
+    "PG2_model_load": "NOT_RUN",
+    "PG2_optimizer_scale": "UNANSWERED",
+    "PG2_seed_17_range": "UNANSWERED",
+    "PG1_seed_29": "NOT_RUN",
+    "G3": "NOT_GREEN",
+    "immutable_staging_duplicate": "DECLARED_6099504596_BYTES_NO_DATA_RISK",
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "required_before_next_paid_action": [
+    "freeze_PG2_specific_optimizer_config_without_importing_PG1_selected_LR",
+    "validate_PG2_Gemma2_adapter_and_connector_allowlist",
+    "plant_zero_delta_missing_connector_wrong_lineage_nonidentical_start_and_hard_stop_failures",
+    "HEAD_all_9_exact_hydration_versions",
+    "fresh_zero_create_rehearsal",
+    "current_literal_cheapest_eligible_all_region_H100_audit",
+    "fresh_one_shot_execution_freeze"
+  ],
+  "forbidden": [
+    "reuse_PG1_LR_1e-5_without_PG2_calibration",
+    "PG2_range_screen_before_optimizer_scale_passes",
+    "PG1_seed_29_before_PG2_seed_17_range_decision",
+    "any_claim_that_G3_is_green",
+    "any_task_promotion",
+    "any_broad_run",
+    "any_automatic_paid_retry",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_laptop_model_or_data_bytes"
+  ],
+  "claim_boundary": "PG2_INPUT_READY_ONLY_NO_OPTIMIZER_RANGE_PROMOTION_OR_CROSS_LINEAGE_RESULT"
+}

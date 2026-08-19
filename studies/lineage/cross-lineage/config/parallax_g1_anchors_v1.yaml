@@ -1,0 +1,92 @@
+program: parallax
+stage: G1
+version: 1
+status: frozen
+frozen_utc: 2026-07-16T08:30:00Z
+purpose: mechanical_forward_and_preprocessing_parity_before_any_scientific_arm
+
+execution:
+  provider: vast.ai
+  accelerator: cheapest_suitable_single_H100_at_lease_time
+  runtimes:
+    core: torch_2_13_transformers_5_5
+    pi_sidecar: torch_2_11_transformers_5_5_lerobot_3f2179f
+  attention: eager
+  use_cache: false
+  model_dtype: bfloat16_where_supported
+  deterministic_seed: 1729
+  deterministic_algorithms: true
+  one_model_resident_at_a_time: true
+  network_after_cache_gate: forbidden
+
+images:
+  blank_size: 224
+  blank_rgb: [0, 0, 0]
+  real:
+    split: discovery_eval
+    task_id: vr_b_fashion_category
+    item_id: 000d3fc36407d4c3411cf71df7c315efeaee79f854f0abd60d80103880483b8a
+    relative_path: images/vr_b_fashion_category/discovery_eval/000d3fc36407d4c3411cf71df7c315efeaee79f854f0abd60d80103880483b8a.png
+    sha256: cb6534689ca2addd10aaca9051155cb6b2071ba556f21a3da50b63d32acd13da
+    width: 224
+    height: 224
+
+prompts:
+  language_anchor: "PARALLAX mechanical anchor: the quick brown fox jumps over the lazy dog."
+  paligemma: "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot."
+  pi0: "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot.\n"
+  pi05_task: "Identify the clothing category. Answer with one label: t_shirt, trouser, pullover, dress, coat, sandal, shirt, sneaker, bag, ankle_boot."
+
+pi_wrapper:
+  camera_streams: 3
+  camera_contents: identical_anchor_image
+  state: all_zero_32
+  actions: all_zero_50x32
+  noise: linear_minus1_to_plus1_50x32
+  time: 0.5
+  pi0_tokenizer_max_length: 48
+  pi05_tokenizer_max_length: 200
+  tokenizer_source: exact_local_google_paligemma-3b-pt-224_at_35e4f46485b4d07967e7e9935bc3786aad50687c
+  pi0_prompt_grammar: newline_terminated_task
+  pi05_prompt_grammar: normalized_state_conditioned_task
+
+anchors:
+  language_logits: last_position_first_256_vocab_entries
+  paligemma_logits: last_position_first_256_vocab_entries
+  siglip_hidden: first_four_patch_positions
+  pi: full_fixed_flow_matching_loss
+  tensor_digest: first_4096_values_cast_float32_sha256
+
+hard_gates:
+  - exact_local_snapshot_full_revision
+  - no_meta_parameters
+  - finite_parameter_sentinel
+  - strict_pi_weight_load_zero_missing_zero_unexpected
+  - blank_and_real_image_paths
+  - token_and_image_counts_recorded
+  - every_observational_hook_fires
+  - no_hook_vs_hook_output_bit_identical
+  - eager_attention_observed
+  - use_cache_false_observed
+  - shared_siglip_pixel_and_patch_contract_green
+  - pg2_pt_mix_processor_contract_green
+  - no_direct_cross_gemma_language_comparison
+
+lineage_firewall:
+  primary: SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0_with_pi05_optional_extension
+  supporting: SigLIP_plus_Gemma2_to_PaliGemma2_pt_to_PaliGemma2_mix
+  one_chain_across_both: false
+  legal_cross_lineage_objects:
+    - siglip_pixels
+    - siglip_patch_geometry
+    - normalized_verdict
+  forbidden_cross_lineage_objects:
+    - raw_language_weights
+    - raw_language_logits
+    - raw_language_depth
+    - copied_thresholds
+
+stop_rules:
+  any_hard_gate_failure: stop_fix_and_version_new_G1
+  no_science_before_paired_G1_green: true
+  no_large_run_before_hour6_content_hashed_GO: true

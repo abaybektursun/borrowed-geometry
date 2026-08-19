@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T04:53:00Z",
+  "program": "parallax",
+  "provider": "vast.ai",
+  "status": "GREEN",
+  "location": "persistent_volume",
+  "runtime_role": "pi_sidecar",
+  "volume_id": 45042496,
+  "volume_path": "/volume/parallax/runtime/pi-v1",
+  "builder": {
+    "instance_id": 45052388,
+    "machine_id": 45990,
+    "gpu": "NVIDIA GeForce RTX 3060",
+    "quoted_dph_total": 0.1034074074074074,
+    "source_commit": "6a4346e",
+    "base_image_digest": "sha256:4dc9d17083bc5e09dabdcf142db10637823cbf38c4e4253949f508d30d9f1749",
+    "successful_build_elapsed_seconds": 723.794
+  },
+  "bundle": "parallax-pi-runtime-linux-amd64.tar.gz",
+  "bundle_bytes": 4204498182,
+  "bundle_sha256": "315ce695ed4c3b1c99e774b4d4bb615d590c7626c59a34b257cb647cdfcd43ff",
+  "requirements_sha256": "4a77a4b52b312bcd9d0743959b6bab53e7b52f621fe4bbd08848610dcf01b2e6",
+  "environment": {
+    "torch": "2.11.0+cu128",
+    "torchvision": "0.26.0+cu128",
+    "transformers": "5.5.4",
+    "lerobot": "0.6.1",
+    "lerobot_source_commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1",
+    "pip_freeze_line_count": 75,
+    "pip_freeze_sha256": "a5dcbe39e0eb898520efcc8271b116ece064e0d773d9c158dbbe7b5e1989d5f9",
+    "pip_check": "No broken requirements found.",
+    "pip_check_sha256": "9261363b733079a641c2e4cc9bc46ffa1d8336945a87f807b6cf68847dbc9b09"
+  },
+  "smokes": {
+    "generic_cpu_status": "GREEN",
+    "generic_cpu_sha256": "a93fae3f777c1d4a73406314f3ecb495153990d9c936f57321f6e5ec3b80f14f",
+    "pi_sidecar_smoke_status": "GREEN",
+    "pi_sidecar_smoke_sha256": "4bac7879839bf0cee917ab094d4b4c84ddf389afec7ab953b123ca03cf0f5d97",
+    "cold_activation_smoke_status": "GREEN",
+    "cold_activation_smoke_sha256": "7601146a2fc7ad5750fb582257a50d190defe4368cf4921584d57bb482dc8f81",
+    "cuda_probe_status": "GREEN",
+    "cuda_probe_gpu": "NVIDIA GeForce RTX 3060",
+    "pi0_backbone": {
+      "layers": 18,
+      "width": 2048
+    },
+    "pi05_backbone": {
+      "layers": 18,
+      "width": 2048
+    }
+  },
+  "pi_sidecar_smoke_status": "GREEN",
+  "build_attempts": [
+    {
+      "attempt": 1,
+      "status": "RED_NO_ARTIFACT",
+      "issue": "The exact-lock parser rejected the pinned pip index directive.",
+      "action": "Teach the parser to accept only pip directives and full-commit git locks; add planted coverage."
+    },
+    {
+      "attempt": 2,
+      "status": "RED_NO_ARTIFACT",
+      "issue": "pip list --path failed while the target was unnecessarily injected through PYTHONPATH.",
+      "action": "Remove target PYTHONPATH from pip inventory and surface captured metadata errors."
+    },
+    {
+      "attempt": 3,
+      "status": "GREEN",
+      "issue": null,
+      "action": "Bundle, hash, cold-extract, re-smoke, CUDA-probe, and clean the activation target."
+    }
+  ],
+  "cleanup": {
+    "status": "GREEN",
+    "destroyed_instance_ids": [
+      45052388
+    ],
+    "active_instance_count_after_cleanup": 0,
+    "remaining_volume_ids": [
+      45042496
+    ],
+    "cold_activation_directory_removed": true
+  },
+  "firewall": {
+    "core_site_packages_imported": false,
+    "pg2_allowed_to_import_sidecar": false,
+    "h100_install": "FORBIDDEN_VERIFY_AND_EXTRACT_ONLY"
+  }
+}

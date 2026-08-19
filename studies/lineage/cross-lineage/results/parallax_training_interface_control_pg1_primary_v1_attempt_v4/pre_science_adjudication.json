@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T19:46:00Z",
+  "status": "VOID_PROVIDER_OCI_RUNTIME_BEFORE_JOB_RELEASE",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "attempt": "v4",
+  "scientific_outcome": "UNSEEN",
+  "reason": "selected H100 returned a fatal provider OCI runtime-create error before running or SSH; controller destroyed it immediately",
+  "launch_state": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1_attempt_v4/launch-state.json",
+    "sha256": "7c5f167ef3f973b02f28ad289674b836ef65cfcf4ddb252225658db8661e05bd",
+    "status": "CLEANED_AFTER_FAILURE",
+    "phase": "TERMINAL_CLEANUP_CONFIRMED"
+  },
+  "provider_telemetry": {
+    "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg1_primary_v1_attempt_v4/provider-fatal-telemetry.json",
+    "sha256": "68d3af4427366e33b48486266ef091e58316204a50e82d18aea013aba7cf0609",
+    "fatal_signature": "OCI runtime create failed"
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_primary_interface_control_s3_v4.json",
+    "sha256": "c6e448a74dd5c7ea99cfc2b0499c06ab3c5770cefd1b502fbc9b9c22219f03da",
+    "status": "CLAIMED_BEFORE_PAID_MUTATION",
+    "consumed": true,
+    "automatic_retry": false
+  },
+  "guardian": {
+    "instance_id": 45256925,
+    "machine_id": 27182,
+    "gpu_name": "RTX 3060",
+    "geolocation": "Poland, PL",
+    "listed_dph_total": 0.05251851851851852,
+    "exact_worker_id_acknowledged": true
+  },
+  "worker": {
+    "instance_id": 45256956,
+    "offer_id": 42955610,
+    "machine_id": 59352,
+    "gpu_name": "H100 NVL",
+    "gpu_ram_mb": 95830,
+    "geolocation": "India, IN",
+    "listed_dph_total": 2.162962962962963,
+    "vast_persistent_volume": false,
+    "disposable_scratch_gb": 80,
+    "last_provider_status": "created_with_fatal_OCI_runtime_create_error",
+    "ssh_attempts_after_running": 0,
+    "quarantine_required": true,
+    "quarantine_reason": "fatal_provider_OCI_runtime_create_before_running"
+  },
+  "firewall": {
+    "job_released": false,
+    "signed_model_urls_released": 0,
+    "model_objects_downloaded": 0,
+    "model_bytes_downloaded": 0,
+    "model_loads": 0,
+    "processor_calls_repeated": 0,
+    "train_items_read": 0,
+    "discovery_items_read": 0,
+    "confirmation_items_read": 0,
+    "training_steps": 0,
+    "gpu_science_operations": 0,
+    "science_artifacts_expected": false
+  },
+  "s3_result_prefix": {
+    "bucket": "pg-lineage-769063704696",
+    "region": "us-east-1",
+    "prefix": "parallax/results/parallax-pg1-primary-interface-s3-v1/",
+    "versions": 0,
+    "delete_markers": 0,
+    "status": "GREEN_ABSENT_AS_EXPECTED_BEFORE_JOB_RELEASE"
+  },
+  "cleanup": {
+    "worker_action": "immediate_destroy_after_fatal_provider_telemetry",
+    "guardian_action": "destroy_in_failure_finally",
+    "known_instance_ids": [45256925, 45256956],
+    "known_instance_consecutive_absences": 3,
+    "independent_account_zero_consecutive_observations": 3,
+    "active_instances": 0,
+    "active_volumes": 0,
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED"
+  },
+  "cost": {
+    "claim_to_cleanup_seconds_upper_bound": 208.04263,
+    "combined_listed_rate_upper_bound_usd": 0.1280318317010288,
+    "provider_invoice_query_at_adjudication": [],
+    "exact_invoice_status": "PENDING_OR_ZERO_DURING_PROVIDER_CREATE_FAILURE"
+  },
+  "next_boundary": {
+    "automatic_paid_retry": false,
+    "same_machine_retry": "FORBIDDEN",
+    "required_before_any_new_paid_attempt": [
+      "quarantine Vast machine 59352",
+      "detect fatal provider runtime signatures and destroy automatically",
+      "fresh launch spec with attempt-specific local ledger and absent claim",
+      "fresh live no-create rehearsal",
+      "fresh complete planted suite",
+      "fresh separate one-shot execution freeze"
+    ]
+  },
+  "claim_boundary": "SECOND_PROVIDER_VOID_ONLY_NO_SCIENCE_RESULT_OR_EVIDENCE_ABOUT_THE_REGISTERED_HYPOTHESIS"
+}

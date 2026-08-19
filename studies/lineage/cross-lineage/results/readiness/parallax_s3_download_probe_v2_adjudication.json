@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T05:24:00Z",
+  "program": "parallax",
+  "run_id": "parallax-s3-download-probe-v2",
+  "status": "RED_RATE_ONLY_HASH_AND_LIFECYCLE_GREEN",
+  "decision": "REJECT_FULL_PG1_S3_MIRROR_UNDER_CURRENT_PATH",
+  "source_result": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_download_probe_v2_inspection_v2/artifacts/download-probe/result.json",
+    "sha256": "29b9ecc0b56c4bbe1832293124eedda1f26bb999468ab185a5c873fdcb542d77"
+  },
+  "inspection": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_s3_download_probe_v2_inspection_v2/inspection.json",
+    "status": "GREEN",
+    "verification_errors": [],
+    "final_active_instances": 0
+  },
+  "measurement": {
+    "source_object_bytes": 17549604,
+    "repetitions": 48,
+    "parallel_streams": 3,
+    "total_verified_bytes": 842380992,
+    "verified_copies": 48,
+    "hash_errors": [],
+    "elapsed_seconds": 69.22830652212724,
+    "bytes_per_second": 12168158.291301727,
+    "mebibytes_per_second": 11.604460040380218,
+    "projected_full_cache_bytes": 11715866017,
+    "projected_full_cache_seconds": 962.8298495570161,
+    "maximum_projected_full_cache_seconds": 300,
+    "threshold_multiple": 3.2094328318567204
+  },
+  "controls": {
+    "aws_credentials_present": false,
+    "url_persisted": false,
+    "confirmation_items_read": 0,
+    "science_items_evaluated": 0,
+    "model_loads": 0,
+    "gpu_work": 0,
+    "gateway_gpu_utilization_observed_percent": 0.0,
+    "worker_gpu_utilization_observed_percent": 0.0
+  },
+  "promotion": {
+    "full_s3_model_mirror_authorized": false,
+    "h100_science_authorized": false,
+    "automatic_retry_authorized": false
+  },
+  "interpretation": "S3 exactness and lifecycle safety are qualified, but the cheapest eligible Poland worker's S3 us-east-1 read path is too slow for the frozen first-cell staging window. This is infrastructure evidence only."
+}

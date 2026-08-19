@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:59:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CHEAP_NON_H100_V11_COLD_BOOT_QUALIFIED_PLANT_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v39.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch_max_uses": 1,
+    "paid_inspection": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "exact_scope": {
+    "run_id": "parallax-lifecycle-live-v11",
+    "persistent_volume_id": 45042496,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v11_launch.json",
+    "cold_boot_prearm_seconds": 240,
+    "worker_hard_stop_seconds": 330
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v24.json",
+      "sha256": "9e39b7286995e332091df5982122540b42178b6d41797dfc32b783c93771823d"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v11.json",
+      "sha256": "8fceea7c279f666a488e95a63039001b3fbdbe485753cfabee2de357b79b056f"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v11_preauthorization_gate.json",
+      "sha256": "854661ea7ceaf238ab58e334bd4f8eed9286bb85e44fa9f81f4926868378cdeb"
+    }
+  },
+  "required_before_mutation": [
+    "vast_account_zero",
+    "claim_absent",
+    "bound_hashes_green",
+    "92_tests_green",
+    "9_plants_green",
+    "local_exact_bytes_green_3_of_3"
+  ],
+  "failure_policy": {
+    "no_automatic_retry": true,
+    "any_non_green_outcome_revokes_paid_authorization": true,
+    "unproven_durability_stops_compute_and_preserves_worker_disk": true,
+    "normal_exact_completion_stops_then_destroys_immediately": true
+  },
+  "promotion_boundary": "NO_H100_OR_SCIENCE_UNTIL_V11_NORMAL_PATH_AND_A_SEPARATELY_FROZEN_VOLUME_REATTACH_BOTH_PROVE_ALL_THREE_EXACT_ARTIFACTS",
+  "next_action": "CONSUME_SINGLE_V11_GUARDED_LAUNCH_CLAIM"
+}

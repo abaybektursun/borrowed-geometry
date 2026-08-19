@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:52:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CHEAP_NON_H100_V13_EXACT_STOCK_IMAGE_PLANT_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v45.json",
+  "authorization": {"create_instances": true, "paid_launch_max_uses": 1, "paid_inspection": false, "h100": false, "gpu_work": false, "science": false, "automatic_retry": false},
+  "exact_scope": {
+    "run_id": "parallax-lifecycle-live-v13",
+    "persistent_volume_id": 45042496,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v13_launch.json",
+    "worker_image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "provider_loading_seconds": 300,
+    "billable_prearm_seconds": 60,
+    "worker_hard_stop_billable_seconds": 150
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {"path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v28.json", "sha256": "05c9a2f08b7f40d32f61f1fe952e4b8468b49daede924902db26dbc3066ec108"},
+    "job_spec": {"path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v13.json", "sha256": "4a6f338ca8bbd5a6becb7c7eef7dbf01efadf1e99ff88078bebfc4b59888142b"},
+    "preauthorization_gate": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v13_preauthorization_gate.json", "sha256": "69d9523a8c162f14b2b6f5fca3656b043f63a548208635924b5b9e76526e9ee0"}
+  },
+  "required_before_mutation": ["vast_account_zero", "claim_absent", "bound_hashes_green", "100_tests_green", "12_plants_green", "local_exact_bytes_green_3_of_3"],
+  "failure_policy": {"no_automatic_retry": true, "any_non_green_outcome_revokes_paid_authorization": true, "worker_capability_failure_prevents_release": true, "unproven_durability_stops_compute_and_preserves_worker_disk": true, "normal_exact_completion_stops_then_destroys_immediately": true},
+  "promotion_boundary": "NO_H100_OR_SCIENCE_UNTIL_V13_NORMAL_PATH_AND_A_SEPARATELY_FROZEN_VOLUME_REATTACH_BOTH_PROVE_ALL_THREE_EXACT_ARTIFACTS",
+  "next_action": "CONSUME_SINGLE_V13_GUARDED_LAUNCH_CLAIM"
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T19:26:00Z",
+  "status": "FROZEN_QUARANTINED_RETRY_READY_ALL_PAID_ACTION_OFF",
+  "run_id": "parallax-pg1-primary-interface-s3-v1",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_weight_reads": false,
+    "model_loads": false,
+    "train_data_reads": false,
+    "discovery_evaluation": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "PG1": false,
+    "PG2": false,
+    "broad_run": false,
+    "automatic_retry": false
+  },
+  "post_void_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v114.json",
+    "sha256": "078a7b444e0e90f85922b480b88957ebd8c4635037d7d0f65a7763eaa09bd938",
+    "status": "FROZEN_POST_PRIMARY_PG1_PROVIDER_VOID_ALL_PAID_ACTION_OFF"
+  },
+  "candidate_launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v3.json",
+    "sha256": "85603be7400b5b264e619ca8f452cc2f367fbae0508e96f2d6629822c795f493",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_primary_interface_control_s3_v3.json",
+    "claim_status": "GREEN_ABSENT"
+  },
+  "no_create_rehearsal": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_control_no_create_v3.json",
+    "sha256": "e43ea9a977771b914e77b11f58bb35f9f792d0e5bdbf5171db0e0de8e02d19ed",
+    "status": "GREEN_PRIMARY_PG1_INTERFACE_CONTROL_NO_CREATE",
+    "instances_created": 0,
+    "volumes_created": 0,
+    "claims_created": 0,
+    "s3_objects_written": 0,
+    "gpu_operations": 0,
+    "initial_account_zero_observations": 3,
+    "terminal_account_zero_observations": 3
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_control_plants_v3.json",
+    "sha256": "697c3702f08306431538c310a84d02fddf40472eb20429f91cd359da0bf0579b",
+    "status": "GREEN",
+    "exit_code": 0,
+    "tests_passed": 484,
+    "focused_primary_tests_passed": 38,
+    "paid_action": false,
+    "confirmation_items_read": 0,
+    "vast_persistent_volumes_created": 0
+  },
+  "machine_quarantine": {
+    "path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v3.json",
+    "sha256": "b97b3bbde5b07d3321958b95e26d29ff84ed7a65e60d6dbbd65f94bdadf238c6",
+    "active_machine_ids": [58747, 59184, 81035, 141549, 142009],
+    "failed_machine_excluded_before_price_ordering": 58747
+  },
+  "illustrative_fresh_market_selection": {
+    "paid_authority": false,
+    "offer_id": 42955610,
+    "machine_id": 59352,
+    "gpu_name": "H100 NVL",
+    "gpu_ram_mb": 95830,
+    "geolocation": "India, IN",
+    "listed_dph_total": 2.162962962962963,
+    "must_requery_before_any_create": true
+  },
+  "state": {
+    "scientific_outcome": "UNSEEN",
+    "s3_result_versions": 0,
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "candidate_claim_exists": false,
+    "automatic_retry": false
+  },
+  "next_paid_boundary": "EXPLICIT_FRESH_ONE_SHOT_EXECUTION_FREEZE_REQUIRED",
+  "claim_boundary": "QUARANTINED_RETRY_MECHANICALLY_READY_BUT_NOT_AUTHORIZED_FOR_PAID_EXECUTION"
+}

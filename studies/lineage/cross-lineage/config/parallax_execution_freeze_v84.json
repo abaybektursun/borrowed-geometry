@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:32:00Z",
+  "status": "FROZEN_ONE_SHOT_BEFORE_AWS_CPU",
+  "scope": "exact_PG2_checkpoint_staging_to_content_addressed_S3",
+  "run_id": "parallax-pg2-model-s3-stage-v1",
+  "supersedes_for_execution": "parallax_execution_freeze_v83.json",
+  "dependency_decision": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_next_range_dependency_audit_v1.json",
+    "sha256": "90cf36b5150fd244180548b4522dacc5a692fc9e6e2aa9c59e2a593316ce3842"
+  },
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg2_model_s3_stage_v1.json",
+    "sha256": "85afd897006a97551cd55ac427a25be7cd690f436a965213b4979fa36df191bf"
+  },
+  "no_create": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_no_create_v2.json",
+    "sha256": "79d28a058630e5c88e9aacf972e454c028d5fcba91d044613eb26e8dd9218c5e"
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_planted_tests_v1.json",
+    "sha256": "4713ef453c3b3eb90c57ee00153b0bb1dbfa9ce22a6ee5e5d484fe35f93632bf"
+  },
+  "storage_policy": {
+    "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+    "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+  },
+  "authorization": {
+    "paid_action": true,
+    "AWS_CPU_create": true,
+    "Vast_create": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "one_shot_envelope": {
+    "provider": "aws_ec2_spot",
+    "instance_type": "t3a.small",
+    "availability_zone": "us-east-1f",
+    "observed_spot_usd_per_hour": 0.0084,
+    "observed_market_utc": "2026-07-18T10:00:00Z",
+    "instances": 1,
+    "root_disk_gb": 16,
+    "maximum_runtime_minutes": 45,
+    "absolute_compute_and_ephemeral_disk_usd": 0.02,
+    "retries": 0
+  },
+  "release_order": [
+    "verify_zero_AWS_and_Vast",
+    "create_one_temporary_SecureString_and_exact_resource_read_policy",
+    "create_one_CPU_Spot_instance_with_instance_shutdown_termination",
+    "arm_independent_EventBridge_termination",
+    "publish_instance_bound_release",
+    "download_and_hash_each_exact_revision_file_on_ephemeral_EBS",
+    "PUT_each_file_with_full_object_SHA256_and_immutable_version",
+    "controller_verifies_every_temporary_version",
+    "server_side_copy_to_content_addressed_final_keys",
+    "controller_verifies_every_final_version",
+    "delete_temporary_file_versions",
+    "terminate_instance_and_delete_schedule_parameter_and_temporary_policy",
+    "prove_AWS_and_Vast_zero"
+  ],
+  "stop_on": [
+    "any_nonzero_cloud_account_before_create",
+    "any_existing_temporary_or_final_object_history",
+    "any_HuggingFace_revision_size_or_access_drift",
+    "reaper_not_armed",
+    "credential_or_policy_failure",
+    "any_download_size_or_SHA256_mismatch",
+    "any_S3_checksum_version_encryption_or_metadata_mismatch",
+    "worker_terminal_failure",
+    "any_model_load_GPU_science_or_confirmation_read",
+    "any_request_for_retry"
+  ],
+  "claim_boundary": "ONE_CPU_MODEL_STAGING_ACTION_ONLY_NO_MODEL_LOAD_GPU_TRAINING_EVALUATION_OR_SCIENTIFIC_RESULT"
+}

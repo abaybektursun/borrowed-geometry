@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T16:52:00Z",
+  "program": "parallax",
+  "status": "FROZEN_NO_PAID_COMPUTE",
+  "scope": "local_lifecycle_audit_only",
+  "supersedes": "parallax_execution_freeze_v6.json",
+  "reason": "failure protections are live-proven but normal durable completion is not; paid retries stopped after H100 SSH refusal",
+  "authorization": {
+    "provider": "vast.ai",
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "h100_research_launch_authorized": false,
+    "gpu_science_authorized": false,
+    "optimizer_scale_microgate_authorized": false,
+    "local_weight_free_tests_authorized": true
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v6.json",
+      "sha256": "f325c5a0bde58e38bb00ca80e26403dc8772a1b37c45c1b3da4b947d99b6ef5b"
+    },
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v1.json",
+      "sha256": "dcfd9dc7cc6caf8f80aa310a671c96a9b7533c8f7e6784ed2ffc9dfc1cf32be2"
+    },
+    "last_live_attempt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v5_red.json",
+      "sha256": "1acc2e66407c962ba60970c1e307e67e47ed07bc15907cfca266fe3dc852de66"
+    }
+  },
+  "live_proven": [
+    "provider_bootstrap_orphan_guard_STOPS_worker",
+    "launcher_destroys_after_terminal_bootstrap_failure",
+    "false_running_state_is_refused_without_real_SSH",
+    "worker_loading_precedes_gateway_creation_and_does_not_bill_GPU",
+    "historical_ephemeral_account_SSH_keys_were_revoked",
+    "guarded_volume_reattach_preserves_and_retrieves_diagnostics",
+    "literal_cheapest_suitable_H100_is_selected_inside_launcher"
+  ],
+  "not_live_proven": [
+    "renewable_bootstrap_lease_and_zero_account_key_mutation_happy_path",
+    "normal_job_completion_continuously_mirrors_all_artifacts",
+    "green_manifest_triggers_worker_STOP_then_DESTROY",
+    "detached_watchdog_takes_over_after_supervisor_death",
+    "gateway_self_destroys_after_fsynced_receipt",
+    "volume_reattach_verifies_a_green_manifest"
+  ],
+  "next_authorized_action": "LOCAL_ONLY_AUDIT_AND_NO_PAID_RETRY_UNTIL_A_NEW_EXPLICIT_FREEZE",
+  "research_compute_authorized": false
+}

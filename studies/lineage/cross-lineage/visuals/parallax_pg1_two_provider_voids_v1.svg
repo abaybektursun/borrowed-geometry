@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Two PG1 provider voids, zero science exposure</title>
+  <desc id="desc">Two Vast H100 provider failures are shown as separate lanes terminating before the science firewall, with zero model bytes, steps, and confirmation reads.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/><stop offset="1" stop-color="#111a33"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#818cf8"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000814" flood-opacity="0.4"/>
+    </filter>
+    <style>
+      .sans{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.white{fill:#f8fafc}.muted{fill:#94a3b8}.cyan{fill:#22d3ee}.amber{fill:#fbbf24}.red{fill:#fb7185}.green{fill:#4ade80}.caps{font-weight:750;letter-spacing:3px}.panel{fill:#111e34;stroke:#2b3b57;stroke-width:2}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1490" cy="70" r="300" fill="#0e7490" opacity="0.08"/>
+  <circle cx="20" cy="870" r="330" fill="#4f46e5" opacity="0.07"/>
+
+  <g class="sans">
+    <text x="90" y="72" class="cyan caps" font-size="18">PARALLAX · PRIMARY PG1 · PROVIDER POSTMORTEM</text>
+    <text x="90" y="132" class="white" font-size="50" font-weight="820">Two H100 hosts failed. Science stayed sealed.</text>
+    <text x="90" y="172" class="muted" font-size="23">The registered PG1 outcome is still unseen; both faults ended upstream of model access.</text>
+
+    <g transform="translate(90 220)" filter="url(#shadow)">
+      <rect width="980" height="200" rx="24" class="panel"/>
+      <rect x="0" y="0" width="12" height="200" rx="6" fill="#fbbf24"/>
+      <text x="42" y="44" class="amber caps" font-size="14">ATTEMPT 1 · MACHINE 58747 · H100 SXM</text>
+      <text x="42" y="82" class="white" font-size="27" font-weight="760">Image checksum never reached provider “running”</text>
+      <line x1="42" y1="119" x2="880" y2="119" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+      <line x1="42" y1="119" x2="690" y2="119" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="42" cy="119" r="12" fill="#22d3ee"/><circle cx="690" cy="119" r="15" fill="#fb7185"/>
+      <path d="M683 112 L697 126 M697 112 L683 126" stroke="#07111f" stroke-width="4"/>
+      <text x="42" y="157" class="muted" font-size="17">fresh cheapest host selected</text>
+      <text x="690" y="157" text-anchor="middle" class="muted" font-size="17">600 s bound → destroy</text>
+      <text x="930" y="78" text-anchor="end" class="white" font-size="31" font-weight="820">≤ $0.36775</text>
+      <text x="930" y="105" text-anchor="end" class="muted" font-size="14">full-wall ceiling</text>
+    </g>
+
+    <g transform="translate(90 450)" filter="url(#shadow)">
+      <rect width="980" height="200" rx="24" class="panel"/>
+      <rect x="0" y="0" width="12" height="200" rx="6" fill="#fb7185"/>
+      <text x="42" y="44" class="red caps" font-size="14">ATTEMPT 2 · MACHINE 59352 · H100 NVL</text>
+      <text x="42" y="82" class="white" font-size="27" font-weight="760">Fatal OCI runtime-create error before SSH</text>
+      <line x1="42" y1="119" x2="880" y2="119" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+      <line x1="42" y1="119" x2="405" y2="119" stroke="url(#beam)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="42" cy="119" r="12" fill="#22d3ee"/><circle cx="405" cy="119" r="15" fill="#fb7185"/>
+      <path d="M398 112 L412 126 M412 112 L398 126" stroke="#07111f" stroke-width="4"/>
+      <text x="42" y="157" class="muted" font-size="17">quarantined selector</text>
+      <text x="405" y="157" text-anchor="middle" class="muted" font-size="17">fatal telemetry → immediate destroy</text>
+      <text x="930" y="78" text-anchor="end" class="white" font-size="31" font-weight="820">≤ $0.12804</text>
+      <text x="930" y="105" text-anchor="end" class="muted" font-size="14">claim-to-cleanup ceiling</text>
+    </g>
+
+    <g transform="translate(1110 220)" filter="url(#shadow)">
+      <rect width="400" height="430" rx="28" fill="#0d2530" stroke="#22d3ee" stroke-width="3"/>
+      <path d="M200 48 L286 80 V166 C286 228 250 277 200 304 C150 277 114 228 114 166 V80 Z" fill="#0c3540" stroke="#22d3ee" stroke-width="4"/>
+      <text x="200" y="184" text-anchor="middle" class="white" font-size="112" font-weight="850">0</text>
+      <text x="200" y="222" text-anchor="middle" class="cyan caps" font-size="13">SCIENCE EXPOSURE</text>
+      <line x1="52" y1="314" x2="348" y2="314" stroke="#24505c" stroke-width="2"/>
+      <text x="52" y="349" class="muted" font-size="17">Model bytes</text><text x="348" y="349" text-anchor="end" class="white" font-size="18" font-weight="800">0</text>
+      <text x="52" y="382" class="muted" font-size="17">Training steps</text><text x="348" y="382" text-anchor="end" class="white" font-size="18" font-weight="800">0</text>
+      <text x="52" y="415" class="muted" font-size="17">Confirmation reads</text><text x="348" y="415" text-anchor="end" class="white" font-size="18" font-weight="800">0</text>
+    </g>
+
+    <g transform="translate(90 700)">
+      <rect width="1420" height="118" rx="24" fill="#0e1b2e" stroke="#334155" stroke-width="2"/>
+      <g transform="translate(30 24)">
+        <circle cx="34" cy="34" r="32" fill="#123c31" stroke="#4ade80" stroke-width="2"/>
+        <path d="M19 34 L29 44 L49 22" fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="84" y="29" class="white" font-size="21" font-weight="760">Account zero after both attempts</text>
+        <text x="84" y="55" class="muted" font-size="16">zero instances · zero volumes · empty S3 result prefix</text>
+      </g>
+      <g transform="translate(650 24)">
+        <circle cx="34" cy="34" r="32" fill="#3b2c10" stroke="#fbbf24" stroke-width="2"/>
+        <text x="34" y="43" text-anchor="middle" class="amber" font-size="29" font-weight="900">2</text>
+        <text x="84" y="29" class="white" font-size="21" font-weight="760">Machines quarantined</text>
+        <text x="84" y="55" class="muted" font-size="16">58747 · 59352 · exclude before price ordering</text>
+      </g>
+      <rect x="1170" y="31" width="214" height="56" rx="15" fill="#102f28" stroke="#4ade80" stroke-width="2"/>
+      <text x="1277" y="65" text-anchor="middle" class="green" font-size="18" font-weight="820">PAID ACTION OFF</text>
+    </g>
+    <text x="1510" y="875" text-anchor="end" class="muted" font-size="13">PARALLAX · primary outcome UNSEEN · 2026-07-18</text>
+  </g>
+</svg>

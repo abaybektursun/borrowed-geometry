@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:04:48Z",
+  "status": "FROZEN_POST_PI0_P2_TEXT_IMAGE_STAGE_PACKAGING_MISMATCH_ALL_PAID_ACTION_OFF",
+  "scope": "post_one_shot_ten_image_stage_boundary",
+  "source_commit": "56d74a0",
+  "predecessor_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v132.json",
+    "sha256": "1e8fdebe68b303020d33f64dc54e4f85096a00743c4aa87d4c7d2fae6d54ab76",
+    "status": "FROZEN_ONE_SHOT_PI0_P2_TEXT_IMAGE_STAGE_AWS_CPU"
+  },
+  "consumed_run_id": "parallax-pi0-p2-text-image-s3-stage-v1",
+  "raw_result": {
+    "status": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_text_image_s3_stage_v1/STATUS.json",
+      "sha256": "85ce2d3ea0336a0e4b270e336fe7b0aff660280cef44859fdb25fcc1c0583cc5",
+      "reported_status": "GREEN_PI0_P2_TEXT_IMAGES_STAGED_TO_DURABLE_S3"
+    },
+    "worker_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_text_image_s3_stage_v1/worker-receipt.json",
+      "sha256": "fa1f83bbbbe10682af13857d49dde2e4a1ae5b8cb59baa6dc08ae6165ef8ca0c"
+    },
+    "job_log": {
+      "path": "studies/lineage/cross-lineage/results/parallax_pi0_p2_text_image_s3_stage_v1/job.log",
+      "sha256": "1c4f029f41e5b5ec2a3056b194671d34a72b37bbd563eeff23e7c7d63c431f25"
+    }
+  },
+  "controller_adjudication_boundary": {
+    "status": "RED_PRE_REGISTERED_PNG_BYTE_IDENTITY_GATE",
+    "historical_manifest_image_count": 10,
+    "Linux_worker_image_count": 10,
+    "PNG_byte_or_SHA_exact_matches": 0,
+    "historical_manifest_total_PNG_bytes": 126855,
+    "Linux_worker_total_PNG_bytes": 128190,
+    "difference_bytes": 1335,
+    "dependency_versions_durable": 3,
+    "image_versions_durable": 10,
+    "worker_exact_version_readbacks_green": 13,
+    "controller_receipt_created": false,
+    "original_exact_byte_claim_green": false,
+    "candidate_packaging_amendment_licensed": false,
+    "independent_pixel_audit_complete": false
+  },
+  "terminal_state": {
+    "AWS_PARALLAX_instances": 0,
+    "AWS_PARALLAX_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0,
+    "worker_instance_state": "terminated",
+    "worker_terminal_S3_version_id": "v9RtRlNIs9ARwiqemYxYAco0m7BRdDQT",
+    "automatic_retry": false
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "H100": false,
+    "dependency_or_image_body_read": false,
+    "model_or_checkpoint_body_read": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "next_legal_action": "independent_small_metadata_and_exact_version_HEAD_audit_then_freeze_a_new_nonreusable_pixel_audit_if_needed",
+  "claim_boundary": "PACKAGING_MISMATCH_AND_DURABLE_CANDIDATE_INPUTS_ONLY_NO_PIXEL_EQUIVALENCE_ENDPOINT_OR_SCIENCE_CLAIM"
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T07:58:05Z",
+  "status": "GREEN_FULL_PG1_H100_HYDRATION",
+  "decision": "PASS",
+  "run_id": "parallax-pg1-h100-s3-hydration-v1",
+  "topology": {
+    "provider": "vast.ai",
+    "worker_instance_id": 45149793,
+    "worker_machine_id": 141956,
+    "worker_gpu": "H100 PCIE",
+    "worker_hourly_price": 1.968888888888889,
+    "managed_template_hash": "a49dfc59f765f8c5b9c1e0c3a318a486",
+    "runtime_digest": "sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6"
+  },
+  "hydration": {
+    "status": "GREEN_HYDRATED",
+    "exact_versioned_files": 12,
+    "verified_bytes": 11715866017,
+    "parallel_streams": 3,
+    "elapsed_seconds": 140.65801925817505,
+    "aggregate_bytes_per_second": 83293267.44958463,
+    "aggregate_mebibytes_per_second": 79.43464989622558,
+    "snapshot_root": "/root/.cache/huggingface/hub/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c",
+    "atomic_snapshot_publication": true,
+    "files_green": 12,
+    "errors": []
+  },
+  "lifecycle": {
+    "job_exit_code": 0,
+    "job_finished_elapsed_seconds": 145.9037192724645,
+    "durability_proven_elapsed_seconds": 148.1721234144643,
+    "total_elapsed_seconds": 149.68256002664566,
+    "post_job_finalization_seconds": 2.268404141999781,
+    "durable_artifacts": 1,
+    "durable_artifact_bytes": 3472,
+    "stop_attempts": 1,
+    "destroy_attempts": 1,
+    "volume_reattach_verified": true,
+    "final_active_instances": 0
+  },
+  "controls": {
+    "gpu_work": 0,
+    "model_loads": 0,
+    "confirmation_items_read": 0,
+    "science_items_evaluated": 0,
+    "aws_credentials_present_on_worker": false,
+    "url_file_deleted_before_download": true,
+    "url_persisted": false,
+    "automatic_retry": false,
+    "local_controller_required_after_arm": false
+  },
+  "evidence": {
+    "inspection_sha256": "b4db6699195cf5afe40c54c42f8754628656ebc256c01ab8a3b42ba129e3a781",
+    "hydration_result_sha256": "fc69d817baef1a1525e9d23de33c5e663b0703b6109cb547667bfc183c0e1bc4",
+    "lifecycle_receipt_sha256": "8c14c6c99d07683068d2b7bf615bd0066057da4c7a224f5f0067d4e5d69646e0",
+    "manifest_sha256": "bcc3b64257730bb2c882adc122e3a34d65bcadcac050a0b4b7c6b2372b2e7cb9",
+    "reattach_verification_sha256": "ee488a02d213b901695ea6c62f071f5df6f66ef03d835cb61be7cefbd0d6a5f4",
+    "final_account_audit_sha256": "fab541e4a9b66439ce15d377ef94ea6907a0ec84d5fae42f2f8f901954322b49"
+  },
+  "promotion_boundary": "AUTHORIZES_ONLY_A_SEPARATELY_FROZEN_TINY_MODEL_LOAD_AND_ONE_DISCOVERY_ANCHOR_GATE_CONFIRMATION_REMAINS_SEALED"
+}

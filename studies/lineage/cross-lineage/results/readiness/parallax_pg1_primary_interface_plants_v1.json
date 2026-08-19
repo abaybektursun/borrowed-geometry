@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:38:00Z",
+  "program": "parallax",
+  "status": "GREEN_PRIMARY_PG1_INTERFACE_SCIENCE_ADAPTER_PLANTS",
+  "scope": "WEIGHT_FREE_DESIGN_AND_ADJUDICATOR_ONLY_PAID_ACTION_OFF",
+  "bound_sources": {
+    "decision_audit": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_primary_next_cell_audit_v1.json",
+      "sha256": "c7437eddce4532b71299003c7f6a3b712484a5bfea9185f680c761cde69866b4"
+    },
+    "science_spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_pg1_primary_interface_control_spec.md",
+      "sha256": "e2623b5220c5c86aca3f84580e637d0f98f3fc147e2d5e2941f757f0659cc3d2"
+    },
+    "science_config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_training_interface_control_pg1_primary_v1.yaml",
+      "sha256": "fa5d8ccefeacfbb57fcd223b3b4486d4adef80388ae06d48452221d738e53078"
+    },
+    "primary_adapter": {
+      "path": "infra/vast/parallax/training_interface_control_primary_cell.py",
+      "sha256": "faf4acbadccbcb730ca7388131611b3facf4e15d70cb4523ad3360973441491a"
+    },
+    "primary_tests": {
+      "path": "infra/vast/parallax/tests/test_training_interface_control_primary_cell.py",
+      "sha256": "266e8ea764245f6abf5be6a9ff42434bfbc3a274a71eb5d7b90c6c27302459c6"
+    },
+    "frozen_interaction_metric": {
+      "path": "infra/vast/parallax/training_interface_interaction.py",
+      "sha256": "ca95530cb74182c549f18535ab12787660c1dd17608164b1b71a771097ecfbb7"
+    }
+  },
+  "plants": {
+    "primary_config_has_no_pg2_dependency": "GREEN",
+    "hidden_pg2_dependency": "REJECTED",
+    "paid_authority_inside_science_config": "REJECTED",
+    "interaction_metric_replaces_probability_verdict": "GREEN",
+    "probability_verdict_retained_diagnostic_only": "GREEN",
+    "positive_average_with_bad_codebook": "RED_CODEBOOK_NONUNIFORM",
+    "confirmation_read": "REJECTED",
+    "missing_snapshot_endpoint": "REJECTED",
+    "historical_pg2_first_allowed_contract_unchanged_after_success": "GREEN",
+    "historical_pg2_first_allowed_contract_unchanged_after_failure": "GREEN"
+  },
+  "tests": {
+    "focused_interface_set": {"passed": 28, "failed": 0, "seconds": 0.89},
+    "full_parallax": {"passed": 430, "failed": 0, "seconds": 6.06}
+  },
+  "remaining_before_any_cloud_mutation": [
+    "cheap_cloud_cpu_pg1_processor_preflight_implementation_and_plants",
+    "source_contract_and_exact_s3_input_closure",
+    "primary_specific_job_worker_launcher_and_lifecycle_plants",
+    "complete_no_create_rehearsal",
+    "fresh_one_shot_execution_freeze"
+  ],
+  "authorization": {
+    "paid_action": false,
+    "aws_cpu_create": false,
+    "vast_create": false,
+    "h100": false,
+    "model_load": false,
+    "training": false
+  }
+}

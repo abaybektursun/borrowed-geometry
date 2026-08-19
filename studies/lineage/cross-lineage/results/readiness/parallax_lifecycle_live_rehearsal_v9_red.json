@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:35:08Z",
+  "program": "parallax",
+  "stage": "vast_lifecycle_live_rehearsal_v9",
+  "status": "GREEN_PREWORKER_CONTAINMENT_RED_LOCAL_CONTROLPATH_PORTABILITY",
+  "scientific_claim": false,
+  "promotion": "REFUSED",
+  "gpu_work_executed": false,
+  "authorization": {
+    "one_shot_consumed": true,
+    "automatic_retry": false,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v9_launch.json",
+      "sha256": "60e6717e8b990b8167481a7ca940179ab36b69859625d2c864542daac3f345db"
+    }
+  },
+  "market": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v9_launch.market.json",
+    "sha256": "3f9253094118f872e289f1b149ef63413bdd18016330f37e76ca891fa434797f"
+  },
+  "live_ordering": {
+    "local_reaper_armed_before_gateway": true,
+    "gateway_created": true,
+    "gateway_SSH_readiness_observed": true,
+    "multiplexed_bootstrap_lease": "RED_INITIAL_SSH_255",
+    "remote_guardian_started": false,
+    "worker_created": false,
+    "job_started": false
+  },
+  "failure": {
+    "type": "LifecycleError",
+    "message": "could not establish remote bootstrap lease",
+    "root_cause": "macOS temporary directory made the SSH ControlPath 105 bytes, exceeding the Unix-domain socket path limit",
+    "measured_candidate_control_path_bytes": 105,
+    "fix": "generate fixed short per-instance ControlPath values directly under /tmp and validate their encoded length"
+  },
+  "containment": {
+    "gateway_STOP_before_DESTROY_cleanup_path": "GREEN",
+    "final_active_instances": 0,
+    "account_zero_observed_utc": "2026-07-16T20:35:08Z",
+    "worker_cost_usd": 0,
+    "H100_created": false,
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "artifact_risk": false
+  },
+  "next_action": "IMPLEMENT_AND_TEST_FIXED_SHORT_CONTROLPATH_THEN_SEPARATELY_FREEZE_V10_CHEAP_PLANT"
+}

@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-pg1-s3-cache-mirror-rehearsal-v2",
+  "created_utc": "2026-07-17T07:21:08.787548+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v77.json",
+  "lifecycle_spec_sha256": "65384e54166413825b6baa4ae4be2c7a05a91f73a52f4c758a62e36c1f4de65b",
+  "mode": "mirror",
+  "pid": 48868,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T16:32:46Z",
+  "program": "parallax",
+  "status": "RED_INTERFACE_TOKEN_IDENTITY_NONUNIFORM_NO_PG1",
+  "scope": "pg2_supporting_equal_token_three_codebook_interface_control",
+  "run_id": "parallax-pg2-interface-control-s3-v3",
+  "bound_artifacts": {
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v3.json",
+      "sha256": "4fb2d7afc3e66e1961c4a406a3f7682ad41633c583efb508c42164b1584e11d9"
+    },
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v103.json",
+      "sha256": "be3145f2d6c4cf9f33a867752f4667affcebe230f305d566b6cb279629da2522"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_interface_control_s3_v3.json",
+      "sha256": "b841b3b15403d4334ac1dbff39947630804db4ff13f34daffa6a2ed77c5564d6"
+    },
+    "launch_state": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/launch-state.json",
+      "sha256": "bd498d7e0228ef194535f5cd281bc3c8b700f120920145996a7e6abc784b3b3b"
+    },
+    "controller_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/receipt.json",
+      "sha256": "2e41e4bdf192a63c4a98dbfbb57720971283d5382ca3f89427e682ffd2ad8633"
+    },
+    "terminal_packet": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_interface_control_pg2_v3/terminal.json",
+      "sha256": "0b7ac2bd953901dd6743faa6b83d15627e085b8b18817085eb77dcbf4d46754b"
+    }
+  },
+  "execution": {
+    "mechanical_status": "GREEN_INTERFACE_CONTROL_ARCHIVE_DURABLE",
+    "scientific_verdict": "RED_SEMANTIC_NONUNIFORM",
+    "provider": "vast.ai",
+    "worker": {
+      "instance_id": 45246271,
+      "machine_id": 59352,
+      "gpu": "H100 NVL",
+      "geolocation": "India, IN",
+      "quoted_dph_total": 2.162962962962963,
+      "literal_cheapest_eligible_all_regions_at_query_time": true
+    },
+    "guardian": {
+      "instance_id": 45246249,
+      "machine_id": 21103,
+      "gpu": "RTX 3060",
+      "geolocation": "Poland, PL",
+      "quoted_dph_total": 0.05251851851851852,
+      "exact_worker_id_acknowledged_before_job_release": true
+    },
+    "verified_source_artifacts": 21,
+    "processor_files_before_weights": 7,
+    "processor_bytes_before_weights": 34921220,
+    "weight_objects_after_processor_gate": 2,
+    "weight_bytes_after_processor_gate": 6064583376,
+    "control_seconds": 152.9440655899234,
+    "job_wall_seconds_including_hydration_and_upload": 522.18300304492,
+    "launcher_wall_seconds": 628.9340248749359,
+    "confirmation_items_read": 0,
+    "automatic_retry": false
+  },
+  "durability": {
+    "sole_durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "artifact": {
+      "key": "parallax/results/parallax-pg2-interface-control-s3-v3/artifacts.tar",
+      "version_id": "X481v7DAQUWKEqlTDY78uC5e45fSTy8K",
+      "bytes": 1515048960,
+      "sha256": "76ce7fb259d9cd08129910e1f3156e3c601e694f55c87c7f58a7cc1a9ea781d0",
+      "checksum_sha256_base64": "ds5/slnZzQgSmRDh8xVuPGAeaU9VyHx/WKfMGp6ngdA=",
+      "independent_version_pinned_checksum_head": "GREEN_EXACT",
+      "server_side_encryption": "AES256"
+    },
+    "terminal": {
+      "key": "parallax/results/parallax-pg2-interface-control-s3-v3/terminal.json",
+      "version_id": "w2BNw63c475_1KjAV6gsBcMhRTr8WBAm",
+      "bytes": 1166317,
+      "sha256": "0b7ac2bd953901dd6743faa6b83d15627e085b8b18817085eb77dcbf4d46754b",
+      "independent_version_pinned_size_head": "GREEN_EXACT",
+      "server_side_encryption": "AES256"
+    },
+    "vast_persistent_volumes": 0,
+    "terminal_vast_account": {
+      "active_instances": 0,
+      "active_volumes": 0,
+      "consecutive_known_instance_absences": 3,
+      "independent_account_zero_check": "GREEN"
+    }
+  },
+  "actual_tokenizer_gate": {
+    "status": "GREEN_PROCESSOR_ONLY_INTERFACE_GATE",
+    "candidate_suffix_tokens": {
+      "A": 2,
+      "B": 2,
+      "C": 2
+    },
+    "candidate_suffix_token_ids": {
+      "A": [235280, 1],
+      "B": [235305, 1],
+      "C": [235288, 1]
+    },
+    "prefix_tokens": 302,
+    "image_tokens": 256,
+    "model_loads": 0,
+    "gpu_operations": 0,
+    "weight_objects_downloaded": 0,
+    "conclusion": "LABEL_LENGTH_CONFOUND_RESOLVED_BEFORE_SCIENCE"
+  },
+  "registered_codebook_results": [
+    {
+      "codebook_id": "cycle_0",
+      "mapping": {
+        "angular_leaf_spot": "A",
+        "bean_rust": "B",
+        "healthy": "C"
+      },
+      "initial_probability": 0.3563267567320447,
+      "final_probability": 0.36249337230188017,
+      "probability_gain": 0.006166615569835443,
+      "initial_accuracy": 0.2916666666666667,
+      "final_accuracy": 0.4583333333333333,
+      "objective_drop": 0.5181775689125061,
+      "semantic_probability_gains": {
+        "angular_leaf_spot": 0.027814678740173626,
+        "bean_rust": -0.14977074300987403,
+        "healthy": 0.14045591097920684
+      }
+    },
+    {
+      "codebook_id": "cycle_1",
+      "mapping": {
+        "angular_leaf_spot": "B",
+        "bean_rust": "C",
+        "healthy": "A"
+      },
+      "initial_probability": 0.32236949729259945,
+      "final_probability": 0.35248457009812517,
+      "probability_gain": 0.030115072805525722,
+      "initial_accuracy": 0.4166666666666667,
+      "final_accuracy": 0.4166666666666667,
+      "objective_drop": 0.5869934558868408,
+      "semantic_probability_gains": {
+        "angular_leaf_spot": -0.059559933865671266,
+        "bean_rust": 0.07662389030416122,
+        "healthy": 0.07328126197808721
+      }
+    },
+    {
+      "codebook_id": "cycle_2",
+      "mapping": {
+        "angular_leaf_spot": "C",
+        "bean_rust": "A",
+        "healthy": "B"
+      },
+      "initial_probability": 0.31336271441198965,
+      "final_probability": 0.35028085601146447,
+      "probability_gain": 0.03691814159947482,
+      "initial_accuracy": 0.2916666666666667,
+      "final_accuracy": 0.375,
+      "objective_drop": 0.39014357328414917,
+      "semantic_probability_gains": {
+        "angular_leaf_spot": 0.1526425692558519,
+        "bean_rust": 0.05647308920315003,
+        "healthy": -0.09836123366057736
+      }
+    }
+  ],
+  "registered_adjudication": {
+    "mapping_marginalized_initial_probability": 0.3306863228122113,
+    "mapping_marginalized_final_probability": 0.3550862661371566,
+    "mapping_marginalized_probability_gain": 0.024399943324945328,
+    "mapping_marginalized_semantic_gains": {
+      "angular_leaf_spot": 0.040299104710118085,
+      "bean_rust": -0.0055579211675209255,
+      "healthy": 0.0384586464322389
+    },
+    "positive_gain_codebooks": 3,
+    "objective_moving_codebooks": 3,
+    "failed_registered_condition": "every_semantic_mapping_marginalized_gain_strictly_positive",
+    "verdict": "RED_SEMANTIC_NONUNIFORM"
+  },
+  "token_identity_audit": {
+    "method": "recompute semantic target probability from exact step_0_and_step_16 registered snapshots then group by assigned output token",
+    "status": "GREEN_EXACT_RECOMPUTATION_MATCHES_REGISTERED_PACKET",
+    "by_assigned_output_token": {
+      "A": {
+        "mean_initial_probability": 0.257134051264658,
+        "mean_final_probability": 0.30965706123846154,
+        "mean_gain": 0.052523009973803624,
+        "mean_initial_accuracy": 0.0,
+        "mean_final_accuracy": 0.16666666666666666
+      },
+      "B": {
+        "mean_initial_probability": 0.45391813893932803,
+        "mean_final_probability": 0.3513541687606205,
+        "mean_gain": -0.10256397017870755,
+        "mean_initial_accuracy": 0.9166666666666666,
+        "mean_final_accuracy": 0.2916666666666667
+      },
+      "C": {
+        "mean_initial_probability": 0.2810067782326478,
+        "mean_final_probability": 0.4042475684123878,
+        "mean_gain": 0.12324079017973999,
+        "mean_initial_accuracy": 0.08333333333333333,
+        "mean_final_accuracy": 0.7916666666666666
+      }
+    },
+    "negative_semantic_in_each_rotation": [
+      {
+        "codebook_id": "cycle_0",
+        "semantic_target": "bean_rust",
+        "assigned_output_token": "B",
+        "gain": -0.14977074300987403
+      },
+      {
+        "codebook_id": "cycle_1",
+        "semantic_target": "angular_leaf_spot",
+        "assigned_output_token": "B",
+        "gain": -0.059559933865671266
+      },
+      {
+        "codebook_id": "cycle_2",
+        "semantic_target": "healthy",
+        "assigned_output_token": "B",
+        "gain": -0.09836123366057736
+      }
+    ],
+    "interpretation": "THE_NEGATIVE_CLASS_FOLLOWS_OUTPUT_TOKEN_B_NOT_SEMANTIC_IDENTITY",
+    "claim_limit": "EQUAL_TOKEN_COUNT_DOES_NOT_ESTABLISH_INTERFACE_NEUTRALITY"
+  },
+  "posthoc_token_bias_canceling_diagnostic": {
+    "registration_status": "EXPLORATORY_NOT_A_RESCUE_GATE",
+    "method": "subtract each candidate token mean log_likelihood_across_all_24_items_within_codebook_and_snapshot before softmax; separately difference target_class_vs_other_class log_likelihood for each token",
+    "codebooks": [
+      {
+        "codebook_id": "cycle_0",
+        "centered_probability_gain": -0.01283135268723512,
+        "centered_accuracy_gain": -0.16666666666666669,
+        "association_contrast_gain_nats": {
+          "A": -0.00746183842420578,
+          "B": 0.00913180410861969,
+          "C": -0.18417401611804962
+        }
+      },
+      {
+        "codebook_id": "cycle_1",
+        "centered_probability_gain": 0.03720973051937404,
+        "centered_accuracy_gain": 0.33333333333333337,
+        "association_contrast_gain_nats": {
+          "A": 0.42569710314273834,
+          "B": 0.11768794059753418,
+          "C": -0.01913178339600563
+        }
+      },
+      {
+        "codebook_id": "cycle_2",
+        "centered_probability_gain": 0.036313005106195506,
+        "centered_accuracy_gain": 0.5,
+        "association_contrast_gain_nats": {
+          "A": 0.008384376764297485,
+          "B": 0.05237549543380737,
+          "C": 0.4067366383969784
+        }
+      }
+    ],
+    "interpretation": "TWO_ROTATIONS_IMPROVE_AFTER_GLOBAL_TOKEN_BIAS_CANCELING_BUT_CYCLE_0_WORSENS_SO_MAPPING_SENSITIVITY_REMAINS",
+    "claim_limit": "POSTHOC_DIAGNOSTIC_CANNOT_OVERTURN_REGISTERED_RED"
+  },
+  "disposition": {
+    "original_pg2_seed17_range_result": "REMAINS_VOID_FOR_CLEAN_SHARED_RANGE",
+    "clean_shared_bean_range_under_this_admissible_pg2_recipe": "DEAD",
+    "pg1_interface_control": "NOT_RUN_FORBIDDEN_BY_STAGED_STOP_RULE",
+    "pg1_primary_lineage": "UNCHANGED_BY_THIS_SUPPORTING_MODEL_RESULT",
+    "single_pg1_pg2_causal_chain": false,
+    "G3": "NOT_GREEN",
+    "seed29": "FORBIDDEN",
+    "promotion_eligible": false,
+    "paid_action": "OFF"
+  },
+  "next_gate": {
+    "paid_action": "OFF",
+    "first_action": "NO_GPU_REANALYSIS_AND_INSTRUMENT_DESIGN_ONLY",
+    "required_before_any_fresh_paid_interface_test": [
+      "freeze a token_prior_canceling image_conditioned association statistic before seeing any new run",
+      "plant global_token_bias and semantic_mapping_swap confounds against the actual adjudicator",
+      "prove the metric on all six existing checkpoint curves without treating posthoc success as confirmation",
+      "use a fresh held_out mapping or task only after a new no_create rehearsal and one_shot freeze"
+    ],
+    "forbidden": [
+      "automatic_retry",
+      "pg1_follow_on_from_this_red_gate",
+      "seed29",
+      "G3",
+      "confirmation_read",
+      "promotion",
+      "vast_persistent_storage"
+    ]
+  },
+  "cost": {
+    "vast_invoice_state": "PENDING_PROVIDER_POSTING",
+    "exact_vast_total_usd": null,
+    "quoted_rate_launcher_wall_upper_bound_usd": 0.38705324588445383,
+    "upper_bound_scope": "guardian_plus_H100_dph_total_applied_to_entire_launcher_wall; excludes_variable_network_and_AWS_charges",
+    "claim": "NO_EXACT_TOTAL_UNTIL_PROVIDER_INVOICE_POSTS"
+  },
+  "claim_boundary": "PG2_EQUAL_LENGTH_CONTROL_RED_TOKEN_IDENTITY_AND_MAPPING_NONUNIFORM_NO_PG1_OR_SHARED_RANGE_PROMOTION"
+}

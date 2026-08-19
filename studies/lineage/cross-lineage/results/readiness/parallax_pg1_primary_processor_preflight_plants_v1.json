@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T18:00:00Z",
+  "program": "parallax",
+  "status": "GREEN",
+  "scope": "PRIMARY_PG1_PROCESSOR_PREFLIGHT_AND_TERMINAL_LIFECYCLE_PLANTS",
+  "run_id": "parallax-pg1-primary-processor-preflight-v1",
+  "commands": [
+    {
+      "command": "python3 -m pytest -q infra/vast/parallax/tests/test_primary_interface_processor_preflight.py",
+      "passed": 16,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "python3 -m pytest -q infra/vast/parallax/tests/test_ephemeral_s3_worker.py infra/vast/parallax/tests/test_ephemeral_s3_launch.py infra/vast/parallax/tests/test_primary_interface_processor_preflight.py",
+      "passed": 41,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "python3 -m pytest -q infra/vast/parallax/tests",
+      "passed": 446,
+      "failed": 0,
+      "exit_code": 0
+    }
+  ],
+  "plants": {
+    "h100_authority_drift_refused": true,
+    "model_weight_authority_drift_refused": true,
+    "safetensors_in_processor_inventory_refused": true,
+    "CUDA_visibility_drift_refused": true,
+    "persistent_vast_storage_refused": true,
+    "one_terabyte_scratch_drift_refused": true,
+    "automatic_paid_retry_refused": true,
+    "literal_cheapest_eligible_non_h100_selected": true,
+    "under_ram_cheaper_offer_rejected_before_price_ordering": true,
+    "h100_cheaper_offer_rejected_before_price_ordering": true,
+    "exactly_one_non_h100_create_in_paid_executable": true,
+    "h100_selector_absent_from_paid_executable": true,
+    "versioned_s3_terminal_precedes_destroy": true,
+    "upload_failure_stops_billing_and_preserves_scratch": true,
+    "no_create_contract_rehearsal_green": true
+  },
+  "implementations": {
+    "job": {
+      "path": "infra/vast/parallax/primary_interface_processor_preflight_job.py",
+      "sha256": "c29c81401ed48ec2324e8f8c31e5b1d8275d7e564e4287c39fbd3d2c684fa992"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/primary_interface_processor_preflight_launch.py",
+      "sha256": "e66243c90a95d864470108b58bdc0a99a38e5ecf555a298722a9ea7f42f44500"
+    },
+    "no_create": {
+      "path": "infra/vast/parallax/primary_interface_processor_preflight_no_create.py",
+      "sha256": "48d35b50fbfcc7c60bd880825c2f68bee6175369084646300368c5c144cd1b8e"
+    },
+    "tests": {
+      "path": "infra/vast/parallax/tests/test_primary_interface_processor_preflight.py",
+      "sha256": "6541fa28d1ea07ca04832425eff48c1c707f551b3f83edb604332ee35d1da9cc"
+    }
+  },
+  "processor_objects": 8,
+  "processor_bytes": 21856089,
+  "model_weight_objects": 0,
+  "model_weight_bytes": 0,
+  "h100_instances_created": 0,
+  "gpu_operations": 0,
+  "confirmation_items_read": 0,
+  "vast_volumes_created": 0,
+  "paid_action": false,
+  "automatic_retry": false,
+  "exit_code": 0
+}

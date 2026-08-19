@@ -1,0 +1,492 @@
+Shutdown scheduled for Fri 2026-07-17 00:43:04 UTC, use 'shutdown -c' to cancel.
+WAITING_FOR_EXTERNAL_REAPER_RELEASE run_id=runtime-minimal-build-v5-20260716T235745Z instance_id=i-02a844c047fd6a1bf
+PAYLOAD_RELEASED
+Amazon Linux 2023 repository                     75 MB/s |  71 MB     00:00    
+Amazon Linux 2023 Kernel Livepatch repository   431 kB/s |  55 kB     00:00    
+Package jq-1.8.1-60.amzn2023.x86_64 is already installed.
+Dependencies resolved.
+================================================================================
+ Package                  Arch     Version                  Repository     Size
+================================================================================
+Installing:
+ docker                   x86_64   25.0.16-1.amzn2023.0.3   amazonlinux    47 M
+Installing dependencies:
+ container-selinux        noarch   4:2.245.0-1.amzn2023     amazonlinux    58 k
+ containerd               x86_64   2.2.5-1.amzn2023.0.1     amazonlinux    24 M
+ iptables-libs            x86_64   1.8.8-3.amzn2023.0.2     amazonlinux   401 k
+ iptables-nft             x86_64   1.8.8-3.amzn2023.0.2     amazonlinux   183 k
+ libcgroup                x86_64   3.0-1.amzn2023.0.1       amazonlinux    75 k
+ libnetfilter_conntrack   x86_64   1.0.8-2.amzn2023.0.2     amazonlinux    58 k
+ libnfnetlink             x86_64   1.0.1-19.amzn2023.0.2    amazonlinux    30 k
+ libnftnl                 x86_64   1.2.2-2.amzn2023.0.2     amazonlinux    84 k
+ pigz                     x86_64   2.5-1.amzn2023.0.4       amazonlinux    83 k
+ runc                     x86_64   1.3.5-1.amzn2023.0.2     amazonlinux   3.9 M
+
+Transaction Summary
+================================================================================
+Install  11 Packages
+
+Total download size: 76 M
+Installed size: 284 M
+Downloading Packages:
+(1/11): container-selinux-2.245.0-1.amzn2023.no 1.1 MB/s |  58 kB     00:00    
+(2/11): iptables-libs-1.8.8-3.amzn2023.0.2.x86_  15 MB/s | 401 kB     00:00    
+(3/11): iptables-nft-1.8.8-3.amzn2023.0.2.x86_6 6.3 MB/s | 183 kB     00:00    
+(4/11): libcgroup-3.0-1.amzn2023.0.1.x86_64.rpm 2.4 MB/s |  75 kB     00:00    
+(5/11): libnetfilter_conntrack-1.0.8-2.amzn2023 2.1 MB/s |  58 kB     00:00    
+(6/11): libnfnetlink-1.0.1-19.amzn2023.0.2.x86_ 1.2 MB/s |  30 kB     00:00    
+(7/11): libnftnl-1.2.2-2.amzn2023.0.2.x86_64.rp 3.0 MB/s |  84 kB     00:00    
+(8/11): pigz-2.5-1.amzn2023.0.4.x86_64.rpm      2.7 MB/s |  83 kB     00:00    
+(9/11): containerd-2.2.5-1.amzn2023.0.1.x86_64.  69 MB/s |  24 MB     00:00    
+(10/11): runc-1.3.5-1.amzn2023.0.2.x86_64.rpm    30 MB/s | 3.9 MB     00:00    
+(11/11): docker-25.0.16-1.amzn2023.0.3.x86_64.r  71 MB/s |  47 MB     00:00    
+--------------------------------------------------------------------------------
+Total                                           105 MB/s |  76 MB     00:00     
+Running transaction check
+Transaction check succeeded.
+Running transaction test
+Transaction test succeeded.
+Running transaction
+  Preparing        :                                                        1/1 
+  Installing       : runc-1.3.5-1.amzn2023.0.2.x86_64                      1/11 
+  Installing       : containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Running scriptlet: containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Installing       : pigz-2.5-1.amzn2023.0.4.x86_64                        3/11 
+  Installing       : libnftnl-1.2.2-2.amzn2023.0.2.x86_64                  4/11 
+  Installing       : libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64             5/11 
+  Installing       : libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64    6/11 
+  Installing       : iptables-libs-1.8.8-3.amzn2023.0.2.x86_64             7/11 
+  Installing       : iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              8/11 
+  Running scriptlet: iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              8/11 
+  Installing       : libcgroup-3.0-1.amzn2023.0.1.x86_64                   9/11 
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Installing       : container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        10/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Installing       : docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+Created symlink /etc/systemd/system/sockets.target.wants/docker.socket → /usr/lib/systemd/system/docker.socket.
+
+  Running scriptlet: container-selinux-4:2.245.0-1.amzn2023.noarch        11/11 
+  Running scriptlet: docker-25.0.16-1.amzn2023.0.3.x86_64                 11/11 
+  Verifying        : container-selinux-4:2.245.0-1.amzn2023.noarch         1/11 
+  Verifying        : containerd-2.2.5-1.amzn2023.0.1.x86_64                2/11 
+  Verifying        : docker-25.0.16-1.amzn2023.0.3.x86_64                  3/11 
+  Verifying        : iptables-libs-1.8.8-3.amzn2023.0.2.x86_64             4/11 
+  Verifying        : iptables-nft-1.8.8-3.amzn2023.0.2.x86_64              5/11 
+  Verifying        : libcgroup-3.0-1.amzn2023.0.1.x86_64                   6/11 
+  Verifying        : libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64    7/11 
+  Verifying        : libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64             8/11 
+  Verifying        : libnftnl-1.2.2-2.amzn2023.0.2.x86_64                  9/11 
+  Verifying        : pigz-2.5-1.amzn2023.0.4.x86_64                       10/11 
+  Verifying        : runc-1.3.5-1.amzn2023.0.2.x86_64                     11/11 
+
+Installed:
+  container-selinux-4:2.245.0-1.amzn2023.noarch                                 
+  containerd-2.2.5-1.amzn2023.0.1.x86_64                                        
+  docker-25.0.16-1.amzn2023.0.3.x86_64                                          
+  iptables-libs-1.8.8-3.amzn2023.0.2.x86_64                                     
+  iptables-nft-1.8.8-3.amzn2023.0.2.x86_64                                      
+  libcgroup-3.0-1.amzn2023.0.1.x86_64                                           
+  libnetfilter_conntrack-1.0.8-2.amzn2023.0.2.x86_64                            
+  libnfnetlink-1.0.1-19.amzn2023.0.2.x86_64                                     
+  libnftnl-1.2.2-2.amzn2023.0.2.x86_64                                          
+  pigz-2.5-1.amzn2023.0.4.x86_64                                                
+  runc-1.3.5-1.amzn2023.0.2.x86_64                                              
+
+Complete!
+Created symlink /etc/systemd/system/multi-user.target.wants/docker.service → /usr/lib/systemd/system/docker.service.
+WARNING! Your password will be stored unencrypted in /root/.docker/config.json.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+
+Login Succeeded
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 995B done
+#1 DONE 0.0s
+
+#2 [auth] sharing credentials for 769063704696.dkr.ecr.us-east-1.amazonaws.com
+#2 DONE 0.0s
+
+#3 [internal] load metadata for 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:c0bc027282c5307652b379ee3f22e874d2a6f1c0115904fa823e8caf1fc11927
+#3 DONE 0.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [1/3] FROM 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:c0bc027282c5307652b379ee3f22e874d2a6f1c0115904fa823e8caf1fc11927
+#5 resolve 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:c0bc027282c5307652b379ee3f22e874d2a6f1c0115904fa823e8caf1fc11927 0.0s done
+#5 sha256:a2d7b729ba0aeac9635aa10530999722af3dafc3eb2c14029ab308817590780f 0B / 144.65kB 0.1s
+#5 sha256:f32f4d29e9b2f999cbb488aab71cdbbfb2eb6f3c6aa43f579b1a63ec6308af7b 30.09kB / 30.09kB done
+#5 sha256:c0bc027282c5307652b379ee3f22e874d2a6f1c0115904fa823e8caf1fc11927 7.87kB / 7.87kB done
+#5 sha256:19a4b2f51a006831a9fea15b7a16a7a086bb883bec48f7edf219d0da3067a906 1.56kB / 1.56kB 0.1s done
+#5 sha256:0e5f8475f38bbc351dc1b0148d9ea94bc5c5f2b710f72e96988b799b681a0b35 0B / 30.60MB 0.1s
+#5 sha256:a2d7b729ba0aeac9635aa10530999722af3dafc3eb2c14029ab308817590780f 144.65kB / 144.65kB 0.1s done
+#5 sha256:0e5f8475f38bbc351dc1b0148d9ea94bc5c5f2b710f72e96988b799b681a0b35 15.73MB / 30.60MB 0.2s
+#5 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 32B / 32B 0.1s done
+#5 sha256:2ebf2937caf9c23f06e6c1db9b4d25d648bd85525417a6bc2b8b75aea2684cac 0B / 8.88MB 0.2s
+#5 sha256:a354479b7b6115e05675addaec2ae99e29dc4faac79d3fc0dcfb7e00b9a1ccfe 183B / 183B 0.2s done
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 0B / 616.72MB 0.2s
+#5 sha256:0e5f8475f38bbc351dc1b0148d9ea94bc5c5f2b710f72e96988b799b681a0b35 30.60MB / 30.60MB 0.4s done
+#5 sha256:2ebf2937caf9c23f06e6c1db9b4d25d648bd85525417a6bc2b8b75aea2684cac 8.88MB / 8.88MB 0.3s done
+#5 sha256:9297e2e93d2b8ea35f0781c3432282d06311bda68fde5e8947d54b05fbc670c6 1.58kB / 1.58kB 0.4s done
+#5 extracting sha256:0e5f8475f38bbc351dc1b0148d9ea94bc5c5f2b710f72e96988b799b681a0b35
+#5 sha256:02c8fb24051c8429080fde5f3d19b2bba0d52a1b56d3b624d2370855e39398e2 0B / 3.35kB 0.5s
+#5 sha256:c0246098c3bd45581bd6b38d83a1ff4b2f83ec6cda4eba52cb25636c39a6b874 0B / 24.76MB 0.5s
+#5 sha256:02c8fb24051c8429080fde5f3d19b2bba0d52a1b56d3b624d2370855e39398e2 3.35kB / 3.35kB 0.5s done
+#5 sha256:c0246098c3bd45581bd6b38d83a1ff4b2f83ec6cda4eba52cb25636c39a6b874 5.24MB / 24.76MB 0.6s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 0B / 95.17MB 0.6s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 40.89MB / 616.72MB 0.7s
+#5 sha256:c0246098c3bd45581bd6b38d83a1ff4b2f83ec6cda4eba52cb25636c39a6b874 15.47MB / 24.76MB 0.7s
+#5 sha256:c0246098c3bd45581bd6b38d83a1ff4b2f83ec6cda4eba52cb25636c39a6b874 23.07MB / 24.76MB 0.8s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 7.41MB / 95.17MB 0.8s
+#5 sha256:c0246098c3bd45581bd6b38d83a1ff4b2f83ec6cda4eba52cb25636c39a6b874 24.76MB / 24.76MB 0.9s done
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 16.78MB / 95.17MB 0.9s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 24.25MB / 95.17MB 1.0s
+#5 sha256:a92306a6f18d3bd4d5f7940b0b20ab0f516469805398963f50bbb6297fd2f9c7 85.77kB / 85.77kB 1.0s done
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 79.69MB / 616.72MB 1.2s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 40.89MB / 95.17MB 1.2s
+#5 sha256:518bb8d659cfdfd8ef1858f0dc9778dc29c9001f101a08ab0dbded46776b46df 11.53MB / 14.40MB 1.2s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 51.38MB / 95.17MB 1.3s
+#5 sha256:518bb8d659cfdfd8ef1858f0dc9778dc29c9001f101a08ab0dbded46776b46df 14.40MB / 14.40MB 1.3s done
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 0B / 68.64MB 1.3s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 63.11MB / 95.17MB 1.5s
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 7.74MB / 68.64MB 1.5s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 111.15MB / 616.72MB 1.6s
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 14.86MB / 68.64MB 1.6s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 80.90MB / 95.17MB 1.8s
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 28.31MB / 68.64MB 1.8s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 89.13MB / 95.17MB 1.9s
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 33.55MB / 68.64MB 1.9s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 95.17MB / 95.17MB 2.0s
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 39.85MB / 68.64MB 2.0s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 147.85MB / 616.72MB 2.1s
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 50.12MB / 68.64MB 2.1s
+#5 sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 95.17MB / 95.17MB 2.2s done
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 68.48MB / 68.64MB 2.3s
+#5 sha256:1882923ca1f7425070cf081b0591ae5056ebccfebb2ac4c44ba0a79c60c0f3bd 0B / 10.93MB 2.3s
+#5 sha256:1882923ca1f7425070cf081b0591ae5056ebccfebb2ac4c44ba0a79c60c0f3bd 5.24MB / 10.93MB 2.4s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 191.89MB / 616.72MB 2.6s
+#5 sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 68.64MB / 68.64MB 2.4s done
+#5 sha256:1882923ca1f7425070cf081b0591ae5056ebccfebb2ac4c44ba0a79c60c0f3bd 10.93MB / 10.93MB 2.5s done
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 9.07MB / 169.70MB 2.6s
+#5 sha256:45055ebf6618ad4424cab38259720300d9a5589e7c9e1329899fe50504115c8d 0B / 11.95MB 2.6s
+#5 sha256:45055ebf6618ad4424cab38259720300d9a5589e7c9e1329899fe50504115c8d 5.39MB / 11.95MB 2.7s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 32.51MB / 169.70MB 2.9s
+#5 sha256:45055ebf6618ad4424cab38259720300d9a5589e7c9e1329899fe50504115c8d 11.95MB / 11.95MB 2.8s done
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 0B / 236.25MB 2.9s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 44.12MB / 169.70MB 3.0s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 226.49MB / 616.72MB 3.1s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 54.53MB / 169.70MB 3.2s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 18.79MB / 236.25MB 3.2s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 69.21MB / 169.70MB 3.4s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 33.55MB / 236.25MB 3.4s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 261.10MB / 616.72MB 3.5s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 83.46MB / 169.70MB 3.6s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 54.59MB / 236.25MB 3.6s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 95.77MB / 169.70MB 3.8s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 67.11MB / 236.25MB 3.8s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 111.15MB / 169.70MB 4.0s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 87.25MB / 236.25MB 4.0s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 298.84MB / 616.72MB 4.1s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 124.78MB / 169.70MB 4.1s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 139.46MB / 169.70MB 4.3s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 106.95MB / 236.25MB 4.3s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 334.50MB / 616.72MB 4.6s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 159.38MB / 169.70MB 4.6s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 132.12MB / 236.25MB 4.6s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 169.70MB / 169.70MB 4.9s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 156.27MB / 236.25MB 4.9s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 371.20MB / 616.72MB 5.0s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 169.87MB / 236.25MB 5.2s
+#5 sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 169.70MB / 169.70MB 5.2s done
+#5 sha256:8112a1f5cc99be568c989b0679d968d629e4e10846515f9c22f53d70732b4267 0B / 631B 5.3s
+#5 sha256:8112a1f5cc99be568c989b0679d968d629e4e10846515f9c22f53d70732b4267 631B / 631B 5.3s done
+#5 sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 0B / 24.86MB 5.4s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 195.04MB / 236.25MB 5.5s
+#5 sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 7.34MB / 24.86MB 5.7s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 408.94MB / 616.72MB 5.9s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 217.10MB / 236.25MB 5.9s
+#5 sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 16.43MB / 24.86MB 5.9s
+#5 sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 24.65MB / 24.86MB 6.1s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 234.07MB / 236.25MB 6.2s
+#5 sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 24.86MB / 24.86MB 6.2s done
+#5 sha256:846dfb3a18ef105db8c51ea186dfb466c1d502dc5052c1d8a5424645998ea223 0B / 119B 6.3s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 445.64MB / 616.72MB 6.5s
+#5 sha256:846dfb3a18ef105db8c51ea186dfb466c1d502dc5052c1d8a5424645998ea223 119B / 119B 6.5s
+#5 extracting sha256:0e5f8475f38bbc351dc1b0148d9ea94bc5c5f2b710f72e96988b799b681a0b35 6.2s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 483.39MB / 616.72MB 6.9s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 522.33MB / 616.72MB 7.2s
+#5 sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 236.25MB / 236.25MB 7.1s done
+#5 sha256:846dfb3a18ef105db8c51ea186dfb466c1d502dc5052c1d8a5424645998ea223 119B / 119B 7.2s done
+#5 sha256:e1cf50030e6fe939b5b09a81bcc21f85313d6240ec37c979687d29f212804cc6 0B / 145.22kB 7.2s
+#5 sha256:d40955e3fdcbcb1dc5a06548fd1b4a539436e2d9904552e02968173f4cc9bc6e 0B / 85.76kB 7.2s
+#5 sha256:e1cf50030e6fe939b5b09a81bcc21f85313d6240ec37c979687d29f212804cc6 145.22kB / 145.22kB 7.2s done
+#5 sha256:d40955e3fdcbcb1dc5a06548fd1b4a539436e2d9904552e02968173f4cc9bc6e 85.76kB / 85.76kB 7.3s done
+#5 sha256:45c8da82fccc7a869324a8af5e679a991365f30fad0c536bbbe7d966889ebf98 0B / 145.34kB 7.3s
+#5 sha256:46affcb74f1b4cc39ac63be8ed5f231c5cc55f150871fb7d5d8b6ea9d47c6cd8 120B / 120B 7.3s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 558.89MB / 616.72MB 7.5s
+#5 sha256:45c8da82fccc7a869324a8af5e679a991365f30fad0c536bbbe7d966889ebf98 145.34kB / 145.34kB 7.4s done
+#5 sha256:46affcb74f1b4cc39ac63be8ed5f231c5cc55f150871fb7d5d8b6ea9d47c6cd8 120B / 120B 7.3s done
+#5 sha256:06874740a1efeca8cad626a7b26ce3b277bc81421b6d7f63a9ec32d831fa3e77 85.76kB / 85.76kB 7.4s done
+#5 sha256:4c96f5071a41498490dfbfb8ad351326107905674e1db1c272f26c0beb8b6405 120B / 120B 7.5s done
+#5 sha256:1e46fe4ec11d28a09dc4c3fe70ba10e0d59cd142b1ef67330f3feca52ab0917e 0B / 146.83kB 7.5s
+#5 sha256:aab1e74b06d906d91d7188008e785ae3e18c5bfd2f1f95eea19c824c2f9be73b 0B / 86.29kB 7.5s
+#5 extracting sha256:0e5f8475f38bbc351dc1b0148d9ea94bc5c5f2b710f72e96988b799b681a0b35 7.2s done
+#5 sha256:aab1e74b06d906d91d7188008e785ae3e18c5bfd2f1f95eea19c824c2f9be73b 86.29kB / 86.29kB 7.6s done
+#5 sha256:e8810abd17b4b60184ba1fa4ec9ecef90d94a1c281a9dd5412560dc2d71e5b16 0B / 120B 7.6s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 593.49MB / 616.72MB 7.8s
+#5 sha256:1e46fe4ec11d28a09dc4c3fe70ba10e0d59cd142b1ef67330f3feca52ab0917e 146.83kB / 146.83kB 7.6s done
+#5 sha256:e8810abd17b4b60184ba1fa4ec9ecef90d94a1c281a9dd5412560dc2d71e5b16 120B / 120B 7.6s done
+#5 sha256:d94c95ffdd7946febd99959afb36818ab04a3e0c25d506d96898d0c9925329f9 2.04kB / 2.04kB 7.7s done
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 0B / 577.94MB 7.8s
+#5 sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 0B / 29.95MB 7.8s
+#5 sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 2.10MB / 29.95MB 7.9s
+#5 sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 8.39MB / 29.95MB 8.0s
+#5 extracting sha256:19a4b2f51a006831a9fea15b7a16a7a086bb883bec48f7edf219d0da3067a906 done
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 35.65MB / 577.94MB 8.2s
+#5 sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 20.97MB / 29.95MB 8.2s
+#5 extracting sha256:a2d7b729ba0aeac9635aa10530999722af3dafc3eb2c14029ab308817590780f 0.0s done
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 66.06MB / 577.94MB 8.4s
+#5 sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 29.95MB / 29.95MB 8.4s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 96.47MB / 577.94MB 8.7s
+#5 extracting sha256:a354479b7b6115e05675addaec2ae99e29dc4faac79d3fc0dcfb7e00b9a1ccfe done
+#5 extracting sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 done
+#5 extracting sha256:2ebf2937caf9c23f06e6c1db9b4d25d648bd85525417a6bc2b8b75aea2684cac 0.1s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 139.46MB / 577.94MB 9.2s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 168.65MB / 577.94MB 9.4s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 203.42MB / 577.94MB 9.9s
+#5 extracting sha256:2ebf2937caf9c23f06e6c1db9b4d25d648bd85525417a6bc2b8b75aea2684cac 1.0s done
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 240.12MB / 577.94MB 10.2s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 283.12MB / 577.94MB 10.6s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 329.25MB / 577.94MB 11.0s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 365.95MB / 577.94MB 11.4s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 403.70MB / 577.94MB 11.8s
+#5 sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 616.72MB / 616.72MB 11.9s done
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 444.79MB / 577.94MB 12.3s
+#5 sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 29.95MB / 29.95MB 12.2s done
+#5 sha256:af10d37ceff29e19b0b97a585d3f900a98f66d0ca7f77af6ab345d54a57f9228 98.30kB / 2.48MB 12.3s
+#5 sha256:9cda91fad04bfa7b71e3bc3d09775ce0ff605c3699b26849bc8f1a2e862e0715 2.03kB / 2.03kB 12.3s
+#5 sha256:af10d37ceff29e19b0b97a585d3f900a98f66d0ca7f77af6ab345d54a57f9228 2.48MB / 2.48MB 12.4s done
+#5 sha256:9cda91fad04bfa7b71e3bc3d09775ce0ff605c3699b26849bc8f1a2e862e0715 2.03kB / 2.03kB 12.3s done
+#5 sha256:c94d17e87b0ef9d770dd1374cb5a6214e790076885ee01e91a486b7966451514 2.08kB / 2.08kB 12.4s done
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 477.54MB / 577.94MB 12.7s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 516.78MB / 577.94MB 13.1s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 558.89MB / 577.94MB 13.5s
+#5 sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 577.94MB / 577.94MB 17.1s done
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 5.1s
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 10.2s
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 15.3s
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 20.4s
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 25.8s
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 30.9s
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 35.9s
+#5 extracting sha256:976b7fc9f4159f7883c82939c8217f6304bc3ed2c7f127f49775c45fe75c99ba 38.4s done
+#5 extracting sha256:9297e2e93d2b8ea35f0781c3432282d06311bda68fde5e8947d54b05fbc670c6
+#5 extracting sha256:9297e2e93d2b8ea35f0781c3432282d06311bda68fde5e8947d54b05fbc670c6 done
+#5 extracting sha256:02c8fb24051c8429080fde5f3d19b2bba0d52a1b56d3b624d2370855e39398e2 done
+#5 extracting sha256:c0246098c3bd45581bd6b38d83a1ff4b2f83ec6cda4eba52cb25636c39a6b874 0.1s
+#5 extracting sha256:c0246098c3bd45581bd6b38d83a1ff4b2f83ec6cda4eba52cb25636c39a6b874 1.0s done
+#5 extracting sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db
+#5 extracting sha256:ebc0be24d845fe918da0ff506b59b7af9e3b858759960aedd99ced5be5d358db 4.5s done
+#5 extracting sha256:a92306a6f18d3bd4d5f7940b0b20ab0f516469805398963f50bbb6297fd2f9c7
+#5 extracting sha256:a92306a6f18d3bd4d5f7940b0b20ab0f516469805398963f50bbb6297fd2f9c7 done
+#5 extracting sha256:518bb8d659cfdfd8ef1858f0dc9778dc29c9001f101a08ab0dbded46776b46df 0.1s
+#5 extracting sha256:518bb8d659cfdfd8ef1858f0dc9778dc29c9001f101a08ab0dbded46776b46df 0.7s done
+#5 extracting sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b
+#5 extracting sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 5.1s
+#5 extracting sha256:1cc04506868fd21682dadc7b384891bac03cf00b706f5964be7947ae16ce406b 5.5s done
+#5 extracting sha256:1882923ca1f7425070cf081b0591ae5056ebccfebb2ac4c44ba0a79c60c0f3bd
+#5 extracting sha256:1882923ca1f7425070cf081b0591ae5056ebccfebb2ac4c44ba0a79c60c0f3bd 1.7s done
+#5 extracting sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683
+#5 extracting sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 5.5s
+#5 extracting sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 10.6s
+#5 extracting sha256:cbb9bf1f679755ff8513c6980ebc5d272a6749e09ca0d9c42b189fcb28296683 14.7s done
+#5 extracting sha256:45055ebf6618ad4424cab38259720300d9a5589e7c9e1329899fe50504115c8d
+#5 extracting sha256:45055ebf6618ad4424cab38259720300d9a5589e7c9e1329899fe50504115c8d 0.3s done
+#5 extracting sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b
+#5 extracting sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 5.1s
+#5 extracting sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 10.4s
+#5 extracting sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 15.5s
+#5 extracting sha256:a75ed521b65d4548bcf73fe3bf0ed6ce44d7920eb08a47ca952c3a52199bbd6b 19.4s done
+#5 extracting sha256:8112a1f5cc99be568c989b0679d968d629e4e10846515f9c22f53d70732b4267
+#5 extracting sha256:8112a1f5cc99be568c989b0679d968d629e4e10846515f9c22f53d70732b4267 done
+#5 extracting sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 0.1s
+#5 extracting sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 5.2s
+#5 extracting sha256:070d38fe452d88c68b2ee2754614583f61342a8fdcf967bc951758366b3084ee 5.3s done
+#5 extracting sha256:846dfb3a18ef105db8c51ea186dfb466c1d502dc5052c1d8a5424645998ea223
+#5 extracting sha256:846dfb3a18ef105db8c51ea186dfb466c1d502dc5052c1d8a5424645998ea223 done
+#5 extracting sha256:e1cf50030e6fe939b5b09a81bcc21f85313d6240ec37c979687d29f212804cc6 0.0s done
+#5 extracting sha256:d40955e3fdcbcb1dc5a06548fd1b4a539436e2d9904552e02968173f4cc9bc6e
+#5 extracting sha256:d40955e3fdcbcb1dc5a06548fd1b4a539436e2d9904552e02968173f4cc9bc6e done
+#5 extracting sha256:46affcb74f1b4cc39ac63be8ed5f231c5cc55f150871fb7d5d8b6ea9d47c6cd8 done
+#5 extracting sha256:45c8da82fccc7a869324a8af5e679a991365f30fad0c536bbbe7d966889ebf98 0.0s done
+#5 extracting sha256:06874740a1efeca8cad626a7b26ce3b277bc81421b6d7f63a9ec32d831fa3e77
+#5 extracting sha256:06874740a1efeca8cad626a7b26ce3b277bc81421b6d7f63a9ec32d831fa3e77 0.0s done
+#5 extracting sha256:4c96f5071a41498490dfbfb8ad351326107905674e1db1c272f26c0beb8b6405 done
+#5 extracting sha256:1e46fe4ec11d28a09dc4c3fe70ba10e0d59cd142b1ef67330f3feca52ab0917e 0.0s done
+#5 extracting sha256:aab1e74b06d906d91d7188008e785ae3e18c5bfd2f1f95eea19c824c2f9be73b
+#5 extracting sha256:aab1e74b06d906d91d7188008e785ae3e18c5bfd2f1f95eea19c824c2f9be73b done
+#5 extracting sha256:e8810abd17b4b60184ba1fa4ec9ecef90d94a1c281a9dd5412560dc2d71e5b16 done
+#5 extracting sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218
+#5 extracting sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 6.9s
+#5 extracting sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 11.9s
+#5 extracting sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 16.9s
+#5 extracting sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 22.0s
+#5 extracting sha256:02897974a5b7d83ee67ef44e4339a5d81d4418d704c0521836f07ea97beae218 22.5s done
+#5 extracting sha256:d94c95ffdd7946febd99959afb36818ab04a3e0c25d506d96898d0c9925329f9
+#5 extracting sha256:d94c95ffdd7946febd99959afb36818ab04a3e0c25d506d96898d0c9925329f9 done
+#5 extracting sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 0.1s
+#5 extracting sha256:529be856be6b134c7fb6a2c8e06a22e515e2b8a95fe08f3c252017b7ddeed1a6 3.0s done
+#5 extracting sha256:9cda91fad04bfa7b71e3bc3d09775ce0ff605c3699b26849bc8f1a2e862e0715
+#5 extracting sha256:9cda91fad04bfa7b71e3bc3d09775ce0ff605c3699b26849bc8f1a2e862e0715 done
+#5 extracting sha256:af10d37ceff29e19b0b97a585d3f900a98f66d0ca7f77af6ab345d54a57f9228 0.1s
+#5 extracting sha256:af10d37ceff29e19b0b97a585d3f900a98f66d0ca7f77af6ab345d54a57f9228 0.3s done
+#5 extracting sha256:c94d17e87b0ef9d770dd1374cb5a6214e790076885ee01e91a486b7966451514
+#5 extracting sha256:c94d17e87b0ef9d770dd1374cb5a6214e790076885ee01e91a486b7966451514 done
+#5 DONE 134.0s
+
+#6 [2/3] RUN python3 -m pip install --no-cache-dir --no-deps       mpmath==1.3.0
+#6 1.795 Collecting mpmath==1.3.0
+#6 1.863   Downloading mpmath-1.3.0-py3-none-any.whl.metadata (8.6 kB)
+#6 1.872 Downloading mpmath-1.3.0-py3-none-any.whl (536 kB)
+#6 1.927    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 536.2/536.2 kB 10.5 MB/s eta 0:00:00
+#6 1.937 Installing collected packages: mpmath
+#6 1.937   Attempting uninstall: mpmath
+#6 1.944     Found existing installation: mpmath 1.4.1
+#6 1.969     Uninstalling mpmath-1.4.1:
+#6 2.056       Successfully uninstalled mpmath-1.4.1
+#6 2.962 Successfully installed mpmath-1.3.0
+#6 2.963 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#6 DONE 6.2s
+
+#7 [3/3] RUN mkdir -p /opt/parallax-runtime-metadata &&     python3 -m pip list --format=freeze > /opt/parallax-runtime-metadata/pip-freeze.txt &&     (python3 -m pip check > /opt/parallax-runtime-metadata/pip-check.txt 2>&1 || true) &&     printf '%s\n'       'status=VOID_NO_NVIDIA_RUNTIME'       'reason=torch_cuda_wheel_requires_nvidia_runtime_injected_shared_libraries'       'adjudicator=cheap_non_h100_vast_cuda13_runtime_probe'       > /opt/parallax-runtime-metadata/cpu-smoke.txt
+#7 DONE 4.6s
+
+#8 exporting to image
+#8 exporting layers 0.1s done
+#8 writing image sha256:f89423221d1f33839d325c4cc604d4f47c440ba058d5a3c5cffb0a1c941ec3e7 done
+#8 naming to 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal:torch213-min-v5-20260716T235745Z 0.0s done
+#8 DONE 0.1s
+The push refers to repository [769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal]
+eafa6ce2ae83: Preparing
+191d24125e0b: Preparing
+e80b0c6f6dee: Preparing
+e9e69df833b0: Preparing
+6f9df62ae198: Preparing
+5a2e5e32ecb2: Preparing
+597297c93f34: Preparing
+94eb58f68fb0: Preparing
+0d1003785f1f: Preparing
+105640b2a669: Preparing
+39207f46dee7: Preparing
+de0bdef0a58c: Preparing
+42e122f81080: Preparing
+447b0490942e: Preparing
+027e48720edc: Preparing
+5c666510a78b: Preparing
+fbd086c10ce5: Preparing
+d9b03d729d61: Preparing
+443de13af05d: Preparing
+74e620e37eba: Preparing
+cb8206f837f6: Preparing
+98d1e7e29bb8: Preparing
+b1888ad3cda6: Preparing
+2914ef57a52e: Preparing
+2e4b29eff3af: Preparing
+1a30ec02f8ba: Preparing
+55fa30bcdb41: Preparing
+71f7f766f64f: Preparing
+34a283ea97a2: Preparing
+3ea530145cb6: Preparing
+9f1351a73fa2: Preparing
+d73b21c1e862: Preparing
+c55f1b5cf4cc: Preparing
+5f70bf18a086: Preparing
+af8fa40b5de6: Preparing
+3850a8e8944b: Preparing
+7e6f190098b9: Preparing
+98effb2dfe85: Preparing
+5a2e5e32ecb2: Waiting
+597297c93f34: Waiting
+94eb58f68fb0: Waiting
+0d1003785f1f: Waiting
+105640b2a669: Waiting
+39207f46dee7: Waiting
+de0bdef0a58c: Waiting
+42e122f81080: Waiting
+447b0490942e: Waiting
+027e48720edc: Waiting
+5c666510a78b: Waiting
+fbd086c10ce5: Waiting
+d9b03d729d61: Waiting
+443de13af05d: Waiting
+74e620e37eba: Waiting
+cb8206f837f6: Waiting
+98d1e7e29bb8: Waiting
+b1888ad3cda6: Waiting
+2914ef57a52e: Waiting
+2e4b29eff3af: Waiting
+1a30ec02f8ba: Waiting
+55fa30bcdb41: Waiting
+71f7f766f64f: Waiting
+34a283ea97a2: Waiting
+3ea530145cb6: Waiting
+9f1351a73fa2: Waiting
+d73b21c1e862: Waiting
+c55f1b5cf4cc: Waiting
+5f70bf18a086: Waiting
+af8fa40b5de6: Waiting
+3850a8e8944b: Waiting
+7e6f190098b9: Waiting
+98effb2dfe85: Waiting
+e9e69df833b0: Layer already exists
+6f9df62ae198: Layer already exists
+e80b0c6f6dee: Layer already exists
+597297c93f34: Layer already exists
+5a2e5e32ecb2: Layer already exists
+94eb58f68fb0: Layer already exists
+105640b2a669: Layer already exists
+0d1003785f1f: Layer already exists
+39207f46dee7: Layer already exists
+de0bdef0a58c: Layer already exists
+42e122f81080: Layer already exists
+447b0490942e: Layer already exists
+027e48720edc: Layer already exists
+5c666510a78b: Layer already exists
+fbd086c10ce5: Layer already exists
+d9b03d729d61: Layer already exists
+74e620e37eba: Layer already exists
+443de13af05d: Layer already exists
+cb8206f837f6: Layer already exists
+98d1e7e29bb8: Layer already exists
+b1888ad3cda6: Layer already exists
+2914ef57a52e: Layer already exists
+2e4b29eff3af: Layer already exists
+1a30ec02f8ba: Layer already exists
+eafa6ce2ae83: Pushed
+34a283ea97a2: Layer already exists
+55fa30bcdb41: Layer already exists
+3ea530145cb6: Layer already exists
+71f7f766f64f: Layer already exists
+9f1351a73fa2: Layer already exists
+d73b21c1e862: Layer already exists
+c55f1b5cf4cc: Layer already exists
+5f70bf18a086: Layer already exists
+af8fa40b5de6: Layer already exists
+3850a8e8944b: Layer already exists
+7e6f190098b9: Layer already exists
+98effb2dfe85: Layer already exists
+191d24125e0b: Pushed
+torch213-min-v5-20260716T235745Z: digest: sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd size: 8291
+Completed 10.5 KiB/10.5 KiB (147.6 KiB/s) with 1 file(s) remainingupload: tmp/image-inspect.json to s3://pg-lineage-769063704696/parallax/cloud-builder/runtime-minimal-build-v5-20260716T235745Z/image-inspect.json
+Completed 157 Bytes/157 Bytes (2.5 KiB/s) with 1 file(s) remainingupload: tmp/cpu-smoke.txt to s3://pg-lineage-769063704696/parallax/cloud-builder/runtime-minimal-build-v5-20260716T235745Z/cpu-smoke.txt
+Completed 3.0 KiB/3.0 KiB (38.2 KiB/s) with 1 file(s) remainingupload: tmp/pip-freeze.txt to s3://pg-lineage-769063704696/parallax/cloud-builder/runtime-minimal-build-v5-20260716T235745Z/pip-freeze.txt
+Completed 441 Bytes/441 Bytes (5.6 KiB/s) with 1 file(s) remainingupload: tmp/pip-check.txt to s3://pg-lineage-769063704696/parallax/cloud-builder/runtime-minimal-build-v5-20260716T235745Z/pip-check.txt
+Completed 3.1 KiB/3.1 KiB (30.9 KiB/s) with 1 file(s) remainingupload: tmp/push.log to s3://pg-lineage-769063704696/parallax/cloud-builder/runtime-minimal-build-v5-20260716T235745Z/push.log
+Completed 426 Bytes/426 Bytes (5.9 KiB/s) with 1 file(s) remainingupload: tmp/SHA256SUMS to s3://pg-lineage-769063704696/parallax/cloud-builder/runtime-minimal-build-v5-20260716T235745Z/SHA256SUMS
+RESULTS_DURABLE image=769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal:torch213-min-v5-20260716T235745Z

@@ -1,0 +1,36 @@
+{
+  "automatic_retry": false,
+  "created_utc": "2026-07-18T18:03:25.287720+00:00",
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_processor_preflight_s3_launch_v1.json",
+    "sha256": "8c950457eb891cccf39d4105bc3957e15c1cdbbc040a2b2091db2f8440007de7"
+  },
+  "mutation": {
+    "claims_created": 0,
+    "files_downloaded": 0,
+    "gpu_operations": 0,
+    "h100_selections": 0,
+    "instances_created": 0,
+    "s3_objects_written": 0,
+    "volumes_created": 0
+  },
+  "paid_authorization": false,
+  "run_id": "parallax-pg1-primary-processor-preflight-v1",
+  "schema_version": 1,
+  "status": "GREEN_PRIMARY_PROCESSOR_PREFLIGHT_NO_CREATE",
+  "validated": {
+    "automatic_retry": false,
+    "bundle_entries": 155,
+    "confirmation_items_read": 0,
+    "create_calls_in_paid_run": 1,
+    "gpu_operations": 0,
+    "h100_reachable": false,
+    "h100_selector_references": 0,
+    "model_weight_urls": 0,
+    "overlays": 3,
+    "processor_bytes": 21856089,
+    "processor_objects": 8,
+    "upload_failure_action": "stop",
+    "versioned_S3_terminal_then_destroy": true
+  }
+}

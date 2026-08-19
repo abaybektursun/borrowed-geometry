@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"errors\": [], \"manifest_sha256\": \"f4d0266175f5f25007b057b03cfda29f51fbdd19803b4e9dd84862be161588dd\", \"previous_manifest_sha256\": null, \"receipt_sha256\": \"fa61a7debac0750cd5caa6ab5adcc69e2de9038240f2549edab107bc4943f17f\", \"run_id\": \"parallax-full-science-image-probe-v1\", \"schema_version\": 1, \"status\": \"GREEN\", \"upload_journal_sha256\": \"57c23c4503cef75aa2094103127a07081971730f1a5f137fea015eaec99b946d\", \"volume_reattach_verified\": true}\n"
+}

@@ -1,0 +1,134 @@
+{
+  "absent_key_count": 18,
+  "absent_keys": [
+    "parallax/input-staging/sha256/843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640/config.json",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/config.json",
+    "parallax/input-staging/sha256/017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3/generation_config.json",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/generation_config.json",
+    "parallax/input-staging/sha256/34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd/model-00001-of-00002.safetensors",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/model-00001-of-00002.safetensors",
+    "parallax/input-staging/sha256/02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5/model-00002-of-00002.safetensors",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/model-00002-of-00002.safetensors",
+    "parallax/input-staging/sha256/21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e/model.safetensors.index.json",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/model.safetensors.index.json",
+    "parallax/input-staging/sha256/08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24/preprocessor_config.json",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/preprocessor_config.json",
+    "parallax/input-staging/sha256/c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d/special_tokens_map.json",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/special_tokens_map.json",
+    "parallax/input-staging/sha256/172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da/tokenizer.json",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/tokenizer.json",
+    "parallax/input-staging/sha256/5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad/tokenizer_config.json",
+    "parallax/cloud-builder/parallax-pg2-model-s3-stage-v1/files/tokenizer_config.json"
+  ],
+  "account_before": {
+    "PARALLAX_AWS_instances": [],
+    "PARALLAX_AWS_schedules": [],
+    "Vast_instances": [],
+    "Vast_volumes": []
+  },
+  "claim_boundary": "MODEL_STAGING_ONLY_NO_MODEL_LOAD_GPU_TRAINING_EVALUATION_OR_SCIENTIFIC_RESULT",
+  "created_utc": "2026-07-18T10:26:50.211645+00:00",
+  "huggingface_HEAD": [
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "linked_sha_exact": null,
+      "path": "config.json",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "linked_sha_exact": null,
+      "path": "generation_config.json",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 302,
+      "linked_sha_exact": true,
+      "path": "model-00001-of-00002.safetensors",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 302,
+      "linked_sha_exact": true,
+      "path": "model-00002-of-00002.safetensors",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "linked_sha_exact": null,
+      "path": "model.safetensors.index.json",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "linked_sha_exact": null,
+      "path": "preprocessor_config.json",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "linked_sha_exact": null,
+      "path": "special_tokens_map.json",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 302,
+      "linked_sha_exact": true,
+      "path": "tokenizer.json",
+      "revision_exact": true
+    },
+    {
+      "body_downloaded": false,
+      "bytes_exact": true,
+      "http_status": 200,
+      "linked_sha_exact": null,
+      "path": "tokenizer_config.json",
+      "revision_exact": true
+    }
+  ],
+  "mutation": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "GPU_operations": 0,
+    "IAM_policies_created": 0,
+    "S3_objects_written": 0,
+    "SSM_parameters_created": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "model_bytes_downloaded_to_laptop": 0
+  },
+  "paid_authorization": false,
+  "run_id": "parallax-pg2-model-s3-stage-v1",
+  "s3_safety": {
+    "encryption": "AES256",
+    "public_access_blocked": true,
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg2_model_s3_stage_v1.json",
+    "sha256": "fd1c0f27ab5020540bbf8d0b227f1b152fa7312bf8845a2c9cf81d3a46a0b0ff"
+  },
+  "status": "GREEN_PG2_MODEL_STAGE_NO_CREATE",
+  "user_data": {
+    "bash_syntax_green": true,
+    "path": "infra/aws_parallax/pg2_model_stage_user_data.sh",
+    "sha256": "70a81b199380116ded57db53f38aff6f5848f7813cbafeaae34a043f84028430"
+  }
+}

@@ -1,0 +1,388 @@
+program: parallax
+status: frozen
+authored: 2026-07-15
+frozen_utc: 2026-07-16T02:00:00Z
+design_tag: parallax-design-v1
+spec: ../research/2026-07-15_parallax_spec.md
+
+freeze_mechanics:
+  design_tag: parallax-design-v1
+  design_tag_required_before_h100: true
+  arm_tag_pattern: parallax-freeze-<arm>-<UTC>
+  arm_tag_required_before_confirmation_read: true
+  mechanical_fix_after_arm_tag: old_arm_void_and_new_version
+  integrated_release_tag: parallax-v1
+  discovery_or_pilot_supports_headline: false
+
+execution:
+  provider: vast.ai
+  gpu_count: 1
+  gpu_required: NVIDIA H100 80GB HBM3
+  concurrent_gpu_jobs: 1
+  durable_prefix: parallax  # Dedicated target; never the historical pg prefix.
+  # H100-local disk is disposable scratch. Provision from measured rehearsal
+  # peak + 30% contingency; never use a large fixed minimum that can disqualify
+  # the cheapest otherwise-suitable Vast H100.
+  local_scratch_min_gb: 500
+  local_scratch_projection_rule: measured_peak_plus_30pct
+  remote_capacity_min_tb: 4
+  sync_minutes: 30
+  reserve_disk_fraction: 0.20
+  estimated_h100_hours: [383, 577]
+  big_run_definition:
+    h100_hours_gt: 6
+    output_gb_gt: 100
+    cells_gt: 8
+    cumulative_stage_applies: true
+  big_run_requires:
+    - content_hashed_launch_packet
+    - one_cell_end_to_end_rehearsal
+    - arm_specific_confound_audit
+    - measured_resource_projection
+    - artifact_upload_and_restore
+    - synthetic_all_branch_adjudicator
+    - explicit_go_file
+  overrun_pause_fraction: 1.25
+  runtime:
+    provider_base: vastai/base-image:cuda-13.1.2-auto
+    linux_amd64_digest: sha256:4dc9d17083bc5e09dabdcf142db10637823cbf38c4e4253949f508d30d9f1749
+    dependency_lock: ../../../../infra/vast/parallax/requirements.lock
+    dependency_delivery: immutable_content_addressed_bundle_or_built_OCI
+    install_on_h100: forbidden
+    internet_download_on_h100_after_cache_gate: forbidden
+    h100_smoke_required_before_science: true
+
+lineages:
+  pg1_pi:
+    vision_parent_candidate:
+      repo: google/siglip-so400m-patch14-224
+      revision: d04cf29fca7b6374f74d8bea1969314492266b5e
+      provenance: UNPROVEN_UNTIL_G0
+    language_parent:
+      repo: google/gemma-2b
+      revision: 9cf48e52b224239de00d483ec8eb84fb8d0f3a3a
+      provenance: init_family_only_until_proven
+    fused:
+      repo: google/paligemma-3b-pt-224
+      revision: 35e4f46485b4d07967e7e9935bc3786aad50687c
+    later:
+      - repo: lerobot/pi0_base
+        revision: 25c379b52ba2ff8788cab921758a3cc3fe3f77f2
+      - repo: lerobot/pi05_base
+        revision: 7de663972b7817d2c4cf2d84c821153dfea772e9
+        optional_if_unavailable: true
+  pg2:
+    vision_parent_candidate:
+      repo: google/siglip-so400m-patch14-224
+      revision: d04cf29fca7b6374f74d8bea1969314492266b5e
+      provenance: UNPROVEN_UNTIL_G0
+    language_parent:
+      repo: google/gemma-2-2b
+      revision: c5ebcd40d208330abc697524c919956e692655cf
+      provenance: UNPROVEN_UNTIL_G0
+    fused:
+      repo: google/paligemma2-3b-pt-224
+      revision: 96eeb174da13ca1a2b247e4d0867436296c36420
+    later:
+      - repo: google/paligemma2-3b-mix-224
+        revision: 8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78
+
+forward_contract:
+  attention: eager
+  use_cache: false
+  dtype_behavior: bfloat16
+  dtype_operator: float32
+  fp64_diagnostic_cells: true
+  compare_across_language_generations: normalized_verdicts_only
+  enable_shared_siglip_coordinates_only_if_g0_green: true
+
+operator:
+  construction: central_difference_logit_jvp_plus_first_order_vjp
+  losses: [blank_image_language, real_image_task]
+  sequence_modes: [dc, low_frequency, high_frequency, white]
+  normalized_language_depths: [0.0, 0.33, 0.67, 0.92]
+  fusion_sites: [late_vision_pre_projector, connector_output]
+  top_eigenpairs: 32
+  escalation_ladder:
+    - scalar_kl_curvature
+    - eight_direction_bilinear_block
+    - top8_anchor_spectrum
+    - split_half_replay
+    - top32_selected_sites
+  validity_scope: per_lineage_site_loss_mode
+  require_behavioral_directional_range_before_prediction_fleet: true
+  gates:
+    kl_quadratic_median_rel_error_max: 0.05
+    kl_quadratic_p90_rel_error_max: 0.10
+    bilinear_symmetry_rel_error_max: 0.03
+    linearity_rel_error_max: 0.03
+    adjacent_epsilon_jvp_change_max: 0.05
+    pg1_replay_required: true
+  perturbation_grammar:
+    constructions: [coherent, white, low_frequency, high_frequency, gaussian,
+                    spectrum_matched_rotation, sign_permutation, quantization_residual,
+                    operator_spike]
+    amplitude_units: site_activation_rms_fraction
+    predictors: [energy_only, measured_Q, Q_plus_amplitude, task_conditional]
+    sealed_constructions: true
+
+task_grammar:
+  split_firewalls: [item, task, seed]
+  promotion_reads_only: [heldout_gain, reachable_ceiling, seed_noise, contamination, label_shuffle]
+  promotion_must_not_read: [forgetting, Q_alignment, shared_write, causal_arm_contrasts]
+  retain_all_rejected_candidates: true
+  report_full_grammar_with_no_range_censoring: true
+  paired_effect_scope: tasks_with_demonstrated_range_in_both_bases
+  promotion_min_discovery_training_seeds_per_lineage: 2
+  truth_sprint_one_seed_is_provisional_only: true
+  second_seed_range_cell_required_in_launch_packet: true
+  interface_parity_checks: [answer_entropy, answer_token_count, token_fragmentation,
+                            prompt_length, image_token_count, score_normalization]
+  mechanism_classes:
+    visual_recognition:
+      candidates: [balanced_object_classification, fine_grained_visual_category]
+    visual_relation:
+      candidates: [refcoco_spatial_selection, clevr_relation_comparison]
+    ocr_grounding:
+      candidates: [textvqa_short, rendered_text_qa]
+    passage_reading:
+      candidates: [answer_in_passage, compositional_passage_query]
+    stored_content:
+      candidates: [mmlu_answer_text_cloze, common_fact_cloze]
+    new_content:
+      candidates: [nonce_fact_binding, image_nonce_binding]
+    interface_remap:
+      candidates: [permuted_abcd, nonce_output_codes]
+    generation_style:
+      candidates: [caption_structured_record, caption_style_transform]
+  required_shared_range_classes:
+    - visual_recognition
+    - visual_relation
+    - new_content
+    - interface_remap
+  interface_views:
+    - cloze_recognition
+    - answer_identity
+    - answer_letter
+    - short_answer_text
+    - free_generation
+    - supplied_passage
+    - nonce_code
+
+tower_factorial:
+  shell_contract:
+    replace_vision_keys_only: true
+    replace_shape_compatible_decoder_and_internal_norm_keys_only: true
+    keep_paligemma_embeddings_head_processor_prefix_mask_fixed: true
+    unmapped_parent_keys: hold_fixed_and_report
+  cells:
+    - {id: V0_L0, vision: parent, language: parent}
+    - {id: V1_L0, vision: fused, language: parent}
+    - {id: V0_L1, vision: parent, language: fused}
+    - {id: V1_L1, vision: fused, language: fused}
+  envelopes: [connector_only, connector_plus_fixed_lm_lora]
+  seeds: [17, 29]
+  native_connector_control: true
+  shuffled_image_control: true
+  connector_only_is_primary: true
+  connector_plus_lora_is_recovery_envelope: true
+  shared_siglip_cross_graft:
+    enabled_if: G0_SHARED_SIGLIP_GREEN
+    hosts: [pg1_pi, pg2]
+    donors: [vision_parent, pg1_vision, pg2_vision, shuffled_features]
+    readouts: [zero_shot, connector_repair_curve, item_agreement, collateral_language]
+    connector_repair_controls: [orthogonally_rotated_native_output, wrong_image_output]
+
+fine_tuning_population:
+  free_lora_seeds: [17, 29, 41]
+  full_ft_seeds: [17, 29]
+  rank_fractions: [0.005, 0.02, 0.08]
+  snapshots: [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, final]
+  broad_scope: [connector, lm_residual_writers]
+  representative_scopes: [vision_only, connector_only, lm_only, all_trainable]
+  cross_lineage_capacity_views:
+    ecological:
+      target_sites: all_native
+      rank_match: rank_fraction
+      interpretation: native_adaptation
+    controlled:
+      target_sites: matched_normalized_depths
+      trainable_parameter_tolerance: 0.05
+      interpretation: cross_lineage_mechanism
+  report_resource_axes: [examples, nonpadding_target_tokens, optimizer_steps, estimated_flops]
+  evaluate_snapshots_after_training: true
+  instrumented_vs_minimal_update_replay_required: true
+  full_ft_requires_fp32_master_or_update_floor_gate: true
+  trajectory_subset_classes: [visual_recognition, new_content, interface_remap]
+
+geometry:
+  objects: [Q_susceptibility, Sigma_centered, Sigma_uncentered, G_natural_write]
+  relations:
+    - overlap_excess_over_haar
+    - spectrum_matched_overlap_null
+    - normalized_commutator
+    - generalized_eigenvalues
+    - triadic_overlap
+    - leave_one_task_out_shared_write
+    - universally_untouched_candidate
+  ladder_coordinates:
+    - raw_rank
+    - rank_fraction
+    - cumulative_Q_trace
+    - cumulative_G_trace
+    - captured_update_energy
+  module_matrix:
+    components: [shared, task_specific]
+    all_donor_task_by_recipient_task_cells: true
+    matched_nulls: true
+  shared_write_parameterization_firewall:
+    analyze_lora_and_full_ft_separately_first: true
+    require_heldout_full_ft_install_for_model_shared_label: true
+
+feature_lens:
+  role: secondary_non_load_bearing
+  methods: [capacity_matched_dictionary, crosscoder, pca, random_baseline]
+  require_seed_stability: true
+  require_heldout_reconstruction: true
+  require_behavioral_patch_for_function_claim: true
+
+causal_adaptation:
+  enabled_after: [G2_OPERATOR_GREEN, G3_TASK_RANGE_GREEN, G4_SURGERY_GREEN]
+  arms: [Q_high, Q_low, Sigma_high, G_shared, Q_shuffle, random, free_lora, full]
+  confirmation_seeds: [53, 67, 79]
+  estimands: [gain_per_update_norm, examples_to_common_gain, collateral_at_common_gain,
+              collateral_at_common_update_norm]
+  gradient_projection_replication: one_task_per_lineage
+  fusion_component_subset: [late_vision_pre_projector, connector_output]
+  Q_variants:
+    generic_base:
+      corpus: task_independent
+      supports_transferable_claim: true
+    task_conditioned:
+      corpus: training_and_discovery_only
+      supports_transferable_claim: false
+  fixed_arm_function_step_match: true
+  iso_gain_extrapolation: forbidden
+  nonmonotone_primary: empirical_pareto_frontier
+
+compression:
+  enabled_after: G2_OPERATOR_GREEN
+  policies: [uniform, activation_variance, sensitivity_only,
+             generalized_eigenvalue_hybrid, rotated_uniform, rotated_hybrid,
+             shuffled_importance, random]
+  budgets: DISCOVERY_FREEZE
+  readouts: [reconstruction, language, multimodal, interface_cube, latency, memory]
+  separate_small_matched_from_large_unmatched_regimes: true
+
+recovery:
+  rank_fractions: [0.001, 0.005, 0.02, 0.08]
+  example_budgets: [64, 256, 1024, 4096, 16384, 65536]
+  discovery_successive_halving: true
+  confirmation_seeds: [53, 67, 79]
+  controls: [intact, changed, random_decoder, fair_scratch]
+  targets: [recovered_fraction_50, recovered_fraction_80]
+  causal_localization:
+    normalized_depth_sweep: true
+    donors: [correct_item, wrong_item, random_matched]
+    interventions: [replacement, corruption, fixed_low_rank_removal]
+
+artifact_policy:
+  formats:
+    tables: parquet
+    tensors: zarr
+    weights: safetensors
+    configs: yaml
+    events: jsonl
+  every_cell:
+    - canonical_config
+    - environment_and_hashes
+    - full_training_trajectory
+    - exact_adapter_factors
+    - optimizer_milestones
+    - per_item_outputs
+    - top64_and_candidate_logits
+    - decoded_generations
+    - layer_matrix_geometry
+    - projection_fractions
+    - failure_and_void_diagnostics
+  representative_cells:
+    - dense_all_layer_activations
+    - selected_weight_gradients
+    - full_vocab_logits_small_panel
+    - exact_full_ft_deltas
+    - operator_remeasurement
+  upload:
+    atomic_staging: true
+    sha256_round_trip: true
+    delete_local_before_verify: false
+    restore_audit_required: true
+    h100_local_disk_is_durable: false
+    persistent_vast_volume_is_system_of_record: true
+
+offline_readiness_before_rental:
+  - frozen_task_and_data_manifests
+  - weight_free_and_planted_tests
+  - environment_lock_and_download_inventory
+  - spec_and_config_hashes
+  - durable_store_synthetic_restore
+  - launch_packet_templates_and_go_refusal
+  - tensor_shape_disk_projection
+  - sub30min_h100_preflight_command
+
+truth_sprint_72h:
+  stages:
+    - {hours: [0, 4], stage: device_env_cache_and_durable_roundtrip}
+    - {hours: [4, 6], stage: genealogy_and_model_key_inventory}
+    - {hours: [6, 10], stage: pg1_parent_pi_forward_parity}
+    - {hours: [10, 14], stage: pg2_parent_mix_forward_parity}
+    - {hours: [14, 18], stage: discovery_shared_siglip_graft_range}
+    - {hours: [18, 22], stage: graft_controls_arm_freeze_and_sealed_items}
+    - {hours: [22, 26], stage: connector_repair_microcurves}
+    - {hours: [26, 30], stage: factorial_rehearsal_interrupt_upload_restore}
+    - {hours: [30, 34], stage: perturbation_calibration_and_arm_freeze}
+    - {hours: [34, 40], stage: paired_behavioral_perturbation_confirmation_mde}
+    - {hours: [40, 44], stage: pg2_scalar_operator_certification}
+    - {hours: [44, 48], stage: pg1_replay_fp64_symmetry_linearity}
+    - {hours: [48, 52], stage: pg1_top8_if_green}
+    - {hours: [52, 56], stage: pg2_top8_if_green}
+    - {hours: [56, 61], stage: provisional_perception_and_crossmodal_range_screen}
+    - {hours: [61, 66], stage: provisional_newcontent_and_interface_range_screen}
+    - {hours: [66, 70], stage: one_instrumented_anchor_finetune_per_lineage}
+    - {hours: [70, 72], stage: recompute_confound_review_and_go_no_go_memo}
+  forbid_first_full_operator_atlas: true
+  forbid_broad_training_grid: true
+  required_memo:
+    - genealogy_and_shared_siglip_legality
+    - graft_world
+    - paired_perturbation_result
+    - operator_valid_void_or_redesign
+    - complete_task_range_census
+    - paired_anchor_trajectories
+    - artifact_restore_proof
+    - measured_resource_reforecast
+    - per_stage_go_no_go
+
+tier1_after_truth_sprint:
+  requires_green_launch_packets: true
+  stages:
+    - {stage: connector_only_factorial_and_graft_repair, h100_hours: [24, 36]}
+    - {stage: limited_paired_operator_map, h100_hours: [18, 30]}
+    - {stage: two_task_two_seed_controlled_population, h100_hours: [24, 36]}
+    - {stage: one_shared_write_install_and_rank_ladder, h100_hours: [18, 28]}
+    - {stage: matched_interface_cube, h100_hours: [12, 20]}
+
+tier2_gated_extensions:
+  - {stage: broad_matched_finetune_population, h100_hours: [45, 74], requires: tier1_population_range}
+  - {stage: full_geometry_module_curve_matrix, h100_hours: [28, 45], requires: tier1_surgery_range}
+  - {stage: trajectory_operator_drift, h100_hours: [25, 40], requires: local_Q_and_stable_trajectory}
+  - {stage: causal_adaptation, h100_hours: [35, 55], requires: Q_sigma_contrast_and_rehearsal}
+  - {stage: compression_boundary, h100_hours: [17, 27], requires: local_G2_and_equal_budget_pilot}
+  - {stage: recovery_localization, h100_hours: [33, 55], requires: validated_interface_drop}
+  - {stage: feature_lens, h100_hours: [12, 24], requires: activation_quality_and_dictionary_stability}
+  - {stage: endpoint_overlays_and_final_audit, h100_hours: [20, 35], requires: endpoint_positive_controls}
+
+completion:
+  require_all_spec_section_16_items: true
+  independent_recomputation: true
+  restoration_test: true
+  update_research_index: true

@@ -1,0 +1,13 @@
+{
+  "account_destroy_requested_in_finally": true,
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v1_claim.json",
+  "failure": {
+    "message": "container-injected API key failed remote read-only probe",
+    "type": "LifecycleError"
+  },
+  "gpu_work": false,
+  "instance_id": 45107049,
+  "schema_version": 1,
+  "stage": "vast_gateway_control_probe",
+  "status": "RED"
+}

@@ -1,0 +1,22 @@
+{
+  "automatic_retry": false,
+  "aws_credentials_transmitted": false,
+  "failure": {
+    "message": "invalid SSH control socket identity",
+    "type": "ValueError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45148172,
+  "gpu_work": false,
+  "mode": "rehearsal",
+  "run_id": "parallax-pg1-s3-cache-mirror-rehearsal-v1",
+  "schema_version": 1,
+  "status": "RED",
+  "url_persisted": false,
+  "volume_id": 45042496,
+  "worker_created": false
+}

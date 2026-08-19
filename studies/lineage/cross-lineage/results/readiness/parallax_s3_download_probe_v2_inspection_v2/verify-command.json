@@ -1,0 +1,5 @@
+{
+  "returncode": 0,
+  "stderr": "",
+  "stdout": "{\"errors\": [], \"manifest_sha256\": \"f4e8a08663f727df946f2aacc561166ff5e9b78098753af183e7c42de3d83ea0\", \"previous_manifest_sha256\": null, \"receipt_sha256\": \"7a2a9ca76fa6f9fe7b7bfb798c028d448e8c18c8afc071945e3b79aae3c573b1\", \"run_id\": \"parallax-s3-download-probe-v2\", \"schema_version\": 1, \"status\": \"GREEN\", \"upload_journal_sha256\": \"37ce00dff8d8d2ebc56c09ffef8f8b4d0497166bf9586c92ea70886740bb987d\", \"volume_reattach_verified\": true}\n"
+}

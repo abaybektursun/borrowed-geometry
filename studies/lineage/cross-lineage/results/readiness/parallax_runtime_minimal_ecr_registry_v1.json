@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:04:00Z",
+  "status": "GREEN_REGISTRY_MANIFEST",
+  "registry": "769063704696.dkr.ecr.us-east-1.amazonaws.com",
+  "repository": "parallax/runtime-minimal",
+  "source_tag": "torch213-min-v5-20260716T235745Z",
+  "reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+  "manifest_media_type": "application/vnd.docker.distribution.manifest.v2+json",
+  "manifest_sha256": "04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+  "config_sha256": "f89423221d1f33839d325c4cc604d4f47c440ba058d5a3c5cffb0a1c941ec3e7",
+  "architecture": "amd64",
+  "os": "linux",
+  "compressed_bytes": 1925654692,
+  "compressed_layer_bytes": 1925623108,
+  "config_bytes": 31584,
+  "layer_count": 38,
+  "largest_layer_bytes": 616724498,
+  "second_largest_layer_bytes": 577937158,
+  "comparison_to_rejected_public_image": {
+    "public_image_compressed_bytes": 3037857720,
+    "bytes_removed": 1112203028,
+    "percent_smaller": 36.611425257,
+    "material_redesign": true
+  },
+  "build_evidence": {
+    "status": "GREEN_AWS_CPU_BUILD_AND_PUSH",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "path": "results/readiness/parallax_aws_runtime_minimal_v5",
+    "status_sha256": "f1b24b4702296c43b25cf3c37d037ba1cfe7990db839984fe4341be717e82936",
+    "image_inspect_sha256": "aa0e29f5f926924cc3d199625d3e84adcbb72ce0515d398f521b324961f763aa",
+    "pip_freeze_sha256": "253892b6e63aa3be899babbcd824696870aeee474edf0803c70ba949aa01087f",
+    "pip_check_sha256": "78878fdef52c17ec78b2839e30d2d124a39774d031bfdda6b59c842d527d1cfa"
+  },
+  "ecr_scan": {
+    "status": "COMPLETE",
+    "critical": 80,
+    "high": 257,
+    "medium": 314,
+    "low": 20,
+    "undefined": 5,
+    "boundary": "INHERITED_AND_UNADJUDICATED_FINDINGS_RECORDED_NO_SECURITY_CLAIM"
+  },
+  "live_checks": {
+    "status": "PENDING_CHEAP_NON_H100_VAST_PROBE",
+    "cuda_linkage": "PENDING",
+    "required_commands": ["bash", "python3", "rsync", "ssh", "sha256sum"],
+    "required_imports": ["torch", "transformers", "peft", "PIL", "yaml", "safetensors"],
+    "model_reads": 0,
+    "data_reads": 0
+  },
+  "claim_boundary": "REGISTRY_AND_AWS_BUILD_METADATA_ONLY_NO_VAST_RUNTIME_COMPATIBILITY_CLAIM"
+}

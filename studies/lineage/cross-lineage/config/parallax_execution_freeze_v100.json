@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T15:48:00Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_INTERFACE_V1_PRE_PAID_VOID_ALL_PAID_ACTION_OFF",
+  "scope": "INTERFACE_V1_IDENTITY_CONSUMED_WITH_ZERO_PAID_MUTATION",
+  "run_id": "parallax-pg2-interface-control-s3-v1",
+  "supersedes_for_execution": "parallax_execution_freeze_v99.json",
+  "prior_one_shot_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v99.json",
+    "sha256": "9fe2edf45cee3dc9604c7f01f9f588359975a032115241aa24c10767fa2161c9"
+  },
+  "pre_paid_void": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_s3_v1_pre_paid_void.json",
+    "sha256": "4800125697a9d9c104e52d5c1a9e1f33c891f4df1c03ce8a2231e3fa1c34a7fa",
+    "status": "VOID_BEFORE_ANY_PAID_MUTATION"
+  },
+  "state": {
+    "interface_control": "UNANSWERED",
+    "v1_identity": "CONSUMED_NO_REUSE",
+    "PG1_interface_control": "FORBIDDEN",
+    "G3": "FORBIDDEN",
+    "seed29": "FORBIDDEN",
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "artifact_key_versions": 0,
+    "terminal_key_versions": 0,
+    "posted_cost_usd": 0
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "required_before_any_fresh_paid_action": [
+    "fix and plant exact launch-state persistence before one-shot claim",
+    "use a fresh v2 operational and S3 namespace",
+    "pass full lightweight regression",
+    "pass fresh zero-create rehearsal",
+    "issue separate v2 one-shot freeze"
+  ],
+  "forbidden": [
+    "reuse_v1_identity",
+    "automatic_paid_retry",
+    "any_Vast_persistent_volume",
+    "any_PG1_follow_on",
+    "any_confirmation_read",
+    "any_promotion_or_single_cross_generation_causal_chain"
+  ],
+  "claim_boundary": "V1_OPERATIONAL_VOID_CLOSED_ALL_PAID_ACTION_OFF_SCIENCE_UNANSWERED"
+}

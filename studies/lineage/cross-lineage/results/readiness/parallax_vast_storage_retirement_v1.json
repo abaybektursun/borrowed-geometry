@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T05:25:50Z",
+  "status": "GREEN_S3_ARCHIVED_VAST_STORAGE_ZERO",
+  "scope": "retire_parallax_persistent_vast_storage",
+  "source": {
+    "provider": "vast.ai",
+    "volume_id": 45042496,
+    "label": "parallax_v1",
+    "provisioned_gb": 4000,
+    "observed_used_bytes": 102561652736,
+    "unique_archived_source_bytes": 760197120,
+    "reproducible_or_synthetic_bytes_discarded": 101801455616,
+    "deleted": true
+  },
+  "archive": {
+    "format": "tar.zst",
+    "entry_count": 613,
+    "bytes": 500540005,
+    "sha256": "a51fe232777c0c6082857b39015dabcf26488020b86bbca75c6ec1c35cfa885f",
+    "included_roots": [
+      "results",
+      "evidence",
+      "lifecycle-runs",
+      "cache-mirror",
+      "object-mirror",
+      "cache-audits",
+      "task-cache-receipts"
+    ],
+    "excluded_classes": [
+      "reproducible_model_cache",
+      "reproducible_runtime_cache",
+      "duplicate_source_trees",
+      "synthetic_transfer_rehearsal_payloads",
+      "reproducible_task_and_input_caches"
+    ]
+  },
+  "destination": {
+    "provider": "amazon_s3",
+    "aws_profile_used_by_control_plane": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "key": "parallax/input-staging/archive/sha256/a51fe232777c0c6082857b39015dabcf26488020b86bbca75c6ec1c35cfa885f/parallax-final-archive-20260718.tar.zst",
+    "version_id": "9TQwOLvr8i2qeMgBzzAFUrPXkMOklnrx",
+    "content_length": 500540005,
+    "checksum_sha256_base64": "pR/iMnd8DGCChXs5AV2rzyZIgCC4a7ynXG7Bw1z6iF8=",
+    "metadata_sha256": "a51fe232777c0c6082857b39015dabcf26488020b86bbca75c6ec1c35cfa885f",
+    "server_side_encryption": "AES256",
+    "bucket_versioning": "Enabled",
+    "public_access_blocked": true
+  },
+  "restore_proof": {
+    "method": "stream_exact_version_from_s3_through_sha256sum",
+    "downloaded_to_laptop": false,
+    "archive_integrity_test": "GREEN",
+    "restored_sha256": "a51fe232777c0c6082857b39015dabcf26488020b86bbca75c6ec1c35cfa885f",
+    "status": "GREEN_EXACT"
+  },
+  "final_vast_audit": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0
+  },
+  "billing_audit": {
+    "posted_total_usd_through_audit_window": 50.752,
+    "gpu_usd": 17.471,
+    "storage_usd": 31.153,
+    "transfer_usd": 2.128,
+    "retired_volume_posted_storage_usd": 30.225
+  },
+  "science_items_read": 0,
+  "gpu_work": false,
+  "h100_created": false
+}

@@ -1,0 +1,10 @@
+{
+  "api": {
+    "instance_read": {
+      "api.instances": {}
+    },
+    "instance_write": {
+      "api.instance": {}
+    }
+  }
+}

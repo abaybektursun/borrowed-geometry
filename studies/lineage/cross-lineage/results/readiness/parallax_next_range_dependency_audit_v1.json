@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:13:48Z",
+  "status": "GREEN_READ_ONLY_DEPENDENCY_AUDIT",
+  "scope": "choose_next_paid_range_dependency_after_clean_PG1_seed_17",
+  "source_commit": "eba8102e3199aaeb5f57e3fa857b29834bac941c",
+  "authoritative_inputs": {
+    "spec": {"path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_spec.md", "sha256": "1ff0237d7165b685a868c133666009ab62aa7158ba01ebfeee3a5fc507fae5fb"},
+    "design_audit": {"path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_design_audit.md", "sha256": "6ace288a397535f15c28fd8dc716117a1cde6c227698cf1471c25a93b575b2ba"},
+    "matrix": {"path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml", "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"},
+    "launch_packet_template": {"path": "studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml", "sha256": "ad72548f2d10d9febeb8cbc88f30e25697da86e4a2b842bfb84c4ce44e8cb0e2"},
+    "post_pilot_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v83.json", "sha256": "ca050aaf6623ea888c98c87ad272be1da1b09e78b9595f60f831fe9e09afd63e"},
+    "PG1_seed_17_adjudication": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_v1_adjudication.json", "sha256": "d4c3825952893579ff229e0ba9f04051d41f389be8e588697faf733ba7250f97"},
+    "historical_model_manifest": {"path": "studies/lineage/cross-lineage/results/readiness/model_cache_2026-07-15.json", "sha256": "5b22eb680d7e9f4325a7af237e523886606d0d412f0efe9ff662d54e2b108994"}
+  },
+  "registered_requirements": {
+    "promotion_training_seeds_per_lineage": 2,
+    "provisional_screen_seeds_per_lineage": 1,
+    "paired_range_requires_both_lineages": true,
+    "architecture_specific_learning_rate_calibration": true,
+    "alternate_interface_required": true,
+    "gain_CI_and_seed_noise_required": true
+  },
+  "observed_state": {
+    "PG1_seed_17": "GREEN_MECHANICAL_PROVISIONAL_RANGE",
+    "PG1_seed_29": "NOT_RUN",
+    "PG2_optimizer_scale": "UNANSWERED",
+    "PG2_seed_17": "NOT_RUN",
+    "PG2_seed_29": "NOT_RUN",
+    "alternate_interface": "NOT_RUN",
+    "G3": "NOT_GREEN",
+    "PG2_checkpoint": {
+      "repo": "google/paligemma2-3b-pt-224",
+      "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+      "files": 9,
+      "bytes": 6099504596,
+      "exact_file_hashes_known": true,
+      "content_addressed_S3_copy_present": false
+    },
+    "cloud_at_audit": {
+      "active_Vast_instances": 0,
+      "active_Vast_volumes": 0,
+      "active_PARALLAX_AWS_instances": 0,
+      "active_PARALLAX_AWS_schedules": 0
+    }
+  },
+  "candidate_actions": [
+    {
+      "id": "PG1_seed_29_now",
+      "scientific_value": "tests_primary_seed_stability",
+      "critical_path_limit": "cannot_establish_paired_range_and_can_be_wasted_if_PG2_seed_17_has_no_range",
+      "decision": "DEFER_UNTIL_PG2_SEED_17_SCREEN"
+    },
+    {
+      "id": "import_PG1_LR_into_PG2",
+      "scientific_value": "none_without_calibration",
+      "critical_path_limit": "cross_generation_optimizer_transfer_is_an_unmeasured_confound",
+      "decision": "FORBIDDEN"
+    },
+    {
+      "id": "PG2_train_only_optimizer_scale_then_seed_17_screen",
+      "scientific_value": "tests_supporting_lineage_instrument_and_shared_candidate_range_earliest",
+      "critical_path_limit": "requires_exact_PG2_checkpoint_staged_to_S3_first",
+      "decision": "SELECTED"
+    }
+  ],
+  "selected_sequence": [
+    "stage_exact_PG2_checkpoint_on_bounded_AWS_CPU_directly_to_versioned_S3_without_laptop_model_bytes",
+    "run_separate_PG2_train_only_optimizer_scale_microgate_on_literal_cheapest_eligible_H100",
+    "run_one_PG2_seed_17_nonpromotion_range_screen_only_if_a_scale_passes",
+    "if_PG2_seed_17_has_range_run_seed_29_in_PG1_and_PG2_plus_the_frozen_alternate_interface",
+    "if_PG2_seed_17_has_no_range_do_not_buy_PG1_seed_29_for_candidate_A_and_screen_candidate_B"
+  ],
+  "confound_firewalls": [
+    "same_exact_task_items_images_prompt_normalization_adapter_rank_batch_and_update_schedule_across_lineages",
+    "separate_PG2_learning_rate_calibration",
+    "no_confirmation_reads",
+    "no_Q_forgetting_shared_write_or_causal_contrast_reads_during_range_promotion",
+    "PG1_and_PG2_reported_as_separate_lineages_with_normalized_verdicts_only",
+    "PG2_weight_attachment_and_zero_delta_anchor_must_pass_before_first_optimizer_step",
+    "fresh_planted_tests_no_create_rehearsal_and_one_shot_freeze_before_each_paid_stage",
+    "no_automatic_paid_retry"
+  ],
+  "authorization": {
+    "paid_action": false,
+    "AWS_instance_creation": false,
+    "Vast_instance_creation": false,
+    "H100": false,
+    "training": false,
+    "promotion": false
+  },
+  "claim_boundary": "DEPENDENCY_ORDER_ONLY_NO_RANGE_OPTIMIZER_OR_CROSS_LINEAGE_RESULT"
+}

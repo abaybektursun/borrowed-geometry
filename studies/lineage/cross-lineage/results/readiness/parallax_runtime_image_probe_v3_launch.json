@@ -1,0 +1,27 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v3_launch.json",
+  "authorization_claim_sha256": "fa125319f99269f19f36761115a32fc94abb5aca3ecec1e3ca73f3ca7c9735e7",
+  "automatic_retry": false,
+  "created_instance_ids": [
+    45128574,
+    45128619
+  ],
+  "failure": {
+    "message": "job.execution_site must be gateway or h100",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work_released": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v3_launch.market.json",
+  "market_receipt_sha256": "6e18382914630d090029e6f856871fc010c23403c33ae04ab532c88d48320a95",
+  "run_id": "parallax-runtime-image-probe-v3",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stage": "RENDERING_AND_VALIDATING_RUNTIME_CONTRACT",
+  "status": "RED_LAUNCH_FAILED_ACCOUNT_ZERO",
+  "worker_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd"
+}

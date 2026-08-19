@@ -1,0 +1,20 @@
+{
+  "confirmation_seal_sha256": "7fb92c6cead6e611be7f3f25382e649510b385c2cdabaa067fb17f2bc7c70ba7",
+  "data_config_sha256": "a3cb41df95c29752645d7de5df16f726e03872b976466b6035dacf39b1144e30",
+  "items_jsonl_sha256": "11871f195b00f580d9f8cf6e27fe5b1176e9b9fa1c1e6d61f456047f6bb2e1a2",
+  "payload_policy": "local_payload_ignored_manifest_tracked",
+  "schema_version": 1,
+  "split_summary": {
+    "rel_a_spatial_selection_localization_v1": {
+      "confirmation_eval": 32,
+      "discovery_eval": 16
+    }
+  },
+  "status": "GREEN_MATERIALIZED",
+  "task_config_sha256": "a3cb41df95c29752645d7de5df16f726e03872b976466b6035dacf39b1144e30",
+  "total_image_bytes": 109488,
+  "total_images": 48,
+  "total_items": 48,
+  "unique_image_hashes": 48,
+  "unique_item_ids": 48
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:48:27Z",
+  "program": "parallax",
+  "status": "RELEASED_AFTER_INDEPENDENT_REAPER_ARMED",
+  "scope": "corrected_full_scientific_dependency_lock_disposable_cpu_rehearsal",
+  "provider": "aws",
+  "aws_profile": "fuelos",
+  "region": "us-east-1",
+  "instance_id": "i-092c711b5dcaf8659",
+  "instance_type": "t3a.large",
+  "gpu": false,
+  "root_disk_gb": 80,
+  "root_disk_delete_on_termination": true,
+  "run_id": "full-science-resolve-v2-20260717T014825Z",
+  "base_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "requirements_lock_sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b",
+  "source_commit": "c95907753b90e18bb9ded94e9cb17dc3b662523e",
+  "user_data_sha256": "c660c2ab1d82097b6220f87d540581749394f8e4c7008c7ad4bb88baedff6b51",
+  "regression_gate": "GREEN_124_TESTS_CREATE_START_INSPECT_ORDER_BOUND",
+  "independent_reaper": {
+    "name": "parallax-reap-i-092c711b5dcaf8659",
+    "deadline_utc": "2026-07-17T02:33:27Z",
+    "armed_before_payload_release": true,
+    "action_after_completion": "DELETE"
+  },
+  "instance_backstops": {
+    "instance_initiated_shutdown_behavior": "terminate",
+    "os_shutdown_deadline_minutes_after_release": 35,
+    "continuous_S3_log_streaming_seconds": 5
+  },
+  "mutation_boundary": "DISPOSABLE_CONTAINER_ONLY_NO_IMAGE_PUSH",
+  "reads": {"model": 0, "data": 0},
+  "durable_prefix": "s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-resolve-v2-20260717T014825Z/",
+  "claim_boundary": "DEPENDENCY_RESOLUTION_AND_CPU_REHEARSAL_ONLY_NO_GPU_MODEL_DATA_OR_SCIENCE"
+}

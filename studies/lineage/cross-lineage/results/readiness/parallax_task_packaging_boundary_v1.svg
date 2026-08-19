@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+  <rect width="1200" height="680" fill="#0b1020"/>
+  <style>
+    .title{font:700 32px system-ui;fill:#f8fafc}.sub{font:400 17px system-ui;fill:#cbd5e1}
+    .h{font:700 19px system-ui;fill:#f8fafc}.t{font:400 15px system-ui;fill:#dbeafe}
+    .ok{fill:#052e2b;stroke:#34d399;stroke-width:2}.warn{fill:#3b2604;stroke:#fbbf24;stroke-width:2}
+    .lock{fill:#2b1220;stroke:#fb7185;stroke-width:2}.arrow{stroke:#94a3b8;stroke-width:3;fill:none;marker-end:url(#a)}
+  </style>
+  <defs><marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#94a3b8"/></marker></defs>
+  <text x="60" y="62" class="title">PARALLAX input boundary: semantics preserved, packaging made explicit</text>
+  <text x="60" y="94" class="sub">Pre-science amendment • no model load • no H100 • independent cloud replay passed</text>
+
+  <rect x="55" y="145" rx="14" width="245" height="220" class="warn"/>
+  <text x="80" y="182" class="h">Original macOS bank</text>
+  <text x="80" y="218" class="t">4,096 item identities</text><text x="80" y="246" class="t">2,560 PNG files</text>
+  <text x="80" y="274" class="t">Frozen source commits</text><text x="80" y="302" class="t">Original PNG bytes</text>
+  <text x="80" y="338" class="t" fill="#fde68a">Not portable byte-for-byte</text>
+
+  <path d="M300 255 H390" class="arrow"/>
+  <rect x="390" y="145" rx="14" width="300" height="220" class="ok"/>
+  <text x="415" y="182" class="h">Logical task identity</text>
+  <text x="415" y="218" class="t">Semantic hash 61cbd9… ✓</text><text x="415" y="246" class="t">Item IDs + prompts + targets ✓</text>
+  <text x="415" y="274" class="t">Sources + splits + seal ✓</text><text x="415" y="302" class="t">Leakage firewalls: 0 / 0 / 0 ✓</text>
+  <text x="415" y="338" class="t">Only PNG hash/size excluded</text>
+
+  <path d="M690 255 H780" class="arrow"/>
+  <rect x="780" y="145" rx="14" width="360" height="220" class="ok"/>
+  <text x="805" y="182" class="h">Durable Linux cloud package</text>
+  <text x="805" y="218" class="t">Decoded pixels 4132ce… ✓</text><text x="805" y="246" class="t">Items JSONL bfca44… ✓</text>
+  <text x="805" y="274" class="t">Content + audit exact ✓</text><text x="805" y="302" class="t">Independent replay exact ✓</text>
+  <text x="805" y="338" class="t">Atomic volume promotion ✓</text>
+
+  <rect x="55" y="430" rx="14" width="1085" height="155" class="lock"/>
+  <text x="82" y="472" class="h">H100 remains locked</text>
+  <text x="82" y="508" class="t">Closed: immutable runtime ✓   PG1 weights ✓   task bank ✓   immediate teardown ✓</text>
+  <text x="82" y="540" class="t">Remaining: cheap non-H100 gateway → worker staging rehearsal, with exact bytes and timing</text>
+  <text x="82" y="572" class="t">Then: smallest PG1 optimizer-scale bracket; no large run until objective movement and confounds are green</text>
+  <text x="60" y="642" class="sub">System of record: /volume/parallax/task-cache/parallax_tasks_v1 • Vast active instances after run: 0</text>
+</svg>

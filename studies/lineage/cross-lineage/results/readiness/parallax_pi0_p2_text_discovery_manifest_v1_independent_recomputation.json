@@ -1,0 +1,46 @@
+{
+  "bindings": {
+    "execution_freeze_sha256": "d9dba8dce4c539c3bfaaeff738a16b2dd6ceb05cd87d298b564084eb702ab71b",
+    "frozen_manifest_sha256": "ec7125ca69fdb3e478ee198a74d5690099fdfec0d0d5f6c8993cb3f3053e6287",
+    "selection_contract_sha256": "5af468cb1250dd19d4ed22148a52703bb86bbf8d5b875847f64206e0a5f5a2fc",
+    "source_manifest_sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"
+  },
+  "errors": [],
+  "firewall": {
+    "GPU_work": false,
+    "confirmation_items_read": 0,
+    "confirmation_values_emitted": 0,
+    "endpoint_outputs_read": 0,
+    "image_bodies_opened": 0,
+    "model_loads": 0,
+    "paid_compute": false,
+    "physical_source_splits": [
+      "discovery_eval",
+      "train"
+    ]
+  },
+  "recomputation": {
+    "donor_bijection": true,
+    "donor_map_sha256": "beb4290a4b48b7a5f55008208947065d525ea120cb9f1cb39065c6c6685c8ba1",
+    "eligible_discovery_rows": 160,
+    "exact_items_match": true,
+    "item_ids_sha256": "8bd6a9bb5a543dd934b29872ec7e7341bd76353f32cb88d0d8653f2e9879d9f7",
+    "items_payload_sha256": "41fb43071da29ada0652e9896b4858ad50eafbbfb839f31cd2bf16e66a65108b",
+    "labels": [
+      "ankle_boot",
+      "bag",
+      "coat",
+      "dress",
+      "pullover",
+      "sandal",
+      "shirt",
+      "sneaker",
+      "t_shirt",
+      "trouser"
+    ],
+    "selected_items": 10,
+    "source_rows_parsed": 3072
+  },
+  "schema_version": 1,
+  "status": "GREEN_INDEPENDENT_EXACT"
+}

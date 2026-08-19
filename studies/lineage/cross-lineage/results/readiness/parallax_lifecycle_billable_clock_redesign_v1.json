@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:18:00Z",
+  "program": "parallax",
+  "stage": "lifecycle_billable_clock_redesign_v1",
+  "status": "GREEN_LOCAL_AND_READ_ONLY_NO_PAID_AUTHORIZATION",
+  "scientific_claim": false,
+  "provider": "vast.ai",
+  "live_failure_reinterpreted": {
+    "v11_verdict": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v11_red.json",
+      "sha256": "5ae64c36bd43c85ce0efd9e9cd1273ce7bb497284e741d5754c557b333711230"
+    },
+    "old_clock": "prearm began when the guardian first discovered the worker, including provider Loading",
+    "observed_v11_transition": "worker remained Loading after 230 seconds and became running only near the 240-second STOP boundary",
+    "root_cause": "the lifecycle controller conflated unbilled provider image loading with billable post-start admission",
+    "blind_timeout_extension": "REFUSED"
+  },
+  "provider_basis": {
+    "billing_documentation": "https://docs.vast.ai/guides/reference/billing",
+    "quickstart_documentation": "https://docs.vast.ai/guides/get-started/quickstart",
+    "retrieved_utc": "2026-07-16T21:08:00Z",
+    "claims_used": [
+      "instances in Loading state are not charged active rental",
+      "cached images start quickly while fresh pulls may take substantially longer"
+    ]
+  },
+  "new_state_machine": {
+    "worker_absent": "bounded discovery clock",
+    "provider_loading": "separate 600-second unbilled clock; does not consume prearm",
+    "provider_running_or_unknown": "start nonrenewable 60-second billable prearm clock",
+    "provider_listing_outage_after_discovery": "accumulate the unknown interval as billable immediately; recovered Loading pauses but never erases that exposure",
+    "provider_polling": "5-second rate-limited polling; a transition or outage charges the entire interval conservatively",
+    "armed": "150-second absolute worker hard STOP from billable start",
+    "durable_exact_result": "STOP immediately, then DESTROY only after exact size and SHA proof",
+    "unproven_durability": "STOP and preserve worker disk"
+  },
+  "verification": {
+    "tests": "GREEN_96_PASSED",
+    "weight_free_plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v5.json",
+      "sha256": "f6ecd114e45f34c98d4b89103d16dc0de9c3e1063dfb00d5cee25213c67e2c4f",
+      "status": "GREEN_12_OF_12"
+    },
+    "replayed_cold_loading_case": "GREEN_LOADING_250_SECONDS_THEN_STOP_AT_279_WITH_THE_FULL_TRANSITION_INTERVAL_COUNTED",
+    "provider_outage_case": "GREEN_ASSUME_BILLABLE_AND_STOP_AT_30_SECONDS_WITH_THE_FIRST_UNKNOWN_INTERVAL_COUNTED",
+    "provider_recovery_case": "GREEN_LOADING_RECOVERY_PAUSES_CLOCK_BUT_PRESERVES_THE_FULL_UNAVAILABLE_INTERVAL",
+    "launcher_timeout_routing": "GREEN_GATEWAY_60_WORKER_90_IN_PLANTED_CONTRACT",
+    "final_active_instances": 0
+  },
+  "frozen_no_paid_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v25.json",
+    "sha256": "6dff3916822353f3375c160b0a291999316a70f40591ae77e057c87deeb32f98"
+  },
+  "remaining_unproven_boundary": [
+    "normal live result mirroring and exact durability proof",
+    "immediate live STOP after the first exact complete pass",
+    "separate stopped-volume reattach and exact byte recovery"
+  ],
+  "paid_action_authorized": false,
+  "H100_and_science_boundary": "STILL_FROZEN"
+}

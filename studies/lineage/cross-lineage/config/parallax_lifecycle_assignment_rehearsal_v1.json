@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T12:16:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_BEFORE_CHEAP_LIVE_REHEARSAL",
+  "scope": "post_incident_assignment_and_cleanup_only",
+  "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+  "provider": "vast.ai",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "paid_rehearsal": true,
+    "vast_instances": "TWO_CHEAP_NON_H100_ONLY",
+    "h100": false,
+    "model_or_data_reads": false,
+    "training_or_inference": false,
+    "science_claim": false
+  },
+  "storage": {
+    "durable_provider": "amazon_s3",
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "vast_persistent_volumes": "FORBIDDEN",
+    "vast_scratch": "EPHEMERAL_INSTANCE_DISK_ONLY",
+    "maximum_ephemeral_scratch_gb_per_instance": 10
+  },
+  "ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "scoped_lifecycle_api_key_file": "~/.config/parallax/vast_lifecycle_api_key_v2",
+  "guardian": {
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
+    "image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "disk_gb": 10,
+    "minimum_reliability": 0.98,
+    "minimum_inet_down_mbps": 100,
+    "minimum_cuda": 0,
+    "price_ceiling_dph": 0.12,
+    "bootstrap_seconds": 180,
+    "hard_destroy_seconds": 300,
+    "gpu_kind": "non_h100_mechanical_guard",
+    "discovery_seconds": 90,
+    "provider_loading_seconds": 60,
+    "worker_hard_runtime_seconds": 120
+  },
+  "worker": {
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time",
+    "image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "disk_gb": 10,
+    "minimum_reliability": 0.98,
+    "minimum_inet_down_mbps": 100,
+    "minimum_cuda": 0,
+    "price_ceiling_dph": 0.12,
+    "bootstrap_seconds": 180,
+    "hard_destroy_seconds": 300,
+    "gpu_kind": "non_h100_mechanical_worker",
+    "launch_mode": "stock_direct_ssh"
+  },
+  "result": {
+    "bucket": "pg-lineage-769063704696",
+    "region": "us-east-1",
+    "key": "parallax/control-plane/parallax-lifecycle-assignment-rehearsal-v1/terminal.json",
+    "maximum_bytes": 262144,
+    "required_version_id": true,
+    "required_encryption": "AES256"
+  },
+  "one_shot_authorization": {
+    "id": "parallax-lifecycle-assignment-rehearsal-v1",
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_assignment_rehearsal_v1.json"
+  },
+  "output": {
+    "terminal_path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_assignment_rehearsal_v1/terminal.json",
+    "receipt_path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_assignment_rehearsal_v1/receipt.json"
+  },
+  "bound_artifacts": {
+    "incident": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v1_pre_ssh_void.json",
+      "sha256": "69ea807eaf51b1d8be5562254b7eabf70fc40775523fd5a90dfa99bcd4bd2ed0"
+    },
+    "post_incident_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v88.json",
+      "sha256": "b1cbeabcebc6b4aa647c894e5e46d6b1c98d373cf6cf1938b42d26c1f51b7fc4"
+    },
+    "hardening_tests": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_hardening_tests_v1.json",
+      "sha256": "b25b0ed2925c52be4a130387deaac7e31f0216255b64cc7894fcbc2328e080a1"
+    }
+  },
+  "implementation": {
+    "launcher": {
+      "path": "infra/vast/parallax/lifecycle_assignment_rehearsal.py",
+      "sha256": "abf37123bb647115df332834ddea7198b6600c5b08cf31839adc40d291b7c25c"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "922d22bdac9c5e14af1935b6a3faa86998f53876ba6c11f289f2490738c30e9b"
+    },
+    "transport": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "deaf7c1ae46ac152fbda3821b1d45db4e3fa67fb9aa74707c19f5ca9d3310c4c"
+    },
+    "optimizer_lifecycle": {
+      "path": "infra/vast/parallax/ephemeral_optimizer_scale_launch.py",
+      "sha256": "cd03b21cd7d4953861ba22fd4f6736000f73ecf2cf91d0987e60bc9866bdf6de"
+    },
+    "vast_launcher": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "1c4310550e05077a614e5770fa98e239b93246ed42e25e7d54607b31783815ae"
+    },
+    "artifacts": {
+      "path": "infra/vast/parallax/artifacts.py",
+      "sha256": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9"
+    }
+  },
+  "invariants": [
+    "guardian_live_before_worker_create",
+    "exact_worker_ID_assignment_published_atomically",
+    "guardian_process_acknowledges_exact_worker_ID_before_controller_proceeds",
+    "worker_and_guardian_use_different_machines",
+    "both_instances_are_non_H100",
+    "pre_release_destroy_is_unconditional_and_reissued_until_confirmed_absent",
+    "three_consecutive_targeted_absences_and_three_account_zero_observations",
+    "provider_native_300_second_destroy_deadman_on_both_instances",
+    "no_Vast_volume_gateway_model_data_training_or_inference",
+    "small_terminal_is_exact_versioned_S3_then_committed_to_Git",
+    "no_automatic_paid_retry"
+  ],
+  "promotion_boundary": "LIFECYCLE_MECHANICAL_PROOF_ONLY_NO_H100_SCIENCE_OR_FRESH_PG2_AUTHORIZATION"
+}

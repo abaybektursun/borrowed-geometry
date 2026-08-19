@@ -1,0 +1,759 @@
+{
+  "created_utc": "2026-07-18T18:16:01.095988+00:00",
+  "durability_contract": {
+    "bucket": "pg-lineage-769063704696",
+    "key": "parallax/results/parallax-pg1-primary-processor-preflight-v1/terminal.json",
+    "post_upload_action": "destroy",
+    "region": "us-east-1",
+    "required_encryption": "AES256",
+    "upload_failure_action": "stop"
+  },
+  "instance_id": 45251609,
+  "job": {
+    "log_tail": "{\"run_id\": \"parallax-pg1-primary-processor-preflight-v1\", \"status\": \"GREEN_PRIMARY_PG1_PROCESSOR_PREFLIGHT\"}\n",
+    "result": {
+      "bytes": 20329,
+      "payload": {
+        "automatic_retry": false,
+        "bundle": {
+          "record": {
+            "bytes": 12626256,
+            "elapsed_seconds": 2.3133780960924923,
+            "path": "/workspace/parallax/input/source.tar.gz",
+            "sha256": "8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517",
+            "version_id": "Ohfs88ITOuoRFZxeTfVCfCtx1aRAHRfs"
+          },
+          "status": "GREEN_EXACT_VERSIONED_SOURCE_BUNDLE",
+          "verified_bytes": 12626256,
+          "verified_objects": 1
+        },
+        "command": {
+          "elapsed_seconds": 5.88312074681744,
+          "returncode": 0,
+          "stdout_tail": "{\"output\": \"/workspace/parallax/processor-preflight.json\", \"status\": \"GREEN_PROCESSOR_ONLY_INTERFACE_GATE\"}\n"
+        },
+        "confirmation_items_read": 0,
+        "created_utc": "2026-07-18T18:16:01.067338+00:00",
+        "gpu_operations": 0,
+        "h100_instances_created": 0,
+        "lineage": "pg1_pi",
+        "model_loads": 0,
+        "model_weight_urls": 0,
+        "overlays": {
+          "files": [
+            {
+              "bytes": 11340,
+              "path": "infra/vast/parallax/training_interface_control.py",
+              "sha256": "81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6"
+            },
+            {
+              "bytes": 8913,
+              "path": "infra/vast/parallax/training_interface_tokenizer_preflight.py",
+              "sha256": "1f08fd2b43ddf9933abba8650c3582c837136fc7c92fd9abececb42ffea9be31"
+            },
+            {
+              "bytes": 5009,
+              "path": "studies/lineage/cross-lineage/config/parallax_training_interface_control_pg1_primary_v1.yaml",
+              "sha256": "fa5d8ccefeacfbb57fcd223b3b4486d4adef80388ae06d48452221d738e53078"
+            }
+          ],
+          "status": "GREEN_EXACT_PROCESSOR_PREFLIGHT_OVERLAYS"
+        },
+        "preflight": {
+          "anchor_item_ids": [
+            "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+            "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+            "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19"
+          ],
+          "candidate_suffix_token_ids": {
+            "A": [
+              235280,
+              1
+            ],
+            "B": [
+              235305,
+              1
+            ],
+            "C": [
+              235288,
+              1
+            ]
+          },
+          "candidate_suffix_tokens": {
+            "A": 2,
+            "B": 2,
+            "C": 2
+          },
+          "candidates": [
+            "A",
+            "B",
+            "C"
+          ],
+          "codebooks": [
+            "cycle_0",
+            "cycle_1",
+            "cycle_2"
+          ],
+          "config": {
+            "path": "/workspace/parallax/source/studies/lineage/cross-lineage/config/parallax_training_interface_control_pg1_primary_v1.yaml",
+            "sha256": "fa5d8ccefeacfbb57fcd223b3b4486d4adef80388ae06d48452221d738e53078"
+          },
+          "confirmation_items_read": 0,
+          "created_utc": "2026-07-18T18:16:00.432368+00:00",
+          "discovery_items_processor_only": 3,
+          "equal_suffix_token_count": 2,
+          "gpu_operations": 0,
+          "image_tokens": 256,
+          "lineage": "pg1_pi",
+          "model_loads": 0,
+          "observations": [
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_0",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_1",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "angular_leaf_spot",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "bean_rust",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "A",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235280,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "B",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235305,
+                1
+              ],
+              "suffix_tokens": 2
+            },
+            {
+              "attended_tokens": 304,
+              "candidate": "C",
+              "codebook_id": "cycle_2",
+              "image_tokens": 256,
+              "item_id": "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19",
+              "pixel_shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "prefix_tokens": 302,
+              "semantic_target": "healthy",
+              "suffix_token_ids": [
+                235288,
+                1
+              ],
+              "suffix_tokens": 2
+            }
+          ],
+          "pixel_shape": [
+            1,
+            3,
+            224,
+            224
+          ],
+          "prefix_tokens": 302,
+          "processor_calls": 27,
+          "role": "primary_within_lineage_discovery_independent_of_supporting_pg2",
+          "schema_version": 1,
+          "science_items_evaluated": 0,
+          "snapshot": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c",
+          "status": "GREEN_PROCESSOR_ONLY_INTERFACE_GATE"
+        },
+        "processor": {
+          "elapsed_seconds": 4.320328186964616,
+          "records": [
+            {
+              "bytes": 24,
+              "elapsed_seconds": 0.39408018812537193,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/added_tokens.json",
+              "sha256": "7d0bad90030d638a4bf89a82e91206e25f1fbe0012f14bca21666a64b643bc49",
+              "version_id": "_lkvo4fVIHSOKYYRWSpUtySvyGjeBlIZ"
+            },
+            {
+              "bytes": 1027,
+              "elapsed_seconds": 0.4334834909532219,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/config.json",
+              "sha256": "e00c72cdff16296bf1229c3267b99f5247d8c740cae84336866338d64fa7918f",
+              "version_id": "oxJg5Mk9fRsgdla7nY6tF6AqPak.6I9."
+            },
+            {
+              "bytes": 137,
+              "elapsed_seconds": 0.44594807201065123,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/generation_config.json",
+              "sha256": "e851cababc44e9fbd81a42b19f9220638832bf8a17e0927bb7cbba97b446893d",
+              "version_id": "54sAVItnwW4MrM8ZcJVA0V_97ZdzM9Kz"
+            },
+            {
+              "bytes": 699,
+              "elapsed_seconds": 0.42580870306119323,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/preprocessor_config.json",
+              "sha256": "ae5e5f748a642ae71344facf4012b1607852db13f080e42cd12b5db4e75ca7e8",
+              "version_id": "MIdlaGdbQ7bn_bnLLMOkET3cqx9CJon8"
+            },
+            {
+              "bytes": 607,
+              "elapsed_seconds": 0.44371497607789934,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/special_tokens_map.json",
+              "sha256": "5ef37093ae4236587b6e8266acb815b46e2db8ce656c66552bfa574d32880405",
+              "version_id": "VYW9SIVrorKhzDtuEph0aZbP3RAGDboh"
+            },
+            {
+              "bytes": 17549604,
+              "elapsed_seconds": 3.892546385060996,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/tokenizer.json",
+              "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563",
+              "version_id": "SMVEFPcw9vuph8sJhSzKuh.XKfZ54Owr"
+            },
+            {
+              "bytes": 4264023,
+              "elapsed_seconds": 2.660353475017473,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/tokenizer.model",
+              "sha256": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6",
+              "version_id": "T3T4xvnYt2eOwj0ueSnPnn1IH0vBidSp"
+            },
+            {
+              "bytes": 39968,
+              "elapsed_seconds": 0.5574860419146717,
+              "path": "/workspace/parallax/cache/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c.partial/tokenizer_config.json",
+              "sha256": "3259402b1d1802e02417d7bff75a889ec61d359d15be6050a957b307c48edbbe",
+              "version_id": "ZqWajy2KVbXMJONqgDW26yIZzJnCAVsZ"
+            }
+          ],
+          "status": "GREEN_EXACT_PG1_PROCESSOR_ONLY",
+          "verified_bytes": 21856089,
+          "verified_objects": 8,
+          "weight_bytes_downloaded": 0,
+          "weight_objects_downloaded": 0
+        },
+        "run_id": "parallax-pg1-primary-processor-preflight-v1",
+        "schema_version": 1,
+        "science_items_evaluated": 0,
+        "source": {
+          "bundle_deleted_after_verification": true,
+          "bundle_sha256": "8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517",
+          "elapsed_seconds": 0.12751315091736615,
+          "entries": 155,
+          "source_contract_sha256": "fe693a6f9ed9542170a5cba8e539308875f09e1143e33375032136da94c212c9",
+          "status": "GREEN_EXACT_SOURCE"
+        },
+        "status": "GREEN_PRIMARY_PG1_PROCESSOR_PREFLIGHT",
+        "wall_seconds": 12.645852433051914
+      },
+      "present": true,
+      "sha256": "1a3efa94756795f83555a4af75b450cf87efca1f3923b2a4c1b32fd363f641bb"
+    },
+    "result_error": null,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "provider": "vast.ai",
+  "run_id": "parallax-pg1-primary-processor-preflight-v1",
+  "schema_version": 1,
+  "stage": "primary_pg1_interface_processor_preflight",
+  "started_utc": "2026-07-18T18:15:48.365630+00:00",
+  "status": "GREEN_JOB_TERMINAL",
+  "wall_seconds": 12.730372223071754
+}

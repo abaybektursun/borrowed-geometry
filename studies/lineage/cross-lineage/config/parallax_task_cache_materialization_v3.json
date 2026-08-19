@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T04:08:00Z",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "parallax_task_cache_materialization",
+  "run_id": "parallax-task-cache-v3",
+  "volume_root": "/volume",
+  "final_root": "/volume/parallax/task-cache/parallax_tasks_v1",
+  "staging_root": "/volume/parallax/task-cache/.parallax_tasks_v1.materializing-v3",
+  "receipt_path": "/volume/parallax/task-cache-receipts/parallax-task-cache-v3.json",
+  "progress_path": "/volume/parallax/task-cache-receipts/parallax-task-cache-v3-progress.json",
+  "hf_cache_root": "/volume/parallax/cache/huggingface",
+  "data_config": "/opt/parallax-lifecycle/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml",
+  "identity_data_config": "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml",
+  "task_config": "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml",
+  "materialize_timeout_seconds": 900,
+  "audit_timeout_seconds": 300,
+  "maximum_payload_bytes": 70000000,
+  "source_bindings": [
+    {"path": "/opt/parallax-lifecycle/infra/vast/parallax/materialize_tasks.py", "sha256": "03fcad841183eea9500f719f5ef220fd06206263e8fe632a53d1dbf75dc8cc61"},
+    {"path": "/opt/parallax-lifecycle/infra/vast/parallax/audit_task_bank.py", "sha256": "8e35bfa6bc5a65f891680dd506f9fea13f58e35f0fc5ff972b990e5f4ec710d7"},
+    {"path": "/opt/parallax-lifecycle/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml", "sha256": "6e5379733b2bea89a0eda7c827ccf2ffdbdc068e55c2dcfb90c4ea1d7fe49a8f"},
+    {"path": "/opt/parallax/studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml", "sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a"},
+    {"path": "/opt/parallax/studies/lineage/cross-lineage/config/tasks/parallax_tasks_v1.yaml", "sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854"}
+  ],
+  "dataset_metadata": [
+    {"repo": "AI-Lab-Makerere/beans", "revision": "27aa014ce09b193e1a6f58112d4a66e0eddb69c5"},
+    {"repo": "zalando-datasets/fashion_mnist", "revision": "531be5e2ccc9dba0c201ad3ae567a4f3d16ecdd2"}
+  ],
+  "expected": {
+    "content_sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d",
+    "audit_sha256": "064045a2179f0bc9b7280366d6f501817aa990b0598bc196027b8b7e415675f2",
+    "items_jsonl_sha256": "a193a82a738fc0fe82775e1b0713299496f213067653858cd41967ebebbc2c7a",
+    "total_items": 4096,
+    "total_images": 2560,
+    "total_image_bytes": 49935395,
+    "cross_split_image_hashes": 0,
+    "cross_split_source_identities": 0,
+    "cross_split_nonce_or_interface_semantics": 0
+  },
+  "provenance_bindings": [
+    {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/content.json", "sha256": "f1e6441cd533f8863b1b4cec5888064f9233e4b07bc4393f73d64fbfab365e7d"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/audit.json", "sha256": "064045a2179f0bc9b7280366d6f501817aa990b0598bc196027b8b7e415675f2"},
+    {"path": "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v1.yaml", "sha256": "4d031fb58c18d699c6869d576878c50b7653b04f34826e89efc2fa55929def6a"},
+    {"path": "studies/lineage/cross-lineage/config/data/parallax_truth_sprint_data_v2.yaml", "sha256": "6e5379733b2bea89a0eda7c827ccf2ffdbdc068e55c2dcfb90c4ea1d7fe49a8f"},
+    {"path": "infra/vast/parallax/materialize_tasks.py", "sha256": "03fcad841183eea9500f719f5ef220fd06206263e8fe632a53d1dbf75dc8cc61"}
+  ],
+  "invariants": [
+    "canonical_namespaced_repositories_metadata_match_exact_frozen_revisions",
+    "legacy_beans_provenance_string_and_original_identity_config_hash_preserved",
+    "runtime_namespace_overlay_is_the_only_data_config_change",
+    "no_laptop_payload_read_or_upload",
+    "each_subprocess_result_persisted_to_volume_before_adjudication",
+    "exact_original_manifests_and_split_firewalls_before_atomic_promotion",
+    "failure_staging_removed_before_red_receipt",
+    "durable_receipt_triggers_stop_within_three_seconds",
+    "no_worker_no_model_no_gpu_work_no_training_no_science"
+  ]
+}

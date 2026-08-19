@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-lifecycle-live-v8-cheap-non-h100",
+  "created_utc": "2026-07-16T20:09:58.285187+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json",
+  "lifecycle_spec_sha256": "f8e6274bb22f71c899bf9536d9455702d5d14256da161f818c6de3f2d8e42805",
+  "mode": "launch",
+  "pid": 52819,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

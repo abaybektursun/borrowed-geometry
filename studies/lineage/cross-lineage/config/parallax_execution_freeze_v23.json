@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:45:16Z",
+  "program": "parallax",
+  "status": "FROZEN_CANONICAL_SCOPED_KEY_CREATION_ONLY",
+  "provider": "vast.ai",
+  "reason": "create one key using Vast's observed canonical endpoint-only permission form",
+  "authorization": {
+    "create_named_api_key": "parallax-lifecycle-v1",
+    "create_instances": false,
+    "paid_compute": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "preconditions": {
+    "active_instances": 0,
+    "matching_named_keys": 0,
+    "secret_file_exists": false,
+    "tests": "74 passed",
+    "provider_diagnostic": "instance_read and instance_write preserved only for api.instances; volume endpoints absent",
+    "permissions_file": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_api_permissions_v3.json",
+      "sha256": "fd3c5b7077854c5d0a3208d51ea5b020d46fa9467b5a9fbf15465c5ded37e95e"
+    },
+    "creator": {
+      "path": "infra/vast/parallax/scoped_key_setup.py",
+      "sha256": "d5b492457243f0597a36b4618ee68d9c0215efa518483f5e1d29facd81840b65"
+    }
+  },
+  "secret_file": "~/.config/parallax/vast_lifecycle_api_key",
+  "redacted_receipt": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json",
+  "rollback": "revoke by returned ID or unique name and remove secret on every failure branch",
+  "next_action": "RUN_SCOPED_KEY_SETUP_ONCE_THEN_REFREEZE_ALL_MUTATIONS"
+}

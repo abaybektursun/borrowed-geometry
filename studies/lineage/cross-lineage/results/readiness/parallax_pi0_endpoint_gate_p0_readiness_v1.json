@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T20:26:46Z",
+  "status": "GREEN_PI0_ENDPOINT_P0_WEIGHT_FREE_ONLY",
+  "design_id": "parallax-pi0-endpoint-gate-v1",
+  "scope": "WEIGHT_FREE_INSTRUMENT_CONTRACT_NO_MODEL_ENVIRONMENT_OR_SCIENCE",
+  "bindings": {
+    "specification": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-18_parallax_pi0_endpoint_gate_spec.md",
+      "sha256": "c1fab73b214b3214eaf374379d73ed5f0cc95a075164442bb55b0e31425954d9"
+    },
+    "instrument": {
+      "path": "infra/vast/parallax/pi_endpoint_instrument.py",
+      "sha256": "0daed8f0ac81793ec0203253d46d628de2b762931317575da162b14bb89d9507"
+    },
+    "planted_tests": {
+      "path": "infra/vast/parallax/tests/test_pi_endpoint_instrument.py",
+      "sha256": "fddf010859adf1453665494f4eb880eacd40c4518d6d96779568f3d327bf0123"
+    },
+    "teaching_view": {
+      "path": "studies/lineage/cross-lineage/visuals/parallax_pi0_endpoint_gate_v1.svg",
+      "sha256": "11def383b3d1f3dcaaa858ff7f761519df748728fa77f32c42bcf0231a15c5df"
+    }
+  },
+  "frozen_identities": {
+    "paligemma1": "google/paligemma-3b-pt-224@35e4f46485b4d07967e7e9935bc3786aad50687c",
+    "pi0": "lerobot/pi0_base@25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+    "lerobot_commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1",
+    "internal_vlm_path": "model.paligemma_with_expert.paligemma",
+    "expected_embedding_and_head_shape": [257152, 2048]
+  },
+  "source_audit": {
+    "candidate_text_route_exists": true,
+    "conditional_generation_is_inherited": true,
+    "custom_pi_gemma_decoder_replaces_parent_model": true,
+    "action_expert_is_a_sibling_not_the_text_route": true,
+    "real_logit_route_validated": false,
+    "interpretation": "SOURCE_SUPPORTS_A_MECHANICAL_HYPOTHESIS_ONLY"
+  },
+  "planted_coverage": {
+    "focused": "18/18_GREEN",
+    "complete_parallax": "512/512_GREEN",
+    "elapsed_seconds_complete": 6.46,
+    "branches_exercised": [
+      "GREEN_PI0_ENDPOINT_MECHANICAL_GATE",
+      "VOID_ENDPOINT_IDENTITY",
+      "VOID_TEXT_ROUTE_CONTRACT",
+      "VOID_TEXT_LOGIT_IDENTITY",
+      "VOID_TEXT_REFERENCE_POSITIVE_CONTROL",
+      "RED_PI_TEXT_VQA_NO_RANGE",
+      "VOID_ROBOT_ENVIRONMENT_CONTRACT",
+      "VOID_ROBOT_NATIVE_POSITIVE_CONTROL",
+      "RED_PI0_BASE_ROBOT_NO_INSTRUCTION_RANGE",
+      "PENDING_PI0_ENDPOINT_GATE"
+    ],
+    "planted_defect_caught": "WILSON_PERFECT_SUCCESS_UPPER_BOUND_CANONICALIZED_TO_EXACT_ONE"
+  },
+  "independent_instruments": {
+    "text_vqa": "REQUIRES_INHERITED_MANUAL_LOGIT_IDENTITY_AND_ZERO_ACTION_MODULE_CALLS",
+    "robot": "REQUIRES_EXACT_LIBERO_ENVIRONMENT_AND_IMMUTABLE_TASK_ADAPTED_NATIVE_CONTROL",
+    "one_can_rescue_the_other": false,
+    "pg2_mix_relationship": "ANALOGOUS_NOT_REPLICATION"
+  },
+  "unresolved_before_p1_green": [
+    "exact_immutable_revision_and_manifest_behind_official_pi0_libero_finetuned_alias",
+    "exact_LIBERO_source_and_environment_revision_compatible_with_pinned_LeRobot",
+    "deterministically_ordered_task_IDs_and_discovery_episode_seeds",
+    "observation_camera_state_action_normalization_horizon_and_success_contract",
+    "S3_only_input_manifest_for_pi0_PG1_runtime_and_discovery_items"
+  ],
+  "authorization": {
+    "P0_source_and_planted_fixtures": true,
+    "AWS_CPU_metadata_job": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "h100": false,
+    "model_or_data_read": false,
+    "simulator_install_or_rollout": false,
+    "endpoint_science": false,
+    "confirmation": false,
+    "promotion": false,
+    "pi05": false,
+    "automatic_retry": false
+  },
+  "next_boundary": "SEPARATE_P1_CLOUD_METADATA_PACKET_NO_PAID_GPU_AUTHORITY",
+  "claim_boundary": "MECHANICAL_INSTRUMENT_DESIGN_ONLY_PI0_TEXT_AND_ROBOT_OUTCOMES_UNSEEN"
+}

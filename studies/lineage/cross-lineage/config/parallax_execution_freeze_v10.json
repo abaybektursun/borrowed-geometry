@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:35:20Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_GATEWAY_CONTROL_PROBE_ONLY",
+  "scope": "one_gateway_relay_and_per_instance_API_control_probe",
+  "supersedes": "parallax_execution_freeze_v9.json",
+  "reason": "settle v6 external credential assumptions on a cheap gateway before considering any H100 retry",
+  "authorization": {
+    "provider": "vast.ai",
+    "paid_control_probe_authorized": true,
+    "paid_control_probe_max_uses": 1,
+    "paid_launch_authorized": false,
+    "paid_inspection_authorized": false,
+    "H100_creation_authorized": false,
+    "gpu_work_authorized": false,
+    "gpu_science_authorized": false,
+    "optimizer_scale_microgate_authorized": false,
+    "retry_after_consumed_claim_authorized": false
+  },
+  "cost_boundary": {
+    "gateway_price_ceiling_dph": 0.15,
+    "absolute_provider_TTL_seconds": 300,
+    "maximum_cost_at_ceiling_usd": 0.0125
+  },
+  "bound_artifacts": {
+    "superseded_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v9.json",
+      "sha256": "f66b83cae9104eab10f0d2983794b22027942b32617a7cd6cedba16284f34635"
+    },
+    "control_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v4.json",
+      "sha256": "43ee12a8050af7958906f99a15d68dbf133a2810c6104fbe87fabea7f3812bfc"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v1_preauthorization_gate.json",
+      "sha256": "2ae874ceafad25a2b4e2abb5e61c87a8da0fddb1349f4f319e9f9070d9a42866"
+    }
+  },
+  "claim_path": "studies/lineage/cross-lineage/results/readiness/parallax_gateway_control_v1_claim.json",
+  "success_definition": [
+    "registered relay key opens real SSH through Vast proxy",
+    "container-injected key passes remote and local read-only API probes",
+    "container-injected key returns STOPPED for its own instance",
+    "account-wide controller destroys stopped gateway in finally",
+    "account returns to zero"
+  ],
+  "next_authorized_action": "CONSUME_CONTROL_CLAIM_ONCE_NO_H100",
+  "research_compute_authorized": false
+}

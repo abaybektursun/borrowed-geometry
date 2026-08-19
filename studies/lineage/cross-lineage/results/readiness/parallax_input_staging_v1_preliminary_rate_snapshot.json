@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T04:11:28.533Z",
+  "run_id": "parallax-input-staging-v1",
+  "status": "PRELIMINARY_PROVIDER_COUNTER_ESTIMATE_SUPERSEDED",
+  "provider_field_assumption": "inet_down_billed_delta_is_KiB_consistent_with_observed_image_and_transfer_traffic",
+  "sample_seconds": 20.517,
+  "worker_instance_id": 45138968,
+  "worker_gpu": "RTX A2000",
+  "gpu_utilization_percent": 0,
+  "inet_down_billed_start": 995328,
+  "inet_down_billed_end": 1205862.4,
+  "delta_units": 210534.3999999999,
+  "observed_mib_per_second": 10.020958229760682,
+  "pg1_payload_bytes": 11715866017,
+  "projected_pg1_seconds_at_observed_rate": 1114.975260717809,
+  "frozen_runtime_seconds": 2400,
+  "decision_at_observation": "CONTINUE_UNDER_EXISTING_HARD_DEADLINE",
+  "superseded_by": "parallax_input_staging_v1_adjudication.json",
+  "supersession_reason": "A later direct worker byte sample measured 4.03 MiB/s and projected completion beyond the hard deadline; provider billing counters update in bursts and are not an admissible rate source.",
+  "claim_boundary": "RATE_GATE_ONLY_NO_MODEL_LOAD_NO_GPU_WORK_NO_SCIENCE"
+}

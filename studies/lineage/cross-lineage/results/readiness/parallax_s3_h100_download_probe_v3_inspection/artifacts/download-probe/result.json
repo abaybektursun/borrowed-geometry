@@ -1,0 +1,34 @@
+{
+  "aws_credentials_present": false,
+  "confirmation_items_read": 0,
+  "created_utc": "2026-07-17T06:56:03.854143+00:00",
+  "gpu_work": 0,
+  "maximum_projected_full_cache_seconds": 300,
+  "measured": {
+    "bytes_per_second": 49433825.49765232,
+    "elapsed_seconds": 17.04057866288349,
+    "errors": [],
+    "status": "GREEN",
+    "total_bytes": 842380992,
+    "verified_copies": 48
+  },
+  "model_loads": 0,
+  "parallel_streams": 3,
+  "projected_full_cache_bytes": 11715866017,
+  "projected_full_cache_seconds": 237.00099879092713,
+  "repetitions": 48,
+  "run_id": "parallax-s3-h100-download-probe-v3",
+  "schema_version": 1,
+  "science_items_evaluated": 0,
+  "source": {
+    "bucket": "pg-lineage-769063704696",
+    "bytes": 17549604,
+    "checksum_sha256_base64": "72dzwTW3e4NN4dE8daTJirejaE/9YC0YMeHxv1RnxWM=",
+    "key": "parallax/input-staging/sha256/ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563/tokenizer.json",
+    "region": "us-east-1",
+    "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563",
+    "version_id": "SMVEFPcw9vuph8sJhSzKuh.XKfZ54Owr"
+  },
+  "status": "GREEN_RATE_AND_HASH",
+  "url_persisted": false
+}

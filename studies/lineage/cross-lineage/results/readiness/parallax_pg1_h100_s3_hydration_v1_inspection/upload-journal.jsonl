@@ -1,0 +1,1 @@
+{"bytes":3472,"event":"COPY_COMMITTED","final_pass":true,"path":"artifacts/cache-hydration/result.json","remote_path":"/tmp/parallax-pg1-h100-s3-hydration-v1/result.json","run_id":"parallax-pg1-h100-s3-hydration-v1","schema_version":1,"sha256":"fc69d817baef1a1525e9d23de33c5e663b0703b6109cb547667bfc183c0e1bc4","wall_time_unix":1784274770.4879189}

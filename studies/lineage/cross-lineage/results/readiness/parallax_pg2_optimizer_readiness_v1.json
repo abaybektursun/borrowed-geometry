@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T11:27:00Z",
+  "program": "parallax",
+  "stage": "pg2_supporting_optimizer_scale_microgate",
+  "status": "GREEN_PREPAID_PG2_OPTIMIZER_READY_FOR_NO_CREATE_ONLY",
+  "decision": {
+    "next_high_leverage_step": "calibrate_PG2_optimizer_then_screen_PG2_seed17_before_buying_PG1_seed29",
+    "reason": "PG1_seed29_alone_cannot_establish_paired_range_and_is_wasted_if_candidate_A_has_no_PG2_range",
+    "dependency_audit": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_next_range_dependency_audit_v1.json", "sha256": "90cf36b5150fd244180548b4522dacc5a692fc9e6e2aa9c59e2a593316ce3842"}
+  },
+  "lineage_firewall": {
+    "primary_chain": "SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0",
+    "supporting_model": "SigLIP_plus_Gemma2_to_PaliGemma2",
+    "single_causal_chain_across_models": false,
+    "PG2_role": "supporting_only",
+    "same_candidate_learning_rate_ladder": true,
+    "PG1_selected_learning_rate_transferred_as_PG2_answer": false,
+    "raw_objectives_compared_across_generations": false,
+    "allowed_cross_lineage_output": "normalized_arm_verdicts_only",
+    "promotion_eligible": false,
+    "scientific_claim": false
+  },
+  "scientific_design": {
+    "checkpoint": {"repo": "google/paligemma2-3b-pt-224", "revision": "96eeb174da13ca1a2b247e4d0867436296c36420", "files": 9, "bytes": 6099504596},
+    "task": "vr_a_beans_balanced",
+    "probe": "same_exact_six_train_items_as_PG1_calibration",
+    "seed": 17,
+    "updates_per_arm": 4,
+    "candidate_learning_rates": [0.0003, 0.0001, 0.00003, 0.00001],
+    "adapter": "same_rank4_alpha8_language_only_LoRA_plus_native_connector",
+    "thresholds": "same_dimensionless_within_lineage_bounded_target_window",
+    "discovery_evaluations": 0,
+    "confirmation_reads": 0,
+    "claim_boundary": "MECHANICAL_OPTIMIZER_SCALE_SELECTION_ONLY"
+  },
+  "confound_audit": {
+    "prior_exact_PG2_dynamic_gate": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_real_gate_v1/gate.json",
+      "sha256": "41c3220bc1e056521b1fc6e7325ecb26a981d681c39b65cb831d8e6e3e508a79",
+      "zero_delta_logits_bit_exact": true,
+      "positive_finite_gradient_norm": 41.3835571901081,
+      "eager_attention": true,
+      "same_runtime": "torch2.13_transformers5.5.4_peft0.19.1_cuda13_H100",
+      "same_training_model_sha256": "87ea33d45ee2887f183efbaf2fd1e70408f53d77fa272a6feac527b899f7f820"
+    },
+    "actual_first_arm_rechecks_before_update": [
+      "correct_H100_and_exact_checkpoint_revision",
+      "eager_attention",
+      "LoRA_targets_and_native_connector_exist",
+      "trainable_allowlist_and_fp32_master_dtype",
+      "zero_delta_attachment_bit_exact",
+      "finite_nonzero_gradient",
+      "frozen_parameter_bytes_unchanged"
+    ],
+    "all_small_failures_before_model_hydration": [
+      "source_bundle_inventory",
+      "six_overlay_hashes",
+      "PG2_source_contract",
+      "checkpoint_manifest_matches_all_nine_S3_objects",
+      "prior_dynamic_gate_and_its_source_contract",
+      "shared_training_code_and_task_hashes"
+    ]
+  },
+  "durability_and_lifecycle": {
+    "durable_system_of_record": "AWS_S3_ONLY",
+    "AWS_profile": "fuelos",
+    "AWS_region": "us-east-1",
+    "Vast_persistent_storage": "FORBIDDEN",
+    "Vast_scratch": "80GB_EPHEMERAL_INSTANCE_DISK_ONLY",
+    "maximum_scratch_ceiling_gb": 1000,
+    "immutable_inputs": 16,
+    "immutable_input_bytes": 6112238618,
+    "AWS_credentials_on_worker": false,
+    "guardian_before_H100": true,
+    "H100_selection": "literal_cheapest_eligible_all_regions_at_mutation_time",
+    "post_running_SSH_deadline_seconds": 60,
+    "worker_job_deadline_seconds": 720,
+    "guardian_worker_deadline_seconds": 840,
+    "terminal_protocol": "atomic_JSON_then_S3_HTTP_200_version_id_exact_readback_then_self_DESTROY",
+    "upload_failure": "STOP_worker_preserve_bounded_scratch_for_recovery",
+    "automatic_paid_retry": false
+  },
+  "evidence": {
+    "research_spec": {"path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_spec.md", "sha256": "1ff0237d7165b685a868c133666009ab62aa7158ba01ebfeee3a5fc507fae5fb"},
+    "design_audit": {"path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_design_audit.md", "sha256": "6ace288a397535f15c28fd8dc716117a1cde6c227698cf1471c25a93b575b2ba"},
+    "matrix": {"path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml", "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"},
+    "source_contract": {"path": "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_source_contract_pg2_v1.json", "sha256": "9a16e2c22aaca9d4752678025534cf32de0ee15ad827e0276abee7e41d9ec2eb"},
+    "optimizer_config": {"path": "studies/lineage/cross-lineage/config/parallax_training_optimizer_scale_gate_pg2_v1.yaml", "sha256": "5556c0c031b6ab628ad43246943073911330f4a8262db77f7a329096056fb585"},
+    "checkpoint_hydration_manifest": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_h100_s3_hydration_job_v1.json", "sha256": "709b84e2b0276a3afcd9c9265e6b1f8e54d6f24f845d0b696cfe2285160e893a"},
+    "checkpoint_stage_adjudication": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_model_s3_stage_v2_adjudication.json", "sha256": "5879d280bede16cfdb6aeec3f40ffd0b74433e60f8250aeba8e120952c0691d0"},
+    "S3_overlays": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_overlays_s3_v1.json", "sha256": "117feb8e2341ea6267d761954f80fb3db102764ddfb9e482ae0134c54ba234d3"},
+    "planted_tests": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_planted_tests_v1.json", "sha256": "1bb2a1d4e72300bf681d2bb104b0e2acdf5e14a84e1e6f0c27fff6252c47c8aa"},
+    "prior_no_paid_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v86.json", "sha256": "3a29f81abf3855239e6900440e2ce5213b2599488be0ae2ced7382edd219541f"}
+  },
+  "known_nonblocking_storage_fact": {
+    "status": "AMBER_DUPLICATE_AWS_S3_STORAGE",
+    "reason": "bucket_policy_forbids_permanent_version_deletion",
+    "duplicate_bytes": 6099504596,
+    "correctness_impact": "none",
+    "action": "do_not_weaken_data_loss_policy_and_write_future_known_hash_inputs_directly_to_final_keys"
+  },
+  "authorization": {
+    "next_action": "READ_ONLY_NO_CREATE_REHEARSAL_ONLY",
+    "Vast_create": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "automatic_retry": false
+  }
+}

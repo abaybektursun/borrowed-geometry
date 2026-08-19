@@ -1,0 +1,11 @@
+{
+  "run_id": "parallax-full-science-image-probe-v1",
+  "schema_version": 1,
+  "status": "STOP_CONFIRMED_DESTROY_PENDING",
+  "stop": {
+    "attempts": 1,
+    "status": "STOPPED"
+  },
+  "wall_time_unix": 1784255673.795487,
+  "worker_id": 45134042
+}

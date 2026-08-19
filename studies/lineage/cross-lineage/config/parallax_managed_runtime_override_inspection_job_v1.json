@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "scope": "managed_template_runtime_override_probe",
+  "run_id": "parallax-managed-runtime-override-v1",
+  "uses_gpu": false,
+  "scientific_claim": false,
+  "artifact_protocol": "atomic_rename_no_background_writers",
+  "expected_artifacts": {
+    "live-plant/step-0.bin": {"bytes": 1376256, "sha256": "47e382955158d58888652bc23b5bb6a45fed3f397e950bb40d993835ffc584c4"},
+    "live-plant/step-1.bin": {"bytes": 1376256, "sha256": "77898f651be3b1636d4b6e460379f6acbc3cc6f77d9922ff97f25c6b24574215"},
+    "live-plant/result.json": {"bytes": 137, "sha256": "f68cb273110202fdb3fea68c4e910db75cb24bed17b370551886875943fef1c8"}
+  },
+  "runtime": {
+    "job": {
+      "execution_site": "h100",
+      "cwd": "/tmp",
+      "environment": {"PYTHONUNBUFFERED": "1", "CUDA_VISIBLE_DEVICES": ""},
+      "command": [
+        "python3",
+        "-c",
+        "import json,os,pathlib,time\nroot=pathlib.Path('/tmp/parallax-managed-runtime-override-v1')\nroot.mkdir(parents=True,exist_ok=True)\ndef atomic(name,data):\n temporary=root/('.'+name+'.partial')\n destination=root/name\n with temporary.open('wb') as handle:\n  handle.write(data);handle.flush();os.fsync(handle.fileno())\n os.replace(temporary,destination)\natomic('step-0.bin',b'parallax-live-step-0\\n'*65536)\ntime.sleep(2)\natomic('step-1.bin',b'parallax-live-step-1\\n'*65536)\ntime.sleep(2)\nresult=json.dumps(dict(status='GREEN',run_id='{RUN_ID}',atomic_writes=3,gpu_work=False,cuda_visible_devices=''),sort_keys=True).encode()+b'\\n'\natomic('result.json',result)"
+      ]
+    },
+    "artifact_roots": [{"remote_root": "/tmp/parallax-managed-runtime-override-v1", "durable_prefix": "live-plant"}],
+    "required_sentinels": ["live-plant/result.json"]
+  },
+  "required_local_artifacts": [
+    "live-plant/step-0.bin",
+    "live-plant/step-1.bin",
+    "live-plant/result.json"
+  ]
+}

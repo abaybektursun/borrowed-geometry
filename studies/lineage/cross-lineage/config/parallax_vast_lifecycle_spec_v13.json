@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:46:30Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "provider": "vast.ai",
+  "scope": "endpoint_scoped_key_live_no_instance_proof_pending",
+  "image": "vastai/base-image:cuda-13.1.2-auto",
+  "volume_mount": "/volume",
+  "authorized_volume_id": 45042496,
+  "gateway_disk_gb": 10,
+  "h100_disk_gb": 10,
+  "worker_price_ceiling_dph": 2.0,
+  "gateway_price_ceiling_dph": 0.15,
+  "direct_vast_create_forbidden": true,
+  "only_authorized_launcher": "none_paid_compute_frozen",
+  "bootstrap_ssh_private_key": "~/.ssh/id_ed25519",
+  "bootstrap_ssh_public_key_id": 694010,
+  "relay_ssh_private_key": "~/.ssh/parallax_relay_ed25519",
+  "relay_ssh_public_key_id": 1100765,
+  "scoped_lifecycle_api_key_file": "~/.config/parallax/vast_lifecycle_api_key",
+  "scoped_lifecycle_api_key_id": 23042202,
+  "scoped_lifecycle_api_permissions": {
+    "api": {
+      "instance_read": {"api.instances": {}},
+      "instance_write": {"api.instances": {}}
+    }
+  },
+  "scoped_lifecycle_key_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_scoped_lifecycle_key_v1.json",
+    "sha256": "6045d9014d23690a5566add52a735951f96b013293433615037c828f6eac9212"
+  },
+  "paid_launch_authorized": false,
+  "paid_inspection_authorized": false,
+  "paid_control_probe_authorized": false,
+  "h100_research_authorized": false,
+  "lifecycle_worker_kind": "h100",
+  "policy": {
+    "bootstrap_timeout_seconds": 300,
+    "bootstrap_orphan_grace_seconds": 90,
+    "maximum_runtime_seconds": 60,
+    "mirror_interval_seconds": 1.0,
+    "heartbeat_timeout_seconds": 10.0,
+    "artifact_copy_timeout_seconds": 30.0,
+    "maximum_finalization_seconds": 30.0,
+    "final_sync_attempts": 3,
+    "final_sync_settle_seconds": 0.25
+  },
+  "required_plant": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v1.json",
+    "sha256": "cc51bbfc95c821a1c8f05e30ff63bb83a009d708501dcb07faba796a0ba8144c"
+  },
+  "implementation": {
+    "supervisor": {"path": "infra/vast/parallax/lifecycle_supervisor.py", "sha256": "7db8a8305580216308ac0f8de86ccfdd050eadb47eb79f0beb94661eccfb3ccf"},
+    "guardian": {"path": "infra/vast/parallax/lifecycle_guardian.py", "sha256": "03893789dbaedc1a18cf0441cb898e01d15b22c247152f557108b42bc5a17c36"},
+    "launcher": {"path": "infra/vast/parallax/guarded_launch.py", "sha256": "f7ed360af187111ad876530492927de03e0d1f47b0bafb2e02408871eded3ae0"},
+    "planted_gate": {"path": "infra/vast/parallax/lifecycle_planted_gate.py", "sha256": "3578010d9fa07b013bc2d7c6dfe62d545429d47e8974494b390d64ab90fc06f8"}
+  },
+  "architecture": "gateway guardian and durable registry before H100 create; continuous mirroring; bounded finalization; endpoint-only scoped deadmen",
+  "next_authorized_action": "ONE_CHEAP_NO_H100_SCOPED_KEY_STOP_PROOF_AFTER_SEPARATE_FREEZE"
+}

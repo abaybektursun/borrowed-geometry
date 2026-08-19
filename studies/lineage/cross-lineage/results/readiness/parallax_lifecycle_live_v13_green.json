@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T22:01:33Z",
+  "program": "parallax",
+  "stage": "lifecycle_v13_normal_path_plus_independent_reattach",
+  "status": "GREEN",
+  "scientific_claim": false,
+  "run_id": "parallax-lifecycle-live-v13",
+  "provider": "vast.ai",
+  "normal_path": {
+    "exact_stock_worker_image": "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+    "worker_capability_preflight": "GREEN",
+    "job_exit_code": 0,
+    "job_finished_elapsed_seconds": 11.509654537774622,
+    "durability_proven_elapsed_seconds": 27.728420541621745,
+    "post_job_finalization_seconds": 16.218766003847122,
+    "worker_billable_elapsed_seconds": 72.38485683687031,
+    "terminal_status": "DURABLE_AND_DESTROYED",
+    "stop_attempts": 1,
+    "destroy_attempts": 1
+  },
+  "durability": {
+    "status": "GREEN",
+    "entry_count": 3,
+    "total_bytes": 2752640,
+    "expected_artifact_errors": [],
+    "reattach_verification_errors": [],
+    "volume_reattach_verified": true,
+    "manifest_sha256": "54d57b61885a8b2b474d944f26a858eb96ed7e49ece6be07aca2b786fa254696",
+    "receipt_sha256": "836752da8ec25cd11679d69a80e8cecde682517fb5b4183f797d4310e4827223"
+  },
+  "shutdown_latency": {
+    "durable_manifest_created_utc": "2026-07-16T21:54:06.476423+00:00",
+    "stop_confirmed_utc": "2026-07-16T21:54:07.119618+00:00",
+    "seconds_from_durable_manifest_to_stop_confirmation": 0.643195,
+    "frozen_maximum_seconds_after_durable_result": 5.0,
+    "status": "GREEN_SUBSECOND"
+  },
+  "fault_observed_and_contained": {
+    "event": "The first final sync copied result.json but timed out while copying step-1.bin.",
+    "containment": "The supervisor did not stop or destroy the worker. Its pre-frozen second final-sync attempt copied and hashed step-1.bin, then proved the complete manifest before teardown.",
+    "data_loss": false,
+    "premature_destroy": false
+  },
+  "independent_reattach": {
+    "status": "GREEN",
+    "gateway_only": true,
+    "worker_created": false,
+    "h100_created": false,
+    "gpu_work": false,
+    "inspection_gateway_instance_id": 45121952,
+    "copied_terminal_files": 15
+  },
+  "account": {
+    "active_instances_after_all_teardown": 0,
+    "account_ssh_key_mutations": 0
+  },
+  "bound_evidence": {
+    "inspection_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v13_inspect.json",
+      "sha256": "5b7af047618ffa4081e5a8414f30cb2231f9e285b36d073297309d97cde5f22b"
+    },
+    "inspection_packet": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_inspection/inspection.json",
+      "sha256": "de752d60b14ed2d5e3101fe1cd165d90e18f49526e42b35fc7fe57f47644b8ab"
+    },
+    "terminal_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_inspection/receipt.json",
+      "sha256": "836752da8ec25cd11679d69a80e8cecde682517fb5b4183f797d4310e4827223"
+    },
+    "manifest": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_inspection/manifest.json",
+      "sha256": "54d57b61885a8b2b474d944f26a858eb96ed7e49ece6be07aca2b786fa254696"
+    },
+    "reattach_verification": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_inspection/reattach-verification.json",
+      "sha256": "25ff1aa582049e613ba0aa59b95d182c40a4222b464c1ae355845492e4ff10d1"
+    },
+    "account_zero": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_account_zero.json",
+      "sha256": "42be9fe788a1a54e7d859de1cb13cec5d2c911203205bde919bdd1fa9aa3adf3"
+    }
+  },
+  "verdict": "The normal lifecycle path and an independent fresh-volume reattach are both green. Exact result bytes survive controller exit and instance destruction; durability precedes STOP, STOP precedes DESTROY, and STOP is confirmed less than one second after durability is proven.",
+  "authorization_state": {
+    "automatic_retry": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false
+  },
+  "next_action": "PATCH_INSPECTION_ACCOUNT_ZERO_AUDIT_THEN_FREEZE_ALL_PAID_PATHS_BEFORE_RESEARCH_REASSESSMENT"
+}

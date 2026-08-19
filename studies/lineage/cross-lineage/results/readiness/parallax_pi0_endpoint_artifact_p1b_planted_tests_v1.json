@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:39:13Z",
+  "status": "GREEN",
+  "run_id": "parallax-pi0-endpoint-artifact-p1b-v1",
+  "scope": "weight_free_exact_wheel_and_small_control_sidecar_plants",
+  "source_commit_before_packet": "6d2f74fa606a21062b355fce733b814319fd4ce2",
+  "tests": {
+    "focused": {
+      "command": "python3 -m pytest -q infra/vast/parallax/tests/test_pi0_endpoint_artifact_probe.py infra/vast/parallax/tests/test_pi0_endpoint_artifact_launch.py",
+      "passed": 21,
+      "failed": 0,
+      "wall_seconds": 0.06
+    },
+    "full_parallax": {
+      "command": "python3 -m pytest -q infra/vast/parallax/tests",
+      "passed": 566,
+      "failed": 0,
+      "wall_seconds": 6.38
+    },
+    "user_data_syntax": {
+      "command": "bash -n infra/aws_parallax/pi0_endpoint_artifact_user_data.sh",
+      "status": "GREEN"
+    },
+    "rendered_user_data": {
+      "bytes": 5492,
+      "unresolved_placeholders": 0,
+      "EC2_limit_bytes": 15500
+    }
+  },
+  "adversarial_coverage": [
+    "nonfrozen_or_credentialed_URL_rejection",
+    "redirect_host_containment",
+    "declared_and_actual_body_size_drift",
+    "Git_blob_SHA1_and_SHA256_identity_drift",
+    "ZIP_path_traversal",
+    "ZIP_symbolic_link",
+    "ZIP_RECORD_tampering",
+    "ZIP_compression_bomb",
+    "duplicate_or_nonfinite_JSON",
+    "safetensors_shape_offset_overlap_gap_and_nonfinite_values",
+    "no_wheel_install_import_or_disk_extraction",
+    "immutable_S3_version_pinned_readback_and_checksum",
+    "reaper_armed_before_payload_release",
+    "finally_termination_and_terminal_account_zero",
+    "GPU_model_checkpoint_install_simulator_rollout_and_retry_authority_rejection",
+    "historical_P1_lifecycle_profile_restoration"
+  ],
+  "bindings": {
+    "spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_artifact_p1b_v1.json",
+      "sha256": "6e3b3238aa51a2ab59d970fa898b5a7d9aaeee2b05fe3a93c436cbe4d9b32753"
+    },
+    "probe": {
+      "path": "infra/aws_parallax/pi0_endpoint_artifact_probe.py",
+      "sha256": "960c542c68f328382f76158e827ad45514f8e447e634877d852ef2faf5763ae0"
+    },
+    "launcher": {
+      "path": "infra/aws_parallax/pi0_endpoint_artifact_launch.py",
+      "sha256": "45cd513abf97b6b20a40b4a00d72b37d20c78a81fc18830654ee37b336dfdca4"
+    },
+    "user_data": {
+      "path": "infra/aws_parallax/pi0_endpoint_artifact_user_data.sh",
+      "sha256": "6883d0d982163d101ddf39022dd70e58f92b05aebf3114fe2a6fc1b35bce4fbe"
+    },
+    "probe_tests": {
+      "path": "infra/vast/parallax/tests/test_pi0_endpoint_artifact_probe.py",
+      "sha256": "07c69500560151b2b71952c7d950d3b037dce46f1a1183626cca528d97d29315"
+    },
+    "launcher_tests": {
+      "path": "infra/vast/parallax/tests/test_pi0_endpoint_artifact_launch.py",
+      "sha256": "c85c2217ccc0a1824e0f3dda7518197d1f4852b83dd1b32759bce1d74369afdd"
+    }
+  },
+  "mutation": {
+    "network_requests": 0,
+    "external_body_bytes_read": 0,
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "S3_objects_written": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "GPU_operations": 0,
+    "laptop_heavy_bytes": 0
+  },
+  "paid_authorization": false,
+  "P2_licensed": false,
+  "science_claim": null,
+  "automatic_retry": false,
+  "claim_boundary": "PLANTED_MECHANICS_ONLY_NO_EXTERNAL_ARTIFACT_BODY_OR_SCIENCE"
+}

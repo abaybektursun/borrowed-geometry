@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "task_counts": {
+    "rel_a_spatial_selection_localization_v1": {
+      "confirmation_eval": 32,
+      "discovery_eval": 16
+    }
+  },
+  "total_items": 48
+}

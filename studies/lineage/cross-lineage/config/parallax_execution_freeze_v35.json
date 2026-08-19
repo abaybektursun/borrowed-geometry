@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:26:58Z",
+  "program": "parallax",
+  "status": "FROZEN_AFTER_V8_INSPECTION_ALL_PAID_ACTIONS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v34.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "restart_instance": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "final_live_state": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "inspection_gateway_destroyed": true,
+    "workers": 0,
+    "H100s": 0
+  },
+  "bound_artifacts": {
+    "inspection_verdict": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection_verdict.json",
+      "sha256": "2664e55deea61e8e059215671ba058495d6069c6efdafc410aaaf529757fcd79"
+    },
+    "inspection_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_inspection/inspection.json",
+      "sha256": "268986be33d7b893e3274226e619fa67f5306d9caf702d814a0345fb2813d88c"
+    }
+  },
+  "audit_conclusion": {
+    "root_cause": "guardian prearm timeout raced an old supervisor that started work before explicit launcher release",
+    "completed_artifacts_lost": 0,
+    "false_durability_green": false,
+    "billing_containment": "GREEN",
+    "normal_completion": "RED"
+  },
+  "local_fix_state": {
+    "two_phase_release": "GREEN_LOCAL",
+    "missing_release_never_starts_job": "GREEN_LOCAL",
+    "missing_post_arm_heartbeat_stops": "GREEN_LOCAL",
+    "bootstrap_connection_multiplexing": "NOT_YET_IMPLEMENTED"
+  },
+  "promotion_boundary": "NO_RETRY_UNTIL_BOOTSTRAP_MULTIPLEXING_IS_IMPLEMENTED_AND_ALL_TESTS_ARE_REFROZEN",
+  "next_action": "LOCAL_BOOTSTRAP_CONNECTION_MULTIPLEXING_ONLY"
+}

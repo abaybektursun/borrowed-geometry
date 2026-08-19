@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T11:54:00Z",
+  "status": "FROZEN_POST_PG2_OPTIMIZER_V1_PRE_SSH_VOID",
+  "scope": "v1_consumed_no_science_all_paid_action_off",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v1",
+  "supersedes_for_execution": "parallax_execution_freeze_v87.json",
+  "incident": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v1_pre_ssh_void.json",
+    "sha256": "69ea807eaf51b1d8be5562254b7eabf70fc40775523fd5a90dfa99bcd4bd2ed0"
+  },
+  "state": {
+    "v1_one_shot_claim": "CONSUMED",
+    "v1_terminal_S3_versions": 0,
+    "worker_SSH_reached": false,
+    "PG2_model_hydration": "NOT_RUN",
+    "PG2_model_load": "NOT_RUN",
+    "PG2_optimizer_scale": "UNANSWERED",
+    "PG2_seed_17_range": "UNANSWERED",
+    "PG1_seed_29": "NOT_RUN",
+    "G3": "NOT_GREEN",
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "exact_invoice": "PENDING_PROVIDER_POSTING"
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "model_load": false,
+    "training": false,
+    "science_items_read": false,
+    "confirmation_items_read": false,
+    "automatic_retry": false
+  },
+  "required_before_any_fresh_paid_action": [
+    "bind_exact_worker_ID_to_guardian_immediately_after_worker_create",
+    "assigned_guardian_survives_unobservable_label_until_bounded_provider_timeout",
+    "require_three_absent_controller_observations_before_declaring_guardian_absent",
+    "make_pre_release_and_durable_destroy_unconditional_idempotent_requests",
+    "make_released_nondurable_stop_an_unconditional_billing_ending_request",
+    "pass_assignment_cleanup_and_transient_listing_plants",
+    "pass_full_control_plane_suite",
+    "prove_assignment_and_cleanup_on_cheap_non_H100_live_instances",
+    "freeze_fresh_v2_claim_and_terminal_keys",
+    "run_fresh_zero_create_rehearsal",
+    "issue_separate_v2_one_shot_execution_freeze"
+  ],
+  "forbidden": [
+    "reuse_or_retry_v1",
+    "any_H100_before_cheap_live_lifecycle_proof",
+    "any_automatic_paid_retry",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_PG2_range_screen_before_optimizer_scale_passes",
+    "any_PG1_seed_29_before_PG2_seed_17_range_decision",
+    "any_task_promotion_or_G3_claim",
+    "any_laptop_model_or_data_bytes"
+  ],
+  "claim_boundary": "PRE_SSH_OPERATIONAL_VOID_ONLY_PG2_OPTIMIZER_REMAINS_UNANSWERED"
+}

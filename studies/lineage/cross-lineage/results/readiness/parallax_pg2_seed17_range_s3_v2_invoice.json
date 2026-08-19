@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:45:02Z",
+  "status": "POSTED_PROVIDER_SUBTOTAL_AT_AUDIT_TIME",
+  "run_id": "parallax-pg2-seed17-range-s3-v2",
+  "instance_ids": [45240234, 45240269],
+  "provider_timestamp_utc": "2026-07-18T00:00:00Z",
+  "rows": [
+    {
+      "amount_usd": 0.008,
+      "description": "Instance 45240234 GPU charge: hours * $/hr",
+      "instance_id": 45240234,
+      "type": "charge"
+    },
+    {
+      "amount_usd": 0.294,
+      "description": "Instance 45240269 GPU charge: hours * $/hr",
+      "instance_id": 45240269,
+      "type": "charge"
+    },
+    {
+      "amount_usd": 0.002,
+      "description": "Instance 45240269 storage charge: hours * $/hr",
+      "instance_id": 45240269,
+      "type": "charge"
+    },
+    {
+      "amount_usd": 0.016,
+      "description": "Instance 45240269 download charge: GB * $/GB",
+      "instance_id": 45240269,
+      "type": "charge"
+    }
+  ],
+  "posted_subtotal_usd": 0.32,
+  "guardian_gpu_usd": 0.008,
+  "worker_gpu_usd": 0.294,
+  "ephemeral_scratch_usd": 0.002,
+  "network_transfer_usd": 0.016,
+  "durable_vast_storage_usd": 0,
+  "caveat": "This is the currently posted provider subtotal; later provider adjustments are not excluded."
+}

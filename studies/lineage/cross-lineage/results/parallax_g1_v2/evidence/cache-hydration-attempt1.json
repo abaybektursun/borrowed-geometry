@@ -1,0 +1,13 @@
+{
+  "cache_gate_present": false,
+  "created_utc": "2026-07-16T06:10:43.453996+00:00",
+  "credential_cleanup": "GREEN_MANUAL",
+  "destination_instance_id": 45058681,
+  "mode": "NO_SCIENCE_CACHE_HYDRATION",
+  "partial_cache_policy": "retain_only_for_manifest_verified_resume",
+  "provider": "vast.ai",
+  "reason": "foreground_proxy_session_dropped_then_hydration_child_exited_without_receipt",
+  "schema_version": 1,
+  "scientific_forward_started": false,
+  "status": "STOPPED"
+}

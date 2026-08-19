@@ -1,0 +1,159 @@
+{
+  "automatic_retry": false,
+  "claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_assignment_rehearsal_v1.json",
+    "status": "GREEN_CLAIM_ABSENT"
+  },
+  "created_utc": "2026-07-18T12:20:24.212929+00:00",
+  "expected_acknowledgement": {
+    "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+    "schema_version": 1,
+    "status": "GUARDIAN_WORKER_ASSIGNMENT_ACKNOWLEDGED",
+    "worker_id": 2,
+    "worker_label": "parallax-worker-parallax-lifecycle-assignment-rehearsal-v1"
+  },
+  "guardian_construction": {
+    "arguments": [
+      "--image",
+      "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+      "--ssh",
+      "--direct",
+      "--disk",
+      "10",
+      "--cancel-unavail",
+      "--label",
+      "parallax-guardian-parallax-lifecycle-assignment-rehearsal-v1",
+      "--onstart-cmd",
+      "umask 077; env | grep -E \"^VAST_CONTAINERLABEL=\" >> /etc/environment; nohup bash -c 'sleep 300; instance_label=\"${VAST_CONTAINERLABEL:-}\"; test -n \"$instance_label\"; instance_id=\"${instance_label#C.}\"; case \"$instance_id\" in *[!0-9]*|\"\") exit 70;; esac; test -s /root/.ssh/authorized_keys; authorized_hash=$(md5sum /root/.ssh/authorized_keys | cut -d\" \" -f1); label_hash=$(printf %s \"$instance_label\" | md5sum | cut -d\" \" -f1); instance_api_key=\"${authorized_hash}${label_hash}\"; until curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 -H \"Authorization: Bearer $instance_api_key\"  -X DELETE \"https://console.vast.ai/api/v0/instances/$instance_id/\"; do sleep 5; done' >/tmp/parallax-ttl-guard.log 2>&1 </dev/null &"
+    ],
+    "persistent_storage": false,
+    "role": "guardian"
+  },
+  "guardian_contract": {
+    "armed_path": "/opt/parallax/guardian-armed.json",
+    "consecutive_absent_observations": 10,
+    "discovery_seconds": 90,
+    "hard_runtime_seconds": 120,
+    "poll_seconds": 1,
+    "provider_loading_seconds": 60,
+    "receipt_path": "/opt/parallax/guardian-receipt.json",
+    "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+    "schema_version": 1,
+    "scoped_api_key_path": "/run/parallax/scoped-lifecycle-key",
+    "self_api_key_path": "/run/parallax/self-instance-key",
+    "self_instance_id": 1,
+    "status": "FROZEN_GUARDIAN",
+    "worker_assignment_ack_path": "/opt/parallax/guardian-assignment-ack.json",
+    "worker_assignment_path": "/run/parallax/worker-assignment.json",
+    "worker_label": "parallax-worker-parallax-lifecycle-assignment-rehearsal-v1"
+  },
+  "guardian_market": {
+    "candidate_count": 93,
+    "excluded_machine_ids": [],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 13.0,
+      "dph_total": 0.05611111111111111,
+      "geolocation": "South Korea, KR",
+      "gpu_name": "GTX 1660 S",
+      "gpu_ram": 6144,
+      "id": 45169471,
+      "inet_down": 566.2,
+      "inet_up": 554.8,
+      "machine_id": 52447,
+      "reliability": 0.9947627,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  },
+  "initial_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3,
+    "instance_ids": [],
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "volume_ids": []
+  },
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_assignment_rehearsal_v1.json",
+    "sha256": "32b127b1224cd6efa92b879a6e22e51f27d067b829df5389ce16f1a5ead347b6"
+  },
+  "mutation": {
+    "GPU_work": false,
+    "S3_objects_written": 0,
+    "claims_created": 0,
+    "instances_created": 0,
+    "model_or_data_downloaded": false,
+    "volumes_created": 0
+  },
+  "next_boundary": "SEPARATE_ONE_SHOT_CHEAP_LIVE_EXECUTION_FREEZE_REQUIRED",
+  "result_key": {
+    "delete_markers": 0,
+    "key": "parallax/control-plane/parallax-lifecycle-assignment-rehearsal-v1/terminal.json",
+    "versions": 0
+  },
+  "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+  "s3_safety": {
+    "all_public_access_blocked": true,
+    "default_encryption": "AES256",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "scope": "exact_cheap_live_construction_without_claim_or_create",
+  "status": "GREEN_LIFECYCLE_ASSIGNMENT_NO_CREATE",
+  "synthetic_assignment": {
+    "run_id": "parallax-lifecycle-assignment-rehearsal-v1",
+    "schema_version": 1,
+    "status": "FROZEN_WORKER_ASSIGNMENT",
+    "worker_id": 2,
+    "worker_label": "parallax-worker-parallax-lifecycle-assignment-rehearsal-v1"
+  },
+  "terminal_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "consecutive_observations": 3,
+    "instance_ids": [],
+    "status": "GREEN_ACCOUNT_ZERO_CONFIRMED",
+    "volume_ids": []
+  },
+  "worker_construction": {
+    "arguments": [
+      "--image",
+      "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+      "--ssh",
+      "--direct",
+      "--disk",
+      "10",
+      "--cancel-unavail",
+      "--label",
+      "parallax-worker-parallax-lifecycle-assignment-rehearsal-v1",
+      "--onstart-cmd",
+      "umask 077; env | grep -E \"^VAST_CONTAINERLABEL=\" >> /etc/environment; nohup bash -c 'sleep 300; instance_label=\"${VAST_CONTAINERLABEL:-}\"; test -n \"$instance_label\"; instance_id=\"${instance_label#C.}\"; case \"$instance_id\" in *[!0-9]*|\"\") exit 70;; esac; test -s /root/.ssh/authorized_keys; authorized_hash=$(md5sum /root/.ssh/authorized_keys | cut -d\" \" -f1); label_hash=$(printf %s \"$instance_label\" | md5sum | cut -d\" \" -f1); instance_api_key=\"${authorized_hash}${label_hash}\"; until curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 -H \"Authorization: Bearer $instance_api_key\"  -X DELETE \"https://console.vast.ai/api/v0/instances/$instance_id/\"; do sleep 5; done' >/tmp/parallax-ttl-guard.log 2>&1 </dev/null &"
+    ],
+    "persistent_storage": false,
+    "role": "worker"
+  },
+  "worker_market": {
+    "candidate_count": 92,
+    "excluded_machine_ids": [
+      52447
+    ],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 13.0,
+      "dph_total": 0.05611111111111111,
+      "geolocation": "South Korea, KR",
+      "gpu_name": "RTX 2070",
+      "gpu_ram": 8192,
+      "id": 42871448,
+      "inet_down": 534.3,
+      "inet_up": 481.8,
+      "machine_id": 139007,
+      "reliability": 0.989463,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  }
+}

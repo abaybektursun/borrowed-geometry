@@ -1,0 +1,114 @@
+{
+  "AWS_EC2_dry_run": "GREEN_DRY_RUN_OPERATION",
+  "absent_key_count": 13,
+  "absent_keys": [
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/dependencies/fashion_train_images_idx_gz/train-images-idx3-ubyte.gz",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/dependencies/fashion_train_labels_idx_gz/train-labels-idx1-ubyte.gz",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/dependencies/pillow_12_1_1_cp312_linux_x86_64/pillow-12.1.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/000d3fc36407d4c3411cf71df7c315efeaee79f854f0abd60d80103880483b8a.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/01b00a1d06ea8a35c999ac26c03fcdf6a479c3aa5dfd32532642d83fc653e48b.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/0254119bfa847bd428b60481a567370a1cda737809618e5dc95f62eaad2471a0.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/03325420226fc6b8392487732ec6be8c3035981d8b0eca150b7ac7f68e4ebbb4.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/048dde71a5f7f7a2242a9e6f3919bbb0541c9da26882a373cf7aa158b184a88d.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/04c0336c7bda31131e515dc0a08e981ac6545d30310885983f2cda7f75b252ae.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/06a8800e4c022dc145a115592a34c4b24eae3f363eaa3d823499b5f779c671e2.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/0cf788a0d2a62b279a1e91d1c7a1df48748047a3d4a0616f5cdce003b23e1a0c.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/14c2b64f1558909ce7fe8b8e02857e41b5a2bd5eb0b0c3c6769ffd3c71275a82.png",
+    "parallax/cloud-builder/parallax-pi0-p2-text-image-s3-stage-v1/images/304823eec3535d64e8869a91053cebc551d6e8e8bb1c00261ace20d7534ba83f.png"
+  ],
+  "account_before": {
+    "PARALLAX_AWS_instances": [],
+    "PARALLAX_AWS_schedules": [],
+    "Vast_instances": [],
+    "Vast_volumes": []
+  },
+  "claim_boundary": "SELECTED_DISCOVERY_IMAGE_INPUT_DURABILITY_ONLY_NO_MODEL_ENDPOINT_OR_SCIENCE_RESULT",
+  "created_utc": "2026-07-18T23:54:51.344410+00:00",
+  "launcher": {
+    "path": "infra/aws_parallax/pi0_text_image_stage_launch.py",
+    "sha256": "b1d71649519e044b81dd79c5bfb15f2dec7129f635ffa04fbfb1d71927f94420"
+  },
+  "live_spot_USD_per_hour": 0.0084,
+  "mutation": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "GPU_operations": 0,
+    "IAM_or_SSM_mutations": 0,
+    "S3_objects_written": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "dependency_or_image_body_bytes_read": 0,
+    "dependency_or_image_bytes_downloaded_to_laptop": 0
+  },
+  "paid_authorization": false,
+  "run_id": "parallax-pi0-p2-text-image-s3-stage-v1",
+  "s3_safety": {
+    "encryption": "AES256",
+    "public_access_blocked": true,
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "source_HEAD": [
+    {
+      "body_downloaded": false,
+      "bytes": 26421880,
+      "bytes_exact": true,
+      "dependency_id": "fashion_train_images_idx_gz",
+      "head_etag_is_source_integrity": false,
+      "http_status": 200,
+      "redirects_followed": 0,
+      "transport_etag": "2fc3c69ba0b7e6d31d25d031c1f04e6f-4",
+      "transport_etag_exact": true,
+      "url": "https://fashion-mnist.s3.eu-central-1.amazonaws.com/train-images-idx3-ubyte.gz"
+    },
+    {
+      "body_downloaded": false,
+      "bytes": 29515,
+      "bytes_exact": true,
+      "dependency_id": "fashion_train_labels_idx_gz",
+      "head_etag_is_source_integrity": true,
+      "http_status": 200,
+      "redirects_followed": 0,
+      "transport_etag": "25c81989df183df01b3e8a0aad5dffbe",
+      "transport_etag_exact": true,
+      "url": "https://fashion-mnist.s3.eu-central-1.amazonaws.com/train-labels-idx1-ubyte.gz"
+    },
+    {
+      "body_downloaded": false,
+      "bytes": 7041540,
+      "bytes_exact": true,
+      "dependency_id": "pillow_12_1_1_cp312_linux_x86_64",
+      "head_etag_is_source_integrity": false,
+      "http_status": 200,
+      "redirects_followed": 0,
+      "transport_etag": "e61122df7345170f1cba282e2b93e3df",
+      "transport_etag_exact": true,
+      "url": "https://files.pythonhosted.org/packages/ff/79/6df7b2ee763d619cda2fb4fea498e5f79d984dae304d45a8999b80d6cf5c/pillow-12.1.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+    }
+  ],
+  "source_HEAD_count": 3,
+  "source_body_bytes_read": 0,
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_image_s3_stage_v1.json",
+    "sha256": "13b3210ebe80467e17e0271b7c157073c2d1947b1decaeb81e9f148569b95d62"
+  },
+  "spot_ceiling_USD_per_hour": 0.012,
+  "status": "GREEN_PI0_P2_TEXT_IMAGE_STAGE_NO_CREATE",
+  "user_data": {
+    "EC2_raw_user_data_limit_bytes": 16384,
+    "bash_syntax_green": true,
+    "path": "infra/aws_parallax/pi0_text_image_stage_user_data.sh",
+    "rendered_bytes": 15409,
+    "safe_margin_bytes": 975,
+    "selected_payload_sha256": "36fed0db9f1b9229e30832fd08125c4057b6453cf03411f96dc011d06dc0489c",
+    "sha256": "4128d4da029a8d148bcf1ca771fa064e5f18df49c32001d2bf4cadee8d65af61"
+  },
+  "worker_role": {
+    "compatible": true,
+    "exact_list_prefix": "parallax/cloud-builder/*",
+    "exact_object_resource": "arn:aws:s3:::pg-lineage-769063704696/parallax/cloud-builder/*",
+    "inline_policy": "parallax-cloud-builder",
+    "policy_mutation": false,
+    "role": "parallax-cloud-builder-role"
+  }
+}

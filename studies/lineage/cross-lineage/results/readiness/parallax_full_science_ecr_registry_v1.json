@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:21:00Z",
+  "program": "parallax",
+  "status": "GREEN_REGISTRY_MANIFEST",
+  "readiness_status": "GREEN_CPU_QUALIFIED_PENDING_VAST_GPU_LINKAGE",
+  "repository": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal",
+  "tag": "science-v4-20260717T021252Z",
+  "digest": "sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "immutable_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "architecture": "amd64",
+  "manifest_sha256": "f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "compressed_bytes": 4341451773,
+  "layer_count": 69,
+  "compressed_layer_bytes": 4341408759,
+  "largest_layer_bytes": 616724498,
+  "incremental_layer_count": 9,
+  "incremental_layer_bytes": 207510875,
+  "largest_incremental_layer_bytes": 207176118,
+  "base_digest": "sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "build": {
+    "run_id": "full-science-build-v4-20260717T021252Z",
+    "instance_id": "i-0b35acd0227d0dde3",
+    "gpu": false,
+    "exit_code": 0,
+    "finished_utc": "2026-07-17T02:20:50Z",
+    "aws_active_parallax_instances_after_completion": 0,
+    "external_reaper_absent_after_termination": true
+  },
+  "cpu_smoke": {
+    "status": "GREEN",
+    "pip_check": "No broken requirements found.",
+    "torch": "2.13.0",
+    "torch_cuda": "13.0",
+    "cuda_available": false,
+    "transformers": "5.5.4",
+    "numpy": "2.5.1",
+    "paligemma1_gemma_contract": "GREEN",
+    "paligemma2_gemma2_contract": "GREEN"
+  },
+  "basic_scan": {
+    "status": "COMPLETE",
+    "critical": 80,
+    "high": 257,
+    "medium": 314,
+    "low": 20,
+    "undefined": 5,
+    "security_claim": false
+  },
+  "evidence_directory": "studies/lineage/cross-lineage/results/readiness/parallax_aws_full_science_build_v4",
+  "claim_boundary": "CPU_BUILD_REGISTRY_AND_WEIGHT_FREE_CONTRACT_INTEGRITY_ONLY_GPU_LINKAGE_UNTESTED_NO_SCIENCE_CLAIM"
+}

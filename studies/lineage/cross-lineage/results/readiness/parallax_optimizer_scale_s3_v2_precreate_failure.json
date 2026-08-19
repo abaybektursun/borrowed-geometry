@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T07:57:31Z",
+  "status": "VOID_BEFORE_H100_CREATE_WORKER_ARGUMENT_INTEGRATION_MISMATCH",
+  "run_id": "parallax-pg1-optimizer-scale-s3-v2",
+  "scope": "pg1_optimizer_scale_microgate_precreate_boundary",
+  "decision": "VOID_INSTRUMENT_INTEGRATION_FAILURE_NOT_A_SCIENTIFIC_RESULT",
+  "one_shot": {
+    "claim_consumed": true,
+    "automatic_retry": false,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v2.json",
+      "sha256": "890d746e96d675a7162c8703326b7b54e39c1bf1af72dcc05a7394b9c62a0801"
+    }
+  },
+  "bound_execution": {
+    "freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v78.json",
+      "sha256": "03d1c70a868ae221fd273bf3424a53d47a883b384961e6718e40e3d7e9c8bc8f"
+    },
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v2.json",
+      "sha256": "d3f285ea58ccd5669cb7ffb23215fd5fa5a92463b1d0234cb55d3f567c5ae87a"
+    },
+    "git_commit": "e6ffea09a156b346292e8f5ee8d0f9e09fb59650"
+  },
+  "failure": {
+    "phase": "after_guardian_arm_and_worker_market_selection_before_worker_create",
+    "type": "EphemeralLaunchError",
+    "message": "worker launch mode is not frozen",
+    "call_boundary": "ephemeral_optimizer_scale_launch.run_to_ephemeral_s3_launch._create_arguments",
+    "root_cause": "the_v2_wrapper_registered_managed_template_private_runtime_but_the_imported_argument_builder_accepted_only_the_legacy_managed_private_runtime_literal",
+    "missed_plant": "the_wrapper_spec_validator_and_selector_were_tested_but_the_frozen_spec_was_not_passed_through_the_imported_worker_argument_builder"
+  },
+  "guardian": {
+    "instance_id": 45223218,
+    "created": true,
+    "armed_before_failure": true,
+    "destroyed_by_launcher_finally": true,
+    "posted_billing": {
+      "quantity_hours": 0.054,
+      "rate_usd_per_hour": 0.0533,
+      "amount_usd": 0.003,
+      "invoice_state": "FINALIZED_AFTER_INITIAL_PROVISIONAL_0.001_POSTING"
+    }
+  },
+  "worker": {
+    "offer_selected_in_memory": true,
+    "offer_receipt_persisted": false,
+    "instance_created": false,
+    "h100_created": false,
+    "h100_billing_usd": 0.0
+  },
+  "firewall": {
+    "presigned_input_urls_created": 0,
+    "source_bundle_downloads": 0,
+    "model_object_downloads": 0,
+    "task_images_opened": 0,
+    "model_loads": 0,
+    "gpu_operations": 0,
+    "training_updates": 0,
+    "discovery_items_evaluated": 0,
+    "confirmation_items_read": 0,
+    "scientific_question_exercised": false
+  },
+  "s3": {
+    "terminal_key": "parallax/results/parallax-pg1-optimizer-scale-s3-v2/terminal.json",
+    "versions": 0,
+    "delete_markers": 0,
+    "terminal_result": "ABSENT_BECAUSE_NO_WORKER_WAS_CREATED",
+    "durable_input_objects_mutated": false
+  },
+  "terminal_vast_audit": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0
+  },
+  "correction": {
+    "worker_argument_builder_accepts_exact_registered_managed_template_literal": true,
+    "frozen_spec_to_argument_builder_integration_plant_added": true,
+    "focused_tests": "GREEN_65_PASSED",
+    "automatic_third_attempt": false
+  },
+  "interpretation": "the_optimizer_scale_question_remains_completely_unanswered;_this_was_an_avoidable_integration_process_failure_with_0.003_guardian_only_cost",
+  "next_boundary": "NO_PAID_ACTION;_return_every_authorization_OFF_and_resume_science_only_after_a_future_deliberate_review",
+  "promotion_boundary": "VOID_BEFORE_H100_CREATE;_NO_OPTIMIZER_OR_SCIENTIFIC_INFERENCE"
+}

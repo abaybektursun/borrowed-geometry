@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T17:28:00Z",
+  "program": "parallax",
+  "stage": "lifecycle_v6_independent_audit",
+  "status": "VERIFIED_RED_HAPPY_PATH_GREEN_FAIL_CLOSED",
+  "checks": {
+    "launch_and_inspection_claims_exist": true,
+    "account_active_instances_after_both_actions": 0,
+    "diagnostic_volume_reattach_succeeded": true,
+    "manifest_exists": false,
+    "receipt_durability_green": false,
+    "job_reached_python_plant": false,
+    "job_log_contains_publickey_denial": true,
+    "receipt_contains_HTTP_401_teardown_failure": true,
+    "all_three_account_instances_destroyed": true,
+    "observed_invoice_total_usd": 0.08
+  },
+  "evidence": {
+    "result": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v6_red.json",
+      "sha256": "c844d67207847f3fa414138424a5b7d0c14b1a98e324ebe415e3ef424b4b1377"
+    },
+    "cost": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v6_cost_audit.json",
+      "sha256": "ef6a04069a219b4e862a40a80344a7b3712c08214a6f48899c5fec2ff81c063d"
+    },
+    "inspection": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v6_inspection/inspection.json",
+      "sha256": "c533603b4dcaf560f4efd1f4033945cdff2ed0ed7f5fee2d7034498becd2b0e3"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v6_inspection/receipt.json",
+      "sha256": "e90e08ec44a281cb984f78f555f94bcd9ab68405bca77f48a037c61c7bde9f26"
+    },
+    "job_log": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v6_inspection/job.log",
+      "sha256": "e7ee32bb684511f959611cff0b83e0a5e1c028ea7d68495a48376685d87e3ea7"
+    }
+  },
+  "conclusion": "v6 proves one-shot refusal and salvage behavior, not normal durable teardown; no scientific or lifecycle promotion is licensed"
+}

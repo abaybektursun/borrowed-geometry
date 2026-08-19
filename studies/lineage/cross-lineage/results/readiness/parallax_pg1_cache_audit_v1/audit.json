@@ -1,0 +1,19 @@
+{
+  "audit_id": "parallax-pg1-cache-audit-v1",
+  "automatic_retry": false,
+  "failure": {
+    "message": "instance 45135122 never accepted SSH before bootstrap timeout; attempts=81; last_error=root@ssh7.vast.ai: Permission denied (publickey).",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gateway_instance_id": 45135122,
+  "gpu_work": false,
+  "schema_version": 1,
+  "status": "RED",
+  "volume_id": 45042496,
+  "worker_created": false
+}

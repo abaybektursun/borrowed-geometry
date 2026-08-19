@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T13:42:00Z",
+  "program": "parallax",
+  "status": "GREEN_EXACT_PG2_SEED17_RANGE_PARITY",
+  "scope": "scientific_source_and_lineage_firewall_before_launch_construction",
+  "primary_reference": {
+    "config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_training_pilot_cell_v2.yaml",
+      "sha256": "690a4401b086cd280aca6f7d78a2e4dda82635a899cfd85aef4dd596fb34530f"
+    },
+    "seed17_result": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_selected_scale_pilot_v1_adjudication.json",
+      "sha256": "d4c3825952893579ff229e0ba9f04051d41f389be8e588697faf733ba7250f97"
+    },
+    "lineage": "pg1_pi",
+    "role": "primary"
+  },
+  "supporting_screen": {
+    "config": {
+      "path": "studies/lineage/cross-lineage/config/parallax_training_range_screen_pg2_seed17_v1.yaml",
+      "sha256": "435a57522066854486302617a0b3d5eb2d2d68bf597d57f9627cb0d02d1775b4"
+    },
+    "optimizer_adjudication": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v3_adjudication.json",
+      "sha256": "97e4e17140acd7d9b4b7ac4dd96ff5f51888ce561c70dd5fe987270d89d16a1d",
+      "verdict": "GREEN_SELECTED_SCALE",
+      "selected_learning_rate": 0.00001,
+      "imported_from_PG1": false
+    },
+    "lineage": "pg2",
+    "role": "supporting",
+    "seed": 17,
+    "promotion_eligible": false
+  },
+  "shared_scientific_code": {
+    "range_cell": {
+      "path": "infra/vast/parallax/training_pilot_cell.py",
+      "sha256": "63fe9c3c732bb131e8da5a3da36d6cdfed1650443f932130d04169ac8d59860b"
+    },
+    "preflight": {
+      "path": "infra/vast/parallax/training_pilot_preflight.py",
+      "sha256": "e4ef0a4aac0c5252c444ef2d6ffc22cf97f4813fbbcb9d3835840b885a717f34"
+    },
+    "parity_gate": {
+      "path": "infra/vast/parallax/pg2_range_source_gate.py",
+      "sha256": "79332880a12cd4d6688aa8b0b13c8b8a1e5c2e113e1a2ae212d9dfccdc3cbb0f"
+    }
+  },
+  "same": {
+    "task_id": "vr_a_beans_balanced",
+    "train_split": "train",
+    "discovery_split": "discovery_eval",
+    "train_per_target": 32,
+    "discovery_per_target": 8,
+    "selection": "lexicographically_first_item_ids_within_target",
+    "adapter": "rank4_alpha8_language_LoRA_plus_native_connector",
+    "optimizer_family": "AdamW",
+    "learning_rate_numeric_value": 0.00001,
+    "weight_decay": 0.0,
+    "seed": 17,
+    "batch_size": 6,
+    "steps": 16,
+    "snapshots": [0, 1, 2, 4, 8, 16],
+    "runtime": "bfloat16_eager_no_cache_deterministic",
+    "mechanical_thresholds": "EXACT_EQUAL",
+    "required_outputs": "EXACT_EQUAL"
+  },
+  "separate": {
+    "checkpoint_and_revision": "matrix_bound_per_lineage",
+    "language_generation": "Gemma1_vs_Gemma2",
+    "lineage_role": "primary_vs_supporting",
+    "optimizer_execution_and_evidence": "independently_calibrated_per_lineage",
+    "claim_boundary": "lineage_specific"
+  },
+  "firewalls": {
+    "confirmation_reads": 0,
+    "promotion": false,
+    "PG2_is_part_of_primary_causal_chain": false,
+    "raw_cross_generation_objective_comparison": false,
+    "allowed_cross_lineage_output": "normalized_range_verdicts_only",
+    "PG1_seed29_before_PG2_seed17_decision": false
+  },
+  "post_optimizer_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v94.json",
+    "sha256": "b06a673be72a86680a5e03347b36f2aa52c5658ea3cc6e2ba8ae51688f77e2f7",
+    "all_paid_action_off": true
+  },
+  "tests": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests/test_pg2_range_source_gate.py",
+    "passed": 9,
+    "failed": 0,
+    "paid_action": false,
+    "gpu_seconds": 0
+  },
+  "next_boundary": "SOURCE_CONTRACT_LAUNCH_ARTIFACT_TRANSPORT_PLANTS_AND_ZERO_CREATE_STILL_REQUIRED",
+  "claim_boundary": "SCIENTIFIC_PARITY_AND_LINEAGE_FIREWALL_ONLY_NO_RANGE_RESULT_OR_PAID_AUTHORIZATION"
+}

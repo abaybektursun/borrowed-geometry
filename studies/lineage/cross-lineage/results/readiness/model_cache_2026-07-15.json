@@ -1,0 +1,383 @@
+{
+  "content_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+  "created_utc": "2026-07-16T02:28:09.967586+00:00",
+  "location": "persistent_volume",
+  "provider": "vast.ai",
+  "repositories": [
+    {
+      "files": [
+        {
+          "bytes": 588,
+          "path": "config.json",
+          "sha256": "28c6981582dbd0dc6e1c2eeae21a240e6952019bca3cdffbc22b9da2c747cb6b"
+        },
+        {
+          "bytes": 3509549856,
+          "path": "model.safetensors",
+          "sha256": "30a00c26a045c84a0bd14adc94278d7f1cc941c8bd67e5fa50f7bed34c34e60d"
+        },
+        {
+          "bytes": 394,
+          "path": "preprocessor_config.json",
+          "sha256": "bec6ca696ddd6c2050ce0ea9fcb7581b052d267059a3341b6c1456cab54b1d07"
+        },
+        {
+          "bytes": 409,
+          "path": "special_tokens_map.json",
+          "sha256": "2b6a1ff67a27e0df9ac0c7d93250fc0d87431c7b366b3d5669217104f9088a26"
+        },
+        {
+          "bytes": 798330,
+          "path": "spiece.model",
+          "sha256": "1e5036bed065526c3c212dfbe288752391797c4bb1a284aa18c9a0b23fcaf8ec"
+        },
+        {
+          "bytes": 711,
+          "path": "tokenizer_config.json",
+          "sha256": "510442560bec4a801b30184d162b3035b72bcf058bd596a783631f7d3324d159"
+        }
+      ],
+      "repo": "google/siglip-so400m-patch14-224",
+      "revision": "d04cf29fca7b6374f74d8bea1969314492266b5e",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--siglip-so400m-patch14-224/snapshots/d04cf29fca7b6374f74d8bea1969314492266b5e"
+    },
+    {
+      "files": [
+        {
+          "bytes": 627,
+          "path": "config.json",
+          "sha256": "4d8c4b061fad0e3f51df4f8501873531a4d9fc5b70a7b09e2231d18a12ad7d27"
+        },
+        {
+          "bytes": 137,
+          "path": "generation_config.json",
+          "sha256": "c89f77c237d7bc5efa9931a84ad7dd4503adf229dd9ea78ddd1d629f3dfb5bdf"
+        },
+        {
+          "bytes": 4945242264,
+          "path": "model-00001-of-00002.safetensors",
+          "sha256": "98caad07f1e1d17fede7734906d6881d4cb231e1d0cd2ebcf7fc8a6317eee4d6"
+        },
+        {
+          "bytes": 67121608,
+          "path": "model-00002-of-00002.safetensors",
+          "sha256": "3342a2f7db857bc9873c699eef1416eb2b320603e5e042a6f7736689b26382cb"
+        },
+        {
+          "bytes": 13489,
+          "path": "model.safetensors.index.json",
+          "sha256": "1b32948684e244670c6d7c9a9dc723bce5d4b2b34319879c9c1844a0cbf1a15a"
+        },
+        {
+          "bytes": 636,
+          "path": "special_tokens_map.json",
+          "sha256": "baec30ea10906f16adb8c18af7a34023002c1746542612b8b41c9f09e1351351"
+        },
+        {
+          "bytes": 17518497,
+          "path": "tokenizer.json",
+          "sha256": "c15eb04bc5ad609fb26533e8525302c5640a945e5f67f65b7c849900acda7d99"
+        },
+        {
+          "bytes": 4241003,
+          "path": "tokenizer.model",
+          "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+        },
+        {
+          "bytes": 33556,
+          "path": "tokenizer_config.json",
+          "sha256": "d1cc6e515e5900205fcc07b62fd16503bbff92b9c2c22bed56fd64400402fbb5"
+        }
+      ],
+      "repo": "google/gemma-2b",
+      "revision": "9cf48e52b224239de00d483ec8eb84fb8d0f3a3a",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--gemma-2b/snapshots/9cf48e52b224239de00d483ec8eb84fb8d0f3a3a"
+    },
+    {
+      "files": [
+        {
+          "bytes": 24,
+          "path": "added_tokens.json",
+          "sha256": "7d0bad90030d638a4bf89a82e91206e25f1fbe0012f14bca21666a64b643bc49"
+        },
+        {
+          "bytes": 1027,
+          "path": "config.json",
+          "sha256": "e00c72cdff16296bf1229c3267b99f5247d8c740cae84336866338d64fa7918f"
+        },
+        {
+          "bytes": 137,
+          "path": "generation_config.json",
+          "sha256": "e851cababc44e9fbd81a42b19f9220638832bf8a17e0927bb7cbba97b446893d"
+        },
+        {
+          "bytes": 4953412480,
+          "path": "model-00001-of-00003.safetensors",
+          "sha256": "22f48f9c252403ca55bce4f488b5d0b731c3f42850d3ef718f992e328248a6da"
+        },
+        {
+          "bytes": 4999820608,
+          "path": "model-00002-of-00003.safetensors",
+          "sha256": "b2b70c8b29f36554dd92a97d002cf0bcb867d3f5dc0a983d587f1598513e4cf0"
+        },
+        {
+          "bytes": 1740714288,
+          "path": "model-00003-of-00003.safetensors",
+          "sha256": "3e5197dfc42a88f4b1134d484c73b9cda815b630da87aa16ecf9c26a99cddb6a"
+        },
+        {
+          "bytes": 62552,
+          "path": "model.safetensors.index.json",
+          "sha256": "4c409fac461b069803703357d42cbd5eb822778ccc959af82da07b5899f1b6ef"
+        },
+        {
+          "bytes": 699,
+          "path": "preprocessor_config.json",
+          "sha256": "ae5e5f748a642ae71344facf4012b1607852db13f080e42cd12b5db4e75ca7e8"
+        },
+        {
+          "bytes": 607,
+          "path": "special_tokens_map.json",
+          "sha256": "5ef37093ae4236587b6e8266acb815b46e2db8ce656c66552bfa574d32880405"
+        },
+        {
+          "bytes": 17549604,
+          "path": "tokenizer.json",
+          "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563"
+        },
+        {
+          "bytes": 4264023,
+          "path": "tokenizer.model",
+          "sha256": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6"
+        },
+        {
+          "bytes": 39968,
+          "path": "tokenizer_config.json",
+          "sha256": "3259402b1d1802e02417d7bff75a889ec61d359d15be6050a957b307c48edbbe"
+        }
+      ],
+      "repo": "google/paligemma-3b-pt-224",
+      "revision": "35e4f46485b4d07967e7e9935bc3786aad50687c",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1895,
+          "path": "config.json",
+          "sha256": "700c59d206885faff307d63272558fb9ad9a6b9feecdae55626ed9e3f594feb9"
+        },
+        {
+          "bytes": 14005618584,
+          "path": "model.safetensors",
+          "sha256": "8229fd9a7c3c2aafc1e223567b61b5fe3e25eef873bb4233928dbee4bd836303"
+        },
+        {
+          "bytes": 565,
+          "path": "policy_postprocessor.json",
+          "sha256": "b9dd462a5ad3c5add0329460e88c80f76153b2306820e6fae1e7d5fc5fe11474"
+        },
+        {
+          "bytes": 1218,
+          "path": "policy_preprocessor.json",
+          "sha256": "7bae7494caaf887fbcf5e09052d72bed5ef09272eb296202708298802a02a2c5"
+        }
+      ],
+      "repo": "lerobot/pi0_base",
+      "revision": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "snapshot": "/volume/parallax/cache/huggingface/models--lerobot--pi0_base/snapshots/25c379b52ba2ff8788cab921758a3cc3fe3f77f2"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1896,
+          "path": "config.json",
+          "sha256": "367869712a2847c27e95c431ecb03f17bec4eee01a63995e2fb2d91940752b53"
+        },
+        {
+          "bytes": 14467165872,
+          "path": "model.safetensors",
+          "sha256": "0eb11ca9587678c1d2ef8cf32807c29f8ce53a2bfdfc1aa4a4c96f16fca59b0f"
+        },
+        {
+          "bytes": 567,
+          "path": "policy_postprocessor.json",
+          "sha256": "142c8b622aeac5c14631e057279df058d3005f616d909cfe30a04524de0b0891"
+        },
+        {
+          "bytes": 1241,
+          "path": "policy_preprocessor.json",
+          "sha256": "be2cd1acc33229d42be0640cb55b5d5a4bb3e8d8e27ddfcdcf3f99f1fe3beaef"
+        }
+      ],
+      "repo": "lerobot/pi05_base",
+      "revision": "7de663972b7817d2c4cf2d84c821153dfea772e9",
+      "snapshot": "/volume/parallax/cache/huggingface/models--lerobot--pi05_base/snapshots/7de663972b7817d2c4cf2d84c821153dfea772e9"
+    },
+    {
+      "files": [
+        {
+          "bytes": 818,
+          "path": "config.json",
+          "sha256": "56ee4e528fedfe70b2fabb0704eec9f2ef94461de936928220a3d6e7fac5ef98"
+        },
+        {
+          "bytes": 168,
+          "path": "generation_config.json",
+          "sha256": "4c8b8739d9583289c138eb8f412bdd4854b6fed6ba65ba28a323c0721c9a5973"
+        },
+        {
+          "bytes": 4992576136,
+          "path": "model-00001-of-00003.safetensors",
+          "sha256": "1425aa066ec77e3eb79aac14a5bdea3ebcec46aa5c96cd40608c5c1fd70d193d"
+        },
+        {
+          "bytes": 4983443424,
+          "path": "model-00002-of-00003.safetensors",
+          "sha256": "96c111d3dcdbde9271595e463b5d9f7fc4810ad8b79e736309c0a1833e6c0d35"
+        },
+        {
+          "bytes": 481381384,
+          "path": "model-00003-of-00003.safetensors",
+          "sha256": "4e08abc64d1767fdacd2c94da7f2ec4b8c65b25b19a53e87d19dc432901b5f02"
+        },
+        {
+          "bytes": 24224,
+          "path": "model.safetensors.index.json",
+          "sha256": "e5c6f26fbe40fc3712f4df57da9b89c58b033714316a4547d052b37f43217e8e"
+        },
+        {
+          "bytes": 636,
+          "path": "special_tokens_map.json",
+          "sha256": "baec30ea10906f16adb8c18af7a34023002c1746542612b8b41c9f09e1351351"
+        },
+        {
+          "bytes": 17525357,
+          "path": "tokenizer.json",
+          "sha256": "3f289bc05132635a8bc7aca7aa21255efd5e18f3710f43e3cdb96bcd41be4922"
+        },
+        {
+          "bytes": 4241003,
+          "path": "tokenizer.model",
+          "sha256": "61a7b147390c64585d6c3543dd6fc636906c9af3865a5548f27f31aee1d4c8e2"
+        },
+        {
+          "bytes": 46379,
+          "path": "tokenizer_config.json",
+          "sha256": "bb8245b8d39a065fdf869ee4fce48db9cc491473eb7ff1b41d321fb4caf540d1"
+        }
+      ],
+      "repo": "google/gemma-2-2b",
+      "revision": "c5ebcd40d208330abc697524c919956e692655cf",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--gemma-2-2b/snapshots/c5ebcd40d208330abc697524c919956e692655cf"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1332,
+          "path": "config.json",
+          "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640"
+        },
+        {
+          "bytes": 173,
+          "path": "generation_config.json",
+          "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3"
+        },
+        {
+          "bytes": 4993319560,
+          "path": "model-00001-of-00002.safetensors",
+          "sha256": "34721034c2fae19889e1a459959b854cddb57cd89cade3eff9599a5ea43938dd"
+        },
+        {
+          "bytes": 1071263816,
+          "path": "model-00002-of-00002.safetensors",
+          "sha256": "02bf50514615eeb6689fde65408734d61d0905876820e77031b908f3de0bfae5"
+        },
+        {
+          "bytes": 75145,
+          "path": "model.safetensors.index.json",
+          "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e"
+        },
+        {
+          "bytes": 424,
+          "path": "preprocessor_config.json",
+          "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24"
+        },
+        {
+          "bytes": 733,
+          "path": "special_tokens_map.json",
+          "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d"
+        },
+        {
+          "bytes": 34600820,
+          "path": "tokenizer.json",
+          "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da"
+        },
+        {
+          "bytes": 242593,
+          "path": "tokenizer_config.json",
+          "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad"
+        }
+      ],
+      "repo": "google/paligemma2-3b-pt-224",
+      "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--paligemma2-3b-pt-224/snapshots/96eeb174da13ca1a2b247e4d0867436296c36420"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1332,
+          "path": "config.json",
+          "sha256": "843da874e6cd12c4ce34772a1b6459b25c804eb0300651b9a0ec13a08224c640"
+        },
+        {
+          "bytes": 173,
+          "path": "generation_config.json",
+          "sha256": "017091192354d800548a1a1f40205149844b954acae91d9b346c7bec053bb8e3"
+        },
+        {
+          "bytes": 4993319560,
+          "path": "model-00001-of-00002.safetensors",
+          "sha256": "d66f653b186abdd1b3b092ac3d45efe94ddeda852615f8bf6766888e6ba7acc6"
+        },
+        {
+          "bytes": 1071263816,
+          "path": "model-00002-of-00002.safetensors",
+          "sha256": "94ab5acf581f2afb3fe558bf98152ec572e4d66c6180fce4dae825e3b8ef4a9a"
+        },
+        {
+          "bytes": 75145,
+          "path": "model.safetensors.index.json",
+          "sha256": "21240476ed13b7618776b3acaabb62e1b01eb57f3183ce1ffafea867bec9f70e"
+        },
+        {
+          "bytes": 424,
+          "path": "preprocessor_config.json",
+          "sha256": "08c1db591aa93e3b53b391f4ed5337bfec8fa88ac8c1bf0a94c42b0ed0b76d24"
+        },
+        {
+          "bytes": 733,
+          "path": "special_tokens_map.json",
+          "sha256": "c87885c12d55c60133110a234291db5ac952e99e83d9735099d304cb4d45914d"
+        },
+        {
+          "bytes": 34600820,
+          "path": "tokenizer.json",
+          "sha256": "172fab587d68c56b63eb3620057c62dfd15e503079ff7fce584692e3fd5bf4da"
+        },
+        {
+          "bytes": 242593,
+          "path": "tokenizer_config.json",
+          "sha256": "5a4d5042efb7f465976b1c7257dc3b080e8c1a5e5afabe43a0ff7d31e45025ad"
+        }
+      ],
+      "repo": "google/paligemma2-3b-mix-224",
+      "revision": "8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78",
+      "snapshot": "/volume/parallax/cache/huggingface/models--google--paligemma2-3b-mix-224/snapshots/8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78"
+    }
+  ],
+  "repository_count": 8,
+  "schema_version": 1,
+  "status": "GREEN",
+  "verified_bytes": 71411428681
+}

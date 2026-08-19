@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX runtime readiness after the corrected CUDA 13 image build</title>
+  <desc id="desc">Two separate scientific lineages converge on shared instruments. The CUDA closure and corrected image are green; one cheap non-H100 GPU linkage probe remains before any H100 work.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071421"/><stop offset="1" stop-color="#102b43"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#000" flood-opacity=".28"/></filter>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0 0L0 6L9 3z" fill="#7895ad"/></marker>
+    <style>
+      .title{font:700 34px Inter,ui-sans-serif,system-ui;fill:#f5fbff}.sub{font:500 17px Inter,ui-sans-serif,system-ui;fill:#aac0d2}
+      .h{font:700 19px Inter,ui-sans-serif,system-ui;fill:#f5fbff}.b{font:500 15px Inter,ui-sans-serif,system-ui;fill:#c7d9e7}
+      .small{font:700 13px Inter,ui-sans-serif,system-ui;fill:#a9bfd2;letter-spacing:.5px}.num{font:800 28px Inter,ui-sans-serif,system-ui;fill:#f5fbff}
+      .box{fill:#142e48;stroke:#355773;stroke-width:1.5;rx:17;filter:url(#shadow)}.green{fill:#0d3b36;stroke:#22c99a;stroke-width:2;rx:15}
+      .red{fill:#44262c;stroke:#ff6b70;stroke-width:2;rx:15}.amber{fill:#44371e;stroke:#ffc857;stroke-width:2;rx:15}.lock{fill:#252c3d;stroke:#76859b;stroke-width:2;rx:15}
+      .line{stroke:#7895ad;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1400" height="820" fill="url(#bg)"/>
+  <text x="58" y="58" class="title">PARALLAX: one inexpensive gate remains before H100</text>
+  <text x="58" y="90" class="sub">The corrected CUDA 13 image is immutable, internally green, and safely staged. GPU linkage—not science—is next.</text>
+
+  <rect x="58" y="126" width="290" height="132" class="box"/><text x="82" y="158" class="small">PRIMARY LINEAGE</text>
+  <text x="82" y="193" class="h">SigLIP + Gemma 1</text><text x="82" y="223" class="b">→ PaliGemma 1 → π0</text>
+  <rect x="58" y="278" width="290" height="132" class="box"/><text x="82" y="310" class="small">SUPPORTING LINEAGE</text>
+  <text x="82" y="345" class="h">SigLIP + Gemma 2</text><text x="82" y="375" class="b">→ PaliGemma 2-pt → 2-mix</text>
+  <path d="M348 192C390 192 390 233 432 233" class="line"/><path d="M348 344C390 344 390 275 432 275" class="line"/>
+  <rect x="432" y="154" width="290" height="180" class="green"/><text x="456" y="187" class="small">SHARED INSTRUMENTS</text>
+  <text x="456" y="223" class="h">Scientifically staged</text><text x="456" y="254" class="b">• lineage-specific anchors</text>
+  <text x="456" y="282" class="b">• genealogy + forward parity</text><text x="456" y="310" class="b">• bounded save + teardown</text>
+
+  <path d="M722 244L774 244" class="line"/>
+  <rect x="774" y="126" width="568" height="284" class="box"/><text x="800" y="158" class="small">RUNTIME CORRECTION — EXACT EVIDENCE</text>
+  <rect x="800" y="180" width="516" height="62" class="red"/><text x="820" y="207" class="h">v5 live probe: RED</text><text x="1010" y="207" class="b">libcublasLt absent</text><text x="820" y="229" class="small">DRIVER PRESENT · CUDA USERSPACE ABSENT</text>
+  <rect x="800" y="258" width="248" height="124" class="green"/><text x="820" y="287" class="small">AWS CPU RESOLVER</text><text x="820" y="320" class="num">19 wheels</text>
+  <text x="820" y="348" class="b">2.196 GB exact closure</text><text x="820" y="370" class="small">EXIT 0 · NO GPU/DATA</text>
+  <rect x="1068" y="258" width="248" height="124" class="green"/><text x="1088" y="287" class="small">IMMUTABLE v6</text><text x="1088" y="320" class="num">4.134 GB</text>
+  <text x="1088" y="348" class="b">pip check + imports green</text><text x="1088" y="370" class="small">MAX NEW LAYER 423.7 MB</text>
+
+  <rect x="58" y="462" width="664" height="214" class="green"/><text x="84" y="496" class="small">ZERO-IDLE LIFECYCLE — ALREADY PROVEN LIVE</text>
+  <text x="84" y="544" class="num">3.20 s</text><text x="84" y="571" class="b">job finished</text><path d="M204 543L268 543" class="line"/>
+  <text x="288" y="544" class="num">6.66 s</text><text x="288" y="571" class="b">durable</text><path d="M400 543L464 543" class="line"/>
+  <text x="484" y="544" class="num">8.15 s</text><text x="484" y="571" class="b">destroyed</text>
+  <text x="84" y="620" class="b">Corrected build also finished → S3 → terminated; active PARALLAX AWS/Vast: 0</text><text x="84" y="650" class="small">RESULTS FIRST · STOP IMMEDIATELY · EXTERNAL REAPER AS BACKSTOP</text>
+
+  <path d="M722 569L774 569" class="line"/>
+  <rect x="774" y="462" width="350" height="214" class="amber"/><text x="800" y="496" class="small">ONLY AUTHORIZABLE NEXT TEST</text>
+  <text x="800" y="532" class="h">Cheapest non-H100 Vast worker</text><text x="800" y="566" class="b">1. Import exact digest</text>
+  <text x="800" y="596" class="b">2. One 2-element CUDA autograd</text><text x="800" y="626" class="b">3. Persist → STOP → DESTROY</text>
+  <text x="800" y="654" class="small">NO MODEL · DATA · TRAINING · RETRY</text>
+  <path d="M1124 569L1150 569" class="line"/>
+  <rect x="1150" y="462" width="192" height="214" class="lock"/><text x="1174" y="496" class="small">H100</text><text x="1174" y="543" class="num">LOCKED</text>
+  <text x="1174" y="578" class="b">until live CUDA</text><text x="1174" y="603" class="b">linkage is green</text><text x="1174" y="650" class="small">SCIENCE: NOT STARTED</text>
+
+  <text x="58" y="740" class="h">Decision rule</text><text x="58" y="772" class="b">GREEN → freeze scientific preflight. RED → repair this exact boundary. Either outcome shuts down immediately.</text>
+  <text x="58" y="802" class="small">Truth boundary: runtime engineering evidence only — no model, dataset, training, or scientific claim.</text>
+</svg>

@@ -1,0 +1,37 @@
+{
+  "checkpoint_sha256": "38e83975075ced00f30c4299910e6d4c5e3bbd829a0b17b2abfce41fca38b3c7",
+  "claim_boundary": "mechanical_resource_measurement_only_no_scientific_claim",
+  "confirmation_items_read": 0,
+  "created_utc": "2026-07-16T14:34:10.623443+00:00",
+  "cuda_memory": {
+    "current_allocated_bytes_before_release": 6037610496,
+    "current_reserved_bytes_before_release": 12033458176,
+    "free_after_update_bytes": 87120478208,
+    "free_before_bytes": 99399303168,
+    "maximum_peak_reserved_fraction": 0.8,
+    "peak_allocated_bytes": 11853672448,
+    "peak_reserved_bytes": 12033458176,
+    "peak_reserved_fraction": 0.12039272408733089,
+    "total_bytes": 99951706112
+  },
+  "frozen_exact": true,
+  "gpu": "NVIDIA H100 NVL",
+  "instance_id": 45090770,
+  "lineage": "pg1_pi",
+  "provider": "vast.ai",
+  "role": "primary",
+  "schema_version": 1,
+  "stage": "training_resource_probe",
+  "status": "GREEN",
+  "train_item_ids": [
+    "0676919d64ce1ced65703b59afa48546dc7600f706d5b906441919f919b9c84a",
+    "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+    "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02"
+  ],
+  "update": {
+    "gradient_norm": 7.031752203385637,
+    "loss": 0.48812592029571533,
+    "trainable_tensors_with_grad": 254,
+    "trainable_tensors_without_grad": []
+  }
+}

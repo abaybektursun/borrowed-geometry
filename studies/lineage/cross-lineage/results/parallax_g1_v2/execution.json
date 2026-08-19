@@ -1,0 +1,49 @@
+{
+  "created_utc": "2026-07-16T07:09:41.452548+00:00",
+  "elapsed_seconds": 296.5819788330118,
+  "error": null,
+  "instance_id": 45058681,
+  "provider": "vast.ai",
+  "runtime_firewall": {
+    "core_site": "/workspace/parallax/runtime/core-active/1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b/site-packages",
+    "old_mlops_paths_supplied": false,
+    "pi_site": "/workspace/parallax/runtime/pi-active/315ce695ed4c3b1c99e774b4d4bb615d590c7626c59a34b257cb647cdfcd43ff/site-packages",
+    "sites_distinct": true
+  },
+  "schema_version": 1,
+  "status": "GREEN",
+  "steps": [
+    {
+      "elapsed_seconds": 16.28335259197047,
+      "module": "infra.vast.parallax.g1_core",
+      "name": "01_primary_core",
+      "returncode": 0,
+      "stderr": "01_primary_core.stderr.log",
+      "stdout": "01_primary_core.stdout.log"
+    },
+    {
+      "elapsed_seconds": 260.4227748999838,
+      "module": "infra.vast.parallax.g1_pi",
+      "name": "02_pi_sidecar",
+      "returncode": 0,
+      "stderr": "02_pi_sidecar.stderr.log",
+      "stdout": "02_pi_sidecar.stdout.log"
+    },
+    {
+      "elapsed_seconds": 19.80777156102704,
+      "module": "infra.vast.parallax.g1_core",
+      "name": "03_supporting_core",
+      "returncode": 0,
+      "stderr": "03_supporting_core.stderr.log",
+      "stdout": "03_supporting_core.stdout.log"
+    },
+    {
+      "elapsed_seconds": 0.06782794499304146,
+      "module": "infra.vast.parallax.g1_adjudicate",
+      "name": "04_paired_adjudication",
+      "returncode": 0,
+      "stderr": "04_paired_adjudication.stderr.log",
+      "stdout": "04_paired_adjudication.stdout.log"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX lifecycle v6 failure anatomy</title>
+  <desc id="desc">A visual audit of the one-shot Vast lifecycle proof: what happened, what cost money, what protections worked, the four root causes, and the locked local remediations.</desc>
+  <defs>
+    <style>
+      .bg{fill:#07101d}.panel{fill:#101d30;stroke:#2b4262;stroke-width:2}.panel2{fill:#0b1728;stroke:#243a58;stroke-width:2}
+      .title{font:800 37px ui-sans-serif,system-ui;fill:#f7f9fd}.sub{font:500 17px ui-sans-serif,system-ui;fill:#acbdd3}
+      .h{font:760 22px ui-sans-serif,system-ui;fill:#eef4fc}.kick{font:750 12px ui-sans-serif,system-ui;fill:#8ea4c1;letter-spacing:1.2px}
+      .txt{font:700 16px ui-sans-serif,system-ui;fill:#f5f8fd}.small{font:500 13px ui-sans-serif,system-ui;fill:#c0cede}.tiny{font:650 11px ui-sans-serif,system-ui;fill:#9fb1c9;letter-spacing:.3px}
+      .green{fill:#103a34;stroke:#38d39f;stroke-width:3}.amber{fill:#42351c;stroke:#f2b84b;stroke-width:3}.red{fill:#401d2a;stroke:#ff6d82;stroke-width:3}.blue{fill:#162f4e;stroke:#65a9ff;stroke-width:3}
+      .arrow{stroke:#7188a8;stroke-width:4;fill:none;marker-end:url(#arrow)}.rule{stroke:#29415f;stroke-width:2}.good{fill:#38d39f}.warn{fill:#f2b84b}.bad{fill:#ff6d82}.info{fill:#65a9ff}
+      .cost{font:800 25px ui-sans-serif,system-ui;fill:#ffd074}.lock{font:800 22px ui-sans-serif,system-ui;fill:#fff}.mono{font:650 12px ui-monospace,SFMono-Regular;fill:#c9d6e7}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 Z" fill="#7188a8"/></marker>
+  </defs>
+  <rect class="bg" width="1600" height="1100"/>
+  <text class="title" x="64" y="58">V6 taught us exactly where the lifecycle still leaked</text>
+  <text class="sub" x="64" y="89">No science ran. The one-shot proof failed closed, preserved diagnostics, returned the account to zero, and exposed four seams.</text>
+
+  <rect class="panel" x="48" y="120" width="1504" height="208" rx="22"/>
+  <text class="h" x="78" y="158">THE LIVE SEQUENCE</text><text class="kick" x="78" y="181">ONE CLAIM · ONE H100 · ONE DIAGNOSTIC REATTACH · NO RETRY</text>
+  <rect class="green" x="78" y="205" width="196" height="78" rx="15"/><text class="txt" x="176" y="235" text-anchor="middle">Claim consumed</text><text class="small" x="176" y="259" text-anchor="middle">atomic · cannot rerun</text>
+  <path class="arrow" d="M274 244 H318"/>
+  <rect class="blue" x="318" y="205" width="230" height="78" rx="15"/><text class="txt" x="433" y="235" text-anchor="middle">H100 became ready</text><text class="small" x="433" y="259" text-anchor="middle">machine 139170 · real SSH</text>
+  <path class="arrow" d="M548 244 H592"/>
+  <rect class="amber" x="592" y="205" width="230" height="78" rx="15"/><text class="txt" x="707" y="235" text-anchor="middle">Gateway loaded later</text><text class="small" x="707" y="259" text-anchor="middle">H100 waited while billed</text>
+  <path class="arrow" d="M822 244 H866"/>
+  <rect class="red" x="866" y="205" width="274" height="78" rx="15"/><text class="txt" x="1003" y="235" text-anchor="middle">Supervisor control failed</text><text class="small" x="1003" y="259" text-anchor="middle">relay denied · STOP key 401</text>
+  <path class="arrow" d="M1140 244 H1184"/>
+  <rect class="green" x="1184" y="205" width="322" height="78" rx="15"/><text class="txt" x="1345" y="235" text-anchor="middle">Fail closed + diagnostic restore</text><text class="small" x="1345" y="259" text-anchor="middle">3 instances destroyed · account = 0</text>
+  <text class="mono" x="78" y="308">17:16:51 launch claim</text><text class="mono" x="373" y="308">17:20 worker ready</text><text class="mono" x="678" y="308">17:21 supervisor receipt</text><text class="mono" x="1030" y="308">17:23 diagnostic reattach complete</text>
+
+  <rect class="panel" x="48" y="352" width="1504" height="238" rx="22"/>
+  <text class="h" x="78" y="390">THE FOUR SEAMS — NOW NAMED</text>
+  <rect class="panel2" x="78" y="414" width="348" height="142" rx="16"/><circle class="bad" cx="104" cy="440" r="8"/><text class="txt" x="124" y="446">1 · Relay authentication</text><text class="small" x="102" y="476">A key appended inside the container does not</text><text class="small" x="102" y="498">cross Vast’s ssh7 proxy. The gateway never</text><text class="small" x="102" y="520">reached the four-second Python plant.</text>
+  <rect class="panel2" x="446" y="414" width="348" height="142" rx="16"/><circle class="bad" cx="472" cy="440" r="8"/><text class="txt" x="492" y="446">2 · Teardown credential</text><text class="small" x="470" y="476">The key copied from the create response was</text><text class="small" x="470" y="498">rejected four times with HTTP 401. Remote</text><text class="small" x="470" y="520">STOP was therefore not proven.</text>
+  <rect class="panel2" x="814" y="414" width="348" height="142" rx="16"/><circle class="warn" cx="840" cy="440" r="8"/><text class="txt" x="860" y="446">3 · Lease sensitivity</text><text class="small" x="838" y="476">One transient SSH renewal failure aborted</text><text class="small" x="838" y="498">handoff, despite a 30-second remote stale</text><text class="small" x="838" y="520">window. Safe, but unnecessarily brittle.</text>
+  <rect class="panel2" x="1182" y="414" width="324" height="142" rx="16"/><circle class="warn" cx="1208" cy="440" r="8"/><text class="txt" x="1228" y="446">4 · Creation order</text><text class="small" x="1206" y="476">Worker-first logic treated the H100 like a</text><text class="small" x="1206" y="498">cheap rehearsal GPU. It waited while the</text><text class="small" x="1206" y="520">volume gateway loaded.</text>
+
+  <rect class="panel" x="48" y="614" width="546" height="232" rx="22"/>
+  <text class="h" x="78" y="652">WHAT THE PROOF COST</text><text class="kick" x="78" y="675">VAST INVOICE, NOT AN ESTIMATE</text>
+  <text class="cost" x="78" y="716">$0.075</text><text class="small" x="188" y="714">H100 worker</text>
+  <text class="cost" x="78" y="756">$0.003</text><text class="small" x="188" y="754">launch gateway</text>
+  <text class="cost" x="78" y="796">$0.002</text><text class="small" x="188" y="794">diagnostic gateway</text>
+  <line class="rule" x1="340" y1="695" x2="340" y2="811"/><text class="cost" x="375" y="744">$0.080 total</text><text class="small" x="375" y="772">bounded, but not zero-idle</text><text class="tiny" x="375" y="798">NO GPU WORK · NO SCIENCE</text>
+
+  <rect class="panel" x="618" y="614" width="934" height="232" rx="22"/>
+  <text class="h" x="648" y="652">V3 LOCAL REMEDIATION STACK</text><text class="kick" x="648" y="675">57 TESTS GREEN · NOT LIVE-PROVEN</text>
+  <rect class="green" x="648" y="700" width="264" height="104" rx="15"/><text class="txt" x="780" y="728" text-anchor="middle">Gateway first</text><text class="small" x="780" y="752" text-anchor="middle">ready before H100 create</text><text class="small" x="780" y="775" text-anchor="middle">no paid companion wait</text>
+  <rect class="blue" x="932" y="700" width="264" height="104" rx="15"/><text class="txt" x="1064" y="728" text-anchor="middle">Exact remote controls</text><text class="small" x="1064" y="752" text-anchor="middle">registered relay key</text><text class="small" x="1064" y="775" text-anchor="middle">container-injected API keys</text>
+  <rect class="amber" x="1216" y="700" width="306" height="104" rx="15"/><text class="txt" x="1369" y="728" text-anchor="middle">Fail before handoff</text><text class="small" x="1369" y="752" text-anchor="middle">read-only key probes · 3-strike lease</text><text class="small" x="1369" y="775" text-anchor="middle">nonrenewable 120 s pre-arm STOP</text>
+
+  <rect class="red" x="48" y="870" width="1504" height="170" rx="22"/>
+  <text class="lock" x="78" y="912">PAID COMPUTE IS LOCKED AGAIN — EXECUTION FREEZE V9</text>
+  <text class="small" x="78" y="944">Launch = false · Inspection = false · Retry = false · Optimizer = false · Science = false</text>
+  <text class="small" x="78" y="975">The honest result: failure protection and diagnostic salvage work; normal artifact → manifest → STOP → DESTROY still does not.</text>
+  <text class="tiny" x="78" y="1008">PRIMARY SCIENCE RAIL: SigLIP+Gemma1 → PaliGemma1 → π0   ·   SUPPORTING RAIL: SigLIP+Gemma2 → PaliGemma2-pt → PaliGemma2-mix   ·   BOTH REMAIN COMPUTE-BLOCKED</text>
+</svg>

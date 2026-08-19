@@ -1,0 +1,17 @@
+{
+  "cleanup_errors": [],
+  "cleanup_status": "GREEN",
+  "created_utc": "2026-07-16T01:25:00.759405+00:00",
+  "elapsed_seconds": 0.348,
+  "events": [],
+  "failure": {
+    "message": "Expecting value: line 1 column 1 (char 0)",
+    "type": "JSONDecodeError"
+  },
+  "machine_id": 45990,
+  "provider": "vast.ai",
+  "schema_version": 1,
+  "status": "RED_REHEARSAL",
+  "volume_offer_id": 32178476,
+  "volume_size_gb": 15
+}

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:08:00Z",
+  "status": "GREEN",
+  "run_id": "parallax-pi0-endpoint-metadata-p1-v1",
+  "scope": "P1_metadata_probe_and_AWS_lifecycle_planted_tests_only",
+  "focused": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests/test_pi0_endpoint_metadata_probe.py infra/vast/parallax/tests/test_pi0_endpoint_metadata_launch.py",
+    "result": "31/31_GREEN",
+    "elapsed_seconds": 0.06
+  },
+  "complete_parallax": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "result": "543/543_GREEN",
+    "elapsed_seconds": 6.35
+  },
+  "planted_failure_classes": [
+    "non_HTTPS_or_non_allowlisted_host",
+    "Hugging_Face_resolve_blob_or_files_pythonhosted_package_body",
+    "redirect_to_forbidden_host_before_second_request",
+    "redirect_count_overrun",
+    "declared_Content_Length_overrun",
+    "actual_body_overrun_without_Content_Length",
+    "cumulative_byte_budget_overrun",
+    "foreign_or_moving_control_checkpoint_identity",
+    "hf_libero_below_0_1_4_or_at_or_above_0_2_0",
+    "missing_literal_runtime_task_order",
+    "missing_static_source_contract_evidence",
+    "S3_candidate_absence_recorded_without_promotion",
+    "S3_existing_object_identity_mismatch",
+    "GPU_compute_expansion",
+    "paid_or_model_body_authorization_expansion",
+    "release_before_independent_reaper",
+    "failure_to_cleanup_instance_and_schedule"
+  ],
+  "source_bindings": {
+    "probe": {
+      "path": "infra/aws_parallax/pi0_endpoint_metadata_probe.py",
+      "sha256": "4526cb7083d199ab985a8c342ad7ffab869397fe5fa3f701fbe2cd9d599497b3"
+    },
+    "launcher": {
+      "path": "infra/aws_parallax/pi0_endpoint_metadata_launch.py",
+      "sha256": "347e95ea984598c196310a1a345c0b4b534c8335cbb3bf6452b64a2c46987667"
+    },
+    "user_data": {
+      "path": "infra/aws_parallax/pi0_endpoint_metadata_user_data.sh",
+      "sha256": "c4816f4298f326fa4aba37ad42986cb6f711a4faf31ff8f43b09490dbf643ab3"
+    },
+    "probe_tests": {
+      "path": "infra/vast/parallax/tests/test_pi0_endpoint_metadata_probe.py",
+      "sha256": "39f4fe1feceaf5ca6b1f8d8b8e9548bd9285b872247dbf0e8541c45626af414a"
+    },
+    "launcher_tests": {
+      "path": "infra/vast/parallax/tests/test_pi0_endpoint_metadata_launch.py",
+      "sha256": "a4828e0b661418fe0bf0377f23cefdcd0390259591fee10f608574e9f2e230b8"
+    },
+    "spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_endpoint_metadata_p1_v1.json",
+      "sha256": "944d4d5ed327d0336e7a0aea61b8daca3a7add7d958d648ab0b9e01408d40e1b"
+    }
+  },
+  "paid_authorization": false,
+  "mutations": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "S3_objects_written": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "model_checkpoint_package_dataset_simulator_container_bodies_read": 0,
+    "GPU_operations": 0
+  },
+  "claim_boundary": "PLANTED_SOURCE_AND_LIFECYCLE_TESTS_ONLY_NO_CLOUD_CREATE_OR_SCIENCE"
+}

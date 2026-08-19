@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:32:31Z",
+  "program": "parallax",
+  "stage": "lifecycle_v9_preauthorization_gate",
+  "status": "GREEN_FOR_ONE_CHEAP_NON_H100_LIFECYCLE_LAUNCH",
+  "scientific_claim": false,
+  "gpu_work_authorized": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "tests": {
+    "lifecycle_subsystem": "91 passed",
+    "weight_free_state_machine_plants": "GREEN_9_OF_9",
+    "exact_frozen_job_local_plant": "GREEN_3_OF_3_BYTE_BINDINGS",
+    "two_phase_execution_release": "GREEN_LOCAL",
+    "bootstrap_SSH_SCP_multiplexing": "GREEN_LOCAL",
+    "idempotent_marker_retry": "GREEN_LOCAL"
+  },
+  "bound_inputs": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v22.json",
+      "sha256": "fe11ba85db9cca2234629c663b9b294e2b4381a4f09fcfd4cb31cd98d621a759"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v9.json",
+      "sha256": "f2db8d73bfe7438981c8118559cbb85d72bcd88ecc00f8cc9633e7c66170405f"
+    },
+    "local_exact_job_plant": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v9_local_byte_plant.json",
+      "sha256": "d1d6b7c815952317768f3239ff457a28310e365652b0b7a8d929f09d3a15ca26"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v9_market_preflight.json",
+      "sha256": "8b66420124e1d8ec0eb944ffe7840949b2911f06d92011028f4ae218ff8d61dd"
+    },
+    "weight_free_plants": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_weight_free_plants_v4.json",
+      "sha256": "bb4b660583693541d80fc2f3f6200883d0a83ec5c3edf65d0c12669ddced9934"
+    }
+  },
+  "market_snapshot": {
+    "gateway": {
+      "machine_id": 45990,
+      "gpu": "RTX 3060",
+      "dph_total": 0.10014814814814815
+    },
+    "worker": {
+      "machine_id": 40568,
+      "gpu": "RTX 3060 laptop",
+      "geolocation": "New Zealand, NZ",
+      "dph_total": 0.06770370370370371,
+      "reliability": 0.9970351,
+      "static_ip": true,
+      "direct_port_count": 49
+    },
+    "failed_or_adjacent_v8_machines_excluded": [
+      27179,
+      27182
+    ],
+    "selection_at_mutation_time": "fresh cheapest suitable offer under frozen exclusions and ceilings"
+  },
+  "cost_bounds": {
+    "worker_price_ceiling_dph": 0.08,
+    "worker_prearm_seconds": 120,
+    "worker_prearm_ceiling_usd": 0.0026666666666666666,
+    "worker_independent_hard_stop_seconds": 210,
+    "worker_hard_stop_ceiling_usd": 0.004666666666666667,
+    "gateway_price_ceiling_dph": 0.15,
+    "gateway_absolute_deadman_seconds": 660,
+    "gateway_absolute_ceiling_usd": 0.0275,
+    "combined_absolute_ceiling_usd": 0.03216666666666667
+  },
+  "confound_audit": {
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "CUDA_visible": false,
+    "scientific_metric_computed": false,
+    "only_tested_variable": "Vast lifecycle and exact artifact durability after v8 control-path fixes",
+    "supervisor_cannot_start_before_phase_two_release": true,
+    "repeated_bootstrap_handshakes_removed": true,
+    "same_connectivity_gate_as_H100": true,
+    "every_expected_artifact_bound_before_destroy": true
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v9_launch.json",
+    "exists_before_launch": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_CHEAP_NON_H100_NO_SCIENCE_NO_GPU_WORK_V9_PLANT",
+  "promotion_boundary": "NO_H100_RETRY_UNTIL_V9_NORMAL_PATH_AND_SEPARATE_VOLUME_REATTACH_ARE_GREEN"
+}

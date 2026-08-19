@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:19:00Z",
+  "program": "parallax",
+  "status": "FROZEN_INTERFACE_REPLAY_ADAPTER_REPAIR_ALL_PAID_ACTION_OFF",
+  "scope": "SCIENTIFIC_METRIC_UNCHANGED_TERMINAL_SCHEMA_PLANT_GREEN",
+  "supersedes_for_execution": "parallax_execution_freeze_v106.json",
+  "predecessor": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v106.json",
+    "sha256": "f03e7913e2557e87e2702e1bee716cddec4a044927d2876eba45d41b0c741fbc",
+    "status": "FROZEN_INTERFACE_INTERACTION_METRIC_ALL_PAID_ACTION_OFF"
+  },
+  "scientific_metric_unchanged": {
+    "implementation_sha256": "ca95530cb74182c549f18535ab12787660c1dd17608164b1b71a771097ecfbb7",
+    "metric_config_sha256": "5bffe282c29def40828add88b7d2158fd8a41f3e16b166e02e641bbae3bcf608",
+    "metric_spec_sha256": "a92181ec909d12942a59b5e6f11ac63575f3d9fd0a63bbba7b4fc5b94ec6ecba",
+    "estimand_or_threshold_changed": false
+  },
+  "replay_adapter": {
+    "path": "infra/vast/parallax/audit_interface_interaction.py",
+    "sha256": "ca58c5ab1f367b9da5e4fddba2a77b54029cb7179575e451ef134a9fee26dbd0"
+  },
+  "plant_receipt": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_interface_interaction_metric_plants_v2.json",
+    "sha256": "6f58198dbbc9e0059c9cb8b82bc8adb9c94cdaa9d3748a81e04370e15de7ed6d",
+    "focused_passed": 11,
+    "full_passed": 423,
+    "failed": 0
+  },
+  "registration_boundary": {
+    "existing_pg2_v3_use": "DISCOVERY_POSTHOC_INSTRUMENT_AUDIT_ONLY",
+    "existing_registered_verdict": "RED_SEMANTIC_NONUNIFORM",
+    "rescue_confirmation_or_promotion": "FORBIDDEN"
+  },
+  "authorization": {
+    "paid_action": false,
+    "Vast_create": false,
+    "Vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "data_read": false,
+    "training": false,
+    "confirmation": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "permitted_unpaid_work": [
+    "one_scripted_replay_on_existing_pg2_terminal",
+    "visual_journal_and_no_go_adjudication"
+  ],
+  "claim_boundary": "ADAPTER_SCHEMA_REPAIRED_METRIC_UNCHANGED_NO_PAID_AUTHORITY"
+}

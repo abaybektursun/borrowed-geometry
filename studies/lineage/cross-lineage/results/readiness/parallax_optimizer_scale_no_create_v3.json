@@ -1,0 +1,269 @@
+{
+  "automatic_retry": false,
+  "claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v3.json",
+    "status": "GREEN_ABSENT"
+  },
+  "contract_validation": {
+    "guardian": "GREEN_EXACT",
+    "optimizer_job_with_exact_presigned_versioned_inputs": "GREEN_EXACT",
+    "secrets_or_urls_persisted": false,
+    "terminal_worker_with_exact_presigned_S3_result": "GREEN_EXACT"
+  },
+  "created_utc": "2026-07-18T08:26:57.621597+00:00",
+  "guardian_construction": {
+    "arguments": [
+      "--image",
+      "vastai/base-image@sha256:a264d0c242bebbdaa6f50b34fb81c7e06cb21d8487a202f27cce22794a2e68e4",
+      "--ssh",
+      "--direct",
+      "--disk",
+      "10",
+      "--cancel-unavail",
+      "--label",
+      "parallax-guardian-parallax-pg1-optimizer-scale-s3-v3",
+      "--onstart-cmd",
+      "umask 077; env | grep -E \"^VAST_CONTAINERLABEL=\" >> /etc/environment; nohup bash -c 'sleep 1800; instance_label=\"${VAST_CONTAINERLABEL:-}\"; test -n \"$instance_label\"; instance_id=\"${instance_label#C.}\"; case \"$instance_id\" in *[!0-9]*|\"\") exit 70;; esac; test -s /root/.ssh/authorized_keys; authorized_hash=$(md5sum /root/.ssh/authorized_keys | cut -d\" \" -f1); label_hash=$(printf %s \"$instance_label\" | md5sum | cut -d\" \" -f1); instance_api_key=\"${authorized_hash}${label_hash}\"; until curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 -H \"Authorization: Bearer $instance_api_key\"  -X DELETE \"https://console.vast.ai/api/v0/instances/$instance_id/\"; do sleep 5; done' >/tmp/parallax-ttl-guard.log 2>&1 </dev/null &"
+    ],
+    "login_present": false,
+    "role": "guardian",
+    "secrets_persisted": false,
+    "status": "GREEN_EXACT_CREATE_ARGUMENTS"
+  },
+  "guardian_market": {
+    "candidate_count": 95,
+    "excluded_machine_ids": [],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 12.2,
+      "dph_total": 0.04677777777777778,
+      "geolocation": "Romania, RO",
+      "gpu_name": "RTX 3060",
+      "gpu_ram": 12288,
+      "id": 42616863,
+      "inet_down": 871.0,
+      "inet_up": 703.7,
+      "machine_id": 141057,
+      "reliability": 0.9880899,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  },
+  "initial_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "instance_ids": [],
+    "volume_ids": []
+  },
+  "input_proof": {
+    "bytes": 11728492273,
+    "objects": 13,
+    "status": "GREEN_EXACT_IMMUTABLE_INPUTS",
+    "verified": [
+      {
+        "bytes": 24,
+        "key": "parallax/input-staging/sha256/7d0bad90030d638a4bf89a82e91206e25f1fbe0012f14bca21666a64b643bc49/added_tokens.json",
+        "server_side_encryption": "AES256",
+        "sha256": "7d0bad90030d638a4bf89a82e91206e25f1fbe0012f14bca21666a64b643bc49",
+        "version_id": "_lkvo4fVIHSOKYYRWSpUtySvyGjeBlIZ"
+      },
+      {
+        "bytes": 1027,
+        "key": "parallax/input-staging/sha256/e00c72cdff16296bf1229c3267b99f5247d8c740cae84336866338d64fa7918f/config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "e00c72cdff16296bf1229c3267b99f5247d8c740cae84336866338d64fa7918f",
+        "version_id": "oxJg5Mk9fRsgdla7nY6tF6AqPak.6I9."
+      },
+      {
+        "bytes": 137,
+        "key": "parallax/input-staging/sha256/e851cababc44e9fbd81a42b19f9220638832bf8a17e0927bb7cbba97b446893d/generation_config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "e851cababc44e9fbd81a42b19f9220638832bf8a17e0927bb7cbba97b446893d",
+        "version_id": "54sAVItnwW4MrM8ZcJVA0V_97ZdzM9Kz"
+      },
+      {
+        "bytes": 4953412480,
+        "key": "parallax/input-staging/sha256/22f48f9c252403ca55bce4f488b5d0b731c3f42850d3ef718f992e328248a6da/model-00001-of-00003.safetensors",
+        "server_side_encryption": "AES256",
+        "sha256": "22f48f9c252403ca55bce4f488b5d0b731c3f42850d3ef718f992e328248a6da",
+        "version_id": "kQjBAG74bxQ4TNvYtyxb1gy0RWEb_R08"
+      },
+      {
+        "bytes": 4999820608,
+        "key": "parallax/input-staging/sha256/b2b70c8b29f36554dd92a97d002cf0bcb867d3f5dc0a983d587f1598513e4cf0/model-00002-of-00003.safetensors",
+        "server_side_encryption": "AES256",
+        "sha256": "b2b70c8b29f36554dd92a97d002cf0bcb867d3f5dc0a983d587f1598513e4cf0",
+        "version_id": "uK8xF3_OKtn6lC1Gb8GWEPQmRoRWdstO"
+      },
+      {
+        "bytes": 1740714288,
+        "key": "parallax/input-staging/sha256/3e5197dfc42a88f4b1134d484c73b9cda815b630da87aa16ecf9c26a99cddb6a/model-00003-of-00003.safetensors",
+        "server_side_encryption": "AES256",
+        "sha256": "3e5197dfc42a88f4b1134d484c73b9cda815b630da87aa16ecf9c26a99cddb6a",
+        "version_id": "39.ChOzkx_rPSaswIsWolgoxbeUZbKFn"
+      },
+      {
+        "bytes": 62552,
+        "key": "parallax/input-staging/sha256/4c409fac461b069803703357d42cbd5eb822778ccc959af82da07b5899f1b6ef/model.safetensors.index.json",
+        "server_side_encryption": "AES256",
+        "sha256": "4c409fac461b069803703357d42cbd5eb822778ccc959af82da07b5899f1b6ef",
+        "version_id": "uLby6z6xFMGZ48BTPQ4r4luVn0rkZ.yq"
+      },
+      {
+        "bytes": 699,
+        "key": "parallax/input-staging/sha256/ae5e5f748a642ae71344facf4012b1607852db13f080e42cd12b5db4e75ca7e8/preprocessor_config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "ae5e5f748a642ae71344facf4012b1607852db13f080e42cd12b5db4e75ca7e8",
+        "version_id": "MIdlaGdbQ7bn_bnLLMOkET3cqx9CJon8"
+      },
+      {
+        "bytes": 607,
+        "key": "parallax/input-staging/sha256/5ef37093ae4236587b6e8266acb815b46e2db8ce656c66552bfa574d32880405/special_tokens_map.json",
+        "server_side_encryption": "AES256",
+        "sha256": "5ef37093ae4236587b6e8266acb815b46e2db8ce656c66552bfa574d32880405",
+        "version_id": "VYW9SIVrorKhzDtuEph0aZbP3RAGDboh"
+      },
+      {
+        "bytes": 17549604,
+        "key": "parallax/input-staging/sha256/ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563/tokenizer.json",
+        "server_side_encryption": "AES256",
+        "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563",
+        "version_id": "SMVEFPcw9vuph8sJhSzKuh.XKfZ54Owr"
+      },
+      {
+        "bytes": 4264023,
+        "key": "parallax/input-staging/sha256/8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6/tokenizer.model",
+        "server_side_encryption": "AES256",
+        "sha256": "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6",
+        "version_id": "T3T4xvnYt2eOwj0ueSnPnn1IH0vBidSp"
+      },
+      {
+        "bytes": 39968,
+        "key": "parallax/input-staging/sha256/3259402b1d1802e02417d7bff75a889ec61d359d15be6050a957b307c48edbbe/tokenizer_config.json",
+        "server_side_encryption": "AES256",
+        "sha256": "3259402b1d1802e02417d7bff75a889ec61d359d15be6050a957b307c48edbbe",
+        "version_id": "ZqWajy2KVbXMJONqgDW26yIZzJnCAVsZ"
+      },
+      {
+        "bytes": 12626256,
+        "key": "parallax/input-staging/sha256/8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517/parallax-training-optimizer-scale-v1.tar.gz",
+        "server_side_encryption": "AES256",
+        "sha256": "8b2f16138376e992816f669fb63ab9ff18d6085da3d009aa9931f6e0a834c517",
+        "version_id": "Ohfs88ITOuoRFZxeTfVCfCtx1aRAHRfs"
+      }
+    ]
+  },
+  "launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v3.json",
+    "sha256": "096bd70412d20984af72c877dc42878cb4e6eaf614e36ef7b046e00242ee3435"
+  },
+  "machine_quarantine": {
+    "active_machine_ids": [
+      59184,
+      81035,
+      141549
+    ],
+    "entries": 4,
+    "launch_construction": "managed_template_private_runtime",
+    "path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v1.json",
+    "rehabilitated_machine_ids": [
+      141956
+    ],
+    "sha256": "8024eef411b96bfd756febbd3687fad4659b296c6b72160908e300d43ae8ff7e",
+    "status": "GREEN_FROZEN_MODE_SPECIFIC_REGISTRY"
+  },
+  "mutation": {
+    "GPU_work": false,
+    "S3_objects_written": 0,
+    "claims_created": 0,
+    "instances_created": 0,
+    "model_or_data_downloaded": false,
+    "volumes_created": 0
+  },
+  "next_boundary": "A_SEPARATE_PAID_EXECUTION_FREEZE_MUST_BIND_THIS_EXACT_RECEIPT_AND_SPEC",
+  "promotion_boundary": "NO_CREATE_REHEARSAL_ONLY_NO_PAID_OR_SCIENTIFIC_AUTHORIZATION",
+  "result_key": {
+    "key": "parallax/results/parallax-pg1-optimizer-scale-s3-v3/terminal.json",
+    "status": "GREEN_ZERO_VERSIONS_AND_DELETE_MARKERS"
+  },
+  "run_id": "parallax-pg1-optimizer-scale-s3-v3",
+  "s3_safety": {
+    "all_public_access_blocked": true,
+    "default_encryption": "AES256",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "scope": "optimizer_scale_exact_launch_construction_without_claim_or_create",
+  "status": "GREEN_FULL_NO_CREATE_REHEARSAL",
+  "terminal_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "instance_ids": [],
+    "volume_ids": []
+  },
+  "worker_construction": {
+    "arguments": [
+      "--template_hash",
+      "a49dfc59f765f8c5b9c1e0c3a318a486",
+      "--image",
+      "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+      "--disk",
+      "80",
+      "--cancel-unavail",
+      "--label",
+      "parallax-worker-parallax-pg1-optimizer-scale-s3-v3",
+      "--onstart-cmd",
+      "umask 077; env | grep -E \"^VAST_CONTAINERLABEL=\" >> /etc/environment; nohup bash -c 'sleep 1200; instance_label=\"${VAST_CONTAINERLABEL:-}\"; test -n \"$instance_label\"; instance_id=\"${instance_label#C.}\"; case \"$instance_id\" in *[!0-9]*|\"\") exit 70;; esac; test -s /root/.ssh/authorized_keys; authorized_hash=$(md5sum /root/.ssh/authorized_keys | cut -d\" \" -f1); label_hash=$(printf %s \"$instance_label\" | md5sum | cut -d\" \" -f1); instance_api_key=\"${authorized_hash}${label_hash}\"; until curl -fsS --connect-timeout 3 --max-time 10 --retry 2 --retry-all-errors --retry-delay 1 --retry-max-time 15 -H \"Authorization: Bearer $instance_api_key\"  -X DELETE \"https://console.vast.ai/api/v0/instances/$instance_id/\"; do sleep 5; done' >/tmp/parallax-ttl-guard.log 2>&1 </dev/null &",
+      "--login",
+      "<EPHEMERAL_ECR_LOGIN_REDACTED>"
+    ],
+    "login_present": true,
+    "role": "worker",
+    "secrets_persisted": false,
+    "status": "GREEN_EXACT_CREATE_ARGUMENTS"
+  },
+  "worker_market": {
+    "candidate_count": 4,
+    "excluded_machine_ids": [
+      59184,
+      81035,
+      141057,
+      141549
+    ],
+    "other_excluded_machine_ids": [
+      141057
+    ],
+    "quarantine_applied_before_price_ordering": true,
+    "quarantined_machine_ids": [
+      59184,
+      81035,
+      141549
+    ],
+    "query": "gpu_name in [H100_SXM,H100_NVL,H100_PCIE,H100] num_gpus=1 gpu_ram>=80 reliability>=0.98 disk_space>=80 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 cuda_max_good>=13 inet_down>=500",
+    "selected": {
+      "cpu_cores_effective": 30.0,
+      "cpu_ram": 201453,
+      "cuda_max_good": 13.0,
+      "direct_port_count": 2499,
+      "disk_bw": 5011.0,
+      "disk_space": 86.0,
+      "dph_total": 2.1555555555555554,
+      "duration": 7820909.940300703,
+      "geolocation": "Florida, US",
+      "gpu_name": "H100 NVL",
+      "gpu_ram": 95830,
+      "id": 43704244,
+      "inet_down": 932.3,
+      "inet_up": 921.3,
+      "machine_id": 52300,
+      "num_gpus": 1,
+      "reliability": 0.9909591,
+      "static_ip": true,
+      "storage_cost": 0.19999999999999998,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  }
+}

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820" role="img" aria-labelledby="title desc">
+  <title id="title">PARALLAX runtime probe boundary</title>
+  <desc id="desc">A visual timeline showing the CUDA host confound caught before launch, the exact image timing out during provider loading, safe teardown, and the narrower conclusion that cold public image pull is rejected while runtime compatibility remains unknown.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#09111f"/><stop offset="1" stop-color="#111d32"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ef5b5b"/><stop offset="1" stop-color="#ff8c69"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2dd4a7"/><stop offset="1" stop-color="#7ce3c5"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".35"/>
+    </filter>
+    <style>
+      .sans{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      .title{font-size:34px;font-weight:750;fill:#f7fbff}.sub{font-size:17px;fill:#aebed4}
+      .kicker{font-size:13px;font-weight:750;letter-spacing:1.8px;fill:#7ce3c5}
+      .cardTitle{font-size:19px;font-weight:720;fill:#f5f9ff}.body{font-size:15px;fill:#c1cee0}
+      .metric{font-size:25px;font-weight:780;fill:#fff}.tiny{font-size:12px;fill:#91a4bd}
+      .label{font-size:13px;font-weight:700;fill:#d8e4f4}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+    </style>
+  </defs>
+  <rect width="1400" height="820" fill="url(#bg)"/>
+  <circle cx="1260" cy="80" r="190" fill="#20385b" opacity=".22"/>
+  <circle cx="90" cy="760" r="230" fill="#123f42" opacity=".18"/>
+
+  <g class="sans">
+    <text x="70" y="68" class="kicker">PARALLAX · VAST RUNTIME QUALIFICATION · 2026-07-16</text>
+    <text x="70" y="114" class="title">We learned where the staging path breaks—without spending an H100 second.</text>
+    <text x="70" y="146" class="sub">The image runtime remains untested. The cold public-image pull is the object that failed.</text>
+
+    <g filter="url(#shadow)">
+      <rect x="70" y="194" width="290" height="212" rx="20" fill="#13243b" stroke="#2b4868"/>
+      <text x="94" y="228" class="kicker">01 · CONFOUND CAUGHT</text>
+      <text x="94" y="265" class="cardTitle">Cheapest ≠ suitable</text>
+      <text x="94" y="298" class="body">First offer: CUDA 12.2 host</text>
+      <text x="94" y="324" class="body">Candidate: CUDA 13 runtime</text>
+      <rect x="94" y="347" width="242" height="34" rx="9" fill="#2b2530" stroke="#8c5466"/>
+      <text x="108" y="369" class="label">REJECTED BEFORE CREATE</text>
+      <text x="94" y="397" class="tiny">Added frozen cuda_max_good ≥ 13 filter</text>
+
+      <rect x="385" y="194" width="290" height="212" rx="20" fill="#13243b" stroke="#2b4868"/>
+      <text x="409" y="228" class="kicker">02 · ONE-SHOT PROBE</text>
+      <text x="409" y="265" class="cardTitle">Exact public image</text>
+      <text x="409" y="302" class="metric">3.04 GB</text>
+      <text x="409" y="328" class="body">pytorch 2.13 · CUDA 13</text>
+      <text x="409" y="354" class="body">RTX A2000 · $0.06148/hr</text>
+      <text x="409" y="380" class="body">CUDA hidden · no model · no data</text>
+
+      <rect x="700" y="194" width="290" height="212" rx="20" fill="#2b1f28" stroke="#8f4659"/>
+      <text x="724" y="228" class="kicker" fill="#ff9d8a">03 · FROZEN DEADLINE</text>
+      <text x="724" y="265" class="cardTitle">Provider loading timed out</text>
+      <text x="724" y="302" class="metric">600 s</text>
+      <text x="724" y="330" class="body">Dominant 2.874 GB layer reached</text>
+      <text x="724" y="354" class="body mono">Verifying Checksum</text>
+      <text x="724" y="380" class="body">Never runnable · 0 SSH attempts</text>
+
+      <rect x="1015" y="194" width="315" height="212" rx="20" fill="#112e2d" stroke="#277b6d"/>
+      <text x="1039" y="228" class="kicker">04 · SAFETY PATH GREEN</text>
+      <text x="1039" y="265" class="cardTitle">No idle tail, no lost state</text>
+      <text x="1039" y="300" class="body">Guardian requested STOP</text>
+      <text x="1039" y="326" class="body">Launcher STOP → DESTROY cleanup</text>
+      <text x="1039" y="352" class="body">Structured RED packet persisted</text>
+      <rect x="1039" y="369" width="267" height="24" rx="7" fill="#1c5c50"/>
+      <text x="1052" y="386" class="label">FINAL VAST INSTANCES = 0</text>
+    </g>
+
+    <line x1="360" y1="300" x2="385" y2="300" stroke="#6d87a6" stroke-width="2"/>
+    <path d="M377 294l8 6-8 6" fill="none" stroke="#6d87a6" stroke-width="2"/>
+    <line x1="675" y1="300" x2="700" y2="300" stroke="#6d87a6" stroke-width="2"/>
+    <path d="M692 294l8 6-8 6" fill="none" stroke="#6d87a6" stroke-width="2"/>
+    <line x1="990" y1="300" x2="1015" y2="300" stroke="#6d87a6" stroke-width="2"/>
+    <path d="M1007 294l8 6-8 6" fill="none" stroke="#6d87a6" stroke-width="2"/>
+
+    <rect x="70" y="452" width="1260" height="126" rx="22" fill="#17263a" stroke="#304c6b"/>
+    <text x="96" y="488" class="kicker">HONEST ADJUDICATION</text>
+    <rect x="96" y="507" width="506" height="46" rx="12" fill="#522936" stroke="#a95467"/>
+    <text x="116" y="537" class="cardTitle">RED: cold public-image pull under this bound</text>
+    <rect x="626" y="507" width="678" height="46" rx="12" fill="#253041" stroke="#53657d"/>
+    <text x="646" y="537" class="cardTitle">UNKNOWN: commands, imports, and runtime compatibility</text>
+
+    <g filter="url(#shadow)">
+      <rect x="70" y="620" width="398" height="136" rx="20" fill="#10283a" stroke="#2d617b"/>
+      <text x="94" y="654" class="kicker">COST / EXPOSURE</text>
+      <text x="94" y="691" class="metric">$0.01967</text>
+      <text x="226" y="691" class="body">estimated gateway cost</text>
+      <text x="94" y="721" class="body">707.17 s claim → final packet</text>
+      <text x="94" y="744" class="tiny">No exact worker/bandwidth invoice claim</text>
+
+      <rect x="492" y="620" width="398" height="136" rx="20" fill="#10283a" stroke="#2d617b"/>
+      <text x="516" y="654" class="kicker">WHAT DID NOT HAPPEN</text>
+      <text x="516" y="687" class="body">0 execution releases · 0 GPU work</text>
+      <text x="516" y="714" class="body">0 model reads · 0 data reads</text>
+      <text x="516" y="741" class="body">0 automatic retries · claim consumed</text>
+
+      <rect x="914" y="620" width="416" height="136" rx="20" fill="#17312f" stroke="#377b6d"/>
+      <text x="938" y="654" class="kicker">NEXT MECHANISM</text>
+      <text x="938" y="686" class="cardTitle">Smaller or prepositioned runtime</text>
+      <text x="938" y="714" class="body">Qualify off-H100, then freeze anew.</text>
+      <text x="938" y="741" class="label">NO RETRY · NO H100 · NO SCIENCE</text>
+    </g>
+
+    <text x="70" y="796" class="tiny">Source: parallax_runtime_image_probe_v1_red.json · frozen result, no runtime claim</text>
+  </g>
+</svg>

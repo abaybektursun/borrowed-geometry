@@ -1,0 +1,177 @@
+{
+  "bundle": "parallax-training-real-gate-v1.tar.gz",
+  "bundle_bytes": 944888,
+  "bundle_sha256": "f964e3e621789fe43c25005a0d5b33cade004ce896b8fbc399d69d3c0357aa66",
+  "confirmation_image_included": false,
+  "confirmation_manifest_included": false,
+  "entries": [
+    {
+      "bytes": 0,
+      "path": "infra/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "bytes": 38,
+      "path": "infra/vast/__init__.py",
+      "sha256": "ab769b5e0cb60a39340b8640158cdbaf5592dd65dc520258f2613e580e4b7170"
+    },
+    {
+      "bytes": 311,
+      "path": "infra/vast/parallax/__init__.py",
+      "sha256": "0826aaaa35e17e63ae7166f1ba3b5d9aee7553224ad646a2b3d42c739c0ccdcd"
+    },
+    {
+      "bytes": 4305,
+      "path": "infra/vast/parallax/artifacts.py",
+      "sha256": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9"
+    },
+    {
+      "bytes": 9517,
+      "path": "infra/vast/parallax/behavioral_common.py",
+      "sha256": "62c4cb746c64d3d8925023bcc6865857b052065e3c2eec68c1cf04dcc69e0a45"
+    },
+    {
+      "bytes": 14980,
+      "path": "infra/vast/parallax/behavioral_model.py",
+      "sha256": "741e8217615afab16b0204b3644715b6203ff07a2628c494dcc0c2c4d1e819d7"
+    },
+    {
+      "bytes": 182,
+      "path": "infra/vast/parallax/cache_gate.py",
+      "sha256": "dcf307791f73fc284630722f12479ea24ee90c6b9efd250475c533432b73d822"
+    },
+    {
+      "bytes": 7330,
+      "path": "infra/vast/parallax/g1_common.py",
+      "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"
+    },
+    {
+      "bytes": 12372,
+      "path": "infra/vast/parallax/graft_common.py",
+      "sha256": "c7b2bf86a9b1fe8e413564582e17968742a2bdf7b16436d2ba68ae28d9568e1a"
+    },
+    {
+      "bytes": 2470,
+      "path": "infra/vast/parallax/parallax_entities.py",
+      "sha256": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b"
+    },
+    {
+      "bytes": 2952,
+      "path": "infra/vast/parallax/parallax_tasks.py",
+      "sha256": "24df721e5527c181f1d48222fdfb011e023f1adafc9bcb5f1a5b64b9b81b0b92"
+    },
+    {
+      "bytes": 519,
+      "path": "infra/vast/parallax/requirements.lock",
+      "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"
+    },
+    {
+      "bytes": 13307,
+      "path": "infra/vast/parallax/training_common.py",
+      "sha256": "fd1f96069c6769dcf3caa1c8d42addbee28140e107e96fd4cb52b326d173eac4"
+    },
+    {
+      "bytes": 9140,
+      "path": "infra/vast/parallax/training_model.py",
+      "sha256": "87ea33d45ee2887f183efbaf2fd1e70408f53d77fa272a6feac527b899f7f820"
+    },
+    {
+      "bytes": 9889,
+      "path": "infra/vast/parallax/training_planted_gate.py",
+      "sha256": "0b15704ae146fbf7ba7213601ae5b5dabeecdeb9d46fadba292bc9ca8b3de347"
+    },
+    {
+      "bytes": 12210,
+      "path": "infra/vast/parallax/training_real_gate.py",
+      "sha256": "0d221b197d74e907c1bd817936a3e1cc5f9429dce40f6d24672735efa14ae7ed"
+    },
+    {
+      "bytes": 9095,
+      "path": "infra/vast/parallax/training_real_gate_preflight.py",
+      "sha256": "ba189e283591535dd2a059245a3217aac07bcc85d8577079d9ae5c191f53ac50"
+    },
+    {
+      "bytes": 2560,
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v3.json",
+      "sha256": "007d26f2605c6bb9e4fd35a22c32e11c6fb09393b258784090e197faed369786"
+    },
+    {
+      "bytes": 15271,
+      "path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml",
+      "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"
+    },
+    {
+      "bytes": 5206,
+      "path": "studies/lineage/cross-lineage/config/parallax_training_real_gate_source_contract_v1.json",
+      "sha256": "bd26ab5b5132ecb173e583c8ce7a22eec00cd67319caf9130c22e9a65766caf2"
+    },
+    {
+      "bytes": 2405,
+      "path": "studies/lineage/cross-lineage/config/parallax_training_real_gate_v1.yaml",
+      "sha256": "8e3ddd6d0552dba647ca3a40c8969dca05ca4996f1b2c4dcae1820ac88bd4993"
+    },
+    {
+      "bytes": 101159,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1.png",
+      "sha256": "02794a5d3fa76d411f8a14acda031db9cf05717ce977830f52da17ad48b3bc4d"
+    },
+    {
+      "bytes": 98531,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19.png",
+      "sha256": "bd7ccd741bb584777f79312fdf96477a7f27093692978fb413dee0fb6320c4c1"
+    },
+    {
+      "bytes": 108578,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/discovery_eval/0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c.png",
+      "sha256": "4b38173cf6a44322b7515068a06a09ebabc8a12f41f5c2eb3104fade737bdb47"
+    },
+    {
+      "bytes": 111809,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93.png",
+      "sha256": "2633634d6597fb2c558df385563f3e226b199766233a2b1a2b2008286fa94712"
+    },
+    {
+      "bytes": 90432,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02.png",
+      "sha256": "9c3b8e8a7e94035bbb25a4978a594887b288194493b29567c5476fc7d74e3eef"
+    },
+    {
+      "bytes": 106642,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/images/vr_a_beans_balanced/train/0676919d64ce1ced65703b59afa48546dc7600f706d5b906441919f919b9c84a.png",
+      "sha256": "3418fb2ba10e46f01d67bb18e53afc4090dcf27a751038eaf332e4d5a5e89739"
+    },
+    {
+      "bytes": 500,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/discovery-seal.json",
+      "sha256": "c22f0ec0bb74a32e1032bd24d14ac31695042fa57614442456e19798aabc13d3"
+    },
+    {
+      "bytes": 1967883,
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl",
+      "sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"
+    },
+    {
+      "bytes": 2496,
+      "path": "studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json",
+      "sha256": "9a6ab62eeb3417f0ebfeab5cd6bb9ce749026bd887460e8b0394ff1b93434d79"
+    },
+    {
+      "bytes": 4758,
+      "path": "studies/lineage/cross-lineage/results/readiness/training_real_gate_model_cache_v1.json",
+      "sha256": "40e2485bec6ef2ac30f65caf01701fa15bca2f5eb401554eceff967d0521a07d"
+    }
+  ],
+  "entry_count": 31,
+  "schema_version": 1,
+  "selected_image_count": 6,
+  "selected_item_ids": [
+    "0676919d64ce1ced65703b59afa48546dc7600f706d5b906441919f919b9c84a",
+    "011c163d2bd28caa7a850540e91686c914d13f12be98d4d111540b87ac2e4b93",
+    "01f25189318af56a5f72f07e28ff87d246c96a918fad2db3b6a7dc2c90312a02",
+    "000b614bae48664b7081a978d62f833c89b977b74749a7c44a1223df909edef1",
+    "0aa5f2bb8e0444bd65058058819948ea927e321043cec958d2f6f055e57d975c",
+    "06dae6ce7ecdde5763645ee5feb18788686eec2dfcfdfb66b2fcd32ad507df19"
+  ],
+  "source_contract_sha256": "bd26ab5b5132ecb173e583c8ce7a22eec00cd67319caf9130c22e9a65766caf2",
+  "status": "GREEN"
+}

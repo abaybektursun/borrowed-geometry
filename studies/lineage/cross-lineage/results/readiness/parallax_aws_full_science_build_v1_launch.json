@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:02:41Z",
+  "program": "parallax",
+  "status": "RELEASED_AFTER_INDEPENDENT_REAPER_ARMED",
+  "scope": "full_science_image_build_and_cpu_smoke_only",
+  "provider": "aws",
+  "aws_profile": "fuelos",
+  "region": "us-east-1",
+  "instance_id": "i-0b2a41165ac5ee9d7",
+  "instance_type": "t3a.large",
+  "market": "spot",
+  "gpu": false,
+  "root_disk_gb": 80,
+  "root_disk_delete_on_termination": true,
+  "run_id": "full-science-build-v1-20260717T020222Z",
+  "image_tag": "science-v1-20260717T020222Z",
+  "base_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "source_commit": "ea8c94aa04e2723be8bd5d22abb2b1979e0f58be",
+  "source_prefix": "s3://pg-lineage-769063704696/parallax/source/ea8c94aa04e2723be8bd5d22abb2b1979e0f58be/",
+  "source_objects": 271,
+  "source_bytes": 1516339,
+  "controller_commit": "43b907065255a6ff6ef7f86d3e096fbc4a994e61",
+  "user_data_sha256": "6fc8b8f730d18e2e639da99eed494efd3a09418595c371ad4c2a51674ee6e11b",
+  "user_data_template_sha256": "48ef252f1aa055f66c710715db1fec836f131d070b3475ac3c30d76766de5465",
+  "independent_reaper": {
+    "type": "EventBridge_Scheduler_terminateInstances",
+    "name": "parallax-reap-i-0b2a41165ac5ee9d7",
+    "deadline_utc": "2026-07-17T02:57:40Z",
+    "armed_before_payload_release": true,
+    "release_written_utc": "2026-07-17T02:02:41Z",
+    "action_after_completion": "DELETE"
+  },
+  "instance_backstops": {
+    "instance_initiated_shutdown_behavior": "terminate",
+    "os_shutdown_deadline_utc": "2026-07-17T02:47:42Z",
+    "continuous_S3_log_streaming_seconds": 5
+  },
+  "launch_note": "ON_DEMAND_LAUNCH_WAS_REJECTED_BEFORE_CREATION_BY_ACCOUNT_VCPU_QUOTA;_SPOT_USED_WITH_IDENTICAL_GATES",
+  "reads": {"model": 0, "data": 0},
+  "durable_prefix": "s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-build-v1-20260717T020222Z/",
+  "claim_boundary": "IMAGE_CONSTRUCTION_AND_CPU_SMOKE_ONLY_NO_GPU_MODEL_DATA_OR_SCIENCE_CLAIM"
+}

@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T07:30:48Z",
+  "status": "VOID_NO_JOB_RELEASE_H100_SSH_DENIED",
+  "run_id": "parallax-pg1-optimizer-scale-s3-v1",
+  "scope": "pg1_optimizer_scale_microgate_access_boundary",
+  "decision": "VOID_INSTRUMENT_ACCESS_FAILURE_NOT_A_SCIENTIFIC_RESULT",
+  "one_shot": {
+    "claim_consumed": true,
+    "automatic_retry": false,
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v1.json",
+      "sha256": "4d336d0643fbf5ce52276112a92c14334db7b8fe70d386b681220e29366851a9"
+    }
+  },
+  "bound_execution": {
+    "freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v76.json",
+      "sha256": "86cf617464e45d53394a429775543e11aa945232571f453617b82cbba968706c"
+    },
+    "launch_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_optimizer_scale_s3_launch_v1.json",
+      "sha256": "b95aee6242f1fdc29bcc3c23d5811f0b9f1765e3c9d629ff7b1cc38656fec320"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/ephemeral_optimizer_scale_launch.py",
+      "sha256": "b0d46fefe793436a0c5495103f6e416d8fcac5e148e6cb20997973e443cd03f5"
+    },
+    "git_commit": "1c1e439"
+  },
+  "guardian": {
+    "instance_id": 45221769,
+    "machine_id": 52447,
+    "gpu": "GTX 1660 S",
+    "quoted_dph_total": 0.05611111111111111,
+    "provider_start_utc": "2026-07-18T07:21:35.672172+00:00",
+    "armed_before_h100_create": true,
+    "different_machine_from_worker": true,
+    "final_absent": true
+  },
+  "worker": {
+    "instance_id": 45221818,
+    "machine_id": 81035,
+    "gpu": "H100 PCIE",
+    "quoted_dph_total": 1.934814814814815,
+    "provider_start_utc": "2026-07-18T07:22:20.924807+00:00",
+    "exact_runtime_digest": "sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+    "provider_reached_running": true,
+    "registered_ssh_key_accepted": false,
+    "ssh_returncode": 255,
+    "ssh_error": "Permission denied (publickey)",
+    "job_released": false,
+    "controller_termination": "DESTROY_BEFORE_JOB_RELEASE_AFTER_REPEATED_ACCESS_DENIAL",
+    "final_absent": true
+  },
+  "failure_location": {
+    "phase": "wait_ssh_before_any_remote_staging_or_release",
+    "controller_exception": "LifecycleError: instance 45221818 disappeared during SSH bootstrap",
+    "launcher_line": "worker_row = wait_ssh(...) before credentials, presigned URLs, job contract, scripts, or worker release",
+    "why_terminated_before_600_second_maximum": "repeated_publickey_denial_well_beyond_the_provider_stated_few_second_propagation_window;_continued_H100_billing_could_not_improve_the_scientific_instrument"
+  },
+  "firewall": {
+    "source_bundle_downloads": 0,
+    "model_object_downloads": 0,
+    "task_images_opened": 0,
+    "model_loads": 0,
+    "gpu_operations": 0,
+    "training_updates": 0,
+    "discovery_items_evaluated": 0,
+    "confirmation_items_read": 0,
+    "scientific_question_exercised": false
+  },
+  "s3": {
+    "terminal_key": "parallax/results/parallax-pg1-optimizer-scale-s3-v1/terminal.json",
+    "versions": 0,
+    "delete_markers": 0,
+    "terminal_result": "ABSENT_BECAUSE_WORKER_WAS_NEVER_RELEASED",
+    "durable_input_objects_mutated": false
+  },
+  "posted_billing_at_audit": {
+    "worker": {
+      "type": "GPU charge",
+      "quantity_hours": 0.069,
+      "rate_usd_per_hour": 1.9333,
+      "amount_usd": 0.133,
+      "quantity_seconds": 248.4
+    },
+    "guardian": {
+      "type": "GPU charge",
+      "quantity_hours": 0.122,
+      "rate_usd_per_hour": 0.0533,
+      "amount_usd": 0.007,
+      "quantity_seconds": 439.2
+    },
+    "total_usd": 0.14,
+    "inside_frozen_maximum_usd": 0.65
+  },
+  "terminal_vast_audit": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0
+  },
+  "interpretation": "the_cheapest_live_H100_host_failed_the_registered_access_gate;_the_optimizer_scale_question_remains_completely_unanswered",
+  "quarantine": {
+    "machine_id": 81035,
+    "reason": "exact_managed_template_private_runtime_reached_running_but_never_accepted_the_registered_key",
+    "scope": "future_PARALLAX_H100_launches_until_a_separate_access_requalification"
+  },
+  "next_boundary": "NO_PAID_ACTION;_audit_a_separately_frozen_one-shot_that_excludes_only_failed_machine_81035_and_preserves_every_scientific_byte",
+  "promotion_boundary": "VOID_BEFORE_JOB_RELEASE;_NO_OPTIMIZER_OR_SCIENTIFIC_INFERENCE"
+}

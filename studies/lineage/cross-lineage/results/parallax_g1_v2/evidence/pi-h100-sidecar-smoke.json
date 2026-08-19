@@ -1,0 +1,19 @@
+{
+  "core_runtime_imported": false,
+  "created_utc": "2026-07-16T06:55:28.596692+00:00",
+  "lerobot": "0.6.1",
+  "lerobot_source_commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1",
+  "pi0": {
+    "backbone_layers": 18,
+    "backbone_width": 2048
+  },
+  "pi05": {
+    "backbone_layers": 18,
+    "backbone_width": 2048
+  },
+  "runtime_role": "pi_sidecar",
+  "schema_version": 1,
+  "status": "GREEN",
+  "torch": "2.11.0+cu128",
+  "transformers": "5.5.4"
+}

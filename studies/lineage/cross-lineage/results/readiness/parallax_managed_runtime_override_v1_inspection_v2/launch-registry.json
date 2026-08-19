@@ -1,0 +1,9 @@
+{
+  "reason": "durability_green_stop_intent",
+  "run_id": "parallax-managed-runtime-override-v1",
+  "schema_version": 1,
+  "status": "STOPPED",
+  "wall_time_unix": 1784269393.677787,
+  "worker_id": 45145108,
+  "worker_label": "parallax-worker-parallax-managed-runtime-override-v1"
+}

@@ -1,0 +1,370 @@
+<title>What Survives Fine-Tuning — the completed lineage map</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --measured:#2a78d6; --invalid:#eb6834; --rule:#1baf7a; --na:#e1e0d9;
+  --v1:#86b6ef; --v2:#2a78d6; --v3:#104281;
+  --s1:#2a78d6; --s2:#eb6834;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --surface:#1a1a19; --page:#0d0d0d; --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --measured:#3987e5; --invalid:#d95926; --rule:#199e70; --na:#2c2c2a;
+    --v1:#6da7ec; --v2:#2a78d6; --v3:#184f95;
+    --s1:#3987e5; --s2:#d95926;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --surface:#1a1a19; --page:#0d0d0d; --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+  --measured:#3987e5; --invalid:#d95926; --rule:#199e70; --na:#2c2c2a;
+  --v1:#6da7ec; --v2:#2a78d6; --v3:#184f95;
+  --s1:#3987e5; --s2:#d95926;
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --surface:#fcfcfb; --page:#f9f9f7; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+  --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+  --measured:#2a78d6; --invalid:#eb6834; --rule:#1baf7a; --na:#e1e0d9;
+  --v1:#86b6ef; --v2:#2a78d6; --v3:#104281;
+  --s1:#2a78d6; --s2:#eb6834;
+}
+body{background:var(--page); color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; margin:0; padding:28px 20px 80px;}
+.wrap{max-width:1020px; margin:0 auto; display:flex; flex-direction:column; gap:28px;}
+h1{font-size:26px; line-height:1.2; margin:0; text-wrap:balance;}
+.sub{color:var(--ink2); max-width:65ch; margin:0;}
+.eyebrow{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 6px;}
+.fig{background:var(--surface); border:1px solid var(--ring); border-radius:8px; padding:20px 22px 16px;}
+.fig h2{font-size:17px; margin:0 0 2px; text-wrap:balance;}
+.how{font-size:13px; color:var(--ink2); margin:0 0 14px; max-width:78ch;}
+.prov{font-size:11.5px; color:var(--muted); border-top:1px solid var(--grid); margin-top:14px; padding-top:8px;}
+.prov code{font-family:ui-monospace,Menlo,monospace; font-size:10.5px;}
+details{margin-top:8px;} summary{font-size:12.5px; color:var(--ink2); cursor:pointer;}
+table{border-collapse:collapse; font-size:12.5px; margin-top:8px;}
+td,th{border:1px solid var(--grid); padding:3px 8px; text-align:left; font-variant-numeric:tabular-nums;}
+/* hero tiles */
+.tiles{display:flex; gap:12px; flex-wrap:wrap;}
+.tile{background:var(--surface); border:1px solid var(--ring); border-radius:8px; padding:12px 18px; min-width:120px;}
+.tile .n{font-size:26px; font-weight:650;}
+.tile .l{font-size:12px; color:var(--ink2);}
+.tile .chip{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px;}
+/* legend */
+.legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink2); margin:0 0 12px;}
+.legend .chip{display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:5px; vertical-align:-1px;}
+/* map grid */
+.mapscroll{overflow-x:auto; padding-bottom:6px;}
+.map{display:grid; grid-template-columns:170px %%COLTEMPLATE%%; gap:2px; width:max-content;}
+.map .cell{width:16px; height:16px; border-radius:3px;}
+.map .gsp{width:8px;}
+.map .rl{font-size:11px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:8px; line-height:16px;}
+.map .rowgroup{grid-column:1/-1; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:10px 0 2px;}
+.map .ch{font-size:9.5px; color:var(--muted); writing-mode:vertical-rl; transform:rotate(180deg); height:64px; line-height:16px;}
+.map .gh{font-size:11px; color:var(--ink2); font-weight:600; padding-bottom:2px;}
+.cell.m{background:var(--measured);} .cell.x{background:var(--invalid);}
+.cell.n{background:var(--na);} .cell.r{background:var(--rule);}
+.cell.v1{background:var(--v1);} .cell.v2{background:var(--v2);} .cell.v3{background:var(--v3);}
+.cell.inv{background:repeating-linear-gradient(45deg,var(--na),var(--na) 3px,var(--surface) 3px,var(--surface) 6px); border:1px solid var(--grid); width:14px; height:14px;}
+.cell:hover{outline:2px solid var(--ink); outline-offset:1px;}
+/* F2 bars */
+.bars{display:flex; flex-direction:column; gap:14px; max-width:640px; margin:6px 0 4px;}
+.barrow{display:grid; grid-template-columns:180px 1fr; align-items:center; gap:10px;}
+.barlabel{font-size:13px; text-align:right; color:var(--ink);}
+.bartrack{position:relative; height:22px;}
+.zeroline{position:absolute; right:0; top:-6px; bottom:-6px; width:2px; background:var(--axis);}
+.bar{position:absolute; right:2px; top:0; height:22px; background:var(--s1); border-radius:4px 0 0 4px;}
+.barval{position:absolute; top:1px; font-size:12px; color:var(--ink2); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.axisnote{display:grid; grid-template-columns:180px 1fr; gap:10px; font-size:11.5px; color:var(--muted);}
+/* lineage matrix */
+.lin{display:grid; grid-template-columns:180px repeat(4, minmax(128px, 1fr)); gap:6px 8px; align-items:stretch;}
+.lin .lh{font-size:13px; font-weight:650; align-self:end;}
+.lin .lhop{font-size:10.5px; color:var(--muted); line-height:1.3; align-self:start;}
+.lin .lrl{font-size:12.5px; color:var(--ink); align-self:center;}
+.lin .lsec{grid-column:1/-1; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:10px 0 0;}
+.lc{border-radius:5px; padding:5px 8px; font-size:12px; line-height:1.3; position:relative;}
+.lc small{display:block; font-size:10.5px; opacity:.8; font-variant-numeric:tabular-nums;}
+.lc.c3{background:var(--v3); color:#fff;}
+.lc.c2{background:var(--v2); color:#fff;}
+.lc.c1{background:var(--v1); color:#0b0b0b;}
+.lc.cna{background:transparent; border:1px dashed var(--grid); color:var(--muted);}
+.lc.ctxt{background:transparent; border:1px solid var(--grid); color:var(--ink2);}
+.lc .newb{position:absolute; top:-7px; right:6px; font-size:9px; letter-spacing:.05em; background:var(--surface); color:var(--ink2); border:1px solid var(--axis); border-radius:99px; padding:0 6px;}
+/* F1 summary matrix */
+.summ{display:grid; grid-template-columns:170px repeat(6, minmax(96px,1fr)); gap:10px 12px; align-items:center; margin:4px 0 6px;}
+.summ .shead{font-size:11.5px; font-weight:600; color:var(--ink2); align-self:end;}
+.summ .srl{font-size:12px; color:var(--ink); white-space:nowrap;}
+.scell{display:flex; flex-direction:column; gap:3px;}
+.sbar{height:13px; border-radius:3px; display:flex; overflow:hidden; background:var(--na);}
+.sbar i{display:block; height:100%;}
+.scount{font-size:10.5px; color:var(--muted); font-variant-numeric:tabular-nums;}
+/* F3 grids */
+.panelrow{display:flex; gap:34px; flex-wrap:wrap;}
+.panel h3{font-size:13.5px; margin:0 0 8px; color:var(--ink);}
+.sgrid{display:grid; grid-template-columns:130px repeat(4,64px); gap:2px; width:max-content;}
+.sgrid .rl{font-size:11px; color:var(--ink2); white-space:nowrap; padding-right:8px; line-height:18px;}
+.sgrid .cell{width:64px; height:18px; border-radius:3px;}
+.sgrid .hh{font-size:10.5px; color:var(--muted); text-align:center; padding-bottom:4px; line-height:1.2;}
+.sgrid .fam{grid-column:1/-1; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:8px 0 2px;}
+/* F4 why panel */
+.why{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-top:14px;}
+.whycard{border:1px solid var(--grid); border-radius:6px; padding:12px 14px; font-size:13px; line-height:1.5;}
+.whycard b{display:block; margin-bottom:4px;}
+.whycard .swatch{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px;}
+/* F4 */
+.f4{display:flex; gap:36px; align-items:flex-end; flex-wrap:wrap; margin:10px 0 2px;}
+.f4g{display:flex; flex-direction:column; align-items:center; gap:6px;}
+.f4bars{display:flex; gap:6px; align-items:flex-end; height:170px; position:relative;}
+.f4bar{width:30px; border-radius:4px 4px 0 0; position:relative;}
+.f4bar.pi05{background:var(--s1);} .f4bar.pi0{background:var(--s2);}
+.f4bar .dl{position:absolute; top:-20px; left:50%; transform:translateX(-50%); font-size:11.5px; color:var(--ink2); font-variant-numeric:tabular-nums;}
+.f4bar .ci{position:absolute; left:50%; width:2px; background:var(--ink); opacity:.55; transform:translateX(-50%);}
+.f4label{font-size:12.5px; color:var(--ink);}
+.f4plot{position:relative; padding-top:24px;}
+.ceil{border-top:2px dashed var(--axis); position:absolute; left:0; right:0;}
+.ceillbl{font-size:11px; color:var(--muted);}
+/* tooltip */
+#tip{position:fixed; display:none; max-width:320px; background:var(--ink); color:var(--page); font-size:12px; line-height:1.4; padding:7px 10px; border-radius:6px; pointer-events:none; z-index:50;}
+@media (prefers-reduced-motion: no-preference){ .cell{transition:outline-color .1s;} }
+%%EXTRACSS%%
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">One model family · Gemma 2B → PaliGemma → 24 task fine-tunes · two robot models · measured 2026-07-28</p>
+  <h1>What survives fine-tuning: the completed measurement map</h1>
+  <p class="sub">Every model in the family was given the same test suite — no cherry-picking. 1,054 planned measurements; none left undone. Where a test could not run, the reason is recorded and shown.</p>
+</header>
+
+<div class="tiles">
+  <div class="tile"><div class="n">1,054</div><div class="l">planned measurements</div></div>
+  <div class="tile"><div class="n"><span class="chip" style="background:var(--measured)"></span>582</div><div class="l">measured</div></div>
+  <div class="tile"><div class="n"><span class="chip" style="background:var(--invalid)"></span>155</div><div class="l">ran, but invalid — a pre-set validity check failed</div></div>
+  <div class="tile"><div class="n"><span class="chip" style="background:var(--na)"></span>100</div><div class="l">not applicable (e.g. image tests on a text-only model)</div></div>
+  <div class="tile"><div class="n"><span class="chip" style="background:var(--rule)"></span>217</div><div class="l">excluded by a rule fixed before any data</div></div>
+  <div class="tile"><div class="n">0</div><div class="l">pending</div></div>
+</div>
+
+<figure class="fig" style="margin:0">
+  <h2>Figure 1 — The lineage matrix: what each training stage preserved, changed, and created</h2>
+  <p class="how">Read each row left → right along the chain. Dark = present/kept · mid = partial or degraded · light = lost · dashed = doesn't apply. "NEW" marks where an ability first appears. Hover any cell for the number and source.</p>
+  <div style="overflow-x:auto"><div class="lin">
+    <div></div>
+    <div><div class="lh">Gemma 2B</div><div class="lhop">text-only start</div></div>
+    <div><div class="lh">→ PaliGemma</div><div class="lhop">+ vision-language training</div></div>
+    <div><div class="lh">→ π0</div><div class="lhop">+ robot training, plain</div></div>
+    <div><div class="lh">→ π0.5</div><div class="lhop">+ robot training with web data &amp; gradient blocking</div></div>
+
+    <div class="lsec">Abilities (capability readout)</div>
+    <div class="lrl">Visual Q&amp;A</div>
+    <div class="lc cna">—</div>
+    <div class="lc c3" data-tip="PaliGemma is the measurement ceiling for all visual abilities (score 1.0 by definition). Source: plenum_agg_fc.">present<span class="newb">NEW</span></div>
+    <div class="lc c1" data-tip="π0 visual Q&A survival 0.000 [0.000, 0.000]; image input contributes nothing (gray-image test equal). Source: lacuna_agg_final, confirmation half.">lost<small>0.00</small></div>
+    <div class="lc c3" data-tip="π0.5 visual Q&A survival 1.000 [1.000, 1.000]; raw score 0.694 vs PaliGemma's 0.513 — exceeds the original. Level could include training-data overlap; ordering is overlap-safe. Source: lacuna_agg_final.">kept<small>1.00 — raw above original</small></div>
+
+    <div class="lrl">Read text in image</div>
+    <div class="lc cna">—</div>
+    <div class="lc c3" data-tip="Installed by vision-language training; PaliGemma is the ceiling.">present<span class="newb">NEW</span></div>
+    <div class="lc c1" data-tip="π0: survival 0.000. Source: lacuna_agg_final.">lost<small>0.00</small></div>
+    <div class="lc c3" data-tip="π0.5: survival 0.781 [0.662, 0.918]. Source: lacuna_agg_final.">kept<small>0.78</small></div>
+
+    <div class="lrl">Describe image</div>
+    <div class="lc cna">—</div>
+    <div class="lc c3">present<span class="newb">NEW</span></div>
+    <div class="lc c1" data-tip="π0: survival 0.000. Source: lacuna_agg_final.">lost<small>0.00</small></div>
+    <div class="lc c2" data-tip="π0.5: survival 0.073 [0.055, 0.098] — a trace, most of it gone. Source: lacuna_agg_final.">mostly lost<small>0.07</small></div>
+
+    <div class="lrl">Locate object in image</div>
+    <div class="lc cna">—</div>
+    <div class="lc c3">present<span class="newb">NEW</span></div>
+    <div class="lc c1" data-tip="π0: survival 0.000. Source: lacuna_agg_final.">lost<small>0.00</small></div>
+    <div class="lc c1" data-tip="π0.5: survival 0.000 — locating answers in a special coordinate code its web mix never rehearses. Source: lacuna_agg_final.">lost<small>0.00</small></div>
+
+    <div class="lrl">Text knowledge</div>
+    <div class="lc c3" data-tip="Gemma 2B fill-in accuracy 0.416 — the reference (1.0 on this row's scale). Source: plenum_text_1.">present<small>reference</small></div>
+    <div class="lc c2" data-tip="PaliGemma keeps about half on the content (fill-in) readout: 0.546 vs base. Its multiple-choice LETTER format is at chance — broken format, partial content. Source: plenum_text_1.">partial<small>0.55 · answer-format broken</small></div>
+    <div class="lc c1" data-tip="π0: fill-in at floor, survival 0.000. Source: plenum_text_1.">lost<small>0.00</small></div>
+    <div class="lc c2" data-tip="π0.5: small trace, survival 0.120 [0.062, 0.175]. Source: plenum_text_1.">trace<small>0.12</small></div>
+
+    <div class="lrl">Read a passage &amp; answer</div>
+    <div class="lc c3" data-tip="Gemma 2B: 99.5% (answer is in the prompt; no stored knowledge needed). Source: plenum_text_1.">present<small>99.5%</small></div>
+    <div class="lc c2" data-tip="PaliGemma: 63.4% — about half the base's margin survives vision-language training. Source: plenum_text_1.">partial<small>63%</small></div>
+    <div class="lc c1" data-tip="π0: 25.0% = chance. Reading is gone, not just knowledge. Source: plenum_text_1.">lost<small>chance</small></div>
+    <div class="lc c2" data-tip="π0.5: 31.1% — slightly but reliably above chance. Source: plenum_text_1.">trace<small>31%</small></div>
+
+    <div class="lrl">Fluent text output</div>
+    <div class="lc c3" data-tip="Wikitext perplexity 13.7 (lower is better). Source: plenum_text_1.">present<small>ppl 14</small></div>
+    <div class="lc c2" data-tip="Perplexity 413 — degraded but structured. Source: plenum_text_1.">degraded<small>ppl 413</small></div>
+    <div class="lc c1" data-tip="Perplexity ~10¹³ — free text is gibberish of rare tokens. Source: plenum_text_1.">gone<small>ppl ~10¹³</small></div>
+    <div class="lc c2" data-tip="Perplexity ~4,100 — heavily degraded, not destroyed. Source: plenum_text_1.">degraded<small>ppl 4.1k</small></div>
+
+    <div class="lrl">Robot control</div>
+    <div class="lc cna">—</div>
+    <div class="lc cna">—</div>
+    <div class="lc c3" data-tip="Their deployed function. Direct benchmark test of the released policies is not possible (interface mismatch, measured three ways); a fine-tuned descendant scores 9/9 on the standard benchmark. Sources: PLENUM map, N5a probe.">works<span class="newb">NEW</span><small>via descendant</small></div>
+    <div class="lc c3" data-tip="Same basis as π0. Sources: PLENUM map, N5a probe.">works<small>via descendant</small></div>
+
+    <div class="lsec">Under the hood (each cell vs its parent stage)</div>
+    <div class="lrl">Language-model weights</div>
+    <div class="lc ctxt">start</div>
+    <div class="lc ctxt" data-tip="Median relative weight change per matrix, gemma-2b → PaliGemma: 0.315. Source: plenum a2 census.">moved 32%</div>
+    <div class="lc ctxt" data-tip="PaliGemma → π0: 0.437. Source: plenum a2 census (2e).">moved 44%</div>
+    <div class="lc ctxt" data-tip="PaliGemma → π0.5: 0.942 — moved the MOST yet kept the most abilities. Weight distance does not measure damage (see the forecasting figure). Source: plenum a2 census (2e).">moved 94% ←most</div>
+
+    <div class="lrl">Vision tower</div>
+    <div class="lc cna">—</div>
+    <div class="lc ctxt" data-tip="vs the released SigLIP starting point: ~19% relative change (starting-point identity assumed, labeled exploratory). Source: plenum a2 (2b).">from SigLIP<span class="newb">NEW</span></div>
+    <div class="lc ctxt" data-tip="Changed (52% relative) but its internal structure is preserved far beyond chance (overlap 0.68 vs 0.03 for random rotation). Source: plenum a2 (2a).">changed, structure kept</div>
+    <div class="lc ctxt" data-tip="Changed (106% relative), structure preserved (overlap 0.45 vs 0.03 random). Source: plenum a2 (2a).">changed, structure kept</div>
+
+    <div class="lrl">Word-embedding layer</div>
+    <div class="lc ctxt">start</div>
+    <div class="lc ctxt" data-tip="Extended for the vision-language vocabulary.">extended</div>
+    <div class="lc ctxt" data-tip="π0's embedding is nearly PaliGemma's: 0.6% relative change. Source: plenum 2f census.">≈ unchanged<small>0.6%</small></div>
+    <div class="lc ctxt" data-tip="π0.5 rewrote 28% of it — and this layer carries much of its surviving Q&A: swap the original back in and free-answer Q&A drops 0.69 → 0.08. Source: plenum 2f + lacuna interface control.">rewritten 28%<small>carries the survival</small></div>
+  </div></div>
+  <p class="prov">Capability readouts (multiple-choice with a real chance floor) except where noted; survival scale: 0 = noise-damaged floor, 1 = PaliGemma. Sources per cell in tooltips: <code>lacuna_agg_final</code> · <code>plenum_text_1</code> · <code>plenum a2/2f censuses</code> · branch <code>science/plenum</code>. One open caveat: whether π0.5's recipe <em>causes</em> the sparing is untested (our causal run was too small to destroy anything).</p>
+</figure>
+
+<figure class="fig" style="margin:0">
+  <h2>Figure 2 — Coverage at a glance: how much of each test family ran, per model group</h2>
+  <p class="how">Each bar answers one question: of the tests planned for these models, how many actually produced a measurement (blue)? The rest is orange (ran, but a validity check failed), gray (not applicable to that kind of model), or green (excluded by a rule fixed in advance). A full blue bar = fully measured. No cell of the underlying map is blank.</p>
+  <div class="legend">
+    <span><span class="chip" style="background:var(--measured)"></span>measured</span>
+    <span><span class="chip" style="background:var(--invalid)"></span>ran, but invalid</span>
+    <span><span class="chip" style="background:var(--na)"></span>not applicable</span>
+    <span><span class="chip" style="background:var(--rule)"></span>excluded by pre-set rule</span>
+  </div>
+  <div style="overflow-x:auto"><div class="summ">
+    %%F1SUMMARY%%
+  </div></div>
+  <details><summary>full detail — every model × every measurement (34 × 31 grid, hover for verdicts)</summary>
+  <div class="mapscroll" style="margin-top:10px"><div class="map">
+    <div></div>%%GHEADS%%
+    <div></div>%%COLHEADS%%
+    %%CELLS%%
+  </div></div></details>
+  <p class="prov">Source: <code>studies/lineage/MAP.md</code> rendered from banked runs · branch <code>science/plenum</code> commits <code>2229254…144ab3c</code> · per-cell data on S3 (<code>pg-lineage…/results/plenum_*</code>). Cells show verdicts; underlying numbers live in the pointed artifacts.</p>
+</figure>
+
+<figure class="fig" style="margin:0">
+  <h2>Figure 3 — Can you forecast what a fine-tune will destroy? No.</h2>
+  <p class="how"><b>The game:</b> take the 24 fine-tunes. Hide one. Using only the other 23, fit a simple predictor: signal in → "which abilities did this model keep?" out. Then predict the hidden model. Repeat 24 times, once per model. <b>Why it matters:</b> if any signal worked, you could know what training will damage <em>before</em> spending the compute.</p>
+  <p class="how">Each bar shows how much accuracy a signal <em>added</em> on the hidden models. Zero = no help. Below zero = the signal actively misled the predictor. All three signals land at or below zero:</p>
+  <div class="bars">
+    <div class="barrow"><div class="barlabel">What it was trained on</div><div class="bartrack"><div class="zeroline"></div><div class="bar" style="width:0.6%"></div><div class="barval" style="right:12px">−0.004&ensp;<span style="opacity:.7">p 0.54</span></div></div></div>
+    <div class="barrow"><div class="barlabel">How far its weights moved</div><div class="bartrack"><div class="zeroline"></div><div class="bar" style="width:86%"></div><div class="barval" style="right:calc(86% + 8px)">−0.859&ensp;<span style="opacity:.7">p 0.95</span></div></div></div>
+    <div class="barrow"><div class="barlabel">Task similarity</div><div class="bartrack"><div class="zeroline"></div><div class="bar" style="width:9.2%"></div><div class="barval" style="right:calc(9.2% + 8px)">−0.092&ensp;<span style="opacity:.7">p 0.92</span></div></div></div>
+    <div class="axisnote"><div></div><div>← worse than guessing the average&emsp;·&emsp;0 = adds nothing (right edge)</div></div>
+  </div>
+  <p class="how" style="margin-top:10px"><b>Bottom line:</b> a fine-tune's damage profile could not be forecast from what it was trained on, how much its weights changed, or how similar its task was. (The predictor is a simple regression — the exact form was frozen before any data existed, and this outcome passed an adversarial review. One nuance: a model's answer <em>format</em> is weakly forecastable; its <em>ability</em> is not. That split is being stress-tested, not claimed.)</p>
+  <details><summary>table view</summary><table>
+    <tr><th>signal</th><th>added predictive skill (held-out)</th><th>permutation p</th></tr>
+    <tr><td>what it was trained on</td><td>−0.0043</td><td>0.535</td></tr>
+    <tr><td>how far its weights moved</td><td>−0.859</td><td>0.951</td></tr>
+    <tr><td>task similarity</td><td>−0.092</td><td>0.915</td></tr>
+  </table></details>
+  <p class="prov">Source: <code>results/plenum_agg_fc</code> (24 fine-tunes × 3 abilities, 72 cells, leave-one-model-out) · result doc §4.1d · verdict rule frozen before data.</p>
+</figure>
+
+<figure class="fig" style="margin:0">
+  <h2>Figure 4 — Ordinary task fine-tunes barely destroy anything</h2>
+  <p class="how">24 official task fine-tunes of PaliGemma, tested on four visual abilities two ways. Left: can it still <em>do</em> the task (multiple-choice)? Right: does it still <em>answer in usable form</em> (free answer)? Dark = kept, light = lost. The near-solid left panel is the finding: ability loss is rare here — which is exactly why nothing predicts it.</p>
+  <div class="legend">
+    <span><span class="chip" style="background:var(--v3)"></span>kept</span>
+    <span><span class="chip" style="background:var(--v2)"></span>partly kept</span>
+    <span><span class="chip" style="background:var(--v1)"></span>lost</span>
+    <span><span class="chip" style="background:repeating-linear-gradient(45deg,var(--na),var(--na) 3px,var(--surface) 3px,var(--surface) 6px); border:1px solid var(--grid)"></span>test invalid (chance-level, pre-set check)</span>
+  </div>
+  <div class="panelrow">
+    <div class="panel"><h3>Can it still do it? (multiple-choice)</h3>
+      <div class="sgrid"><div></div><div class="hh">Visual<br>Q&amp;A</div><div class="hh">Read text<br>in image</div><div class="hh">Describe<br>image</div><div class="hh">Locate<br>object</div>
+      %%F3MC%%</div></div>
+    <div class="panel"><h3>Does it still answer in usable form? (free answer)</h3>
+      <div class="sgrid"><div></div><div class="hh">Visual<br>Q&amp;A</div><div class="hh">Read text<br>in image</div><div class="hh">Describe<br>image</div><div class="hh">Locate<br>object</div>
+      %%F3GEN%%</div></div>
+  </div>
+  <p class="how" style="margin-top:10px">The one visible outlier (the object-locating fine-tune) was trained to answer in segmentation code — its output format shifted the most, so it fails the free-answer readout while other fine-tunes pass.</p>
+  <p class="prov">Source: <code>studies/lineage/MAP.md</code> ability cells (verdict labels, confirmation half) · underlying scores in <code>plenum_fcg_*</code> / <code>plenum_agg_fc</code> on S3.</p>
+</figure>
+
+<figure class="fig" style="margin:0">
+  <h2>Figure 5 — Same base model, two robot conversions: the recipe decided everything</h2>
+  <p class="how">Survival score per visual ability: 0 = indistinguishable from a noise-damaged model, 1 = matches the original vision-language model. π0 (plain robot training) lost every visual ability. π0.5 (robot training mixed with web data) kept visual Q&amp;A — its raw score even exceeded the original — kept most text-reading, and still lost captioning and object-locating. Whiskers: 95% confidence.</p>
+  <div class="f4" id="f4"></div>
+  <div class="legend" style="margin-top:10px">
+    <span><span class="chip" style="background:var(--s1)"></span>π0.5 — robot + web data</span>
+    <span><span class="chip" style="background:var(--s2)"></span>π0 — robot data only</span>
+    <span>┅ 1.0 = matches the original model</span>
+  </div>
+  <div class="why">
+    <div class="whycard"><b><span class="swatch" style="background:var(--s2)"></span>Why π0 lost everything</b>
+      Per its paper, π0 trains on robot data only, and the action-learning gradients update the <em>entire</em> network — including the language and vision pathways it inherited. Nothing in training rehearses the old skills, so they get overwritten, and the model's output drifts toward robot-action tokens. Our measurements agree: its language-model weights moved far (≈44% relative change), free-text output became unusable, and even its image pathway stopped helping on Q&amp;A.</div>
+    <div class="whycard"><b><span class="swatch" style="background:var(--s1)"></span>Why π0.5 kept Q&amp;A but lost locating</b>
+      Per the π0.5 and knowledge-insulation papers (arXiv:2504.16054, 2505.23705), its recipe changes two things: it keeps training the backbone on <em>web image-text tasks alongside robot data</em> (co-training), and it <em>blocks the action module's gradients</em> from flowing back into the backbone ("knowledge insulation"). The backbone keeps rehearsing Q&amp;A-style skills, so they survive. What its web mix doesn't rehearse fades anyway: object-locating (answers in a special coordinate code) and caption style. Our measurements add one detail the papers don't: a large share of the surviving ability travels through its <em>retrained word-embedding layer</em> — swap in the original embedding and its free-answer Q&amp;A score drops roughly eight-fold (0.69 → 0.08).</div>
+  </div>
+  <p class="how" style="margin-top:10px">Status of this explanation: the recipe facts are from the papers (claim-checked); the match between recipe and survival pattern is our measurement. Whether the recipe <em>causes</em> the sparing was tested directly in our own training run and remains open — the run was too small to destroy anything, so there was nothing for co-training to visibly protect.</p>
+  <details><summary>table view</summary><table>
+    <tr><th>ability</th><th>π0.5 score [95% CI]</th><th>π0 score [95% CI]</th></tr>
+    <tr><td>visual Q&amp;A</td><td>1.000 [1.000, 1.000] — raw score exceeded the original</td><td>0.000 [0.000, 0.000]</td></tr>
+    <tr><td>read text in image</td><td>0.781 [0.662, 0.918]</td><td>0.000 [0.000, 0.000]</td></tr>
+    <tr><td>describe image</td><td>0.073 [0.055, 0.098]</td><td>0.000 [0.000, 0.000]</td></tr>
+    <tr><td>locate object</td><td>0.000 [0.000, 0.000]</td><td>0.000 [0.000, 0.000]</td></tr>
+  </table></details>
+  <p class="prov">Source: <code>results/lacuna_agg_final</code> (confirmation half, one shared test shell, paired items, noise-damaged floor) · result doc 2026-07-28 · caveat on record: the π0.5 <em>level</em> could include training-data overlap; the ordering is overlap-safe.</p>
+</figure>
+
+%%EXTRAFIGS%%
+
+<p class="sub" style="font-size:12.5px; color:var(--muted)">All verdicts were produced by rules frozen before the data existed; the map's independent adversarial review has run. Numbers shown here are rendered from the banked analysis artifacts — recompute from those artifacts, not from this page.</p>
+</div>
+
+<div id="tip" role="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest('[data-tip]');
+  if (!t) { tip.style.display='none'; return; }
+  tip.textContent = t.dataset.tip;
+  tip.style.display='block';
+  const x = Math.min(e.clientX + 14, innerWidth - 330);
+  const y = Math.min(e.clientY + 14, innerHeight - 60);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+// F4 bars
+const F4 = [
+  ['Visual Q&A',      1.000, [1.000,1.000], 0.000, [0.000,0.000]],
+  ['Read text in image',0.781,[0.662,0.918], 0.000, [0.000,0.000]],
+  ['Describe image',  0.073, [0.055,0.098], 0.000, [0.000,0.000]],
+  ['Locate object',   0.000, [0.000,0.000], 0.000, [0.000,0.000]],
+];
+const H4 = 150;
+const root = document.getElementById('f4');
+F4.forEach(([name, a, aci, b, bci]) => {
+  const g = document.createElement('div'); g.className='f4g';
+  const plot = document.createElement('div'); plot.className='f4plot';
+  const ceil = document.createElement('div'); ceil.className='ceil'; ceil.style.top = (24) + 'px';
+  const bars = document.createElement('div'); bars.className='f4bars'; bars.style.height = H4 + 'px';
+  bars.appendChild(ceil);
+  [['pi05', a, aci, 'π0.5'], ['pi0', b, bci, 'π0']].forEach(([cls, v, ci, nm]) => {
+    const bar = document.createElement('div');
+    bar.className = 'f4bar ' + cls;
+    bar.style.height = Math.max(2, v * H4) + 'px';
+    bar.dataset.tip = nm + ' — ' + name + ': ' + v.toFixed(3) + ' [' + ci[0].toFixed(3) + ', ' + ci[1].toFixed(3) + ']';
+    const dl = document.createElement('div'); dl.className='dl'; dl.textContent = v.toFixed(2); bar.appendChild(dl);
+    if (ci[1] > ci[0]) {
+      const w = document.createElement('div'); w.className='ci';
+      w.style.bottom = (ci[0]*H4) + 'px';
+      w.style.height = ((ci[1]-ci[0])*H4) + 'px';
+      bar.appendChild(w);
+    }
+    bars.appendChild(bar);
+  });
+  plot.appendChild(bars);
+  const lbl = document.createElement('div'); lbl.className='f4label'; lbl.textContent = name;
+  g.appendChild(plot); g.appendChild(lbl); root.appendChild(g);
+});
+</script>

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T04:47:00Z",
+  "program": "parallax",
+  "run_id": "parallax-s3-object-mirror-probe-v3",
+  "status": "FROZEN",
+  "scope": "pg1_s3_object_mirror_probe_only",
+  "provider": "vast.ai",
+  "object_store": "amazon_s3",
+  "aws_profile_control_plane_only": "fuelos",
+  "region": "us-east-1",
+  "source": {
+    "path": "/volume/parallax/cache/huggingface/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c/tokenizer.json",
+    "bytes": 17549604,
+    "sha256": "ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563"
+  },
+  "destination": {
+    "bucket": "pg-lineage-769063704696",
+    "key": "parallax/input-staging/sha256/ef6773c135b77b834de1d13c75a4c98ab7a3684ffd602d1831e1f1bf5467c563/tokenizer.json",
+    "server_side_encryption": "AES256",
+    "checksum_sha256_base64": "72dzwTW3e4NN4dE8daTJirejaE/9YC0YMeHxv1RnxWM="
+  },
+  "durable_result": "/volume/parallax/object-mirror/parallax-s3-object-mirror-probe-v3/result.json",
+  "require_destination_absent_before_upload": true,
+  "presigned_url_lifetime_seconds": 900,
+  "upload_timeout_seconds": 300,
+  "confirmation_items_read": 0,
+  "science_items_evaluated": 0,
+  "model_loads": 0,
+  "gpu_work": 0,
+  "invariants": [
+    "one_real_17MB_PG1_cache_file_only",
+    "source_size_and_SHA256_verified_before_network_write",
+    "one_content_addressed_private_S3_key_only",
+    "S3_checksum_SHA256_enforced_by_service",
+    "SSE_S3_AES256_required",
+    "presigned_PUT_only_no_AWS_credentials_leave_control_plane",
+    "URL_deleted_before_result_and_never_persisted",
+    "durable_result_before_STOP_then_DESTROY",
+    "no_worker_no_model_load_no_GPU_no_science_no_confirmation"
+  ],
+  "correction_from": {
+    "run_id": "parallax-s3-object-mirror-probe-v2",
+    "failure_boundary": "python_module_mode_imported_unstaged_unrelated_package_dependencies_before_source_or_network_read",
+    "semantic_change": "execute_the_single_standalone_uploader_file_directly"
+  }
+}

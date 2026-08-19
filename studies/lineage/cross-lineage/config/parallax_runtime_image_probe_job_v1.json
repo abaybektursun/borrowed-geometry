@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "status": "FROZEN",
+  "scope": "runtime_image_compatibility_probe",
+  "run_id": "parallax-runtime-image-probe-v1",
+  "uses_gpu": false,
+  "scientific_claim": false,
+  "model_reads": 0,
+  "data_reads": 0,
+  "network_reads_by_job": 0,
+  "automatic_retry": false,
+  "artifact_protocol": "atomic_rename_no_background_writers",
+  "required_local_artifacts": [
+    "runtime-probe/probe.json"
+  ],
+  "runtime": {
+    "job": {
+      "execution_site": "h100",
+      "cwd": "/tmp",
+      "environment": {
+        "CUDA_VISIBLE_DEVICES": "",
+        "PYTHONUNBUFFERED": "1"
+      },
+      "command": [
+        "python3",
+        "-c",
+        "import datetime,importlib,importlib.metadata,json,os,pathlib,platform,shutil,sys\nroot=pathlib.Path('/tmp/parallax-runtime-image-probe-v1')\nroot.mkdir(parents=True,exist_ok=True)\ncommands=['bash','python3','rsync','ssh','sha256sum']\nmodules={'torch':'torch','transformers':'transformers','peft':'peft','PIL':'Pillow','yaml':'PyYAML','safetensors':'safetensors'}\nexpected={'torch':'2.13.0','transformers':'5.5.4','peft':'0.19.1','PIL':'12.3.0','yaml':'6.0.3','safetensors':'0.8.0'}\nimports={}\nobjects={}\nfor module,distribution in modules.items():\n try:\n  obj=importlib.import_module(module);objects[module]=obj\n  imports[module]={'status':'GREEN','version':importlib.metadata.version(distribution)}\n except Exception as error:\n  imports[module]={'status':'RED','error_type':type(error).__name__,'message':str(error)[:300]}\ncommand_paths={name:shutil.which(name) for name in commands}\ntorch_obj=objects.get('torch')\ncuda_available=bool(torch_obj.cuda.is_available()) if torch_obj is not None else None\ncuda_version=str(torch_obj.version.cuda) if torch_obj is not None else None\nversion_errors=[name for name,value in expected.items() if imports.get(name,{}).get('version') != value]\ncommand_errors=[name for name,value in command_paths.items() if value is None]\nerrors=[]\nerrors += ['missing command: '+name for name in command_errors]\nerrors += ['version mismatch or missing: '+name for name in version_errors]\nif os.environ.get('CUDA_VISIBLE_DEVICES') != '': errors.append('CUDA_VISIBLE_DEVICES is not empty')\nif cuda_available is not False: errors.append('torch CUDA must be hidden for no-GPU probe')\npacket={'schema_version':1,'status':'GREEN_COMPATIBLE' if not errors else 'RED_INCOMPATIBLE','run_id':'{RUN_ID}','image_reference':'pytorch/pytorch@sha256:db80a41f8428644cebcb3d75b0b62df334ab6c0e75785951eb25f48bfbd42407','created_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'commands':command_paths,'imports':imports,'expected_versions':expected,'version_errors':version_errors,'command_errors':command_errors,'cuda_visible_devices':os.environ.get('CUDA_VISIBLE_DEVICES'),'torch_cuda_available':cuda_available,'torch_cuda_version':cuda_version,'python_version':platform.python_version(),'platform':platform.platform(),'model_reads':0,'data_reads':0,'gpu_work':False,'errors':errors}\ndata=(json.dumps(packet,indent=2,sort_keys=True)+'\\n').encode()\ntemporary=root/'.probe.json.partial'\nwith temporary.open('wb') as handle:\n handle.write(data);handle.flush();os.fsync(handle.fileno())\nos.replace(temporary,root/'probe.json')"
+      ]
+    },
+    "artifact_roots": [
+      {
+        "remote_root": "/tmp/parallax-runtime-image-probe-v1",
+        "durable_prefix": "runtime-probe"
+      }
+    ],
+    "required_sentinels": [
+      "runtime-probe/probe.json"
+    ]
+  },
+  "adjudication": {
+    "green_status": "GREEN_COMPATIBLE",
+    "red_status": "RED_INCOMPATIBLE",
+    "green_requires_exact_versions": true,
+    "green_requires_all_commands": true,
+    "green_requires_cuda_hidden": true,
+    "red_does_not_authorize_retry": true
+  },
+  "claim_boundary": "NO_GPU_NO_MODEL_NO_DATA_RUNTIME_COMPATIBILITY_ONLY"
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T02:21:00Z",
+  "program": "parallax",
+  "status": "GREEN_IMMUTABLE_FULL_SCIENCE_IMAGE_CPU_QUALIFIED",
+  "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6",
+  "base_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:e30143429c80fe75b1bc5aa2fc4e3c076c93a98aca6bad12605c9e32b2e08de0",
+  "source_commit": "ea8c94aa04e2723be8bd5d22abb2b1979e0f58be",
+  "requirements_lock_sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b",
+  "registry": {
+    "compressed_bytes": 4341451773,
+    "manifest_layer_count": 69,
+    "manifest_layer_bytes": 4341408759,
+    "incremental_layer_count_over_core": 9,
+    "incremental_compressed_bytes_over_core": 207510875,
+    "max_incremental_layer_bytes": 207176118
+  },
+  "gates": {
+    "pip_check": "GREEN_NO_BROKEN_REQUIREMENTS",
+    "exact_top_level_versions": "GREEN_17_OF_17",
+    "cpu_operator_fixture": "GREEN_SYMMETRY_ABS_ERROR_ZERO",
+    "paligemma_1_gemma_config": "GREEN_WEIGHT_FREE",
+    "paligemma_2_gemma2_config": "GREEN_WEIGHT_FREE",
+    "dag_parse": "GREEN_18_STAGES_ZERO_H100_HOURS",
+    "source_path_manifest": "GREEN_271_OF_271",
+    "source_sha256_manifest": "PERSISTED_IN_IMAGE_AND_S3"
+  },
+  "basic_registry_scan": {
+    "status": "COMPLETE",
+    "finding_counts": {"CRITICAL": 80, "HIGH": 257, "MEDIUM": 314, "LOW": 20, "UNDEFINED": 5},
+    "interpretation": "INVENTORY_ONLY_NO_SECURITY_CLAIM;_MOST_LAYERS_ARE_INHERITED_AND_FINDINGS_REQUIRE_SEPARATE_TRIAGE"
+  },
+  "durable_evidence": "s3://pg-lineage-769063704696/parallax/cloud-builder/full-science-build-v4-20260717T021252Z/",
+  "reads": {"model": 0, "data": 0},
+  "next_gate": "SEPARATE_CHEAP_NON_H100_LIVE_GPU_PROBE_OF_EXACT_DIGEST",
+  "h100_status": "NO_GO",
+  "claim_boundary": "CPU_IMAGE_QUALIFICATION_ONLY_NOT_LIVE_GPU_OR_SCIENCE"
+}

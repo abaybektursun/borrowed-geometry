@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T19:44:00Z",
+  "status": "RED_FATAL_PROVIDER_OCI_RUNTIME_CREATE",
+  "source": "vastai_show_instances_read_only",
+  "instance_id": 45256956,
+  "machine_id": 59352,
+  "gpu_name": "H100 NVL",
+  "actual_status": "created",
+  "cur_state": "running",
+  "intended_status": "running",
+  "provider_status_message": "Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: unable to retrieve OCI runtime error: kaalia_docker_shim did not terminate successfully: exit status 101",
+  "fatal_signature": "OCI runtime create failed",
+  "job_released": false,
+  "controller_action": "IMMEDIATE_DESTROY_REQUEST_INSTEAD_OF_WAITING_FOR_BOOTSTRAP_TIMEOUT",
+  "automatic_retry": false,
+  "credentials_or_urls_persisted": false
+}

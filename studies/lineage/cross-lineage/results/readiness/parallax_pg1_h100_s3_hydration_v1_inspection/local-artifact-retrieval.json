@@ -1,0 +1,16 @@
+{
+  "errors": [],
+  "maximum_file_bytes": 10000000,
+  "maximum_total_bytes": 50000000,
+  "required_missing": [],
+  "retrieved": [
+    {
+      "bytes": 3472,
+      "path": "cache-hydration/result.json",
+      "sha256": "fc69d817baef1a1525e9d23de33c5e663b0703b6109cb547667bfc183c0e1bc4"
+    }
+  ],
+  "retrieved_bytes": 3472,
+  "skipped": [],
+  "status": "GREEN"
+}

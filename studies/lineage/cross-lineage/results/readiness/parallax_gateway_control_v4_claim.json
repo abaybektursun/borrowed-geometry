@@ -1,0 +1,10 @@
+{
+  "authorization_id": "parallax-gateway-control-v4-autonomous-stop-one-shot",
+  "created_utc": "2026-07-16T18:13:46.846880+00:00",
+  "lifecycle_spec": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v11.json",
+  "lifecycle_spec_sha256": "db9c7a30854310b966c1d4d403035c81065ab7b85d41a854be0211d9d2afa3c0",
+  "mode": "control",
+  "pid": 13381,
+  "schema_version": 1,
+  "status": "CONSUMED_BEFORE_MARKET_MUTATION"
+}

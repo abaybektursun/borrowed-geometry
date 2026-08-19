@@ -1,0 +1,52 @@
+{
+  "bindings": {
+    "calibration_manifest_sha256": "e0b8de37541c720030d2a6087a80e8921a9f873f3dcdf1ed58f37c36a14421c5",
+    "calibration_sha256": "959cd6410e67718e526967e59e917824e9f11daa24485c42e72672465325593c",
+    "config_sha256": "02287f6c791da3c2079a2293f9875db46d39b275ad09184fc91cdbc94fcd45aa",
+    "direction_file_sha256": "27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602",
+    "panel_audit_sha256": "da5f51a8d08dfc82dd020c6a5c93fea8c2699ce31db2f887cbf2277ec722775f",
+    "panel_content_sha256": "f3490e70cedfad0cd789924f4e123fcae87ed5ce078896b9a752e13b2c9e1134",
+    "source_sha256": {
+      "infra/vast/parallax/artifacts.py": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9",
+      "infra/vast/parallax/audit_localization_panel.py": "4b510dfbcc17dad45063a0ac914b030d22b48c828804541cc0da8485cc7e03cf",
+      "infra/vast/parallax/behavioral_common.py": "62c4cb746c64d3d8925023bcc6865857b052065e3c2eec68c1cf04dcc69e0a45",
+      "infra/vast/parallax/behavioral_localization.py": "561ded36b4c9b999404b5ab04c5ab1362a9583d8fd717d66b627309b0ce605f0",
+      "infra/vast/parallax/behavioral_localization_model.py": "e49e63157bb11bcda28f0d22c244c28cbb7b86b33683ef14b945e4a441231ada",
+      "infra/vast/parallax/behavioral_model.py": "741e8217615afab16b0204b3644715b6203ff07a2628c494dcc0c2c4d1e819d7",
+      "infra/vast/parallax/g1_common.py": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1",
+      "infra/vast/parallax/localization_calibrate.py": "1380c892142e118c7a849d9e1697df66d06fca4d15bbf9ee8c0416f4d077ef5d",
+      "infra/vast/parallax/localization_confirm.py": "55958513172a3790ebe598754f06c0aea80a5a6c120bdbcd45afc272dcde02c4",
+      "infra/vast/parallax/localization_freeze_confirmation.py": "388d3d64c1ef0007ca5e7fb677f71642abd2ca586afc3c1a61953cc37a42d181",
+      "infra/vast/parallax/materialize_localization_panel.py": "3e57002a683362593079089a9313392dc7b155e0d117fedb93584f0fcec82b54",
+      "infra/vast/parallax/parallax_entities.py": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b",
+      "infra/vast/parallax/parallax_tasks.py": "538178f205a3c6961e49a6084c6f3f367778ae8e5a96233fd6abee13648b8daa"
+    }
+  },
+  "branch_worlds": [
+    "VOID_NO_FULL_PREFIX_REPLICATION",
+    "IMAGE_TOKEN_POSITION_DOMINANT",
+    "PROMPT_POSITION_DOMINANT",
+    "MIXED_POSITION_RANGE",
+    "DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE"
+  ],
+  "claim_boundary": "token_position_localization_only_not_image_content_semantics",
+  "confirmation_metadata_rows_parsed_by_frozen_aggregate_audit": 32,
+  "confirmation_metadata_rows_parsed_by_scientific_runners_before_freeze": 0,
+  "confirmation_seal_sha256": "fe50723786815308f671816fc76c7b4e83550b5776e24c29695dd758c4a3ae76",
+  "confirmation_unique_items_evaluated_before_freeze": 0,
+  "created_utc": "2026-07-16T10:21:10.394919+00:00",
+  "frozen_arms": [
+    "full_sensitive",
+    "full_rotated",
+    "full_white",
+    "image_sensitive",
+    "image_rotated",
+    "prompt_sensitive",
+    "prompt_rotated"
+  ],
+  "frozen_mde_nats": 0.021652735769748688,
+  "schema_version": 1,
+  "selected_amplitude": 0.0003,
+  "stage": "pg2_prefix_position_localization_confirmation",
+  "status": "FROZEN_FOR_LOCALIZATION_CONFIRMATION"
+}

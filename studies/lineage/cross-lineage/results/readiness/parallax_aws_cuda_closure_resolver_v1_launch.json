@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:55:56Z",
+  "program": "parallax",
+  "status": "RELEASED_AFTER_INDEPENDENT_REAPER_ARMED",
+  "scope": "cuda_13_python_wheel_dependency_resolution_only",
+  "provider": "aws",
+  "aws_profile": "fuelos",
+  "region": "us-east-1",
+  "instance_id": "i-06fdcb70fb18d6447",
+  "instance_type": "t3a.large",
+  "gpu": false,
+  "root_disk_gb": 60,
+  "root_disk_delete_on_termination": true,
+  "run_id": "cuda-closure-resolve-v1-20260717T005500Z",
+  "source_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+  "user_data": {
+    "path": "infra/aws_parallax/cuda_closure_resolve_user_data.sh",
+    "sha256": "41e1e49bd6c02b02ee4bc43c2dc9f8bd9232c38d94bc5ad39da10997eea4aa7e"
+  },
+  "independent_reaper": {
+    "type": "EventBridge_Scheduler_terminateInstances",
+    "name": "parallax-reap-i-06fdcb70fb18d6447",
+    "deadline_utc": "2026-07-17T01:36:03Z",
+    "armed_before_payload_release": true,
+    "action_after_completion": "DELETE"
+  },
+  "instance_backstops": {
+    "instance_initiated_shutdown_behavior": "terminate",
+    "os_shutdown_deadline_minutes_after_release": 30,
+    "continuous_S3_log_streaming_seconds": 5
+  },
+  "reads": {
+    "model": 0,
+    "data": 0
+  },
+  "durable_prefix": "s3://pg-lineage-769063704696/parallax/cloud-builder/cuda-closure-resolve-v1-20260717T005500Z/",
+  "claim_boundary": "DEPENDENCY_METADATA_AND_WHEEL_BYTES_ONLY_NO_RUNTIME_OR_SCIENCE_CLAIM"
+}

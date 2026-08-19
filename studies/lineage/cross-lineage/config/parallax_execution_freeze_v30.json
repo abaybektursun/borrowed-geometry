@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T19:44:28Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_VOLUME_REATTACH_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v29.json",
+  "observed_state": {
+    "launch_claim_consumed": true,
+    "gateway_instance_destroyed": 45112728,
+    "worker_instance_id": 45112818,
+    "worker_state": "exited_stopped",
+    "worker_gpu_cost_per_hour": 0,
+    "worker_disk_preserved_until_artifact_verification": true,
+    "guardian_rate_limit_observed": "HTTP_429_AFTER_WORKER_DISCOVERY"
+  },
+  "authorization": {
+    "paid_launch": false,
+    "paid_inspection_max_uses": 1,
+    "inspection_gateway_only": true,
+    "new_h100": false,
+    "restart_stopped_h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "inspection": {
+    "run_id": "parallax-lifecycle-live-v7",
+    "persistent_volume_id": 45042496,
+    "gateway_price_ceiling_dph": 0.15,
+    "maximum_cost_usd": 0.024,
+    "local_exact_label_reaper_before_create": true,
+    "remote_scoped_stop_deadman_seconds": 180,
+    "remote_scoped_destroy_deadman_seconds": 210,
+    "expected_artifact_count": 3,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v7_inspect.json"
+  },
+  "bound_artifacts": {
+    "inspection_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v18.json",
+      "sha256": "b9df027b8db0dbfd2fc0a26acd1566e9ac3fe09d249e342a4db676853eff1637"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v7.json",
+      "sha256": "91c8949101fe1b09ceac4b6a7318a61617fb915ed12b9880e2e53f969c84e1ff"
+    },
+    "launch_evidence": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v7_launch.json",
+      "sha256": "6bfaa19aa9a15a55afc69608d20587bd019b04a05c4ebf58958af1a097aa52bd"
+    }
+  },
+  "post_inspection_rule": "DESTROY_STOPPED_WORKER_ONLY_AFTER_VOLUME_BYTES_ARE_GREEN_OR_LAST_RECOVERY_COPY_IS_EXPLICITLY_SALVAGED",
+  "next_action": "CONSUME_ONE_CHEAP_GATEWAY_INSPECTION_CLAIM"
+}

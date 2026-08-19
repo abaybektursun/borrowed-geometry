@@ -1,0 +1,242 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T08:05:39Z",
+  "program": "parallax",
+  "status": "GREEN_AUTHORITATIVE_RECONCILIATION_PAID_WORK_OFF",
+  "scope": "spec_design_matrix_launch_template_vs_durable_results_after_execution_freeze_v79",
+  "authoritative_inputs": {
+    "spec": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_spec.md",
+      "sha256": "1ff0237d7165b685a868c133666009ab62aa7158ba01ebfeee3a5fc507fae5fb"
+    },
+    "design_audit": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_design_audit.md",
+      "sha256": "6ace288a397535f15c28fd8dc716117a1cde6c227698cf1471c25a93b575b2ba"
+    },
+    "matrix": {
+      "path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml",
+      "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"
+    },
+    "launch_packet_template": {
+      "path": "studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml",
+      "sha256": "ad72548f2d10d9febeb8cbc88f30e25697da86e4a2b842bfb84c4ce44e8cb0e2"
+    },
+    "truth_sprint_v3": {
+      "path": "studies/lineage/cross-lineage/config/parallax_truth_sprint_v3.yaml",
+      "sha256": "9e51af5f9495eb7e3627e2c6938fd448d1ecc36fb4ca4a686c4cd8276804afdc"
+    },
+    "s3_execution_amendment": {
+      "path": "studies/lineage/cross-lineage/config/parallax_s3_execution_amendment_v1.json",
+      "sha256": "4c7eb53da7e965c1f96d048efc0c3025f2538b33dab2524b7ff3e21fb923fefc"
+    },
+    "current_execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v79.json",
+      "sha256": "575c43fdfb9233155ef636ac662aa5434982eb2c5c6779553fad33401c69010f"
+    }
+  },
+  "lineage_contract": {
+    "primary": "SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0_with_pi0_5_optional",
+    "supporting": "SigLIP_plus_Gemma2_to_PaliGemma2_pt_to_PaliGemma2_mix",
+    "shared_story": "same_question_grammar_controls_splits_and_normalized_verdicts_not_one_weight_space_chain",
+    "both_fusion_jumps_required": true,
+    "cross_generation_language_vectors_or_raw_thresholds": "FORBIDDEN",
+    "later_endpoints": "ANALOGOUS_NATIVE_READOUTS_NOT_REPLICATIONS"
+  },
+  "truth_sprint_gate_ledger": [
+    {
+      "id": "G0_genealogy_and_shared_SigLIP_legality",
+      "pg1_pi": "GREEN_COORDINATE_COMPATIBLE_PUBLIC_PARENT",
+      "pg2": "GREEN_COORDINATE_COMPATIBLE_PUBLIC_PARENT",
+      "relationship": "same_genealogy_grammar_separate_parent_edges",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/readiness/genealogy_g0_packet_2026-07-15.json",
+        "sha256": "60f2128207e23756f719122196ffb15aa452041e9da3ebbb6c92c3338759e736"
+      }
+    },
+    {
+      "id": "G1_forward_parity_and_component_definition",
+      "pg1_pi": "GREEN",
+      "pg2": "GREEN",
+      "relationship": "paired_mechanical_definition_only",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/parallax_g1_v2/hour6-decision.json",
+        "sha256": "827fc2b037204b858fe626e1ec65e03b8dd95c546b936729075db1ad2816cbaa"
+      }
+    },
+    {
+      "id": "shared_SigLIP_zero_shot_graft_discovery",
+      "pg1_pi": "VOID_NO_NATIVE_RANGE",
+      "pg2": "VOID_NO_NATIVE_RANGE",
+      "relationship": "shared_assay_agrees_only_in_being_uninformative",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/parallax_graft_discovery_v1/independent_recompute.json",
+        "sha256": "7f868ec737fbf05d8aeeae472444a8681b47edfed3301a853b911029cf44e9c0"
+      }
+    },
+    {
+      "id": "matched_behavioral_perturbation_MDE",
+      "pg1_pi": "NO_RANGE",
+      "pg2": "GREEN_DIRECTIONAL_RANGE",
+      "relationship": "valid_generation_boundary_at_the_registered_site_and_assay",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/parallax_behavioral_confirmation_v1/independent_recompute.json",
+        "sha256": "52fafd0bf3f80742808c84f07a180ebf2845112b2ff81043a367e0f019d2b407"
+      }
+    },
+    {
+      "id": "PG2_position_localization_rescue",
+      "pg1_pi": "NOT_LICENSED_AT_NO_RANGE_SITE",
+      "pg2": "DISTRIBUTED_OR_UNRESOLVED_POSITION_RANGE",
+      "relationship": "supporting_lineage_only_descendant",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/parallax_pg2_localization_rescue_confirmation_v1/independent_recompute.json",
+        "sha256": "c101645555a5be950cbb26d47d7360881c2787a989d1c04c21a92c53bee6c6ac"
+      }
+    },
+    {
+      "id": "scalar_G2_operator",
+      "pg1_pi": "REPLAY_CANCELED_BY_REGISTERED_ESCALATION_ORDER",
+      "pg2": "REDESIGN_KL_QUADRATIC_IDENTITY",
+      "relationship": "operator_route_closed_not_a_behavioral_refutation",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/parallax_pg2_scalar_operator_confirmation_v1/independent_recompute.json",
+        "sha256": "2ba8bc2abbe21ea3e5139828b2ff32413c1637da876d808e051498159eec35e3"
+      }
+    },
+    {
+      "id": "training_weight_free_plants",
+      "pg1_pi": "GREEN",
+      "pg2": "GREEN_SHARED_HARNESS_PRIMITIVES",
+      "relationship": "mechanical_only",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json",
+        "sha256": "9a6ab62eeb3417f0ebfeab5cd6bb9ce749026bd887460e8b0394ff1b93434d79"
+      }
+    },
+    {
+      "id": "real_zero_and_one_update_training_gate",
+      "pg1_pi": "GREEN",
+      "pg2": "GREEN",
+      "relationship": "paired_mechanical_gate_no_task_range_claim",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/parallax_training_real_gate_v1/gate.json",
+        "sha256": "41c3220bc1e056521b1fc6e7325ecb26a981d681c39b65cb831d8e6e3e508a79"
+      }
+    },
+    {
+      "id": "training_checkpoint_restore_and_resume",
+      "pg1_pi": "GREEN",
+      "pg2": "NOT_YET_RUN",
+      "relationship": "primary_instrument_certification_not_science",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/parallax_training_restore_rehearsal_v1/rehearsal.json",
+        "sha256": "bf647f1b0780adbacc55fa8b2454b9599b1faccc64f0abdf4b9bbac6df897ae0"
+      }
+    },
+    {
+      "id": "one_cell_nonpromotion_training_pilot",
+      "pg1_pi": "RED_OPTIMIZER_SCALE_CONFOUND_NOT_SCIENTIFIC_NO_RANGE",
+      "pg2": "NOT_LICENSED_UNTIL_PRIMARY_INSTRUMENT_CLEAN",
+      "relationship": "mechanics_green_scientific_range_unanswered",
+      "evidence": {
+        "path": "studies/lineage/cross-lineage/results/readiness/parallax_training_pilot_durability_v1.json",
+        "sha256": "45e6f56d094dba148ba3959654b5a46ebbac05311e093c93a1ce28bce2cdbaa7"
+      }
+    },
+    {
+      "id": "optimizer_scale_microgate",
+      "pg1_pi": "UNANSWERED_AFTER_TWO_INSTRUMENT_VOIDS",
+      "pg2": "NOT_STARTED",
+      "relationship": "primary_instrument_blocker",
+      "evidence": [
+        {
+          "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v1_access_failure.json",
+          "sha256": "eb532fadc5867560e9d90fc82f2d945e85fd99318b19ad1e67c73a97ecfb3fa1"
+        },
+        {
+          "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v2_precreate_failure.json",
+          "sha256": "76683e69699d0a630bd3fdd3d752a143b2df8c473dc04ad8bcc9f82b7a24ee07"
+        }
+      ]
+    }
+  ],
+  "formally_closed_not_missing": [
+    "graft_confirmation",
+    "connector_repair_microcurves_for_the_void_graft_assay",
+    "shared_vision_bridge_extensions",
+    "PG1_operator_replay_in_the_registered_PG2_first_ladder",
+    "PG1_top8_operator",
+    "PG2_top8_operator",
+    "paired_operator_atlas",
+    "Q_projection_and_Q_constrained_training",
+    "Q_based_compression_and_Q_curve_claims"
+  ],
+  "scientifically_missing_primary_pg1_pi": [
+    "clean_optimizer_scale_and_nonpromotion_pilot",
+    "G3_perception_range_then_remaining_required_task_classes",
+    "within_lineage_two_parent_fusion_factorial",
+    "matched_fine_tune_trajectories",
+    "G_and_energy_ordered_storage_and_functional_install_tests_without_Q_claims",
+    "interface_and_access_cube",
+    "pi0_robot_native_later_specialization_overlay"
+  ],
+  "scientifically_missing_supporting_pg2": [
+    "G3_perception_range_then_remaining_required_task_classes",
+    "within_lineage_two_parent_fusion_factorial",
+    "matched_fine_tune_trajectories_if_shared_range_exists",
+    "G_and_energy_ordered_storage_and_functional_install_tests_without_Q_claims",
+    "interface_and_access_cube",
+    "PaliGemma2_mix_native_later_specialization_overlay"
+  ],
+  "scientifically_missing_shared_comparisons": [
+    "paired_provisional_and_two_seed_task_range",
+    "controlled_capacity_two_task_two_seed_population_if_range_exists",
+    "curve_comparison_over_G_mass_update_energy_rank_and_random_controls_with_Q_marked_not_applicable",
+    "matched_interface_semantics_at_both_fused_bases",
+    "fusion_factorial_verdict_comparison_without_raw_cross_generation_vectors"
+  ],
+  "section_16_completion_audit": [
+    {"item": 1, "status": "INCOMPLETE", "reason": "offline gates substantially banked but the truth_sprint_memo_and_big_stage_packets_are_absent"},
+    {"item": 2, "status": "COMPLETE", "reason": "both_genealogies_and_fusion_jumps_have_provenance_strength_certificates"},
+    {"item": 3, "status": "PARTIAL", "reason": "PG2_anchor_operator_formally_redesign;_PG1_PARALLAX_replay_was_canceled_not_independently_adjudicated"},
+    {"item": 4, "status": "INCOMPLETE", "reason": "graft_formally_disabled_but_both_within_lineage_fusion_factorials_are_missing"},
+    {"item": 5, "status": "INCOMPLETE", "reason": "no_matched_controlled_fine_tune_population"},
+    {"item": 6, "status": "INCOMPLETE", "reason": "shared_untouched_energy_relations_lack_PARALLAX_geometric_and_functional_tests"},
+    {"item": 7, "status": "INCOMPLETE", "reason": "no_sealed_curve_collapse_or_registered_Q_not_applicable_successor"},
+    {"item": 8, "status": "NOT_APPLICABLE_FOR_Q_BRANCH_AND_INCOMPLETE_FOR_NON_Q_CAUSAL_WORK", "reason": "G2_killed_Q_descendants;_other_range_dependent_causal_work_has_not_run"},
+    {"item": 9, "status": "INCOMPLETE", "reason": "matched_interface_access_and_later_endpoint_studies_missing"},
+    {"item": 10, "status": "PARTIAL", "reason": "S3_terminal_and_representative_restore_proven_but_no_complete_final_artifact_bank"},
+    {"item": 11, "status": "INCOMPLETE", "reason": "state_visuals_exist_but_the_16_planned_scientific_figures_are_not_complete_or_formally_NA"},
+    {"item": 12, "status": "INCOMPLETE", "reason": "several_arms_have_independent_recomputes_but_no_final_critic_or_research_index_release"},
+    {"item": 13, "status": "INCOMPLETE", "reason": "no_integrated_final_limitations_and_scope_audit"}
+  ],
+  "program_completion": "NOT_COMPLETE",
+  "big_run_status": "NO_GO",
+  "current_paid_state": "OFF_BY_EXECUTION_FREEZE_V79",
+  "highest_leverage_next_scientific_gate": {
+    "id": "PG1_optimizer_scale_microgate_then_one_clean_nonpromotion_pilot",
+    "why": "G3_task_range_is_the_dependency_for_most_remaining_science_and_the_only_existing_range_attempt_is_confounded_by_optimizer_explosion",
+    "scientific_bytes": "UNCHANGED_FROM_THE_REGISTERED_v1_scale_bracket",
+    "first_gate": "four_learning_rates_x_four_updates_on_six_train_images_no_discovery_or_confirmation_evaluation",
+    "success": "select_lowest_stable_registered_scale_for_one_separately_frozen_clean_pilot",
+    "red": "if_no_registered_scale_is_stable_redesign_the_training_instrument_without_claiming_no_task_range",
+    "before_any_paid_action": [
+      "fresh_run_identity_and_absent_S3_terminal_key",
+      "full_spec_to_registry_to_market_to_worker_argument_builder_no_create_rehearsal",
+      "all_critical_imported_launch_dependencies_content_hashed",
+      "current_zero_Vast_account_and_exact_S3_input_HEADs",
+      "current_all_region_cheapest_eligible_nonquarantined_H100_observation",
+      "separate_execution_freeze_after_the_rehearsal"
+    ]
+  },
+  "forbidden_next_moves": [
+    "automatic_third_attempt",
+    "PG2_training_before_the_primary_scale_instrument_is_clean",
+    "paired_task_range_before_one_clean_primary_pilot",
+    "any_operator_or_Q_descendant",
+    "any_big_run_or_broad_census",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_local_model_data_archive_or_container_work"
+  ],
+  "promotion_boundary": "RECONCILIATION_AND_NEXT_GATE_SELECTION_ONLY_NO_PAID_ACTION_OR_SCIENTIFIC_PROMOTION"
+}

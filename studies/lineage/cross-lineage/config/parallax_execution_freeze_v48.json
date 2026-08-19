@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T22:06:03Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_V13_GREEN_ALL_PAID_PATHS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v47.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "verified_result": {
+    "normal_path": "GREEN",
+    "independent_volume_reattach": "GREEN",
+    "exact_artifact_count": 3,
+    "exact_total_bytes": 2752640,
+    "seconds_from_durable_manifest_to_stop_confirmation": 0.643195,
+    "worker_stop": "STOPPED_ONE_ATTEMPT",
+    "worker_destroy": "DESTROYED_ONE_ATTEMPT",
+    "final_account_instances": 0
+  },
+  "bound_artifacts": {
+    "post_green_lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v30.json",
+      "sha256": "636220fc6f1eed737e367bb3ed958cc632477a0b09412a6d2798792347be6473"
+    },
+    "v13_green_evidence": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_green.json",
+      "sha256": "35ae49a4f5b905b8e3bae2a0feacd886e6df450151018a5a0f04d4575611c852"
+    },
+    "launcher_with_inspection_account_audit": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "1ccf0d743ac02fa01ac538608d9c8825980717090aafa235fcdf96ab2ea0f0da"
+    },
+    "lifecycle_tests": {
+      "path": "infra/vast/parallax/tests/test_lifecycle.py",
+      "sha256": "767ad4bab8abf23e89c1ae6facd73d810a2355ae6edf4241f981a88f272d11ab"
+    }
+  },
+  "verification": {
+    "lifecycle_tests": "102 passed",
+    "current_spec_validation": "GREEN",
+    "launch_authorization": "REVOKED",
+    "inspection_authorization": "REVOKED",
+    "control_authorization": "REVOKED",
+    "vast_active_instances": 0
+  },
+  "required_before_any_future_paid_mutation": [
+    "freeze_a_new_one_shot_scope",
+    "bind_current_implementation_hashes",
+    "bind_v13_green_lifecycle_evidence",
+    "run_no_gpu_model_and_data_contract_tests",
+    "run_tiny_smoke_before_any_big_run",
+    "requery_and_choose_literal_cheapest_suitable_all_region_H100",
+    "preserve_continuous_artifact_mirroring_and_subsecond_post_durability_STOP_path"
+  ],
+  "next_action": "AUDIT_AND_FREEZE_A_SEPARATE_NO_SCIENCE_OR_TINY_SMOKE_PACKET",
+  "promotion_boundary": "NO_BIG_RUN_WITHOUT_GREEN_TINY_SMOKE_AND_CONFOUND_CHECKS"
+}

@@ -1,0 +1,1 @@
+{"billable_clock_started": true, "billable_elapsed_seconds": 987.2260864935815, "billing_phase": "provider_running", "provider_status": "running", "reason": "durability_green_stop_intent", "run_id": "parallax-input-staging-v1", "schema_version": 1, "status": "STOPPED", "teardown": {"already_absent": true, "attempts": 1, "status": "STOPPED"}, "worker_id": 45138968}

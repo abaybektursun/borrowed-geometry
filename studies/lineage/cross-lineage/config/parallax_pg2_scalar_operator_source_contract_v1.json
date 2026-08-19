@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "status": "GREEN_SOURCE_AND_RUNTIME_CONTRACT",
+  "stage": "pg2_full_prefix_scalar_operator",
+  "entries": [
+    {"path": "infra/vast/parallax/artifacts.py", "bytes": 4305, "sha256": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9"},
+    {"path": "infra/vast/parallax/g1_common.py", "bytes": 7330, "sha256": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1"},
+    {"path": "infra/vast/parallax/parallax_entities.py", "bytes": 2470, "sha256": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b"},
+    {"path": "infra/vast/parallax/parallax_tasks.py", "bytes": 2104, "sha256": "538178f205a3c6961e49a6084c6f3f367778ae8e5a96233fd6abee13648b8daa"},
+    {"path": "infra/vast/parallax/materialize_tasks.py", "bytes": 19471, "sha256": "d7a8ffb1ee7be2dfb6c54487625e7dfd5039f226cb501da8655c312381333c87"},
+    {"path": "infra/vast/parallax/materialize_scalar_operator_panel.py", "bytes": 2469, "sha256": "3a096f1d5f6cfd89fde3118e2f7b77f5455b3f5bc6e7f7d02c1b89e447a25773"},
+    {"path": "infra/vast/parallax/audit_scalar_operator_panel.py", "bytes": 4481, "sha256": "a2f6d48d31248f570d362a66ba781205fe2b948b2159d3a863c8795e763aad6c"},
+    {"path": "infra/vast/parallax/scalar_operator.py", "bytes": 6609, "sha256": "a658e05f7ef711a89cfbeb112530b324c6843df4dc1c9eaf8cccca53ca0e69fe"},
+    {"path": "infra/vast/parallax/scalar_operator_model.py", "bytes": 11164, "sha256": "a944c14c6b03b20772cfc67da80c9e18a2f93810e04c292959f992139d263465"},
+    {"path": "infra/vast/parallax/scalar_operator_freeze.py", "bytes": 4890, "sha256": "1fc1ed1322d4c79a2f3f6f4fb345922015ea3817c694a3a2d5130933ffa98037"},
+    {"path": "infra/vast/parallax/scalar_operator_confirm.py", "bytes": 10223, "sha256": "a95e7e75726bc8979ce06432f3cf477848da172ef6ce8d8975318e695607e403"},
+    {"path": "infra/vast/parallax/behavioral_model.py", "bytes": 14980, "sha256": "741e8217615afab16b0204b3644715b6203ff07a2628c494dcc0c2c4d1e819d7"},
+    {"path": "infra/vast/parallax/behavioral_common.py", "bytes": 9517, "sha256": "62c4cb746c64d3d8925023bcc6865857b052065e3c2eec68c1cf04dcc69e0a45"},
+    {"path": "infra/vast/parallax/scalar_operator_gateway_rehearsal.py", "bytes": 5716, "sha256": "fc978fca0571d618d851caa64cbe84ed5cdb6a39f786a669dfeaee3d443c58da"},
+    {"path": "infra/vast/parallax/scalar_operator_preflight.py", "bytes": 10088, "sha256": "e0b2753f09b625e8dbc0715bfd534598e53b09972f9804a01f6e413ed1b2a7c4"},
+    {"path": "infra/vast/parallax/image_smoke.py", "bytes": 5555, "sha256": "2d0d326c1e4920249779387fe3657ae33ebafd78fb8b8bcf0b509002f399b18b"},
+    {"path": "infra/vast/parallax/cache_gate.py", "bytes": 182, "sha256": "dcf307791f73fc284630722f12479ea24ee90c6b9efd250475c533432b73d822"},
+    {"path": "infra/vast/parallax/requirements.lock", "bytes": 519, "sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b"},
+    {"path": "studies/lineage/cross-lineage/config/parallax_matrix.yaml", "bytes": 15271, "sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c"},
+    {"path": "studies/lineage/cross-lineage/config/parallax_pg2_scalar_operator_v1.yaml", "bytes": 4431, "sha256": "d404a845d32f74cd7163bef7f296f964e4294946e1aa5922c85191cefae51b6a"},
+    {"path": "studies/lineage/cross-lineage/config/parallax_pg2_scalar_operator_confirmation_freeze_v1.json", "bytes": 4329, "sha256": "1a6602936c1fe4c559550156a99456a2d2f4259f64150aa1142aa85995ff5907"},
+    {"path": "studies/lineage/cross-lineage/config/parallax_pg2_localization_cache_contract_v1.json", "bytes": 1779, "sha256": "9912d0bb08e98978f5989925cc4aff4e29ce88c34681ae08fbec68f113e15e38"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_scalar_operator_v1/manifests/audit.json", "bytes": 624, "sha256": "d736c0278cd83a3e034d49040de928eb2608530889fcfa307e6d2e6aadcc7572"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_scalar_operator_v1/manifests/content.json", "bytes": 732, "sha256": "b644edf8df6d01ca76961c8209f3140fd5fae0ccdc4311faf81c73244fb64bba"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_scalar_operator_v1/manifests/confirmation.sha256", "bytes": 65, "sha256": "4877d58ab72be8a84f61df633fe8446a16e93a08c30a8c8cb54ac24f476027b5"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_scalar_operator_v1/manifests/splits.json", "bytes": 157, "sha256": "853c4a5f68f2fc6b73e98e8f14b27991df04e32525da412704f573667216ec66"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_scalar_operator_v1/manifests/items.jsonl", "bytes": 7908, "sha256": "d6855f4d8e9876ed8069f9ce6f065771cc6794a64cae9f58c1b62ba31dc8559d"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_localization_v1/manifests/items.jsonl", "bytes": 46913, "sha256": "289326f55d992de59e23c265610b8baf67a3a51886b857e29039973f4aef2040"},
+    {"path": "studies/lineage/cross-lineage/data/parallax_localization_rescue_v1/manifests/items.jsonl", "bytes": 47367, "sha256": "11871f195b00f580d9f8cf6e27fe5b1176e9b9fa1c1e6d61f456047f6bb2e1a2"},
+    {"path": "studies/lineage/cross-lineage/results/parallax_pg2_localization_rescue_confirmation_v1/confirmation.json", "bytes": 172977, "sha256": "d17215bae7bbc922565fb68ab7972e0e5f3dc1256b15855e2c0a5275264b4788"},
+    {"path": "studies/lineage/cross-lineage/results/parallax_behavioral_calibration_v1/pg2-direction.safetensors", "bytes": 9296, "sha256": "27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602"},
+    {"path": "studies/lineage/cross-lineage/results/parallax_pg2_scalar_operator_preflight_v1/gateway.json", "bytes": 13339, "sha256": "d498be4feb96ab47ab88497f96e25b860952822162adefa212556e6f0c7963b9"}
+  ],
+  "runtime_archive": {
+    "bytes": 3017704443,
+    "sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T08:27:00Z",
+  "status": "RED_PRECREATE_ACCOUNT_ZERO",
+  "run_id": "parallax-pg1-model-forward-smoke-v3",
+  "stage": "LIVE_MARKET_SELECTION_AND_BUDGET",
+  "failure": {
+    "type": "LifecycleError",
+    "message": "selected worker price 2.14222/h exceeds frozen ceiling 2.1/h"
+  },
+  "authorization_claim_sha256": "48a91a56a55ee274c0af0e6bec2440e4786d9170407304f88f8277ba2dc59248",
+  "created_instance_ids": [],
+  "gpu_work_released": false,
+  "model_bytes_released": false,
+  "discovery_items_read": 0,
+  "confirmation_items_read": 0,
+  "science_items_evaluated": 0,
+  "automatic_retry": false,
+  "final_account_audit": {"active_instances":0,"instance_ids":[],"query_succeeded":true},
+  "decision": "STOP_PAID_RETRIES_AFTER_THREE_CONSECUTIVE_SUPPLY_OR_BOOTSTRAP_BOUNDARIES"
+}

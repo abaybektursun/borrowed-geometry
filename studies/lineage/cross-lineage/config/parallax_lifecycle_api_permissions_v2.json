@@ -1,0 +1,15 @@
+{
+  "api": {
+    "instance_read": {
+      "api.instances": {
+        "GET": {}
+      }
+    },
+    "instance_write": {
+      "api.instances": {
+        "DELETE": {},
+        "PUT": {}
+      }
+    }
+  }
+}

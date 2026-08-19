@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07121f"/>
+      <stop offset="1" stop-color="#10283a"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity=".28"/>
+    </filter>
+    <style>
+      .title{font:700 46px Inter,Arial,sans-serif;fill:#f7fbff}.sub{font:400 22px Inter,Arial,sans-serif;fill:#b9ccdc}
+      .h{font:700 25px Inter,Arial,sans-serif;fill:#f7fbff}.body{font:400 20px Inter,Arial,sans-serif;fill:#dce8f1}
+      .small{font:400 17px Inter,Arial,sans-serif;fill:#b9ccdc}.mono{font:600 17px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#f7fbff}
+      .num{font:800 40px Inter,Arial,sans-serif}.pill{font:700 17px Inter,Arial,sans-serif;letter-spacing:.6px}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <text x="70" y="78" class="title">π0 endpoint gate — identity found, execution still locked</text>
+  <text x="70" y="116" class="sub">Primary lineage: SigLIP + Gemma 1 → PaliGemma 1 → π0 · LIBERO-finetuned checkpoint is an instrument control, never lineage evidence</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="160" width="690" height="455" rx="24" fill="#102f2b" stroke="#35d39a" stroke-width="2"/>
+    <rect x="790" y="160" width="740" height="455" rx="24" fill="#352b19" stroke="#f5b942" stroke-width="2"/>
+  </g>
+  <rect x="100" y="188" width="142" height="36" rx="18" fill="#35d39a"/>
+  <text x="171" y="213" text-anchor="middle" class="pill" fill="#08221d">RESOLVED</text>
+  <text x="100" y="265" class="h">Official robot positive control</text>
+  <text x="100" y="303" class="body">Alias → <tspan font-weight="700">pi0_libero_finetuned_v044</tspan></text>
+  <text x="100" y="337" class="mono">45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f</text>
+  <text x="100" y="376" class="small">9-file manifest · 7.01 GB known total · zero file bodies read</text>
+  <line x1="100" y1="402" x2="730" y2="402" stroke="#2c5c52"/>
+  <text x="100" y="444" class="h">Exact compatible LIBERO distribution</text>
+  <text x="100" y="482" class="body">Pinned LeRobot constraint selects <tspan font-weight="700">hf-libero 0.1.4</tspan></text>
+  <text x="100" y="516" class="mono">wheel sha256 207f76e2…0d7e2c27</text>
+  <text x="100" y="552" class="small">Static runtime contract also closed: two cameras, 7-D actions,</text>
+  <text x="100" y="578" class="small">360×360 observations, success predicate, and 280/280/300/520 horizons.</text>
+
+  <rect x="820" y="188" width="176" height="36" rx="18" fill="#f5b942"/>
+  <text x="908" y="213" text-anchor="middle" class="pill" fill="#2c210b">P2 LOCKED</text>
+  <text x="820" y="265" class="h">What the metadata API could not prove</text>
+  <circle cx="833" cy="309" r="6" fill="#f5b942"/><text x="854" y="316" class="body">The official fork exposes <tspan font-weight="700">no GitHub tags</tspan>.</text>
+  <circle cx="833" cy="355" r="6" fill="#f5b942"/><text x="854" y="362" class="body">Exact runtime task-ID order is still unknown.</text>
+  <circle cx="833" cy="401" r="6" fill="#f5b942"/><text x="854" y="408" class="body">Normalizer/preprocessor values were not read.</text>
+  <circle cx="833" cy="447" r="6" fill="#f5b942"/><text x="854" y="454" class="body">π0 base and the control are not yet durable in S3.</text>
+  <rect x="820" y="480" width="680" height="115" rx="16" fill="#201b10" stroke="#80652d"/>
+  <text x="845" y="516" class="h" font-size="22">Minimum next action: P1b</text>
+  <text x="845" y="552" class="small">Inspect the exact 3.17 MB wheel + exact small control sidecars on CPU.</text>
+  <text x="845" y="578" class="small">No install, simulator, model weight, GPU, rollout, or P2 authority.</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="650" width="1460" height="178" rx="24" fill="#0c1d2b" stroke="#28506b"/>
+  </g>
+  <text x="100" y="691" class="h">Bounded run &amp; durable storage audit</text>
+  <text x="115" y="752" class="num" fill="#69d4ff">111 s</text><text x="115" y="782" class="small">spot CPU wall</text>
+  <text x="350" y="752" class="num" fill="#69d4ff">143 KB</text><text x="350" y="782" class="small">public response bytes</text>
+  <text x="610" y="752" class="num" fill="#69d4ff">9</text><text x="610" y="782" class="small">bounded requests</text>
+  <text x="790" y="752" class="num" fill="#35d39a">12 / 12</text><text x="790" y="782" class="small">PG1 objects durable in S3</text>
+  <text x="1080" y="752" class="num" fill="#f5b942">0 / 4</text><text x="1080" y="782" class="small">π0 base candidates in S3</text>
+  <text x="1320" y="752" class="num" fill="#35d39a">ZERO</text><text x="1320" y="782" class="small">AWS + Vast after</text>
+  <text x="70" y="868" class="small">Verdict: GREEN metadata capture · PARTIAL identity freeze · no endpoint result and no scientific claim.</text>
+</svg>

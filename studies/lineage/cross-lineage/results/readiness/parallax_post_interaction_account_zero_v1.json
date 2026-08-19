@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T17:26:00Z",
+  "program": "parallax",
+  "status": "GREEN_VAST_ACCOUNT_ZERO_AFTER_UNPAID_INTERACTION_AUDIT",
+  "queries": {
+    "vastai_show_instances_raw": [],
+    "vastai_show_volumes_raw": []
+  },
+  "active_instances": 0,
+  "active_volumes": 0,
+  "mutation": "none_read_only",
+  "paid_action": false,
+  "aws_action": false
+}

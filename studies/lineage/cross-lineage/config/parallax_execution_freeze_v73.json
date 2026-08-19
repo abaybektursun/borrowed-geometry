@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:31:00Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_STOCK_GATE_RED_NO_PAID_ACTION",
+  "supersedes": "parallax_execution_freeze_v72.json",
+  "scope": "post_stock_transport_gate_v1",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "terminal_state": {
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0,
+    "stock_gate": "RED_REMOTE_WORKER_NOT_STARTED",
+    "live_S3_then_self_destroy_proof": "NOT_REACHED"
+  },
+  "bound_artifacts": {
+    "stock_gate_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_ephemeral_s3_terminal_stock_gate_v1.json",
+      "sha256": "fd8ecfc644cbd818f03ef86517662258b2ed4c9cad81091394f4b1afd6247291"
+    },
+    "stock_gate_red_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_stock_gate_v1/receipt.json",
+      "sha256": "ea062f807d73d46fe27e913844ee3238ffd61567e808899a06fd26667e07d051"
+    },
+    "launcher_after_code_only_correction": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "a3206414719171be0cf7886e431b0a16c932f10d1d8359cbbfddcc23f489ece6"
+    },
+    "guardian": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "e49321a1f9778c929561c250f5d948737a59bd3ba7662974c1be225d411cd0d5"
+    }
+  },
+  "code_only_corrections": [
+    "mkdir_runtime_root_before_detached_worker_log_redirection",
+    "verify_spawned_worker_PID_or_terminal_file",
+    "mark_job_released_conservatively_before_start_SSH",
+    "DESTROY_only_before_release_or_after_S3_durability",
+    "STOP_and_preserve_released_nondurable_scratch"
+  ],
+  "test_evidence": "37_focused_tests_GREEN",
+  "next_action": "NO_PAID_ACTION;_A_NEW_CORRECTED_GATE_REQUIRES_SEPARATE_FREEZE",
+  "promotion_boundary": "NO_H100_OR_SCIENCE_AUTHORIZATION"
+}

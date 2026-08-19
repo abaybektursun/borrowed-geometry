@@ -1,0 +1,7 @@
+{
+  "automatic_retry": false,
+  "created_utc": "2026-07-18T09:43:53.914716+00:00",
+  "run_id": "parallax-pg1-selected-scale-pilot-s3-v1",
+  "schema_version": 1,
+  "status": "CLAIMED_BEFORE_PAID_MUTATION"
+}

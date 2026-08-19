@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:22:00Z",
+  "program": "parallax",
+  "stage": "lifecycle_v12_preauthorization_gate",
+  "status": "GREEN_FOR_ONE_CHEAP_BILLABLE_CLOCK_NORMAL_PATH_LAUNCH",
+  "scientific_claim": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "verification": {
+    "lifecycle_tests": "GREEN_97_PASSED",
+    "weight_free_plants": "GREEN_12_OF_12",
+    "local_exact_job": "GREEN_3_OF_3",
+    "v11_fail_closed": "GREEN_ACCOUNT_ZERO_NO_JOB_START",
+    "billable_clock_redesign": "GREEN_LOCAL_AND_READ_ONLY"
+  },
+  "bound_inputs": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v26.json",
+      "sha256": "0c04f6a407e74e8dfa69807c4287a669232a78be99f5422a73e55e04de815df3"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v12.json",
+      "sha256": "d855ac8d5ae3cd7aeec0521911114c750d1199f358ded136c554d01712d74685"
+    },
+    "local_exact_job_plant": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v12_local_byte_plant.json",
+      "sha256": "d3e8c080ae82cbe6fd753f95ab5bb947a5c5a2dbd5f366a520236a80c0f07d93"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v12_market_preflight.json",
+      "sha256": "7da8fe6ca9afdaa58f1b984bcc1c694158f09726a133b58f425bbb55deca84e8"
+    },
+    "redesign_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_billable_clock_redesign_v1.json",
+      "sha256": "f493f67a30bbeb8d408133bb7d321bbec9e17b84a562ab2c8f9d5fb16b3833d1"
+    }
+  },
+  "clock_and_teardown_audit": {
+    "provider_loading_seconds": 600,
+    "provider_loading_consumes_billable_budget": false,
+    "guardian_poll_seconds": 5.0,
+    "full_unknown_interval_counts_as_billable": true,
+    "billable_prearm_seconds": 60,
+    "worker_hard_stop_billable_seconds": 150,
+    "exact_result_stop_is_immediate": true,
+    "maximum_idle_seconds_after_durable_result": 5.0,
+    "unproven_durability_preserves_worker_disk": true
+  },
+  "rental_cost_bounds_excluding_variable_bandwidth": {
+    "worker_price_ceiling_dph": 0.08,
+    "worker_prearm_ceiling_usd": 0.0013333333333333333,
+    "worker_hard_stop_ceiling_usd": 0.0033333333333333335,
+    "gateway_price_ceiling_dph": 0.15,
+    "gateway_ttl_seconds": 1350,
+    "gateway_ceiling_usd": 0.05625,
+    "combined_ceiling_usd": 0.059583333333333335
+  },
+  "confound_audit": {
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "CUDA_visible": false,
+    "H100": false,
+    "science": false,
+    "job_duration_seconds": 4,
+    "only_changed_live_variable": "provider Loading and cumulative billable clocks are separated",
+    "automatic_retry": false
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v12_launch.json",
+    "exists_before_launch": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_CHEAP_NON_H100_NO_GPU_WORK_V12_NORMAL_PATH_PLANT"
+}

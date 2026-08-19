@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T12:37:27Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "scope": "execution_order_only_post_result_amendment",
+  "supersedes": "parallax_execution_freeze_v2.json",
+  "artifacts": {
+    "truth_sprint_v3": {
+      "path": "studies/lineage/cross-lineage/config/parallax_truth_sprint_v3.yaml",
+      "sha256": "9e51af5f9495eb7e3627e2c6938fd448d1ecc36fb4ca4a686c4cd8276804afdc"
+    },
+    "execution_audit_v3": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-16_parallax_execution_audit_v3.md",
+      "sha256": "ee49bab4a1bd078c3b50764e7dd293953dc452aaa8eda24dba1a7c48ca5a9211"
+    },
+    "mid_sprint_audit": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-16_parallax_mid_sprint_audit.md",
+      "sha256": "f83759d21c93fabb4a1d52a8304ed534351899604348b5921c592808d2fb8bd9"
+    },
+    "mid_sprint_visual": {
+      "path": "studies/lineage/cross-lineage/research/figs/parallax_mid_sprint_state.svg",
+      "sha256": "61a8c04b2fd07da414e40e95e3d3dad1c25c1331159cec7b58f78f5e6df69882"
+    },
+    "machine_readable_state": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_mid_sprint_state_2026-07-16.json",
+      "sha256": "39394897be0f051294e71136f30a56300f1cb03029f55717f1b37c9fc2298564"
+    }
+  },
+  "upstream_bindings": {
+    "spec_sha256": "1ff0237d7165b685a868c133666009ab62aa7158ba01ebfeee3a5fc507fae5fb",
+    "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+    "task_config_sha256": "92213276164eec63e9b75f9ebca51cae91a86dda81d3708167c7806c097cc854",
+    "task_bank_audit_sha256": "064045a2179f0bc9b7280366d6f501817aa990b0598bc196027b8b7e415675f2"
+  },
+  "invariants": [
+    "No estimand, threshold, arm, candidate order, firewall, or claim boundary changed.",
+    "The two causal rails remain separate; cross-lineage language-weight comparison remains forbidden.",
+    "Both SigLIP+Gemma to PaliGemma fusion jumps remain explicit study edges.",
+    "The graft and Q-dependent branches remain closed under their registered failure rules.",
+    "The cumulative big-run law counts the mechanical rehearsal with its descendant range program.",
+    "No H100 training begins before all local planted gates are green.",
+    "All paid GPU execution is on the cheapest suitable Vast.ai H100 available at rental time.",
+    "Modal, AWS, and legacy deployment/orchestration code are excluded."
+  ],
+  "next_authorized_action": "IMPLEMENT_AND_BANK_LOCAL_WEIGHT_FREE_TRAINING_GATES",
+  "h100_launch_authorized": false
+}

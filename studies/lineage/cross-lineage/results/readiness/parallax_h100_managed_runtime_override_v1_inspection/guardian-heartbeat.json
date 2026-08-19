@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 67.58097972162068,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "run_id": "parallax-h100-managed-runtime-override-v1",
+  "status": "WATCHING",
+  "wall_time_unix": 1784270575.602868,
+  "worker_id": 45146366
+}

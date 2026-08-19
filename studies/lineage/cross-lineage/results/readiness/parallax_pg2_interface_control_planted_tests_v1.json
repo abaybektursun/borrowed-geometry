@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T15:50:00Z",
+  "status": "GREEN",
+  "run_id": "parallax-pg2-interface-control-s3-v1",
+  "scope": "FULL_PARALLAX_INFRA_REGRESSION_PLUS_INTERFACE_SCIENCE_LIFECYCLE_AND_TRANSPORT_PLANTS",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests",
+  "exit_code": 0,
+  "passed": 404,
+  "failed": 0,
+  "wall_seconds": 5.89,
+  "paid_action": false,
+  "vast_instances_created": 0,
+  "vast_volumes_created": 0,
+  "gpu_operations": 0,
+  "model_loads": 0,
+  "confirmation_items_read": 0,
+  "automatic_retry": false,
+  "load_bearing_plants": [
+    "unequal A_B_C processor suffix counts fail before weight hydration",
+    "preflight-red cannot reach weight hydration or science",
+    "pre-science durable terminal uploads before destroy",
+    "post-science nondurable archive stops rather than destroys",
+    "terminal upload failure always stops",
+    "three codebooks each require six exact checkpoints",
+    "mapping marginalization requires two positive codebooks and every semantic gain positive",
+    "interface S3 POST is exact 1.2_to_2.1_GB and rejects blanket allowance",
+    "launch contracts reject persistent Vast storage 1_TB scratch PG1 and lifecycle drift",
+    "guardian exact worker ID acknowledgement precedes H100 SSH and job release",
+    "historical PG2 range launch still validates against byte-identical shared transport"
+  ],
+  "findings_caught_before_paid_action": [
+    {
+      "finding": "preflight-red cleared its in-memory contract before writing phase and terminal",
+      "disposition": "FIXED_AND_PLANTED"
+    },
+    {
+      "finding": "widening shared S3 helpers invalidated a hash-bound historical launch",
+      "disposition": "RESTORED_BYTE_IDENTICAL_AND_ISOLATED_NEW_INTERFACE_TRANSPORT"
+    }
+  ],
+  "bound_sources": {
+    "launch_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_interface_control_s3_launch_v1.json", "sha256": "010cf31ed50f39a19824eebb033df88c8604bd3126348810d2a3f0ffa56dc9fd"},
+    "no_create": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_interface_control_no_create_v1.json", "sha256": "20cf65cb27e2a740b54184b146bcb03f05f5321ed46d79ee3f6fdf27d755ef2a"},
+    "job": {"path": "infra/vast/parallax/ephemeral_interface_control_job.py", "sha256": "c62be4903cf7d954a351fee3ff92fb998187c8712f3724b22e8f2c960f1555ee"},
+    "worker": {"path": "infra/vast/parallax/ephemeral_interface_control_worker.py", "sha256": "a9f45ec5a4da570fa5d7852eec90b669ce945bdf3648aa9e0d81621c02e6de7a"},
+    "launcher": {"path": "infra/vast/parallax/ephemeral_interface_control_launch.py", "sha256": "4695f5e3a3cd34c275ba70e8475ad536da697e5626293e5a0bb6c883212faa29"},
+    "no_create_runner": {"path": "infra/vast/parallax/interface_control_no_create_rehearsal.py", "sha256": "4ab6d56e74eafcf9a6adf04d857fa523c2a4b22a1a751aaafd84f01c95029197"},
+    "source_gate": {"path": "infra/vast/parallax/interface_control_source_gate.py", "sha256": "927fe885ffe2a0fd9348a41e308a6471783eaedc2f0b25adade3a77d8e37de1d"},
+    "interface_uploader": {"path": "infra/vast/parallax/interface_control_s3_post_upload.py", "sha256": "e6d9ccd98b4250095dbbe40203fe269223eb8754774865cd49501db3f13388cf"},
+    "interface_presigner": {"path": "infra/vast/parallax/interface_control_s3_presign_post.py", "sha256": "f8e950f23525376675a8c1449d1ac6a8d4c78c23a6aef1d9c7565852f926b709"},
+    "mechanics": {"path": "infra/vast/parallax/training_interface_control.py", "sha256": "81ec1e5b7a6fa50db0a8243c21f03bb9c6a9830a6b25532de763abf8d5497da6"},
+    "processor_preflight": {"path": "infra/vast/parallax/training_interface_tokenizer_preflight.py", "sha256": "1f08fd2b43ddf9933abba8650c3582c837136fc7c92fd9abececb42ffea9be31"},
+    "science_cell": {"path": "infra/vast/parallax/training_interface_control_cell.py", "sha256": "2bdfb7bef9137eccf51211b5708d2bef9f98fe3d2577593479ab2c24f284647e"}
+  },
+  "claim_boundary": "GREEN_TEST_CONSTRUCTION_ONLY_NO_PAID_SCIENCE_RESULT_OR_PROMOTION"
+}

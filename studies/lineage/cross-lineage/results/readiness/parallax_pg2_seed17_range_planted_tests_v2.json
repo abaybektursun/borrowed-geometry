@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T14:19:25Z",
+  "status": "GREEN",
+  "scope": "fresh_v2_identity_after_v1_pre_science_void",
+  "run_id": "parallax-pg2-seed17-range-s3-v2",
+  "command": "python3 -m pytest -q infra/vast/parallax/tests",
+  "exit_code": 0,
+  "tests_passed": 360,
+  "elapsed_seconds": 6.05,
+  "focused_tests_passed": 42,
+  "v2_delta": {
+    "scientific_fields_changed": 0,
+    "changed_only": [
+      "run_claim_artifact_terminal_and_local_result_namespace",
+      "post_v1_all_paid_off_freeze_binding",
+      "machine_quarantine_v2_binding"
+    ],
+    "failed_machine_excluded_before_price_ordering": 142009,
+    "automatic_retry": false
+  },
+  "bindings": {
+    "launch_spec": {"path": "studies/lineage/cross-lineage/config/parallax_pg2_seed17_range_s3_launch_v2.json", "sha256": "07ee7d9191ed49cb4db51248567814862794c5b1349776356fda14e34e877831"},
+    "source_contract": {"path": "studies/lineage/cross-lineage/config/parallax_training_range_source_contract_pg2_seed17_v2.json", "sha256": "b48d08aade0654860b754a55d38357042f0461434ea75870b53e7d60f02d492e"},
+    "no_create": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_no_create_v2.json", "sha256": "990ccbf57ab9a91da51cd17614f5f230f5d87e74784bfbc9631b9dd55a334eb7"},
+    "overlay_receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_overlays_s3_v2.json", "sha256": "5918f706275440f8236c6b01922bb5942616c817eafb1bc280ef7aaf049e2120"},
+    "post_v1_freeze": {"path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v96.json", "sha256": "a53d585ed9ff43c7c8d01cce6d91f5c52c6f1282684ae48b4bd1bd9b00ca7d0a"},
+    "machine_quarantine": {"path": "studies/lineage/cross-lineage/config/parallax_h100_machine_quarantine_v2.json", "sha256": "37d232f935cf5f2a797feabf88cba4f53e042d7bd93e08828e364abb2258648d"},
+    "v1_void": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_seed17_range_s3_v1_pre_science_void.json", "sha256": "89a204929470fb18f3a68b3130dcd5e81b25b9f59266d886d1a9a3c9d9216b73"}
+  },
+  "paid_action": false,
+  "vast_resources_created": 0,
+  "confirmation_items_read": 0,
+  "promotion_eligible": false
+}

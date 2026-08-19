@@ -1,0 +1,11 @@
+{
+  "errors": [],
+  "manifest_sha256": "6d4ad82e6187f09822a6f7686c12000bd512a7a0fa1cff2771598999bafa5290",
+  "previous_manifest_sha256": null,
+  "receipt_sha256": "a07abd6e3ed226f3a80cbed8038154742595f70d588ce0b6e741df7e32ae4488",
+  "run_id": "parallax-h100-template-control-v1",
+  "schema_version": 1,
+  "status": "GREEN",
+  "upload_journal_sha256": "39e6e03ff4723e35d57823fbf3e128de5a7552d0d8a585981b0451b1ded3dd02",
+  "volume_reattach_verified": true
+}

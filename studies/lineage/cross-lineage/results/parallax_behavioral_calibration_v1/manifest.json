@@ -1,0 +1,23 @@
+{
+  "created_utc": "2026-07-16T09:12:41.676785+00:00",
+  "entries": [
+    {
+      "bytes": 154955,
+      "path": "calibration.json",
+      "sha256": "a993e59a01ad3c89dcc618b07d6c3561c9806d56642d271fafb726e0410f27a8"
+    },
+    {
+      "bytes": 8272,
+      "path": "pg1_pi-direction.safetensors",
+      "sha256": "cbf8aa8deeae974b7c46cafa1f105c9a00d79572c2065b1b4a6e3498f87defa1"
+    },
+    {
+      "bytes": 9296,
+      "path": "pg2-direction.safetensors",
+      "sha256": "27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602"
+    }
+  ],
+  "schema_version": 1,
+  "stage": "paired_behavioral_mde_calibration",
+  "status": "GREEN_CONTENT_HASHED"
+}

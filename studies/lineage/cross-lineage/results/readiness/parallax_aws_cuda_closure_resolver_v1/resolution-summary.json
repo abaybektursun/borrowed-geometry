@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "status": "GREEN_RESOLVED",
+  "run_id": "cuda-closure-resolve-v1-20260717T005500Z",
+  "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+  "created_utc": "2026-07-17T01:01:51Z",
+  "wheel_count": 29,
+  "total_wheel_bytes": 2733104782,
+  "gpu": false,
+  "model_reads": 0,
+  "data_reads": 0
+}

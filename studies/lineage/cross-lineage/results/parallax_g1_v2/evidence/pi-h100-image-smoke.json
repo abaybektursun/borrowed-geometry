@@ -1,0 +1,35 @@
+{
+  "created_utc": "2026-07-16T06:55:23.519371+00:00",
+  "cuda": {
+    "available": true,
+    "bf16_supported": true,
+    "name": "NVIDIA H100 NVL",
+    "runtime": "12.8",
+    "total_memory_bytes": 99951706112
+  },
+  "model_contracts": {
+    "paligemma_gemma1_config": "GREEN",
+    "paligemma_gemma2_config": "GREEN"
+  },
+  "numpy_version": "2.2.6",
+  "operator_fixture": {
+    "symmetry_abs_error": 0.0
+  },
+  "platform": "Linux-5.15.0-139-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "schema_version": 1,
+  "status": "GREEN",
+  "transformers_version": "5.5.4",
+  "versions": {
+    "accelerate": "1.14.0",
+    "einops": "0.8.2",
+    "huggingface-hub": "1.23.0",
+    "numpy": "2.2.6",
+    "pillow": "12.3.0",
+    "safetensors": "0.8.0",
+    "scipy": "1.18.0",
+    "torch": "2.11.0+cu128",
+    "torchvision": "0.26.0+cu128",
+    "transformers": "5.5.4"
+  }
+}

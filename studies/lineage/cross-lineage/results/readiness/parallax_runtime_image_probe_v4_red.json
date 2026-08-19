@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:51:39Z",
+  "program": "parallax",
+  "run_id": "parallax-runtime-image-probe-v4",
+  "status": "RED_RUNTIME_INCOMPATIBLE_MISSING_CUDA_USERSPACE_LIBRARIES",
+  "scientific_claim": false,
+  "runtime_adjudication": {
+    "image_became_runnable": true,
+    "all_required_commands": "GREEN",
+    "Pillow_12_2_0": "GREEN",
+    "transformers_5_5_4": "GREEN",
+    "PyYAML_6_0_3": "GREEN",
+    "safetensors_0_8_0": "GREEN",
+    "torch_import": "RED",
+    "peft_import": "RED_DEPENDS_ON_TORCH",
+    "model_class_import": "RED_DEPENDS_ON_TORCH",
+    "CUDA_autograd": "NOT_REACHED",
+    "root_error": "libcublasLt.so.*[0-9] not found in the system path",
+    "torch_cuda_available": null,
+    "torch_cuda_version": null
+  },
+  "dependency_boundary": {
+    "missing_pip_metadata_dependencies": [
+      "cuda-bindings",
+      "cuda-toolkit",
+      "nvidia-cudnn-cu13",
+      "nvidia-cusparselt-cu13",
+      "nvidia-nccl-cu13",
+      "nvidia-nvshmem-cu13",
+      "triton"
+    ],
+    "first_dynamic_link_failure": "libcublasLt",
+    "conclusion": "Vast injects the NVIDIA driver but not the CUDA user-space libraries omitted by the compact image"
+  },
+  "confound_audit": {
+    "host_cuda_max_good_at_least_13": true,
+    "worker_hardware": "RTX A2000_NON_H100",
+    "model_reads": 0,
+    "data_reads": 0,
+    "network_reads_by_job": 0,
+    "training": false,
+    "science": false
+  },
+  "durability_and_teardown": {
+    "job_exit_code": 0,
+    "job_finished_elapsed_seconds": 3.1997773218899965,
+    "durability_proven_elapsed_seconds": 6.660798273049295,
+    "total_lifecycle_elapsed_seconds": 8.153489479795098,
+    "post_job_finalization_seconds": 3.4610209511592984,
+    "artifact_count": 1,
+    "artifact_bytes": 3026,
+    "artifact_sha256": "a8a43c1919f99d5b82cc2a747202c547ca8f1e1f8d6648937c2dca5331194a3f",
+    "STOP": "STOPPED",
+    "DESTROY": "DESTROYED",
+    "final_vast_instances": 0
+  },
+  "inspection_boundary": {
+    "required_probe_retrieval": "GREEN_SIZE_AND_SHA256_VERIFIED",
+    "generic_inspection_status": "RED",
+    "generic_red_reasons": [
+      "compatibility job intentionally had no frozen expected-byte map so its real probe was classified as unexpected",
+      "generic reattach verifier emitted no separate packet"
+    ],
+    "effect_on_probe_adjudication": "NONE_PROBE_RECEIPT_MANIFEST_AND_RETRIEVAL_ALL_HASH_VERIFIED"
+  },
+  "bound_evidence": {
+    "probe": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection_v2/artifacts/runtime-probe/probe.json", "sha256": "a8a43c1919f99d5b82cc2a747202c547ca8f1e1f8d6648937c2dca5331194a3f"},
+    "durability_receipt": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection_v2/receipt.json", "sha256": "27fc8d60c35ecfa620206f6c1e9d822f10e8b0d97cc9ed0cb8e153a04d0933ac"},
+    "manifest": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection_v2/manifest.json", "sha256": "60a365110805a3620541754452b2fc7f95586e5e630f765cc8b49eaf41458403"},
+    "local_retrieval": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection_v2/local-artifact-retrieval.json", "sha256": "478e7c58f6f95e0393ff33c9e000793e64f1da4317102f07def20315c42f2d24"},
+    "inspection": {"path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v4_inspection_v2/inspection.json", "sha256": "0804ed8a8e03f507baea2d223b79cde08ee9c83dc95865bf89a146dfff955dd4"},
+    "inspection_claim": {"path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v4_inspect_attempt_2.json", "sha256": "238f1b01aa100bf46ad9b30fc149d4fc6cc1d3e4cf4264e136f419efef3ad568"}
+  },
+  "decision": "REJECT_V5_IMAGE_REVOKE_PAID_PATHS_RESOLVE_EXACT_MINIMUM_CUDA_USERSPACE_CLOSURE_ON_AWS_CPU_BEFORE_ANOTHER_VAST_PROBE"
+}

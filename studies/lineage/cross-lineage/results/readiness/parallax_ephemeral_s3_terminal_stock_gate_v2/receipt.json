@@ -1,0 +1,121 @@
+{
+  "automatic_retry": false,
+  "created_utc": "2026-07-18T06:39:50.772570+00:00",
+  "durable_provider": "amazon_s3",
+  "guardian_instance_id": 45219810,
+  "guardian_market": {
+    "candidate_count": 98,
+    "excluded_machine_ids": [],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 13.0,
+      "dph_total": 0.05611111111111111,
+      "geolocation": "South Korea, KR",
+      "gpu_name": "GTX 1660 S",
+      "gpu_ram": 6144,
+      "id": 45169469,
+      "inet_down": 566.2,
+      "inet_up": 554.8,
+      "machine_id": 52447,
+      "reliability": 0.9940641,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  },
+  "initial_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "instance_ids": [],
+    "volume_ids": []
+  },
+  "promotion_boundary": "PASS_AUTHORIZES_ONLY_A_SEPARATELY_FROZEN_H100_GATE",
+  "provider": "vast.ai",
+  "run_id": "parallax-ephemeral-s3-terminal-stock-gate-v2",
+  "s3_proof": {
+    "bucket": "pg-lineage-769063704696",
+    "bytes": 1178,
+    "checksum_sha256_base64": null,
+    "key": "parallax/results/parallax-ephemeral-s3-terminal-stock-gate-v2/terminal.json",
+    "server_side_encryption": "AES256",
+    "sha256": "3bfd583f3acc284b6f3011e0fd85c678f7a15d6b7d8648a5dd3a95dc2d94d419",
+    "version_id": "BGUs7E9w22iFPBf9X3cqP05Ne1x2acqQ"
+  },
+  "s3_safety": {
+    "all_public_access_blocked": true,
+    "default_encryption": "AES256",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "versioning": "Enabled"
+  },
+  "schema_version": 1,
+  "scope": "MECHANICAL_ONLY_NO_MODEL_NO_DATA_NO_SCIENCE",
+  "status": "GREEN_EPHEMERAL_S3_TERMINAL_REHEARSAL",
+  "terminal": {
+    "created_utc": "2026-07-18T06:39:45.098079+00:00",
+    "durability_contract": {
+      "bucket": "pg-lineage-769063704696",
+      "key": "parallax/results/parallax-ephemeral-s3-terminal-stock-gate-v2/terminal.json",
+      "post_upload_action": "destroy",
+      "region": "us-east-1",
+      "required_encryption": "AES256",
+      "upload_failure_action": "stop"
+    },
+    "instance_id": 45219836,
+    "job": {
+      "log_tail": "",
+      "result": {
+        "bytes": 178,
+        "payload": {
+          "data_reads": 0,
+          "gpu": "NVIDIA GeForce RTX 2070",
+          "marker": "S3_BEFORE_SELF_DESTROY",
+          "model_reads": 0,
+          "schema_version": 1,
+          "science": false,
+          "status": "GREEN_REHEARSAL_JOB"
+        },
+        "present": true,
+        "sha256": "7e68b00b2b5cec593f05611040b3c64e1e15aae52412a93724de7943dcf4e145"
+      },
+      "result_error": null,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "provider": "vast.ai",
+    "run_id": "parallax-ephemeral-s3-terminal-stock-gate-v2",
+    "schema_version": 1,
+    "stage": "ephemeral_s3_terminal_rehearsal",
+    "started_utc": "2026-07-18T06:39:44.983446+00:00",
+    "status": "GREEN_JOB_TERMINAL",
+    "wall_seconds": 0.11465778085403144
+  },
+  "terminal_account": {
+    "active_instances": 0,
+    "active_volumes": 0,
+    "instance_ids": [],
+    "volume_ids": []
+  },
+  "wall_seconds": 99.27710145909805,
+  "worker_instance_id": 45219836,
+  "worker_market": {
+    "candidate_count": 98,
+    "excluded_machine_ids": [
+      52447
+    ],
+    "query": "cpu_arch=amd64 num_gpus=1 reliability>=0.98 disk_space>=10 duration>=1 rentable=true rented=false static_ip=true direct_port_count>=2 inet_down>=100",
+    "selected": {
+      "cuda_max_good": 13.0,
+      "dph_total": 0.05611111111111111,
+      "geolocation": "South Korea, KR",
+      "gpu_name": "RTX 2070",
+      "gpu_ram": 8192,
+      "id": 42871448,
+      "inet_down": 534.3,
+      "inet_up": 481.8,
+      "machine_id": 139007,
+      "reliability": 0.9893168,
+      "verification": "verified"
+    },
+    "selection_rule": "literal_cheapest_eligible_all_regions_at_query_time"
+  }
+}

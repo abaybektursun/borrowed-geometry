@@ -1,0 +1,80 @@
+{
+  "cache": {
+    "content_manifest_sha256": "1bd59da75535a310c0890e4e30e27912f83b573f8c47c68fd3a9975d4c7815a6",
+    "files": 9,
+    "repositories": 1,
+    "status": "GREEN",
+    "verified_bytes": 6099504596
+  },
+  "consumed_v1_overlap": {
+    "image_hashes": 0,
+    "item_ids": 0,
+    "source_identities": 0
+  },
+  "created_utc": "2026-07-16T10:55:37.708987+00:00",
+  "destination_instance_id": 45082219,
+  "direction_file_sha256": "27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602",
+  "elapsed_seconds": 10.978322584996931,
+  "environment": {
+    "created_utc": "2026-07-16T10:55:31.987308+00:00",
+    "cuda": {
+      "available": true,
+      "bf16_supported": true,
+      "name": "NVIDIA H100 PCIe",
+      "runtime": "13.0",
+      "total_memory_bytes": 85019590656
+    },
+    "model_contracts": {
+      "paligemma_gemma1_config": "GREEN",
+      "paligemma_gemma2_config": "GREEN"
+    },
+    "numpy_version": "2.5.1",
+    "operator_fixture": {
+      "symmetry_abs_error": 0.0
+    },
+    "platform": "Linux-6.8.0-134-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "schema_version": 1,
+    "status": "GREEN",
+    "transformers_version": "5.5.4",
+    "versions": {
+      "accelerate": "1.14.0",
+      "datasets": "5.0.0",
+      "einops": "0.8.2",
+      "huggingface-hub": "1.23.0",
+      "matplotlib": "3.10.8",
+      "numpy": "2.5.1",
+      "peft": "0.19.1",
+      "pillow": "12.3.0",
+      "pyarrow": "25.0.0",
+      "pyyaml": "6.0.3",
+      "safetensors": "0.8.0",
+      "scikit-learn": "1.9.0",
+      "scipy": "1.18.0",
+      "torch": "2.13.0",
+      "torchvision": "0.28.0",
+      "transformers": "5.5.4",
+      "zarr": "3.2.1"
+    }
+  },
+  "fixed_amplitude": 0.001,
+  "max_minutes": 20,
+  "mode": "NO_SCIENCE_PG2_LOCALIZATION_RESCUE_PREFLIGHT",
+  "provider": "vast.ai",
+  "runtime_archive_sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+  "schema_version": 1,
+  "science_items_evaluated": 0,
+  "source": {
+    "contract_sha256": "35b04f7652b19700f29e49a70dab5c2a79911483e7938700e8b1dc35f502b8b1",
+    "entries": 29,
+    "status": "GREEN"
+  },
+  "stage": "pg2_prefix_position_localization_rescue",
+  "status": "GREEN",
+  "task": {
+    "aggregate_confirmation_metadata_rows_parsed": 32,
+    "confirmation_items_evaluated": 0,
+    "content_manifest_sha256": "f4a027bb492ec44f5ec01108f9c4f69d288766c4b78f3794e311dc070c48f203",
+    "status": "GREEN"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:40:03Z",
+  "program": "parallax",
+  "status": "FROZEN_BEFORE_PRIMARY_EQUAL_TOKEN_MODEL_RESULT",
+  "cell_id": "pg1_equal_token_interface_seed17_discovery_v1",
+  "scientific_outcome_seen": false,
+  "probabilities": {
+    "GREEN_PROVISIONAL_IMAGE_CONDITIONED_RANGE": 0.4,
+    "RED_CODEBOOK_NONUNIFORM": 0.3,
+    "RED_SEMANTIC_NONUNIFORM": 0.1,
+    "RED_NO_RELIABLE_IMAGE_CONDITIONED_GAIN": 0.15,
+    "VOID": 0.05
+  },
+  "probability_sum": 1.0,
+  "basis": [
+    "the original PG1 semantic-label pilot had a positive held-out response but was confounded by unequal suffix lengths",
+    "the supporting PG2 cell retained a strong aggregate interaction after token-prior cancellation but one codebook regressed",
+    "the sealed early behavioral assay already showed a valid PG1/PG2 lineage separation, so PG2's codebook behavior cannot be copied into PG1",
+    "the exact PG1 processor interface and all independent critic plants are green, making scientific red more likely than instrument VOID"
+  ],
+  "predicted_quantities_conditional_on_nonvoid": {
+    "mean_interaction_gain_sign": "positive_more_likely_than_nonpositive",
+    "all_codebook_gains_positive": "uncertain_primary_failure_mode",
+    "all_semantic_gains_positive": "more_likely_than_not_if_aggregate_is_reliable"
+  },
+  "observations_that_kill_the_modal_green_world": [
+    "nonpositive bootstrap lower endpoint",
+    "balanced semantic-label permutation p_value above 0.05",
+    "any nonpositive codebook gain",
+    "any nonpositive mapping-marginalized semantic gain",
+    "any structural or finite input failure"
+  ],
+  "claim_boundary": {
+    "green_is_confirmation": false,
+    "green_is_promotion": false,
+    "green_establishes_paired_or_shared_range": false,
+    "pg2_numbers_used_as_pg1_thresholds": false,
+    "single_pg1_pg2_causal_chain": false
+  }
+}

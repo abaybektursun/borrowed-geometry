@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T10:35:00Z",
+  "status": "VOID_PRECREATE_SSM_CLI_INPUT_REJECTED",
+  "scope": "parallax-pg2-model-s3-stage-v1",
+  "attempted_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v84.json",
+    "sha256": "09b9830cea25fb13343df98db94cd01a4e132ccced90e9e94dc6a71d75ef433a"
+  },
+  "failure": {
+    "phase": "temporary_SSM_parameter_transport_before_instance_create",
+    "type": "AWS_CLI_INPUT_REJECTED",
+    "message": "file:///dev/stdin was not accepted as cli-input-json by this AWS CLI",
+    "scientific_interpretation": "NONE",
+    "infrastructure_interpretation": "replace_only_the_secret_transport_with_a_mode_0600_immediately_deleted_file"
+  },
+  "mutation": {
+    "AWS_instances_created": 0,
+    "AWS_schedules_created": 0,
+    "SSM_parameters_remaining": 0,
+    "temporary_IAM_policies_remaining": 0,
+    "S3_objects_or_versions_created": 0,
+    "model_bytes_downloaded": 0,
+    "laptop_model_bytes": 0,
+    "Vast_instances_created": 0,
+    "Vast_volumes_created": 0,
+    "GPU_operations": 0
+  },
+  "verified_terminal_state": {
+    "active_PARALLAX_AWS_instances": 0,
+    "active_PARALLAX_AWS_schedules": 0,
+    "active_Vast_instances": 0,
+    "active_Vast_volumes": 0,
+    "temporary_SSM_parameter": "ABSENT",
+    "temporary_IAM_policy": "ABSENT",
+    "one_shot_S3_prefix_history": "ABSENT"
+  },
+  "automatic_retry": false,
+  "successor_required": "fresh_run_id_fresh_no_create_fresh_tests_and_fresh_freeze",
+  "claim_boundary": "PRECREATE_VOID_NO_COST_MODEL_DATA_GPU_OR_SCIENCE"
+}

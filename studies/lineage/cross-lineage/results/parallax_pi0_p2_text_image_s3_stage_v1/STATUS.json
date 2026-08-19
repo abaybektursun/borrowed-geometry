@@ -1,0 +1,1 @@
+{"schema_version":1,"status":"GREEN_PI0_P2_TEXT_IMAGES_STAGED_TO_DURABLE_S3","run_id":"parallax-pi0-p2-text-image-s3-stage-v1","instance_id":"i-0c8c263977c210c98","exit_code":0,"finished_utc":"2026-07-19T00:02:17Z","dependency_count":3,"image_count":10,"confirmation_items_read":0,"model_loads":0,"simulator_starts":0,"gpu_work":0,"laptop_dependency_or_image_bytes":0}

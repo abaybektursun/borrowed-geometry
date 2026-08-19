@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:15:32Z",
+  "program": "parallax",
+  "status": "FROZEN_AFTER_V8_HANDOFF_RED_ALL_PAID_ACTIONS_REVOKED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v32.json",
+  "authorization": {
+    "create_instances": false,
+    "paid_launch": false,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "restart_instance": false,
+    "h100": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "final_live_state": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "gateway_destroyed": true,
+    "worker_destroyed": true,
+    "H100_created": false,
+    "gpu_work_executed": false,
+    "volume_durability_known": false
+  },
+  "bound_artifacts": {
+    "v8_verdict": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_rehearsal_v8_red.json",
+      "sha256": "264dbe31aaf70eaa4e8b5068294c53372e73bdc359a5e7cfb9f1f2ff928e1c5c"
+    },
+    "consumed_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v8_launch.json",
+      "sha256": "24a240419c56e6c76abebfbe16c8bbff327ebe8eeb90f36e90ab31c595fa1a9d"
+    },
+    "market_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v8_launch.market.json",
+      "sha256": "7ec504d59bb834a8ebd01dce97771700dbb31d01dd56660c1e72f8c45f3fcc14"
+    }
+  },
+  "what_v8_proved": [
+    "remote_guardian_precedes_worker_create",
+    "worker_and_gateway_return_to_zero_on_post_arm_launcher_exception",
+    "no_H100_or_science_work_is_needed_to_find_control_plane_races"
+  ],
+  "what_v8_did_not_prove": [
+    "normal_detached_completion",
+    "persistent_volume_exact_artifact_durability",
+    "two_phase_execution_release"
+  ],
+  "promotion_boundary": "NO_RETRY_AND_NO_H100_UNTIL_LOCAL_TWO_PHASE_RELEASE_TESTS_PASS_AND_A_SEPARATELY_FROZEN_VOLUME_INSPECTION_REPORTS_V8_STATE",
+  "next_action": "LOCAL_TWO_PHASE_RELEASE_FIX_AND_TEST_ONLY"
+}

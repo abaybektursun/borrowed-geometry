@@ -1,0 +1,81 @@
+{
+  "bindings": {
+    "config_sha256": "d404a845d32f74cd7163bef7f296f964e4294946e1aa5922c85191cefae51b6a",
+    "direction_file_sha256": "27cc9f24b6ead1c215978a47ba9fd092d6a31672f31dd5bf69b587416fbd9602",
+    "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+    "panel_audit_sha256": "d736c0278cd83a3e034d49040de928eb2608530889fcfa307e6d2e6aadcc7572",
+    "panel_content_sha256": "b644edf8df6d01ca76961c8209f3140fd5fae0ccdc4311faf81c73244fb64bba",
+    "rescue_confirmation_sha256": "d17215bae7bbc922565fb68ab7972e0e5f3dc1256b15855e2c0a5275264b4788",
+    "source_sha256": {
+      "infra/vast/parallax/artifacts.py": "0f0362cba022ea2519b9637e0a9349fb056dc46378a136f2895b7514983461b9",
+      "infra/vast/parallax/audit_scalar_operator_panel.py": "a2f6d48d31248f570d362a66ba781205fe2b948b2159d3a863c8795e763aad6c",
+      "infra/vast/parallax/behavioral_common.py": "62c4cb746c64d3d8925023bcc6865857b052065e3c2eec68c1cf04dcc69e0a45",
+      "infra/vast/parallax/behavioral_model.py": "741e8217615afab16b0204b3644715b6203ff07a2628c494dcc0c2c4d1e819d7",
+      "infra/vast/parallax/g1_common.py": "c184d53a5e65d747bb9527036cb6eea13d00f1f53bc4535ff075d3d83980b6e1",
+      "infra/vast/parallax/materialize_scalar_operator_panel.py": "3a096f1d5f6cfd89fde3118e2f7b77f5455b3f5bc6e7f7d02c1b89e447a25773",
+      "infra/vast/parallax/materialize_tasks.py": "d7a8ffb1ee7be2dfb6c54487625e7dfd5039f226cb501da8655c312381333c87",
+      "infra/vast/parallax/parallax_entities.py": "93da694f5820effe94a1d8d2dfe6e7c2aa2bf41114f1fdd98290275b9753569b",
+      "infra/vast/parallax/parallax_tasks.py": "538178f205a3c6961e49a6084c6f3f367778ae8e5a96233fd6abee13648b8daa",
+      "infra/vast/parallax/scalar_operator.py": "a658e05f7ef711a89cfbeb112530b324c6843df4dc1c9eaf8cccca53ca0e69fe",
+      "infra/vast/parallax/scalar_operator_confirm.py": "a95e7e75726bc8979ce06432f3cf477848da172ef6ce8d8975318e695607e403",
+      "infra/vast/parallax/scalar_operator_freeze.py": "1fc1ed1322d4c79a2f3f6f4fb345922015ea3817c694a3a2d5130933ffa98037",
+      "infra/vast/parallax/scalar_operator_model.py": "a944c14c6b03b20772cfc67da80c9e18a2f93810e04c292959f992139d263465"
+    }
+  },
+  "claim_boundary": "pg2_layer0_real_image_suffix_kl_coherent_full_prefix_scalar_only",
+  "confirmation_metadata_rows_parsed_by_frozen_aggregate_audit": 8,
+  "confirmation_metadata_rows_parsed_by_scientific_runners_before_freeze": 0,
+  "confirmation_seal_sha256": "4877d58ab72be8a84f61df633fe8446a16e93a08c30a8c8cb54ac24f476027b5",
+  "confirmation_unique_items_evaluated_before_freeze": 0,
+  "created_utc": "2026-07-16T11:12:23.738436+00:00",
+  "directions": {
+    "count": 8,
+    "first": "frozen_sensitive_direction",
+    "namespace": "parallax-pg2-scalar-operator-directions-v1",
+    "refit": "forbidden",
+    "remaining": "deterministic_gram_schmidt_gaussian_orthogonal_to_all_predecessors",
+    "seed_hash": "sha256_namespace_colon_direction_index_first_8_bytes_big_endian"
+  },
+  "epsilon": {
+    "bfloat16_field_energy_relative_error_max": 0.005,
+    "central_difference": true,
+    "ladder": [
+      0.0005,
+      0.001,
+      0.002,
+      0.003
+    ],
+    "per_token_fraction_max": 0.005,
+    "selection_after_confirmation": "forbidden",
+    "symmetric_direct_kl": true,
+    "symmetric_kl_max_nats": 0.1,
+    "symmetric_kl_min_nats": 1e-06,
+    "units": "site_activation_rms_fraction",
+    "usable_values_required_per_direction": 3
+  },
+  "gates": {
+    "adjacent_epsilon_jvp_relative_change_max": 0.05,
+    "directions_required": 8,
+    "fisher_vjp_median_relative_error_max": 0.05,
+    "fisher_vjp_p90_relative_error_max": 0.1,
+    "identity_and_zero_add_exact": true,
+    "kl_loglog_slope_median_abs_error_from_two_max": 0.15,
+    "kl_loglog_slope_p90_abs_error_from_two_max": 0.3,
+    "kl_q_median_relative_error_max": 0.05,
+    "kl_q_p90_relative_error_max": 0.1,
+    "parameter_versions_unchanged": true,
+    "psd_relative_negative_tolerance": 1e-06
+  },
+  "schema_version": 1,
+  "stage": "pg2_full_prefix_scalar_operator_confirmation",
+  "status": "FROZEN_FOR_SCALAR_OPERATOR_CONFIRMATION",
+  "verdicts": [
+    "SCALAR_ROUTE_GREEN",
+    "REDESIGN_NUMERICAL_FLOOR_OR_SATURATION",
+    "REDESIGN_KL_QUADRATIC_IDENTITY",
+    "REDESIGN_FISHER_VJP_ROUTE",
+    "REDESIGN_EPSILON_STABILITY",
+    "REDESIGN_PSD",
+    "VOID_MECHANICAL_INTEGRITY"
+  ]
+}

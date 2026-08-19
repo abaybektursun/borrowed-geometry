@@ -1,0 +1,10 @@
+{
+  "billable_clock_started": true,
+  "billable_elapsed_seconds": 45.48784975428134,
+  "billing_phase": "provider_running",
+  "provider_status": "running",
+  "run_id": "parallax-h100-template-control-v1",
+  "status": "WATCHING",
+  "wall_time_unix": 1784268002.495918,
+  "worker_id": 45144333
+}

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T21:57:04Z",
+  "status": "FROZEN_PRIMARY_PG1_V6_MARKET_NO_GO_POST_P1B_ALL_PAID_ACTION_OFF",
+  "source_commit": "0bc5abc07d6d39b6b8e10c3704937e6891eb962c",
+  "predecessor_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v125.json",
+    "sha256": "8a72fc5f3276f7715d1dc1e1569c71009ba86791ab42e5f6899b73e774fc8cf1",
+    "status": "FROZEN_POST_PI0_ARTIFACT_P1B_GREEN_ALL_PAID_ACTION_OFF"
+  },
+  "market_gate": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg1_primary_interface_control_market_gate_v6.json",
+    "sha256": "045806cd9d6757e97c8b568e4b84f3a47302971b7004678a996b5d7573aadde2",
+    "status": "NO_GO_CHEAPEST_ELIGIBLE_H100_ABOVE_FROZEN_CEILING",
+    "observed_cheapest_eligible_dph": 2.6977777777777776,
+    "frozen_ceiling_dph": 2.25
+  },
+  "unlicensed_launch_spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pg1_primary_interface_control_s3_launch_v5.json",
+    "sha256": "eb3e53611bde17192c8270f67fca1abcac84e65649cb7f99b0cc2a0c5b6554b8",
+    "fresh_claim_exists": false,
+    "fresh_complete_no_create_exists": false,
+    "separate_execution_freeze_exists": false
+  },
+  "authorization": {
+    "paid_action": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "H100": false,
+    "model_or_data_read": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "terminal_account": {
+    "Vast_instances": 0,
+    "Vast_volumes": 0
+  },
+  "next_boundary": "READ_ONLY_MARKET_RECHECK_LATER_OR_SEPARATE_NO_PAID_P2_INPUT_RUNTIME_PREPARATION_PACKET",
+  "forbidden": [
+    "relax_the_2_25_DPH_ceiling_after_observing_the_market",
+    "reuse_any_prior_claim_no_create_or_execution_freeze",
+    "create_a_resource_from_this_read_only_market_receipt",
+    "automatic_paid_retry"
+  ],
+  "claim_boundary": "TRANSIENT_PRIMARY_MARKET_NO_GO_AND_ALL_PAID_ACTION_OFF_NO_SCIENTIFIC_RESULT"
+}

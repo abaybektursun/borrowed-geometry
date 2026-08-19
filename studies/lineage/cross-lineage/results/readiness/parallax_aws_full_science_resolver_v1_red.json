@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:46:30Z",
+  "program": "parallax",
+  "status": "RED_CONTROLLER_CONTAINER_NOT_STARTED",
+  "run_id": "full-science-resolve-v1-20260717T014125Z",
+  "instance_id": "i-07b0d399b5cd5f401",
+  "exit_code": 2,
+  "dependency_resolution_started": false,
+  "pip_transaction_started": false,
+  "gpu": false,
+  "model_reads": 0,
+  "data_reads": 0,
+  "image_push": false,
+  "proximate_cause": "docker_create_was_not_followed_by_docker_start_before_report_inspection",
+  "fix": "explicit_docker_start_a_plus_ordering_regression_test",
+  "evidence_directory": "studies/lineage/cross-lineage/results/readiness/parallax_aws_full_science_resolver_v1_red",
+  "claim_boundary": "CONTROLLER_WIRING_FAILURE_NO_DEPENDENCY_OR_SCIENCE_RESULT"
+}

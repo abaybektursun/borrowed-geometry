@@ -1,0 +1,15 @@
+{
+  "base_image": "vastai/base-image:cuda-13.1.2-auto",
+  "base_image_digest": "sha256:4dc9d17083bc5e09dabdcf142db10637823cbf38c4e4253949f508d30d9f1749",
+  "bundle": "parallax-runtime-linux-amd64.tar.gz",
+  "bundle_bytes": 3017704443,
+  "bundle_sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+  "created_utc": "2026-07-16T02:14:45.237413+00:00",
+  "h100_action": "verify_sha256_and_extract_no_pip_no_internet",
+  "installation_location": "persistent Vast gateway only",
+  "platform": "linux/amd64",
+  "requirements_sha256": "04f40dd87d925df19a1d2e8797e2c52147a714d620768f64a6d4ec80aa627e9b",
+  "schema_version": 1,
+  "sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+  "status": "GREEN"
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T02:06:00Z",
+  "status": "GREEN",
+  "provider": "vast.ai",
+  "volume_id": 45042496,
+  "volume_name": "parallax_v1",
+  "machine_id": 45990,
+  "capacity_gb": 4000,
+  "mount_contract": "/volume/parallax",
+  "storage_cost_per_gb_month": 0.10666666666666667,
+  "projected_monthly_cost_usd": 426.6666666666667,
+  "evidence": {
+    "show_volumes_status": "created",
+    "show_volumes_disk_space_gb": 4000.0,
+    "market_audit": "studies/lineage/cross-lineage/results/readiness/vast_market_2026-07-15.json"
+  },
+  "scope": "active durable research volume; no H100 was created"
+}

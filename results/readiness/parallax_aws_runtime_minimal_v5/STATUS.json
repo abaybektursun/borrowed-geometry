@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "run_id": "runtime-minimal-build-v5-20260716T235745Z",
+  "instance_id": "i-02a844c047fd6a1bf",
+  "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal:torch213-min-v5-20260716T235745Z",
+  "exit_code": 0,
+  "finished_utc": "2026-07-17T00:02:11Z"
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T18:18:00Z",
+  "program": "parallax",
+  "stage": "gateway_control_v4_autonomous_stop_preauthorization",
+  "status": "GREEN_AUTHORIZE_ONE_AUTONOMOUS_STOP_PROBE",
+  "scientific_claim": false,
+  "H100_authorized": false,
+  "gpu_work_authorized": false,
+  "local_tests": {
+    "command": "python3 -m pytest -q infra/vast/parallax/tests",
+    "passed": 63,
+    "failed": 0,
+    "key_derivation_vector": "GREEN_EXACT_TWO_MD5_CONCATENATION",
+    "provider_guard_shell_syntax": "GREEN"
+  },
+  "official_contract": {
+    "source": "https://docs.vast.ai/guides/instances/docker-environment",
+    "fallback": "regenerate restricted key from authorized_keys and VAST_CONTAINERLABEL",
+    "self_stop": "vastai stop instance from inside its own container"
+  },
+  "account_preflight": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496,
+    "bootstrap_key_id": 694010,
+    "dedicated_relay_key_id": 1100765
+  },
+  "cost_boundary": {
+    "gateway_price_ceiling_dph": 0.15,
+    "provider_STOP_deadline_seconds": 120,
+    "absolute_provider_TTL_seconds": 300,
+    "maximum_cost_at_ceiling_usd": 0.0125,
+    "all_prior_gateway_control_cost_usd": 0.003
+  },
+  "causal_test": "the local process only observes; the on-instance deadline must regenerate its key and STOP itself",
+  "hard_boundary": "one cheap volume gateway; no H100, model, CUDA, science, inspection, local STOP, or automatic retry"
+}

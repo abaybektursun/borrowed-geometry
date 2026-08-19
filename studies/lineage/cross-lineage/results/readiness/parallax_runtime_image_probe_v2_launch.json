@@ -1,0 +1,27 @@
+{
+  "authorization_claim": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v2_launch.json",
+  "authorization_claim_sha256": "f9863d48a9108b42ddc3fbb02b09bb6887773c60e1ab42bea4832900e14255c8",
+  "automatic_retry": false,
+  "created_instance_ids": [
+    45127658,
+    45127700
+  ],
+  "failure": {
+    "message": "unresolved lifecycle runtime placeholder: import datetime,importlib,importlib.metadata,json,os,pathlib,platform,shutil,subprocess\nroot=pathlib.Path('/tmp/parallax-runtime-image-probe-v2')\nroot.mkdir(parents=True,exist_ok=True)\ncommands=['bash','python3','rsync','ssh','sha256sum']\nmodules={'torch':'torch','transformers':'transformers','peft':'peft','PIL':'Pillow','yaml':'PyYAML','safetensors':'safetensors'}\nexpected={'torch':'2.13.0','transformers':'5.5.4','peft':'0.19.1','PIL':'12.2.0','yaml':'6.0.3','safetensors':'0.8.0'}\nimports={}\nobjects={}\nerrors=[]\nfor module,distribution in modules.items():\n try:\n  obj=importlib.import_module(module);objects[module]=obj\n  imports[module]={'status':'GREEN','version':importlib.metadata.version(distribution)}\n except Exception as error:\n  imports[module]={'status':'RED','error_type':type(error).__name__,'message':str(error)[:500]}\ncommand_paths={name:shutil.which(name) for name in commands}\nversion_errors=[name for name,value in expected.items() if",
+    "type": "LifecycleError"
+  },
+  "final_account_audit": {
+    "active_instances": 0,
+    "instance_ids": [],
+    "query_succeeded": true
+  },
+  "gpu_work_released": false,
+  "market_receipt": "/Users/abaybektursun/projects/ntm-frozen-gemma-parallax/studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v2_launch.market.json",
+  "market_receipt_sha256": "aa289fcbe7bf3d481e909385c96c8313c5a8dcdef45ca2002289cb7286681c8d",
+  "run_id": "parallax-runtime-image-probe-v2",
+  "schema_version": 1,
+  "secrets_logged": false,
+  "stage": "RENDERING_AND_VALIDATING_RUNTIME_CONTRACT",
+  "status": "RED_LAUNCH_FAILED_ACCOUNT_ZERO",
+  "worker_image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd"
+}

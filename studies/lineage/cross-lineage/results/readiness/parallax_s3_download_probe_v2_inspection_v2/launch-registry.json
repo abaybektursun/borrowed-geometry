@@ -1,0 +1,9 @@
+{
+  "reason": "durability_green_stop_intent",
+  "run_id": "parallax-s3-download-probe-v2",
+  "schema_version": 1,
+  "status": "STOPPED",
+  "wall_time_unix": 1784265379.1344192,
+  "worker_id": 45142143,
+  "worker_label": "parallax-worker-parallax-s3-download-probe-v2"
+}

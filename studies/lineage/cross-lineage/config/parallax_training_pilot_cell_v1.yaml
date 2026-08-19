@@ -1,0 +1,87 @@
+schema_version: 1
+program: parallax
+stage: training_artifact_rehearsal
+status: frozen_before_h100
+freeze_id: parallax-training-pilot-cell-v1
+authored: 2026-07-16
+
+provider:
+  name: vast.ai
+  gpu: H100
+  market: all_regions
+  offer_rule: literal_cheapest_offer_passing_suitability_gate
+  maximum_wall_minutes: 30
+  forbidden: [modal, aws, legacy_mlops]
+
+prerequisites:
+  planted_gate: studies/lineage/cross-lineage/results/readiness/training_harness_weight_free_gates_v1.json
+  required_planted_status: GREEN
+  required_exact_resume: true
+
+lineage:
+  id: pg1_pi
+  role: primary
+  checkpoint_role: fused
+  promotion_eligible: false
+
+panel:
+  task_id: vr_a_beans_balanced
+  train_split: train
+  discovery_split: discovery_eval
+  train_per_target: 32
+  discovery_per_target: 8
+  selection: lexicographically_first_item_ids_within_target
+  confirmation_reads: 0
+
+adapter:
+  type: free_lora_plus_connector
+  rank: 4
+  alpha: 8
+  dropout: 0.0
+  bias: none
+  target_scope: language_model_only
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  connector_trainable: true
+  vision_trainable: false
+  trainable_master_dtype: float32
+
+optimizer:
+  family: AdamW
+  learning_rate: 0.001
+  weight_decay: 0.0
+  seed: 17
+  batch_size: 6
+  steps: 16
+  snapshots: [0, 1, 2, 4, 8, 16]
+
+runtime:
+  model_dtype: bfloat16
+  autocast: bfloat16
+  attention: eager
+  use_cache: false
+  local_files_only: true
+  deterministic_algorithms: true
+
+mechanical_adjudication:
+  minimum_objective_drop: 0.01
+  minimum_heldout_probability_gain: 0.01
+  maximum_shuffle_gain: 0.25
+  floor_probability: 0.02
+  ceiling_probability: 0.98
+  shuffle_control_source: weight_free_planted_gate_only
+  promotion_use: forbidden
+
+required_outputs:
+  - deterministic_schedule
+  - step0_and_log_spaced_checkpoints
+  - behavior_after_each_checkpoint_write
+  - fixed_anchor_objective_curve
+  - frozen_parameter_hash_at_each_snapshot
+  - optimizer_and_trainable_hash_at_each_snapshot
+  - mechanical_adjudication
+  - peak_CUDA_bytes
+  - wall_seconds
+  - upload_delete_restore_receipt
+  - figure_stub_from_frozen_result
+
+claim_boundary: PILOT_MECHANICAL_NOT_PROMOTION_ELIGIBLE

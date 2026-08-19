@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T06:16:00Z",
+  "program": "parallax",
+  "status": "FROZEN_INFRA_FAIL_CLOSED_NO_PAID_RUN_AUTHORIZED",
+  "supersedes": "parallax_execution_freeze_v70.json",
+  "scope": "post_ephemeral_s3_rehearsal_v2",
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "paid_launch": false,
+    "h100": false,
+    "gpu_work": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "terminal_state": {
+    "active_vast_instances": 0,
+    "active_vast_volumes": 0,
+    "recurring_vast_storage_usd_per_hour": 0,
+    "v1": "RED_GUARDIAN_LIVENESS_RACE",
+    "v2": "RED_BOOTSTRAP_BUDGET_EXPIRED_BEFORE_DURABILITY",
+    "live_guardian_stop_proof": "GREEN",
+    "live_S3_then_self_destroy_proof": "NOT_REACHED"
+  },
+  "bound_artifacts": {
+    "storage_policy": {
+      "path": "studies/lineage/cross-lineage/config/parallax_cloud_storage_policy_v2.json",
+      "sha256": "04a6297245a4fbd5ca82db030e7e9384786945e526e6de73f22cc390e5fadea0"
+    },
+    "v2_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_ephemeral_s3_terminal_rehearsal_v2.json",
+      "sha256": "e35e9795ad4f329b2ea0fb593c34cc1d46de1abb367873d02a42613f0ddfa3d0"
+    },
+    "v2_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_ephemeral_s3_terminal_rehearsal_v2/receipt.json",
+      "sha256": "3958926731a6805efa16ce1cb353fef196734eb50a389c3a53be6193aa72f945"
+    },
+    "launcher_after_code_only_correction": {
+      "path": "infra/vast/parallax/ephemeral_s3_launch.py",
+      "sha256": "e19c2c3a8b4db135e7dd6cf44daa7d3be516d3075e9c065694ae2e4ae09d6311"
+    },
+    "guardian_after_code_only_correction": {
+      "path": "infra/vast/parallax/ephemeral_guardian.py",
+      "sha256": "e49321a1f9778c929561c250f5d948737a59bd3ba7662974c1be225d411cd0d5"
+    }
+  },
+  "verified_boundaries": [
+    "AWS_S3_is_only_durable_store",
+    "Vast_persistent_volumes_are_forbidden_and_zero",
+    "independent_different_machine_guardian_is_live_proven",
+    "provider_loading_and_hard_STOP_survive_controller_independently",
+    "automatic_paid_retry_is_absent",
+    "planted_S3_failure_STOPs_and_preserves_scratch_in_unit_gate"
+  ],
+  "unverified_boundary": "combined_live_S3_HTTP_200_version_id_then_worker_self_DESTROY",
+  "next_action": "NO_PAID_ACTION;_REQUIRE_SEPARATELY_JUSTIFIED_AND_FROZEN_GATE",
+  "promotion_boundary": "NO_H100_OR_SCIENCE_AUTHORIZATION"
+}

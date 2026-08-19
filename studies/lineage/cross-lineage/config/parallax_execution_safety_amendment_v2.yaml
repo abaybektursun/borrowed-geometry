@@ -1,0 +1,120 @@
+schema_version: 2
+program: parallax
+status: FROZEN_EXECUTION_SAFETY_AMENDMENT_AFTER_V104
+created_utc: 2026-07-18T16:48:00Z
+scope: operational_and_cost_safety_only
+
+frozen_historical_inputs:
+  spec:
+    path: studies/lineage/cross-lineage/research/2026-07-15_parallax_spec.md
+    sha256: 61ac281a9b0b16496651b2166b0494e49e7f73fd890e0625d9d79e4e20f67f6e
+  design_audit:
+    path: studies/lineage/cross-lineage/research/2026-07-15_parallax_design_audit.md
+    sha256: 67032269b4f9b4cc18d25f3e7b0c3d2dfb5abc0adf1722cb8976a46c6f8bd9ba
+  matrix:
+    path: studies/lineage/cross-lineage/config/parallax_matrix.yaml
+    sha256: 9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c
+  launch_packet_template:
+    path: studies/lineage/cross-lineage/config/parallax_launch_packet.template.yaml
+    sha256: ad72548f2d10d9febeb8cbc88f30e25697da86e4a2b842bfb84c4ce44e8cb0e2
+  predecessor_freeze:
+    path: studies/lineage/cross-lineage/config/parallax_execution_freeze_v104.json
+    sha256: 2f8aa921f77f8a0e2466995d1bcb9da8eb2dc6aa94373b0e610dac638026ad63
+    status: FROZEN_POST_PG2_INTERFACE_RED_ALL_PAID_ACTION_OFF
+
+precedence:
+  scientific_design_changed: false
+  outcome_thresholds_changed: false
+  data_or_confirmation_firewalls_changed: false
+  prior_run_identities_reusable: false
+  prior_results_reinterpreted: false
+  future_launchers_must_bind_historical_inputs_and_this_amendment: true
+  frozen_historical_files_must_remain_byte_identical: true
+
+effective_execution:
+  provider: vast.ai
+  gpu_count: 1
+  concurrent_gpu_jobs: 1
+  gpu_required: NVIDIA_H100_80GB_or_larger
+  offer_selection: literal_cheapest_eligible_all_regions_at_mutation_time
+  suitability_gate_before_price_ordering: true
+  quarantined_machines_excluded_before_price_ordering: true
+  physical_host_reuse_required: false
+  exact_device_identity_required_per_cell: true
+  hardware_dependent_timing_comparison: descriptive_only_unless_registered_replay
+  instance_lifetime: one_gated_microstage_then_destroy_after_S3_durability
+  fixed_local_scratch_minimum: forbidden
+  scratch_projection_rule: measured_peak_plus_30pct
+  reserve_disk_fraction: 0.20
+  current_rehearsed_range_cell_scratch_gb: 80
+  current_s3_planning_allocation_tb: 1
+  conditional_full_program_s3_forecast_tb: [1.5, 3.0]
+  s3_allocation_expansion_requires: measured_retention_review_and_fresh_freeze
+  completed_cell_upload: immediate
+  long_cell_durable_checkpoint_interval_minutes: 30
+  automatic_paid_retry: forbidden
+
+runtime:
+  image: 769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:f7407a831951f4c744a9afecf59d248bfadd31d44d012f200bc5055b6d4d4ed6
+  architecture: linux_amd64
+  managed_template_hash: a49dfc59f765f8c5b9c1e0c3a318a486
+  dependency_install_on_H100: forbidden
+  laptop_container_pull_or_build: forbidden
+
+durability:
+  sole_system_of_record: amazon_s3
+  aws_profile: fuelos
+  region: us-east-1
+  versioning_required: true
+  server_side_encryption: AES256
+  exact_version_id_required: true
+  sha256_round_trip_required: true
+  controller_version_pinned_readback_required: true
+  worker_aws_credentials: forbidden
+  presigned_least_authority_transfer: required
+  vast_persistent_volumes: forbidden
+  vast_storage_gateways: forbidden
+  recurring_vast_storage_after_success: 0
+
+lifecycle:
+  one_shot_claim_before_paid_mutation: required
+  whole_account_zero_before_create: required
+  source_set_closure_before_processor_or_model: required
+  guardian_created_before_H100: required
+  guardian_exact_worker_id_ack_before_release: required
+  guardian_independent_hard_destroy_ttl: required
+  processor_or_interface_gate_before_weights: required_when_applicable
+  pre_science_failure_action: terminal_to_S3_then_destroy
+  post_science_upload_failure_action: stop_GPU_preserve_disposable_scratch_for_bounded_manual_S3_recovery
+  success_action: verify_archive_and_terminal_versions_then_destroy
+  known_instance_absence_consecutive_observations: 3
+  whole_account_zero_after_destroy: required
+
+laptop_boundary:
+  role: lightweight_control_plane_only
+  model_bytes: 0
+  dataset_bytes: 0
+  container_bytes: 0
+  research_archive_bytes: 0
+  substantive_analysis: remote_cloud_only
+
+lineage_boundary:
+  primary: SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0
+  supporting: SigLIP_plus_Gemma2_to_PaliGemma2_pt_to_PaliGemma2_mix
+  both_fusion_jumps_required: true
+  shared_object: question_grammar_controls_splits_and_normalized_verdicts
+  single_cross_generation_weight_space_or_causal_chain: false
+  supporting_red_blocks: paired_or_shared_range_claim_only
+  supporting_red_does_not_rewrite: valid_primary_within_lineage_state
+
+authorization:
+  paid_action: false
+  create_vast_instance: false
+  create_vast_volume: false
+  H100: false
+  model_or_data_read: false
+  confirmation: false
+  promotion: false
+  automatic_retry: false
+
+claim_boundary: EXECUTION_POLICY_CORRECTION_ONLY_ALL_PAID_ACTION_OFF

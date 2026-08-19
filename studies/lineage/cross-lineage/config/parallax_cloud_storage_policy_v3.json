@@ -1,0 +1,62 @@
+{
+  "schema_version": 3,
+  "created_utc": "2026-07-18T13:43:00Z",
+  "status": "FROZEN",
+  "scope": "parallax_s3_durability_and_exact_ephemeral_vast_scratch",
+  "supersedes": "parallax_cloud_storage_policy_v2.json",
+  "architecture": {
+    "durable_system_of_record": "amazon_s3",
+    "compute_provider": "vast.ai",
+    "vast_storage_role": "ephemeral_instance_scratch_only",
+    "local_laptop_role": "lightweight_control_plane_and_small_text_receipts_only",
+    "independent_deadman": "cheap_ephemeral_non_h100_guardian_on_a_different_machine"
+  },
+  "s3": {
+    "aws_profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "versioning_required": true,
+    "public_access_block_required": true,
+    "server_side_encryption_required": "AES256",
+    "full_object_sha256_required_from_immutable_version": true,
+    "version_id_required": true
+  },
+  "vast": {
+    "persistent_volumes_forbidden": true,
+    "volume_gateway_relay_forbidden": true,
+    "blanket_scratch_allowance_forbidden": true,
+    "scratch_request_rule": "exact_measured_peak_plus_30_percent_contingency_rounded_up",
+    "unmeasured_scratch_request_forbidden": true,
+    "current_seed17_range_cell_scratch_gb": 80,
+    "scratch_destroyed_with_instance": true,
+    "literal_cheapest_eligible_h100_required": true,
+    "non_h100_rehearsal_required_before_h100": true,
+    "guardian_armed_before_worker_create": true,
+    "guardian_and_worker_machine_ids_must_differ": true,
+    "provider_loading_and_hard_runtime_deadlines_required": true,
+    "automatic_paid_retry": false
+  },
+  "success_terminal_order": [
+    "write_result_atomically_on_ephemeral_scratch",
+    "PUT_terminal_and_required_artifacts_to_exact_private_versioned_S3_keys_with_AES256",
+    "require_S3_HTTP_200_version_ids_sizes_and_SHA256",
+    "worker_self_DESTROY_immediately",
+    "controller_downloads_exact_immutable_versions_and_verifies_encryption_checksums_and_identity",
+    "guardian_observes_worker_absent_and_self_DESTROYS",
+    "persist_small_receipt_in_git",
+    "prove_zero_Vast_instances_and_zero_Vast_volumes"
+  ],
+  "failure_terminal_order": [
+    "if_S3_upload_fails_worker_self_STOPs",
+    "preserve_ephemeral_scratch_only_for_bounded_recovery",
+    "independent_guardian_prevents_further_GPU_billing",
+    "controller_recovers_or_records_failure_then_DESTROYs",
+    "prove_zero_Vast_instances_and_zero_Vast_volumes"
+  ],
+  "cost_invariants": {
+    "recurring_vast_storage_usd_per_hour_after_run": 0,
+    "active_vast_instances_after_run": 0,
+    "active_vast_volumes_after_run": 0,
+    "automatic_paid_retry": false
+  }
+}

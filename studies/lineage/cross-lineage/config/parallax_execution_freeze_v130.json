@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:23:57Z",
+  "status": "FROZEN_ONE_SHOT_LOCAL_P2_DISCOVERY_MANIFEST_AUDIT",
+  "source_commit": "6ddb50671bc0735b1a0cc06957e4f2e9164f9878",
+  "supersedes_for_execution": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v129.json",
+  "predecessor_execution_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v129.json",
+    "sha256": "d4236a858318a1331b8381d70209dabc972973a2225f642a7db5753b12010eeb",
+    "status": "FROZEN_ONE_SHOT_LOCAL_P2_DISCOVERY_MANIFEST_READ",
+    "consumed": true,
+    "reusable": false,
+    "produced_manifest_sha256": "ec7125ca69fdb3e478ee198a74d5690099fdfec0d0d5f6c8993cb3f3053e6287"
+  },
+  "one_shot": {
+    "command_module": "infra.vast.parallax.audit_pi0_text_discovery_manifest",
+    "output": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_text_discovery_manifest_v1_independent_recomputation.json",
+    "refuse_overwrite": true,
+    "consumed_after_output_exists": true,
+    "semantic_rows_may_be_parsed_once": true,
+    "image_bodies_may_be_opened": false
+  },
+  "bindings": {
+    "selection_contract": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_discovery_selection_v1.json",
+      "sha256": "5af468cb1250dd19d4ed22148a52703bb86bbf8d5b875847f64206e0a5f5a2fc"
+    },
+    "frozen_manifest": {
+      "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_discovery_manifest_v1.json",
+      "sha256": "ec7125ca69fdb3e478ee198a74d5690099fdfec0d0d5f6c8993cb3f3053e6287"
+    },
+    "auditor": {
+      "path": "infra/vast/parallax/audit_pi0_text_discovery_manifest.py",
+      "sha256": "f759e2fa563c38397ae434601554ee7b3c53efbdcf7e0c30f22de9cd1e50830b"
+    },
+    "auditor_tests": {
+      "path": "infra/vast/parallax/tests/test_audit_pi0_text_discovery_manifest.py",
+      "sha256": "86608f250dbe547f3f18f4a7263f499dfd37ec115839448d0961319ce3fad70b"
+    },
+    "source_discovery_manifest": {
+      "path": "studies/lineage/cross-lineage/data/parallax_tasks_v1/manifests/items.discovery.jsonl",
+      "sha256": "12a8c184087dffc949ae9fcbacc92e8fbbf92bf59d36b14c02547202e2033902"
+    }
+  },
+  "test_evidence": {
+    "focused_auditor_and_selector_tests": "14_PASS_0_FAIL",
+    "full_PARALLAX_tests": "600_PASS_0_FAIL"
+  },
+  "authorization": {
+    "local_discovery_manifest_audit": true,
+    "science_discovery_metadata_read": true,
+    "science_items_read": true,
+    "image_body_read": false,
+    "model_or_checkpoint_body_read": false,
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "create_vast_instance": false,
+    "create_vast_volume": false,
+    "H100": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "confirmation_items_read": false,
+    "promotion": false,
+    "automatic_retry": false
+  },
+  "required_result": {
+    "status": "GREEN_INDEPENDENT_EXACT",
+    "errors": [],
+    "source_rows_parsed": 3072,
+    "eligible_discovery_rows": 160,
+    "selected_items": 10,
+    "labels": 10,
+    "donor_bijection": true,
+    "exact_items_match": true,
+    "confirmation_values_emitted": 0,
+    "confirmation_items_read": 0,
+    "image_bodies_opened": 0,
+    "endpoint_outputs_read": 0,
+    "model_loads": 0,
+    "GPU_work": false,
+    "paid_compute": false
+  },
+  "forbidden": [
+    "reuse_after_the_audit_output_exists",
+    "import_or_call_the_producer_implementation",
+    "change_the_frozen_manifest",
+    "open_any_image_body",
+    "read_endpoint_or_confirmation_output",
+    "create_AWS_or_Vast_resource",
+    "load_model_or_simulator",
+    "automatic_retry"
+  ],
+  "consumed": false,
+  "reusable": false,
+  "claim_boundary": "ONE_LOCAL_INDEPENDENT_METADATA_RECOMPUTATION_ONLY_NO_CLOUD_IMAGE_VERSION_MODEL_OR_ENDPOINT_RESULT"
+}

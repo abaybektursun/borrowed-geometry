@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/>
+      <stop offset="1" stop-color="#11162c"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity=".28"/>
+    </filter>
+    <style>
+      .title{font:700 44px ui-sans-serif,system-ui,sans-serif;fill:#f7f9ff}
+      .subtitle{font:400 20px ui-sans-serif,system-ui,sans-serif;fill:#aebbd4}
+      .h2{font:700 24px ui-sans-serif,system-ui,sans-serif;fill:#f4f7ff}
+      .body{font:400 17px ui-sans-serif,system-ui,sans-serif;fill:#c4cee0}
+      .small{font:400 14px ui-sans-serif,system-ui,sans-serif;fill:#91a0bc}
+      .mono{font:600 16px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#e8edfa}
+      .barlabel{font:700 15px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#07111f}
+      .big{font:750 30px ui-sans-serif,system-ui,sans-serif;fill:#f7f9ff}
+      .card{fill:#121d31;stroke:#263756;stroke-width:1.5}
+      .grid{stroke:#2b3a55;stroke-width:1}
+      .zero{stroke:#8a9ab8;stroke-width:1.5;stroke-dasharray:6 6}
+      .green{fill:#4ee0a1}.red{fill:#ff6b79}.amber{fill:#ffca67}.blue{fill:#64a8ff}
+    </style>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#bg)"/>
+
+  <text x="70" y="70" class="title">PG2 learns the image signal—and normalizes unequal codebooks</text>
+  <text x="70" y="108" class="subtitle">PG2 · post-hoc token-prior-invariant replay · discovery only, never a rescue gate</text>
+
+  <g filter="url(#shadow)">
+    <rect x="70" y="145" width="340" height="125" rx="18" class="card"/>
+    <rect x="430" y="145" width="340" height="125" rx="18" class="card"/>
+    <rect x="790" y="145" width="340" height="125" rx="18" class="card"/>
+    <rect x="1150" y="145" width="380" height="125" rx="18" fill="#261a26" stroke="#6d3343" stroke-width="1.5"/>
+  </g>
+  <text x="95" y="182" class="small">MAPPING-MARGINALIZED ΔS</text>
+  <text x="95" y="225" class="big green">+0.05994 nats</text>
+  <text x="95" y="251" class="small">global A/B/C preference removed</text>
+  <text x="455" y="182" class="small">PAIRED 95% BOOTSTRAP</text>
+  <text x="455" y="225" class="big">[+0.0443, +0.0762]</text>
+  <text x="455" y="251" class="small">10,000 stratified draws</text>
+  <text x="815" y="182" class="small">BALANCED LABEL NULL</text>
+  <text x="815" y="225" class="big green">p = 0.0001</text>
+  <text x="815" y="251" class="small">0 / 9,999 null draws ≥ observed</text>
+  <text x="1175" y="182" class="small">LOAD-BEARING FAILURE</text>
+  <text x="1175" y="225" class="big red">1 of 3 reverses</text>
+  <text x="1175" y="251" class="small">RED_CODEBOOK_NONUNIFORM</text>
+
+  <rect x="70" y="300" width="920" height="345" rx="20" class="card"/>
+  <text x="100" y="340" class="h2">Learning trajectory after token-prior cancellation</text>
+  <text x="100" y="368" class="small">interaction gain from each codebook’s own fused base · higher is better</text>
+  <line x1="150" y1="395" x2="150" y2="570" class="grid"/>
+  <line x1="150" y1="500" x2="920" y2="500" class="zero"/>
+  <line x1="150" y1="395" x2="920" y2="395" class="grid"/>
+  <line x1="150" y1="570" x2="920" y2="570" class="grid"/>
+  <text x="105" y="401" class="small">+.14</text>
+  <text x="120" y="506" class="small">0</text>
+  <text x="105" y="576" class="small">−.09</text>
+  <polyline points="170,500 310,506 450,524 590,547 730,552 870,530" fill="none" stroke="#ff6b79" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="170,500 310,480 450,475 590,458 730,454 870,413" fill="none" stroke="#4ee0a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="170,500 310,489 450,468 590,441 730,424 870,422" fill="none" stroke="#64a8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#ff6b79"><circle cx="170" cy="500" r="5"/><circle cx="310" cy="506" r="5"/><circle cx="450" cy="524" r="5"/><circle cx="590" cy="547" r="5"/><circle cx="730" cy="552" r="5"/><circle cx="870" cy="530" r="6"/></g>
+  <g fill="#4ee0a1"><circle cx="170" cy="500" r="5"/><circle cx="310" cy="480" r="5"/><circle cx="450" cy="475" r="5"/><circle cx="590" cy="458" r="5"/><circle cx="730" cy="454" r="5"/><circle cx="870" cy="413" r="6"/></g>
+  <g fill="#64a8ff"><circle cx="170" cy="500" r="5"/><circle cx="310" cy="489" r="5"/><circle cx="450" cy="468" r="5"/><circle cx="590" cy="441" r="5"/><circle cx="730" cy="424" r="5"/><circle cx="870" cy="422" r="6"/></g>
+  <text x="151" y="620" class="small">0</text><text x="305" y="620" class="small">1</text><text x="445" y="620" class="small">2</text><text x="585" y="620" class="small">4</text><text x="725" y="620" class="small">8</text><text x="860" y="620" class="small">16 steps</text>
+  <text x="888" y="414" class="small" fill="#4ee0a1">cycle 1</text>
+  <text x="888" y="437" class="small" fill="#64a8ff">cycle 2</text>
+  <text x="888" y="533" class="small" fill="#ff6b79">cycle 0</text>
+
+  <rect x="1010" y="300" width="520" height="345" rx="20" class="card"/>
+  <text x="1040" y="340" class="h2">Same data, three codebooks</text>
+  <text x="1040" y="368" class="small">final ΔS; zero is the frozen uniformity boundary</text>
+  <line x1="1260" y1="395" x2="1260" y2="570" class="zero"/>
+  <text x="1232" y="595" class="small">0</text>
+  <text x="1040" y="422" class="body">cycle 0</text>
+  <rect x="1199" y="399" width="61" height="30" rx="6" fill="#ff6b79"/>
+  <text x="1280" y="421" class="mono red">−0.04056</text>
+  <text x="1040" y="482" class="body">cycle 1</text>
+  <rect x="1260" y="459" width="175" height="30" rx="6" fill="#4ee0a1"/>
+  <text x="1275" y="481" class="barlabel">+0.11650</text>
+  <text x="1040" y="542" class="body">cycle 2</text>
+  <rect x="1260" y="519" width="156" height="30" rx="6" fill="#64a8ff"/>
+  <text x="1275" y="541" class="barlabel">+0.10389</text>
+  <rect x="1040" y="596" width="460" height="1" fill="#2b3a55"/>
+  <text x="1040" y="621" class="small">Absolute S span contracts 0.1805 → 0.0351 (−80.6%).</text>
+  <text x="1040" y="640" class="small">But one route loses signal, so uniform acquisition stays red.</text>
+
+  <rect x="70" y="675" width="650" height="250" rx="20" class="card"/>
+  <text x="100" y="715" class="h2">Every semantic class carries signal</text>
+  <text x="100" y="743" class="small">mapping-marginalized interaction gain</text>
+  <text x="100" y="790" class="body">angular leaf spot</text>
+  <rect x="285" y="770" width="158" height="28" rx="6" fill="#64a8ff"/>
+  <text x="458" y="791" class="mono">+0.05663</text>
+  <text x="100" y="842" class="body">bean rust</text>
+  <rect x="285" y="822" width="61" height="28" rx="6" fill="#ffca67"/>
+  <text x="361" y="843" class="mono">+0.02193</text>
+  <text x="100" y="894" class="body">healthy</text>
+  <rect x="285" y="874" width="284" height="28" rx="6" fill="#4ee0a1"/>
+  <text x="584" y="895" class="mono">+0.10127</text>
+
+  <rect x="745" y="675" width="785" height="250" rx="20" fill="#151d30" stroke="#364461" stroke-width="1.5"/>
+  <text x="775" y="715" class="h2">What changed—and what did not</text>
+  <circle cx="790" cy="760" r="6" class="green"/>
+  <text x="810" y="766" class="body">New mechanism: PG2 learned held-out image association overall.</text>
+  <circle cx="790" cy="802" r="6" class="green"/>
+  <text x="810" y="808" class="body">New hypothesis: training compresses codebook disparity by 80.6%.</text>
+  <circle cx="790" cy="844" r="6" class="red"/>
+  <text x="810" y="850" class="body">Registered PG2 verdict remains RED_SEMANTIC_NONUNIFORM.</text>
+  <circle cx="790" cy="886" r="6" class="amber"/>
+  <text x="810" y="892" class="body">PG1 was not run; primary-lineage evidence is unchanged.</text>
+
+  <text x="70" y="970" class="small">Frozen formula: I = M − row mean − token mean + grand mean · ΔS = S(final) − S(base) · existing V3 replay is explicitly post-hoc</text>
+</svg>

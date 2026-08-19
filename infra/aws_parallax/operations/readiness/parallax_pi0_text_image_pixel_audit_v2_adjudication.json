@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-19T00:46:30Z",
+  "status": "UNLICENSED_PENDING_SEPARATELY_FROZEN_CORRECTED_PIXEL_AUDIT",
+  "input_package": "pi0_P2_ten_item_Linux_runtime_image_package",
+  "licensed": false,
+  "reason_class": "MECHANICAL_AUDITOR_PACKAGE_DEFECT_NOT_SCIENTIFIC_IDENTITY_MISMATCH",
+  "diagnosis": {
+    "predecessor_failure_phase": "compact_dependency_control_row_decode_before_any_pixel_comparison",
+    "predecessor_exact_input_versions_recovered": 13,
+    "predecessor_pixel_comparisons_completed": 0,
+    "predecessor_semantic_raw_or_decoded_identity_mismatch_observed": false,
+    "mechanical_defect": "five_field_dependency_row_was_read_at_positional_index_five_instead_of_the_path_field",
+    "repair": "named_compact_control_fields_on_both_producer_and_consumer_sides"
+  },
+  "unchanged": {
+    "frozen_semantic_items": true,
+    "donor_map": true,
+    "source_train_indices": true,
+    "raw_28x28_pixel_hash_targets": true,
+    "decoded_224x224_RGB_hash_targets": true,
+    "image_transform": true,
+    "packaging_estimand": true
+  },
+  "predecessor": {
+    "path": "infra/aws_parallax/operations/results/parallax_pi0_text_image_pixel_audit_v1/controller-adjudication.json",
+    "sha256": "2bd385148d816ef0f88a127eb4eefcc2070654aef4f217f378d989f6b07fc85b"
+  },
+  "corrected_plants": {
+    "path": "infra/aws_parallax/operations/readiness/parallax_pi0_text_image_pixel_audit_v2_plants.json",
+    "sha256": "234d0db0f9788f56aa64ebd2dd26a8f3cad4b349139504cb25cbb786bf934eed",
+    "focused_passed": 43,
+    "full_PARALLAX_passed": 682
+  },
+  "corrected_no_create": {
+    "path": "infra/aws_parallax/operations/readiness/parallax_pi0_text_image_pixel_audit_v2_no_create.json",
+    "sha256": "35cb0e08ca935c2196424fc9ea94611c66a57d573425f239cd0474ce23d3d2c8",
+    "status": "GREEN_PI0_TEXT_IMAGE_PIXEL_AUDIT_NO_CREATE",
+    "exact_input_version_HEADs": 13,
+    "input_body_bytes_read": 0,
+    "destination_prefix_history": 0,
+    "AWS_EC2_dry_run": "GREEN_DRY_RUN_OPERATION"
+  },
+  "authorization": {
+    "paid_action": false,
+    "AWS_CPU_create": false,
+    "Vast_create": false,
+    "H100": false,
+    "exact_S3_body_read": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "confirmation": false,
+    "automatic_retry": false
+  },
+  "terminal_state": {
+    "PARALLAX_AWS_instances": 0,
+    "PARALLAX_AWS_schedules": 0,
+    "Vast_instances": 0,
+    "Vast_volumes": 0,
+    "paid_compute_active": false
+  },
+  "next_boundary": "SEPARATE_HASH_BOUND_ONE_SHOT_FREEZE_REQUIRED_BEFORE_ONE_CORRECTED_SUB_CENT_AWS_CPU_AUDIT",
+  "claim_boundary": "MECHANICAL_DIAGNOSIS_AND_NO_CREATE_READINESS_ONLY_NO_PIXEL_EQUIVALENCE_OR_SCIENCE_RESULT"
+}

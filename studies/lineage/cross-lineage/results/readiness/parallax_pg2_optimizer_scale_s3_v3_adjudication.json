@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T13:19:27Z",
+  "program": "parallax",
+  "status": "GREEN_PG2_SELECTED_SCALE_MECHANICAL_NONPROMOTION",
+  "run_id": "parallax-pg2-optimizer-scale-s3-v3",
+  "stage": "pg2_supporting_optimizer_scale_microgate",
+  "evidence": {
+    "claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg2_optimizer_scale_s3_v3.json",
+      "sha256": "096be1ed2c4bdd5bc3c24465d74c865c1d504b43e026b7c3cc54f2a04543f0c5"
+    },
+    "execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v93.json",
+      "sha256": "8111aa278681304a0324351fc47bbf5f88f3fcbf9838ea1bfd348ae37574b744"
+    },
+    "receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_pg2_v3/receipt.json",
+      "sha256": "10648d492b4677abaf4c9046a5a689fe15d6229d5c4c03dd03d759a245120409"
+    },
+    "terminal": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_pg2_v3/terminal.json",
+      "sha256": "25062e4659b0f26b1590c37f41a051736b39cfbf8fdeb165b20ddc4198a42e09"
+    },
+    "incremental_launch_state": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_pg2_v3/launch-state.json",
+      "sha256": "5bd014e1e33ef91998ee937842f253b1444198f4130c246a4aabc52224716dec"
+    },
+    "invoice": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_pg2_optimizer_scale_s3_v3_invoice.json",
+      "sha256": "085bb772a49f9506e9681d345ad392f6d8785fdae86a07c1a2da89d2277eaddb"
+    }
+  },
+  "execution": {
+    "supporting_model": "google/paligemma2-3b-pt-224",
+    "revision": "96eeb174da13ca1a2b247e4d0867436296c36420",
+    "gpu": "NVIDIA H100 NVL",
+    "worker_instance_id": 45236650,
+    "guardian_instance_id": 45236571,
+    "worker_rate_usd_per_hour": 2.0148148148148146,
+    "literal_cheapest_eligible_all_regions_at_query_time": true,
+    "inputs": {
+      "objects": 16,
+      "bytes": 6112238618,
+      "durable_provider": "amazon_s3",
+      "vast_storage": "ephemeral_instance_scratch_only"
+    },
+    "timing_seconds": {
+      "model_hydration": 392.84562123194337,
+      "optimizer": 103.10377568751574,
+      "worker_job_including_hydration": 499.74170026369393,
+      "controller_total_including_bootstrap_and_cleanup": 870.0461231248919
+    },
+    "posted_provider_subtotal_usd": 0.361,
+    "automatic_retry": false
+  },
+  "confound_audit": {
+    "source_and_prior_dynamic_gate": "GREEN",
+    "prior_zero_delta_logits_bit_exact": true,
+    "prior_gradient_norm": 41.3835571901081,
+    "same_training_code_and_task_hashes": true,
+    "exact_model_objects": 9,
+    "exact_model_bytes": 6099504596,
+    "discovery_images_removed_before_model_load": 24,
+    "discovery_items_evaluated": 0,
+    "confirmation_items_read": 0,
+    "train_images_present": 96,
+    "all_arms_finite": true,
+    "all_arms_hard_stopped": false,
+    "all_required_trainable_tensors_had_gradients": true,
+    "frozen_parameter_hash_unchanged_in_every_arm": true
+  },
+  "optimizer_adjudication": {
+    "verdict": "GREEN_SELECTED_SCALE",
+    "selection_rule": "lowest_learning_rate_passing_bounded_target_window",
+    "pass_window_final_objective_ratio": [0.5, 0.9],
+    "selected_learning_rate": 0.00001,
+    "arms": [
+      {
+        "learning_rate": 0.0003,
+        "final_objective_ratio": 0.05900066124824645,
+        "maximum_objective_ratio": 1.0,
+        "maximum_gradient_norm": 39.39034513727701,
+        "passed": false,
+        "reason": "TOO_AGGRESSIVE_FOR_REGISTERED_WINDOW"
+      },
+      {
+        "learning_rate": 0.0001,
+        "final_objective_ratio": 0.05071406863020556,
+        "maximum_objective_ratio": 1.0,
+        "maximum_gradient_norm": 39.39034513727701,
+        "passed": false,
+        "reason": "TOO_AGGRESSIVE_FOR_REGISTERED_WINDOW"
+      },
+      {
+        "learning_rate": 0.00003,
+        "final_objective_ratio": 0.1886584865503858,
+        "maximum_objective_ratio": 1.0,
+        "maximum_gradient_norm": 39.39034513727701,
+        "passed": false,
+        "reason": "TOO_AGGRESSIVE_FOR_REGISTERED_WINDOW"
+      },
+      {
+        "learning_rate": 0.00001,
+        "final_objective_ratio": 0.5291694185821341,
+        "maximum_objective_ratio": 1.0,
+        "maximum_gradient_norm": 39.39034513727701,
+        "passed": true,
+        "reason": "INSIDE_REGISTERED_WINDOW_AND_LOWEST_PASSING_RATE"
+      }
+    ]
+  },
+  "lineage_firewall": {
+    "primary_causal_chain": "SigLIP_plus_Gemma1_to_PaliGemma1_to_pi0",
+    "PG2_role": "supporting_replication_and_boundary_model_only",
+    "PG1_selected_learning_rate_imported_as_PG2_answer": false,
+    "PG2_calibrated_independently": true,
+    "same_selected_learning_rate_observed": 0.00001,
+    "raw_cross_generation_objective_comparison": "FORBIDDEN",
+    "dimensionless_within_lineage_pass_profile_comparison": "ALLOWED_SUPPORTING_ONLY",
+    "profile_result": {
+      "PG1_passing_rates": [0.00003, 0.00001],
+      "PG2_passing_rates": [0.00001],
+      "interpretation": "same conservative endpoint but a narrower registered PG2 pass window"
+    },
+    "single_cross_model_causal_chain_claimed": false
+  },
+  "durability_and_cleanup": {
+    "terminal_s3": {
+      "bucket": "pg-lineage-769063704696",
+      "key": "parallax/results/parallax-pg2-optimizer-scale-s3-v3/terminal.json",
+      "version_id": "Gf8bDf5Zk.wAqdKgz0r5ipHSFFDQi4_9",
+      "bytes": 64659,
+      "sha256": "25062e4659b0f26b1590c37f41a051736b39cfbf8fdeb165b20ddc4198a42e09",
+      "server_side_encryption": "AES256",
+      "versions": 1,
+      "delete_markers": 0
+    },
+    "destroy_reason": "S3_durable",
+    "destroy_reissues": 0,
+    "known_instance_absence_observations": 3,
+    "whole_account_zero_observations": 3,
+    "terminal_instances": 0,
+    "terminal_volumes": 0
+  },
+  "decision": {
+    "PG2_optimizer_scale": "ANSWERED",
+    "next_high_information_action": "one_PG2_seed17_nonpromotion_range_screen_at_independently_selected_LR_1e-5",
+    "PG1_seed29_before_PG2_seed17_range_decision": "FORBIDDEN_AS_WASTEFUL",
+    "G3": "NOT_GREEN",
+    "promotion": false,
+    "scientific_claim": false
+  },
+  "claim_boundary": "SUPPORTING_MECHANICAL_OPTIMIZER_CALIBRATION_ONLY_NO_PRIMARY_CHAIN_OR_TASK_RANGE_INFERENCE"
+}

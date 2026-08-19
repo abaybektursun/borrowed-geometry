@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T22:52:00Z",
+  "program": "parallax",
+  "stage": "runtime_image_compatibility_probe",
+  "status": "RED_PROVIDER_LOADING_TIMEOUT_NO_RUNTIME_ADJUDICATION",
+  "scientific_claim": false,
+  "runtime_compatibility_adjudicated": false,
+  "reason": "The exact image remained in provider loading for the full frozen window and never accepted SSH.",
+  "frozen_window": {
+    "maximum_provider_loading_seconds": 600,
+    "maximum_worker_prearm_seconds": 60,
+    "launcher_observation_seconds_claim_to_final_packet": 707.169145,
+    "ssh_attempts": 0
+  },
+  "image": {
+    "reference": "pytorch/pytorch@sha256:db80a41f8428644cebcb3d75b0b62df334ab6c0e75785951eb25f48bfbd42407",
+    "compressed_bytes": 3037857720,
+    "dominant_layer_bytes": 2874255856,
+    "last_observed_provider_message": "f4d2483a1161: Verifying Checksum",
+    "became_runnable": false
+  },
+  "market": {
+    "worker_offer_id": 26497017,
+    "worker_instance_id": 45123693,
+    "worker_gpu": "RTX A2000",
+    "worker_dph": 0.061481481481481484,
+    "worker_cuda_max_good": 13.0,
+    "worker_driver": "580.82.09",
+    "gateway_instance_id": 45123679,
+    "gateway_dph": 0.10014814814814815,
+    "all_regions": true,
+    "literal_cheapest_qualifying_at_launch_query": true
+  },
+  "execution_boundary": {
+    "gateway_guardian_armed_before_worker": true,
+    "worker_command_gate_reached": false,
+    "detached_supervisor_reached": false,
+    "execution_release_reached": false,
+    "gpu_work_released": false,
+    "model_reads": 0,
+    "data_reads": 0,
+    "probe_artifacts_expected": 1,
+    "probe_artifacts_produced": 0
+  },
+  "teardown": {
+    "structured_failure_packet": "GREEN",
+    "worker_stop_requested_by_loading_guard": true,
+    "launcher_stop_before_destroy_cleanup": true,
+    "final_account_query_succeeded": true,
+    "final_active_instances": 0,
+    "account_zero": true
+  },
+  "cost_accounting": {
+    "gateway_elapsed_cost_estimate_usd": 0.019673,
+    "worker_remained_in_provider_loading": true,
+    "worker_exact_invoice_available": false,
+    "variable_bandwidth_invoice_available": false,
+    "claim": "No exact total-cost claim until provider invoice data are available."
+  },
+  "bound_evidence": {
+    "launch_packet": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v1_launch.json",
+      "sha256": "af4f5bebd78678ab217d4649824cf002a246e3e1401ba7a55b0db57011c44b91"
+    },
+    "market_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_v1_launch.market.json",
+      "sha256": "877099bd0d6d473db90a4c9bf4b25b21c7e11b4415de65a1fddcac8662d58f4b"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v1_launch.json",
+      "sha256": "34f36c55e41ed9d7cd5b13417ba9a1adafa22e01f8644140512f1a83718f1692"
+    },
+    "frozen_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v33.json",
+      "sha256": "347d35d80e6f48c2a9def28a7836068dc9b812fce6a1b65ad533b74e61ab1dbb"
+    }
+  },
+  "one_shot_consumed": true,
+  "automatic_retry": false,
+  "decision": "REJECT_COLD_PUBLIC_IMAGE_PULL_AS_NEXT_STAGING_MECHANISM",
+  "next_design_requirement": "Use a materially smaller or prepositioned runtime path, test it off-H100, and freeze a new estimand; do not replay v1."
+}

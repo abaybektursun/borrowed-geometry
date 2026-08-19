@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T20:08:57Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CHEAP_NON_H100_LIFECYCLE_PLANT_ONLY",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v31.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch_max_uses": 1,
+    "paid_inspection_authorized": false,
+    "paid_control_probe_authorized": false,
+    "non_h100_lifecycle_worker": true,
+    "h100_lifecycle_worker": false,
+    "h100_research": false,
+    "gpu_work": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "exact_scope": {
+    "run_id": "parallax-lifecycle-live-v8",
+    "job": "four-second atomic byte plant with CUDA_VISIBLE_DEVICES empty",
+    "worker_selection": "cheapest non-H100 worker with reliability at least 0.99, static IP, and two direct ports across all regions",
+    "gateway_selection": "cheapest rentable offer on persistent-volume machine",
+    "persistent_volume_id": 45042496,
+    "claim_path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_lifecycle_live_v8_launch.json"
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v20.json",
+      "sha256": "f8e6274bb22f71c899bf9536d9455702d5d14256da161f818c6de3f2d8e42805"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_lifecycle_live_rehearsal_job_v8.json",
+      "sha256": "f8ecceabd658c4627727b405b6b68eb13f7855257552cbf86cabb2f588a9b95f"
+    },
+    "preauthorization_gate": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_v8_preauthorization_gate.json",
+      "sha256": "d1231988d1b6fe173119861c188fbde5e7ff5f62d33c5a029215b61e1a1f9b43"
+    }
+  },
+  "required_before_mutation": [
+    "account_has_zero_instances",
+    "claim_path_does_not_exist",
+    "all_bound_hashes_match",
+    "88_lifecycle_tests_pass",
+    "8_weight_free_branches_pass",
+    "exact_local_job_bytes_match_3_of_3",
+    "detached_local_reaper_arms_before_gateway_create",
+    "live_endpoint_scoped_STOP_receipt_is_green"
+  ],
+  "data_and_cost_guarantees": [
+    "every_frozen_expected_artifact_must_match_size_and_sha256_before_destroy",
+    "first_exact_complete_final_pass_immediately_requests_STOP_then_DESTROY",
+    "unproven_exact_set_requests_STOP_and_preserves_worker_disk",
+    "worker_has_independent_nonrenewable_210_second_hard_STOP",
+    "gateway_has_independent_660_second_DESTROY",
+    "normal_completion_does_not_wait_for_local_controller",
+    "no_automatic_retry"
+  ],
+  "required_after_arm": [
+    "local_controller_performs_no_teardown",
+    "provider_account_is_polled_until_zero",
+    "no_retry_if_any_gate_is_red"
+  ],
+  "promotion_boundary": "NO_H100_RETRY_UNTIL_SEPARATE_VOLUME_REATTACH_PROVES_ALL_THREE_EXPECTED_ARTIFACT_HASHES_AND_TERMINAL_RECEIPTS",
+  "next_action": "CONSUME_THE_SINGLE_GUARDED_CHEAP_LAUNCH_CLAIM"
+}

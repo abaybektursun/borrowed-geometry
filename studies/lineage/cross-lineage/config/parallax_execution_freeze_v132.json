@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T23:59:07Z",
+  "status": "FROZEN_ONE_SHOT_PI0_P2_TEXT_IMAGE_STAGE_AWS_CPU",
+  "scope": "exact_ten_selected_P2_text_images_and_three_dependencies_to_durable_versioned_S3",
+  "run_id": "parallax-pi0-p2-text-image-s3-stage-v1",
+  "source_commit": "48e5229bf71b9a2f9a6d41bf11343acf07d18727",
+  "predecessor_freeze": {
+    "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v131.json",
+    "sha256": "e43a5e7bd0ebcff75a09ba661298acc7627749471532e69bee730af786fa7d74",
+    "status": "FROZEN_POST_P2_TEXT_SEMANTIC_MANIFEST_GREEN_ALL_PAID_ACTION_OFF"
+  },
+  "spec": {
+    "path": "studies/lineage/cross-lineage/config/parallax_pi0_p2_text_image_s3_stage_v1.json",
+    "sha256": "13b3210ebe80467e17e0271b7c157073c2d1947b1decaeb81e9f148569b95d62"
+  },
+  "no_create": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_text_image_stage_no_create_v1.json",
+    "sha256": "f897ac1d34a537f92bd6a8d84638a97782a537bb403581ccebcc4146cbda8500",
+    "status": "GREEN_PI0_P2_TEXT_IMAGE_STAGE_NO_CREATE"
+  },
+  "planted_tests": {
+    "path": "studies/lineage/cross-lineage/results/readiness/parallax_pi0_p2_text_image_stage_planted_tests_v1.json",
+    "sha256": "2d24e82c718c6f71fcabb30d33133c32000096e2bf53a004cacbab86f90d68ae",
+    "status": "GREEN_PI0_P2_TEXT_IMAGE_STAGE_PLANTED_TESTS"
+  },
+  "launcher": {
+    "path": "infra/aws_parallax/pi0_text_image_stage_launch.py",
+    "sha256": "b1d71649519e044b81dd79c5bfb15f2dec7129f635ffa04fbfb1d71927f94420"
+  },
+  "user_data": {
+    "path": "infra/aws_parallax/pi0_text_image_stage_user_data.sh",
+    "sha256": "4128d4da029a8d148bcf1ca771fa064e5f18df49c32001d2bf4cadee8d65af61",
+    "rendered_bytes": 15409,
+    "EC2_raw_limit_bytes": 16384
+  },
+  "authorization": {
+    "paid_action": true,
+    "AWS_CPU_create": true,
+    "Vast_create": false,
+    "H100": false,
+    "exact_dependency_body_read": true,
+    "selected_discovery_image_body_generation": true,
+    "exact_S3_version_full_body_readback": true,
+    "confirmation_items_read": false,
+    "model_body_read": false,
+    "model_load": false,
+    "simulator_start": false,
+    "training": false,
+    "automatic_retry": false
+  },
+  "exact_input_envelope": {
+    "public_dependencies": 3,
+    "public_dependency_body_bytes": 33492935,
+    "selected_source_split": "train",
+    "selected_source_indices": [450, 423, 411, 459, 488, 353, 483, 438, 418, 426],
+    "decompressed_prefix_max_source_index": 488,
+    "selected_images": 10,
+    "expected_selected_image_bytes": 126855,
+    "Fashion_MNIST_test_or_confirmation_source_requests": 0,
+    "model_loads": 0,
+    "simulator_starts": 0,
+    "GPU_operations": 0
+  },
+  "one_shot_envelope": {
+    "provider": "aws_ec2_spot_CPU",
+    "instance_type": "t3a.small",
+    "availability_zone": "us-east-1f",
+    "observed_spot_USD_per_hour": 0.0084,
+    "observed_market_utc": "2026-07-18T23:54:51.344410+00:00",
+    "frozen_spot_ceiling_USD_per_hour": 0.012,
+    "instances": 1,
+    "root_disk_gb": 8,
+    "root_disk_encrypted": true,
+    "root_disk_delete_on_termination": true,
+    "maximum_external_reaper_minutes": 20,
+    "maximum_compute_USD": 0.004,
+    "maximum_root_EBS_USD": 0.001,
+    "maximum_one_shot_infrastructure_USD": 0.01,
+    "retries": 0
+  },
+  "release_order": [
+    "revalidate_all_three_frozen_direct_HTTPS_HEADs_without_body_reads",
+    "revalidate_zero_AWS_and_Vast_and_unused_one_shot_S3_prefix",
+    "revalidate_S3_versioning_encryption_public_block_worker_role_and_live_CPU_spot_ceiling",
+    "create_one_CPU_spot_instance_with_8GB_encrypted_delete_on_terminate_root_and_shutdown_termination",
+    "arm_independent_EventBridge_termination",
+    "publish_instance_bound_release",
+    "download_each_exact_dependency_to_disposable_cloud_scratch",
+    "require_frozen_byte_count_and_published_MD5_or_SHA256",
+    "upload_each_dependency_with_full_object_SHA256_to_one_collision_free_run_scoped_S3_key",
+    "delete_each_dependency_source_copy_and_read_back_its_exact_immutable_S3_version_in_full",
+    "install_only_the_recovered_exact_Pillow_wheel_without_index_or_dependencies",
+    "request_no_Fashion_MNIST_test_or_confirmation_source",
+    "decompress_only_the_train_prefix_through_source_index_488",
+    "recompute_the_ten_semantic_item_IDs_labels_and_source_indices",
+    "construct_exactly_ten_RGB_224x224_BICUBIC_PNGs",
+    "record_raw_28x28_decoded_RGB_and_PNG_SHA256s",
+    "upload_each_PNG_with_full_object_SHA256_then_delete_and_exact_version_read_back",
+    "require_each_recovered_PNG_byte_count_SHA256_and_decoded_RGB_SHA256",
+    "write_small_worker_receipt_and_terminal_to_versioned_encrypted_S3",
+    "worker_shutdown_immediately",
+    "controller_request_termination_before_downloading_receipts_or_auditing_metadata",
+    "controller_verify_all_thirteen_exact_versions_sizes_checksums_encryption_metadata_and_readback_proofs",
+    "retain_the_thirteen_proven_durable_versions",
+    "delete_schedule_and_prove_AWS_and_Vast_zero"
+  ],
+  "stop_on": [
+    "any_nonzero_cloud_account_before_create",
+    "any_prior_object_or_delete_marker_under_the_one_shot_run_prefix",
+    "any_source_authority_size_or_frozen_transport_ETag_drift",
+    "any_live_CPU_spot_price_above_0_012_USD_per_hour",
+    "any_worker_role_or_S3_safety_drift",
+    "rendered_user_data_at_or_above_16000_bytes",
+    "reaper_not_armed_before_release",
+    "any_dependency_byte_count_MD5_or_SHA256_mismatch",
+    "any_semantic_item_ID_target_source_index_prompt_or_candidate_drift",
+    "any_PNG_byte_count_or_SHA256_mismatch_to_the_frozen_manifest",
+    "any_raw_or_decoded_pixel_readback_mismatch",
+    "any_S3_VersionId_service_checksum_encryption_metadata_or_exact_version_readback_failure",
+    "any_confirmation_model_simulator_GPU_or_training_operation",
+    "worker_terminal_failure",
+    "any_request_for_retry"
+  ],
+  "forbidden": [
+    "laptop_dependency_dataset_or_image_body_bytes",
+    "Fashion_MNIST_test_file_or_confirmation_item_read",
+    "full_task_bank_rematerialization",
+    "model_or_checkpoint_read",
+    "model_load_simulator_start_rollout_training_or_endpoint_evaluation",
+    "Vast_instance_volume_or_H100_creation",
+    "Docker_or_local_VM",
+    "reuse_of_this_run_id_after_any_terminal_attempt",
+    "automatic_paid_retry"
+  ],
+  "claim_boundary": "ONE_SUBCENT_CPU_INPUT_STAGING_ACTION_ONLY_NO_MODEL_ENDPOINT_SIMULATOR_GPU_TRAINING_CONFIRMATION_OR_SCIENTIFIC_RESULT"
+}

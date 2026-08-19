@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T00:26:00Z",
+  "program": "parallax",
+  "stage": "runtime_image_probe_v3_preauthorization",
+  "status": "GREEN_FOR_ONE_CHEAP_NON_H100_BOUNDED_GPU_CAPABILITY_SMOKE",
+  "scientific_claim": false,
+  "account_before_authorization": {
+    "active_instances": 0,
+    "persistent_volume_id": 45042496
+  },
+  "verification": {
+    "parallax_vast_tests": "GREEN_119_PASSED",
+    "v13_lifecycle_normal_and_reattach": "GREEN",
+    "bounded_local_retrieval": "GREEN_PLANTED",
+    "upload_journal_and_manifest_rotation": "GREEN_PLANTED",
+    "structured_capability_failure_packet": "GREEN_PLANTED_ACCOUNT_ZERO",
+    "ephemeral_private_registry_auth": "GREEN_FUELOS_ONLY_NO_SECRET_PERSISTENCE",
+    "exact_full_runtime_render_and_command_compile": "GREEN_REGRESSION_TESTED",
+    "exact_image_registry_manifest": "GREEN_AMD64_SHA256",
+    "host_driver_floor": "GREEN_CUDA_MAX_GOOD_AT_LEAST_13",
+    "one_shot_claim_absent": true
+  },
+  "bound_inputs": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v36.json",
+      "sha256": "5aeee3829862aebdfb67d10684c0b9ab738aba4b4bcf529512061be3a530b98b"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v3.json",
+      "sha256": "e37beaa9201384e834b97cf35689a76a7949c962b0784246088a7fc502db6b11"
+    },
+    "read_only_market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_market_preflight_v3.json",
+      "sha256": "9a960e96303d4d24b1feb98ac5924abee08f5c4c3b760b85e0a44f078cdc0938"
+    },
+    "image_registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_minimal_ecr_registry_v1.json",
+      "sha256": "984eaa1a690873a7881e706f454fa85a0050428a1f565aff4ca36e2976a944a7"
+    },
+    "v13_green_lifecycle": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_lifecycle_live_v13_green.json",
+      "sha256": "35ae49a4f5b905b8e3bae2a0feacd886e6df450151018a5a0f04d4575611c852"
+    }
+  },
+  "image_audit": {
+    "worker_reference": "769063704696.dkr.ecr.us-east-1.amazonaws.com/parallax/runtime-minimal@sha256:04373f00e4c7f751a7b0729fa879194f01a990fe9debe34e13f10ca9afd26bdd",
+    "architecture": "amd64",
+    "compressed_bytes": 1925654692,
+    "smaller_than_rejected_public_image_percent": 36.611425257,
+    "live_commands_checked_before_release": ["bash", "python3", "rsync", "ssh", "sha256sum"],
+    "live_imports_checked_by_job": ["torch", "transformers", "peft", "PIL", "yaml", "safetensors"],
+    "model_class_imports_without_weights": ["AutoProcessor", "PaliGemmaForConditionalGeneration", "LoraConfig", "TaskType"]
+  },
+  "market_audit": {
+    "selection": "literal_cheapest_suitable_cuda_compatible_nonresearch_worker_all_regions_at_query_time",
+    "selected_worker_offer_id_at_preflight": 26497017,
+    "selected_worker_gpu": "RTX A2000",
+    "selected_worker_cuda_max_good": 13.0,
+    "selected_worker_dph": 0.061481481481481484,
+    "launch_requeries_market_inside_guarded_launcher": true
+  },
+  "rental_cost_bounds_excluding_variable_bandwidth": {
+    "worker_price_ceiling_dph": 0.08,
+    "worker_prearm_ceiling_usd": 0.0013333333333333333,
+    "worker_hard_stop_ceiling_usd": 0.0033333333333333335,
+    "gateway_price_ceiling_dph": 0.15,
+    "gateway_ttl_seconds": 1350,
+    "gateway_ceiling_usd": 0.05625,
+    "combined_ceiling_usd": 0.059583333333333335
+  },
+  "confound_audit": {
+    "model_loaded": false,
+    "dataset_loaded": false,
+    "H100": false,
+    "training": false,
+    "science": false,
+    "host_driver_compatible_with_candidate_cuda": true,
+    "only_gpu_work": "TWO_ELEMENT_TENSOR_FORWARD_BACKWARD_AND_SYNCHRONIZE",
+    "only_question": "DOES_THE_COMPACT_IMAGE_LOAD_AND_LINK_THE_FROZEN_RUNTIME_ON_VAST",
+    "automatic_retry": false
+  },
+  "one_shot_claim": {
+    "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_runtime_image_probe_v3_launch.json",
+    "exists_before_launch": false,
+    "maximum_uses": 1
+  },
+  "decision": "AUTHORIZE_EXACTLY_ONE_CHEAP_NON_H100_TINY_GPU_NO_MODEL_NO_DATA_RUNTIME_IMAGE_PROBE"
+}

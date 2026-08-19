@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T03:36:19Z",
+  "program": "parallax",
+  "status": "FROZEN",
+  "scope": "execution_order_only",
+  "artifacts": {
+    "truth_sprint_v2": {
+      "path": "studies/lineage/cross-lineage/config/parallax_truth_sprint_v2.yaml",
+      "sha256": "991565b3fde291f13aff6a01585cb7338e422cd61769343490ce9ae20564386b"
+    },
+    "execution_audit_v2": {
+      "path": "studies/lineage/cross-lineage/research/2026-07-15_parallax_execution_audit_v2.md",
+      "sha256": "d0153f1fd74f576c7532c921309d3f6a8c895b732d54881225d07ed80111c607"
+    }
+  },
+  "invariants": [
+    "No estimand, threshold, arm, firewall, or claim boundary changed.",
+    "The design freeze parallax-design-v1 remains immutable.",
+    "No H100 science had started when this execution order was frozen."
+  ]
+}

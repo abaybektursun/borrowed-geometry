@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-17T01:25:00Z",
+  "program": "parallax",
+  "status": "FROZEN_ONE_SHOT_CORRECTED_CUDA13_RUNTIME_PROBE_V5_AUTHORIZED",
+  "provider": "vast.ai",
+  "supersedes": "parallax_execution_freeze_v60.json",
+  "authorization": {
+    "create_instances": true,
+    "paid_launch": true,
+    "paid_inspection": false,
+    "paid_control_probe": false,
+    "worker": "ONE_CHEAP_NON_H100_ONLY",
+    "h100": false,
+    "gpu_work": "ONE_TWO_ELEMENT_TENSOR_CAPABILITY_SMOKE_ONLY",
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "science": false,
+    "automatic_retry": false
+  },
+  "bound_artifacts": {
+    "lifecycle_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_vast_lifecycle_spec_v40.json",
+      "sha256": "9a95e360b26c0cf11a1b73df4cdf3ff3ac8e2638f41c2d82ed4f6bb6e9b3945f"
+    },
+    "job_spec": {
+      "path": "studies/lineage/cross-lineage/config/parallax_runtime_image_probe_job_v5.json",
+      "sha256": "b75ec638377bc6793a87b42a17b6ecaa2072f2d8a547874ab4379c8b3fb7a996"
+    },
+    "preauthorization": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_preauthorization_v5.json",
+      "sha256": "fd499a800f5d35f01c90f63ec7eac8f1d9fb553ee6ad843c77cd0a3c360a70cf"
+    },
+    "market_preflight": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_image_probe_market_preflight_v5.json",
+      "sha256": "c81320648624d3b73351e8e968818609e88e06a674dd58063929f657d67a51fa"
+    },
+    "registry_receipt": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_runtime_cuda13_ecr_registry_v1.json",
+      "sha256": "f13a1439cab6cd2ce870c708f70157e1e859673847076b20802ed3f8f5af5a2b"
+    },
+    "launcher": {
+      "path": "infra/vast/parallax/guarded_launch.py",
+      "sha256": "7d580db982070b61332d15be3d99dd3dbf7bd25d7625390be97aa33910d9f9bb"
+    }
+  },
+  "required_before_create": {
+    "full_test_suite": "122_PASSED",
+    "current_spec_validation": "GREEN",
+    "exact_full_runtime_render_and_command_compile": "GREEN_V5",
+    "production_shared_runtime_contract_builder_and_validator": "GREEN_EXACT_V5_COMPLETE_CONTRACT",
+    "vast_active_instances": 0,
+    "one_shot_claim_absent": true,
+    "ephemeral_ECR_token_source": "AWS_CLI_PROFILE_FUELOS_ONLY"
+  },
+  "next_action": "RUN_EXACT_GUARDED_ONE_SHOT_V5_THEN_REVOKE_ALL_PAID_PATHS",
+  "promotion_boundary": "NO_H100_NO_MODEL_NO_DATA_NO_TRAINING_NO_SCIENCE_NO_RETRY",
+  "runtime_probe_v5": {
+    "status": "AUTHORIZED_NOT_YET_CONSUMED",
+    "maximum_uses": 1,
+    "provider_loading_limit_seconds": 600,
+    "maximum_runtime_seconds": 60,
+    "maximum_idle_gpu_seconds_after_durable_result": 5,
+    "worker_image_compressed_bytes": 4133936899,
+    "private_registry_secret_persisted": false,
+    "model_reads": 0,
+    "data_reads": 0,
+    "worker_image_unpacked_bytes": 8660570882,
+    "worker_disk_margin_bytes": 7205496209
+  }
+}

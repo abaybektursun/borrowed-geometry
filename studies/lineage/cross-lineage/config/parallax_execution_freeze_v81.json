@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T08:50:15Z",
+  "program": "parallax",
+  "status": "FROZEN_POST_V3_GREEN_NO_PAID_ACTION",
+  "scope": "post_pg1_optimizer_scale_microgate",
+  "run_id": "parallax-pg1-optimizer-scale-s3-v3",
+  "automatic_paid_retry": false,
+  "authorization": {
+    "create_vast_instances": false,
+    "create_vast_volumes": false,
+    "h100": false,
+    "model_reads": false,
+    "data_reads": false,
+    "training": false,
+    "discovery_evaluation": false,
+    "confirmation": false,
+    "promotion": false,
+    "science_claim": false
+  },
+  "bound_artifacts": {
+    "prior_execution_freeze": {
+      "path": "studies/lineage/cross-lineage/config/parallax_execution_freeze_v80.json",
+      "sha256": "8dd04a71e54875973d5b946884f0c76131776b7f9b051feb6fb5f48ede1a8bdd"
+    },
+    "one_shot_claim": {
+      "path": "studies/lineage/cross-lineage/results/readiness/claims/parallax_pg1_optimizer_scale_s3_v3.json",
+      "sha256": "46cff85c32becad24d2ca75534c791b45d2f517e43dd3ed83073b06f04bb2deb"
+    },
+    "controller_receipt": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_v3/receipt.json",
+      "sha256": "ca75844faaa25f442724f186bccb6265285d985ab46b578b9b1a6a2655db87d9"
+    },
+    "terminal_packet": {
+      "path": "studies/lineage/cross-lineage/results/parallax_training_optimizer_scale_gate_v3/terminal.json",
+      "sha256": "5a1155631ba0d2c27ebffe94000c529dfe8e996097e52a17c4c518599df23512"
+    },
+    "adjudication": {
+      "path": "studies/lineage/cross-lineage/results/readiness/parallax_optimizer_scale_s3_v3_adjudication.json",
+      "sha256": "1c991caf81b084ce88ff5fdcbc5a80cc1bc6fdb63308006c8b658f9e59cd2880"
+    }
+  },
+  "scientific_state": {
+    "optimizer_scale_verdict": "GREEN_SELECTED_SCALE",
+    "selected_learning_rate": 0.00001,
+    "g3_task_range": "UNANSWERED",
+    "pg2_training": "NOT_LICENSED_UNTIL_ONE_CLEAN_PRIMARY_PILOT",
+    "big_run": "NO_GO"
+  },
+  "next_authorized_work": "READ_ONLY_AUDIT_AND_DESIGN_OF_ONE_CLEAN_PG1_NONPROMOTION_PILOT",
+  "paid_resume_requires": [
+    "fresh_one_shot_run_identity",
+    "exact_selected_LR_pilot_packet",
+    "confound_and_no_science_plants_green",
+    "full_zero_mutation_no_create_rehearsal_green",
+    "separate_execution_freeze"
+  ],
+  "forbidden": [
+    "automatic_retry",
+    "reuse_of_consumed_v80_authorization",
+    "PG2_training_before_clean_primary_pilot",
+    "paired_task_range_before_clean_primary_pilot",
+    "any_big_run_or_broad_census",
+    "any_Vast_persistent_volume_or_gateway",
+    "any_local_model_data_archive_or_container_work"
+  ],
+  "promotion_boundary": "POST_MECHANICAL_SCALE_SELECTION_NO_TASK_RANGE_OR_DOWNSTREAM_PROMOTION_CLAIM"
+}

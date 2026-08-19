@@ -1,0 +1,102 @@
+{
+  "cells": {
+    "cross_lineage": {
+      "candidate_count": 2,
+      "finite": true,
+      "hook": {
+        "calls": 0,
+        "tokens": null
+      },
+      "status": "GREEN",
+      "suffix_token_counts": [
+        2,
+        2
+      ]
+    },
+    "native": {
+      "candidate_count": 2,
+      "finite": true,
+      "hook": {
+        "calls": 0,
+        "tokens": null
+      },
+      "status": "GREEN",
+      "suffix_token_counts": [
+        2,
+        2
+      ]
+    },
+    "public_parent": {
+      "candidate_count": 2,
+      "finite": true,
+      "hook": {
+        "calls": 0,
+        "tokens": null
+      },
+      "status": "GREEN",
+      "suffix_token_counts": [
+        2,
+        2
+      ]
+    },
+    "shuffled_features": {
+      "candidate_count": 2,
+      "finite": true,
+      "hook": {
+        "calls": 1,
+        "tokens": 256
+      },
+      "status": "GREEN",
+      "suffix_token_counts": [
+        2,
+        2
+      ]
+    }
+  },
+  "confirmation_items_read": 0,
+  "created_utc": "2026-07-16T07:30:09.270409+00:00",
+  "discovery_items_read": 0,
+  "fixed_interface": {
+    "parameters": 166,
+    "status": "GREEN"
+  },
+  "identity_reconstruction": {
+    "anchor_sha256": "47547769644630a2f077d49bc195e02e0f8097df9ed9a8f80f4a50ff5edae902",
+    "exact": true,
+    "status": "GREEN"
+  },
+  "matrix_sha256": "9df29f6e559f1d2d12651dec3623faa1d515139504e69ef5b1bcfaff325db91c",
+  "mode": "MECHANICAL_ANCHOR_ONLY_NO_DISCOVERY_OR_CONFIRMATION_ITEMS",
+  "provider": "vast.ai",
+  "runtime": {
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 3060",
+    "torch": "2.13.0+cu130",
+    "transformers": "5.5.4"
+  },
+  "schema_version": 1,
+  "status": "GREEN_NO_SCIENCE_REHEARSAL",
+  "vision_state_contracts": {
+    "cross_lineage": {
+      "elements": 412442352,
+      "extra": 0,
+      "keys": 437,
+      "missing": 0,
+      "shape_mismatch": 0
+    },
+    "native": {
+      "elements": 412442352,
+      "extra": 0,
+      "keys": 437,
+      "missing": 0,
+      "shape_mismatch": 0
+    },
+    "public_parent": {
+      "elements": 412442352,
+      "extra": 0,
+      "keys": 437,
+      "missing": 0,
+      "shape_mismatch": 0
+    }
+  }
+}

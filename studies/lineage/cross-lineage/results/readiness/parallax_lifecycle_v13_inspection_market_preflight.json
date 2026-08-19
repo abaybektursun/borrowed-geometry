@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T21:56:53.828225+00:00",
+  "program": "parallax",
+  "stage": "lifecycle_v13_inspection_market_preflight",
+  "status": "GREEN_READ_ONLY",
+  "mutation": "none_read_only",
+  "provider": "vast.ai",
+  "volume_id": 45042496,
+  "gateway_candidate_count": 1,
+  "gateway_query": "machine_id=45990 num_gpus=1 rentable=true rented=false disk_space>=10",
+  "gateway_selection_rule": "literal_cheapest_rentable_offer_on_volume_machine_at_query_time",
+  "selected_gateway": {
+    "id": 32178464,
+    "machine_id": 45990,
+    "gpu_name": "RTX 3060",
+    "num_gpus": 1,
+    "dph_total": 0.10014814814814815,
+    "reliability": 0.9981172,
+    "verification": "verified",
+    "geolocation": "Norway, NO"
+  },
+  "inspection_cost_bounds": {
+    "gateway_price_ceiling_dph": 0.15,
+    "inspection_deadman_seconds": 180,
+    "destroy_deadman_seconds": 210,
+    "maximum_inspection_cost_usd": 0.024,
+    "selected_gateway_cost_for_210_seconds_usd": 0.005842
+  },
+  "worker_selection_is_not_used_by_inspection": true,
+  "decision": "MARKET_SUPPORTS_ONE_GATEWAY_ONLY_V13_REATTACH"
+}

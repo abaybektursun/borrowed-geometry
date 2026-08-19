@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-18T22:04:49Z",
+  "status": "NO_GO_EXACT_MODEL_INPUTS_ABSENT_AND_LIBERO_RUNTIME_NOT_DURABLE",
+  "scope": "read_only_pre_P2_dependency_inventory",
+  "source_commit": "e844a3e4d28111f6c1327711c49f266ee58c6431",
+  "claim_boundary": "This receipt inventories prerequisites only. It contains no model-body read, model load, simulator start, rollout, endpoint output, or P2 execution authority.",
+  "model_inventory": {
+    "file_count": 13,
+    "total_bytes": 21017202151,
+    "pi0_base": {
+      "repo": "lerobot/pi0_base",
+      "revision": "25c379b52ba2ff8788cab921758a3cc3fe3f77f2",
+      "source_receipt": "studies/lineage/cross-lineage/results/readiness/model_cache_2026-07-15.json",
+      "file_count": 4,
+      "total_bytes": 14005622262,
+      "files": [
+        {
+          "path": "config.json",
+          "bytes": 1895,
+          "sha256": "700c59d206885faff307d63272558fb9ad9a6b9feecdae55626ed9e3f594feb9"
+        },
+        {
+          "path": "model.safetensors",
+          "bytes": 14005618584,
+          "sha256": "8229fd9a7c3c2aafc1e223567b61b5fe3e25eef873bb4233928dbee4bd836303"
+        },
+        {
+          "path": "policy_postprocessor.json",
+          "bytes": 565,
+          "sha256": "b9dd462a5ad3c5add0329460e88c80f76153b2306820e6fae1e7d5fc5fe11474"
+        },
+        {
+          "path": "policy_preprocessor.json",
+          "bytes": 1218,
+          "sha256": "7bae7494caaf887fbcf5e09052d72bed5ef09272eb296202708298802a02a2c5"
+        }
+      ]
+    },
+    "robot_positive_control": {
+      "repo": "lerobot/pi0_libero_finetuned_v044",
+      "revision": "45dcc8fc0e02601c8ccf0554fbd1d26a55070c1f",
+      "role": "mechanical_positive_control_only_not_a_primary_lineage_edge",
+      "source_receipt": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_metadata_p1_v2/result.json",
+      "file_count": 9,
+      "total_bytes": 7011579889,
+      "files": [
+        {
+          "path": ".gitattributes",
+          "bytes": 1519,
+          "integrity_kind": "git_blob_sha1",
+          "integrity": "a6344aac8c09253b3b630fb776ae94478aa0275b"
+        },
+        {
+          "path": "README.md",
+          "bytes": 4033,
+          "integrity_kind": "git_blob_sha1",
+          "integrity": "9d63d00e1f8c321e007d5d02f2efb18fd389a2a6"
+        },
+        {
+          "path": "config.json",
+          "bytes": 2191,
+          "integrity_kind": "git_blob_sha1",
+          "integrity": "1e98aa6aed8ad06583d5c1cec3f31cf6d01c6845"
+        },
+        {
+          "path": "model.safetensors",
+          "bytes": 7011548640,
+          "integrity_kind": "lfs_sha256",
+          "integrity": "31633cfa2131c058ac1a00fddec9f5731ca17842af46d802cc75fea0f725a386"
+        },
+        {
+          "path": "policy_postprocessor.json",
+          "bytes": 660,
+          "integrity_kind": "git_blob_sha1",
+          "integrity": "0ec8146a07f9b92bc5a3c02e2d6b7d49ba6d26e8"
+        },
+        {
+          "path": "policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+          "bytes": 7668,
+          "integrity_kind": "lfs_sha256",
+          "integrity": "a002c0df7f79c5b169c5a899ad151d4ea1bed246c7d82bd93ed1556558d517a9"
+        },
+        {
+          "path": "policy_preprocessor.json",
+          "bytes": 1881,
+          "integrity_kind": "git_blob_sha1",
+          "integrity": "84bc897d7a2c6775b21fdd77ecfa951524e53eb7"
+        },
+        {
+          "path": "policy_preprocessor_step_5_normalizer_processor.safetensors",
+          "bytes": 7668,
+          "integrity_kind": "lfs_sha256",
+          "integrity": "a002c0df7f79c5b169c5a899ad151d4ea1bed246c7d82bd93ed1556558d517a9"
+        },
+        {
+          "path": "train_config.json",
+          "bytes": 5629,
+          "integrity_kind": "git_blob_sha1",
+          "integrity": "51f369a6e2cac5c2a92c7694bd35d69b57441074"
+        }
+      ],
+      "content_addressing_boundary": "The three LFS rows have known SHA-256 destinations. The six regular Git rows must first pass exact Git-blob SHA-1 validation in the cloud; their SHA-256 S3 destinations may only be assigned from those validated bytes."
+    }
+  },
+  "live_s3_head_audit": {
+    "provider": "amazon_s3",
+    "profile": "fuelos",
+    "region": "us-east-1",
+    "bucket": "pg-lineage-769063704696",
+    "prefix_rule": "parallax/input-staging/sha256/{sha256}/{basename}",
+    "checksum_mode": "ENABLED",
+    "exactly_addressable_candidate_count": 7,
+    "present_count": 0,
+    "absent_count": 7,
+    "body_bytes_read": 0,
+    "objects": [
+      {
+        "key": "parallax/input-staging/sha256/700c59d206885faff307d63272558fb9ad9a6b9feecdae55626ed9e3f594feb9/config.json",
+        "status": "ABSENT"
+      },
+      {
+        "key": "parallax/input-staging/sha256/8229fd9a7c3c2aafc1e223567b61b5fe3e25eef873bb4233928dbee4bd836303/model.safetensors",
+        "status": "ABSENT"
+      },
+      {
+        "key": "parallax/input-staging/sha256/b9dd462a5ad3c5add0329460e88c80f76153b2306820e6fae1e7d5fc5fe11474/policy_postprocessor.json",
+        "status": "ABSENT"
+      },
+      {
+        "key": "parallax/input-staging/sha256/7bae7494caaf887fbcf5e09052d72bed5ef09272eb296202708298802a02a2c5/policy_preprocessor.json",
+        "status": "ABSENT"
+      },
+      {
+        "key": "parallax/input-staging/sha256/31633cfa2131c058ac1a00fddec9f5731ca17842af46d802cc75fea0f725a386/model.safetensors",
+        "status": "ABSENT"
+      },
+      {
+        "key": "parallax/input-staging/sha256/a002c0df7f79c5b169c5a899ad151d4ea1bed246c7d82bd93ed1556558d517a9/policy_postprocessor_step_0_unnormalizer_processor.safetensors",
+        "status": "ABSENT"
+      },
+      {
+        "key": "parallax/input-staging/sha256/a002c0df7f79c5b169c5a899ad151d4ea1bed246c7d82bd93ed1556558d517a9/policy_preprocessor_step_5_normalizer_processor.safetensors",
+        "status": "ABSENT"
+      }
+    ],
+    "discarded_control_plane_attempt": {
+      "request_count": 7,
+      "issue": "zsh did not split quoted digest-and-filename rows, producing malformed keys containing spaces",
+      "evidence_used": false,
+      "mutations": 0,
+      "body_bytes_read": 0,
+      "correction": "reran all seven HEAD requests with explicit prefix/suffix extraction; only the corrected results above support this receipt"
+    }
+  },
+  "runtime_dependency_audit": {
+    "core_runtime": {
+      "source_receipt": "studies/lineage/cross-lineage/results/readiness/g1_runtime_rehearsal_2026-07-16.json",
+      "runtime_sha256": "1894ac562f36af701e1918566c283f0a5601a6110813dd76e79e236f7ea0471b",
+      "torch": "2.13.0+cu130",
+      "transformers": "5.5.4",
+      "lerobot_importable": false,
+      "verdict": "NOT_A_PI0_OR_LIBERO_RUNTIME"
+    },
+    "historical_pi_sidecar": {
+      "source_receipt": "studies/lineage/cross-lineage/results/readiness/runtime_pi_bundle_2026-07-15.json",
+      "requirements": "infra/vast/parallax/requirements_pi.lock",
+      "bundle_bytes": 4204498182,
+      "bundle_sha256": "315ce695ed4c3b1c99e774b4d4bb615d590c7626c59a34b257cb647cdfcd43ff",
+      "torch": "2.11.0+cu128",
+      "transformers": "5.5.4",
+      "lerobot": "0.6.1",
+      "lerobot_source_commit": "3f2179f3b69708b6ad009b2e7685dd9d05269ee1",
+      "installed_extra": "lerobot[pi]",
+      "libero_extra_or_exact_hf_libero_installed": false,
+      "former_volume_id": 45042496,
+      "former_volume_deleted": true,
+      "durable_archive_included_reproducible_runtime_cache": false,
+      "retirement_receipt": "studies/lineage/cross-lineage/results/readiness/parallax_vast_storage_retirement_v1.json",
+      "verdict": "HISTORICALLY_GREEN_FOR_NATIVE_PI_BUT_NOW_UNAVAILABLE_AND_NOT_LIBERO_COMPLETE"
+    },
+    "exact_hf_libero_distribution": {
+      "distribution": "hf-libero",
+      "version": "0.1.4",
+      "wheel_sha256": "207f76e2f28bff30f78132223d8592fe8f64b1f8fd90ce7024948ada0d7e2c27",
+      "source_receipt": "studies/lineage/cross-lineage/results/parallax_pi0_endpoint_artifact_p1b_v1/result.json",
+      "required_runtime_families_absent_from_historical_pi_lock": [
+        "hf-egl-probe>=1.0.1",
+        "hydra-core>=1.2,<1.4",
+        "robomimic==0.2.0",
+        "robosuite==1.4.0",
+        "bddl==1.0.1",
+        "easydict",
+        "thop",
+        "matplotlib>=3.5.3",
+        "cloudpickle>=2.0.0",
+        "opencv-python",
+        "wandb",
+        "gymnasium>=0.29.0",
+        "mujoco>=3.0.0,<3.9.0",
+        "future>=0.18.2"
+      ]
+    },
+    "verdict": "A_NEW_EXACT_PI0_PLUS_LIBERO_LOCK_BUILD_AND_CLOUD_SMOKE_IS_REQUIRED"
+  },
+  "execution": {
+    "aws_head_requests_used_as_evidence": 7,
+    "aws_body_bytes_read": 0,
+    "aws_instances_created": 0,
+    "vast_instances_created": 0,
+    "vast_volumes_created": 0,
+    "model_or_dataset_bodies_read": 0,
+    "gpu_operations": 0,
+    "paid_execution_licensed": false
+  },
+  "next_boundary": [
+    "write and plant-test a streaming cloud stager that validates exact source size and Git-blob-SHA1-or-LFS-SHA256 before upload",
+    "use versioned encrypted S3 as the sole durable store and perform exact immutable-version streaming readback before deleting scratch",
+    "arm an external reaper before releasing any paid worker and terminate immediately after the last required readback",
+    "do not build the LIBERO runtime or authorize P2 until model staging has its own no-create receipt and frozen one-shot authority"
+  ]
+}

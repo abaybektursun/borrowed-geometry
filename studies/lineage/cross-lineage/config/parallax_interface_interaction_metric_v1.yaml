@@ -1,0 +1,71 @@
+schema_version: 1
+program: parallax
+metric_id: token_prior_invariant_association_v1
+status: FROZEN_FOR_FUTURE_HELDOUT_USE_EXISTING_PG2_DISCOVERY_ONLY
+created_utc: 2026-07-18T17:15:00Z
+
+registration_boundary:
+  existing_pg2_v3_candidate_rows_seen_before_freeze: true
+  existing_pg2_v3_token_centering_diagnostic_seen_before_freeze: true
+  existing_pg2_v3_allowed_use: DISCOVERY_POSTHOC_INSTRUMENT_AUDIT_ONLY
+  existing_pg2_v3_confirmation_or_rescue: forbidden
+  fresh_confirmation_requires_unseen_source_and_interface_frozen_after_this_metric: true
+
+population:
+  codebooks: [cycle_0, cycle_1, cycle_2]
+  semantic_labels: [angular_leaf_spot, bean_rust, healthy]
+  output_codes: [A, B, C]
+  exact_balanced_item_set_across_codebooks_and_snapshots: required
+  exact_candidate_triplet_per_item: required
+  equal_stable_processor_suffix_count: required
+  score_field: log_likelihood_sum
+
+estimand:
+  cell: mean_candidate_log_likelihood_sum_by_semantic_class_and_output_code
+  interaction: I_ct = M_ct - rowmean_c - colmean_t + grandmean
+  mapped_score: S = mean_c I_c_m(c)
+  codebook_gain: delta_S = S_final - S_base
+  primary: mean_delta_S_over_three_codebooks
+  mapping_marginalized_semantic_diagnostics: mean_delta_I_c_m(c)_over_three_codebooks
+
+exact_invariances:
+  - additive_semantic_class_difficulty
+  - additive_global_output_token_prior
+  - fixed_base_prompt_or_codebook_affinity_via_final_minus_base
+
+uncertainty:
+  bootstrap:
+    method: paired_semantic_stratified_nonparametric_percentile
+    replicates: 10000
+    seed: 20260718
+    confidence_level: 0.95
+    gate: lower_endpoint_strictly_positive
+  permutation:
+    method: shared_balanced_semantic_label_permutation_one_sided
+    replicates: 9999
+    seed: 20260719
+    maximum_p_value: 0.05
+    purpose: image_conditioning_null
+
+adjudication_order:
+  - any_structural_or_finite_or_equal_length_gate_failure: VOID
+  - nonpositive_mean_or_bootstrap_lower_or_permutation_failure: RED_NO_RELIABLE_IMAGE_CONDITIONED_GAIN
+  - any_nonpositive_codebook_gain: RED_CODEBOOK_NONUNIFORM
+  - any_nonpositive_mapping_marginalized_semantic_gain: RED_SEMANTIC_NONUNIFORM
+  - otherwise: GREEN_PROVISIONAL_IMAGE_CONDITIONED_RANGE
+
+claim_boundary:
+  promotion: forbidden
+  G3: forbidden
+  confirmation_read: forbidden
+  cross_generation_raw_objective_comparison: forbidden
+  single_pg1_pg2_causal_chain: false
+  pg2_role: supporting_boundary_only
+
+authorization:
+  paid_action: false
+  vast_create: false
+  h100: false
+  model_load: false
+  training: false
+  automatic_retry: false

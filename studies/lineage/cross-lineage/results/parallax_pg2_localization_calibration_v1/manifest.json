@@ -1,0 +1,13 @@
+{
+  "created_utc": "2026-07-16T10:18:58.859200+00:00",
+  "entries": [
+    {
+      "bytes": 154900,
+      "path": "calibration.json",
+      "sha256": "959cd6410e67718e526967e59e917824e9f11daa24485c42e72672465325593c"
+    }
+  ],
+  "schema_version": 1,
+  "stage": "pg2_prefix_position_localization_calibration",
+  "status": "GREEN_CONTENT_HASHED"
+}

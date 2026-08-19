@@ -1,0 +1,322 @@
+{
+  "anchor_config_sha256": "3a19dcf5fe2c971c179e3ee651fc858007ac017b051cc10947f02cb16fe78c63",
+  "cache_gate_manifest_sha256": "92b68f06ea1ae3bdeb7b7dc21b87167bbea5d088ca8f2bc53bd9e8587301833b",
+  "comparison_scope": "WITHIN_LINEAGE_PLUS_REGISTERED_SHARED_SIGLIP_ONLY",
+  "created_utc": "2026-07-16T07:04:59.916894+00:00",
+  "instance_id": 45058681,
+  "lineage": "pg1_pi",
+  "outputs": {
+    "fused": {
+      "attention": [
+        "eager",
+        "eager",
+        "eager"
+      ],
+      "cases": {
+        "blank": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 256,
+            "finite": true,
+            "l2": 49.97707748413086,
+            "mean": 0.6038713455200195,
+            "sample_sha256_float32": "b794bad48c9c8ed0d54b1854d0015bc3a3839c4536d461e8bb36678e8f82aa62",
+            "sample_values": 256,
+            "shape": [
+              1,
+              256
+            ],
+            "std": 3.0646393299102783
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0": 1,
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "image_token_count": 256,
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            }
+          },
+          "token_count": 292,
+          "token_ids_sha256": "3204b650fb3aaa1fd73cb1ed19f8109e940a50a9a4f229c37608bb5f9b91402d"
+        },
+        "real": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 256,
+            "finite": true,
+            "l2": 55.04416275024414,
+            "mean": 2.1184933185577393,
+            "sample_sha256_float32": "b6d665b5e58a5e2374ac3a5ef145fff4022b8a470f9c31607dae78053a41f4c8",
+            "sample_values": 256,
+            "shape": [
+              1,
+              256
+            ],
+            "std": 2.710604429244995
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "language_l0": 1,
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "image_token_count": 256,
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            }
+          },
+          "token_count": 292,
+          "token_ids_sha256": "3204b650fb3aaa1fd73cb1ed19f8109e940a50a9a4f229c37608bb5f9b91402d"
+        }
+      },
+      "image_token_index": 257152,
+      "language_layers": 18,
+      "language_width": 2048,
+      "load": {
+        "parameters": 2923466480,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.bfloat16",
+          "elements": 1024,
+          "finite": true,
+          "l2": 0.643006443977356,
+          "mean": 0.002276353072375059,
+          "sample_sha256_float32": "6664a58e51860ce2a9af8d606617821fc9f4ce1be298f8a4057f94e924b9fe1e",
+          "sample_values": 1024,
+          "shape": [
+            1024
+          ],
+          "std": 0.01996459625661373
+        }
+      },
+      "prompt_sha256": "2a9f1c9b3202b166345c7fa7af846c5974423b099c116717237ce1b09aa0575d",
+      "repo_type": "paligemma_fused",
+      "snapshot": "/workspace/.hf_home/hub/models--google--paligemma-3b-pt-224/snapshots/35e4f46485b4d07967e7e9935bc3786aad50687c",
+      "use_cache": false,
+      "vision_num_image_tokens": 256,
+      "vision_patch_size": 14
+    },
+    "language_parent": {
+      "anchor": {
+        "device_type": "cuda",
+        "dtype": "torch.bfloat16",
+        "elements": 256,
+        "finite": true,
+        "l2": 550.9597778320312,
+        "mean": -33.728515625,
+        "sample_sha256_float32": "1f842c10766ecd9ae7aad033340b8928687b4193036b689ebfacff63732705c9",
+        "sample_values": 256,
+        "shape": [
+          1,
+          256
+        ],
+        "std": 6.939419746398926
+      },
+      "attention": [
+        "eager"
+      ],
+      "identity": {
+        "exact": true,
+        "hook_counts": {
+          "language_l0": 1
+        },
+        "max_abs": 0.0,
+        "shape_equal": true,
+        "status": "GREEN"
+      },
+      "load": {
+        "parameters": 2506172416,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.bfloat16",
+          "elements": 1024,
+          "finite": true,
+          "l2": 7.234495162963867,
+          "mean": 0.010022316128015518,
+          "sample_sha256_float32": "e88597b3df99fe8a19977f9b670d45927bbf68164ac9d33fc5b01f435276f290",
+          "sample_values": 1024,
+          "shape": [
+            1024
+          ],
+          "std": 0.2258557230234146
+        }
+      },
+      "prompt_sha256": "c5288c4e65a439f23d855c7924a0d4c315679c56b6a568b7d9c7dd00f0ca7e80",
+      "repo_type": "standalone_language_parent",
+      "snapshot": "/workspace/.hf_home/hub/models--google--gemma-2b/snapshots/9cf48e52b224239de00d483ec8eb84fb8d0f3a3a",
+      "token_count": 17,
+      "token_ids_sha256": "4e51c0d1489eb3ec53eed86db8b17fd6ac7a85a90817bcd57a052279e99972f8",
+      "use_cache": false
+    },
+    "siglip": {
+      "attention": [
+        "eager",
+        "eager",
+        "eager"
+      ],
+      "cases": {
+        "blank": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 4608,
+            "finite": true,
+            "l2": 125.75606536865234,
+            "mean": 0.015066936612129211,
+            "sample_sha256_float32": "dce48c9cf1aa3fa49a17dfc0c6037d259f95adcbbf0b2eb5daaa8f538833594d",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              4,
+              1152
+            ],
+            "std": 1.8525004386901855
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 387.9793701171875,
+              "mean": -1.0,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.0
+            }
+          },
+          "patch_tokens": 256
+        },
+        "real": {
+          "anchor": {
+            "device_type": "cuda",
+            "dtype": "torch.bfloat16",
+            "elements": 4608,
+            "finite": true,
+            "l2": 125.48506927490234,
+            "mean": 0.017190758138895035,
+            "sample_sha256_float32": "1e710341237cd399da40cfd8a1e9f373fdae0af87f30419456fa250cf0115854",
+            "sample_values": 4096,
+            "shape": [
+              1,
+              4,
+              1152
+            ],
+            "std": 1.848489761352539
+          },
+          "identity": {
+            "exact": true,
+            "hook_counts": {
+              "vision_l0": 1
+            },
+            "max_abs": 0.0,
+            "shape_equal": true,
+            "status": "GREEN"
+          },
+          "input": {
+            "pixels": {
+              "device_type": "cuda",
+              "dtype": "torch.float32",
+              "elements": 150528,
+              "finite": true,
+              "l2": 339.8252868652344,
+              "mean": -0.4810314476490021,
+              "sample_sha256_float32": "969dff138e727074f93ff60d935242116287ed6dd7293211ce9e69f9c33363a1",
+              "sample_values": 4096,
+              "shape": [
+                1,
+                3,
+                224,
+                224
+              ],
+              "std": 0.7319721579551697
+            }
+          },
+          "patch_tokens": 256
+        }
+      },
+      "load": {
+        "parameters": 877360306,
+        "sentinel": {
+          "device_type": "cuda",
+          "dtype": "torch.bfloat16",
+          "elements": 1,
+          "finite": true,
+          "l2": 4.71875,
+          "mean": 4.71875,
+          "sample_sha256_float32": "19f9cd38f734c59ed797384ca2643846932b1c50078b9bcd86d42f20ef05fa43",
+          "sample_values": 1,
+          "shape": [
+            1
+          ],
+          "std": 0.0
+        }
+      },
+      "repo_type": "standalone_siglip_parent_candidate",
+      "snapshot": "/workspace/.hf_home/hub/models--google--siglip-so400m-patch14-224/snapshots/d04cf29fca7b6374f74d8bea1969314492266b5e",
+      "use_cache": false
+    }
+  },
+  "provider": "vast.ai",
+  "runtime_role": "core",
+  "schema_version": 1,
+  "status": "GREEN"
+}

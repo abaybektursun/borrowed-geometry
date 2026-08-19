@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-07-16T08:30:00Z",
+  "program": "parallax",
+  "stage": "G1",
+  "status": "FROZEN_BEFORE_G1",
+  "science_started": false,
+  "anchor_contract": {
+    "path": "studies/lineage/cross-lineage/config/parallax_g1_anchors_v1.yaml",
+    "sha256": "8b00817136dd63ddd0f0ca93cb79722c1a028b550213b61e5f8fac55d1b02432"
+  },
+  "entry_points": {
+    "sequence": "infra.vast.parallax.g1_sequence",
+    "core": "infra.vast.parallax.g1_core",
+    "pi_sidecar": "infra.vast.parallax.g1_pi",
+    "paired_adjudicator": "infra.vast.parallax.g1_adjudicate"
+  },
+  "invariants": [
+    "The primary and supporting rails are not one chain.",
+    "Both rails include their SigLIP and Gemma parent-to-PaliGemma fusion jump.",
+    "The pi wrapper uses only the exact local PaliGemma-1 tokenizer snapshot.",
+    "No direct cross-Gemma language comparison is licensed.",
+    "Any mechanical edit after execution begins voids G1 v1 and requires a new version."
+  ]
+}

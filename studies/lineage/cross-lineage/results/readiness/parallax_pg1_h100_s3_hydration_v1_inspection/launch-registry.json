@@ -1,0 +1,9 @@
+{
+  "reason": "durability_green_stop_intent",
+  "run_id": "parallax-pg1-h100-s3-hydration-v1",
+  "schema_version": 1,
+  "status": "STOPPED",
+  "wall_time_unix": 1784274771.08158,
+  "worker_id": 45149793,
+  "worker_label": "parallax-worker-parallax-pg1-h100-s3-hydration-v1"
+}

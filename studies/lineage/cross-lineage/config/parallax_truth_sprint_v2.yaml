@@ -1,0 +1,208 @@
+program: parallax
+status: frozen
+version: 2
+authored: 2026-07-15
+scope: execution_order_only
+supersedes: parallax_matrix.yaml#truth_sprint_72h
+preserves:
+  - all_estimands
+  - all_arm_definitions
+  - all_adjudication_thresholds
+  - confirmation_firewall
+  - lineage_firewall
+  - big_run_definition_and_launch_packet
+reason:
+  - G0_weight_genealogy_completed_and_banked_before_h100
+  - durable_runtime_and_model_cache_completed_before_h100
+  - cross_machine_transfer_rehearsal_measured_before_h100
+  - first_decisive_cross_lineage_results_should_precede_operator_mapping
+
+hard_rules:
+  science_before_h100_smoke: forbidden
+  science_before_both_g1_packets: forbidden
+  continue_after_hour_6_without_content_hashed_go_packet: forbidden
+  first_full_operator_atlas: forbidden
+  broad_training_grid: forbidden
+  confirmation_read_before_arm_freeze: forbidden
+  connector_repair_before_zero_shot_graft_range: forbidden
+  pg2_threshold_copied_from_pg1: forbidden
+  direct_language_weight_comparison_across_gemma_generations: forbidden
+  run_if_positive_or_null_controls_fail: forbidden
+  run_if_preprocessing_or_tokenization_parity_fails: forbidden
+  run_if_artifact_restore_fails: forbidden
+
+stages:
+  - id: h100_no_science_preflight
+    hours: [0.0, 0.5]
+    purpose: device_runtime_cache_hash_and_durable_output_return
+    maximum_hours: 0.5
+    output: h100_image_smoke_and_cache_gate
+    stop_on_failure: true
+
+  - id: pg1_g1
+    hours: [0.5, 2.5]
+    purpose: siglip_gemma1_paligemma1_pi_forward_parity
+    prerequisites: [h100_no_science_preflight]
+    controls:
+      - eager_use_cache_false
+      - blank_and_real_image_paths
+      - token_and_image_counts
+      - identity_hooks
+      - deterministic_anchor_replay
+    output: pg1_g1_packet
+
+  - id: pg2_g1
+    hours: [2.5, 4.5]
+    purpose: siglip_gemma2_paligemma2_pt_mix_forward_parity
+    prerequisites: [h100_no_science_preflight]
+    controls:
+      - eager_use_cache_false
+      - blank_and_real_image_paths
+      - token_and_image_counts
+      - identity_hooks
+      - deterministic_anchor_replay
+    output: pg2_g1_packet
+
+  - id: paired_g1_confound_close
+    hours: [4.5, 6.0]
+    purpose: close_preprocessing_component_key_and_dtype_confounds
+    prerequisites: [pg1_g1, pg2_g1]
+    controls:
+      - shared_siglip_patch_geometry
+      - image_normalization_and_resize
+      - tokenizer_and_prompt_template
+      - dtype_and_attention_backend
+      - public_parent_coordinate_scope
+    output: paired_g1_and_hour6_go_no_go
+
+  - id: shared_siglip_zero_shot_graft
+    hours: [6.0, 10.0]
+    purpose: earliest_decisive_shared_bridge_result
+    prerequisites:
+      - paired_g1_confound_close
+      - content_hashed_hour6_go_packet
+    cells: host_x_parent_native_cross_shuffled_equals_8
+    controls:
+      - native_positive
+      - public_parent
+      - shuffled_feature_null
+      - wrong_image_null
+    output: portable_remappable_coadapted_or_void_discovery
+
+  - id: connector_repair_microcurves
+    hours: [10.0, 14.0]
+    purpose: distinguish_rotation_or_interface_mismatch_from_coadaptation
+    prerequisites: [shared_siglip_zero_shot_graft]
+    controls:
+      - connector_only_primary
+      - lm_lora_secondary_only
+      - rotation_repair
+      - wrong_image_repair
+      - native_drift_ceiling
+    output: smallest_repair_curve_and_graft_arm_freeze
+
+  - id: paired_behavioral_mde
+    hours: [14.0, 18.0]
+    purpose: earliest_pg1_vs_pg2_matched_energy_boundary
+    prerequisites: [paired_g1_confound_close]
+    controls:
+      - within_lineage_amplitude_calibration
+      - matched_dimensionless_energy
+      - random_and_sensitive_directions
+      - intrinsic_null_band_per_lineage
+    output: behavioral_range_or_void_per_lineage
+
+  - id: graft_confirmation
+    hours: [18.0, 22.0]
+    purpose: sealed_shared_siglip_graft_adjudication
+    prerequisites:
+      - graft_arm_freeze_tag
+      - connector_repair_microcurves
+    output: sealed_graft_world
+
+  - id: artifact_factorial_rehearsal
+    hours: [22.0, 26.0]
+    purpose: one_cell_interrupt_upload_delete_restore_resume
+    prerequisites: [graft_confirmation]
+    output: exact_restore_and_measured_resource_projection
+    stop_on_failure: true
+
+  - id: pg2_scalar_g2
+    hours: [26.0, 30.0]
+    purpose: scalar_kl_curvature_jvp_vjp_and_epsilon_gate
+    prerequisites:
+      - paired_behavioral_mde
+      - artifact_factorial_rehearsal
+    output: pg2_scalar_valid_void_or_redesign
+
+  - id: pg1_replay_g2
+    hours: [30.0, 34.0]
+    purpose: trusted_pg1_replay_fp64_symmetry_and_linearity
+    prerequisites: [pg2_scalar_g2]
+    output: paired_scalar_g2_packet
+
+  - id: pg1_top8
+    hours: [34.0, 38.0]
+    purpose: smallest_spectral_escalation_if_locally_green
+    prerequisites: [pg1_replay_g2]
+    skip_if: pg1_scalar_not_green
+    output: pg1_top8_or_local_void
+
+  - id: pg2_top8
+    hours: [38.0, 42.0]
+    purpose: smallest_spectral_escalation_if_locally_green
+    prerequisites: [pg2_scalar_g2, pg1_replay_g2]
+    skip_if: pg2_scalar_not_green_or_pg1_replay_not_green
+    output: pg2_top8_or_local_void
+
+  - id: two_seed_perception_crossmodal_range
+    hours: [42.0, 49.0]
+    purpose: promotion_eligible_range_not_one_seed_screening
+    prerequisites: [artifact_factorial_rehearsal]
+    seeds_per_lineage: 2
+    output: full_candidate_census_part1
+
+  - id: two_seed_newcontent_interface_range
+    hours: [49.0, 56.0]
+    purpose: promotion_eligible_range_not_one_seed_screening
+    prerequisites: [artifact_factorial_rehearsal]
+    seeds_per_lineage: 2
+    output: full_candidate_census_part2
+
+  - id: paired_instrumented_anchors
+    hours: [56.0, 68.0]
+    purpose: one_minimal_instrumented_anchor_per_lineage_plus_minimal_replay
+    prerequisites:
+      - full_candidate_range_census
+      - arm_specific_confound_audit
+    controls:
+      - same_data_order_and_token_budget
+      - evaluation_after_checkpoint_write
+      - minimally_instrumented_replay
+      - label_shuffle_and_contamination_controls
+    output: paired_anchor_trajectories_or_censored_range
+
+  - id: sprint_adjudication
+    hours: [68.0, 72.0]
+    purpose: independent_recompute_confound_review_resource_reforecast
+    prerequisites: [paired_instrumented_anchors]
+    output: stagewise_go_no_go_memo
+
+earliest_decisive_targets:
+  paired_g1_mechanical_definition_by_hour: 6
+  shared_siglip_discovery_by_hour: 14
+  pg1_vs_pg2_behavioral_boundary_by_hour: 18
+  sealed_graft_world_by_hour: 22
+  operator_scalar_decision_by_hour: 34
+
+branch_savings:
+  shared_siglip_void_or_illegal:
+    cancel: [graft_confirmation, shared_vision_bridge_extensions]
+  no_behavioral_range:
+    cancel: [operator_prediction_fleet_at_failed_lineage_site]
+  pg2_scalar_redesign:
+    cancel: [pg2_top8, pg2_operator_map]
+  pg1_replay_failure:
+    cancel: [pg2_operator_claims, paired_operator_map]
+  artifact_restore_failure:
+    cancel: [all_later_training_and_mapping]
