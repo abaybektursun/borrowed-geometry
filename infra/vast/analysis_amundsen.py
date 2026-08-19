@@ -206,6 +206,15 @@ def am2(cells, horizon=1200, ratio_hi=1.10, ratio_lo=1.03,
 
     best = {g: min(sides[g]["mean_ppl_by_lr"], key=sides[g]["mean_ppl_by_lr"].get)
             for g in sides}
+    # the other criterion, reported beside it: AM-7 tunes on the training-task
+    # loss (a practitioner's criterion), AM-2's own verdict on wikitext ppl
+    task = {}
+    for gauge in sides:
+        lrs = sides[gauge]["lrs"]
+        m = {lr: float(np.mean([c["task_loss"] for c in live
+                                if c["gauge"] == gauge and c["lr"] == lr])) for lr in lrs}
+        sides[gauge]["mean_task_loss_by_lr"] = m
+        task[gauge] = min(m, key=m.get) if m else None
     R = sides["hadamard"]["mean_ppl_by_lr"][best["hadamard"]]
     Uu = sides["unrotated"]["mean_ppl_by_lr"][best["unrotated"]]
     seed_pairs = []
@@ -228,7 +237,7 @@ def am2(cells, horizon=1200, ratio_hi=1.10, ratio_lo=1.03,
     else:
         verdict = "PARTIAL"
     return {"verdict": verdict, "ratio_best_rotated_over_best_unrotated": ratio,
-            "best_lr": best, "R": R, "U": Uu, "per_seed": seed_pairs,
+            "best_lr": best, "best_lr_task": task, "R": R, "U": Uu, "per_seed": seed_pairs,
             "n_seeds_ratio_gt_1": n_up, "sides": sides, "coverage": cov,
             "diverged": [{k: c[k] for k in ("gauge", "lr", "seed", "steps")}
                          for c in at_h if c["diverged"]]}

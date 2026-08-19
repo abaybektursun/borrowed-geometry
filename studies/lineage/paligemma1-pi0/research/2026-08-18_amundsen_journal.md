@@ -644,3 +644,20 @@ the non-definitional half: 2× attenuation at k_proj and v_proj, and none at the
 gate_proj. The killing test this suggests is constructive, not observational: *install* a
 high-energy low-gain direction in a model that has none, and see whether a gradient sink forms
 there. That is a forward item, not a claim made here.
+
+## 2026-08-19 — AM-7's lr criterion, declared BEFORE AM-2's remaining cells land
+
+The spec says AM-7 runs on "best-retuned rotated + best-retuned unrotated checkpoints from AM-2"
+and does not name the criterion. §6.2 names one for AM-2's OWN verdict — minimum wikitext ppl —
+but that is the metric AM-2 is measuring the cost IN, and using it to pick AM-7's checkpoints would
+tune each arm on something no practitioner tunes on (and, for the rotated arm, would systematically
+select the least-trained rung, since its ppl rises with lr).
+
+**Declared now, with four of nine AM-2 cells still unrun and the 1200-step sweep incomplete:**
+AM-7 trains each side at the lr that minimises that side's mean **training-task loss at 1200 steps**
+across seeds — the criterion a practitioner actually tunes on, and the one that makes "does
+de-sinking buy capability" a question about a well-tuned fine-tune. If that lr differs from §6.2's
+ppl-minimising best-of, both are reported and the not-run pair is named.
+
+(Partial data visible at the time of writing: at 120 steps the task-loss-minimising lr is 3e-5 for
+unrotated and 1e-5 for hadamard; the 1200-step rungs that decide it are not in yet.)

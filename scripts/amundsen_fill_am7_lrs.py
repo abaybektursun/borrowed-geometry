@@ -23,7 +23,10 @@ def main():
     ap.add_argument("--manifest", default=MANIFEST)
     a = ap.parse_args()
     v = json.load(open(a.verdict))
-    best = v.get("best_lr") or {}
+    # "best-retuned" for AM-7 = the TRAINING-TASK-loss minimiser (declared in the
+    # journal before AM-2's 1200-step sweep completed); §6.2's ppl minimiser is
+    # AM-2's own verdict criterion and is reported alongside, never silently used
+    best = (v.get("best_lr_task") or v.get("best_lr") or {})
     assert {"hadamard", "unrotated"} <= set(best), (
         f"AM-2 verdict '{v.get('verdict')}' has no best_lr for both sides ({best}); "
         "AM-7 must then be declared a deviation, not silently defaulted")
