@@ -7,6 +7,12 @@
     "E/C CI lo": 4.108456479920435,
     "E/C CI hi": 5.937779341992951
   },
+  "AM-2": {
+    "best-rotated / best-unrotated ppl": 1.1035197275208837,
+    "best rotated ppl": 25.424067433004883,
+    "best unrotated ppl": 23.039069260792843,
+    "seeds with ratio > 1": 3
+  },
   "AM-3": {
     "signed Spearman rho": 0.0,
     "signed Spearman p": 1.0,
@@ -21,9 +27,20 @@
     "hadamard/unrotated fresh-bottom-32 motion share": 1.3408997955564117,
     "log-log slope, last 3 checkpoints": -0.21939778215419534
   },
+  "AM-5b": {
+    "hadamard/unrotated fresh-bottom-32 motion share": 1.323499601324416,
+    "log-log slope, last 3 checkpoints": -0.06795674845264472
+  },
   "AM-6": {
     "cells keeping the banked slope sign": 7,
     "cells": 8,
     "REAL bar": 7.0
+  },
+  "AM-1b": {
+    "specmatched / core dppl": 5.029076687460503,
+    "CI lo": 4.2092589512899865,
+    "CI hi": 5.976881571257073,
+    "specmatched removed energy share": 0.08454595905969292,
+    "core32 removed energy share": 0.09040303875388402
   }
 }

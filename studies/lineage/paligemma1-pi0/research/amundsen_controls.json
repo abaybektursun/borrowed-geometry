@@ -9,6 +9,14 @@
     },
     "verdict_consumed_the_gate": true
   },
+  "AM-2": {
+    "gate_block": "coverage",
+    "value": {
+      "hadamard": true,
+      "unrotated": true
+    },
+    "verdict_consumed_the_gate": true
+  },
   "AM-3": {
     "gate_block": "validity",
     "value": {
@@ -31,9 +39,23 @@
     },
     "verdict_consumed_the_gate": true
   },
+  "AM-5b": {
+    "gate_block": "validity",
+    "value": {
+      "unrotated_keeps_sink": true,
+      "per_layer_trackers_distinct": true,
+      "delivery_key_used": "delivery_win"
+    },
+    "verdict_consumed_the_gate": true
+  },
   "AM-6": {
     "gate_block": "haar_flat",
     "value": true,
+    "verdict_consumed_the_gate": true
+  },
+  "AM-1b": {
+    "gate_block": null,
+    "value": null,
     "verdict_consumed_the_gate": true
   }
 }

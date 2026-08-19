@@ -38,6 +38,8 @@ ARMS = {
               "question": "the §6.5 pre-authorised continuation to 5000 steps"},
     "AM-6": {"rental": "am6_v3seeds", "verdict": "amundsen_am6_verdict.json",
              "question": "is V3's wrong-signed noise trend real?"},
+    "AM-1b": {"rental": "am1b_spectral", "verdict": "amundsen_am1b_verdict.json",
+              "question": "EXPLORATORY rider: does AM-1 survive a SPECTRUM-matched control?"},
     "AM-7": {"rental": "am7_evals", "verdict": "amundsen_am7_verdict.json",
              "question": "does de-sinking buy any actual task capability?"},
 }
@@ -60,6 +62,10 @@ METRICS = {
              ("loglog_slope_last3", "log-log slope, last 3 checkpoints")],
     "AM-5b": [("ratio", "hadamard/unrotated fresh-bottom-32 motion share"),
               ("loglog_slope_last3", "log-log slope, last 3 checkpoints")],
+    "AM-1b": [("S_over_C.ratio", "specmatched / core dppl"), ("S_over_C.lo", "CI lo"),
+              ("S_over_C.hi", "CI hi"),
+              ("arms.specmatched32.median_energy_share", "specmatched removed energy share"),
+              ("arms.core32.median_energy_share", "core32 removed energy share")],
     "AM-6": [("n_sign_kept", "cells keeping the banked slope sign"),
              ("n_cells", "cells"), ("threshold_real", "REAL bar")],
     "AM-7": [("benchmarks.mmlu_blankimg.diff", "MMLU blank-image acc diff"),
@@ -116,7 +122,9 @@ def main():
             "verdict_artifact": info["verdict"] if v else None,
             "scored_by": f"infra/vast/analysis_amundsen.py::{arm.lower().replace('-', '')} @ {sha}",
             "collected_by": f"infra/vast/collect_amundsen.py @ {sha}",
-            "register": "CONFIRMATORY (rule frozen before the run)" if v else "NOT-RUN",
+            "register": ("EXPLORATORY (rider, expectation registered before the run)"
+                         if arm.endswith("b") and arm != "AM-5b" else
+                         "CONFIRMATORY (rule frozen before the run)") if v else "NOT-RUN",
             "cells": cell_hashes(info["rental"]) if v else {},
         }
         if v:

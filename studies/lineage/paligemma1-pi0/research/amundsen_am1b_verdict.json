@@ -1,4 +1,6 @@
 {
+  "verdict": "FINDING-SURVIVES",
+  "what": "EXPLORATORY rider: the spectrum-matched control. specmatched32 sign-randomises core32 in the activation Gram's eigenbasis, preserving removed energy and the per-eigendirection profile while destroying the directions.",
   "arms": {
     "core32": {
       "dppl": 0.15246831163248684,

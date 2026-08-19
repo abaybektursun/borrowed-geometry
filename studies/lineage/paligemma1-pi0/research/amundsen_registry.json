@@ -4,8 +4,8 @@
     "verdict": "VOID-INSTRUMENT",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am1_abl14b",
     "verdict_artifact": "amundsen_am1_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am1 @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "scored_by": "infra/vast/analysis_amundsen.py::am1 @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am1_full": {
@@ -30,21 +30,119 @@
   },
   "AM-2": {
     "question": "is the rotated arm's wikitext-ppl cost intrinsic or untuned lr?",
-    "verdict": "NOT-RUN",
+    "verdict": "INTRINSIC-COST",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep",
-    "verdict_artifact": null,
-    "scored_by": "infra/vast/analysis_amundsen.py::am2 @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
-    "register": "NOT-RUN",
-    "cells": {}
+    "verdict_artifact": "amundsen_am2_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am2 @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
+    "register": "CONFIRMATORY (rule frozen before the run)",
+    "cells": {
+      "am2_h1200_lr0p0001": {
+        "seconds": 734.3,
+        "artifacts": {
+          "M-Q_stage2_result.json": "a35f38bfa9711d70",
+          "atlas.jsonl": "e93fe4993ca6bf3e",
+          "atlas.parquet": "63c647e89530f10b",
+          "gates.json": "baee444c6914d597",
+          "surprise_log.jsonl": "456db04754820c99",
+          "surprise_log.parquet": "6390a580ab3b6581"
+        }
+      },
+      "am2_h1200_lr1em05": {
+        "seconds": 854.6,
+        "artifacts": {
+          "M-Q_stage2_result.json": "7ee115a775dd8b65",
+          "atlas.jsonl": "c577819d2e1c9be7",
+          "atlas.parquet": "803dbcd4ac3a9ce9",
+          "gates.json": "f320d5a51772e389",
+          "surprise_log.jsonl": "37e1299b68e43d21",
+          "surprise_log.parquet": "cc98a3158395d14a"
+        }
+      },
+      "am2_h1200_lr3em05": {
+        "seconds": 721.7,
+        "artifacts": {
+          "M-Q_stage2_result.json": "d99cbc38f4d65c6e",
+          "atlas.jsonl": "52e1c29ca89a66ed",
+          "atlas.parquet": "487403fd372e3385",
+          "gates.json": "f3c29ce3a383ceaf",
+          "surprise_log.jsonl": "4188fd5e305005b5",
+          "surprise_log.parquet": "1b841e59ec603350"
+        }
+      },
+      "am2_h1200_lr3em06": {
+        "seconds": 628.0,
+        "artifacts": {
+          "M-Q_stage2_result.json": "d154e117533bd423",
+          "atlas.jsonl": "47b777c93c4d2f85",
+          "atlas.parquet": "8aace19e30b45b84",
+          "gates.json": "c2d375d9efedf487",
+          "surprise_log.jsonl": "6f8d7ebf221b064a",
+          "surprise_log.parquet": "1e5f63f9932526a3"
+        }
+      },
+      "am2_h120_lr0p0001": {
+        "seconds": 362.6,
+        "artifacts": {
+          "M-Q_stage2_result.json": "ae1e2f6aee8fd187",
+          "atlas.jsonl": "4aacf772aeab9962",
+          "atlas.parquet": "2fa419f63b3b6ddc",
+          "gates.json": "03ac14e5704d7cfb",
+          "surprise_log.jsonl": "477e0fffbad83a5d",
+          "surprise_log.parquet": "f7fca0871b2f2b4f"
+        }
+      },
+      "am2_h120_lr1em05": {
+        "seconds": 497.7,
+        "artifacts": {
+          "M-Q_stage2_result.json": "b50acbd5850742f5",
+          "atlas.jsonl": "89e9e54ef9f9e8ab",
+          "atlas.parquet": "4ad7d5b4d6b7433a",
+          "gates.json": "e3e559acd433c538",
+          "surprise_log.jsonl": "97e237827975752e",
+          "surprise_log.parquet": "a3e901c0b31426e9"
+        }
+      },
+      "am2_h120_lr3em05": {
+        "seconds": 465.1,
+        "artifacts": {
+          "M-Q_stage2_result.json": "39c48cad5c2d744a",
+          "atlas.jsonl": "1c70fae0733d94b4",
+          "atlas.parquet": "5529d3a5b62d0fbf",
+          "gates.json": "c82d59316ffa6c2f",
+          "surprise_log.jsonl": "6dd9c788d71ade27",
+          "surprise_log.parquet": "61e3b9a5c358836e"
+        }
+      },
+      "am2_h120_lr3em06": {
+        "seconds": 284.0,
+        "artifacts": {
+          "M-Q_stage2_result.json": "f1618db70896c91f",
+          "atlas.jsonl": "61bdf36f55e892ad",
+          "atlas.parquet": "80c0d0ed4f25cc1c",
+          "gates.json": "367d77e543790fb7",
+          "surprise_log.jsonl": "74f78b9ff54caf65",
+          "surprise_log.parquet": "6df94c6e4b546597"
+        }
+      },
+      "am2_smoke": {
+        "seconds": 180.8,
+        "artifacts": {
+          "M-Q_stage2_result.json": "da4c734c67de7681",
+          "atlas.jsonl": "693607cbd4cb7b70",
+          "atlas.parquet": "168afaff7e0719f4",
+          "gates.json": "cf4e4eaa299036c6"
+        }
+      }
+    }
   },
   "AM-3": {
     "question": "does the model READ the sink coordinates at inference?",
     "verdict": "AMBIGUOUS",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am3_softread",
     "verdict_artifact": "amundsen_am3_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am3 @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "scored_by": "infra/vast/analysis_amundsen.py::am3 @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am3_full": {
@@ -68,8 +166,8 @@
     "verdict": "AMBIGUOUS",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am4_llama70b",
     "verdict_artifact": "amundsen_am4_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am4 @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "scored_by": "infra/vast/analysis_amundsen.py::am4 @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am4_actstats_a": {
@@ -93,8 +191,8 @@
     "verdict": "AMBIGUOUS-EXTEND",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am5_cont3000",
     "verdict_artifact": "amundsen_am5_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am5 @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "scored_by": "infra/vast/analysis_amundsen.py::am5 @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am5_cont": {
@@ -117,21 +215,30 @@
   },
   "AM-5b": {
     "question": "the \u00a76.5 pre-authorised continuation to 5000 steps",
-    "verdict": "NOT-RUN",
+    "verdict": "AMBIGUOUS-EXTEND",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am5b_cont5000",
-    "verdict_artifact": null,
-    "scored_by": "infra/vast/analysis_amundsen.py::am5b @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
-    "register": "NOT-RUN",
-    "cells": {}
+    "verdict_artifact": "amundsen_am5b_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am5b @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
+    "register": "CONFIRMATORY (rule frozen before the run)",
+    "cells": {
+      "am5b_cont": {
+        "seconds": 3187.4,
+        "artifacts": {
+          "gates.json": "30e8a25f7fa82b41",
+          "v2b_config.json": "e07698a328ca127d",
+          "v2b_rows.jsonl": "6eff1cd75610c069"
+        }
+      }
+    }
   },
   "AM-6": {
     "question": "is V3's wrong-signed noise trend real?",
     "verdict": "REAL",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds",
     "verdict_artifact": "amundsen_am6_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am6 @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "scored_by": "infra/vast/analysis_amundsen.py::am6 @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am6_seed3001": {
@@ -157,13 +264,42 @@
       }
     }
   },
+  "AM-1b": {
+    "question": "EXPLORATORY rider: does AM-1 survive a SPECTRUM-matched control?",
+    "verdict": "FINDING-SURVIVES",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am1b_spectral",
+    "verdict_artifact": "amundsen_am1b_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am1b @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
+    "register": "EXPLORATORY (rider, expectation registered before the run)",
+    "cells": {
+      "am1b_full": {
+        "seconds": 769.6,
+        "artifacts": {
+          "v1abl_act_gate.json": "07cd9688608f0159",
+          "v1abl_arm_shares.json": "f58bf660e845262d",
+          "v1abl_rows.json": "7b16fec758c11a02",
+          "v1abl_window_nll.json": "61d07cc29550c378"
+        }
+      },
+      "am1b_smoke": {
+        "seconds": 380.7,
+        "artifacts": {
+          "v1abl_act_gate.json": "74013cbb3b49f7e3",
+          "v1abl_arm_shares.json": "6aeffd63a9b865d5",
+          "v1abl_rows.json": "01a4130bac62fb7d",
+          "v1abl_window_nll.json": "00320e1feb4f4857"
+        }
+      }
+    }
+  },
   "AM-7": {
     "question": "does de-sinking buy any actual task capability?",
     "verdict": "NOT-RUN",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am7_evals",
     "verdict_artifact": null,
-    "scored_by": "infra/vast/analysis_amundsen.py::am7 @ 4559d5c4",
-    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "scored_by": "infra/vast/analysis_amundsen.py::am7 @ d00abd76",
+    "collected_by": "infra/vast/collect_amundsen.py @ d00abd76",
     "register": "NOT-RUN",
     "cells": {}
   }
