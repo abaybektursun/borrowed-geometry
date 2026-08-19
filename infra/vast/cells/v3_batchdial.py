@@ -36,6 +36,11 @@ def run(cell, out_dir):
     model_dir = cell["model_dir"]
     ladder = [int(b) for b in str(cell["batch_ladder"]).split(",")]
     n_steps = int(cell.get("n_steps", 60))
+    # AM-6: the banked V3 drew its minibatches from default_rng(2026+B), i.e. the
+    # seed was a function of the RUNG — so "another seed" was inexpressible and
+    # the -17% ordering had n=1 per rung. sample_seed makes the seed an argument;
+    # the default reproduces the banked run bit-for-bit.
+    sample_seed = int(cell.get("sample_seed", 2026))
     lr = float(cell.get("lr", 1e-5))
     corpus = np.load(os.path.join(model_dir, "shackleton_corpus.npy"))
 
@@ -91,7 +96,7 @@ def run(cell, out_dir):
         for L, m in mods.items():
             m.weight.data.copy_(pristine[L])
         opt = T.ExactAdam([m.weight for m in mods.values()], lr=lr)
-        srng = np.random.default_rng(2026 + B)
+        srng = np.random.default_rng(sample_seed + B)
         sum_g = {L: torch.zeros_like(mods[L].weight, dtype=torch.float32)
                  for L in mods}
         sum_g2 = {L: torch.zeros_like(mods[L].weight, dtype=torch.float32)
@@ -128,6 +133,7 @@ def run(cell, out_dir):
                                 sum_g2[L].cpu().numpy().astype(np.float64), n_steps)
             pc = per_coordinate(sr["ratio"])
             row = {"batch": B, "layer": L, "n_steps": n_steps,
+                   "sample_seed": sample_seed,
                    "median_elementwise_ratio": float(np.median(
                        sr["ratio"][np.isfinite(sr["ratio"])])),
                    "n_dead": sr["n_dead"],
@@ -137,6 +143,7 @@ def run(cell, out_dir):
         deliv = {b: (move_in[b] / move_tot) / (grad_in[b] / grad_tot)
                  for b in BANK_IDS}
         rows_f.write(json.dumps({"batch": B, "layer": None,
+                                 "sample_seed": sample_seed,
                                  "delivery": deliv,
                                  "elapsed_s": round(time.time() - t0, 1)}) + "\n")
         rows_f.flush()
@@ -146,4 +153,6 @@ def run(cell, out_dir):
     with open(os.path.join(out_dir, "v3_config.json"), "w") as f:
         json.dump({"ladder": ladder, "n_steps": n_steps, "lr": lr,
                    "bank_scope": "q_proj all layers; complement32 out of scope",
-                   "haar_seed": 1337, "sample_seed": "2026+B"}, f, indent=2)
+                   "haar_seed": 1337,
+                   "sample_seed_base": sample_seed,
+                   "sample_seed_rule": "default_rng(sample_seed + B)"}, f, indent=2)

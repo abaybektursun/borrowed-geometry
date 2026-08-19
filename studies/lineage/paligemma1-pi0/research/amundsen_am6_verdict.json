@@ -1,0 +1,83 @@
+{
+  "verdict": "REAL",
+  "n_cells": 8,
+  "n_sign_kept": 7,
+  "threshold_real": 7.0,
+  "threshold_noise": 4.0,
+  "haar_slopes": [
+    0.0013578242449624792,
+    0.00149367454988634,
+    0.003702172000497854,
+    -0.003940868185785111,
+    -0.0009874775517548734,
+    0.005697176527075578
+  ],
+  "haar_flat": true,
+  "cells": [
+    {
+      "seed": 3001,
+      "bank": "core32",
+      "slope": -0.007615050310693122,
+      "banked_slope": -0.008283322248962516,
+      "sign_kept": true
+    },
+    {
+      "seed": 3001,
+      "bank": "anti32",
+      "slope": -0.021242543144239498,
+      "banked_slope": -0.00838158869840322,
+      "sign_kept": true
+    },
+    {
+      "seed": 3001,
+      "bank": "topsigma32",
+      "slope": -0.019091713016530735,
+      "banked_slope": -0.026047245424213706,
+      "sign_kept": true
+    },
+    {
+      "seed": 3001,
+      "bank": "bottomsigma32",
+      "slope": -0.005770796910671892,
+      "banked_slope": -0.005433458889414125,
+      "sign_kept": true
+    },
+    {
+      "seed": 3002,
+      "bank": "core32",
+      "slope": -0.0099871991537782,
+      "banked_slope": -0.008283322248962516,
+      "sign_kept": true
+    },
+    {
+      "seed": 3002,
+      "bank": "anti32",
+      "slope": 0.016956947079513587,
+      "banked_slope": -0.00838158869840322,
+      "sign_kept": false
+    },
+    {
+      "seed": 3002,
+      "bank": "topsigma32",
+      "slope": -0.0024475377471295926,
+      "banked_slope": -0.026047245424213706,
+      "sign_kept": true
+    },
+    {
+      "seed": 3002,
+      "bank": "bottomsigma32",
+      "slope": -0.012541684153097607,
+      "banked_slope": -0.005433458889414125,
+      "sign_kept": true
+    }
+  ],
+  "banked_slopes": {
+    "core32": -0.008283322248962516,
+    "anti32": -0.00838158869840322,
+    "topsigma32": -0.026047245424213706,
+    "bottomsigma32": -0.005433458889414125,
+    "haar32_s0": -0.0017007630942142368,
+    "haar32_s1": -0.0034603507787641886,
+    "haar32_s2": 0.0063142934268989185
+  }
+}

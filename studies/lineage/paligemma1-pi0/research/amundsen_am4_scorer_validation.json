@@ -1,0 +1,26 @@
+{
+  "what": "AM-4 SCORER positive control: analysis_amundsen.am4 run on the BANKED Qwen-72B actstats npz, which is the artifact AM-4 compares against in kind. It must return REPLICATES and reproduce the atlas-derived numbers by a second, independent path (raw npz vs the banked atlas jsonl).",
+  "source_npz": "s3://pg-lineage-769063704696/results/shackleton_r_v1_72b/cells/v1_72b_actstats/actstats.npz",
+  "model_dir": "/models/Qwen_Qwen2.5-72B",
+  "n_layers": 80,
+  "window": 512,
+  "verdict": "REPLICATES",
+  "early_max": 107.99184260413378,
+  "late_max": 8.299861265852961,
+  "per_site_max": {
+    "gate_proj_in": 107.99184260413378,
+    "o_proj_in": 90.54231411813771,
+    "q_proj_in": 1.6211784291567313
+  },
+  "per_site_median": {
+    "gate_proj_in": 0.1768473331429714,
+    "o_proj_in": 0.06541651990552878,
+    "q_proj_in": 0.01480863678396421
+  },
+  "argmax_layer": 1,
+  "cross_check_vs_atlas_jsonl": {
+    "early_max": 107.99184260413378,
+    "late_max": 8.299861265852961,
+    "source": "amundsen_reference.json am4_qwen72b"
+  }
+}

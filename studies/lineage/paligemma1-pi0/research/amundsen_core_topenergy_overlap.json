@@ -1,0 +1,300 @@
+{
+  "what": "EXPLORATORY (post-hoc, banked artifacts, CPU): how much of each 32-dim bank lives on the 32 highest-activation-energy COORDINATES. Chance for a random 32-dim subspace is 32/d = 0.00625. Motivated by AM-1: core32 removes 9% of the activation energy yet costs 5x less than an energy-matched random subspace, while removing the top-energy COORDINATES themselves (topenergy32) costs +103 ppl.",
+  "source_banks": "s3://pg-lineage-769063704696/results/shackleton_census14b_banks/out/banks/",
+  "source_topenergy": "s3://pg-lineage-769063704696/results/shackleton_r_v1_14b/topenergy_14b.npz",
+  "core32_median_overlap": 0.3003115048990041,
+  "core32_max_overlap": 0.46260420759930465,
+  "anti32_median_overlap": 0.015910842050697253,
+  "chance": 0.00625,
+  "core32_median_over_chance": 48.04984078384065,
+  "per_layer": [
+    {
+      "layer": 0,
+      "core32_energy_on_top32_coords": 0.005462397962132226,
+      "anti32_energy_on_top32_coords": 0.03585740882961913,
+      "chance": 0.00625
+    },
+    {
+      "layer": 1,
+      "core32_energy_on_top32_coords": 1.5628405970855704e-05,
+      "anti32_energy_on_top32_coords": 0.10573592060246426,
+      "chance": 0.00625
+    },
+    {
+      "layer": 2,
+      "core32_energy_on_top32_coords": 4.217756227488189e-06,
+      "anti32_energy_on_top32_coords": 0.052419868795044636,
+      "chance": 0.00625
+    },
+    {
+      "layer": 3,
+      "core32_energy_on_top32_coords": 5.985537441570553e-06,
+      "anti32_energy_on_top32_coords": 0.02527984978349215,
+      "chance": 0.00625
+    },
+    {
+      "layer": 4,
+      "core32_energy_on_top32_coords": 3.082453364932588e-06,
+      "anti32_energy_on_top32_coords": 0.028927912197164223,
+      "chance": 0.00625
+    },
+    {
+      "layer": 5,
+      "core32_energy_on_top32_coords": 0.00014719661194714318,
+      "anti32_energy_on_top32_coords": 0.015369852802418559,
+      "chance": 0.00625
+    },
+    {
+      "layer": 6,
+      "core32_energy_on_top32_coords": 0.04843029729282051,
+      "anti32_energy_on_top32_coords": 0.01745662814154434,
+      "chance": 0.00625
+    },
+    {
+      "layer": 7,
+      "core32_energy_on_top32_coords": 0.16988684509090463,
+      "anti32_energy_on_top32_coords": 0.016314842102171673,
+      "chance": 0.00625
+    },
+    {
+      "layer": 8,
+      "core32_energy_on_top32_coords": 0.24157545261222754,
+      "anti32_energy_on_top32_coords": 0.014470002903814387,
+      "chance": 0.00625
+    },
+    {
+      "layer": 9,
+      "core32_energy_on_top32_coords": 0.29905645474652853,
+      "anti32_energy_on_top32_coords": 0.01781967379209158,
+      "chance": 0.00625
+    },
+    {
+      "layer": 10,
+      "core32_energy_on_top32_coords": 0.35776656458146827,
+      "anti32_energy_on_top32_coords": 0.016345048485250882,
+      "chance": 0.00625
+    },
+    {
+      "layer": 11,
+      "core32_energy_on_top32_coords": 0.31651600882822717,
+      "anti32_energy_on_top32_coords": 0.014917294652397302,
+      "chance": 0.00625
+    },
+    {
+      "layer": 12,
+      "core32_energy_on_top32_coords": 0.3010740733433551,
+      "anti32_energy_on_top32_coords": 0.015400070183241122,
+      "chance": 0.00625
+    },
+    {
+      "layer": 13,
+      "core32_energy_on_top32_coords": 0.2558373253571492,
+      "anti32_energy_on_top32_coords": 0.015331451524833317,
+      "chance": 0.00625
+    },
+    {
+      "layer": 14,
+      "core32_energy_on_top32_coords": 0.3260047754963943,
+      "anti32_energy_on_top32_coords": 0.015245955653133955,
+      "chance": 0.00625
+    },
+    {
+      "layer": 15,
+      "core32_energy_on_top32_coords": 0.26522623441665233,
+      "anti32_energy_on_top32_coords": 0.015733244330571522,
+      "chance": 0.00625
+    },
+    {
+      "layer": 16,
+      "core32_energy_on_top32_coords": 0.28700549381367674,
+      "anti32_energy_on_top32_coords": 0.016018961933316627,
+      "chance": 0.00625
+    },
+    {
+      "layer": 17,
+      "core32_energy_on_top32_coords": 0.2995489364546531,
+      "anti32_energy_on_top32_coords": 0.014539807680124667,
+      "chance": 0.00625
+    },
+    {
+      "layer": 18,
+      "core32_energy_on_top32_coords": 0.29516508909866274,
+      "anti32_energy_on_top32_coords": 0.01453882914033761,
+      "chance": 0.00625
+    },
+    {
+      "layer": 19,
+      "core32_energy_on_top32_coords": 0.3267496849235856,
+      "anti32_energy_on_top32_coords": 0.015226866656855544,
+      "chance": 0.00625
+    },
+    {
+      "layer": 20,
+      "core32_energy_on_top32_coords": 0.3685584253538177,
+      "anti32_energy_on_top32_coords": 0.013983478228206066,
+      "chance": 0.00625
+    },
+    {
+      "layer": 21,
+      "core32_energy_on_top32_coords": 0.37281571443757217,
+      "anti32_energy_on_top32_coords": 0.014782887159352151,
+      "chance": 0.00625
+    },
+    {
+      "layer": 22,
+      "core32_energy_on_top32_coords": 0.3679453677681286,
+      "anti32_energy_on_top32_coords": 0.015591560587999256,
+      "chance": 0.00625
+    },
+    {
+      "layer": 23,
+      "core32_energy_on_top32_coords": 0.3384168323863411,
+      "anti32_energy_on_top32_coords": 0.017475963384283,
+      "chance": 0.00625
+    },
+    {
+      "layer": 24,
+      "core32_energy_on_top32_coords": 0.3943726185777582,
+      "anti32_energy_on_top32_coords": 0.016595593207703922,
+      "chance": 0.00625
+    },
+    {
+      "layer": 25,
+      "core32_energy_on_top32_coords": 0.4117635704691737,
+      "anti32_energy_on_top32_coords": 0.01556673103432219,
+      "chance": 0.00625
+    },
+    {
+      "layer": 26,
+      "core32_energy_on_top32_coords": 0.46260420759930465,
+      "anti32_energy_on_top32_coords": 0.015048245665201368,
+      "chance": 0.00625
+    },
+    {
+      "layer": 27,
+      "core32_energy_on_top32_coords": 0.44241816020116653,
+      "anti32_energy_on_top32_coords": 0.015586918083981181,
+      "chance": 0.00625
+    },
+    {
+      "layer": 28,
+      "core32_energy_on_top32_coords": 0.3815185316988897,
+      "anti32_energy_on_top32_coords": 0.017476072835434755,
+      "chance": 0.00625
+    },
+    {
+      "layer": 29,
+      "core32_energy_on_top32_coords": 0.40276429710167466,
+      "anti32_energy_on_top32_coords": 0.017151116119755637,
+      "chance": 0.00625
+    },
+    {
+      "layer": 30,
+      "core32_energy_on_top32_coords": 0.4178983532626542,
+      "anti32_energy_on_top32_coords": 0.02008675453535641,
+      "chance": 0.00625
+    },
+    {
+      "layer": 31,
+      "core32_energy_on_top32_coords": 0.4077709159201509,
+      "anti32_energy_on_top32_coords": 0.020626343193216403,
+      "chance": 0.00625
+    },
+    {
+      "layer": 32,
+      "core32_energy_on_top32_coords": 0.3957517118203261,
+      "anti32_energy_on_top32_coords": 0.019585570163627435,
+      "chance": 0.00625
+    },
+    {
+      "layer": 33,
+      "core32_energy_on_top32_coords": 0.38219576363396834,
+      "anti32_energy_on_top32_coords": 0.020041647504631447,
+      "chance": 0.00625
+    },
+    {
+      "layer": 34,
+      "core32_energy_on_top32_coords": 0.34298035636059815,
+      "anti32_energy_on_top32_coords": 0.018637544915471968,
+      "chance": 0.00625
+    },
+    {
+      "layer": 35,
+      "core32_energy_on_top32_coords": 0.38364678809244834,
+      "anti32_energy_on_top32_coords": 0.018271918945018374,
+      "chance": 0.00625
+    },
+    {
+      "layer": 36,
+      "core32_energy_on_top32_coords": 0.2967925605787377,
+      "anti32_energy_on_top32_coords": 0.01849841659474914,
+      "chance": 0.00625
+    },
+    {
+      "layer": 37,
+      "core32_energy_on_top32_coords": 0.3032981481082681,
+      "anti32_energy_on_top32_coords": 0.015802722168077883,
+      "chance": 0.00625
+    },
+    {
+      "layer": 38,
+      "core32_energy_on_top32_coords": 0.33613310235802374,
+      "anti32_energy_on_top32_coords": 0.017780628861147812,
+      "chance": 0.00625
+    },
+    {
+      "layer": 39,
+      "core32_energy_on_top32_coords": 0.3155781583406406,
+      "anti32_energy_on_top32_coords": 0.016087458855650882,
+      "chance": 0.00625
+    },
+    {
+      "layer": 40,
+      "core32_energy_on_top32_coords": 0.2621408122265161,
+      "anti32_energy_on_top32_coords": 0.014156256883452699,
+      "chance": 0.00625
+    },
+    {
+      "layer": 41,
+      "core32_energy_on_top32_coords": 0.24964390000712539,
+      "anti32_energy_on_top32_coords": 0.013527563456473383,
+      "chance": 0.00625
+    },
+    {
+      "layer": 42,
+      "core32_energy_on_top32_coords": 0.23324282314918743,
+      "anti32_energy_on_top32_coords": 0.012622893018817003,
+      "chance": 0.00625
+    },
+    {
+      "layer": 43,
+      "core32_energy_on_top32_coords": 0.2391106780711627,
+      "anti32_energy_on_top32_coords": 0.011070795668804829,
+      "chance": 0.00625
+    },
+    {
+      "layer": 44,
+      "core32_energy_on_top32_coords": 0.24574400322089734,
+      "anti32_energy_on_top32_coords": 0.011969203890869206,
+      "chance": 0.00625
+    },
+    {
+      "layer": 45,
+      "core32_energy_on_top32_coords": 0.18671174828215356,
+      "anti32_energy_on_top32_coords": 0.009406905487152601,
+      "chance": 0.00625
+    },
+    {
+      "layer": 46,
+      "core32_energy_on_top32_coords": 0.1945586861997072,
+      "anti32_energy_on_top32_coords": 0.010380041989475886,
+      "chance": 0.00625
+    },
+    {
+      "layer": 47,
+      "core32_energy_on_top32_coords": 0.17864892273547484,
+      "anti32_energy_on_top32_coords": 0.027771204682215334,
+      "chance": 0.00625
+    }
+  ]
+}

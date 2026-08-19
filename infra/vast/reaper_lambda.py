@@ -19,7 +19,9 @@ import boto3
 from policy import backstop_decide
 
 BUCKET = "pg-lineage-769063704696"
-PREFIX = "shackleton_"
+# every program that rides this harness (program.json); the S3 base is
+# derived from the label itself, so adding a program is one string here
+PREFIXES = ("shackleton_", "amundsen_")
 API = "https://console.vast.ai/api/v0"
 
 
@@ -58,11 +60,12 @@ def handler(event, context):
     s3 = boto3.client("s3", region_name="us-east-1")
     data = vast_req("GET", "/instances/", key)
     insts = [i for i in data.get("instances", [])
-             if str(i.get("label", "")).startswith(PREFIX)]
+             if str(i.get("label", "")).startswith(PREFIXES)]
     now, reaped = time.time(), []
     for i in insts:
-        rental = i["label"].removeprefix(PREFIX)
-        base = f"results/shackleton_{rental}/"
+        label = i["label"]
+        rental = label.split("_", 1)[1]
+        base = f"results/{label}/"
         man = s3_json(s3, base + "manifest.json")
         dec = backstop_decide(
             phase=str(i.get("actual_status")),
@@ -77,5 +80,5 @@ def handler(event, context):
             reaped.append({"id": i["id"], "rental": rental,
                            "reason": dec["reason"]})
             print(f"REAPED {i['id']} {rental}: {dec['reason']}")
-    print(f"checked {len(insts)} shackleton instances, reaped {len(reaped)}")
+    print(f"checked {len(insts)} harness instances, reaped {len(reaped)}")
     return {"checked": len(insts), "reaped": reaped}

@@ -9,11 +9,25 @@ the unrotated control must KEEP its sink (final delivery(core32) < 1), else
 the arm is VOID-INSTRUMENT.
 
 Per checkpoint, per (gauge, seed), banked as rows in v2b_rows.jsonl:
-  delivery      per bank: windowed grad share, cumulative motion share, ratio
+  delivery_win  per bank: HORIZON-MATCHED — motion IN THIS WINDOW over gradient
+                IN THIS WINDOW (AM-5 instrument fix, review item 92). The banked
+                V2b construction divided CUMULATIVE motion (dW from step 0) by
+                WINDOWED gradient share, so its numerator and denominator ran
+                over different horizons and the ratio drifted with the horizon
+                itself. Both are emitted now: delivery_win is primary, delivery
+                (cumulative/windowed) is kept verbatim for comparability with
+                the banked rows.
+  delivery      the banked construction, unchanged
   vhat_share    tr(U^T diag(colsum v) U) / tr(diag(colsum v)) for core32 —
                 Adam's second-moment concentration in the transported core
-  act_*         per layer at q_proj_in on eval batches: max|x_i|, top-coord
-                energy share, top-coord kurtosis (outlier re-growth trackers)
+  act_per_layer PER LAYER at q_proj_in on eval batches: max|x_i|, top-coord
+                energy share (AM-5 instrument fix (b)). The banked rows kept
+                only the MAX over layers, which is attained at layer 0 — whose
+                q_proj input is the embedding through a norm and therefore does
+                NOT depend on any trained q_proj weight. That is why the banked
+                hadamard tracker is bit-identical across checkpoints. The scalar
+                maxima are still emitted; act_distinct_max counts distinct
+                per-layer values so the defect cannot recur unnoticed.
   fresh_bottom  motion share into the CURRENT weights' bottom-32 right-singular
                 subspace, recomputed at the checkpoint (a re-formed sink at new
                 coordinates lives here)
@@ -162,6 +176,9 @@ def run(cell, out_dir):
             for k, m in mods.items():
                 m.weight.data.copy_(pristine[k])
             opt = T.ExactAdam([m.weight for m in mods.values()], lr=lr)
+            # horizon-matched delivery needs the weights AT THE LAST CHECKPOINT,
+            # not only the pristine ones
+            last_ckpt_W = {k: v.clone() for k, v in pristine.items()}
             rng = np.random.default_rng(H.cell_seed(seed, "V2B", gname, "cont"))
             gwin = {b: 0.0 for b in MOTION_BANKS}
             gwin_tot = 0.0
@@ -182,18 +199,24 @@ def run(cell, out_dir):
                     model.eval()
                     with torch.no_grad():
                         mtot, mins = 0.0, {b: 0.0 for b in MOTION_BANKS}
-                        fresh_in = 0.0
+                        wtot, wins = 0.0, {b: 0.0 for b in MOTION_BANKS}
+                        fresh_in = fresh_in_win = 0.0
                         vh_num, vh_den = 0.0, 0.0
                         for idx, ((t, L), m) in enumerate(mods.items()):
                             W = opt.master[idx]
                             dW = W - pristine[(t, L)]
+                            dWw = W - last_ckpt_W[(t, L)]
+                            last_ckpt_W[(t, L)] = W.clone()
                             mtot += float((dW * dW).sum())
+                            wtot += float((dWw * dWw).sum())
                             for b in MOTION_BANKS:
                                 mins[b] += float((dW @ U[L][b]).pow(2).sum())
+                                wins[b] += float((dWw @ U[L][b]).pow(2).sum())
                             # fresh bottom-32 right-singular subspace of CURRENT W
                             _, _, Vh = torch.linalg.svd(W, full_matrices=False)
                             Ub = Vh[-32:, :].T
                             fresh_in += float((dW @ Ub).pow(2).sum())
+                            fresh_in_win += float((dWw @ Ub).pow(2).sum())
                             colv = opt.v[idx].sum(dim=0)
                             Uc = U[L][BANK]
                             vh_num += float((colv @ (Uc * Uc).sum(dim=1)))
@@ -205,13 +228,20 @@ def run(cell, out_dir):
                            "elapsed_s": round(time.time() - t0, 1),
                            "delivery": {b: (mins[b] / mtot) / (gwin[b] / gwin_tot)
                                         for b in MOTION_BANKS},
+                           "delivery_win": {b: (wins[b] / wtot) / (gwin[b] / gwin_tot)
+                                            for b in MOTION_BANKS},
                            "grad_share_win": {b: gwin[b] / gwin_tot for b in MOTION_BANKS},
                            "motion_share": {b: mins[b] / mtot for b in MOTION_BANKS},
+                           "motion_share_win": {b: wins[b] / wtot for b in MOTION_BANKS},
                            "fresh_bottom32_motion_share": fresh_in / mtot,
+                           "fresh_bottom32_motion_share_win": fresh_in_win / wtot,
                            "vhat_core_share": vh_num / vh_den,
                            "act_max_absx": max(a["max_absx"] for a in acts.values()),
                            "act_top_coord_share_max": max(a["top_coord_energy_share"]
                                                           for a in acts.values()),
+                           "act_per_layer": {str(L): a for L, a in sorted(acts.items())},
+                           "act_distinct_max": len({round(a["max_absx"], 6)
+                                                    for a in acts.values()}),
                            "ppl": ppl, "task_loss": task}
                     emit(row)
                     print(f"[v2b] {gname}/s{seed} step {step}: "

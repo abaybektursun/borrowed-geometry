@@ -82,9 +82,9 @@ def main():
         cid = cell["id"]
         marker = f"{args.s3}/cells/{cid}/_done.json"
         if s3_has(marker):
-            print(f"[cells] {cid}: marker exists, skipping (resume)")
+            print(f"[cells] {cid}: marker exists, skipping (resume)", flush=True)
             continue
-        print(f"[cells] {cid}: running module {cell['module']}")
+        print(f"[cells] {cid}: running module {cell['module']}", flush=True)
         stamp(f"cell_{cid}_start")
         progress(cid, "start", ci)
         out_dir = f"/workspace/out/{cid}"
@@ -125,7 +125,8 @@ def main():
         sh("aws", "s3", "cp", dpath, marker)
         stamp(f"cell_{cid}_banked")
         progress(cid, "banked", ci)
-        print(f"[cells] {cid}: banked {len(files)} artifacts in {done['seconds']}s")
+        print(f"[cells] {cid}: banked {len(files)} artifacts in {done['seconds']}s",
+              flush=True)
 
     comp = {"rental": man["rental"], "cells": [c["id"] for c in cells],
             "utc": time.strftime("%FT%TZ", time.gmtime()),
@@ -133,7 +134,7 @@ def main():
     cpath = "/workspace/out/_rental_complete.json"
     json.dump(comp, open(cpath, "w"), indent=2)
     sh("aws", "s3", "cp", cpath, f"{args.s3}/_rental_complete.json")
-    print("[cells] rental complete marker written")
+    print("[cells] rental complete marker written", flush=True)
 
 
 if __name__ == "__main__":

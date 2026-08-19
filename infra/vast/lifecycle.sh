@@ -10,7 +10,8 @@
 #   VAST_STUB=1  rehearsal mode: no GPU asserts, destroy is a no-op
 set -euo pipefail
 : "${RENTAL:?}" "${S3_BASE:?}"
-S3="$S3_BASE/shackleton_${RENTAL}"
+# PROGRAM is set at rent time from program.json (controller.creds_env)
+S3="$S3_BASE/${PROGRAM:-shackleton}_${RENTAL}"
 LOG=/workspace/job.log
 TIMINGS=/workspace/timings.tsv
 mkdir -p /workspace
@@ -34,7 +35,7 @@ finish() {
   if [[ -z "$iid" ]]; then
     # container env absent: find ourselves by rental label via the API (D9)
     iid=$(vastai show instances --raw --api-key "${VAST_API_KEY:?}" \
-      | python3 -c "import json,sys; d=json.load(sys.stdin); m=[i['id'] for i in d if i.get('label')=='shackleton_${RENTAL}']; print(m[0] if m else '')")
+      | python3 -c "import json,sys; d=json.load(sys.stdin); m=[i['id'] for i in d if i.get('label')=='${PROGRAM:-shackleton}_${RENTAL}']; print(m[0] if m else '')")
   fi
   # the CLI interactively prompts [y/N] — pipe the confirmation (D9 root cause)
   echo y | vastai destroy instance "$iid" --api-key "${VAST_API_KEY:?}" --retry 6
@@ -69,11 +70,17 @@ if [[ "${WEIGHTS_MODE:-baked}" == "download" ]]; then
   HF_HUB_ENABLE_HF_TRANSFER=1 python3 - <<'PY'
 import os, time
 from huggingface_hub import snapshot_download
+# many repos ship the SAME weights twice (safetensors + original/*.pth or *.bin).
+# Downloading both doubles BILLED minutes for nothing, so the duplicates are
+# excluded by default exactly as the image builder excludes them.
+ignore = [p for p in os.environ.get("WEIGHTS_IGNORE",
+                                    "*.pth,original/*,*.gguf,*.bin").split(",") if p]
 t0 = time.time()
 snapshot_download(os.environ["WEIGHTS_HF_REPO"],
                   local_dir=os.environ["WEIGHTS_DIR"],
+                  ignore_patterns=ignore,
                   token=os.environ["HF_TOKEN"])
-print(f"[lifecycle] weights downloaded in {time.time()-t0:.0f}s")
+print(f"[lifecycle] weights downloaded in {time.time()-t0:.0f}s (ignored {ignore})")
 PY
   stamp weights_download_done
 fi
