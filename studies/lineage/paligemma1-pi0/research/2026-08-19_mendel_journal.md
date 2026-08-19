@@ -1471,35 +1471,54 @@ is still in flight and supersedes this one for the arm's headline.
 
 ## 2026-08-19 — MN-3: the frozen probe does not transfer through the core
 
-Eight units (six official fine-tunes plus pi0 and pi05), three layers (4, 9, 14), site `q_proj`,
-a frozen linear probe for the top-32 next-token classes read off the residual stream. The question
-is whether ablating the banked `core32` subspace destroys that readout more than ablating a
-matched structured control does.
+**Correction to this entry's first version, which was wrong in two ways.** I described the four
+arms as ABLATIONS of a subspace and reported the contrast as "retention". Both are wrong. The arms
+are PROJECTIONS — the same frozen probe read THROUGH each 32-dimensional subspace — and the frozen
+rule is on R², not on the secondary `retention` column. The verdict was right; the description of
+what produced it was not. Recomputed below from `mendel/mn3` metrics rows, not from prose.
 
-**The instrument works before anything is ablated.** The readout-validity gate passes at all three
-layers: the probe scores 0.74–0.81 R² on fine-tuned units against a 0.02 base floor. Whatever the
-ablations do, they act on a readout that carries real signal.
+**The design.** A linear probe for the 32 most frequent token ids is fitted on PG1 inside a
+subspace and frozen. Both the projection and the probe weights stay PG1's; a descendant's
+activations are read through PG1's directions with PG1's probe. Four arms: `core` (the banked
+core32 sink) is the treatment, `highway` (top-32 activation-energy directions from G4b) is the
+structured control the kill is written against, `haar32` is the chance floor, `full` (unprojected
+2048) is the ceiling. Eight units, three layers (4, 9, 14), site `q_proj`.
 
-**The result.**
+**The result, pooled over all eight units — the frozen rule.**
 
-| ablation | mean retention | paired contrast vs core | 95% CI |
+| arm | mean R² | paired contrast vs core | 95% CI |
 |---|---|---|---|
-| core32 (treatment) | 0.08898 | — | — |
-| highway projection (structured) | 0.20093 | −0.11194 | [−0.14632, −0.08065] |
-| haar-32 (random) | 0.08026 | +0.00872 | [−0.03071, +0.04025] |
+| core32 (treatment) | +0.0890 | — | — |
+| highway (structured) | +0.2009 | −0.1119 | [−0.1463, −0.0806] |
+| haar-32 (chance) | +0.0803 | +0.0087 | [−0.0307, +0.0402] |
+| full stream (ceiling) | +0.4021 | — | — |
 
-Ablating the core costs no more than ablating a **random** 32-dimensional subspace — the contrast
-straddles zero — and costs substantially **less** than the highway projection, which is the
-structured control the kill rule is written against.
+The core subspace carries the frozen probe **worse** than the activation-energy directions, by a
+margin whose CI excludes zero, and is **indistinguishable from a random subspace**. **NO-TRANSFER**,
+with the kill firing on the structured control exactly as freeze amendment A9 requires. Scored on
+haar instead — as the spec's original text had it — the contrast straddles zero and the verdict
+would have been AMBIGUOUS. A9 turned a blurred read into a clean negative.
 
-**Verdict NO-TRANSFER**, and the kill fires on the structured control exactly as freeze amendment
-A9 requires. A9 exists because the spec's original MN-3 row named haar as the kill bar while
-listing highway-projection among its controls; §5's standing rule is never haar alone. Had the
-kill been scored on haar, the +0.0087 contrast straddling zero would have read as an ambiguous
-near-miss instead of a clean negative. The amendment earned its keep here.
+**The substructure, which the pooled number hides.** The eight units are not one population.
 
-**What it means, narrowly.** The `core32` directions are not where this particular frozen readout
-lives. That is a statement about a top-32-token probe at three layers of `q_proj`, not about the
-core in general, and it is a NEGATIVE result on a question the program wanted a positive answer
-to. It also sits comfortably beside MN-2 and MN-6: those say fine-tuning AVOIDS writing into the
-core, and this says the core is not carrying the probe's signal either.
+| stratum | core | highway | haar | full (ceiling) | core − haar |
+|---|---|---|---|---|---|
+| six `ft-*` fine-tunes | +0.1631 | +0.2506 | +0.1157 | +0.5638 | **+0.0474 [+0.0342, +0.0593]** |
+| pi0 and pi05 | −0.1332 | +0.0519 | −0.0259 | **−0.0830** | −0.1073 [−0.1782, −0.0245] |
+
+On the fine-tunes the core **does** beat chance, clearly and with a CI excluding zero — it is only
+against the activation highway that it loses (−0.0876 [−0.1104, −0.0634]). The pooled
+"indistinguishable from random" is produced by the two lineage models, where **the ceiling itself
+is negative**: the frozen probe decodes nothing in pi0/pi05 through the full 2048-dimensional
+stream, so no 32-dimensional slice of it can carry anything either. Those six rows are not
+evidence that the core fails to transport; they are evidence that this probe does not reach the
+robot models at all.
+
+Under the ceiling-ladder discipline a unit whose ceiling is at or below zero cannot support a
+transfer claim in either direction. The frozen rule pools all eight units and it is **not** being
+re-scored on the six — that would be the post-unblind rule swap corrected in MN-2. Both readings
+are on this page; the verdict is the rule's.
+
+**What survives either way.** Against the structured control the core loses on every stratum: all
+units −0.1119, fine-tunes −0.0876, lineage −0.1851. NO-TRANSFER does not depend on the pooling
+choice. What the pooling choice changes is only whether the core also fails to beat chance.
