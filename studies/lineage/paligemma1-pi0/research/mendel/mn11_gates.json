@@ -1,0 +1,11 @@
+{
+  "mn11_contrast_clears_within_model_drift": {
+    "_required": false,
+    "drift_band_hi_matched": 0.260812671004725,
+    "drift_band_hi_unmatched": 2.2407075775149927,
+    "endpoint": 0.30144106179338187,
+    "n_drift_pairs": 14,
+    "note": "the charter's KILL, against the HORIZON-MATCHED band. The unmatched band is reported beside it because its max is set by the 512->1024 early-training transient and could not be cleared by anything",
+    "ok": true
+  }
+}

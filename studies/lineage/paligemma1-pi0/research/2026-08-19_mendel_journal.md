@@ -935,3 +935,66 @@ the rider is frozen, but the ground for it should be re-examined — it is not "
 measure MN-10 reads.
 
 **Status (23 rows):** 9 run · 10 planned · 4 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-11 (the flow-field mining pass, curiosity reserve) — DISCOVERY-REGISTERED
+
+Artifacts: `mendel/mn11_metrics.json`, `mendel/mn11_gates.json`, `mendel/mn11_manifest.json`.
+17 banked field tensors, ~72 MB, no GPU. Discovery register only — no confirmatory verdict.
+
+**Named question, registered before any number was read:** where does the U3/U3c co-training
+difference localise — across flow-matching time t, across the 50-step action-chunk horizon, and
+across the action dimensions — and does that localisation develop across the film?
+
+GESTALT had established *that* the contrast is real and never asked *where* it lives.
+
+### Provenance and a null I got wrong first
+
+The contrast trajectory reproduces GESTALT: **0.6178 → 0.4920 → 0.3677 → 0.3247 → 0.3156 →
+0.3316 → 0.3019 → 0.3014** across steps 512→4096, and the endpoint 0.3014 matches GESTALT's banked
+0.3025 to 0.4%.
+
+My first null was wrong and the arm reported NOTHING-CLEARS because of it. I took the within-model
+drift band as the **maximum over all 14 adjacent-checkpoint pairs** — which includes the 512→1024
+gaps, early-training transients of **1.73 (U3)** and **2.24 (U3c)**, six to eight times the late
+drift. No endpoint contrast could ever clear that, and a null that cannot be beaten is not a null.
+The horizon-matched null is one checkpoint interval at the SAME point in the film: U3 3584→4096 =
+**0.2517**, U3c 3584→4096 = **0.2608**. GESTALT's banked 0.2614 is that second number. Against the
+matched band, 0.3014 > 0.2608 and the contrast **clears**. Both bands are banked so the effect of
+the choice is visible.
+
+**adim_valid = 7 of 32.** The tensors carry 32 action dimensions and 25 are padding, read from the
+banks' own metrics. Averaging over all 32 would have diluted every profile ~4.6× with zeros.
+
+### The answer: dimension-selective, and not stable
+
+| axis | contrast dynamic range | drift-null range |
+|---|---|---|
+| **action dimension** | **2.17×** (0.2165 – 0.4694) | 1.26× (0.4643 – 0.5862) |
+| flow-matching time t | 1.38× (peak at t = 0.3) | 1.48× |
+| action-chunk horizon | 1.04× | 1.03× |
+
+The co-training difference **localises on the action-dimension axis and nowhere else**. Its range
+there is 2.17× and it is concentrated on **dim 0** (0.4694, more than twice the smallest dim),
+while the drift null is nearly flat on the same axis (1.26×). Along flow-time the contrast is no
+more selective than drift is; along the 50-step horizon both are flat to 4%, so whatever
+co-training changes, it does not change it more at one point in the action chunk than another.
+
+**But the pattern does not develop — it is not even stable.** Spearman between the per-dimension
+profile at step 512 and at step 4096 is **0.179**. The dimensions carrying the difference at the
+end of the film are not the ones carrying it at the start, so this is an endpoint property rather
+than a converging structure, and the overall contrast's smooth decay (0.62 → 0.30) hides a
+per-dimension pattern that is still moving.
+
+### What this is and is not
+
+One pair of units, 64 observations, 7 valid dimensions, one substrate. Registered as a discovery,
+not a claim: the honest statement is "co-training's effect on π0's flow field is dimension-selective
+at the endpoint, on an axis where training drift is flat, and the selected set is not stable across
+training". The obvious follow-up is naming dim 0 physically — in a 7-DoF action space it is a
+specific joint or the gripper — which would turn a geometric observation into a mechanical one, and
+costs nothing but reading the LeRobot action spec.
+
+**Status (23 rows):** 10 run · 9 planned · 4 blocked-with-unlock.

@@ -19,7 +19,7 @@ MN-7	ARM	15b	W1	BLOCKED	-	needs activation Gram E[xx^T] (only the diagonal is ba
 MN-8	ARM	24+95	W1	PLANNED	-	-
 MN-9	ARM	19	W1	BANKED	UNEXCEPTIONAL	mendel/mn9_metrics.json (gap 4.435 ranks 26/126, 4/18 in-type; all 18 layers 2-4 props outside own tail null)
 MN-10	ARM	20A	W1	BANKED	NO-VARIANT-PASSES	mendel/mn10_metrics.json (ordering clause fails 32/32; BUT medians separate 32/32 at 1.1-15.7x -- per-component labels dead, distributional readout alive)
-MN-11	CHART	21	W1	PLANNED	-	-
+MN-11	CHART	21	W1	BANKED	DISCOVERY-REGISTERED	mendel/mn11_metrics.json (0.3014 vs matched drift 0.2608; localises on ACTION DIM 2.17x vs flat 1.26x null; profile unstable across film rho=0.18)
 MN-12	ARM	3	W1	PLANNED	-	-
 MN-13	ARM	26b-repr	W2	PLANNED	-	-
 MN-14	ARM	17t2+26c	W2	PLANNED	-	-

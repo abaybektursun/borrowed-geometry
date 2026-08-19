@@ -1,0 +1,134 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "bank_U3_00000512": {
+      "bytes": 4259646,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00000512",
+      "sha256": "bfcf59ddfe4f01867ed35007f41de484ffe8fc0245a1399b0a174b8c1d9d00aa",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00000512.npz"
+    },
+    "bank_U3_00001024": {
+      "bytes": 4278867,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00001024",
+      "sha256": "67544506dd81715a5c3188183406db271511ab5becea22fccc3a54d0af8e9f0b",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00001024.npz"
+    },
+    "bank_U3_00001536": {
+      "bytes": 4273116,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00001536",
+      "sha256": "7d36c30167dd643601c9b072320545555dc8284eaf195184e04e7e1e58d28065",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00001536.npz"
+    },
+    "bank_U3_00002048": {
+      "bytes": 4281679,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00002048",
+      "sha256": "d05d45973cbd55e10cdb4e7c394be16c35173bcf510d3be79d120f902d387329",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00002048.npz"
+    },
+    "bank_U3_00002560": {
+      "bytes": 4294345,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00002560",
+      "sha256": "cbe17c98a3db6e6a8874dd5b9c5789f2b740d7f7f0975f5eba3b263dc0793257",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00002560.npz"
+    },
+    "bank_U3_00003072": {
+      "bytes": 4297881,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00003072",
+      "sha256": "f00849402bbeefe876d994b050485dcf5fd79c129067d2fa39c58cc2beb9284f",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00003072.npz"
+    },
+    "bank_U3_00003584": {
+      "bytes": 4294902,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00003584",
+      "sha256": "8b5599c0afa759bec6b40f2cb22dcaf6477e92eae5058669bcf8abb9b5a8d09b",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00003584.npz"
+    },
+    "bank_U3_00004096": {
+      "bytes": 4299845,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3_00004096",
+      "sha256": "0251b136cdcc7d1f54a1e9ef8ccf5e0601cd53ac2af4cc9745312a28351f9e64",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3_00004096.npz"
+    },
+    "bank_U3c_00000512": {
+      "bytes": 4260585,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00000512",
+      "sha256": "5bf8ebb41bf5a94ad07bd9b5d8a63250c82b493ef359726f51107dc6c3e6cf79",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00000512.npz"
+    },
+    "bank_U3c_00001024": {
+      "bytes": 4274844,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00001024",
+      "sha256": "16f0c06a0322fa23eb2122e93d987d7351e89800d8fc7f0d34c38a0cf2cd6626",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00001024.npz"
+    },
+    "bank_U3c_00001536": {
+      "bytes": 4275591,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00001536",
+      "sha256": "677f7ee665e6f8183b5e1b3289bbf1d9fd1d9be0d492401f54f03ffd528cd78d",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00001536.npz"
+    },
+    "bank_U3c_00002048": {
+      "bytes": 4275524,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00002048",
+      "sha256": "578a924ab6011261541326fe92498643115d9a20f83933a1df6c7ae937bcb283",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00002048.npz"
+    },
+    "bank_U3c_00002560": {
+      "bytes": 4284528,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00002560",
+      "sha256": "208035ee33a7fd1d713d280eef4ef41bf9978dd0ad52da8b94121e55b8e8532d",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00002560.npz"
+    },
+    "bank_U3c_00003072": {
+      "bytes": 4284684,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00003072",
+      "sha256": "68df87f037c1427e3ecaabd14e5e696c1b0ac64e252cab16f9ca07add171e00f",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00003072.npz"
+    },
+    "bank_U3c_00003584": {
+      "bytes": 4291398,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00003584",
+      "sha256": "3900ea753ec8a0407336af21fd602178a597d2be2fe45ee5207c7e3b187a8634",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00003584.npz"
+    },
+    "bank_U3c_00004096": {
+      "bytes": 4294380,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/bank_U3c_00004096",
+      "sha256": "2a88378b257583d812d7d3778914da8f21eb6b374b892d79b54d2d67953e709d",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/bank_U3c_00004096.npz"
+    },
+    "field_metrics": {
+      "bytes": 11304,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn11/field_metrics",
+      "sha256": "eb02ef9b3dc922562a516eb5ef289e55b6977160754c27c9052bdca33676fbe0",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_field/out/metrics.json"
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "0f15effa801e6c718e55852c3e7e07c36162dd78",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T18:30:14Z",
+    "tags_at_head": []
+  }
+}
