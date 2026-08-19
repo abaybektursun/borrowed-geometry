@@ -143,14 +143,18 @@ def main():
     ap.add_argument("--arm", required=True, choices=sorted(ARMS))
     ap.add_argument("--atlas", default=None, help="override the arm's default atlas URI")
     ap.add_argument("--out", required=True)
+    # NOT next to --out: that directory is the banked-artifact tree, and `pg.package_code` tars the
+    # WORKING TREE, so a cached parquet there ships to every subsequent instance.
+    ap.add_argument("--cache", default=".mendel_cache",
+                    help="where to keep the downloaded atlas (kept out of the artifact tree)")
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
     spec = dict(ARMS[a.arm])
     if a.atlas:
         spec["atlas"] = a.atlas
     out = pathlib.Path(a.out)
-    wide = paired_frame(load_atlas(spec["atlas"], out.parent / f"{a.arm.lower()}_atlas.parquet"),
-                        spec)
+    cache = pathlib.Path(a.cache) / f"{a.arm.lower()}_atlas.parquet"
+    wide = paired_frame(load_atlas(spec["atlas"], cache), spec)
     res = {"arm": a.arm, "source": spec["atlas"], "statistic": spec["statistic"],
            **contrasts(wide, a.seed, spec["group"])}
     out.parent.mkdir(parents=True, exist_ok=True)
