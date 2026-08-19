@@ -1908,3 +1908,62 @@ types ≥ the same-object cut, gate_proj lowest in magnitude". At the legacy 0.8
 clear it (down_proj, v_proj, q_proj), so the first clause misses; gate_proj is indeed lowest, so the
 second lands. Neither clause is adjudicated, and the prediction is recorded as **untested**, not as
 half-right.
+
+## 2026-08-19 — CO-X2 ADJUDICATED at 28 layers: the row side splits 3–4 against the construction pull
+
+`results/copernicus_x2s28b` (stream, 24/24 deltas, 196 cells, 112 zero cells) +
+`results/copernicus_x2score28c` (score). This supersedes the 7-layer pair, whose adjudication was
+VOID on all seven types.
+
+**The instrument fix worked, and it was the diagnosed cause.** At 7 layers the N2 nulls returned a
+single value across all 50 draws. At 28 layers they take **7–39 distinct values** per type:
+
+| type | ρ | N1 median | N2 median | N2 band | distinct | verdict |
+|---|---|---|---|---|---|---|
+| down_proj | +0.972 | +0.996 | +0.969 | [0.967, 0.971] | 9 | **follows the pull** |
+| o_proj | +0.860 | +0.998 | +0.840 | [0.831, 0.850] | 25 | **follows the pull** |
+| v_proj | +0.824 | +0.991 | +0.604 | [0.580, 0.618] | 39 | **follows the pull** |
+| gate_proj | +0.821 | +0.999 | +0.857 | [0.854, 0.859] | 7 | **escapes the pull** |
+| up_proj | +0.768 | +0.995 | +0.798 | [0.797, 0.804] | 12 | **escapes the pull** |
+| k_proj | +0.686 | +0.992 | +0.944 | [0.940, 0.951] | 22 | **escapes the pull** |
+| q_proj | +0.505 | +0.999 | +0.859 | [0.841, 0.869] | 20 | **escapes the pull** |
+
+**Arm verdict: ADJUDICATED**, 7 of 7 types with a usable band, types never pooled (§6.3).
+Re-derived by `scripts/copernicus_rederive.py --arm X2`, which recomputes each band's spread from
+the raw draws rather than reading the recorded lo/hi: **agrees, 0 disagreements.**
+
+**N1 remains the finding that reframes the statistic.** With both bases Haar-randomised and only the
+spectra kept, ρ returns at **0.99–1.00 for every type**. The rank correlation between input-side and
+row-side avoidance is produced almost entirely by shared spectra, with no basis relationship at all.
+A raw ρ of 0.97 therefore does not mean "the row side is the input spectrum re-read" — that is what
+independent random bases give. **Every observed ρ sits below its own N1 median**, so on the
+both-bases null the real cloud shows *less* input↔row agreement than chance, in all seven types.
+
+**N2 is what separates them, and it splits 3–4.** Keeping each delta's real right-singular basis and
+randomising only the left, three types sit ABOVE their band — `down_proj`, `o_proj`, `v_proj` — and
+four sit BELOW — `q_proj`, `k_proj`, `gate_proj`, `up_proj`. The margins are not symmetric:
+`q_proj` escapes by −0.354 from its N2 median and `k_proj` by −0.258, while `down_proj` follows by
+only +0.003. So the strongest statements this arm makes are the ESCAPES, not the follows.
+
+**The legacy 0.8 label is unusable for 6 of 7 types**, which is why §6.3 demoted it: their N2 band
+upper edge is itself ≥ 0.8, so the cut cannot discriminate against the null. Only `v_proj`'s band
+([0.580, 0.618]) lies below it, and only that cell's legacy label is reportable.
+
+### §11 prediction: MISS, on both readings
+
+The frozen row (DISCOVERY, low-mid): *"v_proj and down_proj are the only types ≥ the same-object
+cut, gate_proj lowest in magnitude."*
+
+- **On the legacy cut (raw ρ ≥ 0.8):** four types clear it — down_proj, o_proj, v_proj, gate_proj —
+  not two; and gate_proj (0.821) is not lowest, q_proj (0.505) is. Both clauses miss.
+- **On the null-relative adjudication §6.3 actually mandates:** three types follow the pull —
+  down_proj, o_proj, **and o_proj is the one the prediction did not name** — not two; and gate_proj
+  is not the most extreme escaper either (q_proj is, by an order of magnitude in margin).
+
+Recorded as a MISS rather than a partial hit. The interesting residue is `o_proj`: an attention
+WRITER joining the two the prediction did name, while every reader type escapes. That is a
+reader/writer split, and it was not predicted.
+
+**Provenance note:** `results/copernicus_x2s28b`'s launch stamp reads `dirty=true` from a stray
+untracked shell script left by a failed `sed -i`; the shipped `infra/` tree was clean. Recorded
+rather than re-stamped away.

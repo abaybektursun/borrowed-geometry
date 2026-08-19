@@ -32,7 +32,7 @@ ARMS = {
     "F5": {"prefix": "copernicus_f5d", "file": "copernicus_f5.json"},
     "F6": {"prefix": "copernicus_f6b", "file": "copernicus_f6.json"},
     "B1": {"prefix": "copernicus_b1_score", "file": "copernicus_b1_score.json"},
-    "X2": {"prefix": "copernicus_x2score2", "file": "copernicus_x2.json"},
+    "X2": {"prefix": "copernicus_x2score28c", "file": "copernicus_x2.json"},
 }
 
 

@@ -32,7 +32,7 @@ F9	CHART	39	WF	BANKED	-	f93 frozen 0/5 3-class; f94 sensitivity: Qwen 118 modern
 F10	CHART	51	WF	BANKED	-	results/copernicus_f10b (46/46 unlock verified; 46-225x chance, ordering is spike-count artifact; outlier-index cell carried)
 X1a	CHART	40	WF	BANKED	-	results/copernicus_x1a2 (331/399 survive; X1b UNLOCKED)
 X1b	VERD	40	W1	UNLOCKED	-	census; 331 survivors banked @ x1a2
-X2	VERD	53+82	WF	BANKED	VOID-INSTRUMENT	results/copernicus_x2score2 (7/7 types: N2 band zero-width; 28-layer rerun @ copernicus_x2s28b in flight)
+X2	VERD	53+82	WF	BANKED	ADJUDICATED	results/copernicus_x2score28c (7/7 types; down/o/v follow, q/k/gate/up escape; N1 pull 0.99-1.00; 7-layer run VOID)
 X3	VERD	82	W1	PLANNED	-	-
 X4	VERD	13	-	PARKED	-	no short-run dW banked anywhere; unlock = a run banking dW/Grams
 X5	VERD	45	W1	PLANNED	-	-
