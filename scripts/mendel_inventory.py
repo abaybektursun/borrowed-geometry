@@ -162,9 +162,23 @@ def main():
            "provenance": H.provenance(), "bucket": BUCKET,
            "n_rows": len(rows), "n_verified": len(rows) - len(unverified),
            "unverified": unverified, "rows": rows}
+    # Rewrite ONLY when something other than the clock moved. This file is tracked, and the
+    # pre-launch gate requires a clean tree because `pg.package_code()` tars the working tree — so
+    # a ledger that re-stamps its timestamp on every run turns a read-only audit into a blocked
+    # launch. It did exactly that once.
     out = ROOT / a.out
+    body = {k: v for k, v in doc.items() if k != "utc"}
+    if out.exists():
+        prev = json.loads(out.read_text())
+        if {k: v for k, v in prev.items() if k != "utc"} == body:
+            print(f"\n{doc['n_verified']}/{doc['n_rows']} RESOLVED, ledger unchanged -> {a.out}")
+            return 0
     out.write_text(json.dumps(doc, indent=2, sort_keys=True))
-    print(f"\n{doc['n_verified']}/{doc['n_rows']} verified -> {a.out}")
+    print(f"\n{doc['n_verified']}/{doc['n_rows']} RESOLVED -> {a.out}")
+    print("RESOLVED means the surface EXISTS and imports. It does NOT mean it behaves: "
+          "`energy_matched_subspace` sat in this ledger as verified while silently missing its "
+          "own tolerance on 0-45% of calls. A reused surface still needs its own gate in the arm "
+          "that reuses it.")
     if unverified:
         print("UNVERIFIED: " + ", ".join(unverified))
     return 0
