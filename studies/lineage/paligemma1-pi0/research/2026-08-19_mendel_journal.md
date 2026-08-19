@@ -1620,3 +1620,60 @@ NO-VARIANT-PASSES (the instrument failed its own split-half gate, so it does not
 LATLOC L16/26 locus is blocked by grain and by the cross-generation firewall, not by MN-10. The
 banked span holds a median 93.7% of the activation trace, and e_sink and the control's achieved
 energy are both measured inside it.
+
+
+---
+
+## 2026-08-19 — MN-12: the width-8 kernel does not replicate across consensus re-draws
+
+The second of MN-12's two kill clauses — *kernel coordinates unstable across consensus re-draws* —
+answered from banked artifacts on all **24** fine-tunes (108 cells, 200 bootstrap pairs per cell).
+A re-draw bootstraps the fine-tune cloud and rebuilds a coordinate-level consensus; the statistic
+is the Jaccard agreement between the width-8 kernels of **two independent resamples**, not between
+a resample and the full cloud, because a subsample necessarily overlaps its own superset.
+
+**Median re-draw agreement 0.4545 against a 0.5 bar, with 38 of 108 cells stable. Verdict
+AMBIGUOUS.** The kernel is neither reproducible nor noise: two independent draws from the same
+cloud agree on roughly four or five of eight coordinates.
+
+**By type**, and the spread is the interesting part:
+
+| type | agreement | | type | agreement |
+|---|---|---|---|---|
+| up_proj | 0.6889 | | q_proj | 0.3333 |
+| v_proj | 0.6000 | | gate_proj | 0.3333 |
+| o_proj | 0.4545 | | **k_proj** | **0.1048** |
+
+`k_proj` is the least stable by a factor of six. It is also the narrowest matrix on this
+architecture — MQA gives it 256 output rows against `up_proj`'s 16384 — so its per-coordinate
+column energy is a sum over 64× fewer numbers and is correspondingly noisier. That is the same
+architectural fact that forced amendment A11 (a single hop's Gram on `k_proj`/`v_proj` has a
+1792-dimensional null space), showing up again in a different statistic.
+
+**A disclosed construction gap.** The banked kernel is an EIGENBASIS of the consensus Gram; the
+re-draw is over COLUMN ENERGY, because per-fine-tune Grams are not banked (43 GB) and column
+energies are. Median agreement between the two constructions is **0.3333**, recorded before asking
+whether either is stable. So this arm bounds coordinate-level consensus stability, not eigenvector
+stability, and the two are only a third in agreement to begin with.
+
+### A dead branch in my own frozen rule
+
+The rule reads: KERNEL-REPLICATES iff agreement ≥ 0.5 on ≥ half the cells; **FLUKE iff median
+agreement is at or below the haar floor**; else AMBIGUOUS.
+
+The measured haar floor is exactly **0.0**, so the FLUKE branch fires only on exactly zero
+agreement. Measured directly: over 400 draws of two independent random 8-subsets of 2048
+coordinates, mean Jaccard is 0.00283, **median 0.0, 95th percentile 0.0**, and **95.75% of draws
+are exactly zero**. With k = 8 out of n = 2048 a random pair almost never shares a coordinate, so
+*any* non-trivial agreement is astronomically above chance and FLUKE was unreachable no matter what
+the data said.
+
+That is a defect in the pre-registration, not a result. The three-branch rule had two reachable
+branches, and the verdict was decided entirely by the 0.5 bar. It is the same failure mode recorded
+for MN-16's offline half — *a single dose rung cannot distinguish the logarithmic law from a linear
+one* — and for MN-2's sign error: a rule written without checking that each branch can actually
+fire. **The floor a rule compares against must be measured before the rule is frozen, not after.**
+The verdict stands as scored; the rule is not re-written after unblinding.
+
+**Not attempted:** the arm's first kill clause, the k-profile re-score on a third split, needs the
+A1r v0.9 kernel instrument and up to two inference jobs. Named, not dropped.
