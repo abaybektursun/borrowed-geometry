@@ -260,3 +260,110 @@ anyway (written minutes after launch, which is the honest timestamp): AM-4 bills
 weights download plus two 49-window sweeps over an 80-layer model at three sites; if it is still
 running at ~1.2 h billed the trade has already failed and it should be killed and re-scoped rather
 than left to its ceiling.
+
+## 2026-08-19 — AM-5 and AM-6 launched alongside wave 1 (five rentals live)
+
+The spec staged AM-5/AM-6 into "session 2", and that staging is a SESSION-CAPACITY contract
+(§9: two new instruments per session), not a scientific dependency: neither arm consumes AM-1's
+or AM-2's output. Both instruments are implemented, offline-gated, and each opens with a smoke
+cell, so they are launched concurrently. AM-7 stays blocked — it genuinely consumes AM-2's
+best-of-lr pair.
+
+Live: `am2_lrsweep` ($1.222/hr) · `am3_softread` ($0.133) · `am4_llama70b` ($2.632) ·
+`am6_v3seeds` ($1.022) · `am5_cont3000` ($1.658). Projected wave total ~$5.5; ceiling $20;
+one watchdog covers all five and the Lambda reaper backs them independently.
+
+**A gap in AM-4's manifest, recorded now rather than after it bites:** every other arm opens with
+a smoke cell; AM-4 does not, because its instrument is the REUSED actstats cell. Its first cell is
+therefore the real one, after a ~141 GB billed download — so a cell-level bug there costs the
+download twice. The mitigation in place is that the cell is the banked one (it has run on 7B/14B/
+32B/72B/gemma-2b) and the only new surfaces are `corpus_s3` and the window slice, both exercised
+in the offline gate. Recorded as a manifest-design lesson: a download-mode rental should carry a
+2-window smoke cell precisely BECAUSE its setup cost is the expensive part.
+
+## 2026-08-19 — AM-3 (soft-read) — BANKED
+
+Rental `amundsen_am3_softread`, 1× RTX 3090 ($0.133/hr), ~20 min billed.
+Artifacts: `results/amundsen_am3_softread/cells/am3_full/` · verdicts
+`amundsen_am3_verdict.json` (matched twins, primary) and `amundsen_am3_verdict_nominal.json`
+(second reading) · config `amundsen_am3_config.json` · figure `figures/amundsen/am3_dose_ladder.png`.
+
+### Instrument checks
+
+- **Identity control exact**: s = 1.0 reproduces the baseline ppl 12.1302 bit-for-bit (the hook's
+  Δ is exactly 0), asserted in-cell.
+- **Realized-motion matching verified by measurement**, which is the whole point of the standing
+  guard: at s = 2.0 the realized ‖Δh‖/‖h‖ is core 0.2437, energymatched 0.2448, haar 0.2472,
+  topenergy 0.2518 — within ~3%. At s = 0.25: core 0.1913 vs 0.1851 / 0.1871 / 0.1846.
+- **Energy match** (median over layers): core32 0.05061, energymatched32 0.05049. 2 of 18 layers
+  sit below the random floor and are flagged.
+- One rung is flagged `far_dose`: matching haar's motion at s = 2.0 needs per-layer scales up to
+  4.84 (haar carries a third of core's energy, so it must be pushed further to move as much).
+
+### The frozen §6.3 expression returns **AMBIGUOUS** — and its own positive control refutes it
+
+| s | 0.25 | 0.50 | 0.75 | 1.00 | 1.25 | 1.50 | 2.00 |
+|---|---|---|---|---|---|---|---|
+| **core32** Δppl | +0.844 | +0.328 | +0.083 | 0 | +0.061 | +0.296 | +1.514 |
+| twin band lo (matched) | +1.110 | +0.450 | +0.106 | 0 | +0.131 | +0.545 | +3.183 |
+| twin band hi (matched) | +2.471 | +0.893 | +0.192 | 0 | +0.253 | +1.138 | +7.738 |
+| topenergy32 (pos. ctrl, nominal) | +5630.9 | +1017.0 | +41.1 | 0 | +1.85 | +11.6 | +176.4 |
+
+Signed Spearman on core: ρ = 0.000, p = 1.000 — the response is a clean, near-symmetric U with its
+minimum exactly at the identity, so a signed monotonicity test has nothing to detect. **The
+positive control fails the same test** (ρ = −0.50, p = 0.267) while moving ppl by four orders of
+magnitude: a rule that `topenergy32` cannot pass is not a rule that can detect reading. This was
+registered as a mis-specification BEFORE launch (deviation 6), which is why the arm is not
+VOID-INSTRUMENT — the pre-registered range clause accepts the magnitude reading.
+
+### The pre-registered second statistic: **the model READS the core coordinates**
+
+Spearman against dose MAGNITUDE |log s|: core ρ = **0.937, exact p = 0.0048**; positive control
+ρ = 0.955, p = 0.0032. Moving the core coordinates in EITHER direction costs monotonically more.
+
+### And it is the most robust subspace to move, at matched motion
+
+core32 sits **below** the matched-motion twin band at **all six** non-identity rungs — 1.3× to 2.9×
+below the nearer twin, 2.9× to 5.1× below the farther one. The second reading (nominal dose, twins
+moving less than core) returns ROUTED-AROUND with core inside the band at every rung; that reading
+is banked, and it is exactly the artefact the matched-motion guard exists to prevent, since at
+nominal dose haar moves half as far as core.
+
+**This is AM-1's finding on the read side, on a different model**: perturb the sink coordinates and
+the readout moves monotonically with the size of the perturbation (so they are read), but at
+matched perturbation size they are the CHEAPEST directions in the stream to disturb.
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director | ROUTED-AROUND (attenuation ~free, amplification near-inert, twins distinct), conf 0.5 | attenuation is NOT free; amplification is NOT inert; twins distinct and ABOVE core | **MISSED** |
+| executor | AMBIGUOUS on the frozen rule, magnitude reading carries the signal, conf 0.45 | exactly that | **LANDED** |
+
+## 2026-08-19 — AM-6 (V3 noise trend, 2 new seeds) — BANKED · **REAL**
+
+Rental `amundsen_am6_v3seeds`, 1× RTX PRO 6000 WS ($1.022/hr), ~25 min billed.
+Verdict `amundsen_am6_verdict.json`, figure `figures/amundsen/am6_batch_dial.png`.
+
+delivery(core32) across the batch ladder, per minibatch seed (the banked row is the seed the
+original run drew; the two new ones are the arm):
+
+| seed | B=2 | B=8 | B=32 | change | σ²/μ² across the ladder |
+|---|---|---|---|---|---|
+| banked (2026) | 0.1342 | 0.1255 | 0.1112 | **−17.1%** | 49.7 → 18.3 → 5.9 |
+| 3001 | 0.1351 | 0.1251 | 0.1139 | **−15.6%** | 49.9 → 17.8 → 5.9 |
+| 3002 | 0.1359 | 0.1248 | 0.1082 | **−20.4%** | 43.7 → 18.3 → 5.8 |
+
+Frozen rule: 7 of 8 (bank × new-seed) cells keep the banked slope's sign (threshold ⌈5/6·8⌉ = 7),
+and the haar band is flat (six slopes spanning −0.0039…+0.0057, mean within 1σ of zero) → **REAL**.
+The single flip is anti32 at seed 3002. core32 keeps its sign in both new seeds and is monotone
+across all three rungs in all three seeds.
+
+So the wrong-signed trend is not seed noise: **as gradient noise falls, Adam delivers less of the
+sink's gradient share into motion**, the opposite of the noise-driven account the V3 arm was
+built to test. Its pre-gate already showed the SINKFORM forward model does not retrodict this
+(predicted −1.0% against −17%), and the reason is banked there: the model's only bank-specific
+input, ρ_bank/ρ_pop, is 0.99–1.01 for every bank.
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director | REAL (ordering survives seeds), conf 0.5 | REAL, 7/8 cells | **LANDED** |
+| executor | REAL, conf 0.6 | REAL | **LANDED** |

@@ -5,9 +5,9 @@
 #arm	kind	item	wave	state	verdict	artifact
 AM-1	MDE	90	W0	BANKED	VOID-INSTRUMENT-planted-clause	results/amundsen_am1_abl14b (E/C=4.96x; core cheapest at matched energy)
 AM-2	PRIM	5	W1	PLANNED	-	-
-AM-3	PRIM	7	W1	PLANNED	-	-
+AM-3	PRIM	7	W1	BANKED	AMBIGUOUS-frozen/READS-magnitude	results/amundsen_am3_softread (core below the matched twin band at all 6 rungs)
 AM-4	PRIM	10	W1	PLANNED	-	-
 AM-5	PRIM	92	W2	PLANNED	-	-
-AM-6	PRIM	11	W2	PLANNED	-	unblocked by the pre-gate (NO-FIT)
+AM-6	PRIM	11	W2	BANKED	REAL	results/amundsen_am6_v3seeds (7/8 cells keep sign; haar flat)
 AM-6g	RIDE	11	PRE	BANKED	NO-FIT-RUN-AM6	amundsen_am6_pregate.json
 AM-7	PRIM	6+12	W2	BLOCKED	-	blocked on AM-2 best-lr

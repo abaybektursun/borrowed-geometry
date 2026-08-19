@@ -9,16 +9,16 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T05:55:05Z",
     "status": "open",
-    "realized_usd": 0.161,
+    "realized_usd": 0.177,
     "load_min": 19.2,
     "billing": {
       "gpu": {
-        "usd": 0.149,
-        "hours": 0.318
+        "usd": 0.164,
+        "hours": 0.351
       },
       "storage": {
-        "usd": 0.012,
-        "hours": 0.624
+        "usd": 0.013,
+        "hours": 0.657
       }
     },
     "unbilled_loading_hours": 0.306
@@ -33,7 +33,15 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:39:32Z",
     "status": "open",
-    "realized_usd": null
+    "realized_usd": 0.014,
+    "load_min": 17.6,
+    "billing": {
+      "gpu": {
+        "usd": 0.014,
+        "hours": 0.103
+      }
+    },
+    "unbilled_loading_hours": -0.103
   },
   {
     "rental": "am2_lrsweep",
@@ -45,7 +53,14 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:39:35Z",
     "status": "open",
-    "realized_usd": null
+    "realized_usd": 0.009,
+    "billing": {
+      "storage": {
+        "usd": 0.009,
+        "hours": 0.394
+      }
+    },
+    "unbilled_loading_hours": 0.394
   },
   {
     "rental": "am4_llama70b",
@@ -57,6 +72,70 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:39:46Z",
     "status": "open",
-    "realized_usd": null
+    "realized_usd": 0.77,
+    "load_min": 6.9,
+    "billing": {
+      "gpu": {
+        "usd": 0.739,
+        "hours": 0.289
+      },
+      "storage": {
+        "usd": 0.028,
+        "hours": 0.393
+      },
+      "other": {
+        "usd": 0.003,
+        "hours": 99.8
+      }
+    },
+    "unbilled_loading_hours": 0.104
+  },
+  {
+    "rental": "am6_v3seeds",
+    "instance_id": 48086516,
+    "offer_id": "32252209",
+    "machine_id": 56669,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:40:56Z",
+    "status": "open",
+    "realized_usd": 0.278,
+    "load_min": 5.8,
+    "billing": {
+      "gpu": {
+        "usd": 0.275,
+        "hours": 0.271
+      },
+      "storage": {
+        "usd": 0.003,
+        "hours": 0.354
+      }
+    },
+    "unbilled_loading_hours": 0.083
+  },
+  {
+    "rental": "am5_cont3000",
+    "instance_id": 48086520,
+    "offer_id": "45468304",
+    "machine_id": 57442,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T06:40:59Z",
+    "status": "open",
+    "realized_usd": 0.501,
+    "load_min": 3.5,
+    "billing": {
+      "gpu": {
+        "usd": 0.495,
+        "hours": 0.302
+      },
+      "storage": {
+        "usd": 0.006,
+        "hours": 0.372
+      }
+    },
+    "unbilled_loading_hours": 0.07
   }
 ]
