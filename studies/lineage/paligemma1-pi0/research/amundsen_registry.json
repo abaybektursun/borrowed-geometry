@@ -4,8 +4,8 @@
     "verdict": "VOID-INSTRUMENT",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am1_abl14b",
     "verdict_artifact": "amundsen_am1_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am1 @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am1 @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am1_full": {
@@ -33,8 +33,8 @@
     "verdict": "INTRINSIC-COST",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep",
     "verdict_artifact": "amundsen_am2_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am2 @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am2 @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am2_h1200_lr0p0001": {
@@ -141,8 +141,8 @@
     "verdict": "AMBIGUOUS",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am3_softread",
     "verdict_artifact": "amundsen_am3_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am3 @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am3 @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am3_full": {
@@ -166,8 +166,8 @@
     "verdict": "AMBIGUOUS",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am4_llama70b",
     "verdict_artifact": "amundsen_am4_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am4 @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am4 @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am4_actstats_a": {
@@ -191,8 +191,8 @@
     "verdict": "AMBIGUOUS-EXTEND",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am5_cont3000",
     "verdict_artifact": "amundsen_am5_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am5 @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am5 @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am5_cont": {
@@ -218,8 +218,8 @@
     "verdict": "AMBIGUOUS-EXTEND",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am5b_cont5000",
     "verdict_artifact": "amundsen_am5b_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am5b @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am5b @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am5b_cont": {
@@ -237,8 +237,8 @@
     "verdict": "REAL",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds",
     "verdict_artifact": "amundsen_am6_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am6 @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am6 @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am6_seed3001": {
@@ -269,8 +269,8 @@
     "verdict": "FINDING-SURVIVES",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am1b_spectral",
     "verdict_artifact": "amundsen_am1b_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am1b @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am1b @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "EXPLORATORY (rider, expectation registered before the run)",
     "cells": {
       "am1b_full": {
@@ -298,8 +298,8 @@
     "verdict": "TRANSIENT-ONLY",
     "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am7_evals",
     "verdict_artifact": "amundsen_am7_verdict.json",
-    "scored_by": "infra/vast/analysis_amundsen.py::am7 @ 2b02720e",
-    "collected_by": "infra/vast/collect_amundsen.py @ 2b02720e",
+    "scored_by": "infra/vast/analysis_amundsen.py::am7 @ 004474a2",
+    "collected_by": "infra/vast/collect_amundsen.py @ 004474a2",
     "register": "CONFIRMATORY (rule frozen before the run)",
     "cells": {
       "am7_full": {
