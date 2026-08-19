@@ -1,0 +1,350 @@
+"""MENDEL — shared plumbing: artifact provenance, the atlas writer, the decision statistics.
+
+Three jobs, kept in one module because every arm needs all three and splitting them would only
+add import ceremony:
+
+  1. PROVENANCE. `Manifest` fetches a banked artifact from S3 (or reads it from disk), hashes it,
+     and records uri + local path + sha256 + bytes. §0's provenance rule says every reference
+     number is a POINTER recomputed at run time and cited with artifact + SHA; a manifest entry IS
+     that citation, produced mechanically so it cannot drift from what was actually read.
+
+  2. THE ATLAS. `Atlas` extends HUMBOLDT's append-only writer with the four columns MENDEL's rows
+     need beyond the house schema — `wave`, `hop_id`, `control_id`, `queue_item`. `control_id` is
+     the load-bearing one: §5 requires the structured control, the haar null and the shuffle test
+     on every flagship statistic, and `check_control_trinity` can only enforce that if each row
+     says which member of the trinity it is.
+
+  3. THE STATISTICS. Paired bootstrap CIs, label-permutation tests, and the two decision helpers
+     the frozen rules in §2 are written in terms of (`clears_at_k_hops`, `exceeds_band`). Pure
+     numpy, no torch, no S3 — so the whole decision layer is unit-testable on the control plane,
+     which is what §9's weight-free dry-run gate checks.
+
+FAIL LOUD: no try/except, no synthetic fallback.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import pathlib
+import subprocess
+
+from infra.pg import humboldt_core as H
+
+BUCKET = os.environ.get("PG_BUCKET", "pg-lineage-769063704696")
+RESULTS_S3 = f"s3://{BUCKET}/results"
+REGION = "us-east-1"
+
+# The control plane needs an explicit profile; the instance role must NOT pass one (there is no
+# ~/.aws/config on the box). Presence of the credentials file is the discriminator.
+_PROFILE = ["--profile", "fuelos"] if pathlib.Path("~/.aws/credentials").expanduser().exists() else []
+
+# §5's control trinity, named so a row can declare which member it is. TREATMENT is the measured
+# quantity itself; the three others are the controls every flagship statistic must carry.
+TREATMENT = "treatment"
+STRUCTURED = "structured"        # traffic- / energy-matched — never haar alone (standing rule)
+HAAR = "haar"                    # the seed/rotation null band
+SHUFFLE = "shuffle"              # hop-label or faculty-label permutation
+TRINITY = (STRUCTURED, HAAR, SHUFFLE)
+CONTROL_IDS = (TREATMENT,) + TRINITY
+
+ATLAS_COLUMNS = H.ATLAS_COLUMNS + ("wave", "hop_id", "control_id", "queue_item")
+
+
+# ---------------------------------------------------------------------------
+# 1. Provenance
+# ---------------------------------------------------------------------------
+def sha256_file(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def s3_get(uri: str, dest, *, recursive: bool = False) -> pathlib.Path:
+    """Fetch one S3 object (or prefix) to `dest`, idempotently.
+
+    Idempotent because every arm re-reads the same banks and re-downloading a 1 GB library per arm
+    is pure waste; `aws s3 sync` handles the prefix case and `cp` skips nothing, so the object case
+    checks for the file first. A missing object must fail loud — a silently absent input is how an
+    arm reports a number computed on less data than it claims.
+    """
+    d = pathlib.Path(dest)
+    assert uri.startswith("s3://"), f"not an s3 uri: {uri!r}"
+    if recursive:
+        d.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["aws", "s3", "sync", uri.rstrip("/") + "/", str(d),
+                        "--region", REGION, *_PROFILE], check=True)
+        return d
+    d.parent.mkdir(parents=True, exist_ok=True)
+    if not d.exists():
+        subprocess.run(["aws", "s3", "cp", uri, str(d), "--region", REGION, "--quiet", *_PROFILE],
+                       check=True)
+    assert d.exists() and d.stat().st_size > 0, f"empty or missing after fetch: {uri} -> {d}"
+    return d
+
+
+class Manifest:
+    """The reuse ledger, produced rather than transcribed.
+
+    Every artifact an arm reads goes through `require()`, which fetches it, hashes it and records
+    the row. `write()` renders `out/manifest.json`. §13's ledger is re-verified at freeze by
+    running this over the whole input set — a line that cannot be fetched and hashed is not a
+    verified line.
+    """
+
+    def __init__(self, cache_root, out_dir):
+        self.cache = pathlib.Path(cache_root)
+        self.out = pathlib.Path(out_dir)
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.entries = {}
+
+    def require(self, name: str, uri: str, *, recursive: bool = False) -> pathlib.Path:
+        assert name not in self.entries, f"manifest key collision: {name!r}"
+        local = self.cache / name
+        p = s3_get(uri, local, recursive=recursive) if uri.startswith("s3://") else pathlib.Path(uri)
+        assert p.exists(), f"{name}: {uri} did not resolve to an existing path"
+        if p.is_dir():
+            files = sorted(q for q in p.rglob("*") if q.is_file())
+            assert files, f"{name}: {uri} fetched an empty directory"
+            digest = hashlib.sha256()
+            for q in files:
+                digest.update(q.relative_to(p).as_posix().encode())
+                digest.update(sha256_file(q).encode())
+            entry = {"uri": uri, "local": str(p), "kind": "prefix", "n_files": len(files),
+                     "bytes": sum(q.stat().st_size for q in files),
+                     "sha256": digest.hexdigest()}
+        else:
+            entry = {"uri": uri, "local": str(p), "kind": "object",
+                     "bytes": p.stat().st_size, "sha256": sha256_file(p)}
+        self.entries[name] = entry
+        print(f"[manifest] {name}: {entry['sha256'][:12]} {entry['bytes']}B {uri}", flush=True)
+        return p
+
+    def write(self) -> dict:
+        doc = {"provenance": H.provenance(), "bucket": BUCKET, "entries": self.entries}
+        (self.out / "manifest.json").write_text(json.dumps(doc, indent=2, sort_keys=True))
+        return doc
+
+
+# ---------------------------------------------------------------------------
+# 2. The atlas
+# ---------------------------------------------------------------------------
+class Atlas(H.Atlas):
+    """Append-only atlas writer with MENDEL's four extra columns.
+
+    `wave` and `queue_item` are constructor-bound (an arm runs in exactly one wave and maps to
+    exactly one queue item); `hop_id` and `control_id` are per-call, because one arm writes many
+    hops and every statistic writes its treatment row beside its control rows.
+    """
+
+    def __init__(self, out_dir, arm: str, run_id: str, *, wave: str, queue_item: str,
+                 tag: str = H.DISCOVERY):
+        from infra.pg.mendel_program import WAVES
+        assert wave in WAVES, f"unknown wave {wave!r} (expected one of {WAVES})"
+        assert str(queue_item).strip(), f"{arm}: queue_item may not be empty"
+        super().__init__(out_dir, arm=arm, run_id=run_id, tag=tag)
+        self.wave = wave
+        self.queue_item = str(queue_item)
+        self.stat_controls = {}        # statistic -> set(control_id), for check_control_trinity
+
+    def add(self, statistic: str, *, value=None, vector_ref=None, layer=None, type=None,
+            bank_id=None, model_id=None, model_sha=None, n=None, ci_lo=None, ci_hi=None,
+            seed=None, corpus_id=None, item_id=None, token_class=None, flags=None, tag=None,
+            hop_id=None, control_id=TREATMENT):
+        assert control_id in CONTROL_IDS, \
+            f"{statistic}: unknown control_id {control_id!r} (expected one of {CONTROL_IDS})"
+        assert (value is None) != (vector_ref is None), \
+            f"{statistic}: exactly one of value / vector_ref (got {value!r} / {vector_ref!r})"
+        if value is not None:
+            value = float(value)
+            assert value == value, f"{statistic}: NaN value (record it as a flag, not a silent NaN)"
+        self.stat_controls.setdefault(statistic, set()).add(control_id)
+        row = {"arm": self.arm, "model_id": model_id, "model_sha": model_sha,
+               "layer": None if layer is None else int(layer), "type": type, "bank_id": bank_id,
+               "statistic": statistic, "value": value, "vector_ref": vector_ref,
+               "n": None if n is None else int(n),
+               "ci_lo": None if ci_lo is None else float(ci_lo),
+               "ci_hi": None if ci_hi is None else float(ci_hi),
+               "seed": None if seed is None else int(seed), "corpus_id": corpus_id,
+               "item_id": item_id, "token_class": token_class,
+               "flags": json.dumps(H._jsonable(flags or {}), sort_keys=True),
+               "run_id": self.run_id, "commit_sha": self.sha, "tag": tag or self.tag,
+               "wave": self.wave, "hop_id": hop_id, "control_id": control_id,
+               "queue_item": self.queue_item}
+        assert set(row) == set(ATLAS_COLUMNS), \
+            f"schema drift: {sorted(set(row) ^ set(ATLAS_COLUMNS))}"
+        self._fh.write(json.dumps(row) + "\n")
+        self.n_rows += 1
+
+    def add_ci(self, statistic: str, values, **kw):
+        seed = kw.pop("seed", 1337)
+        s = H.mean_ci(values, seed=seed)
+        flags = {**(kw.pop("flags", None) or {}), "ci_method": s["ci_method"],
+                 "n_boot": s["n_boot"]}
+        self.add(statistic, value=s["mean"], n=s["n"], ci_lo=s["ci_lo"], ci_hi=s["ci_hi"],
+                 seed=seed, flags=flags, **kw)
+        return s
+
+    def check_control_trinity(self, statistics):
+        """§5 made mechanical: every flagship statistic carries all three controls beside it.
+
+        A statistic that was never written is as much a failure as one written without its
+        controls — silent absence is how a control requirement degrades into an uncontrolled
+        number. Returns the per-statistic table so the caller can bank it.
+        """
+        report = {}
+        missing = {}
+        for s in statistics:
+            seen = self.stat_controls.get(s, set())
+            report[s] = sorted(seen)
+            gap = [c for c in TRINITY if c not in seen]
+            if TREATMENT not in seen:
+                gap = ["treatment(absent)"] + gap
+            if gap:
+                missing[s] = gap
+        assert not missing, (
+            f"{self.arm}: §5 control trinity incomplete — {json.dumps(missing, sort_keys=True)}")
+        return report
+
+    def to_parquet(self):
+        import pandas as pd
+        self.close()
+        df = pd.read_json(self.path, lines=True)
+        if df.empty:
+            return {"n_rows": 0, "path": str(self.path), "parquet": None,
+                    "note": "atlas empty: the arm recorded an outcome before adding any row"}
+        assert list(df.columns) == list(ATLAS_COLUMNS), \
+            f"parquet column order drift: {list(df.columns)}"
+        for c in ("model_id", "model_sha", "type", "bank_id", "vector_ref", "corpus_id",
+                  "item_id", "token_class", "flags", "run_id", "commit_sha", "tag", "arm",
+                  "statistic", "wave", "hop_id", "control_id", "queue_item"):
+            df[c] = df[c].astype("object").where(df[c].notna(), None)
+        p = self.out / "atlas.parquet"
+        df.to_parquet(p, index=False)
+        return {"path": str(p), "n_rows": int(len(df)),
+                "n_vectors": len(list(self.vec.glob("*.npy")))}
+
+
+# ---------------------------------------------------------------------------
+# 3. Decision statistics
+# ---------------------------------------------------------------------------
+N_BOOT = 2000            # §7: bootstrap CIs on every mean, >= 2000 resamples
+
+
+def paired_delta_ci(treatment, control, *, n_boot: int = N_BOOT, seed: int = 1337) -> dict:
+    """Bootstrap CI on the PAIRED difference mean(treatment - control).
+
+    Paired on purpose. The cells of a hop (type x layer) differ enormously in how predictable
+    their address is, and an unpaired comparison of two means over the same cells throws that
+    shared variation into the noise term — which is exactly the regime where an effect the size of
+    the ones §11 predicts would be lost. The pairing is by position, so callers must pass the two
+    vectors in the same cell order; the assert below is the only thing standing between a
+    mis-zipped pair and a confident wrong CI, so it is not optional.
+    """
+    import numpy as np
+    t = np.asarray(treatment, dtype=np.float64).ravel()
+    c = np.asarray(control, dtype=np.float64).ravel()
+    assert t.shape == c.shape, f"paired vectors differ in length: {t.shape} vs {c.shape}"
+    assert t.size > 0, "paired_delta_ci on an empty sample"
+    assert np.isfinite(t).all() and np.isfinite(c).all(), "paired_delta_ci saw non-finite values"
+    d = t - c
+    s = H.mean_ci(d, n_boot=n_boot, seed=seed)
+    return {"delta_mean": s["mean"], "ci_lo": s["ci_lo"], "ci_hi": s["ci_hi"], "n": s["n"],
+            "ci_method": s["ci_method"], "n_boot": s["n_boot"], "seed": int(seed),
+            "clears_zero": bool(s["ci_lo"] > 0.0),
+            "treatment_mean": float(t.mean()), "control_mean": float(c.mean())}
+
+
+def permutation_pvalue(values, labels, *, n_perm: int = 10000, seed: int = 1337,
+                       two_sided: bool = True) -> dict:
+    """Label-permutation test on the difference of group means (§5's shuffle test).
+
+    Exhaustive enumeration when the number of distinct label assignments is small enough to
+    enumerate exactly (§7: "permutation tests where n permits exact enumeration"), sampled
+    otherwise. Which regime ran is RECORDED — a sampled p-value and an exact one are different
+    objects and a reader must not have to guess which they were given.
+    """
+    import itertools
+    import math
+
+    import numpy as np
+    v = np.asarray(values, dtype=np.float64).ravel()
+    lab = np.asarray(labels).ravel()
+    assert v.shape == lab.shape, f"values/labels length mismatch {v.shape} vs {lab.shape}"
+    uniq = sorted(set(lab.tolist()))
+    assert len(uniq) == 2, f"permutation_pvalue expects two groups, got {uniq}"
+    a_mask = lab == uniq[0]
+    n_a = int(a_mask.sum())
+    assert 0 < n_a < v.size, "permutation_pvalue needs both groups non-empty"
+
+    def stat(mask):
+        return float(v[mask].mean() - v[~mask].mean())
+
+    obs = stat(a_mask)
+    n_total = math.comb(v.size, n_a)
+    if n_total <= n_perm:
+        draws = np.array([stat(np.isin(np.arange(v.size), c))
+                          for c in itertools.combinations(range(v.size), n_a)])
+        method = "exact"
+    else:
+        rng = np.random.default_rng(seed)
+        idx = np.argsort(rng.random((n_perm, v.size)), axis=1)[:, :n_a]
+        m = np.zeros((n_perm, v.size), dtype=bool)
+        np.put_along_axis(m, idx, True, axis=1)
+        draws = (v[None, :] * m).sum(1) / n_a - (v[None, :] * ~m).sum(1) / (v.size - n_a)
+        method = "sampled"
+    extreme = np.abs(draws) >= abs(obs) if two_sided else draws >= obs
+    # +1 in numerator and denominator: the observed assignment is itself a permutation, so a
+    # p-value of exactly 0 is not attainable and reporting one would overstate the evidence.
+    p = float((extreme.sum() + 1) / (draws.size + 1))
+    return {"observed": obs, "p_value": p, "n_draws": int(draws.size), "method": method,
+            "two_sided": bool(two_sided), "seed": int(seed), "groups": uniq}
+
+
+def clears_at_k_hops(per_hop: dict, *, k: int = 2) -> dict:
+    """MN-1/MN-2's frozen rule shape: 'clears with CI clear of 0 at >= k independent hops'.
+
+    `per_hop` maps hop_id -> a `paired_delta_ci` result. Returns the hops that clear, the count,
+    and the boolean the frozen rule reads. Kept here rather than inlined in each arm so the two
+    arms that share this rule shape cannot drift apart in how they apply it.
+    """
+    clearing = sorted(h for h, r in per_hop.items() if r["clears_zero"])
+    return {"clearing_hops": clearing, "n_clearing": len(clearing), "k_required": int(k),
+            "clears": len(clearing) >= k, "n_hops": len(per_hop)}
+
+
+def exceeds_band(value: float, band_lo: float, band_hi: float) -> dict:
+    """Is a measured fraction above its control BAND (not merely above the control mean)?
+
+    §5 forbids haar-alone comparisons; the structured control is a band because it is drawn with a
+    seed and its own spread is part of what 'no effect' looks like. Reporting 'above the mean'
+    where the rule says 'above the band' is the single easiest way to manufacture an effect, so
+    the band edges travel with the answer.
+    """
+    return {"value": float(value), "band_lo": float(band_lo), "band_hi": float(band_hi),
+            "above_band": bool(value > band_hi), "below_band": bool(value < band_lo),
+            "in_band": bool(band_lo <= value <= band_hi)}
+
+
+def bh_fdr(pvalues, q: float = 0.10) -> dict:
+    """Benjamini-Hochberg at q (§7: q=0.10 within each confirmatory family).
+
+    Returns the rejection mask in the INPUT order plus the threshold, so a caller can attach the
+    decision to the right row without re-sorting and mis-aligning it.
+    """
+    import numpy as np
+    p = np.asarray(pvalues, dtype=np.float64).ravel()
+    assert p.size > 0, "bh_fdr on an empty family"
+    assert ((p >= 0) & (p <= 1)).all(), f"p-values outside [0,1]: {p}"
+    order = np.argsort(p, kind="stable")
+    ranks = np.arange(1, p.size + 1)
+    crit = q * ranks / p.size
+    passing = p[order] <= crit
+    n_reject = int(np.max(np.nonzero(passing)[0]) + 1) if passing.any() else 0
+    thresh = float(crit[n_reject - 1]) if n_reject else 0.0
+    rej = np.zeros(p.size, dtype=bool)
+    rej[order[:n_reject]] = True
+    return {"reject": rej.tolist(), "n_reject": n_reject, "threshold": thresh, "q": float(q),
+            "n": int(p.size)}
