@@ -12,7 +12,13 @@ prose** — `infra/vast/analysis_amundsen.py <arm> --dir <collected>` regenerate
 
 ## Ledger — run / unrun / parked over the full roster
 
-*(filled at closeout — see `amundsen_arms.tsv` for the machine-readable version)*
+**Seven chartered arms: seven run.** Plus three riders — AM-6's $0 pre-gate (NO-FIT), AM-5b (the
+§6.5 pre-authorised continuation), and AM-1b (the exploratory spectrum-matched control that AM-1's
+own limitation named) — and two free curiosity analyses on banked artifacts. Nothing parked,
+nothing silently dropped. Machine-readable: `amundsen_arms.tsv`.
+
+Every arm's frozen token is reported as the token, and where the frozen rule could not express what
+the data show, both readings are banked and the substantive one is named as such.
 
 ## The one-sentence result
 
