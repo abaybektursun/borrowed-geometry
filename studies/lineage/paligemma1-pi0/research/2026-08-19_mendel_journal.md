@@ -1465,3 +1465,41 @@ within-run incumbent, which is what its name says, while the module's comment ca
 
 **What this does not say.** Ten fine-tunes, one base, one activation corpus. The 24-fine-tune run
 is still in flight and supersedes this one for the arm's headline.
+
+
+---
+
+## 2026-08-19 — MN-3: the frozen probe does not transfer through the core
+
+Eight units (six official fine-tunes plus pi0 and pi05), three layers (4, 9, 14), site `q_proj`,
+a frozen linear probe for the top-32 next-token classes read off the residual stream. The question
+is whether ablating the banked `core32` subspace destroys that readout more than ablating a
+matched structured control does.
+
+**The instrument works before anything is ablated.** The readout-validity gate passes at all three
+layers: the probe scores 0.74–0.81 R² on fine-tuned units against a 0.02 base floor. Whatever the
+ablations do, they act on a readout that carries real signal.
+
+**The result.**
+
+| ablation | mean retention | paired contrast vs core | 95% CI |
+|---|---|---|---|
+| core32 (treatment) | 0.08898 | — | — |
+| highway projection (structured) | 0.20093 | −0.11194 | [−0.14632, −0.08065] |
+| haar-32 (random) | 0.08026 | +0.00872 | [−0.03071, +0.04025] |
+
+Ablating the core costs no more than ablating a **random** 32-dimensional subspace — the contrast
+straddles zero — and costs substantially **less** than the highway projection, which is the
+structured control the kill rule is written against.
+
+**Verdict NO-TRANSFER**, and the kill fires on the structured control exactly as freeze amendment
+A9 requires. A9 exists because the spec's original MN-3 row named haar as the kill bar while
+listing highway-projection among its controls; §5's standing rule is never haar alone. Had the
+kill been scored on haar, the +0.0087 contrast straddling zero would have read as an ambiguous
+near-miss instead of a clean negative. The amendment earned its keep here.
+
+**What it means, narrowly.** The `core32` directions are not where this particular frozen readout
+lives. That is a statement about a top-32-token probe at three layers of `q_proj`, not about the
+core in general, and it is a NEGATIVE result on a question the program wanted a positive answer
+to. It also sits comfortably beside MN-2 and MN-6: those say fine-tuning AVOIDS writing into the
+core, and this says the core is not carrying the probe's signal either.

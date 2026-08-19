@@ -11,7 +11,7 @@ G3	GATE	17-gate	W0	BANKED	CONFIRMED	mendel/g3_metrics.json (pending 0/1054; majo
 G4	GATE	12	W0	BANKED	REPRODUCED	results/mendel_g4_v1 (act-mag mean 0.41598, abs_diff 0.0)
 MN-1	MDE	26a	W1	BANKED	INHERITED-BEYOND-TRAFFIC	results/mendel_mn1_backbone_v1 (frozen token; SUBSTANTIVE READING AMBIGUOUS -- the 2 clearing hops correlate r=0.86, the independent hop is -0.135)
 MN-2	ARM	26b	W1	BANKED	ENERGY-ONLY	results/mendel_ftfam_v2 (10 FT, 1080 cells; sink 0.0377 vs energy-matched 0.1181 vs haar 0.1250 -- sink BELOW both, 1080/1080 cells; matched-subset -0.08085 [-0.08171,-0.08002], haar -0.08727, 10/10 FT. Frozen rule is one-sided (SINK-COUPLED requires EXCEEDS) so it returns ENERGY-ONLY -- a token that misdescribes the data; pre-registration anticipated the wrong sign. v1 (24 FT) in flight supersedes.)
-MN-3	ARM	32	W1	PLANNED	-	-
+MN-3	ARM	32	W1	BANKED	NO-TRANSFER	results/mendel_mn3_v1 (8 units x 3 layers, q_proj top32-token probe; core retention 0.0890 vs highway 0.2009 (-0.1119 [-0.1463,-0.0807]) vs haar 0.0803 (+0.0087 [-0.0307,+0.0402]); kill fires on the STRUCTURED control per freeze A9; readout validity passes at all three layers, base 0.02 -> ft 0.74-0.81)
 MN-4	ARM	16	W1	BANKED	NO-REACH	results/mendel_mn4_v1 (refined-energy -0.118 [-0.143,-0.097]; membership 0.046 vs energy 0.394)
 MN-5	ARM	17t0	W1	BANKED	NO-TIER-BEATS-DW	mendel/mn5_metrics.json (floor 0.9429 = tier0 0.9429; rho -0.473 p 0.084; tiers 0.5/1 blocked on features)
 MN-6	ARM	18	W1	BANKED	LORA-RESPECTS-CORE	results/mendel_mn6_v1 (matched-subset -0.01325 [-0.01404,-0.01244] 39/40; vs haar -0.00523 [-0.00569,-0.00477] 29/40; 39.7% of energy controls were unmatched -- recomputed by scripts/mendel_energy_match_recompute.py into mendel/mn6_energy_match_recompute.json, survives)
