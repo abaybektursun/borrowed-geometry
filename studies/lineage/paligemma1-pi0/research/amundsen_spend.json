@@ -185,19 +185,19 @@
     "auto_respawn": true,
     "created_utc": "2026-08-19T07:57:24Z",
     "status": "open",
-    "realized_usd": 1.696,
+    "realized_usd": 2.253,
     "load_min": 1.1,
     "billing": {
       "gpu": {
-        "usd": 1.681,
-        "hours": 1.023
+        "usd": 2.233,
+        "hours": 1.359
       },
       "storage": {
-        "usd": 0.015,
-        "hours": 1.032
+        "usd": 0.02,
+        "hours": 1.367
       }
     },
-    "unbilled_loading_hours": 0.009
+    "unbilled_loading_hours": 0.008
   },
   {
     "rental": "am1b_spectral",
@@ -234,7 +234,18 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T09:25:28Z",
     "status": "open",
-    "realized_usd": null,
-    "load_min": 7.3
+    "realized_usd": 0.101,
+    "load_min": 7.3,
+    "billing": {
+      "gpu": {
+        "usd": 0.098,
+        "hours": 0.088
+      },
+      "storage": {
+        "usd": 0.003,
+        "hours": 0.215
+      }
+    },
+    "unbilled_loading_hours": 0.127
   }
 ]
