@@ -1677,3 +1677,59 @@ The verdict stands as scored; the rule is not re-written after unblinding.
 
 **Not attempted:** the arm's first kill clause, the k-profile re-score on a third split, needs the
 A1r v0.9 kernel instrument and up to two inference jobs. Named, not dropped.
+
+
+---
+
+## 2026-08-19 — MN-16b: the v-seeding horizon law is real, and systematically optimistic
+
+MN-16's second kill clause — *realized horizons miss predicted ones* — answered on a real
+fine-tune. This does **not** adjudicate MN-16: all three of its frozen verdicts (BEATS-BOTH,
+BEATS-EWC-ONLY, NO-BETTER-THAN-REPLAY) name EWC-lite or replay, neither of which exists here, so no
+token is claimable and none is claimed. The first clause is untouched.
+
+**The design.** Warm Adam's v̂ to equilibrium (120 steps, β₂ = 0.99), then multiply the second
+moment of a random **half** of each tracked matrix's input columns by the dose D. The other half is
+the control: the same matrix, the same step, the same gradients — the seed is the only difference
+between them. The suppression of the per-step update is then predicted, not fitted:
+
+    ρ(t) = 1 / √(1 + (D−1)·β₂ᵗ)   and   T_p = ln(D−1) / (−ln β₂), exactly where ρ = 1/√2
+
+so predicted and realized are the same quantity read two ways. Six sites (q_proj and v_proj at
+L0/L8/L17), three doses spanning a decade and a half, 600 measured steps.
+
+**The measurement is valid before it is interpreted.** Adam's update is m̂/(√v̂ + ε), so if √v_eq is
+not large against ε the experiment measures ε rather than seeding. Measured margin **11618×**,
+against the 100× I required. And ρ at step 1 lands where the law says: 0.5304 measured vs 0.5019
+predicted at D=4, 0.3401 vs 0.3177 at D=10, 0.1092 vs 0.1005 at D=100.
+
+**The result.**
+
+| dose | predicted T_p | realized (6 sites) | mean rel. error |
+|---|---|---|---|
+| 4 | 109.3 | 77.9 · 93.3 · 78.8 · 94.8 · 98.3 · 78.9 | **0.212** |
+| 10 | 218.6 | 198.6 · 198.5 · 169.5 · 203.3 · 206.1 · 180.3 | **0.092** |
+| 100 | 457.2 | 431.4 · 440.1 · 399.8 · 451.0 · 453.6 · 430.1 | **0.047** |
+
+Nothing was censored; every cell crossed its threshold inside 600 steps.
+
+**Two structures, both clean.** The realized horizon is shorter than predicted in **18 of 18
+cells** — the law never underpredicts — and the error **falls monotonically with dose**, 0.212 →
+0.092 → 0.047. A one-sided bias that shrinks as the dose grows is not noise around the law; it is
+the law being systematically optimistic, most where the seed is weakest.
+
+**The gate as frozen FAILS.** I pre-registered |T_realized − T_p|/T_p ≤ 0.25 at *every* cell. Three
+cells miss, all at D = 4 (0.278, 0.279, 0.288). So `mn16b_realized_horizons_match_predicted` is
+false and, under the arm's kill clause, the second disjunct fires.
+
+**What that is worth, stated carefully.** The failure rests on a tolerance and a strictness I chose,
+and 15 of 18 cells sit inside it. The defensible reading is not "the law is wrong" but: *the closed
+form is accurate to within 5% at the dose that matters (D = 100 covers ~460 steps at β₂ = 0.99),
+degrades to ~21% at D = 4, and is biased optimistic everywhere.* Anyone using it to size a
+protection budget should treat it as an upper bound on the horizon, not an estimate of it.
+
+**Why the offline half could not have found this.** It verified the same law against a *simulation*
+of Adam, to a worst relative error of 0.6%. On a real fine-tune g² is non-stationary, the β₂
+equilibrium drifts as the loss falls, and every other parameter is moving at once — and against
+that the same law is off by 5–21% in one direction. The gap between 0.6% and 21% is the entire
+value of having run it.
