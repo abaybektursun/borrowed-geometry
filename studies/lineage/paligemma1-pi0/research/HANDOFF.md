@@ -16,10 +16,17 @@ AM-6 pre-gate NO-FIT · AM-7 TRANSIENT-ONLY.
 - Freeze tag `amundsen-freeze-v1.0` (`f07c63a0`, 2026-08-19T05:35:45Z).
 
 ## What is left
-1. The result-review skill over this program's artifacts.
-2. Propagate: queue items 4/5/6/7/10/11/12 return as DONE entries with their verdicts; the
+1. **The different-model critic pass — OPEN and blocking.** The result-review pass ran
+   (`2026-08-19_amundsen_review.md`: 11/11 load-bearing numbers re-derived from artifacts by a
+   second code path, cannot-fail battery over every gate, 384 previously unopened atlas rows
+   mined) but it is a SELF-audit. No AMUNDSEN claim propagates beyond this worktree until a
+   different model reviews it.
+2. Propagate (after 1): queue items 4/5/6/7/10/11/12 return as DONE entries with their verdicts; the
    programs registry gets one AMUNDSEN line; the forward items in the result doc get charters.
-3. The security item in the result doc (credentials in pre-existing S3 build logs) is the owner's
+3. Queue items 4/5/6/7/10/11/12 already return as DONE entries in this worktree's copy of
+   `2026-08-18_high_leverage_queue.md`, with four new items (25–28) carrying kill conditions;
+   merge that into the director's copy.
+4. The security item in the result doc (credentials in pre-existing S3 build logs) is the owner's
    call: rotate, scrub, or accept.
 
 ## Resume rules
