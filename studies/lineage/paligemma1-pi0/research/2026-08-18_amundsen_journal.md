@@ -721,3 +721,22 @@ side of that trade.
 
 task-loss minimisers: **unrotated 1e-5, hadamard 3e-6** (the ppl minimiser would have been 3e-6 for
 both; that pair is named here as the alternative not run).
+
+## 2026-08-19 — AM-7 headroom check, declared from the SMOKE cell before the full run scores
+
+The smoke cell (57 items, one per subject) returns, on the untrained gauge:
+`mmlu_blankimg = 0.2281`, `mmlu_cloze = 0.4035`, ppl 17.9, task 3.08.
+
+Chance on a four-way choice is 0.25. **PG1-pt-224 is a base VLM, not instruction-tuned, and its
+letter-argmax MMLU sits at chance**; the cloze axis (rank the four candidate TEXTS) is at 0.40 and
+carries real signal. Fifty-seven items cannot settle this, and the full cell scores 456 — but the
+reading is declared now, before those numbers exist:
+
+- If the full run's base `mmlu_blankimg` accuracy is not distinguishable from 0.25, that benchmark
+  is **floor-limited on this model** and a null difference there is uninformative rather than
+  evidence of no effect. It stays in the frozen family (BH is over both, as registered), and the
+  result doc will say plainly which of the two could have detected anything.
+- `mmlu_cloze` is the benchmark carrying AM-7's power on this substrate.
+
+This is the §8 "eval harness support" threat arriving in a form the spec did not anticipate: the
+harness supports both readouts, but the MODEL only has headroom on one of them.

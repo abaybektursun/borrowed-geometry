@@ -234,6 +234,7 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T09:25:28Z",
     "status": "open",
-    "realized_usd": null
+    "realized_usd": null,
+    "load_min": 7.3
   }
 ]
