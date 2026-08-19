@@ -318,9 +318,12 @@ def test_stamp_script_writes_a_stamp_the_guard_accepts(tmp_path, monkeypatch):
     the script write a key the guard rejects and neither test would notice."""
     import subprocess
     root = pathlib.Path(__file__).resolve().parents[1]
-    subprocess.run([sys.executable, str(root / "scripts" / "mendel_stamp.py")],
-                   check=True, capture_output=True, cwd=root)
-    stamped = root / "infra" / "pg" / "mendel_provenance.json"
+    # --out into tmp_path, NEVER the shipped tree: a test that stamps infra/pg/ leaves a file
+    # behind that the next launch picks up, which is how a dirty stamp appeared in the worktree
+    # during a concurrent G4 launch.
+    stamped = tmp_path / "mendel_provenance.json"
+    subprocess.run([sys.executable, str(root / "scripts" / "mendel_stamp.py"),
+                    "--out", str(stamped)], check=True, capture_output=True, cwd=root)
     monkeypatch.setattr(MC, "PROVENANCE_FILE", stamped)
     rec = MC.provenance()
     assert rec["program"] == "mendel" and rec["branch"] == "science/mendel"

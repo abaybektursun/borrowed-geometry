@@ -1,0 +1,552 @@
+{
+  "arm": "G2",
+  "atlas": {
+    "n_rows": 37,
+    "n_vectors": 0,
+    "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-ntm-frozen-gemma/f5f22ccf-5161-467c-b64d-20fcc0f22b31/scratchpad/g2_out/atlas.parquet"
+  },
+  "gates_mn4_mn5_mn14_mn16": "UNBLOCKED \u2014 no audited step is broken. Two riders attach: (a) T* = c(r)/r^2, exact only as r -> 0; (b) the V3 consistency-signature question is open and MN-4 must carry the bank-basis test.",
+  "provenance": {
+    "commit_sha": "f1fcef9b66e298ecff0d2c935b04f4b0165b7d7e",
+    "dirty": true,
+    "program": "mendel",
+    "source": "git (control plane)"
+  },
+  "queue_item": "13",
+  "sim_config": {
+    "acc_T": 16000,
+    "acc_trials": 2000,
+    "beta1_sweep": [
+      0.0,
+      0.9,
+      0.99
+    ],
+    "beta2_sweep": [
+      0.99,
+      0.999,
+      0.9999
+    ],
+    "mu": 0.3,
+    "n_burn": 40000,
+    "n_steps": 400000,
+    "r_sweep": [
+      0.1,
+      0.3,
+      1.0,
+      3.0
+    ],
+    "sigma": 1.0
+  },
+  "targets": {
+    "T1": {
+      "audit_verdict": "CONFIRMED",
+      "beta1_spread_of_the_limit": 0.0015547346106113968,
+      "cells": [
+        {
+          "beta1": 0.0,
+          "beta2": 0.99,
+          "deviation_sigma": 8.481802891749531e-05,
+          "mean": 0.2873480202485703,
+          "n_eff": 360000.0,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.631813620743715,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.001587896189608381
+          },
+          "sem": 0.001587896189608381,
+          "sem_naive": 0.001587896189608381,
+          "tau_int": 0.5
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.999,
+          "deviation_sigma": 0.8674686371764169,
+          "mean": 0.28873139752528787,
+          "n_eff": 360000.0,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.598375062607564,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.0015948841256621944
+          },
+          "sem": 0.0015948841256621944,
+          "sem_naive": 0.0015948841256621944,
+          "tau_int": 0.5
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.9999,
+          "deviation_sigma": 0.9709053412784757,
+          "mean": 0.28889706322675307,
+          "n_eff": 360000.0,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.594960629280834,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.0015956011307629108
+          },
+          "sem": 0.0015956011307629108,
+          "sem_naive": 0.0015956011307629108,
+          "tau_int": 0.5
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.99,
+          "deviation_sigma": 0.14583072590176874,
+          "mean": 0.2875768160953911,
+          "n_eff": 18999.843421348723,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.719606942163631,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.0015698374099839517
+          },
+          "sem": 0.0015698374099839517,
+          "sem_naive": 0.00036064377049603244,
+          "tau_int": 9.473762283627416
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.999,
+          "deviation_sigma": 0.8631604504577784,
+          "mean": 0.28874046886261245,
+          "n_eff": 18490.849898460794,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.5113883063993985,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.0016133539199212738
+          },
+          "sem": 0.0016133539199212738,
+          "sem_naive": 0.0003656426390364426,
+          "tau_int": 9.734544436217801
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.9999,
+          "deviation_sigma": 0.9595746766833826,
+          "mean": 0.2889027548591817,
+          "n_eff": 18391.792666615253,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.478848812955684,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.0016203734119062871
+          },
+          "sem": 0.0016203734119062871,
+          "sem_naive": 0.000366248529133477,
+          "tau_int": 9.786974182605682
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.99,
+          "deviation_sigma": 0.84121894616182,
+          "mean": 0.28860765746566097,
+          "n_eff": 1852.5806223689315,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 8.092207139816171,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.0014975553095463124
+          },
+          "sem": 0.0014975553095463124,
+          "sem_naive": 0.00010742866514075431,
+          "tau_int": 97.16176334060455
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.999,
+          "deviation_sigma": 0.8923092928554824,
+          "mean": 0.28873267644532286,
+          "n_eff": 1905.3035475580648,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.808742177200896,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.00155191802894487
+          },
+          "sem": 0.00155191802894487,
+          "sem_naive": 0.00011290147508016703,
+          "tau_int": 94.47313538606343
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.9999,
+          "deviation_sigma": 0.947131589539356,
+          "mean": 0.2888759065491476,
+          "n_eff": 1808.2617757489563,
+          "resolution": {
+            "can_resolve": true,
+            "gap": 0.012118527768180287,
+            "min_separation": 3.0,
+            "mutant_value": 0.2752293577981651,
+            "separation_sigma": 7.511572548502936,
+            "true_value": 0.2873478855663454,
+            "uncertainty": 0.0016133143479517512
+          },
+          "sem": 0.0016133143479517512,
+          "sem_naive": 0.0001143400550083528,
+          "tau_int": 99.54310952873323
+        }
+      ],
+      "mutant": 0.2752293577981651,
+      "note": "The limit holds to within 1.0sigma everywhere and the mutant is rejected at >= 7sigma. The adversarial point lands: the measured limit is invariant across beta1 = 0, 0.9, 0.99 (total spread 0.0016) even though at beta1 = 0.99 the momentum window is ~200 steps and m_hat fluctuates with an integrated autocorrelation time near 100. So the theorem genuinely does NOT require m_hat -> mu; it needs only v_hat to become deterministic, exactly as stated. Note the naive SEM understates uncertainty by up to 14x here \u2014 the autocorrelation-corrected SEM is what the resolution gate is computed on.",
+      "resolution_gate_passes_everywhere": true,
+      "target": "Result 5 \u2014 the dominated-convergence step",
+      "theorem_limit": 0.2873478855663454,
+      "worst_deviation_sigma": 0.9709053412784757
+    },
+    "T2": {
+      "audit_verdict": "CONFIRMED-WITH-REGIME",
+      "beta1_independence_confirmed": true,
+      "by_r": {
+        "0.1": {
+          "c_values": [
+            0.9801969874173987,
+            0.9802152178586458,
+            0.9876320149823038
+          ],
+          "mean": 0.9826814067527828,
+          "spread": 0.007435027564905106
+        },
+        "0.3": {
+          "c_values": [
+            0.8907199548255211,
+            0.8902737018468166,
+            0.8961632030189556
+          ],
+          "mean": 0.8923856198970977,
+          "spread": 0.005889501172138933
+        },
+        "1.0": {
+          "c_values": [
+            0.4254294404174914,
+            0.422322711229599,
+            0.4144446701450764
+          ],
+          "mean": 0.42073227393072227,
+          "spread": 0.010984770272415012
+        },
+        "3.0": {
+          "c_values": [
+            0.14131770457099496,
+            0.1360698975440065,
+            0.11188090849479798
+          ],
+          "mean": 0.1297561702032665,
+          "spread": 0.02943679607619698
+        }
+      },
+      "c_in_sink_regime": 0.9826814067527828,
+      "constant_exact_in_sink_regime": true,
+      "grid": [
+        {
+          "beta1": 0.0,
+          "beta2": 0.999,
+          "c": 0.9801969874173987,
+          "closed_form": 0.9900990099009903,
+          "measured": 0.9704920667498999,
+          "mutant": 0.9900990099009903,
+          "r": 0.1
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.9999,
+          "c": 0.986017987097252,
+          "closed_form": 0.9900990099009903,
+          "measured": 0.9762554327695566,
+          "mutant": 0.9900990099009903,
+          "r": 0.1
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.999,
+          "c": 0.9802152178586458,
+          "closed_form": 0.9900990099009903,
+          "measured": 0.9705101166917288,
+          "mutant": 18.811881188118818,
+          "r": 0.1
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.9999,
+          "c": 0.9859861430102195,
+          "closed_form": 0.9900990099009903,
+          "measured": 0.9762239039705145,
+          "mutant": 18.811881188118818,
+          "r": 0.1
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.999,
+          "c": 0.9876320149823038,
+          "closed_form": 0.9900990099009903,
+          "measured": 0.977853480180499,
+          "mutant": 197.0297029702969,
+          "r": 0.1
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.9999,
+          "c": 0.9935330783116864,
+          "closed_form": 0.9900990099009903,
+          "measured": 0.9836961171402837,
+          "mutant": 197.0297029702969,
+          "r": 0.1
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.999,
+          "c": 0.8907199548255211,
+          "closed_form": 0.9174311926605504,
+          "measured": 0.8171742704821294,
+          "mutant": 0.9174311926605504,
+          "r": 0.3
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.9999,
+          "c": 0.9223887117648539,
+          "closed_form": 0.9174311926605504,
+          "measured": 0.8462281759310586,
+          "mutant": 0.9174311926605504,
+          "r": 0.3
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.999,
+          "c": 0.8902737018468166,
+          "closed_form": 0.9174311926605504,
+          "measured": 0.8167648640796482,
+          "mutant": 17.43119266055046,
+          "r": 0.3
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.9999,
+          "c": 0.92172098728394,
+          "closed_form": 0.9174311926605504,
+          "measured": 0.8456155846641651,
+          "mutant": 17.43119266055046,
+          "r": 0.3
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.999,
+          "c": 0.8961632030189556,
+          "closed_form": 0.9174311926605504,
+          "measured": 0.8221680761641794,
+          "mutant": 182.56880733944936,
+          "r": 0.3
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.9999,
+          "c": 0.9266290183503354,
+          "closed_form": 0.9174311926605504,
+          "measured": 0.8501183654590232,
+          "mutant": 182.56880733944936,
+          "r": 0.3
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.999,
+          "c": 0.4254294404174914,
+          "closed_form": 0.4999999999999999,
+          "measured": 0.21271472020874566,
+          "mutant": 0.4999999999999999,
+          "r": 1.0
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.9999,
+          "c": 0.6392048333074893,
+          "closed_form": 0.4999999999999999,
+          "measured": 0.3196024166537446,
+          "mutant": 0.4999999999999999,
+          "r": 1.0
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.999,
+          "c": 0.422322711229599,
+          "closed_form": 0.4999999999999999,
+          "measured": 0.21116135561479946,
+          "mutant": 9.5,
+          "r": 1.0
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.9999,
+          "c": 0.6348436030845535,
+          "closed_form": 0.4999999999999999,
+          "measured": 0.31742180154227667,
+          "mutant": 9.5,
+          "r": 1.0
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.999,
+          "c": 0.4144446701450764,
+          "closed_form": 0.4999999999999999,
+          "measured": 0.20722233507253815,
+          "mutant": 99.49999999999989,
+          "r": 1.0
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.9999,
+          "c": 0.6182061480538646,
+          "closed_form": 0.4999999999999999,
+          "measured": 0.30910307402693227,
+          "mutant": 99.49999999999989,
+          "r": 1.0
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.999,
+          "c": 0.14131770457099496,
+          "closed_form": 0.09999999999999998,
+          "measured": 0.014131770457099492,
+          "mutant": 0.09999999999999998,
+          "r": 3.0
+        },
+        {
+          "beta1": 0.0,
+          "beta2": 0.9999,
+          "c": 0.6221614118398708,
+          "closed_form": 0.09999999999999998,
+          "measured": 0.06221614118398707,
+          "mutant": 0.09999999999999998,
+          "r": 3.0
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.999,
+          "c": 0.1360698975440065,
+          "closed_form": 0.09999999999999998,
+          "measured": 0.013606989754400646,
+          "mutant": 1.9,
+          "r": 3.0
+        },
+        {
+          "beta1": 0.9,
+          "beta2": 0.9999,
+          "c": 0.6148785480035485,
+          "closed_form": 0.09999999999999998,
+          "measured": 0.06148785480035483,
+          "mutant": 1.9,
+          "r": 3.0
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.999,
+          "c": 0.11188090849479798,
+          "closed_form": 0.09999999999999998,
+          "measured": 0.011188090849479795,
+          "mutant": 19.89999999999998,
+          "r": 3.0
+        },
+        {
+          "beta1": 0.99,
+          "beta2": 0.9999,
+          "c": 0.5736535070448847,
+          "closed_form": 0.09999999999999998,
+          "measured": 0.057365350704488456,
+          "mutant": 19.89999999999998,
+          "r": 3.0
+        }
+      ],
+      "mutant_beta1_swing": 198.99999999999983,
+      "note": "The load-bearing half CONFIRMS. Symbolically tau*VarX = sigma^2/s^2 with zero derivative in beta1, while the mutant's derivative is nonzero and it swings ~199x across the same beta1 range \u2014 so the check has teeth. In simulation the measured long-run variance is beta1-free at every r (per-r spread < 0.05 across beta1 = 0, 0.9, 0.99).\n\nThe CONSTANT is not exact, and the deviation is structured. Measured c = Var(sum)/T divided by the closed form is {'0.1': 0.983, '0.3': 0.892, '1.0': 0.421, '3.0': 0.13} \u2014 near 1 at small r and falling steeply as r grows. Mechanism: Result 6 assumes corr(X_t, X_t+h) = beta1^|h|, which ignores the coupling through v_hat \u2014 a large |g| raises v_hat for ~1/(1-beta2) steps and damps subsequent X, a negative feedback the model does not carry. Per-step Var(X) and the lag-1 autocorrelation both match the closed form exactly; only the SUM does.\n\nWhy this does not void the riders: the sink is the LOW-r set by construction, and at r = 0.1 the correction is 1.7%. T* = c(r)/r^2 with c -> 1 as r -> 0, so the 1/r^2 SCALING and the membership rule {r_j < T^-1/2} stand where they are used; what needs a caveat is any use of T* at r near or above 1, where the closed form overstates the jitter term by up to ~7x.",
+      "symbolic": {
+        "expected": "sigma**2/s**2",
+        "mutant": "sigma**2*(-beta1 - 1)/(s**2*(beta1 - 1))",
+        "mutant_free_of_beta1": false,
+        "product": "sigma**2/s**2",
+        "product_equals_expected": true,
+        "product_free_of_beta1": true
+      },
+      "target": "Result 6 \u2014 the tau*VarX cancellation and T* = 1/r^2"
+    },
+    "T3": {
+      "audit_verdict": "GATE-HONEST",
+      "haar_over_core_delivery": [
+        7.7058218116170485,
+        8.320445799530267,
+        9.186793236828345
+      ],
+      "mean_separation": 8.404353615991887,
+      "note": "The pregate returned NO-FIT and its own resolution gate returned resolves=false, stating that in this regime the closed form's prediction (-0.95%) is nearly identical to a no-trend null and to its mutant, so the comparison cannot separate them. That is the correct handling: NO-FIT here means 'no power to discriminate', not 'theory refuted', and the artifact says so. The branch it took (RUN AM-6) is unaffected either way.\n\nThe pregate's registered QUESTION is confirmed here and is the sharper object: the only bank-specific quantity the model consumes is rho_bank/rho_pop, and that ratio spans only 0.899-1.066 across EVERY bank at EVERY rung (10% maximum deviation from 1), while the delivery LEVEL separates the haar mean from core32 by 8.4x on average. A model whose sole bank-specific input varies by 10% cannot produce an 8x output difference. So either the per-coordinate median-of-sigma^2/mu^2 estimator destroys the signature, or the sink at this scale is not consistency-selected \u2014 which sits uneasily beside Result 7. This is REGISTERED AS A QUESTION for MN-4, not as a refutation: one substrate, one seed, one estimator. The discriminating test is named in MN-4's charter \u2014 compute consistency IN THE BANK'S OWN BASIS rather than per coordinate, and see whether the signature reappears.",
+      "rho_bank_over_rho_pop": {
+        "anti32": {
+          "max": 1.015139814959062,
+          "min": 0.995091376709677,
+          "n": 54
+        },
+        "bottomsigma32": {
+          "max": 1.0352867892533522,
+          "min": 0.9338797943176543,
+          "n": 54
+        },
+        "core32": {
+          "max": 1.0664355300957422,
+          "min": 0.8992862325910002,
+          "n": 54
+        },
+        "haar32_s0": {
+          "max": 1.0187340000501155,
+          "min": 1.004000957298873,
+          "n": 54
+        },
+        "haar32_s1": {
+          "max": 1.01855239413928,
+          "min": 1.0041156326765566,
+          "n": 54
+        },
+        "haar32_s2": {
+          "max": 1.020148778997592,
+          "min": 1.0038940762146618,
+          "n": 54
+        },
+        "topsigma32": {
+          "max": 1.0318130373213916,
+          "min": 0.9861313585922327,
+          "n": 54
+        }
+      },
+      "rho_ratio_max_deviation_pct": 10.071376740899984,
+      "rho_ratio_range": [
+        0.8992862325910002,
+        1.0664355300957422
+      ],
+      "target": "the V3 retrodiction"
+    }
+  },
+  "verdict": "MIXED"
+}

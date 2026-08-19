@@ -1,0 +1,18 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "am6_pregate_rows": {
+      "bytes": 20561,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g2/am6_pregate_rows",
+      "sha256": "f3c43bcf93624cf5863b3c6bfe1935dd45aca23138ad43fc3ce4d0624eeb3a5f",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds/cells/am6_seed3001/v3_rows.jsonl"
+    }
+  },
+  "provenance": {
+    "commit_sha": "f1fcef9b66e298ecff0d2c935b04f4b0165b7d7e",
+    "dirty": true,
+    "program": "mendel",
+    "source": "git (control plane)"
+  }
+}

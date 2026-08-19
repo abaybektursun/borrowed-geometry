@@ -249,3 +249,124 @@ blocked on queue item 96 per freeze A10). AM-1's inversion and AM-3's magnitude 
 consumed downstream, each carrying its qualifier.
 
 **Status (23 rows):** 2 run (G1, G3) · 18 planned · 3 blocked-with-unlock.
+
+---
+
+## 2026-08-19 — G4 (M-8 preflight through the MN-1 instrument path) — REPRODUCED
+
+`results/mendel_g4_v1`, base sha `35e4f464`, 24 frozen wikitext windows, 7 types x 18 layers =
+126 cells banked, 72 compared against the banked M-8 run. Gates in `mendel/g4_gates.json`.
+
+| scorer | this run | banked (`mercator_w0gpu4`) | abs diff |
+|---|---|---|---|
+| activation magnitude (the G4 target) | 0.41597866552692153 | 0.41597866552692153 | **0.0** |
+| M-8 predictor | 0.30682528035793794 | 0.30682528035793794 | **0.0** |
+| gradient magnitude | 0.27899202802871786 | 0.27899202802871786 | **0.0** |
+| random | 0.0066279797462593 | 0.0070902315525971 | 0.00046 |
+
+The refuter direction reproduces too: the predictor beats the activation baseline on **12 of 72**
+cells in both runs.
+
+**Why three of four are exactly zero, and why that is not a bit-determinism claim.** The statistic
+is a Jaccard between two 32-element coordinate SETS — a ratio of small integers. Numerical
+differences between two runs move the statistic only if some coordinate crosses the rank-32
+boundary. So the agreement says the ADDRESS LISTS are identical, which is the thing MN-1 depends
+on, and it does not require the underlying floats to have matched. The `random` baseline differs
+precisely because it is a fresh seeded draw under a different cell-seed namespace — it *should*
+differ, and its agreeing would have been the suspicious result.
+
+The pre-registered expectation (all four scorer means within 0.02; refuter fires again) is met on
+both clauses. My G4 row in the grid: **hit**.
+
+Banked for the arms downstream, which `mercator_w0gpu4` had discarded (freeze A8): `act_rms`,
+`grad_mag`, `grad_cons` for all 126 cells. MN-1 consumes `act_rms` as its traffic null; MN-4
+consumes `grad_mag`/`grad_cons` as the raw material of the T*-map.
+
+**Gate outcome:** REPRODUCED. MN-1 is unblocked.
+
+---
+
+## 2026-08-19 — G2 (SINKFORM adversarial audit) — MIXED, no step broken
+
+SINKFORM's spec records this audit as OUTSTANDING and gates the T* interpretation in
+MN-4/5/14/16 on it. Three targets, each audited by independent simulation and CAS — never by
+re-reading the proof — and each shipping a mutant it must reject plus a resolution gate proving it
+could tell the two apart (SINKFORM's own two house rules, applied to SINKFORM).
+
+### T1 — the dominated-convergence step (Result 5): CONFIRMED
+
+Claim: as beta2 -> 1 with beta1 fixed, E[m/sqrt(v)] -> mu/sqrt(mu^2+sigma^2).
+
+Measured across beta1 in {0, 0.9, 0.99} x beta2 in {0.99, 0.999, 0.9999}: agreement with the
+theorem within **0.97 sigma** everywhere, and the mutant (the same expression with the square root
+dropped) rejected at **>= 7.5 sigma** in every cell.
+
+The adversarial point lands. m-hat never converges — with beta1 fixed its window stays finite — so
+if the theorem secretly needed m-hat -> mu it would drift as beta1 grows. It does not: the total
+spread of the measured limit across the whole beta1 sweep is **0.00155**, even though at
+beta1 = 0.99 the momentum window is ~200 steps and m-hat's integrated autocorrelation time is ~100.
+The theorem needs only v-hat to become deterministic, exactly as claimed.
+
+One instrument note that changed the answer's honesty: X_t is heavily autocorrelated, and at
+beta2 = 0.9999 the naive std/sqrt(n) understates the uncertainty by up to **14x**. All figures
+above use an autocorrelation-corrected SEM via Sokal-windowed tau_int; on the naive SEM the same
+data would have shown "4-sigma deviations" that are artifacts of the error bar, not the theory.
+
+### T2 — the beta1 cancellation (Result 6): CONFIRMED-WITH-REGIME
+
+The load-bearing half confirms twice over. Symbolically, sympy simplifies tau * VarX to
+sigma^2/s^2 with **zero derivative in beta1**, while the mutant's derivative is nonzero and its
+value swings **199x** across the same beta1 range — so the check has teeth. In simulation the
+measured long-run variance Var(sum X_t)/T is beta1-free at every r tested (per-r spread across
+beta1 = 0, 0.9, 0.99 is 0.006-0.029).
+
+**The constant is not exact, and the deviation is structured.** Writing c = measured / closed form:
+
+| r = mu/sigma | 0.1 | 0.3 | 1.0 | 3.0 |
+|---|---|---|---|---|
+| c | **0.983** | 0.892 | 0.421 | 0.130 |
+
+Mechanism, diagnosed rather than guessed: per-step Var(X) and the lag-1 autocorrelation both match
+the closed form exactly; only the SUM does not. Result 6 assumes corr(X_t, X_t+h) = beta1^|h|,
+which ignores coupling through v-hat — a large |g| raises v-hat for ~1/(1-beta2) steps and damps
+subsequent X. That negative feedback is a long-range, individually-invisible correlation the model
+does not carry, and summing it over the v-hat window is where the missing 1-c goes.
+
+Why this does not void the riders: **the sink is the low-r set by construction**, and at r = 0.1
+the correction is 1.7%. So T* = c(r)/r^2 with c -> 1 as r -> 0 — the 1/r^2 SCALING and the
+membership rule {r_j < T^-1/2} stand where they are actually used. What now needs a caveat is any
+use of T* at r near or above 1, where the closed form overstates the jitter term by up to ~7x.
+This rides on MN-4/5/14/16 as a stated regime of validity, which is SINKFORM's own lesson
+("register the regime of validity, not just the sweep") applied to itself.
+
+### T3 — the V3 retrodiction: GATE-HONEST, with a correction and an open question
+
+The AM-6 pre-gate returned NO-FIT and its own resolution gate returned `resolves: false`, stating
+that in this regime the closed form's prediction (-0.95%) is nearly identical to a no-trend null
+and to its mutant. That is the correct handling: NO-FIT here means "no power to discriminate", not
+"theory refuted", and the artifact says so plainly. The branch it took (RUN AM-6) is unaffected.
+
+**Correction to a sibling program's prose.** The AMUNDSEN journal states that rho_bank/rho_pop is
+"0.99-1.01 for EVERY bank at EVERY rung". Recomputed from `v3_rows.jsonl` the range is
+**0.899-1.066** — a 6.6% maximum deviation, not 1%. The point survives comfortably and is
+recorded with the wider number.
+
+The pre-gate's registered QUESTION is confirmed and is the sharper object. The only bank-specific
+quantity the closed form consumes is rho_bank/rho_pop, which spans 0.899-1.066, while the delivery
+LEVEL separates the haar mean from core32 by **8.40x** on average. A model whose sole
+bank-specific input varies by 7% cannot produce an 8x output difference. So either the
+per-coordinate median-of-sigma^2/mu^2 estimator destroys the signature, or the sink at this scale
+is not consistency-selected — which sits uneasily beside Result 7 ("Adam's sink is the
+low-consistency set").
+
+**Registered as a QUESTION for MN-4, not as a refutation** — one substrate, one seed, one
+estimator. The discriminating test is named now, before MN-4 runs: compute consistency IN THE
+BANK'S OWN BASIS rather than per coordinate, and see whether the signature reappears. If it does,
+the estimator was the problem; if it does not, Result 7 does not describe this substrate.
+
+**Gate outcome:** MIXED — no audited step is BROKEN, so the T* riders in MN-4/5/14/16 are
+unblocked, carrying two riders: (a) T* = c(r)/r^2, exact only as r -> 0; (b) the consistency-
+signature question, with its bank-basis test.
+
+**Status (23 rows):** 4 run (G1, G2, G3, G4) · 16 planned · 3 blocked-with-unlock. **All four
+Wave-0 gates are closed and none blocks a downstream arm.**

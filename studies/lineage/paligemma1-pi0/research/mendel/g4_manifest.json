@@ -1,0 +1,22 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "m8_reference": {
+      "bytes": 101909,
+      "kind": "object",
+      "local": "/work/hum_cache_mendel_g4/m8_reference",
+      "sha256": "21c6ae65392c87330de73128c9dc1645c5f22f70f2e41ec1efec4177a1d85f37",
+      "uri": "s3://pg-lineage-769063704696/results/mercator_w0gpu4/out/M-8/M-8_result.json"
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "f8bbed21f458bfae45797db31834318c0511a1dc",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:21:59Z",
+    "tags_at_head": []
+  }
+}
