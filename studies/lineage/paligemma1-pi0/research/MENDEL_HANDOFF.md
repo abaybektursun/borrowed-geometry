@@ -1,9 +1,9 @@
 # MENDEL — handoff after session 1
 
-**MENDEL roster: 7 run · 13 unrun · 3 blocked/parked (of 23: 19 arms + 4 gates)**
+**MENDEL roster: 12 run · 5 unrun · 6 blocked/parked (of 23: 19 arms + 4 gates)**
 
-Written by `scripts/mendel_session_end.sh` at 2026-08-19T18:19:59Z, commit
-`b88b1dc7cf61c821f955db7e77a4afb9f54407fc` on `science/mendel`.
+Written by `scripts/mendel_session_end.sh` at 2026-08-19T18:54:24Z, commit
+`b7d9eff69d752a0f14eac0b339a031d489a8a1ba` on `science/mendel`.
 
 ## Roster
 
@@ -13,20 +13,20 @@ G1     GATE   W0    BANKED   MIXED
 G2     GATE   W0    BANKED   MIXED
 G3     GATE   W0    BANKED   CONFIRMED
 G4     GATE   W0    BANKED   REPRODUCED
-MN-1   MDE    W1    PLANNED  -
+MN-1   MDE    W1    BANKED   INHERITED-BEYOND-TRAFFIC
 MN-2   ARM    W1    PLANNED  -
 MN-3   ARM    W1    PLANNED  -
 MN-4   ARM    W1    BANKED   NO-REACH
 MN-5   ARM    W1    BANKED   NO-TIER-BEATS-DW
-MN-6   ARM    W1    PLANNED  -
-MN-7   ARM    W1    PLANNED  -
-MN-8   ARM    W1    PLANNED  -
+MN-6   ARM    W1    BANKED   LORA-RESPECTS-CORE
+MN-7   ARM    W1    BLOCKED  -
+MN-8   ARM    W1    BANKED   AMBIGUOUS
 MN-9   ARM    W1    BANKED   UNEXCEPTIONAL
-MN-10  ARM    W1    PLANNED  -
-MN-11  CHART  W1    PLANNED  -
+MN-10  ARM    W1    BANKED   NO-VARIANT-PASSES
+MN-11  CHART  W1    BANKED   DISCOVERY-REGISTERED
 MN-12  ARM    W1    PLANNED  -
-MN-13  ARM    W2    PLANNED  -
-MN-14  ARM    W2    PLANNED  -
+MN-13  ARM    W2    BLOCKED  -
+MN-14  ARM    W2    BLOCKED  -
 MN-15  ARM    W3    BLOCKED  -
 MN-16  ARM    W3    PLANNED  -
 MN-17  ARM    W3    PLANNED  -
@@ -38,7 +38,7 @@ ledger/artifact audit: clean
 
 ## Exact next action
 
-Collect MN-1 (flagship MDE) and MN-6; launch MN-8 when a vCPU slot frees.
+Collect mendel_ftfam_v2 (bounded, 10 FTs) -> journal MN-2 and run MN-12 (mendel_mn12_kernel) against its vectors. mendel_ftfam_v1 (24 FTs) may be reaped; its per-cell colenergy vectors survive in S3 either way.
 
 ## Resume steps
 
@@ -52,8 +52,7 @@ Collect MN-1 (flagship MDE) and MN-6; launch MN-8 when a vCPU slot frees.
 
 ## Open jobs
 
-i-0c4f0253a4b4f32ea    r7i.2xlarge    mendel_mn6_lora  running        0.06h  (set price)
-i-042a641b08a207bb4    r7i.2xlarge    mendel_mn1_transport running        0.51h  (set price)
+i-0ff8bceb9d328e4b3    r7i.2xlarge    mendel_ft_family running        0.40h  (set price)
 
 ## Where things live
 

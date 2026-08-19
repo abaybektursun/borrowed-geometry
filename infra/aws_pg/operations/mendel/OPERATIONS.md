@@ -38,6 +38,7 @@ layers); `shackleton_census_g2b/out/banks` = 36 files (`q_proj` ONLY × 18 × {c
 | 2026-08-19T17:22:38Z | G4 | `results/mendel_g4_v1` | g6e.2xlarge | `i-04b05ffd3226e25d2` | 150 min | OK — `STATUS exit=0`, 18.1 min wall (17:22:38Z→17:40:46Z), self-terminated, fleet empty. `verdict=REPRODUCED`, all 3 gates ok. |
 | 2026-08-19T17:49:31Z | MN-1 stage 1 (backbone hops) | `results/mendel_mn1_backbone_v1` | r7i.2xlarge | `i-042a641b08a207bb4` | 180 min | OK — `pg run` exit 0, `STATUS exit=0`, 35.0 min wall (17:49:31Z→18:24:31Z), self-terminated, instance `terminated`. `verdict=INHERITED-BEYOND-TRAFFIC`; single gate `mn1_instrument_stable` ok, no void hops. Gated+stamped+shipped sha all `e2c92abe` (HEAD moved to `5d2c219f` under a concurrent session AFTER launch — stamp-per-attempt held). |
 | 2026-08-19T17:59:06Z | MN-4 | `results/mendel_mn4_v1` | r7i.2xlarge | `i-008bbd97e138ab314` | 60 min | OK — `STATUS exit=0`, 91 s wall (17:59:10Z→18:00:41Z), self-terminated. `verdict=NO-REACH`, 126 cells, gate `mn4_map_not_mostly_censored` ok. Launch was HELD ~5 min on a dirty tree (see below); gate re-run on the shipped tree. |
+| 2026-08-19T18:31:12Z | G4b | `results/mendel_g4b_v1` | g6e.2xlarge | `i-090cd7ee67605f13e` | 90 min | OK — `STATUS exit=0`, 18.4 min wall (18:31:12Z→18:49:38Z), self-terminated, 0 reaper-less. Capacity on the FIRST attempt (`tried: ["g6e.2xlarge"]`, no retry). `verdict=BANKED`, 108 sites, `top_k=512`, 216 `act_gram` files in S3 (108 evecs + 108 evals). Launch was HELD ~5 min on a dirty tree (see below); gate + stamp re-run on the shipped HEAD `0f15effa`, `dirty=false`, gated sha == stamped sha == launched sha. |
 | 2026-08-19T18:16:29Z | MN-6 | `results/mendel_mn6_v1` | r7i.2xlarge | `i-0c4f0253a4b4f32ea` | 120 min | OK — `STATUS exit=0`, 27.3 min wall (18:16:29Z→18:43:54Z, elapsed 1640 s), self-terminated. Gate exit 0 and stamp both at `9df8ae05`, `dirty=false`; gated sha == launched sha. `verdict=LORA-RESPECTS-CORE`, 40 adapters used / 1 skipped, 4320 cells, both gates ok. HF census hit 256 repos over 145 owners, no 401/403. |
 | 2026-08-19T18:48:04Z | MN-8 | `results/mendel_mn8_v1` | r7i.2xlarge | `i-04ad18a32fd37bce0` | 90 min | OK — `pg run` exit 0, `STATUS exit=0`, 91 s wall (18:48:08Z→18:49:39Z), self-terminated, instance `terminated`, fleet clear of MN-8. Gate exit 0 and stamp both at `b9a8bd30`, `dirty=false`; gated sha == launched sha == metrics `provenance.commit_sha`. `verdict=AMBIGUOUS`, 126 cells, 5/6 statistics present (`topsigma_leverage` absent), `mn8_statistics_share_one_ordering` ok=false, `mn8_l0_dead_entries_are_layer_unique` ok=true. Neither watched AssertionError fired. |
 
@@ -83,3 +84,39 @@ commit that contains the code that produced them. The launch was held instead; t
 committed `b4146f5e` at 17:58:40Z (126 tests, both files in), the gate was re-run on the new HEAD,
 and the stamp went out `dirty=false` with gated sha == launched sha. Rule: on a dirty tree, hold
 and re-gate — never lean on the fact that the tarball would have carried the file.
+
+**Third instance, held and cleared (2026-08-19, G4b).** The gate passed at `5d2c219f` but the tree
+carried 4 untracked MN-1 result artifacts under `operations/mendel/mn1/`. Held on the 60 s re-check
+loop; over the next two minutes the tree got *dirtier*, not cleaner — a sibling session added an
+untracked **code** file (`infra/aws_pg/jobs/mendel_ft_family.py`) plus journal edits, which
+vindicates the hold: `package_code()` would have shipped that module under a `dirty=true` stamp.
+On the third re-check the sibling committed and the tree went clean; HEAD had moved twice
+(`5d2c219f` → `53746551` → `0f15effa`). The gate was re-run on `0f15effa` (20 modules, 154 tests)
+and the stamp taken in the same step as the launch, giving `dirty=false` and gated == stamped ==
+launched. Two operational notes: (a) the hold window is worth spending even when the dirt looks
+inert, because on a shared branch it is a *sample* of an in-progress commit, not a steady state;
+(b) the check must be re-run *after* the stamp and immediately before `pg run` — the gate-to-launch
+gap is where the race actually lives.
+
+## Budget arithmetic, done too late
+
+The 24-fine-tune `mendel_ftfam_v1` run was given 240 min. Observed rate is ~11 min per checkpoint
+(dominated by the ~5.6 GB HF download), so 24 checkpoints needs ~4.4 h and the run will hit its
+reaper before it aggregates. That was arithmetic available BEFORE launch and was not done.
+
+Two consequences, both now fixed:
+1. `mendel_ft_family` wrote its per-fine-tune rows only after the loop, so a reaper kill would have
+   discarded every completed fine-tune's contrast. It now writes `out/partial.json` after each one
+   (the house fleet rule: bind the results container into the streamed report BEFORE the loop).
+2. A bounded companion run `mendel_ftfam_v2` (`--n-ft 10`, 180 min) was launched so the arm has a
+   guaranteed complete answer regardless of what the 24-FT run does.
+
+Rule for next time: multiply the per-unit rate by the unit count before choosing `--budget-min`,
+and never launch a loop job whose results only materialise at the end.
+
+## Quota note
+
+Standard quota is **16 vCPU**, and r7i.2xlarge is 8 vCPU, so **at most two r7i jobs run
+concurrently**; a third fails with `VcpuLimitExceeded`. GPU (g6e) draws on the separate G/VT
+32-vCPU bucket and does not compete, which is why a g6e job can always be launched alongside two
+r7i jobs.

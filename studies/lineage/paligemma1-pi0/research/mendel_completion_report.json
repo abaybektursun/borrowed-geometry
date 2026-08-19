@@ -4,14 +4,14 @@
     "n_defects": 0
   },
   "counts": {
-    "BANKED": 7,
-    "BLOCKED": 3,
+    "BANKED": 12,
+    "BLOCKED": 6,
     "PARKED": 0,
-    "PLANNED": 13,
+    "PLANNED": 5,
     "RUNNING": 0,
     "VOID": 0
   },
-  "parked_or_blocked": 3,
+  "parked_or_blocked": 6,
   "roster_size": 23,
   "rows": [
     {
@@ -52,11 +52,11 @@
     },
     {
       "arm": "MN-1",
-      "artifact": "-",
+      "artifact": "results/mendel_mn1_backbone_v1 (frozen token; SUBSTANTIVE READING AMBIGUOUS -- the 2 clearing hops correlate r=0.86, the independent hop is -0.135)",
       "item": "26a",
       "kind": "MDE",
-      "state": "PLANNED",
-      "verdict": "-",
+      "state": "BANKED",
+      "verdict": "INHERITED-BEYOND-TRAFFIC",
       "wave": "W1"
     },
     {
@@ -97,29 +97,29 @@
     },
     {
       "arm": "MN-6",
-      "artifact": "-",
+      "artifact": "results/mendel_mn6_v1 (sink 0.1193 vs energy-matched 0.1321; adapter-level -0.0128 [-0.0166,-0.0097], 39/40 adapters, sign p=3.7e-11)",
       "item": "18",
       "kind": "ARM",
-      "state": "PLANNED",
-      "verdict": "-",
+      "state": "BANKED",
+      "verdict": "LORA-RESPECTS-CORE",
       "wave": "W1"
     },
     {
       "arm": "MN-7",
-      "artifact": "-",
+      "artifact": "span RESOLVED by G4b (mendel_g4b_v1); SGD side still blocked -- tenant_x4/copernicus_m4c bank the CORE-PROJECTED trajectory, not dW. Unlock: one short SGD run keeping the delta",
       "item": "15b",
       "kind": "ARM",
-      "state": "PLANNED",
+      "state": "BLOCKED",
       "verdict": "-",
       "wave": "W1"
     },
     {
       "arm": "MN-8",
-      "artifact": "-",
+      "artifact": "results/mendel_mn8_v1 (pooled |rho| 0.2297 hides TWO clusters: gradient/activation 0.34-0.87, weight-geometry 0.22, cross 0.06-0.32; L0 dead 370688 layer-unique)",
       "item": "24+95",
       "kind": "ARM",
-      "state": "PLANNED",
-      "verdict": "-",
+      "state": "BANKED",
+      "verdict": "AMBIGUOUS",
       "wave": "W1"
     },
     {
@@ -133,20 +133,20 @@
     },
     {
       "arm": "MN-10",
-      "artifact": "-",
+      "artifact": "mendel/mn10_metrics.json (ordering clause fails 32/32; BUT medians separate 32/32 at 1.1-15.7x -- per-component labels dead, distributional readout alive)",
       "item": "20A",
       "kind": "ARM",
-      "state": "PLANNED",
-      "verdict": "-",
+      "state": "BANKED",
+      "verdict": "NO-VARIANT-PASSES",
       "wave": "W1"
     },
     {
       "arm": "MN-11",
-      "artifact": "-",
+      "artifact": "mendel/mn11_metrics.json (0.3014 vs matched drift 0.2608; localises on ACTION DIM 2.17x vs flat 1.26x null; profile unstable across film rho=0.18)",
       "item": "21",
       "kind": "CHART",
-      "state": "PLANNED",
-      "verdict": "-",
+      "state": "BANKED",
+      "verdict": "DISCOVERY-REGISTERED",
       "wave": "W1"
     },
     {
@@ -160,19 +160,19 @@
     },
     {
       "arm": "MN-13",
-      "artifact": "-",
+      "artifact": "RE-SCOPED: MN-10 killed the per-component label class only; distributional readout alive. TESSERA + LATLOC legs never depended on MN-10",
       "item": "26b-repr",
       "kind": "ARM",
-      "state": "PLANNED",
+      "state": "BLOCKED",
       "verdict": "-",
       "wave": "W2"
     },
     {
       "arm": "MN-14",
-      "artifact": "-",
+      "artifact": "tier 1 does not exist as a measured object (MN-5 blocked on features); MN-4 NO-REACH lowers the prior",
       "item": "17t2+26c",
       "kind": "ARM",
-      "state": "PLANNED",
+      "state": "BLOCKED",
       "verdict": "-",
       "wave": "W2"
     },
@@ -222,6 +222,6 @@
       "wave": "W4"
     }
   ],
-  "run": 7,
-  "unrun": 13
+  "run": 12,
+  "unrun": 5
 }
