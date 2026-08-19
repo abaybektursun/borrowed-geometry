@@ -2,7 +2,7 @@
   "rental": "am3_softread",
   "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-anchor-gemma2b",
   "disk": 30,
-  "gpu_query": "gpu_ram>=40 num_gpus=1 cuda_vers>=12.8 compute_cap>=800",
+  "gpu_query": "gpu_ram>=24 num_gpus=1 cuda_vers>=12.8 compute_cap>=800",
   "expected_gpu": "",
   "bound": "overhead",
   "_comment": "AM-3: the soft-read dose ladder on gemma-2b at the effective-gain surface (input_layernorm output). Twins matched on realized ||dh|| per rung per layer; nominal ladder banked alongside; topenergy32 is the positive control and s=1 the identity control.",
