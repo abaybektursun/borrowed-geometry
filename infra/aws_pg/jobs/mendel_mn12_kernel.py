@@ -52,7 +52,7 @@ from infra.pg import mendel_program as MP
 from infra.pg import mendel_transport as MT
 
 ARM = "MN-12"
-FTFAM = f"{MC.RESULTS_S3}/mendel_ftfam_v1/out"
+FTFAM_DEFAULT = f"{MC.RESULTS_S3}/mendel_ftfam_v2/out"
 TYPES = H.TYPES_RESID
 K_KERNEL = 8
 N_DRAW = 200
@@ -95,6 +95,8 @@ def main():
     ap = argparse.ArgumentParser(description="MENDEL MN-12 — kernel stability across re-draws")
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--ftfam", default=FTFAM_DEFAULT,
+                    help="the FT-family run to read; either the bounded one or a reaped longer one")
     a = ap.parse_args()
 
     out = pathlib.Path(a.out)
@@ -104,11 +106,25 @@ def main():
     gates = H.Gates(out)
     man = MC.Manifest(H.cache_dir(out, "mendel_mn12"), out)
 
-    ftfam = json.loads(man.require("ftfam_metrics", f"{FTFAM}/metrics.json").read_text())
-    vec = man.require("ftfam_vectors", f"{FTFAM}/vectors", recursive=True)
+    # The roster comes from the VECTORS THAT EXIST, not from a metrics.json. A download-dominated
+    # family run can be reaped before it aggregates, and its per-cell vectors are durable while its
+    # metrics.json never appears — so keying off metrics would discard a run that holds more
+    # fine-tunes than the one that finished. A fine-tune counts only if it has a vector for EVERY
+    # cell, so a run interrupted mid-fine-tune contributes its complete units and not its partial one.
+    vec = man.require("ftfam_vectors", f"{a.ftfam}/vectors", recursive=True)
     banks = WT.fetch_banks(H.cache_dir(out, "banks"))
-    units = sorted(ftfam["per_fine_tune"])
-    assert len(units) >= 8, f"only {len(units)} fine-tunes — a bootstrap needs a cloud"
+    cells_needed = [(t, L) for t in TYPES for L in range(H.N_LAYERS)]
+    seen = collections.Counter()
+    for p in vec.glob("colenergy__*.npy"):
+        seen[p.name.split("__")[1]] += 1
+    units = sorted(u for u, n in seen.items() if n == len(cells_needed))
+    incomplete = sorted(u for u, n in seen.items() if n != len(cells_needed))
+    assert len(units) >= 8, (
+        f"only {len(units)} complete fine-tunes in {a.ftfam} (incomplete: {incomplete}) — "
+        f"a bootstrap needs a cloud")
+    print(f"[mn12] {len(units)} complete fine-tunes"
+          + (f", {len(incomplete)} partial and excluded: {incomplete}" if incomplete else ""),
+          flush=True)
 
     cells, agreements = [], []
     for t in TYPES:
@@ -175,6 +191,8 @@ def main():
     MC.write_metrics(out, {
         "arm": ARM, "verdict": verdict, "queue_item": meta["item"],
         "k_kernel": K_KERNEL, "n_fine_tunes": len(units), "n_cells": len(cells),
+        "ftfam_source": a.ftfam, "fine_tunes": units,
+        "incomplete_fine_tunes_excluded": incomplete,
         "n_draws": N_DRAW, "bar": AGREE_BAR,
         "median_redraw_agreement": med, "median_haar_floor": haar_med,
         "n_cells_stable": n_stable,
