@@ -59,17 +59,17 @@ MN5_INCUMBENT_RHO = -0.4734
 def energy_matched(act, k: int, e_target: float, seed: int):
     """A k-subspace matched on removed activation energy, in the coordinate basis.
 
-    REUSED from `conserved_core_probes.energy_matched_subspace`. The Gram handed to it is the
-    DIAGONAL per-coordinate activation energy from G4 — stated, not glossed. G4b banks the real
-    eigenbasis; when that artifact is present this control should be rebuilt on it, and the metrics
-    record which basis was used so the two runs are never confused.
+    Via `mendel_core.energy_matched_control`, which wraps the reused
+    `conserved_core_probes.energy_matched_subspace` and returns HOW WELL it matched. The wrapper
+    exists because the underlying routine takes a `tol` that reads like a guarantee and is not: it
+    returns its closest attempt silently, and on this substrate it missed by up to 350x, which
+    biases toward finding sink-avoidance. Match quality is carried into the metrics and gated.
+
+    The Gram handed to it is the DIAGONAL per-coordinate activation energy from G4 — stated, not
+    glossed. G4b banks the real eigenbasis; when that artifact is present this control should be
+    rebuilt on it, and the metrics record which basis was used so the two runs are never confused.
     """
-    from infra.pg import conserved_core_probes as CCP
-    e2 = np.asarray(act, dtype=np.float64) ** 2
-    order = np.argsort(-e2)
-    V = np.eye(e2.size)[:, order]
-    Q, e = CCP.energy_matched_subspace(V, e2[order], e_target, k, seed, tol=0.03)
-    return Q, float(e)
+    return MC.energy_matched_control(act, k, e_target, seed, tol=0.03)
 
 
 def plenum_survival(metrics: dict) -> dict:
@@ -119,17 +119,19 @@ def main():
     cells = [(t, L) for t in TYPES for L in range(H.N_LAYERS)]
 
     # Cache the per-cell controls once: they depend on the CELL, not on the fine-tune.
-    ctrl = {}
+    ctrl, matches = {}, []
     for (t, L) in cells:
         U = WT.load_bank(banks, t, L, "core32")
         act = np.load(vec / f"act_rms__{t}__L{L}.npy")
         e2 = act ** 2
         e_sink = float((e2[:, None] * U ** 2).sum() / e2.sum())
         seed = H.cell_seed(a.seed, ARM, t, L)
-        Ue, e_act = energy_matched(act, K, e_sink, seed)
+        Ue, match = energy_matched(act, K, e_sink, seed)
+        matches.append(match)
         rng = np.random.default_rng(seed + 7)
         haar = [np.linalg.qr(rng.standard_normal((H.IN_DIM[t], K)))[0] for _ in range(N_HAAR)]
-        ctrl[(t, L)] = {"U": U, "Ue": Ue, "haar": haar, "e_sink": e_sink, "e_matched": e_act}
+        ctrl[(t, L)] = {"U": U, "Ue": Ue, "haar": haar, "e_sink": e_sink,
+                        "e_matched": match["e_achieved"], "match": match}
 
     # INCREMENTAL SAVE (house rule): the results containers are bound into a streamed report
     # BEFORE the fine-tune loop and rewritten after every fine-tune. This job is
@@ -162,7 +164,9 @@ def main():
             haar_w.append(cell["haar_mean"])
             rows.append({"unit": unit, "type": t, "layer": L, "sink": cell["sink"],
                          "energy": cell["energy"], "haar_mean": cell["haar_mean"],
-                         "above_band": band["above_band"], "below_band": band["below_band"]})
+                         "above_band": band["above_band"], "below_band": band["below_band"],
+                         "energy_matched_ok": c["match"]["matched"],
+                         "energy_match_rel_error": c["match"]["rel_error"]})
             np.save(out / "vectors" / f"colenergy__{unit}__{t}__L{L}.npy",
                     MT.column_write_energy(dW).astype(np.float32))
             if a.save_grams:
@@ -173,7 +177,9 @@ def main():
                                    ("haar", cell["haar_mean"], MC.HAAR)):
                 at.add("faculty_write_fraction", value=val, layer=L, type=t, bank_id=name,
                        item_id=unit, control_id=cid, model_id=repo, model_sha=sha,
-                       flags={"k": K, "e_sink": c["e_sink"], "e_matched": c["e_matched"]})
+                       flags={"k": K, "e_sink": c["e_sink"], "e_matched": c["e_matched"],
+                              "energy_match_rel_error": c["match"]["rel_error"],
+                              "energy_matched_ok": c["match"]["matched"]})
         per_ft[unit] = {"repo": repo, "dW_norm": float(np.sqrt(tot_fro2)),
                         "sink_mean": float(np.mean(sink_w)),
                         "energy_mean": float(np.mean(energy_w)),
@@ -190,6 +196,15 @@ def main():
     # ---- (a) the frozen rule ----
     below = collections.Counter((r["type"], r["layer"]) for r in rows if r["below_band"])
     above = collections.Counter((r["type"], r["layer"]) for r in rows if r["above_band"])
+    # The frozen rule is scored on ALL cells and is NOT swapped (§6/e). Beside it, the robustness
+    # pair a silently-unmatched control demands: the same contrast on cells where the match held,
+    # and the contrast against the haar band, which has no energy-matching dependency at all.
+    match_report = MC.energy_match_report(matches)
+    ok = [r for r in rows if r["energy_matched_ok"]]
+    paired_matched = (MC.paired_delta_ci([r["sink"] for r in ok], [r["energy"] for r in ok],
+                                         seed=a.seed) if len(ok) >= 8 else None)
+    paired_haar = MC.paired_delta_ci([r["sink"] for r in rows], [r["haar_mean"] for r in rows],
+                                     seed=a.seed)
     paired = MC.paired_delta_ci([r["sink"] for r in rows], [r["energy"] for r in rows],
                                 seed=a.seed)
     at.add_ci("faculty_write_fraction", [r["sink"] - r["energy"] for r in rows], bank_id="sink",
@@ -214,6 +229,14 @@ def main():
     coupled = n_below_types >= 2 and n_below_layers >= 2 and paired["ci_hi"] < 0 and beats_incumbent
     verdict = MP.check_verdict(ARM, "SINK-COUPLED" if coupled else
                                ("ENERGY-ONLY" if not below else "AMBIGUOUS"))
+    gates.record("mn2_energy_controls_actually_matched",
+                 match_report["frac_matched"] >= 0.9, **match_report)
+    gates.record("mn2_survives_on_matched_cells_only",
+                 bool(paired_matched is not None and
+                      (paired_matched["ci_hi"] < 0 or paired_matched["ci_lo"] > 0)),
+                 n_cells=len(ok), **(paired_matched or {}))
+    gates.record("mn2_survives_against_the_haar_band",
+                 bool(paired_haar["ci_hi"] < 0 or paired_haar["ci_lo"] > 0), **paired_haar)
     gates.record("mn2_sink_outside_energy_band", bool(paired["ci_hi"] < 0 or paired["ci_lo"] > 0),
                  **paired)
     gates.record("mn2_beats_the_total_write_incumbent", beats_incumbent,
@@ -226,6 +249,9 @@ def main():
     MC.write_metrics(out, {
         "arm": ARM, "verdict": verdict, "queue_item": meta["item"],
         "n_fine_tunes": len(per_ft), "n_cells": len(rows), "types": list(TYPES),
+        "energy_match_report": match_report,
+        "sink_vs_energy_matched_cells_only": paired_matched,
+        "sink_vs_haar_band": paired_haar,
         "energy_matched_basis": "coordinate (diagonal activation energy from G4); G4b banks the "
                                 "true eigenbasis and this control should be rebuilt on it",
         "frozen_rule": {"paired_sink_minus_energy": paired,

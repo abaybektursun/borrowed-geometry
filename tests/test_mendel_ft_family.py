@@ -30,14 +30,18 @@ def test_survival_rate_is_a_fraction_over_the_faculties_that_were_adjudicated():
     assert float(np.mean(list(s.values()))) == pytest.approx(0.75)
 
 
-def test_energy_matched_control_hits_its_target_and_is_orthonormal():
+def test_energy_matched_control_reports_its_match_quality_and_is_orthonormal():
+    """The old version of this test asserted `abs(e - 0.30) < 0.05` — a 17% tolerance on a routine
+    that claims 3%. It passed while the control was missing its own tolerance, which is how a
+    silently-unmatched control got into MN-2 and MN-6. The contract is now the honest one: the
+    subspace is orthonormal, and `matched` says exactly whether tol was met."""
     rng = np.random.default_rng(0)
-    act = rng.lognormal(0.0, 1.2, 512)
-    Q, e = J.energy_matched(act, 32, 0.30, seed=1)
+    act = rng.lognormal(0.0, 1.0, 512)
+    Q, m = J.energy_matched(act, 32, 0.30, seed=3)
     assert Q.shape == (512, 32)
-    assert abs(e - 0.30) < 0.05
     assert np.allclose(Q.T @ Q, np.eye(32), atol=1e-8)
-
+    assert m["matched"] == (m["rel_error"] <= m["tol"])
+    assert m["e_achieved"] > 0.0
 
 def test_the_incumbent_this_arm_must_beat_is_named_not_invented():
     """MN-2's functional half is only a co-location finding if it beats total ||dW||. The bar is

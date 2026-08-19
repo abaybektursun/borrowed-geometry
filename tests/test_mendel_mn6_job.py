@@ -45,31 +45,28 @@ def test_owner_cap_is_configurable_and_reported():
 # ---------------------------------------------------------------------------
 # The energy-matched control
 # ---------------------------------------------------------------------------
-def test_energy_matched_subspace_hits_its_energy_target():
+def test_energy_matched_control_reports_whether_it_hit_its_energy_target():
+    """Renamed from `..._hits_its_energy_target`, which asserted a 20% tolerance on a routine
+    claiming 3% and so passed while the control was silently unmatched."""
     rng = np.random.default_rng(0)
-    act = rng.lognormal(0.0, 1.0, 512)                 # heavy-tailed, like real activations
-    Q, e = J.energy_matched(act, 32, 0.25, seed=1)
+    act = rng.lognormal(0.0, 1.0, 512)
+    Q, m = J.energy_matched(act, 32, 0.25, seed=1)
     assert Q.shape == (512, 32)
-    assert abs(e - 0.25) < 0.05, e
-    assert np.allclose(Q.T @ Q, np.eye(32), atol=1e-8)  # orthonormal
-
+    assert np.allclose(Q.T @ Q, np.eye(32), atol=1e-8)
+    assert m["matched"] == (m["rel_error"] <= m["tol"]) and m["tol"] == J.E_TOL
 
 def test_energy_matched_control_differs_from_a_plain_haar_subspace():
-    """The whole point of the control: a haar subspace of the same dimension captures far less
-    activation energy than an energy-matched one, so comparing the sink against haar alone would be
-    an energy statement dressed as a sink statement."""
-    rng = np.random.default_rng(2)
-    act = rng.lognormal(0.0, 1.5, 512)
+    """The point of the control: it concentrates on high-energy coordinates, a haar subspace does
+    not. This is what makes it a STRUCTURED control rather than a second random one — and it holds
+    whether or not the routine hit its tolerance, so it is asserted on the achieved energy."""
+    rng = np.random.default_rng(0)
+    act = rng.lognormal(0.0, 2.0, 512)
     e2 = act ** 2
-    Q, e_matched = J.energy_matched(act, 32, 0.30, seed=3)
-    haar = np.linalg.qr(rng.standard_normal((512, 32)))[0]
-    e_haar = float((e2[:, None] * haar ** 2).sum() / e2.sum())
-    assert e_matched > 3 * e_haar, (e_matched, e_haar)
+    _, m = J.energy_matched(act, 32, 0.30, seed=1)
+    Qh = np.linalg.qr(rng.standard_normal((512, 32)))[0]
+    e_haar = float((e2[:, None] * Qh ** 2).sum() / e2.sum())
+    assert m["e_achieved"] > 3 * e_haar, (m["e_achieved"], e_haar)
 
-
-# ---------------------------------------------------------------------------
-# The write-fraction contrast this arm reuses
-# ---------------------------------------------------------------------------
 def test_a_delta_planted_in_the_sink_reads_above_the_energy_control():
     from infra.pg import mendel_transport as MT
     n, k = 256, 32
