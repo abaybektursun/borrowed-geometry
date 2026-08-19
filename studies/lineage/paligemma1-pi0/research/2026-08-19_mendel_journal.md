@@ -1568,3 +1568,55 @@ The gate's own note states the consequence: *a sink statistic that does not beat
 same finding in new coordinates, not a co-location finding.* The write avoids the sink — that is
 solid, on 2592 cells against two independent controls. But as a *predictor of what a fine-tune
 costs a faculty*, knowing how far the weights moved beats knowing where they moved.
+
+
+---
+
+## 2026-08-19 — MN-13: arrangement lands above chance but not above energy, and the hops are alike
+
+The TESSERA leg of MN-13, on the four-attempt run that finally completed. A hop is a faculty pair;
+its arrangement change is the difference of stiff projectors S_A S_Aᵀ − S_B S_Bᵀ from TESSERA's
+banked task-curvature eigenbases, and that change is asked MN-2's question: does it land in the
+sink more than in an energy-matched subspace, or than in a random one? Three hops × 18 layers ×
+five residual-input types × three k rungs; the frozen rule scored at k = 32, core32's width.
+
+**What was measured.** Sink 0.15651, energy-matched control 0.16337, haar band 0.12498.
+
+| contrast | delta | 95% CI | reading |
+|---|---|---|---|
+| sink vs energy-matched | −0.00687 | [−0.00921, −0.00442] | sink slightly BELOW |
+| sink vs energy-matched, matched cells only (213) | −0.01046 | [−0.01515, −0.00559] | same, larger |
+| **sink vs the HAAR band** | **+0.03153** | **[+0.02850, +0.03463]** | sink clearly ABOVE |
+
+**Verdict AMBIGUOUS**, and for once the token fits. The frozen rule is one-sided and requires the
+sink to exceed the energy-matched band; it does not. But unlike MN-2 the cells are *mixed* — 254
+above the band and 154 below — so ENERGY-ONLY ("never exceeds") is false too. AMBIGUOUS is the
+honest branch, and it is the branch the rule was written to catch.
+
+**The finding underneath the token.** Arrangement change lands in the sink well above chance
+(+0.0315 against haar, CI clear of zero) but slightly *below* an equally-energetic subspace. The
+natural reading is that arrangement change concentrates on high-activation-energy directions, the
+sink is one such region, and being in the sink adds nothing beyond the energy. That is the same
+shape as MN-2's result on a completely different object — curvature eigenbases rather than ΔW.
+
+**The hops are indistinguishable.** The k-group shuffle over hop labels gives p = 0.710, with group
+means 0.1559 (caption→ocr), 0.1553 (caption→vqa), 0.1583 (ocr→vqa). Whatever co-location exists is
+a property of the layer and the type, not of which pair of faculties is being compared. That is a
+negative worth stating plainly: the arm's per-hop framing found no per-hop structure.
+
+**The load-bearing caveat, from the arm's own gate.** `mn13_energy_controls_actually_matched`
+**FAILS**: only **71 of 270** cells (26.3%) had an energy-matched control within its 3% tolerance,
+and the worst missed by **4116×**. That is far worse than MN-2's and MN-6's 60–64%, and the reason
+is that this arm builds its control on G4b's real activation eigenbasis rather than the diagonal
+proxy — the sink's share of energy measured against the true Gram is often far below anything a
+32-dimensional subspace can reach. So the energy-matched contrast here rests on a quarter of its
+cells. Restricted to those, the direction is unchanged and slightly larger (−0.01046), and the haar
+contrast has no energy-matching dependency at all. **The AMBIGUOUS verdict does not depend on the
+broken control** — it follows from the mixed band counts.
+
+**Scope, stated rather than glossed.** Two of MN-13's three legs did not run and are named in the
+metrics rather than dropped: the repaired-Bures arrangement leg is blocked by MN-10's
+NO-VARIANT-PASSES (the instrument failed its own split-half gate, so it does not exist), and the
+LATLOC L16/26 locus is blocked by grain and by the cross-generation firewall, not by MN-10. The
+banked span holds a median 93.7% of the activation trace, and e_sink and the control's achieved
+energy are both measured inside it.
