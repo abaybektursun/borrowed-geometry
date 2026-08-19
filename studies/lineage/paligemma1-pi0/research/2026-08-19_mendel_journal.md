@@ -1284,3 +1284,75 @@ over-dosed control showing the same gain already rules out core-specificity, and
 could only show less under any monotone reading of dose.
 
 **Status (23 rows):** 13 run · 4 planned · 6 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-16 (v-seeding with the computable dose) — offline half done, and it corrects the charter
+
+Artifacts: `mendel/mn16_metrics.json`, `mendel/mn16_gates.json`. Pure math, control plane, $0.
+
+### The charter's mechanism is wrong
+
+Queue item 22: *"seeding v̂ … raises the coordinate's effective denominator, pushing its
+drift-vs-jitter crossover out by a calculable number of steps."*
+
+The crossover does not move. Under SINKFORM Result 6, T\* = τ·VarX / ρ², and seeding v̂ to v_s
+scales the drift ρ by 1/√v_s and the jitter VARIANCE by 1/v_s, so
+
+```
+T*  =  (σ²/v_s) / (μ²/v_s)  =  σ²/μ²  =  1/r²        INVARIANT in v_s
+```
+
+Computed at five dose rungs: the ratio T\*(seeded)/T\*(unseeded) is **1.0 at every one**. A uniform
+seed scales drift and jitter equally and buys exactly nothing at the crossover.
+
+So whatever protection v-seeding gives is not a shifted crossover. It is a **transient** — v̂ decays
+back to E[g²] — and the quantity to pre-register is that transient's length.
+
+### The correct dose→horizon law
+
+With v̂ seeded to v₀ and stationary second moment s² = E[g²], writing D = v₀/s² for the dose:
+
+```
+v̂_t = β₂ᵗ v₀ + (1 − β₂ᵗ) s²        suppression(t) = 1/√(1 + β₂ᵗ (D − 1))
+half-power point (suppression = 1/√2):   T_p = ln(D − 1) / (−ln β₂)
+```
+
+Verified against direct recursion at 15 cells (D ∈ {4, 10, 10², 10³, 10⁴} × β₂ ∈ {0.99, 0.999,
+0.9999}): **worst relative error 0.0063**.
+
+**The pre-registerable prediction: the horizon grows only LOGARITHMICALLY in the dose.** At
+β₂ = 0.999, each 10× of seed buys 2.09×, then 1.50×, then 1.33× more horizon — four orders of
+magnitude of dose buy under 5× of horizon. You cannot buy protection by seeding harder.
+
+But the method is not useless, and the range matters: **D = 100 already gives ≈ 4600 steps** at
+β₂ = 0.999, which covers a realistic fine-tune. The honest characterisation is *range-limited in a
+specific, checkable way*, not *ineffective*.
+
+Pre-registered horizons, per rung (β₂ = 0.999): D=4 → 1098, D=10 → 2196, D=100 → 4593,
+D=1000 → 6903, D=10⁴ → 9206.
+
+### A design requirement the resolution gate produced
+
+The mutant here is the error someone would actually make: fit the protection at one dose and assume
+it scales proportionally. Calibrated to agree with the law at D = 10, it is **identical there** —
+separation 0.0 — and diverges by 10× at D = 100.
+
+That is not a broken check, it is the finding: **a single dose rung cannot distinguish a logarithmic
+horizon from a linear one**, because any one-point calibration fits both. Separability is judged on
+the off-anchor rungs (minimum separation 10.0σ) and the anchor's non-separability is recorded as a
+requirement for the GPU half — it needs a dose **ladder** spanning at least a decade, not a dose.
+
+### What remains, declared not skipped
+
+The charter's incumbents are **EWC-lite AND replay at matched cost**, and its second KILL clause is
+"realized horizons miss predicted ones". Both need training runs — three methods × dose rungs ×
+seeds — and a protection benchmark that does not exist in this repo. That is the largest single
+unbuilt item in the program. The offline gate above is what the house requires before that spend,
+and it changes what those runs should measure: a decaying suppression window of length
+ln(D−1)/(−ln β₂), not a moved crossover.
+
+Recorded **BLOCKED-WITH-UNLOCK** with the offline half banked.
+
+**Status (23 rows):** 13 run · 3 planned · 7 blocked-with-unlock.

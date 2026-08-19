@@ -24,7 +24,7 @@ MN-12	ARM	3	W1	PLANNED	-	-
 MN-13	ARM	26b-repr	W2	BLOCKED	-	RE-SCOPED: MN-10 killed the per-component label class only; distributional readout alive. TESSERA + LATLOC legs never depended on MN-10
 MN-14	ARM	17t2+26c	W2	BLOCKED	-	tier 1 does not exist as a measured object (MN-5 blocked on features); MN-4 NO-REACH lowers the prior
 MN-15	ARM	14	W3	BLOCKED	-	freeze A10: gated on queue item 96's A2n promotion (executor relay)
-MN-16	ARM	22	W3	PLANNED	-	-
+MN-16	ARM	22	W3	BLOCKED	-	OFFLINE HALF BANKED (mendel/mn16_metrics.json): crossover INVARIANT under seeding (charter corrected); T_p = ln(D-1)/(-ln b2), log in dose. GPU half needs EWC-lite + replay + a protection benchmark
 MN-17	ARM	25	W3	BANKED	GENERIC-MOTION	mendel/mn17_metrics.json (haar +0.0208 vs incore +0.0225/+0.0208; control OVER-dosed 1.5-10.8x on total motion; baseline seeds differ by up to 0.040)
 MN-18	ARM	20B	W3	BLOCKED	-	freeze A10: gated on the CURIOSITY append (director debt)
 MN-19	ARM	9	W4	BLOCKED	-	freeze A10: gated on queue items 96 (full) + 97
