@@ -330,3 +330,58 @@ def test_stamp_script_writes_a_stamp_the_guard_accepts(tmp_path, monkeypatch):
     assert rec["commit_sha"] == subprocess.run(
         ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True,
         cwd=root).stdout.strip()
+
+
+# ---------------------------------------------------------------------------
+# The energy-matched control's reachability
+# ---------------------------------------------------------------------------
+def test_energy_matched_control_reports_the_match_contract_honestly():
+    """The contract, not a particular outcome: `matched` is true exactly when the achieved energy
+    is within tol of the target. Asserting that a given call MATCHES would be asserting something
+    the underlying routine does not guarantee (see the hit-rate test below)."""
+    rng = np.random.default_rng(0)
+    act = rng.lognormal(0.0, 1.0, 512)
+    for target in (0.05, 0.15, 0.30):
+        Q, info = MC.energy_matched_control(act, 32, target, seed=1)
+        assert Q.shape == (512, 32)
+        assert np.allclose(Q.T @ Q, np.eye(32), atol=1e-8)
+        assert info["matched"] == (info["rel_error"] <= info["tol"])
+
+
+def test_the_underlying_routine_often_MISSES_its_stated_tolerance():
+    """The defect this wrapper exists for, pinned as a measurement.
+
+    `conserved_core_probes.energy_matched_subspace` takes a `tol` that reads like a guarantee and
+    silently returns its closest attempt when it cannot meet it. Measured here, it hits 3% only
+    some of the time even for targets well inside the reachable range — because the routine picks
+    an INTEGER m and draws Haar frames inside span(top-m), so the achievable energies form a
+    discrete ladder whose rungs are further apart than the tolerance at small targets.
+
+    Any caller that does not check the returned energy has an uncontrolled control. On MENDEL's own
+    substrate 39.7% of MN-6's cells were unmatched, up to 350x the target."""
+    rng = np.random.default_rng(0)
+    act = rng.lognormal(0.0, 1.0, 512)
+    hits = [MC.energy_matched_control(act, 32, 0.05, seed=s)[1]["matched"] for s in range(12)]
+    assert not any(hits), "the low-target miss no longer reproduces — re-check the wrapper's need"
+
+
+def test_energy_matched_control_flags_an_UNREACHABLE_target_instead_of_hiding_it():
+    """The defect this exists for. A k-dim subspace cannot capture arbitrarily little activation
+    energy; the underlying routine returns its closest attempt and says so only through the
+    returned energy. On MENDEL's own substrate 39.7% of MN-6's cells were in that regime, with the
+    'matched' control capturing up to 350x its target."""
+    rng = np.random.default_rng(1)
+    act = rng.lognormal(0.0, 2.0, 512)
+    Q, info = MC.energy_matched_control(act, 32, 1e-6, seed=2)
+    assert not info["matched"]
+    assert info["e_achieved"] > 100 * info["e_target"]
+    assert info["rel_error"] > info["tol"]
+
+
+def test_energy_match_report_pools_the_quality():
+    infos = [{"rel_error": 0.01, "matched": True, "tol": 0.03},
+             {"rel_error": 0.5, "matched": False, "tol": 0.03},
+             {"rel_error": 0.02, "matched": True, "tol": 0.03}]
+    r = MC.energy_match_report(infos)
+    assert r["n_matched"] == 2 and r["fraction_matched"] == pytest.approx(2 / 3)
+    assert r["max_rel_error"] == 0.5

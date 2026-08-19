@@ -120,3 +120,32 @@ Standard quota is **16 vCPU**, and r7i.2xlarge is 8 vCPU, so **at most two r7i j
 concurrently**; a third fails with `VcpuLimitExceeded`. GPU (g6e) draws on the separate G/VT
 32-vCPU bucket and does not compete, which is why a g6e job can always be launched alongside two
 r7i jobs.
+
+## Defect in a shared surface: `energy_matched_subspace` misses its own tolerance
+
+`infra/pg/conserved_core_probes.py::energy_matched_subspace` takes a `tol` (default 0.03) that
+reads like a guarantee. It is not: the routine picks an INTEGER m, draws up to 80 Haar frames in
+span(top-m), and **returns the closest attempt whether or not it met tol**, signalling only through
+the returned energy value. Because m is an integer the achievable expected energies form a discrete
+ladder, and at small targets consecutive rungs are further apart than 3%.
+
+Measured hit rate at tol=0.03, k=32, n=512, 20 seeds per cell:
+
+| profile | target 0.05 | target 0.15 | target 0.30 |
+|---|---|---|---|
+| lognormal(0,1) | **0%** | 40% | 45% |
+| lognormal(0,2) | **0%** | 40% | 35% |
+| uniform | 0% | 0% (target outside reachable range) | 0% |
+
+On MENDEL's own substrate this made **39.7% of MN-6's 4320 cells uncontrolled**, the worst at
+**350x** its target (q_proj L0's sink captures 4.5e-5 of the activation energy; no 32-dim subspace
+of a 2048-dim space can go that low, so the target is structurally unreachable there).
+
+MENDEL's fix is `mendel_core.energy_matched_control`, which returns the match quality and a
+`matched` flag beside the subspace, plus `energy_match_report` for the pooled gate. MN-6's verdict
+was recomputed on the matched subset and survives (see the journal).
+
+The §13 ledger row for this surface reads "REUSED | verified :237" — it was verified to EXIST, not
+to WORK. NOT fixed in `conserved_core_probes` itself: that file belongs to other programs' branches
+and changing its behaviour would silently change their banked comparisons. Raise on their next
+touch; every program that used it without checking the returned energy has the same exposure.

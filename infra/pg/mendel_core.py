@@ -403,3 +403,50 @@ def bh_fdr(pvalues, q: float = 0.10) -> dict:
     rej[order[:n_reject]] = True
     return {"reject": rej.tolist(), "n_reject": n_reject, "threshold": thresh, "q": float(q),
             "n": int(p.size)}
+
+
+# ---------------------------------------------------------------------------
+# The energy-matched control, with its reachability checked
+# ---------------------------------------------------------------------------
+ENERGY_MATCH_TOL = 0.03
+
+
+def energy_matched_control(act, k: int, e_target: float, seed: int, *, tol: float = ENERGY_MATCH_TOL):
+    """A k-dim subspace matched on removed activation energy — AND a verdict on whether it matched.
+
+    `conserved_core_probes.energy_matched_subspace` returns its CLOSEST attempt when it cannot hit
+    the target, and says so only through the returned energy. That is a silent failure with teeth:
+    a "matched" control that actually captures 350x the target energy is not a control, and because
+    write fraction rises with captured energy it biases the contrast in favour of whatever the sink
+    is being compared against.
+
+    The failure is structural, not a tuning problem. A k-dim subspace of an n-dim space cannot
+    capture arbitrarily little activation energy — the floor is set by the flattest directions
+    available — so a sink capturing LESS than that floor has no matched control at all. Measured on
+    MENDEL's own substrate, 39.7% of MN-6's cells were in that regime (q_proj L0's sink captures
+    4.5e-5 of the energy; the closest reachable 32-dim subspace captures 1.6e-2).
+
+    Returns (Q, info) where info carries the achieved energy, the relative error and `matched`.
+    Callers must EXCLUDE or separately report unmatched cells; this function refuses to hide them.
+    """
+    import numpy as np
+    from infra.pg import conserved_core_probes as CCP
+    e2 = np.asarray(act, dtype=np.float64) ** 2
+    assert e2.ndim == 1 and (e2 >= 0).all() and e2.sum() > 0, "not a positive energy profile"
+    order = np.argsort(-e2)
+    V = np.eye(e2.size)[:, order]
+    Q, e = CCP.energy_matched_subspace(V, e2[order], e_target, k, seed, tol=tol)
+    rel = abs(e - e_target) / e_target if e_target > 0 else float("inf")
+    return Q, {"e_target": float(e_target), "e_achieved": float(e), "rel_error": float(rel),
+               "tol": float(tol), "matched": bool(rel <= tol), "k": int(k), "n": int(e2.size)}
+
+
+def energy_match_report(infos) -> dict:
+    """Pooled match quality over a set of cells, for the gate that must accompany every use."""
+    import numpy as np
+    rel = np.asarray([i["rel_error"] for i in infos], dtype=np.float64)
+    matched = [bool(i["matched"]) for i in infos]
+    return {"n_cells": len(infos), "n_matched": int(sum(matched)),
+            "fraction_matched": float(np.mean(matched)) if infos else 0.0,
+            "median_rel_error": float(np.median(rel)), "max_rel_error": float(rel.max()),
+            "tol": infos[0]["tol"] if infos else None}
