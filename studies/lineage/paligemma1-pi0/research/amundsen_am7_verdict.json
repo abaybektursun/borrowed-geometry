@@ -1,0 +1,59 @@
+{
+  "verdict": "TRANSIENT-ONLY",
+  "benchmarks": {
+    "mmlu_blankimg": {
+      "diff": 0.012426900584795342,
+      "lo": -0.008771929824561403,
+      "hi": 0.03435672514619883,
+      "n": 1368,
+      "p": 0.314,
+      "wallclock_diff": -0.0021929824561403577,
+      "same_sign_wallclock": false
+    },
+    "mmlu_cloze": {
+      "diff": -0.012426900584795286,
+      "lo": -0.027777777777777776,
+      "hi": 0.0014619883040935672,
+      "n": 1368,
+      "p": 0.098,
+      "wallclock_diff": -0.010233918128654929,
+      "same_sign_wallclock": true
+    }
+  },
+  "bh_reject": [
+    false,
+    false
+  ],
+  "q": 0.1,
+  "lever_benchmarks": [],
+  "matched_step": {
+    "hadamard": 1200,
+    "unrotated": 1200
+  },
+  "wallclock_step": {
+    "hadamard": [
+      531
+    ]
+  },
+  "seeds_used": [
+    2026,
+    2027,
+    2028
+  ],
+  "headroom": {
+    "mmlu_blankimg": {
+      "base_acc": 0.2719298245614035,
+      "n": 456,
+      "chance": 0.25,
+      "sigma_above_chance": 1.0814761408717508,
+      "informative": false
+    },
+    "mmlu_cloze": {
+      "base_acc": 0.34210526315789475,
+      "n": 456,
+      "chance": 0.25,
+      "sigma_above_chance": 4.542199791661352,
+      "informative": true
+    }
+  }
+}

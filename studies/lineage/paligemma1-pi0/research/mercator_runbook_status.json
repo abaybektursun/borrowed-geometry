@@ -1,0 +1,77 @@
+{
+ "steps": [
+  {
+   "step": 1,
+   "desc": "worktree + queue-file copy + spec-fork diff",
+   "done": true,
+   "evidence": "2026-08-14_mercator_journal.md contains 'Spec-fork diff'"
+  },
+  {
+   "step": 2,
+   "desc": "Wave K: DARWIN stage-1 critic + fold + amendments",
+   "done": true,
+   "evidence": "2026-08-14_mercator_freeze_K.json"
+  },
+  {
+   "step": 3,
+   "desc": "reuse-ledger verification + weight-free dry-runs + ceq 8/8",
+   "done": true,
+   "evidence": "scripts/mercator_check.sh prints 'ceq dry-run suite 8/8' and 'job modules import ... ok'"
+  },
+  {
+   "step": 4,
+   "desc": "freeze: tag+SHA+UTC, coverage table, expected-pattern rows",
+   "done": true,
+   "evidence": "2026-08-14_mercator_expectations.jsonl"
+  },
+  {
+   "step": 5,
+   "desc": "Wave 0",
+   "done": true,
+   "evidence": "13/13 arms decided"
+  },
+  {
+   "step": 6,
+   "desc": "battery/base_ppl preflights + offline gates for GPU pipelines",
+   "done": true,
+   "evidence": "2026-08-15_mercator_journal_cont.md contains 'preflight'"
+  },
+  {
+   "step": 7,
+   "desc": "Waves 1 -> 2 -> P",
+   "done": true,
+   "evidence": "34/34 arms decided"
+  },
+  {
+   "step": 8,
+   "desc": "figures + coverage + surprise log + defect ledger",
+   "done": true,
+   "evidence": "figures/README.md"
+  },
+  {
+   "step": 9,
+   "desc": "critic pass -> fold -> regenerate -> completion report",
+   "done": true,
+   "evidence": "2026-08-15_mercator_completion_report.json"
+  },
+  {
+   "step": 10,
+   "desc": "closeout propagation draft (D6)",
+   "done": true,
+   "evidence": "2026-08-15_mercator_propagation_draft.md"
+  }
+ ],
+ "open_steps": [],
+ "by_verdict": {
+  "REFUTER-DID-NOT-FIRE": 19,
+  "COVERAGE-IMPOSSIBLE": 4,
+  "VOID-INSTRUMENT": 8,
+  "REFUTER-FIRED": 8,
+  "COMPLETE-NO-SINGLE-GATE": 8,
+  "COMPLETE-DOCUMENT": 1
+ },
+ "coverage": {
+  "queue_items": 53,
+  "uncovered": 0
+ }
+}

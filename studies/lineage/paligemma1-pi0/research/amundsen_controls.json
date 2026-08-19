@@ -1,0 +1,69 @@
+{
+  "AM-1": {
+    "gate_block": "validity",
+    "value": {
+      "positive_control_reproduces": true,
+      "dppl_topenergy32": 103.58381365318067,
+      "dppl_topenergy32_banked": 103.62033159412586,
+      "planted_below_half_C": false
+    },
+    "verdict_consumed_the_gate": true
+  },
+  "AM-2": {
+    "gate_block": "coverage",
+    "value": {
+      "hadamard": true,
+      "unrotated": true
+    },
+    "verdict_consumed_the_gate": true
+  },
+  "AM-3": {
+    "gate_block": "validity",
+    "value": {
+      "identity_control_ok": true,
+      "positive_control_has_range": true
+    },
+    "verdict_consumed_the_gate": true
+  },
+  "AM-4": {
+    "gate_block": null,
+    "value": null,
+    "verdict_consumed_the_gate": true
+  },
+  "AM-5": {
+    "gate_block": "validity",
+    "value": {
+      "unrotated_keeps_sink": true,
+      "per_layer_trackers_distinct": true,
+      "delivery_key_used": "delivery_win"
+    },
+    "verdict_consumed_the_gate": true
+  },
+  "AM-5b": {
+    "gate_block": "validity",
+    "value": {
+      "unrotated_keeps_sink": true,
+      "per_layer_trackers_distinct": true,
+      "delivery_key_used": "delivery_win"
+    },
+    "verdict_consumed_the_gate": true
+  },
+  "AM-6": {
+    "gate_block": "haar_flat",
+    "value": true,
+    "verdict_consumed_the_gate": true
+  },
+  "AM-1b": {
+    "gate_block": null,
+    "value": null,
+    "verdict_consumed_the_gate": true
+  },
+  "AM-7": {
+    "gate_block": "bh_reject",
+    "value": [
+      false,
+      false
+    ],
+    "verdict_consumed_the_gate": true
+  }
+}

@@ -1,0 +1,134 @@
+{
+ "object": "TESSERA-FIX Arm F acceptance checks (spec \u00a73)",
+ "n_findings": 25,
+ "n_passed": 25,
+ "all_folded": true,
+ "checks": [
+  {
+   "finding": 1,
+   "check": "Result 6 erasure wording gated on N4/C2; grid row 9 names N4",
+   "passed": true
+  },
+  {
+   "finding": 2,
+   "check": "Result 5 headline = 'only pair clearing'; latent counts printed",
+   "passed": true
+  },
+  {
+   "finding": 3,
+   "check": "Results 5/6 are re-verdicted against the C1 band by its numbers, not by its name",
+   "passed": true
+  },
+  {
+   "finding": 4,
+   "check": "grid row 9 records N3 FIRED; Result 8 states the permuted value +0.0337",
+   "passed": true
+  },
+  {
+   "finding": 5,
+   "check": "Result 8 / grid row 2 say '\u22480 bits'; the outcome-was-public reason is restored",
+   "passed": true
+  },
+  {
+   "finding": 6,
+   "check": "Result 9 headline is a band, not a bare 580; full 13-point ladder present",
+   "passed": true
+  },
+  {
+   "finding": 7,
+   "check": "Result 10: pre-registration scoped to Leg 1; assembly + NULL_FIRES_MIN + ordering disclosed",
+   "passed": true
+  },
+  {
+   "finding": 8,
+   "check": "Result 3 prints both median-of-ratios and ratio-of-medians (or the C3 supersession)",
+   "passed": true
+  },
+  {
+   "finding": 9,
+   "check": "Result 11 labels the two shuffle values as shuffle-emergent; non-independence disclosed",
+   "passed": true
+  },
+  {
+   "finding": 10,
+   "check": "survival_fraction semantics corrected in doc AND tessera_crosscoder docstring",
+   "passed": true
+  },
+  {
+   "finding": 11,
+   "check": "\u00a77 F-K membership accounting stated (declared m vs produced); K2 tagged F-K in the ARTIFACT",
+   "passed": true
+  },
+  {
+   "finding": 12,
+   "check": "install-pair forward deviation disclosed as a post-freeze deviation",
+   "passed": true
+  },
+  {
+   "finding": 13,
+   "check": "A12 symmetric BELOW-FT-REFERENCE branch in tessera_s_core; Result 4 cites the recount",
+   "passed": true
+  },
+  {
+   "finding": 14,
+   "check": "MAP TESSERA cells verdicted; an actual TESSERA ROW in RESEARCH_INDEX and README ledger",
+   "passed": true
+  },
+  {
+   "finding": 15,
+   "check": "P3 initial VOID + scale-ladder amendment in \u00a79; plant-gain clause in Result 9",
+   "passed": true
+  },
+  {
+   "finding": 16,
+   "check": "Result 3 states n_null and the shared-seed caveat",
+   "passed": true
+  },
+  {
+   "finding": 17,
+   "check": "Result 3 discloses the low-risk nature of its pre-registration",
+   "passed": true
+  },
+  {
+   "finding": 19,
+   "check": "grid row 1 does not present H_nothing-still as a finding about curvature",
+   "passed": true
+  },
+  {
+   "finding": 20,
+   "check": "grid row 6 attributes the magnitude to the C3 same-base control",
+   "passed": true
+  },
+  {
+   "finding": 21,
+   "check": "grid row 8 does not quote a bare n*=580",
+   "passed": true
+  },
+  {
+   "finding": 22,
+   "check": "the IFF bar does not reintroduce 'erasure' for \u03c00",
+   "passed": true
+  },
+  {
+   "finding": 23,
+   "check": "the IFF bar does not credit K2 with one bit",
+   "passed": true
+  },
+  {
+   "finding": 24,
+   "check": "Result 4 reports the measured confound, does not assert avoidance, AND records that flatness does not explain the within-class ordering",
+   "passed": true
+  },
+  {
+   "finding": 25,
+   "check": "the label-drift catalogue's row count matches its prose count and is contiguous",
+   "passed": true
+  },
+  {
+   "finding": 18,
+   "check": "no result HEADING still carries a claim its folded body retracts",
+   "passed": true
+  }
+ ],
+ "note": "a check evaluates the FILES, not a summary of them; a finding that cannot be made mechanical must be rebutted in writing instead of passed silently"
+}

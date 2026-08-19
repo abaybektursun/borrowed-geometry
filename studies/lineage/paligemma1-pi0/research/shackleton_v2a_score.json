@@ -1,0 +1,26 @@
+{
+  "fresh_seeds": [
+    2026,
+    2027,
+    2028
+  ],
+  "unrotated": [
+    2.7838,
+    2.7131,
+    2.7268
+  ],
+  "hadamard": [
+    2.5026,
+    2.6492,
+    2.5588
+  ],
+  "matched_deltas": [
+    -0.2812,
+    -0.064,
+    -0.168
+  ],
+  "mean_delta": -0.1711,
+  "band": 0.0739,
+  "gate_failures": [],
+  "verdict": "REPLICATES"
+}

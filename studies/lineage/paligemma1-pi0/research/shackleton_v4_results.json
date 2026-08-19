@@ -1,0 +1,27 @@
+{
+  "rows": [
+    {
+      "rung": "4x256",
+      "step": 900,
+      "median_leverage_max": 0.3688895430923776,
+      "per_layer_leverage_max": [
+        0.3104560091767888,
+        0.45754310974336776,
+        0.40449423603964163,
+        0.33328485014511355
+      ],
+      "haar_p99": 0.2559882313471205,
+      "fired": true
+    },
+    {
+      "rung": "4x256",
+      "final_loss": 0.9930643439292908,
+      "fired": true,
+      "fire_step": 900,
+      "elapsed_s": 47.5
+    }
+  ],
+  "criterion": "leverage_max(bottom-32 consensus over ckpt deltas) > haar32 p99 (64 draws) \u2014 frozen pre-run; M-B2 named gate not present as code, construction per mercator_pretrain estimand",
+  "steps": 3000,
+  "ckpt_every": 300
+}

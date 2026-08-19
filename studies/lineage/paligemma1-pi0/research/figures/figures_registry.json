@@ -1,0 +1,13 @@
+{
+  "figures": [
+    "copernicus_f5",
+    "copernicus_f6",
+    "copernicus_f10",
+    "copernicus_f8",
+    "copernicus_f7",
+    "copernicus_f4"
+  ],
+  "a1_prefix": "nonexistent",
+  "a2_prefix": "nonexistent",
+  "generator": "scripts/copernicus_figures.py"
+}

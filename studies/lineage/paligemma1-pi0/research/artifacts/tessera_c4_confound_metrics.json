@@ -1,0 +1,291 @@
+{
+ "object": "TESSERA-FIX \u2014 does write flatness explain C4's below-reference pattern?",
+ "statistic": "energy fraction \u00f7 analytic chance floor (cleave_core.mechanism_census); 1.0 = isotropic, larger = more concentrated",
+ "sources": {
+  "ft": [
+   "quorum_arm0_a",
+   "quorum_arm0_b",
+   "quorum_arm0_c"
+  ],
+  "hop": "tessera_k24b K4_census"
+ },
+ "caveats": [
+  "the two censuses use different energy BANKS (QUORUM: task banks; K4: the caption faculty bank) \u2014 a strong indication, not a matched comparison",
+  "`install` was never censused; its place in the ordering is a PREDICTION",
+  "n_hop = 2"
+ ],
+ "per_unit": [
+  {
+   "unit": "FT/ai2d",
+   "family": "FT",
+   "concentration": {
+    "20": 2.0191537253415075,
+    "50": 1.7757297871323017,
+    "350": 1.252507005299508,
+    "679": 1.16496279230685
+   }
+  },
+  {
+   "unit": "FT/aokvqa-da",
+   "family": "FT",
+   "concentration": {
+    "20": 2.392422345757196,
+    "50": 2.1175169791025183,
+    "350": 1.4350048564510407,
+    "679": 1.2663069688234974
+   }
+  },
+  {
+   "unit": "FT/aokvqa-mc",
+   "family": "FT",
+   "concentration": {
+    "20": 2.04978246566324,
+    "50": 1.8287307212065003,
+    "350": 1.288036498763083,
+    "679": 1.1885681100212713
+   }
+  },
+  {
+   "unit": "FT/coco35l",
+   "family": "FT",
+   "concentration": {
+    "20": 2.0039036940968673,
+    "50": 1.8531750342023507,
+    "350": 1.298618268334726,
+    "679": 1.1903188406621537
+   }
+  },
+  {
+   "unit": "FT/cococap",
+   "family": "FT",
+   "concentration": {
+    "20": 2.548681101349282,
+    "50": 2.3208461871986574,
+    "350": 1.4912171489707644,
+    "679": 1.2980484271649182
+   }
+  },
+  {
+   "unit": "FT/docvqa",
+   "family": "FT",
+   "concentration": {
+    "20": 1.8116888865144947,
+    "50": 1.6561443572565968,
+    "350": 1.271934400410181,
+    "679": 1.1672343250008699
+   }
+  },
+  {
+   "unit": "FT/gqa",
+   "family": "FT",
+   "concentration": {
+    "20": 2.679947232847365,
+    "50": 2.400368908327306,
+    "350": 1.544255416544261,
+    "679": 1.3317333858173823
+   }
+  },
+  {
+   "unit": "FT/infovqa",
+   "family": "FT",
+   "concentration": {
+    "20": 2.424322671170184,
+    "50": 2.163521287900449,
+    "350": 1.3806835053276099,
+    "679": 1.2143386652679296
+   }
+  },
+  {
+   "unit": "FT/ocrvqa",
+   "family": "FT",
+   "concentration": {
+    "20": 1.7409096528696906,
+    "50": 1.6193099087105596,
+    "350": 1.2546745864642788,
+    "679": 1.1598744902609555
+   }
+  },
+  {
+   "unit": "FT/okvqa",
+   "family": "FT",
+   "concentration": {
+    "20": 2.2906532286789987,
+    "50": 2.0210075458045953,
+    "350": 1.3966983802407618,
+    "679": 1.2406404507315167
+   }
+  },
+  {
+   "unit": "FT/science-qa",
+   "family": "FT",
+   "concentration": {
+    "20": 2.450259511997823,
+    "50": 2.0366186613524904,
+    "350": 1.2918846403777406,
+    "679": 1.184259938790822
+   }
+  },
+  {
+   "unit": "FT/stvqa",
+   "family": "FT",
+   "concentration": {
+    "20": 2.3912567066522263,
+    "50": 2.164561501851112,
+    "350": 1.4234105595907942,
+    "679": 1.2456171538859182
+   }
+  },
+  {
+   "unit": "FT/tallyqa",
+   "family": "FT",
+   "concentration": {
+    "20": 2.4751142625777063,
+    "50": 2.3061804804064634,
+    "350": 1.4827502303057154,
+    "679": 1.3011908441175515
+   }
+  },
+  {
+   "unit": "FT/textcaps",
+   "family": "FT",
+   "concentration": {
+    "20": 2.428571298136695,
+    "50": 2.1394422095955705,
+    "350": 1.4030949457167328,
+    "679": 1.2394680483965999
+   }
+  },
+  {
+   "unit": "FT/textvqa",
+   "family": "FT",
+   "concentration": {
+    "20": 1.9352704568038395,
+    "50": 1.7825511335356936,
+    "350": 1.2980332894545936,
+    "679": 1.1781875947356049
+   }
+  },
+  {
+   "unit": "FT/vizwizvqa",
+   "family": "FT",
+   "concentration": {
+    "20": 2.183474637517245,
+    "50": 1.9188301502767136,
+    "350": 1.3834431529062972,
+    "679": 1.2362700498805144
+   }
+  },
+  {
+   "unit": "FT/vqav2",
+   "family": "FT",
+   "concentration": {
+    "20": 2.3519387655993196,
+    "50": 2.126015217584948,
+    "350": 1.4478017651377464,
+    "679": 1.2840026564663436
+   }
+  },
+  {
+   "unit": "FT/widgetcap",
+   "family": "FT",
+   "concentration": {
+    "20": 2.4058247140420113,
+    "50": 1.9444636358385108,
+    "350": 1.3029203181955435,
+    "679": 1.1717206714984485
+   }
+  },
+  {
+   "unit": "HOP/pi0",
+   "family": "HOP",
+   "concentration": {
+    "20": 1.8071816750231378,
+    "50": 1.7086475340105698,
+    "350": 1.3365192888936488,
+    "679": 1.1863942097968487
+   }
+  },
+  {
+   "unit": "HOP/pi05",
+   "family": "HOP",
+   "concentration": {
+    "20": 1.5529680258651286,
+    "50": 1.4067400128817644,
+    "350": 1.1769253822340693,
+    "679": 1.097991908822396
+   }
+  }
+ ],
+ "by_rank": {
+  "20": {
+   "ft_median": 2.371597736125773,
+   "ft_min": 1.7409096528696906,
+   "ft_max": 2.679947232847365,
+   "hop_values": {
+    "HOP/pi0": 1.8071816750231378,
+    "HOP/pi05": 1.5529680258651286
+   },
+   "hop_median": 1.6800748504441332,
+   "hops_below_every_ft": [
+    "HOP/pi05"
+   ],
+   "hop_median_over_ft_median": 0.7084147639593773
+  },
+  "50": {
+   "ft_median": 2.0288131035785426,
+   "ft_min": 1.6193099087105596,
+   "ft_max": 2.400368908327306,
+   "hop_values": {
+    "HOP/pi0": 1.7086475340105698,
+    "HOP/pi05": 1.4067400128817644
+   },
+   "hop_median": 1.557693773446167,
+   "hops_below_every_ft": [
+    "HOP/pi05"
+   ],
+   "hop_median_over_ft_median": 0.7677857416726129
+  },
+  "350": {
+   "ft_median": 1.3820633291169535,
+   "ft_min": 1.252507005299508,
+   "ft_max": 1.544255416544261,
+   "hop_values": {
+    "HOP/pi0": 1.3365192888936488,
+    "HOP/pi05": 1.1769253822340693
+   },
+   "hop_median": 1.256722335563859,
+   "hops_below_every_ft": [
+    "HOP/pi05"
+   ],
+   "hop_median_over_ft_median": 0.9093087914913573
+  },
+  "679": {
+   "ft_median": 1.225304357574222,
+   "ft_min": 1.1598744902609555,
+   "ft_max": 1.3317333858173823,
+   "hop_values": {
+    "HOP/pi0": 1.1863942097968487,
+    "HOP/pi05": 1.097991908822396
+   },
+   "hop_median": 1.1421930593096223,
+   "hops_below_every_ft": [
+    "HOP/pi05"
+   ],
+   "hop_median_over_ft_median": 0.9321708947243622
+  }
+ },
+ "flatness_order_ascending": [
+  "HOP/pi05",
+  "HOP/pi0"
+ ],
+ "c4_frac_below": {
+  "install~pi0": 0.5,
+  "install~pi05": 0.5634920634920635,
+  "pi0~pi05": 0.626984126984127,
+  "install~ft24": 0.1388888888888889,
+  "pi0~ft24": 0.24074074074074073,
+  "pi05~ft24": 0.37037037037037035
+ },
+ "verdict": "CONFOUND-SUPPORTED \u2014 hop writes are less energy-concentrated than FT writes at every rank, which is exactly the condition under which a magnitude-free top-r overlap is depressed for hop pairs without any avoidance",
+ "prediction_if_confound": "if flatness drives C4, `install` \u2014 the only hop not censused \u2014 must be the LEAST flat of the three, because the pairs containing it are the least depressed (install~pi0 0.500 and install~ft24 0.139 are the minima of their classes). Censusing the install write at these ranks tests it directly."
+}

@@ -1,0 +1,3 @@
+[
+  {"name": "M-10", "module": "infra.aws_pg.jobs.mercator_w2", "args": "--arm M-10"}
+]
