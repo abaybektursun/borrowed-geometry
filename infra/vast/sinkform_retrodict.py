@@ -80,11 +80,11 @@ def predict(rows, T, power=2.0):
 def observed(rows):
     d = {r["batch"]: r["delivery"] for r in rows if r.get("layer") is None}
     Bs = sorted(d)
-    return {b: {B: d[B][b] / d[Bs[0]][b] for B in Bs} for b in d[Bs[0]]}, Bs
+    return {b: {B: d[B][b] / d[Bs[0]][b] for B in Bs} for b in d[Bs[0]]}, Bs, d
 
 
 def score(rows, T, tol=0.5, min_banks=3):
-    obs, Bs = observed(rows)
+    obs, Bs, level = observed(rows)
     pred, Bs2, rho_pop = predict(rows, T)
     assert Bs == Bs2, (Bs, Bs2)
     lo, hi = Bs[0], Bs[-1]
@@ -107,9 +107,17 @@ def score(rows, T, tol=0.5, min_banks=3):
     true_err = abs(core["pred_rel_change"] - core["obs_rel_change"])
     resolves = bool(null_err > 1.5 * true_err or mut_err > 1.5 * true_err)
 
+    # the diagnostic that explains WHY the prediction comes out where it does:
+    # rho_bank / rho_pop is the only bank-specific quantity the model sees
+    rho_tbl = {b: {B: pred[b]["rho_bank"][B] / rho_pop[B] for B in Bs}
+               for b in BANKS + HAAR}
     return {"gate": "FIT -> SKIP AM-6" if fit else "NO-FIT -> RUN AM-6",
             "fit": fit, "core_within_tol": within, "n_sign_match": n_sign,
             "per_bank": per_bank, "rho_pop": rho_pop, "batches": Bs, "T": T,
+            "rho_bank_over_rho_pop": rho_tbl,
+            "observed_delivery_level_core_over_haar":
+                {B: level[B]["core32"] / float(np.mean([level[B][h] for h in HAAR]))
+                 for B in Bs},
             "haar_pred_norm": {h: pred[h]["pred_norm"] for h in HAAR},
             "haar_obs_norm": {h: obs[h] for h in HAAR},
             "resolution": {"resolves": resolves, "err_true_model": true_err,

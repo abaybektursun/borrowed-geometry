@@ -34,6 +34,8 @@ UD=$(cat <<EOF
 set -euxo pipefail
 exec > /var/log/amundsen_preflight.log 2>&1
 export AWS_ACCESS_KEY_ID=$AKID AWS_SECRET_ACCESS_KEY=$ASEC AWS_DEFAULT_REGION=us-east-1
+# the DLAMI ships python3 without ensurepip; preflight T2 builds its own venv
+apt-get update -y && apt-get install -y python3-venv
 ( while true; do aws s3 cp /var/log/amundsen_preflight.log "$S3_CODE/preflight_logs/${SHA}_progress.log" >/dev/null 2>&1 || true; sleep 60; done ) &
 mkdir -p /pf && cd /pf
 aws s3 cp "$S3_CODE/repo_${SHA}.tar.gz" repo.tar.gz && tar xzf repo.tar.gz
