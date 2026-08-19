@@ -728,3 +728,43 @@ converge" claim in this program should carry the per-instrument null that MN-9's
 supply — otherwise convergence counts instruments that had no discriminating power.
 
 **Status (23 rows):** 7 run (G1, G2, G3, G4, MN-4, MN-5, MN-9) · 13 planned · 3 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-7 (the SGD span signature) — BLOCKED-WITH-UNLOCK, both halves located
+
+MN-7 asks whether an SGD-trained ΔW stays inside the activation span, as the theorem requires
+(Adam puts ~36% outside). Its KILL: an SGD checkpoint showing substantial out-of-span motion breaks
+either the theorem's premise or our span estimator.
+
+The queue calls this "CPU on banked deltas" and it is not, because the arm needs TWO objects and
+only one of them is banked. Both are now located precisely, which the queue entry did not do:
+
+**1. An SGD-trained trajectory — FOUND.** `results/copernicus_m4c/out/_lag/` carries
+`sgd_s0/lag_bank.npz` and `sgd_s1/lag_bank.npz` (393 MB each, two seeds) beside `adamw_s0/` as the
+paired Adam arm. Verified present, and the atlas confirms the optimizer labels (6 `sgd` rows, 3
+`adamw`). This is the only banked SGD training run in the bucket — `mercator_w2`/`w2c` ran the
+optimizer grid as adam / block_adam / scalar_adam with **no sgd leg**, and `mercator_a3b` is
+ExactAdam + ScalarDenomAdam. So the arm's SGD half exists but not where the queue implies.
+
+**2. The activation SPAN — NOT banked anywhere, and the reason is specific.** The span test needs
+the activation second-moment matrix E[x xᵀ] per site. Every activation artifact in this program
+banks only its DIAGONAL: G4's `act_rms` is √(Σx²/n) per coordinate, and SHACKLETON's anchor
+`actstats.npz` likewise stores `sum_sq` per coordinate. A diagonal cannot give a span — the
+off-diagonal is exactly the part that says which directions the activations occupy.
+
+**The unlock is cheap and specific**: G4's activation hook already accumulates `x.pow(2).sum(0)`
+per site; accumulating `x.T @ x` instead gives the Gram, at ~1 GPU-h and ~4 GB fp32 for the six
+residual types. That single change makes MN-7 runnable and would also give MN-2/MN-13 a proper
+(non-diagonal) energy-matched control, which is a second reason to want it.
+
+**Pairing worth noting:** MN-18 (blocked on the CURIOSITY append) runs the TENANT optimizer swap
+over Adam / ScalarDenomAdam / SGD. If that arm ever launches it produces a *second*, lineage-native
+SGD leg, so MN-7 and MN-18 should be run as one job rather than two.
+
+Recorded as BLOCKED-WITH-UNLOCK rather than attempted on a diagonal proxy: a span statistic
+computed from a diagonal is not a weaker version of the test, it is a different test that cannot
+fail in the direction the KILL names.
+
+**Status (23 rows):** 7 run · 12 planned · 4 blocked-with-unlock (MN-7, MN-15, MN-18, MN-19).
