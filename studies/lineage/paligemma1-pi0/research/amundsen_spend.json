@@ -186,5 +186,18 @@
     "status": "open",
     "realized_usd": null,
     "load_min": 1.1
+  },
+  {
+    "rental": "am1b_spectral",
+    "instance_id": 48091941,
+    "offer_id": "32036083",
+    "machine_id": 37274,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T08:06:16Z",
+    "status": "open",
+    "realized_usd": null,
+    "load_min": 0.0
   }
 ]

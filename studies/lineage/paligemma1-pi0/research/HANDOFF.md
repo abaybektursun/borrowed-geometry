@@ -1,8 +1,8 @@
 # AMUNDSEN — handoff (rewritten at every wave boundary and before every session end)
 
 **Run / unrun / parked over the full 7-arm roster:** run 5 (AM-1, AM-3, AM-4, AM-5, AM-6) ·
-running 1 (AM-2) · unrun 1 (AM-7, blocked on AM-2) · plus AM-5b (the §6.5 pre-authorised
-continuation) queued and the AM-6 pre-gate banked. Ledger: `amundsen_arms.tsv`.
+running 2 (AM-2 respawned, AM-5b) · unrun 1 (AM-7, blocked on AM-2) · plus AM-1b (exploratory
+spectrum-matched control) queued and the AM-6 pre-gate banked. Ledger: `amundsen_arms.tsv`.
 
 ## State at this handoff
 - Verdict tokens so far: AM-1 VOID-INSTRUMENT (planted clause) · AM-3 AMBIGUOUS (magnitude reading
