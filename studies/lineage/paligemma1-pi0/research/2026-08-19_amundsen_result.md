@@ -222,6 +222,27 @@ was still falling. Not a scar; not yet parity.
 - **ppl-only.** Every AM-1/AM-3 claim is scoped to wikitext-style corpus perplexity. Capability
   language is reserved to AM-7.
 
+## Reproduce every number in this document
+
+```bash
+cd ../ntm-frozen-gemma-amundsen                  # branch science/amundsen
+PYTHONPATH=. python3 infra/vast/dryrun_amundsen.py            # the offline gate, no GPU
+for a in am1 am2 am3 am4 am5 am6 am7; do
+  PYTHONPATH=. python3 infra/vast/collect_amundsen.py $a --dir /tmp/$a      # pulls from S3
+  PYTHONPATH=. python3 infra/vast/analysis_amundsen.py $a --dir /tmp/$a     # the frozen §6 rule
+  PYTHONPATH=. python3 infra/vast/figures_amundsen.py  $a --dir /tmp/$a --out figures/amundsen
+done
+PYTHONPATH=. python3 infra/vast/collect_amundsen.py am5 --dir /tmp/am5b --rental am5b_cont5000
+PYTHONPATH=. python3 infra/vast/sinkform_retrodict.py \
+  --rows studies/lineage/paligemma1-pi0/research/shackleton_v3_rows.jsonl --steps 60
+python3 infra/vast/amundsen_registry.py --out studies/lineage/paligemma1-pi0/research
+python3 infra/vast/controller.py ledger        # realized $ from vast invoices
+```
+
+Every verdict comes out of `analysis_amundsen.py`, which evaluates the §6 rules verbatim with each
+validity gate consumed inside the verdict expression. The collectors download from the S3 prefix of
+record every time, so no number here depends on a local file surviving.
+
 ## Forward items
 
 1. **Install a high-energy low-gain direction and look for a sink there.** The reader-gain result
