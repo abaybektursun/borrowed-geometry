@@ -226,6 +226,18 @@ A fourth roster appears once, in Appendix C's probe bullet, and is not one of th
 3. Same-object reproducibility ceiling and the width-knob spectrum (A16, A2b) †.
 4. Blind different-model score and adversarial critic pass on this manuscript.
 
+A second adversarial pass over this manuscript re-derived every numeric claim from its artifact
+and checked every citation at the claim level. It found sixteen numbers that did not match and
+five mis-attached citations, all corrected above; the ones a reader should know about, because
+they changed what the paper says rather than only how it says it, are: the two substrates' costs
+were quoted in different units and compared anyway (Appendix E); the width trend was stated
+backwards, since only the $z$ grows with width while the effect shrinks (§2); reader gain was
+defined as a per-energy quantity and computed as a per-dimension one (§5); the primary object's
+overlap figures were its neighbour's (§2, A10d); the "94 of 98 windows" count belonged to the
+spectrum-matched control rather than the energy-matched one (§3, A9); and §6 claimed to re-price
+a literature that this paper's own positive control reproduces. We report these in full because a
+caught error is a working process, and because the same audit confirmed the other ~124 numbers.
+
 Resolved since v0: the different-model critic pass on the second-family arms (its VOID qualifier now travels with A9); the estimator declaration (§3 and A4 quote the per-window paired estimator throughout; the corpus-aggregate reading of the same contrast is a different number and is not mixed with it); every registry-quoted † row in the v0 results table, each corrected where it was wrong --- the existence row was 79/79 with mean $z$ of $-386$ to $-759$, not "75/75, $z \approx -412$" (that $z$ was one matrix's value); the "$114\times$" row was a $q$/$k$-shared-band statistic, not a mid-$\sigma$ one; the "17 of 18 layers" figure was the count of energy-carrying layers, not a per-layer cost result, and the lone exception (layer 0, holding no energy in the band, selected by the identical rule) is the falsifier against circularity; and the delivery pair's provenance is now stated in full.
 
 ## G. Reproduction
