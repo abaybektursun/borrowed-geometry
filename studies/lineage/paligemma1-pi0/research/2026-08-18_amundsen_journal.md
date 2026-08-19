@@ -220,7 +220,11 @@ The clause was written to catch the planted control firing *like* core32; it fir
 | haar32 (3 draws) | +0.0238 | — | 0.0062 |
 | topenergy32 (positive control) | +115.6 (per-window mean) | — | 0.3770 |
 
-- **E/C = 4.96× [4.11, 5.94]**, the pre-registered secondary reading (deviation 7).
+- **E/C = 4.96× [4.11, 5.94]**, the pre-registered secondary reading (deviation 7). Under the
+  OTHER natural estimand — the difference of the aggregate corpus perplexities, which is what the
+  banked rows report — the same contrast reads **E/C = 5.95** and the planted arm 15.7×. The two
+  differ by Jensen's inequality on a per-window average of a convex function; the frozen estimand
+  is the per-window one (§2 AM-1: "Variable: Δppl vs none, PER WINDOW"), and both are banked.
 - C − E = **−0.605** [−0.730, −0.478]; core is cheaper than its energy-matched twin in **91 of 98
   windows**, and in 93 / 91 / 81 windows against the three draws individually.
 
