@@ -95,7 +95,10 @@ def main():
                   open(f"{D}/am4_meta.json", "w"), indent=2)
 
     elif a.arm == "am5":
-        base = f"{S3}/amundsen_{a.rental or 'am5_cont3000'}/cells/am5_cont"
+        rental = a.rental or "am5_cont3000"
+        # the continuation rental names its cell am5b_cont, not am5_cont
+        cid = "am5b_cont" if rental.startswith("am5b") else "am5_cont"
+        base = f"{S3}/amundsen_{rental}/cells/{cid}"
         cp(f"{base}/v2b_rows.jsonl", f"{D}/v2b_rows.jsonl")
         cp(f"{base}/gates.json", f"{D}/gates.json")
         cp(f"{base}/v2b_config.json", f"{D}/v2b_config.json")

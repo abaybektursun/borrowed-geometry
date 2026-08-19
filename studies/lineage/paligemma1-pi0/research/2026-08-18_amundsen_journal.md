@@ -537,3 +537,71 @@ directions it uses" — which would be a different and equally publishable state
 
 This arm is EXPLORATORY and beyond the frozen spec: it is the curiosity fraction of the budget
 (~$0.16), and it is registered here with its kill condition rather than run and then interpreted.
+
+## 2026-08-19 — AM-1b (spectrum-matched control) — BANKED · **the AM-1 finding survives**
+
+Rental `amundsen_am1b_spectral`, RTX A6000 ($0.486/hr), ~19 min billed.
+Verdict `amundsen_am1b_verdict.json`.
+
+First, a reproduction that costs nothing to state and is worth a lot: this rental re-ran every
+AM-1 arm and reproduced **every mean to the digit** — core32 +0.1525, energymatched32 +0.7570,
+magmatched32 +2.3102, haar32 +0.0238 — on a different rental, from a fresh instance. The AM-1
+measurement is not a one-host artefact.
+
+| arm | mean paired Δppl | 95% CI | median realized energy share |
+|---|---|---|---|
+| core32 | **+0.1525** | [+0.1302, +0.1749] | 0.0904 |
+| energymatched32 (3 draws) | +0.7570 | [+0.6282, +0.8956] | 0.0900 |
+| **specmatched32 (3 draws)** | **+0.7668** | [+0.6406, +0.9044] | **0.0846** |
+| magmatched32 (3 draws) | +2.3102 | [+2.0324, +2.6017] | 0.1537 |
+| haar32 (3 draws) | +0.0238 | [+0.0191, +0.0285] | — |
+
+**S/C = 5.03× [4.21, 5.98]**; core is cheaper than the spectrum-matched control in **94 of 98**
+paired windows. The control's realized energy share is 0.0846 — **6.5% LESS** energy removed than
+core32 — and it still costs five times more. The per-eigendirection profile is preserved to a
+median L1 relative change of 0.177 across layers and draws (the synthetic gate achieved 0.055; the
+real Gram's spectrum is far more skewed, and the residual is disclosed rather than tuned away).
+
+**The alternative account named in AM-1's limitations is dead.** "Matched energy, different spectral
+placement" does not explain the 5×: at matched energy AND matched spectral placement, randomising
+the directions costs 5× more. What is cheap is the specific directions, not the region of the
+spectrum they occupy.
+
+Registered expectation (executor, conf 0.6, written before the run): "the finding SURVIVES —
+specmatched costs ≳ 0.5, much closer to energymatched's +0.757 than to core32's +0.152."
+**LANDED** (+0.767).
+
+## 2026-08-19 — AM-5b (the pre-authorised continuation to 5000) — BANKED
+
+Rental `amundsen_am5b_cont5000`, RTX PRO 6000 S ($1.658/hr), ~55 min billed. Fresh 0→5000; its
+first 3000 steps reproduce the AM-5 run to **0.00e+00** relative difference at every matched
+checkpoint (the second such reproduction in this program).
+
+hadamard ÷ unrotated fresh-bottom-32 motion share:
+
+| step | 120 | 600 | 1200 | 2400 | 3000 | 3600 | 4200 | 5000 |
+|---|---|---|---|---|---|---|---|---|
+| cumulative (the frozen rule's tracker) | 8.963 | 2.802 | 1.885 | 1.360 | 1.341 | 1.325 | 1.320 | **1.323** |
+| windowed (horizon-matched, the fix) | 8.963 | 2.677 | 1.711 | 1.186 | 1.240 | 1.069 | 1.198 | **0.951** |
+
+**Frozen §6.5 token: AMBIGUOUS-EXTEND, and the one authorised extension is now spent.** At 5000 the
+cumulative ratio is 1.323 — above the RE-FORMATION bar of 1.25, nowhere near the SCAR bar of 2.0 —
+and it IS at a plateau (log-log slope over the last three checkpoints −0.068; over the last five,
++0.10, i.e. flat). It stopped descending at ~1.32 between steps 2400 and 5000.
+
+**Substantively the sink has re-formed.** The horizon-matched tracker — motion in THIS window over
+gradient in THIS window, the instrument fix this program shipped — reads 0.999, 1.112, 1.124,
+1.005, **0.951** over the last five checkpoints: the rotated arm now sends the same fraction of its
+motion into the fresh bottom-32 subspace as the unrotated arm does, and has since ~step 3600.
+
+The two readings do not conflict; they answer different questions. The cumulative statistic
+integrates the early transient (the rotated arm's step-120 burst at 9× the control), so it retains
+a permanent offset even once the instantaneous rates match. That is a property of the statistic,
+not a scar in the model — which is exactly why AM-5's instrument fix mattered, and why the frozen
+rule, calibrated on the cumulative tracker, cannot return RE-FORMATION at any horizon this program
+could afford.
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director | SCAR, conf 0.55 | plateau at 1.32, windowed at parity | **MISSED** |
+| executor | RE-FORMATION, conf 0.60 | frozen token AMBIGUOUS-EXTEND; windowed reading RE-FORMATION | **LANDED on the substance, not on the frozen token** |

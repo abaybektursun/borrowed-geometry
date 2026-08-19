@@ -159,20 +159,21 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T07:34:53Z",
-    "status": "open",
-    "realized_usd": 0.628,
+    "status": "done",
+    "realized_usd": 1.085,
     "load_min": 0.0,
     "billing": {
       "gpu": {
-        "usd": 0.622,
-        "hours": 0.379
+        "usd": 1.075,
+        "hours": 0.654
       },
       "storage": {
-        "usd": 0.006,
-        "hours": 0.379
+        "usd": 0.01,
+        "hours": 0.654
       }
     },
-    "unbilled_loading_hours": 0.0
+    "unbilled_loading_hours": 0.0,
+    "host_verdict": "clean"
   },
   {
     "rental": "am2_lrsweep",
@@ -184,8 +185,19 @@
     "auto_respawn": true,
     "created_utc": "2026-08-19T07:57:24Z",
     "status": "open",
-    "realized_usd": null,
-    "load_min": 1.1
+    "realized_usd": 0.457,
+    "load_min": 1.1,
+    "billing": {
+      "gpu": {
+        "usd": 0.453,
+        "hours": 0.276
+      },
+      "storage": {
+        "usd": 0.004,
+        "hours": 0.284
+      }
+    },
+    "unbilled_loading_hours": 0.008
   },
   {
     "rental": "am1b_spectral",
@@ -197,7 +209,18 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T08:06:16Z",
     "status": "open",
-    "realized_usd": null,
-    "load_min": 0.0
+    "realized_usd": 0.067,
+    "load_min": 0.0,
+    "billing": {
+      "gpu": {
+        "usd": 0.064,
+        "hours": 0.136
+      },
+      "storage": {
+        "usd": 0.003,
+        "hours": 0.136
+      }
+    },
+    "unbilled_loading_hours": 0.0
   }
 ]
