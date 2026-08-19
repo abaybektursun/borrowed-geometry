@@ -385,3 +385,39 @@ def test_energy_match_report_pools_the_quality():
     r = MC.energy_match_report(infos)
     assert r["n_matched"] == 2 and r["fraction_matched"] == pytest.approx(2 / 3)
     assert r["max_rel_error"] == 0.5
+
+
+def test_gram_basis_control_matches_the_diagonal_one_when_the_basis_IS_the_diagonal():
+    """The two paths are one function. Handed the coordinate eigenbasis (identity columns ordered
+    by energy), the gram path must reproduce the diagonal path exactly — otherwise the refactor
+    that made `energy_matched_control` delegate changed behaviour instead of sharing it."""
+    rng = np.random.default_rng(0)
+    act = rng.lognormal(0.0, 1.0, 256)
+    e2 = act ** 2
+    order = np.argsort(-e2)
+    Qa, ia = MC.energy_matched_control(act, 16, 0.20, seed=5)
+    Qb, ib = MC.energy_matched_control_gram(np.eye(256)[:, order], e2[order], 16, 0.20, seed=5)
+    assert np.allclose(Qa, Qb)
+    assert ia["e_achieved"] == ib["e_achieved"] and ia["matched"] == ib["matched"]
+    assert ia["basis"] == "diagonal" and ib["basis"] == "gram"
+
+
+def test_gram_basis_control_refuses_an_ascending_spectrum():
+    """`energy_matched_subspace` grows an m-ladder down the spectrum and assumes it is DESCENDING.
+    core32 is banked ASCENDING, so an eigenbank handed over with the house's other convention
+    would silently produce a control matched to the FLATTEST directions."""
+    V = np.eye(32)
+    with pytest.raises(AssertionError, match="DESCENDING"):
+        MC.energy_matched_control_gram(V, np.arange(1.0, 33.0), 4, 0.2, seed=1)
+
+
+def test_sink_energy_share_is_the_trace_ratio_and_hits_known_values():
+    d, k = 64, 8
+    V = np.linalg.qr(np.random.default_rng(1).standard_normal((d, d)))[0]
+    e = np.linspace(10.0, 1.0, d)
+    # a sink spanned by the TOP k eigenvectors removes exactly their share of the trace
+    got = MC.sink_energy_share(V, e, V[:, :k])
+    assert abs(got - e[:k].sum() / e.sum()) < 1e-12
+    # and by the BOTTOM k, theirs
+    got = MC.sink_energy_share(V, e, V[:, -k:])
+    assert abs(got - e[-k:].sum() / e.sum()) < 1e-12

@@ -53,13 +53,27 @@ def test_a_planted_in_sink_arrangement_change_reads_as_in_sink():
     rng = np.random.default_rng(2)
     U = np.zeros((d, k))
     U[:k, :] = np.eye(k)                                # sink = the first k coordinates
-    act = np.ones(d)
-    ctrl = J.cell_controls(U, act, k, seed=3)
+    V, ea = np.eye(d), np.linspace(10.0, 1.0, d)
+    ctrl = J.cell_controls(U, V, ea, k, seed=3)
     planted = np.zeros((d, d))
     planted[:k, :k] = rng.standard_normal((k, k))       # change lives entirely in the sink
     spread = rng.standard_normal((d, d))
     assert J.hop_cell(planted, U, ctrl)["sink"] > 0.99
     assert J.hop_cell(spread, U, ctrl)["sink"] < 0.5
+
+
+def test_cell_controls_impose_the_eigenvalue_order_rather_than_trusting_it():
+    """core32 is banked ascending and eigenbanks descending; reading one with the other's
+    assumption matches the control to the flattest directions instead of the sharpest."""
+    d, k = 48, 6
+    rng = np.random.default_rng(7)
+    U = np.linalg.qr(rng.standard_normal((d, k)))[0]
+    V = np.linalg.qr(rng.standard_normal((d, d)))[0]
+    ea = np.linspace(9.0, 1.0, d)
+    desc = J.cell_controls(U, V, ea, k, seed=2)
+    asc = J.cell_controls(U, V[:, ::-1].copy(), ea[::-1].copy(), k, seed=2)
+    assert np.allclose(desc["U_energy"], asc["U_energy"])
+    assert abs(desc["e_sink"] - asc["e_sink"]) < 1e-12
 
 
 def test_controls_do_not_depend_on_the_hop():
@@ -68,9 +82,10 @@ def test_controls_do_not_depend_on_the_hop():
     d, k = 48, 6
     rng = np.random.default_rng(4)
     U = np.linalg.qr(rng.standard_normal((d, k)))[0]
-    act = rng.lognormal(0.0, 1.0, d)
-    a = J.cell_controls(U, act, k, seed=11)
-    b = J.cell_controls(U, act, k, seed=11)
+    V = np.linalg.qr(rng.standard_normal((d, d)))[0]
+    ea = np.linspace(5.0, 0.5, d)
+    a = J.cell_controls(U, V, ea, k, seed=11)
+    b = J.cell_controls(U, V, ea, k, seed=11)
     assert np.allclose(a["U_energy"], b["U_energy"])
     assert all(np.allclose(x, y) for x, y in zip(a["haar"], b["haar"]))
     assert a["e_sink"] == b["e_sink"]

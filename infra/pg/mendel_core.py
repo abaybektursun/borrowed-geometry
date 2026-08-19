@@ -434,11 +434,50 @@ def energy_matched_control(act, k: int, e_target: float, seed: int, *, tol: floa
     e2 = np.asarray(act, dtype=np.float64) ** 2
     assert e2.ndim == 1 and (e2 >= 0).all() and e2.sum() > 0, "not a positive energy profile"
     order = np.argsort(-e2)
-    V = np.eye(e2.size)[:, order]
-    Q, e = CCP.energy_matched_subspace(V, e2[order], e_target, k, seed, tol=tol)
-    rel = abs(e - e_target) / e_target if e_target > 0 else float("inf")
-    return Q, {"e_target": float(e_target), "e_achieved": float(e), "rel_error": float(rel),
-               "tol": float(tol), "matched": bool(rel <= tol), "k": int(k), "n": int(e2.size)}
+    return energy_matched_control_gram(np.eye(e2.size)[:, order], e2[order], k, e_target, seed,
+                                       tol=tol, basis="diagonal")
+
+
+def energy_matched_control_gram(evecs, evals, k: int, e_target: float, seed: int, *,
+                                tol: float = ENERGY_MATCH_TOL, basis: str = "gram"):
+    """The same control built on a REAL activation eigenbasis rather than the coordinate diagonal.
+
+    G4b banks `act_gram_evecs`/`act_gram_evals` (top 512 per site) precisely so this control stops
+    being coordinate-aligned; its own metrics name MN-2/MN-13 as the consumers. The diagonal
+    version above is what MN-2 and MN-6 shipped with, and it makes the control axis-aligned, which
+    is a real restriction: it can only ever select whole coordinates, so it cannot match a sink
+    that lies obliquely to the coordinate frame.
+
+    Both paths return the same (Q, info) contract and both report whether the match held.
+    """
+    import numpy as np
+    from infra.pg import conserved_core_probes as CCP
+    V = np.asarray(evecs, dtype=np.float64)
+    e = np.asarray(evals, dtype=np.float64)
+    assert V.ndim == 2 and e.ndim == 1 and V.shape[1] == e.size, (V.shape, e.shape)
+    assert (e >= 0).all() and e.sum() > 0, "not a positive energy spectrum"
+    assert (np.diff(e) <= 1e-9 * e.max()).all(), "eigenvalues must be DESCENDING for the m-ladder"
+    Q, got = CCP.energy_matched_subspace(V, e, e_target, k, seed, tol=tol)
+    rel = abs(got - e_target) / e_target if e_target > 0 else float("inf")
+    return Q, {"e_target": float(e_target), "e_achieved": float(got), "rel_error": float(rel),
+               "tol": float(tol), "matched": bool(rel <= tol), "k": int(k), "n": int(V.shape[0]),
+               "basis": basis, "n_basis": int(e.size)}
+
+
+def sink_energy_share(evecs, evals, U) -> float:
+    """tr(Uᵀ Σ U) / tr(Σ) for Σ = V diag(evals) Vᵀ — the activation energy the sink removes.
+
+    Computed inside the banked top-512 span on BOTH sides, so the target and whatever the control
+    achieves are measured against the same Σ. G4b's truncation keeps a median 94% of the energy;
+    using the truncated trace in the denominator and the full one in the numerator would be an
+    inconsistency that shows up as a systematic match error, so it is not done.
+    """
+    import numpy as np
+    V = np.asarray(evecs, dtype=np.float64)
+    e = np.asarray(evals, dtype=np.float64)
+    U = np.asarray(U, dtype=np.float64)
+    assert V.shape[0] == U.shape[0], (V.shape, U.shape)
+    return float((e * ((V.T @ U) ** 2).sum(axis=1)).sum() / e.sum())
 
 
 def energy_match_report(infos) -> dict:

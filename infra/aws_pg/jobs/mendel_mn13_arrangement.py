@@ -96,17 +96,30 @@ def stiff_projector(evecs: torch.Tensor, evals: torch.Tensor, k: int) -> np.ndar
     return S @ S.T
 
 
-def cell_controls(U_sink, act, k_bank: int, seed: int) -> tuple:
-    """The energy-matched subspace and the haar band for ONE cell.
+def cell_controls(U_sink, evecs, evals, k_bank: int, seed: int) -> dict:
+    """The energy-matched subspace and the haar band for ONE cell, on the REAL activation basis.
 
     Built once per (type, layer) and shared across hops, because a control is a property of the
     CELL, not of the hop being scored. Rebuilding it per hop would also make the three hops'
     controls differ by seed, so a hop-to-hop difference could come from the controls rather than
     from the arrangement — the comparison this arm exists to make.
+
+    G4b's banked activation Gram eigenbasis, not the diagonal per-coordinate proxy MN-2 and MN-6
+    shipped with. G4b's own metrics name MN-13 as the consumer of exactly this. The difference is
+    not cosmetic: a diagonal control can only select whole coordinates, so it cannot match a sink
+    that lies obliquely to the coordinate frame, and core32 is an eigenbasis of a Gram with no
+    reason to be axis-aligned.
+
+    The banked ORDER is imposed rather than trusted, for the same reason it is in
+    `stiff_projector`: this house banks core32 ascending and eigenbanks descending, and reading one
+    with the other's assumption would match the control to the flattest directions instead of the
+    sharpest.
     """
-    e2 = np.asarray(act, dtype=np.float64) ** 2
-    e_sink = float((e2[:, None] * U_sink ** 2).sum() / e2.sum())
-    U_energy, match = MC.energy_matched_control(act, k_bank, e_sink, seed)
+    order = np.argsort(-np.asarray(evals, dtype=np.float64))
+    V, e = np.asarray(evecs, dtype=np.float64)[:, order], np.asarray(evals,
+                                                                    dtype=np.float64)[order]
+    e_sink = MC.sink_energy_share(V, e, U_sink)
+    U_energy, match = MC.energy_matched_control_gram(V, e, k_bank, e_sink, seed)
     rng = np.random.default_rng(seed + 7)
     haar = [np.linalg.qr(rng.standard_normal((U_sink.shape[0], k_bank)))[0]
             for _ in range(N_HAAR)]
@@ -152,7 +165,8 @@ def main():
         print(f"[mn13] {fac}: {len(banks[fac])} layers banked", flush=True)
 
     core = WT.fetch_banks(H.cache_dir(out, "banks"))
-    vec = man.require("g4_vectors", f"{MC.RESULTS_S3}/mendel_g4_v1/out/vectors", recursive=True)
+    vec = man.require("g4b_vectors", f"{MC.RESULTS_S3}/mendel_g4b_v1/out/vectors",
+                      recursive=True)
     layers = sorted(set.intersection(*(set(b) for b in banks.values())))
     hops = sorted(itertools.combinations(sorted(banks), 2))
     print(f"[mn13] {len(hops)} hops x {len(layers)} layers x {len(TYPES)} types "
@@ -170,8 +184,9 @@ def main():
                 assert U.shape[0] == proj[(sorted(banks)[0], L)].shape[0], (
                     f"axis mismatch at {t} L{L}: core32 is {U.shape[0]}-dim but TESSERA's Q is "
                     f"{proj[(sorted(banks)[0], L)].shape[0]}-dim — different spaces")
-                act = np.load(vec / f"act_rms__{t}__L{L}.npy")
-                c = cell_controls(U, act, U.shape[1], H.cell_seed(a.seed, ARM, t, L, k))
+                ev = np.load(vec / f"act_gram_evecs__{t}__L{L}.npy")
+                ea = np.load(vec / f"act_gram_evals__{t}__L{L}.npy")
+                c = cell_controls(U, ev, ea, U.shape[1], H.cell_seed(a.seed, ARM, t, L, k))
                 ctrl[(t, L)] = {**c, "U": U}
                 matches.append(c["match"])
         for (fa, fb) in hops:
@@ -244,6 +259,11 @@ def main():
         "k_primary": K_PRIMARY, "k_ladder": list(K_LADDER), "n_cells": len(cells),
         "sink_vs_energy": paired, "k_ladder_contrasts": by_k, "hop_shuffle": perm,
         "energy_match_report": match_report,
+        "energy_matched_basis": (
+            "G4b's banked activation Gram eigenbasis (top 512 per site), NOT the diagonal "
+            "per-coordinate proxy MN-2 and MN-6 shipped with. G4b's metrics name MN-13 as the "
+            "consumer of exactly this. e_sink and the control's achieved energy are both measured "
+            "inside the same truncated span, so the match is internally consistent"),
         "sink_vs_energy_matched_cells_only": paired_matched,
         "sink_vs_haar_band": paired_haar,
         "n_cells_outside_band": len(outside),
