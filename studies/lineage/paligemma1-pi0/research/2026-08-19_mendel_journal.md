@@ -656,3 +656,75 @@ are reported rather than the one that flatters the registration.
 it does not, so no retrodiction count could have rescued the arm.
 
 **Status (23 rows):** 6 run (G1, G2, G3, G4, MN-4, MN-5) · 14 planned · 3 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-9 (the "what is L9" charter) — UNEXCEPTIONAL
+
+Artifacts: `mendel/mn9_metrics.json`, `mendel/mn9_gates.json`, `mendel/mn9_manifest.json`.
+
+The charter's object is "the lone L9 ultra-avoided direction — the single bottom eigenvector
+separated 4.4× from the rest of the spectrum, never individually examined", upgraded because five
+instruments converge at L9. Its KILL: the direction's properties are unexceptional against
+matched-magnitude draws from the same spectrum tail.
+
+**The 4.4× is exactly right and it is not the point.** Recomputed from the banked `gram_spectrum`
+vectors, q_proj/L9 has λ₂/λ₁ = **4.435**. Verified. But the charter never asked whether 4.4× is a
+*large* separation for a bottom eigenvalue in this bank library, and that comparison was free —
+126 spectra are banked.
+
+| comparison | result |
+|---|---|
+| rank across all 126 (type, layer) cells | **26th** |
+| rank within q_proj's own 18 layers | **4th** |
+| q_proj layers above it | L11 = 4.96, L12 = 4.87, L10 = 4.48 (L8 = 4.41, tied) |
+| library maximum | v_proj/L2 = **18.34**, k_proj/L7 = 16.34 |
+
+L9 sits inside a broad mid-depth plateau — q_proj L8–L13 all lie between 4.2 and 5.0 — and ten
+cells elsewhere separate more, some four times more. (Caveat carried: `k_proj`/`v_proj` are MQA, so
+each ΔW contributes rank ≤ 256 and their bottom eigenvalues are the noisiest in the library; the
+within-q_proj rank of 4/18 does not depend on them.)
+
+**The direction IS unusual against its own tail — and so is every other layer's.** Against 500
+matched-magnitude draws from the same bottom-32 tail (the direction itself excluded from its own
+null), 3 of 5 properties fall outside the 95% band:
+
+| property | L9 | tail null band | outside |
+|---|---|---|---|
+| leverage max | 0.649 | [0.051, 0.195] | **yes** |
+| participation ratio | 1.88 | [18.9, 78.1] | **yes** |
+| activation-energy share | 0.206 | [0.003, 0.040] | **yes** |
+| overlap with sink address | 0.641 | [0.333, 0.641] | no |
+| mean r on top coords | 32.5 | [26.5, 35.6] | no |
+
+So the L9 bottom direction is a near-spike: one coordinate carries 65% of it, and it carries 21% of
+the layer's activation energy while a random tail direction carries 0.3–4%.
+
+That looked like a finding until the null the charter also did not ask for. Repeating the whole
+characterisation for **all 18 q_proj layers**, each against its own tail null:
+
+```
+L0 2 | L1 3 | L2 3 | L3 3 | L4 3 | L5 3 | L6 3 | L7 4 | L8 3
+L9 3 | L10 3 | L11 3 | L12 3 | L13 4 | L14 4 | L15 3 | L16 3 | L17 4
+```
+
+Every layer's bottom-1 direction is outside its own tail null on 2–4 properties; the median is 3;
+**L9 scores 3 and four layers (L7, L13, L14, L17) score higher.** Being a concentrated,
+energy-carrying near-spike is what a bottom eigenvector *is* in this model, at every depth. It is
+not a fact about L9.
+
+**Verdict: UNEXCEPTIONAL. The KILL fires.**
+
+### Scope, stated precisely
+
+MN-9 tests ONE of the five instruments said to converge at L9 — the spectral direction. The other
+four (GESTALT shape content, the position-decodability peak, read-column arrival, the 7.6×
+position-0 spike) are untested here and are not touched by this verdict. What this arm establishes
+is that the *spectral* leg contributes nothing: the direction was selected by a statistic that is
+ordinary for that statistic, and its properties are shared by all seventeen of its neighbours. The
+convergence argument should be re-examined with one fewer leg, and any future "N instruments
+converge" claim in this program should carry the per-instrument null that MN-9's NULL B and NULL C
+supply — otherwise convergence counts instruments that had no discriminating power.
+
+**Status (23 rows):** 7 run (G1, G2, G3, G4, MN-4, MN-5, MN-9) · 13 planned · 3 blocked-with-unlock.

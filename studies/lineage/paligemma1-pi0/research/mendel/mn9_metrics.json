@@ -1,0 +1,402 @@
+{
+  "arm": "MN-9",
+  "atlas": {
+    "n_rows": 154,
+    "n_vectors": 0,
+    "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-ntm-frozen-gemma/f5f22ccf-5161-467c-b64d-20fcc0f22b31/scratchpad/mn9_out/atlas.parquet"
+  },
+  "n_null_draws": 500,
+  "n_properties_outside_null_A": 3,
+  "null_A_bands": {
+    "activation_energy_share": {
+      "above_band": true,
+      "band_hi": 0.03972761740492408,
+      "band_lo": 0.00302696235269225,
+      "below_band": false,
+      "in_band": false,
+      "null_band": {
+        "hi": 0.03972761740492408,
+        "lo": 0.00302696235269225,
+        "mean": 0.01251800169373361,
+        "n": 500
+      },
+      "target": 0.2063066441398901,
+      "value": 0.2063066441398901
+    },
+    "leverage_max": {
+      "above_band": true,
+      "band_hi": 0.19473640646005602,
+      "band_lo": 0.050568979419364536,
+      "below_band": false,
+      "in_band": false,
+      "null_band": {
+        "hi": 0.19473640646005602,
+        "lo": 0.050568979419364536,
+        "mean": 0.09991702882490519,
+        "n": 500
+      },
+      "target": 0.6492176941362935,
+      "value": 0.6492176941362935
+    },
+    "mean_r_on_top_coords": {
+      "above_band": false,
+      "band_hi": 35.6195976671296,
+      "band_lo": 26.45335748972483,
+      "below_band": false,
+      "in_band": true,
+      "null_band": {
+        "hi": 35.6195976671296,
+        "lo": 26.45335748972483,
+        "mean": 30.792323955391197,
+        "n": 500
+      },
+      "target": 32.52304718965539,
+      "value": 32.52304718965539
+    },
+    "overlap_with_sink_address": {
+      "above_band": false,
+      "band_hi": 0.6410256410256411,
+      "band_lo": 0.3333333333333333,
+      "below_band": false,
+      "in_band": true,
+      "null_band": {
+        "hi": 0.6410256410256411,
+        "lo": 0.3333333333333333,
+        "mean": 0.47953714237813333,
+        "n": 500
+      },
+      "target": 0.6410256410256411,
+      "value": 0.6410256410256411
+    },
+    "participation_ratio": {
+      "above_band": false,
+      "band_hi": 78.11557616631978,
+      "band_lo": 18.86037723771701,
+      "below_band": true,
+      "in_band": false,
+      "null_band": {
+        "hi": 78.11557616631978,
+        "lo": 18.86037723771701,
+        "mean": 43.842902802557795,
+        "n": 500
+      },
+      "target": 1.8847006961108677,
+      "value": 1.8847006961108677
+    }
+  },
+  "null_B_rank_across_126_cells": 26,
+  "null_B_rank_within_type": 4,
+  "null_B_same_type_by_layer": {
+    "L0": 1.0456555128783596,
+    "L1": 2.101840911938988,
+    "L10": 4.480974167308864,
+    "L11": 4.961922667219769,
+    "L12": 4.872488488118698,
+    "L13": 4.202033738145644,
+    "L14": 2.829889746095617,
+    "L15": 2.331092295495053,
+    "L16": 1.0180546275485136,
+    "L17": 1.2612085398184354,
+    "L2": 1.0425767737150113,
+    "L3": 2.9488771992910774,
+    "L4": 3.499389469734073,
+    "L5": 3.577812600786183,
+    "L6": 3.5244306250097823,
+    "L7": 3.757338325964989,
+    "L8": 4.412892280678824,
+    "L9": 4.434995085718754
+  },
+  "null_B_top5_across_library": [
+    18.34424418552369,
+    16.34086870339344,
+    14.537720086869694,
+    10.520037130318837,
+    9.83805907538038
+  ],
+  "null_C_l9_leads_neighbours": false,
+  "null_C_per_layer": {
+    "L0": {
+      "activation_energy_share": 2.1967996949745832e-06,
+      "gap_2_over_1": 1.0456555128783596,
+      "leverage_max": 0.6727281186307972,
+      "n_outside": 2,
+      "outside": {
+        "activation_energy_share": false,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 2.199567429731845
+    },
+    "L1": {
+      "activation_energy_share": 0.012312841057519348,
+      "gap_2_over_1": 2.101840911938988,
+      "leverage_max": 0.6820303779959427,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": false,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": true,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.8709136964445539
+    },
+    "L10": {
+      "activation_energy_share": 0.14303514985949353,
+      "gap_2_over_1": 4.480974167308864,
+      "leverage_max": 0.5943191800751155,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.9691632793393838
+    },
+    "L11": {
+      "activation_energy_share": 0.17797840842447668,
+      "gap_2_over_1": 4.961922667219769,
+      "leverage_max": 0.5754251707944952,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.9969311213438334
+    },
+    "L12": {
+      "activation_energy_share": 0.12800241896043518,
+      "gap_2_over_1": 4.872488488118698,
+      "leverage_max": 0.549107970008727,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 2.0184401514630914
+    },
+    "L13": {
+      "activation_energy_share": 0.1645801252977067,
+      "gap_2_over_1": 4.202033738145644,
+      "leverage_max": 0.5987884033764581,
+      "n_outside": 4,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": true,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.9789504824756645
+    },
+    "L14": {
+      "activation_energy_share": 0.05210468954582013,
+      "gap_2_over_1": 2.829889746095617,
+      "leverage_max": 0.7228706421476649,
+      "n_outside": 4,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": true,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.7363436019898342
+    },
+    "L15": {
+      "activation_energy_share": 0.04552083377489391,
+      "gap_2_over_1": 2.331092295495053,
+      "leverage_max": 0.8477432075865295,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.3830693038825443
+    },
+    "L16": {
+      "activation_energy_share": 0.06207495900962145,
+      "gap_2_over_1": 1.0180546275485136,
+      "leverage_max": 0.4817222893308997,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 3.4528787156392355
+    },
+    "L17": {
+      "activation_energy_share": 0.04650493609262283,
+      "gap_2_over_1": 1.2612085398184354,
+      "leverage_max": 0.4328402770973128,
+      "n_outside": 4,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": true,
+        "participation_ratio": true
+      },
+      "participation_ratio": 3.488776952517235
+    },
+    "L2": {
+      "activation_energy_share": 0.09663367887427843,
+      "gap_2_over_1": 1.0425767737150113,
+      "leverage_max": 0.5426319715835645,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 2.4873879810168096
+    },
+    "L3": {
+      "activation_energy_share": 0.15728177533774151,
+      "gap_2_over_1": 2.9488771992910774,
+      "leverage_max": 0.7684837373479376,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.6063750454256007
+    },
+    "L4": {
+      "activation_energy_share": 0.12384725252162294,
+      "gap_2_over_1": 3.499389469734073,
+      "leverage_max": 0.7824721329185185,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.5528853032158894
+    },
+    "L5": {
+      "activation_energy_share": 0.08012454643503697,
+      "gap_2_over_1": 3.577812600786183,
+      "leverage_max": 0.706458075210497,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.755725515144423
+    },
+    "L6": {
+      "activation_energy_share": 0.10740050544797673,
+      "gap_2_over_1": 3.5244306250097823,
+      "leverage_max": 0.7134251645314064,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.7468332226470364
+    },
+    "L7": {
+      "activation_energy_share": 0.1093284939440081,
+      "gap_2_over_1": 3.757338325964989,
+      "leverage_max": 0.6826462245708782,
+      "n_outside": 4,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": true,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.8064565175440388
+    },
+    "L8": {
+      "activation_energy_share": 0.09662194897869646,
+      "gap_2_over_1": 4.412892280678824,
+      "leverage_max": 0.6392252126676521,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.8952959382224204
+    },
+    "L9": {
+      "activation_energy_share": 0.2063066441398901,
+      "gap_2_over_1": 4.434995085718754,
+      "leverage_max": 0.6492176941362935,
+      "n_outside": 3,
+      "outside": {
+        "activation_energy_share": true,
+        "leverage_max": true,
+        "mean_r_on_top_coords": false,
+        "overlap_with_sink_address": false,
+        "participation_ratio": true
+      },
+      "participation_ratio": 1.8847006961108677
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "b4146f5ec68dcb13e57b4ea9184e3cf42beb2769",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:59:06Z",
+    "tags_at_head": []
+  },
+  "queue_item": "19",
+  "target_cell": "q_proj/L9",
+  "target_gap_2_over_1": 4.434995085718754,
+  "target_properties": {
+    "activation_energy_share": 0.2063066441398901,
+    "leverage_max": 0.6492176941362935,
+    "mean_r_on_top_coords": 32.52304718965539,
+    "overlap_with_sink_address": 0.6410256410256411,
+    "participation_ratio": 1.8847006961108677,
+    "top_coords": [
+      674,
+      50,
+      1699,
+      876,
+      1343,
+      1967,
+      453,
+      872
+    ]
+  },
+  "verdict": "UNEXCEPTIONAL"
+}

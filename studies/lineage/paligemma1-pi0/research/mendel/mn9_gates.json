@@ -1,0 +1,62 @@
+{
+  "mn9_l9_stands_out_among_its_own_layers": {
+    "_required": false,
+    "by_layer": {
+      "L0": 2,
+      "L1": 3,
+      "L10": 3,
+      "L11": 3,
+      "L12": 3,
+      "L13": 4,
+      "L14": 4,
+      "L15": 3,
+      "L16": 3,
+      "L17": 4,
+      "L2": 3,
+      "L3": 3,
+      "L4": 3,
+      "L5": 3,
+      "L6": 3,
+      "L7": 4,
+      "L8": 3,
+      "L9": 3
+    },
+    "l9_n_outside": 3,
+    "note": "NULL C: if L9's neighbours are unusual against their own tails in the same way, then 'a mid-depth bottom direction' is the object and 'L9' is not",
+    "ok": false
+  },
+  "mn9_properties_outside_tail_null": {
+    "_required": false,
+    "n_outside": 3,
+    "ok": true,
+    "properties": {
+      "activation_energy_share": false,
+      "leverage_max": false,
+      "mean_r_on_top_coords": true,
+      "overlap_with_sink_address": true,
+      "participation_ratio": false
+    }
+  },
+  "mn9_selection_statistic_is_exceptional": {
+    "_required": false,
+    "note": "NULL B, which the charter did not ask for: is the 4.4x separation that singled this direction out actually large for a bottom eigenvalue in this bank library?",
+    "ok": false,
+    "rank_across_126": 26,
+    "rank_within_type": 4,
+    "same_type_top5": [
+      4.961922667219769,
+      4.872488488118698,
+      4.480974167308864,
+      4.434995085718754,
+      4.412892280678824
+    ],
+    "target_gap": 4.434995085718754,
+    "top5": [
+      18.34424418552369,
+      16.34086870339344,
+      14.537720086869694,
+      10.520037130318837,
+      9.83805907538038
+    ]
+  }
+}

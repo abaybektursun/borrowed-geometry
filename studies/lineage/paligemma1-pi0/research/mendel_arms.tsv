@@ -17,7 +17,7 @@ MN-5	ARM	17t0	W1	BANKED	NO-TIER-BEATS-DW	mendel/mn5_metrics.json (floor 0.9429 =
 MN-6	ARM	18	W1	PLANNED	-	-
 MN-7	ARM	15b	W1	PLANNED	-	-
 MN-8	ARM	24+95	W1	PLANNED	-	-
-MN-9	ARM	19	W1	PLANNED	-	-
+MN-9	ARM	19	W1	BANKED	UNEXCEPTIONAL	mendel/mn9_metrics.json (gap 4.435 ranks 26/126, 4/18 in-type; all 18 layers 2-4 props outside own tail null)
 MN-10	ARM	20A	W1	PLANNED	-	-
 MN-11	CHART	21	W1	PLANNED	-	-
 MN-12	ARM	3	W1	PLANNED	-	-
