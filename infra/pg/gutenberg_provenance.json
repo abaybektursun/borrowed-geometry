@@ -1,0 +1,8 @@
+{
+  "program": "gutenberg",
+  "freeze_tag": "gutenberg-freeze-v1.0",
+  "commit_sha": "8e0abed2d8bb56bbec53cb55b1f12e7a40c4b193",
+  "dirty": true,
+  "stamped_utc": "2026-08-19T22:40:40Z",
+  "source": "control-plane stamp at launch (pg ships working-tree infra/, no .git on instance)"
+}

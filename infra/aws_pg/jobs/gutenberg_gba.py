@@ -76,7 +76,7 @@ def main():
             (wk / "census" / f"q_proj__L{L}__core32.npy").read_bytes()).hexdigest()
             for L in range(N_LAYERS)},
         "n_null_draws": a.n_null_draws, "seed": a.seed,
-        "code": C.provenance(), "utc": C.utc_now(),
+        "code": G.provenance(), "utc": C.utc_now(),
     }
     metrics = G.build_gba_metrics(J, med_draws, per_draws, prov)
     (out / "gutenberg_gba_overlap.json").write_text(

@@ -195,7 +195,7 @@ def main():
                            "banked_source": BANKED_GAIN_S3},
               "g2b_rows": g2b_rows, "seed": a.seed,
               "convention": "gain = ||W U||_F^2 / k, fp64, weight-only; haar = median of 3",
-              "code": C.provenance(), "utc": C.utc_now()}
+              "code": G.provenance(), "utc": C.utc_now()}
 
     if not a.skip_14b:
         _fetch(CENSUS_14B, wk / "banks_14b", recursive=True)

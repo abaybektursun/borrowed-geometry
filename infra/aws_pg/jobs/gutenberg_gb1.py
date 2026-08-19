@@ -312,7 +312,7 @@ def main():
                                   arm_shares, seed=a.seed)
     metrics["provenance"] = {"a1_banks": A1_NPZ, "a1_manifest_sha256": man["manifest_sha256"],
                              "base_repo": "google/paligemma-3b-pt-224",
-                             "base_sha": base_sha, "code": C.provenance(),
+                             "base_sha": base_sha, "code": G.provenance(),
                              "utc": C.utc_now()}
     (out / "gutenberg_gb1_verdict.json").write_text(
         json.dumps(metrics, indent=2, sort_keys=True, default=float))

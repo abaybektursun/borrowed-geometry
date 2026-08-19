@@ -132,7 +132,7 @@ def main():
     surface["points"] = {k: {"cost_mean_dnll": float(np.mean(v["dnll_w"])),
                              "E": v["E"], "G": v["G"]} for k, v in arms.items()}
     surface["provenance"] = {"gb3_prefix": a.gb3_prefix, "gb2_uri": a.gb2_uri,
-                             "code": C.provenance(), "utc": C.utc_now()}
+                             "code": G.provenance(), "utc": C.utc_now()}
     (out / "gutenberg_gb4_surface.json").write_text(
         json.dumps(surface, indent=2, sort_keys=True, default=float))
     print(f"GUTENBERG_GB4_OK gb3={gb3['verdict']} gb4={surface['verdict']} "

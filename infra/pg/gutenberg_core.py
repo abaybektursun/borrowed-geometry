@@ -7,6 +7,20 @@ compute is spent. No S3, no model loads, no filesystem in this module. FAIL LOUD
 """
 import numpy as np
 
+
+def provenance():
+    """Run provenance for GUTENBERG artifacts. `pg run` ships only the working-tree infra/
+    (no .git on the instance — the GB-A/GB-2 first-launch failure, 2026-08-19), so the stamp
+    is a FILE written at launch time by the control plane and shipped with the code. FAIL LOUD
+    if absent: an unstamped artifact is the D41 staleness defect, not a fallback case."""
+    import json as _json
+    import pathlib as _pathlib
+    p = _pathlib.Path(__file__).resolve().parent / "gutenberg_provenance.json"
+    d = _json.loads(p.read_text())
+    assert d.get("program") == "gutenberg", d
+    return d
+
+
 # ===========================================================================
 # GB-A — object identity: subspace Jaccard vs the matched-rotation null (AM-0.5.7)
 # ===========================================================================
