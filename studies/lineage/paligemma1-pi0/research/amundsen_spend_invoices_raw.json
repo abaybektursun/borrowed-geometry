@@ -90,24 +90,6 @@
     "type": "charge"
   },
   {
-    "amount": "0.098",
-    "description": "Instance 48097110 GPU  charge:    hours * $/hr",
-    "instance_id": 48097110,
-    "quantity": "0.088",
-    "rate": "1.1200",
-    "timestamp": 1787097600,
-    "type": "charge"
-  },
-  {
-    "amount": "0.003",
-    "description": "Instance 48097110 storage charge: hours * $/hr",
-    "instance_id": 48097110,
-    "quantity": "0.215",
-    "rate": "0.0148",
-    "timestamp": 1787097600,
-    "type": "charge"
-  },
-  {
     "amount": "0.591",
     "description": "Instance 48086455 GPU  charge:    hours * $/hr",
     "instance_id": 48086455,
@@ -122,6 +104,24 @@
     "instance_id": 48086455,
     "quantity": "1.289",
     "rate": "0.0222",
+    "timestamp": 1787097600,
+    "type": "charge"
+  },
+  {
+    "amount": "0.714",
+    "description": "Instance 48097110 GPU  charge:    hours * $/hr",
+    "instance_id": 48097110,
+    "quantity": "0.637",
+    "rate": "1.1200",
+    "timestamp": 1787097600,
+    "type": "charge"
+  },
+  {
+    "amount": "0.011",
+    "description": "Instance 48097110 storage charge: hours * $/hr",
+    "instance_id": 48097110,
+    "quantity": "0.764",
+    "rate": "0.0148",
     "timestamp": 1787097600,
     "type": "charge"
   },

@@ -12,4 +12,4 @@ AM-5	PRIM	92	W2	BANKED	AMBIGUOUS-EXTEND	results/amundsen_am5_cont3000 (ratio 1.3
 AM-5b	PRIM	92	W2	BANKED	AMBIGUOUS-EXTEND-consumed/windowed-RE-FORMATION	results/amundsen_am5b_cont5000 (cum plateaus 1.32; windowed 0.95 at 5000)
 AM-6g	RIDE	11	PRE	BANKED	NO-FIT-RUN-AM6	amundsen_am6_pregate.json
 AM-6	PRIM	11	W2	BANKED	REAL	results/amundsen_am6_v3seeds (7/8 cells keep sign; haar flat)
-AM-7	PRIM	6+12	W2	PLANNED	-	lrs from AM-2: unrotated 1e-5, hadamard 3e-6 (task-loss minimisers)
+AM-7	PRIM	6+12	W2	BANKED	TRANSIENT-ONLY	results/amundsen_am7_evals (BH rejects neither; mmlu_blankimg floor-limited, cloze informative)

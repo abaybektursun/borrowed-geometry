@@ -796,3 +796,44 @@ A second, unplanned instrument check fell out of the same rows: **the hadamard a
 benchmarks are bit-identical to the unrotated arm's** (mmlu_blankimg 0.2719, mmlu_cloze 0.3421 on
 456 items). The gauge's function preservation was gated on four texts' logits; here it holds
 across 456 five-shot MMLU items and two different scoring paths.
+
+## 2026-08-19 — AM-7 (does de-sinking buy task capability?) — BANKED · **TRANSIENT-ONLY**
+
+Rental `amundsen_am7_evals`, RTX PRO 6000 WS ($1.135/hr), ~1.3 h billed. Both arms at AM-2's
+task-loss-minimising lrs (unrotated 1e-5, hadamard 3e-6), 3 seeds, benchmarks at 456 MMLU items,
+paired BY POSITION and matched seed by seed. Verdict `amundsen_am7_verdict.json` · figure
+`figures/amundsen/am7_benchmarks.png`.
+
+### Benchmarks (mean over 3 seeds)
+
+| benchmark | arm | base | 120 | 1200 | wall-clock (531) |
+|---|---|---|---|---|---|
+| mmlu_blankimg | unrotated | 0.2719 | 0.2610 | 0.2639 | — |
+| mmlu_blankimg | hadamard | 0.2719 | 0.2558 | 0.2763 | 0.2617 |
+| mmlu_cloze | unrotated | 0.3421 | 0.3355 | 0.3311 | — |
+| mmlu_cloze | hadamard | 0.3421 | 0.3304 | 0.3187 | 0.3209 |
+
+Paired item bootstrap at the matched-step horizon (n = 1368 = 456 × 3 seeds):
+`mmlu_blankimg` **+0.0124** [−0.0088, +0.0344], p = 0.314; `mmlu_cloze` **−0.0124**
+[−0.0278, +0.0015], p = 0.098. BH-FDR at q = 0.10 rejects neither. No benchmark shows the rotated
+arm ahead with a CI excluding zero → **TRANSIENT-ONLY**.
+
+### The headroom reading, exactly as declared from the smoke
+
+`mmlu_blankimg` base accuracy is **0.2719 on 456 items — 1.08σ above chance**, i.e. floor-limited:
+a null difference there is uninformative, not evidence of no effect. `mmlu_cloze` is **4.54σ above
+chance** and is the benchmark carrying this arm's power. On it the rotated arm is *slightly worse*
+(−0.0124, p = 0.098), and the sign repeats at the matched wall-clock row (−0.0102). So the honest
+statement is: **on the one benchmark with headroom, de-sinking buys nothing, and if anything costs
+a little.**
+
+### The trade, restated with AM-2
+
+At 1200 steps the rotated arm ends with a better training-task loss (2.4974 vs 2.5220) and a worse
+wikitext ppl (25.177 vs 23.417) — the same trade AM-2 measured across the lr grid — and neither
+end of it converts into benchmark capability.
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director | TRANSIENT-ONLY, conf 0.60 | TRANSIENT-ONLY | **LANDED** |
+| executor | TRANSIENT-ONLY, conf 0.75 | TRANSIENT-ONLY | **LANDED** |
