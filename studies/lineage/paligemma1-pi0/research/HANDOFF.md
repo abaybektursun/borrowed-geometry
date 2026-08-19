@@ -5,20 +5,18 @@ running 2 (AM-2 respawned, AM-5b) · unrun 1 (AM-7, blocked on AM-2) · plus AM-
 spectrum-matched control) queued and the AM-6 pre-gate banked. Ledger: `amundsen_arms.tsv`.
 
 ## State at this handoff
-- Verdict tokens so far: AM-1 VOID-INSTRUMENT (planted clause) · AM-3 AMBIGUOUS (magnitude reading
-  carries it) · AM-4 AMBIGUOUS (replicates in kind at L3) · AM-5 AMBIGUOUS-EXTEND · AM-6 REAL.
-- Spend: **$2.70** realized of the $20.00 ceiling over 6 rentals (`controller.py ledger`).
-- Live: `am2_lrsweep` (48086455) — took 48 min to load (one poll short of the wedge kill; the
-  generous LOAD_KILL_POLLS=25 was correct) and is now running its 9 cells.
-- Preflight stamp covers HEAD's infra tree.
+- Six of seven chartered arms banked plus three riders. AM-2 = INTRINSIC-COST (R/U 1.1035, 3/3
+  seed signs, no divergences). Only AM-7 remains.
+- AM-7's lrs are filled from AM-2 by the declared criterion (task-loss minimisers):
+  unrotated 1e-5, hadamard 3e-6.
+- Preflight PASS at `ae38a61e`; stamp installed.
 
 ## Exact next action
-1. AM-5b: `cd infra/vast && python3 controller.py plan manifests/am5b_cont5000.json` then `rent`.
-2. When AM-2 completes: `collect_amundsen.py am2` → `analysis_amundsen.py am2` → read `best_lr`
-   per gauge → write BOTH into `manifests/am7_evals.json` (`lrs`) → commit → `launch_preflight.sh`
-   → rent AM-7.
-3. Closeout: fill `2026-08-19_amundsen_result.md`, the §11 grid, reconcile spend, then the
-   result-review skill.
+1. `bash scripts/amundsen_check.sh`
+2. `cd infra/vast && python3 controller.py plan manifests/am7_evals.json` then `rent`.
+3. `collect_amundsen.py am7` → `analysis_amundsen.py am7` → `figures_amundsen.py am7`.
+4. Closeout: `amundsen_registry.py`, fill `2026-08-19_amundsen_result.md`, reconcile spend,
+   then the result-review skill.
 
 ## Resume rules
 - Per-cell S3 markers make a re-rent resume: it redoes at most one cell.

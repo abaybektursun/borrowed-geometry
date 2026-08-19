@@ -29,7 +29,7 @@ def _sha():
 
 
 def _footer(fig, source):
-    fig.subplots_adjust(bottom=0.22)
+    fig.subplots_adjust(bottom=0.18 if len(fig.axes) <= 3 else 0.12)
     fig.text(0.01, 0.005, f"source: {source}   ·   code: figures_amundsen.py @ {_sha()}",
              fontsize=6, color="#555555")
 
@@ -83,23 +83,33 @@ def am1(D, out):
 
 def am2(D, out):
     cells = json.load(open(f"{D}/am2_cells.json"))
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=False)
-    for ax, steps in zip(axes, sorted({c["steps"] for c in cells})):
-        for gauge, color in (("unrotated", "#1f77b4"), ("hadamard", "#d62728")):
-            pts = [c for c in cells if c["steps"] == steps and c["gauge"] == gauge
-                   and not c["diverged"]]
-            lrs = sorted({c["lr"] for c in pts})
-            m = [np.mean([c["ppl"] for c in pts if c["lr"] == lr]) for lr in lrs]
-            ax.plot(lrs, m, "o-", color=color, label=gauge)
-            ax.scatter([c["lr"] for c in pts], [c["ppl"] for c in pts], s=10,
-                       color=color, alpha=0.5)
-        bad = [c for c in cells if c["steps"] == steps and c["diverged"]]
-        for c in bad:
-            ax.scatter([c["lr"]], [ax.get_ylim()[1]], marker="x", color="k")
-        ax.set_xscale("log"); ax.set_xlabel("learning rate")
-        ax.set_ylabel("wikitext ppl (blank-image)")
-        ax.set_title(f"AM-2 · lr sweep, both sides, {steps} steps")
-        ax.legend(fontsize=8)
+    horizons = sorted({c["steps"] for c in cells})
+    fig, axes = plt.subplots(2, len(horizons), figsize=(5.4 * len(horizons), 8.0))
+    fig.subplots_adjust(hspace=0.42)
+    axes = np.atleast_2d(axes)
+    for col, steps in enumerate(horizons):
+        for row, (key, label, logy) in enumerate(
+                [("ppl", "wikitext ppl (blank-image)", True),
+                 ("task_loss", "held-out training-task loss", False)]):
+            ax = axes[row][col]
+            for gauge, color in (("unrotated", "#1f77b4"), ("hadamard", "#d62728")):
+                pts = [c for c in cells if c["steps"] == steps and c["gauge"] == gauge
+                       and not c["diverged"]]
+                lrs = sorted({c["lr"] for c in pts})
+                m = [np.mean([c[key] for c in pts if c["lr"] == lr]) for lr in lrs]
+                ax.plot(lrs, m, "o-", color=color, label=gauge)
+                ax.scatter([c["lr"] for c in pts], [c[key] for c in pts], s=12,
+                           color=color, alpha=0.45)
+                best = lrs[int(np.argmin(m))]
+                ax.scatter([best], [min(m)], s=140, facecolors="none", edgecolors=color, lw=1.6)
+            for c in [c for c in cells if c["steps"] == steps and c["diverged"]]:
+                ax.scatter([c["lr"]], [ax.get_ylim()[1]], marker="x", color="k")
+            ax.set_xscale("log")
+            if logy:
+                ax.set_yscale("log")
+            ax.set_xlabel("learning rate"); ax.set_ylabel(label)
+            ax.set_title(f"AM-2 · {steps} steps (rings = each side's best)", fontsize=10)
+            ax.legend(fontsize=8)
     _save(fig, out, "am2_lr_sweep.png", f"{D}/am2_cells.json")
 
 

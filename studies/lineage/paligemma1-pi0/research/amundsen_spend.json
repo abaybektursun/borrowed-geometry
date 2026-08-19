@@ -223,5 +223,17 @@
     },
     "unbilled_loading_hours": 0.0,
     "host_verdict": "clean"
+  },
+  {
+    "rental": "am7_evals",
+    "instance_id": 48097110,
+    "offer_id": "48044526",
+    "machine_id": 49767,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T09:25:28Z",
+    "status": "open",
+    "realized_usd": null
   }
 ]
