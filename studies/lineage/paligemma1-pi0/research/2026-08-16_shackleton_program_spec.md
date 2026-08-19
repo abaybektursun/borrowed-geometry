@@ -10,6 +10,16 @@
   GRAD register (it re-tests a pre-registered effect with fresh seeds). V3 is DISCOVERY.
   V4 is infrastructure that banks a substrate, not claims.
 
+### §0.4 Freeze record (executor, 2026-08-16)
+
+FROZEN at tag `shackleton-freeze`, worktree branch `science/shackleton`, UTC recorded in
+`shackleton_manifest.json` (same commit). Gates at freeze: §9.1 rehearsal PASS with
+kill/resume (box, code a9fd96b0); instrument GPU smoke PASS (box 4090, b730ad3f);
+in-image dry-run PASS (v1-14b image, digest in manifest); roster gate PASS all rungs.
+Defect ledger D1-D7 in the journal; all $0-vast, all fixed pre-freeze. Scope at freeze:
+V1 MDE (14B, cells b+c). Later arms extend under this same frozen §9 pipeline; their
+instrument cells enter via pre-registered manifest additions BEFORE their first rental.
+
 ### §0.1 The executor mandate (verbatim house wording)
 
 The executor cares ONLY about validity, correctness, organization, clarity of work,
@@ -40,7 +50,9 @@ documented in the journal first.
 
 ### §0.3 House rules inherited unchanged
 
-Worktree `../ntm-frozen-gemma-shackleton` off `main` (never the shared worktree).
+Worktree `../ntm-frozen-gemma-shackleton` off `science/mercator` (never the shared
+worktree; AMENDED pre-freeze 2026-08-16 — the §12 reuse files live only on that
+branch, so a worktree off `main` would fail its own reuse-verification clause).
 `HF_HUB_DISABLE_XET=1` everywhere. Exact fp32 Adam on every optimizer-mechanics run
 (approximate Adam PROHIBITED on V2/V3 — this program exists partly because big-VRAM
 cards hold exact states natively). bf16 forward precision for all measurement cells;
@@ -199,10 +211,17 @@ This section is load-bearing. Every rule exists to make every cent buy measureme
 6. **Interruptible instances are ALLOWED and preferred when cheaper**, exactly because
    of rules 1 (tested resume) and 5 (per-cell banking). The choice is recorded per
    rental in the spend ledger.
-7. **Download discipline.** `HF_HUB_ENABLE_HF_TRANSFER=1`, `HF_HUB_DISABLE_XET=1`;
-   filter instance offers on high measured download bandwidth (vast exposes it);
-   group EVERY cell that needs a given model into the same rental so no model is ever
-   downloaded twice; disk request sized to the model group, not padded.
+7. **Download discipline (AMENDED pre-freeze 2026-08-16, mechanism superseded).**
+   Docs-verified fact: vast bills GPU time only in the `running` state — the `loading`
+   state (image pull + extraction) is unbilled. Therefore model weights, code, and
+   corpora are BAKED INTO per-rental-group docker images (ECR us-east-1, built on an
+   ephemeral EC2 builder — AWS side unbudgeted by director directive), and the entire
+   download phase leaves the meter. `HF_HUB_ENABLE_HF_TRANSFER=1` +
+   `HF_HUB_DISABLE_XET=1` apply at image-build time. Offers additionally require
+   `inet_down_cost<=0.0001` (bandwidth-charging hosts would bill the pull bytes) and
+   decent `inet_down` (wall-clock courtesy only). Grouping rule unchanged: every cell
+   needing a given model rides that model's image; no model ships twice; disk sized to
+   the image + workspace, not padded.
 8. **Card selection by fit, not fashion.** The executor filters offers by: VRAM
    sufficient for the assigned model group at bf16 (+ exact-Adam states for training
    arms), measured bandwidth, $/hr, and reliability score — and records the chosen

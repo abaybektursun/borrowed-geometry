@@ -1,0 +1,24 @@
+{
+  "frozen_utc": "2026-08-17T00:33:31Z",
+  "models": {
+    "Qwen/Qwen2.5-14B": {
+      "sha": "97e1e76335b7017d8f67c08a19d103c0504298c9",
+      "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton@sha256:1c7a0993e2db407598ebc190f2eddabd0ef98fefa69ca74b7ad3140e51f25809",
+      "base_digest": "pytorch/pytorch@sha256:eee11b3b3872a8c838e35ef48f08b2d5def2080902c7f666831310ca1a0ef2be",
+      "versions": {
+        "torch": "2.11.0+cu128",
+        "transformers": "5.15.0"
+      },
+      "supersedes": "cf78ac99... (vast auto base, D8 driver mismatch \u2014 never produced data)"
+    }
+  },
+  "corpus": {
+    "dataset": "Salesforce/wikitext:wikitext-103-raw-v1:test",
+    "revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+    "windows": "98x512 tokens, Qwen2.5 tokenizer (shared across family sizes)",
+    "sha256_prefix": "e7ab370437e84094",
+    "authoritative_full_hash": "baked in-image at /models/Qwen_Qwen2.5-14B/shackleton_corpus_hash.json; re-banked in actstats_flags.json at every rental"
+  },
+  "later_rungs": "32B/72B/PG/gemma images pinned here when built (same pipeline)",
+  "note": "MDE-first freeze: V1 14B (b)+(c). Extensions build on this same frozen pipeline."
+}

@@ -1,0 +1,238 @@
+{
+  "ladder": [
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.25,
+    1.5,
+    2.0
+  ],
+  "n_cal_windows": 32,
+  "n_ppl_windows": 98,
+  "k": 32,
+  "d": 2048,
+  "n_layers": 18,
+  "site": "input_layernorm output (effective-gain surface)",
+  "gain_convention": "gemma (1+w); dose scales the EFFECTIVE gain",
+  "banks_s3": "s3://pg-lineage-769063704696/results/shackleton_census_g2b/out/banks/",
+  "identity_control_ok": true,
+  "per_layer": [
+    {
+      "layer": 0,
+      "e_core": 0.002947343061198828,
+      "e_ematch_realized": 0.01137290406767742,
+      "shares": {
+        "core32": 0.002947343061198828,
+        "energymatched32": 0.011372817002763257,
+        "haar32": 0.017574227444981827,
+        "topenergy32": 0.1383201859967799
+      },
+      "below_random_floor": true
+    },
+    {
+      "layer": 1,
+      "e_core": 0.01174150375658121,
+      "e_ematch_realized": 0.012281395489665257,
+      "shares": {
+        "core32": 0.01174150375658121,
+        "energymatched32": 0.012281392230195016,
+        "haar32": 0.015347332531041926,
+        "topenergy32": 0.5200244661833652
+      },
+      "below_random_floor": true
+    },
+    {
+      "layer": 2,
+      "e_core": 0.021160545807608584,
+      "e_ematch_realized": 0.021177404286032868,
+      "shares": {
+        "core32": 0.021160545807608584,
+        "energymatched32": 0.021177468204654933,
+        "haar32": 0.01366102736760325,
+        "topenergy32": 0.5040801541258856
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 3,
+      "e_core": 0.0526305022551153,
+      "e_ematch_realized": 0.05163862118052812,
+      "shares": {
+        "core32": 0.0526305022551153,
+        "energymatched32": 0.05163848473869957,
+        "haar32": 0.018228711043688547,
+        "topenergy32": 0.6161271993245467
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 4,
+      "e_core": 0.0342208646008813,
+      "e_ematch_realized": 0.03479861833652266,
+      "shares": {
+        "core32": 0.0342208646008813,
+        "energymatched32": 0.0347987108841121,
+        "haar32": 0.014686439965865656,
+        "topenergy32": 0.657038803683768
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 5,
+      "e_core": 0.04858964532075591,
+      "e_ematch_realized": 0.04933607964886853,
+      "shares": {
+        "core32": 0.04858964532075591,
+        "energymatched32": 0.049336087153630234,
+        "haar32": 0.01482280011256727,
+        "topenergy32": 0.5231042032013096
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 6,
+      "e_core": 0.039849842147301244,
+      "e_ematch_realized": 0.03957003137498708,
+      "shares": {
+        "core32": 0.039849842147301244,
+        "energymatched32": 0.03957001381700837,
+        "haar32": 0.014399873684359894,
+        "topenergy32": 0.522400895209322
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 7,
+      "e_core": 0.07533987166556644,
+      "e_ematch_realized": 0.07494356117487899,
+      "shares": {
+        "core32": 0.07533987166556644,
+        "energymatched32": 0.07494367104613611,
+        "haar32": 0.019817115176126505,
+        "topenergy32": 0.6427113751702368
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 8,
+      "e_core": 0.07312098993247651,
+      "e_ematch_realized": 0.07313792963399193,
+      "shares": {
+        "core32": 0.07312098993247651,
+        "energymatched32": 0.07313789854413437,
+        "haar32": 0.015549344957662496,
+        "topenergy32": 0.5500114956096043
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 9,
+      "e_core": 0.28225404859529,
+      "e_ematch_realized": 0.2784929589983657,
+      "shares": {
+        "core32": 0.28225404859529,
+        "energymatched32": 0.27849195466601695,
+        "haar32": 0.019189394294368584,
+        "topenergy32": 0.820184112335153
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 10,
+      "e_core": 0.08594759252605907,
+      "e_ematch_realized": 0.08625053225117403,
+      "shares": {
+        "core32": 0.08594759252605907,
+        "energymatched32": 0.08625064151409632,
+        "haar32": 0.015451245352199435,
+        "topenergy32": 0.6577885099003329
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 11,
+      "e_core": 0.04829437134539876,
+      "e_ematch_realized": 0.04860303478353932,
+      "shares": {
+        "core32": 0.04829437134539876,
+        "energymatched32": 0.04860285710877375,
+        "haar32": 0.014037857117517432,
+        "topenergy32": 0.6984950791020712
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 12,
+      "e_core": 0.16343438433623853,
+      "e_ematch_realized": 0.16335297409411104,
+      "shares": {
+        "core32": 0.16343438433623853,
+        "energymatched32": 0.16335304217091054,
+        "haar32": 0.015101216054287886,
+        "topenergy32": 0.5603538613396947
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 13,
+      "e_core": 0.04292271425225229,
+      "e_ematch_realized": 0.04328567446730327,
+      "shares": {
+        "core32": 0.04292271425225229,
+        "energymatched32": 0.04328566978154508,
+        "haar32": 0.0157398894288785,
+        "topenergy32": 0.7040038978518134
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 14,
+      "e_core": 0.07188811685313684,
+      "e_ematch_realized": 0.07206850386572011,
+      "shares": {
+        "core32": 0.07188811685313684,
+        "energymatched32": 0.07206852708892315,
+        "haar32": 0.014961123866048937,
+        "topenergy32": 0.37746574311614994
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 15,
+      "e_core": 0.06313133945737658,
+      "e_ematch_realized": 0.06432405496988641,
+      "shares": {
+        "core32": 0.06313133945737658,
+        "energymatched32": 0.06432405775386729,
+        "haar32": 0.013627819809957194,
+        "topenergy32": 0.42017138919525304
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 16,
+      "e_core": 0.022986896238273522,
+      "e_ematch_realized": 0.023154445926148952,
+      "shares": {
+        "core32": 0.022986896238273522,
+        "energymatched32": 0.023154465508283668,
+        "haar32": 0.020961269951243946,
+        "topenergy32": 0.61786325549845
+      },
+      "below_random_floor": false
+    },
+    {
+      "layer": 17,
+      "e_core": 0.06980353126812057,
+      "e_ematch_realized": 0.06958533123989667,
+      "shares": {
+        "core32": 0.06980353126812057,
+        "energymatched32": 0.06958503300047268,
+        "haar32": 0.012799410235952597,
+        "topenergy32": 0.7331347877628213
+      },
+      "below_random_floor": false
+    }
+  ]
+}

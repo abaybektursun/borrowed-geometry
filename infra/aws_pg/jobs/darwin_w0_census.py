@@ -32,8 +32,19 @@ BASES = {
     "W0-3": ("meta-llama/Llama-3.2-3B", "Qwen/Qwen2.5-3B", "mistralai/Mistral-7B-v0.3",
              "google/gemma-2b"),
     "W0-4": ("google/gemma-7b",),
+    # SHACKLETON V1(a)/(d): weight-side census banks for the 14B rung, computed on
+    # CPU from HF deltas before any GPU rental (spec §2; roster gate PASSed 12/12)
+    "SHK-14B": ("Qwen/Qwen2.5-14B",),
+    # SHACKLETON V3: gemma-2b banks for the batch-dial substrate (spec §2 V3)
+    "SHK-G2B": ("google/gemma-2b",),
 }
 SPEC_EXPECTATIONS = {
+    "SHK-G2B": ("the gemma-2b zoo yields no usable banks for the V3 dial",
+                "gemma-2b census banks exist and feed the V3 batch ladder"),
+    "SHK-14B": ("the 14B zoo shows no consensus-avoided bottom subspace above its "
+                "matched-rotation null (census yields no usable banks for V1(a)/(d))",
+                "a consensus-avoided, coordinate-spiky subspace exists at 14B and its "
+                "banks feed the V1 ablation cells"),
     "W0-3": ("no consensus-avoided, coordinate-spiky subspace exists outside the Gemma family",
              "at least one non-Gemma base shows a consensus-avoided bottom subspace with leverage "
              "spikiness above its matched-rotation null"),
@@ -139,6 +150,12 @@ def census_one(base_repo, api, out, atlas, gates, args):
             n = V.shape[0]
             core = np.ascontiguousarray(V[:, :H.BANK_K])
             anti = np.ascontiguousarray(V[:, -H.BANK_K:])
+            # SHACKLETON V1(a): persist the banks themselves — leverage profiles
+            # alone cannot drive an ablation; the Gram dies with the instance
+            bdir = pathlib.Path(args.out) / "banks"
+            bdir.mkdir(exist_ok=True)
+            np.save(bdir / f"{t}__L{L}__core32.npy", core)
+            np.save(bdir / f"{t}__L{L}__anti32.npy", anti)
             fl = {"base": base_repo, "n_full_ft": n_terms[(t, L)], "geometry": geom,
                   "n_dropped_at_load": len(dropped),
                   "n_ambient": int(n), "trace_G": float(lam.sum())}
