@@ -111,3 +111,18 @@ def test_the_blocked_legs_are_named_in_the_job_and_not_silently_dropped():
 
 def test_k_ladder_keeps_the_primary_at_core32s_width():
     assert J.K_PRIMARY == 32 and J.K_PRIMARY in J.K_LADDER and len(J.K_LADDER) >= 3
+
+
+def test_the_frozen_rule_is_ONE_SIDED_in_both_mirrored_arms():
+    """MN-2's spec rule reads "SINK-COUPLED iff sink fraction EXCEEDS the energy-matched band", and
+    the roster says MN-13 mirrors it. Both jobs briefly scored it TWO-sided, which would have
+    called SINK-COUPLED on a sink written LESS than the control — a rule the spec does not license
+    and no freeze amendment adds. Pinned in the source of both, because the inversion is invisible
+    in any output: it changes only which token a number maps to."""
+    import pathlib
+    from infra.aws_pg.jobs import mendel_ft_family as F
+    for mod in (J, F):
+        src = pathlib.Path(mod.__file__).read_text()
+        assert 'paired["ci_lo"] > 0' in src, f"{mod.__name__} does not require the sink ABOVE"
+        assert 'paired["ci_hi"] < 0 and beats' not in src, f"{mod.__name__} still scores two-sided"
+        assert "observed_direction" in src, f"{mod.__name__} drops the direction description"

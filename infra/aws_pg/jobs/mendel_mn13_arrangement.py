@@ -217,17 +217,28 @@ def main():
     # ---- the frozen rule, on the primary k, on all cells ---------------------------------------
     paired = MC.paired_delta_ci([c["sink"] for c in prim], [c["energy"] for c in prim],
                                 seed=a.seed)
-    outside = [c for c in prim if c["above_band"] or c["below_band"]]
-    n_types = len({c["type"] for c in outside})
-    n_layers = len({c["layer"] for c in outside})
-    clears = bool(paired["ci_hi"] < 0 or paired["ci_lo"] > 0)
-    if clears and n_types >= 2 and n_layers >= 2:
+    # THE FROZEN RULE IS ONE-SIDED, because MN-2's is and the roster says MN-13 mirrors it:
+    # SINK-COUPLED requires the arrangement change to land in the sink MORE than in the
+    # energy-matched control. A change landing LESS returns ENERGY-ONLY under the rule as written,
+    # however large the gap. An earlier version of this file scored it two-sided; that is a rule
+    # the spec does not license and no freeze amendment adds. See MN-2 for the same correction.
+    above = [c for c in prim if c["above_band"]]
+    below = [c for c in prim if c["below_band"]]
+    n_types = len({c["type"] for c in above})
+    n_layers = len({c["layer"] for c in above})
+    if paired["ci_lo"] > 0 and n_types >= 2 and n_layers >= 2:
         verdict = "SINK-COUPLED"
-    elif not any(c["above_band"] for c in prim):
+    elif not above:
         verdict = "ENERGY-ONLY"
     else:
         verdict = "AMBIGUOUS"
     verdict = MP.check_verdict(ARM, verdict)
+    observed_direction = {
+        "n_cells_above_band": len(above), "n_cells_below_band": len(below),
+        "above_types": n_types, "above_layers": n_layers,
+        "sink_mean": paired["treatment_mean"], "energy_matched_mean": paired["control_mean"],
+        "note": ("the frozen rule is one-sided; this block describes what was measured, whichever "
+                 "way it points, and is not a second verdict")}
 
     match_report = MC.energy_match_report(matches)
     ok = [c for c in prim if c["energy_matched_ok"]]
@@ -235,8 +246,9 @@ def main():
                                          seed=a.seed) if len(ok) >= 8 else None)
     paired_haar = MC.paired_delta_ci([c["sink"] for c in prim], [c["haar_mean"] for c in prim],
                                      seed=a.seed)
-    gates.record("mn13_sink_outside_energy_band", clears, n_types=n_types, n_layers=n_layers,
-                 **paired)
+    gates.record("mn13_sink_ABOVE_energy_band", bool(paired["ci_lo"] > 0),
+                 n_above_types=n_types, n_above_layers=n_layers, n_cells_above=len(above),
+                 n_cells_below=len(below), **paired)
     gates.record("mn13_energy_controls_actually_matched",
                  match_report["frac_matched"] >= 0.9, **match_report)
     gates.record("mn13_survives_on_matched_cells_only",
@@ -265,8 +277,7 @@ def main():
             "inside the same truncated span, so the match is internally consistent"),
         "sink_vs_energy_matched_cells_only": paired_matched,
         "sink_vs_haar_band": paired_haar,
-        "n_cells_outside_band": len(outside),
-        "outside_types": n_types, "outside_layers": n_layers,
+        "observed_direction": observed_direction,
         "legs_not_attempted": {
             "repaired_bures_arrangement": (
                 "BLOCKED by MN-10 NO-VARIANT-PASSES — no cost variant passed its own split-half "
@@ -279,7 +290,7 @@ def main():
     print("MN13_OK " + json.dumps({
         "verdict": verdict, "delta": round(paired["delta_mean"], 5),
         "ci": [round(paired["ci_lo"], 5), round(paired["ci_hi"], 5)],
-        "n_outside": len(outside), "frac_matched": round(match_report["frac_matched"], 3)}))
+        "n_above": len(above), "n_below": len(below), "frac_matched": round(match_report["frac_matched"], 3)}))
     return 0
 
 

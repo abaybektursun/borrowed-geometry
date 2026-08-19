@@ -225,9 +225,36 @@ def main():
 
     n_below_types = len({t for t, _ in below})
     n_below_layers = len({L for _, L in below})
-    coupled = n_below_types >= 2 and n_below_layers >= 2 and paired["ci_hi"] < 0 and beats_incumbent
+    n_above_types = len({t for t, _ in above})
+    n_above_layers = len({L for _, L in above})
+
+    # THE FROZEN RULE, AS WRITTEN, AND IT IS ONE-SIDED. The spec's MN-2 row reads: "SINK-COUPLED
+    # iff sink fraction EXCEEDS the energy-matched band on >=2 faculties at >=2 hops; ENERGY-ONLY
+    # iff never; else AMBIGUOUS." An earlier version of this file scored it TWO-sided — it called
+    # SINK-COUPLED on the sink sitting BELOW the band — which is a rule the spec does not license
+    # and no freeze amendment (A1-A12) adds. That is corrected here rather than argued with.
+    #
+    # It matters, because the data runs the other way: on the first completed run every one of the
+    # 1080 cells sat BELOW the band and none above, so the rule as written returns ENERGY-ONLY.
+    #
+    # And "ENERGY-ONLY" MISDESCRIBES that data — the sink is written about a third as much as an
+    # equally-energetic subspace, which is a large sink-specific effect, the opposite of "energy
+    # explains the placement". The pre-registration failed to anticipate the SIGN, and a token that
+    # misdescribes the observation is a defect in the pre-registration, not a licence to relabel
+    # after the fact. The verdict below is the rule's; `observed_direction` beside it is the
+    # description, and both are banked (§6/b).
+    coupled = n_above_types >= 2 and n_above_layers >= 2 and paired["ci_lo"] > 0 and beats_incumbent
     verdict = MP.check_verdict(ARM, "SINK-COUPLED" if coupled else
-                               ("ENERGY-ONLY" if not below else "AMBIGUOUS"))
+                               ("ENERGY-ONLY" if not above else "AMBIGUOUS"))
+    observed_direction = {
+        "n_cells_above_band": len(above), "n_cells_below_band": len(below),
+        "above_types": n_above_types, "above_layers": n_above_layers,
+        "below_types": n_below_types, "below_layers": n_below_layers,
+        "sink_mean": paired["treatment_mean"], "energy_matched_mean": paired["control_mean"],
+        "reading": ("the sink is written LESS than an equally-energetic subspace" if len(below)
+                    > len(above) else "the sink is written MORE than an equally-energetic subspace"),
+        "note": ("the frozen rule is one-sided and anticipated the opposite sign; this block is "
+                 "the description of what was measured, not a second verdict")}
     gates.record("mn2_energy_controls_actually_matched",
                  match_report["frac_matched"] >= 0.9, **match_report)
     gates.record("mn2_survives_on_matched_cells_only",
@@ -246,7 +273,11 @@ def main():
     info = at.to_parquet()
     man.write()
     MC.write_metrics(out, {
-        "arm": ARM, "verdict": verdict, "queue_item": meta["item"],
+        "arm": ARM, "verdict": verdict, "observed_direction": observed_direction,
+        "frozen_rule_is_one_sided": (
+            "SINK-COUPLED requires the sink to EXCEED the energy-matched band. A sink BELOW the "
+            "band returns ENERGY-ONLY under the rule as written, however large the gap"),
+        "queue_item": meta["item"],
         "n_fine_tunes": len(per_ft), "n_cells": len(rows), "types": list(TYPES),
         "energy_match_report": match_report,
         "sink_vs_energy_matched_cells_only": paired_matched,
