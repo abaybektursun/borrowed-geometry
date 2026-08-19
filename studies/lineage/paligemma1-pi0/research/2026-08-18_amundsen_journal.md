@@ -776,3 +776,23 @@ reason:
 | watchdog closes the ledger row when an instance vanishes WITH a completion marker | a healthy rental self-destroys between polls, so every clean rental stayed `open` forever |
 | `controller.py plan` prints host RAM and cores per offer | the AM-2 starvation incident above |
 | `collect_amundsen.py` maps `am5b_*` rentals to their `am5b_cont` cell id | the continuation's cell is not named `am5_cont` |
+
+## 2026-08-19 — AM-7's wall-clock instrument, verified from the rows before the arm finished
+
+The per-row accounting confirms the design does what it claims:
+
+| arm | setup | train to 1200 | total | budget |
+|---|---|---|---|---|
+| unrotated (reference) | 7.4 s | 46.0 s | 53.3 s | sets it: 53.33 s |
+| hadamard | 33.1 s | 20.3 s (to step **531**) | 53.4 s | 53.33 s |
+
+Per-step speed is identical (4.6 s per 120 steps in both arms), so **the whole wall-clock
+difference is the rotation's one-time setup** — fold + rotate + the function-preservation gate,
+25.7 s of it. The wall-clock-matched row therefore compares hadamard at 531 steps against
+unrotated at 1200, and the caveat noted above applies: at this horizon that axis prices a fixed
+setup against a 46-second training run.
+
+A second, unplanned instrument check fell out of the same rows: **the hadamard arm's step-0
+benchmarks are bit-identical to the unrotated arm's** (mmlu_blankimg 0.2719, mmlu_cloze 0.3421 on
+456 items). The gauge's function preservation was gated on four texts' logits; here it holds
+across 456 five-shot MMLU items and two different scoring paths.
