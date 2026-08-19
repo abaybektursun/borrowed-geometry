@@ -121,7 +121,6 @@ def shuffle_transport(cells: list, seed: int) -> list:
         rng.shuffle(perm)
         if not (perm == np.arange(m)).any():
             break
-    n = cells[0]["n_total"]
     return [W0.jaccard(cells[i]["parent"], cells[int(perm[i])]["child"]) for i in range(m)]
 
 

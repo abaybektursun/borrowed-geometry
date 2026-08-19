@@ -1,0 +1,30 @@
+# MENDEL arm ledger. Tab-separated. One line per arm; edit the line, never the layout.
+# Schema copied from copernicus_arms.tsv (§13 ledger row: mendel_arms.tsv NEW, schema reused).
+# kind  GATE=wave-0 validity gate | MDE=the program's minimum-detectable-effect arm | ARM=verdict-bearing | CHART=charter/discovery register
+# state PLANNED | BLOCKED | RUNNING | BANKED | VOID | PARKED        wave W0 W1 W2 W3 W4
+# verdict = the frozen token only, never a number. artifact = S3/results prefix or local path.
+# ROSTER = 23 rows (19 arms + 4 gates). Every report's first line counts run/unrun/parked over ALL of them.
+#arm	kind	item	wave	state	verdict	artifact
+G1	GATE	27	W0	PLANNED	-	-
+G2	GATE	13	W0	PLANNED	-	-
+G3	GATE	17-gate	W0	PLANNED	-	-
+G4	GATE	12	W0	PLANNED	-	-
+MN-1	MDE	26a	W1	PLANNED	-	-
+MN-2	ARM	26b	W1	PLANNED	-	-
+MN-3	ARM	32	W1	PLANNED	-	-
+MN-4	ARM	16	W1	PLANNED	-	-
+MN-5	ARM	17t0	W1	PLANNED	-	-
+MN-6	ARM	18	W1	PLANNED	-	-
+MN-7	ARM	15b	W1	PLANNED	-	-
+MN-8	ARM	24+95	W1	PLANNED	-	-
+MN-9	ARM	19	W1	PLANNED	-	-
+MN-10	ARM	20A	W1	PLANNED	-	-
+MN-11	CHART	21	W1	PLANNED	-	-
+MN-12	ARM	3	W1	PLANNED	-	-
+MN-13	ARM	26b-repr	W2	PLANNED	-	-
+MN-14	ARM	17t2+26c	W2	PLANNED	-	-
+MN-15	ARM	14	W3	BLOCKED	-	freeze A10: gated on queue item 96's A2n promotion (executor relay)
+MN-16	ARM	22	W3	PLANNED	-	-
+MN-17	ARM	25	W3	PLANNED	-	-
+MN-18	ARM	20B	W3	BLOCKED	-	freeze A10: gated on the CURIOSITY append (director debt)
+MN-19	ARM	9	W4	BLOCKED	-	freeze A10: gated on queue items 96 (full) + 97
