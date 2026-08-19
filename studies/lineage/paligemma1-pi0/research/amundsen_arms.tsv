@@ -8,6 +8,6 @@ AM-2	PRIM	5	W1	PLANNED	-	-
 AM-3	PRIM	7	W1	PLANNED	-	-
 AM-4	PRIM	10	W1	PLANNED	-	-
 AM-5	PRIM	92	W2	PLANNED	-	-
-AM-6	PRIM	11	W2	BLOCKED	-	blocked on the AM-6 pre-gate verdict
-AM-6g	RIDE	11	PRE	PLANNED	-	sinkform_retrodict.py on banked v3_rows.jsonl
+AM-6	PRIM	11	W2	PLANNED	-	unblocked by the pre-gate (NO-FIT)
+AM-6g	RIDE	11	PRE	BANKED	NO-FIT-RUN-AM6	amundsen_am6_pregate.json
 AM-7	PRIM	6+12	W2	BLOCKED	-	blocked on AM-2 best-lr

@@ -127,3 +127,49 @@ spec §11; where I disagree, I say so.
 and was committed before being executed once.
 
 ---
+
+## 2026-08-19 — AM-6 pre-gate (PRE, $0, CPU, main-side): **NO-FIT → RUN AM-6**
+
+Artifact: `amundsen_am6_pregate.json` (`infra/vast/sinkform_retrodict.py --steps 60`, run once,
+after its rule was committed at `f07c63a0`).
+
+- The closed form predicts a **−0.95%** change in delivery(core32) from B=2 to B=32; the banked
+  V3 rows show **−17.1%**. Sign matches in 2 of 4 structured banks. Both clauses of the FIT rule
+  fail → the arm runs.
+- The resolution gate is honest about the reason and returns `resolves: false`: in this regime the
+  closed form's prediction (−0.95%) is nearly identical to a no-trend null (0%) and to the mutant
+  (−0.95%), so the comparison cannot separate the model from either. The gate's branch is
+  unaffected — all three are ~17 points from the observation — but the correct statement is
+  "**this retrodiction has no power to discriminate here**", not "the theory is refuted".
+- **The reason it has no power is itself a finding, and it is banked.** The only bank-specific
+  quantity the model consumes is ρ_bank/ρ_pop, and in the banked V3 rows that ratio is
+  **0.99–1.01 for EVERY bank at EVERY rung** — core32 included, haar included — while the observed
+  delivery LEVEL separates core32 from the haar mean by ~8× (0.129 / 0.121 / 0.107 across the
+  ladder). On this substrate, with this estimator (per-input-coordinate median of σ²/μ², then a
+  subspace mean), the sink coordinates carry **no distinguishable consistency signature at all**,
+  yet they are suppressed 8× in delivery. That sits uneasily beside SINKFORM Result 7 ("Adam's
+  sink is the low-consistency set") and should go to that project's open audit as a question:
+  is the signature destroyed by the estimator, or is the sink at this scale not consistency-
+  selected? Registered here as a QUESTION, not a claim — one substrate, one seed, one estimator.
+
+## 2026-08-19 — AM-4 substrate chosen and verified ONLINE (spec §2 requires it, house rule forbids memory)
+
+- **`NousResearch/Meta-Llama-3.1-70B`**, sha `beb678ba`, gated=false, verified by fetching its
+  `config.json` with our token: `LlamaForCausalLM`, 80 layers, hidden 8192, RMSNorm (eps 1e-5),
+  bf16, BOS id 128000, `tie_word_embeddings: false`. 30 safetensors shards, 141.1 GB.
+- The Meta originals (`meta-llama/Llama-3.1-70B`, `meta-llama/Meta-Llama-3-70B`) are gated
+  `manual` and this token is NOT authorized — verified by fetching the file, which returns
+  "restricted and you are not in the authorized list". So a mirror is the only route, and the
+  mirror is cross-checked instead of trusted: **two independent mirrors** (NousResearch and
+  unsloth, different repo shas, different packaging) publish the SAME
+  `model.safetensors.index.json` — `total_size = 141107412992` and **723 identically named
+  tensors** in both. Their shard LFS oids differ (0 of 30 byte-identical), so this is evidence of
+  the same weights re-saved, not of a byte-for-byte provenance chain. Recorded as such.
+- Corpus for its tokenizer, built with the same frozen `prepare_corpus.py` and the same pinned
+  wikitext revision as every other rung: 98×512, sha256 `208686742220ef3e…`, position 0 is BOS
+  (id 128000) in all 98 windows. Banked at
+  `s3://pg-lineage-769063704696/results/amundsen_inputs/corpus_llama31_70b.npy` (+ hash json).
+- **Scope note for the in-kind comparison:** the Qwen rungs' corpus has NO BOS (Qwen's tokenizer
+  has none), while this one and the gemma-2b anchor do. "Position 0" therefore means *first
+  token* in both cases but *BOS token* only here. Verdicts compare; numbers do not cross
+  (the standing cross-generation numeric firewall).
