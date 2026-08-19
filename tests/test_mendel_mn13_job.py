@@ -62,20 +62,6 @@ def test_a_planted_in_sink_arrangement_change_reads_as_in_sink():
     assert J.hop_cell(spread, U, ctrl)["sink"] < 0.5
 
 
-def test_cell_controls_impose_the_eigenvalue_order_rather_than_trusting_it():
-    """core32 is banked ascending and eigenbanks descending; reading one with the other's
-    assumption matches the control to the flattest directions instead of the sharpest."""
-    d, k = 48, 6
-    rng = np.random.default_rng(7)
-    U = np.linalg.qr(rng.standard_normal((d, k)))[0]
-    V = np.linalg.qr(rng.standard_normal((d, d)))[0]
-    ea = np.linspace(9.0, 1.0, d)
-    desc = J.cell_controls(U, V, ea, k, seed=2)
-    asc = J.cell_controls(U, V[:, ::-1].copy(), ea[::-1].copy(), k, seed=2)
-    assert np.allclose(desc["U_energy"], asc["U_energy"])
-    assert abs(desc["e_sink"] - asc["e_sink"]) < 1e-12
-
-
 def test_controls_do_not_depend_on_the_hop():
     """Two hops scored on the same cell must see the SAME control, or a hop-to-hop difference
     could be the controls moving rather than the arrangement."""
@@ -126,3 +112,38 @@ def test_the_frozen_rule_is_ONE_SIDED_in_both_mirrored_arms():
         assert 'paired["ci_lo"] > 0' in src, f"{mod.__name__} does not require the sink ABOVE"
         assert 'paired["ci_hi"] < 0 and beats' not in src, f"{mod.__name__} still scores two-sided"
         assert "observed_direction" in src, f"{mod.__name__} drops the direction description"
+
+
+def test_cell_controls_handles_g4bs_TRUNCATED_vectors_against_its_FULL_spectrum():
+    """The bug that cost a launch. g4b truncates the eigenVECTORS to its top_k (512 of 2048) but
+    banks the eigenVALUES in full, so a reader that sorts over all 2048 and indexes a 512-column
+    matrix raises IndexError. Reproduced here at the real shapes' ratio."""
+    d, k_bank, k = 128, 32, 6
+    rng = np.random.default_rng(11)
+    U = np.linalg.qr(rng.standard_normal((d, k)))[0]
+    V_full = np.linalg.qr(rng.standard_normal((d, d)))[0]
+    ea_full = np.sort(rng.random(d))[::-1].copy()        # full spectrum, descending
+    c = J.cell_controls(U, V_full[:, :k_bank], ea_full, k, seed=1)
+    assert c["U_energy"].shape == (d, k)
+    assert 0.0 < c["e_sink"] <= 1.0
+    assert abs(c["trace_share"] - ea_full[:k_bank].sum() / ea_full.sum()) < 1e-12
+
+
+def test_cell_controls_refuses_an_ascending_bank_it_cannot_realign():
+    """Truncation discards the vectors a reordering would need, so the descending convention can
+    only be asserted, never imposed. It must therefore be asserted loudly."""
+    d, k_bank, k = 64, 16, 4
+    rng = np.random.default_rng(12)
+    U = np.linalg.qr(rng.standard_normal((d, k)))[0]
+    V = np.linalg.qr(rng.standard_normal((d, d)))[0][:, :k_bank]
+    with pytest.raises(AssertionError, match="DESCENDING"):
+        J.cell_controls(U, V, np.linspace(1.0, 9.0, d), k, seed=1)
+
+
+def test_cell_controls_refuses_fewer_eigenvalues_than_eigenvectors():
+    d, k_bank, k = 64, 16, 4
+    rng = np.random.default_rng(13)
+    U = np.linalg.qr(rng.standard_normal((d, k)))[0]
+    V = np.linalg.qr(rng.standard_normal((d, d)))[0][:, :k_bank]
+    with pytest.raises(AssertionError, match="fewer values than vectors"):
+        J.cell_controls(U, V, np.linspace(9.0, 1.0, k_bank - 1), k, seed=1)

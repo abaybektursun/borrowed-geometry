@@ -48,6 +48,18 @@ if [ -f "$R/mendel_completion_report.json" ]; then
     exit 1
   fi
   echo "[check] handoff contract ok"
+
+# 1b. the provenance stamp must be CURRENT. `infra/pg/mendel_provenance.json` is gitignored but
+# still SHIPS -- package_code() tars the working tree -- and mendel_core stamps every atlas row
+# from it. A stale stamp therefore mislabels a whole run's provenance while `git status` stays
+# clean, which is exactly how it went unnoticed until MN-13's launch. Re-stamp, then verify.
+python3 scripts/mendel_stamp.py >/dev/null
+STAMPED=$(python3 -c "import json,pathlib; print(json.loads(pathlib.Path('infra/pg/mendel_provenance.json').read_text())['commit_sha'])")
+HEAD_SHA=$(git rev-parse HEAD)
+if [ "$STAMPED" != "$HEAD_SHA" ]; then
+  echo "[check] STAMP STALE: provenance says ${STAMPED:0:8}, HEAD is ${HEAD_SHA:0:8}"; exit 1
+fi
+echo "[check] provenance stamp current (${HEAD_SHA:0:8})"
 fi
 
 # The freeze record and the arm ledger are part of the shipped state: an arm that is not in the

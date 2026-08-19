@@ -109,20 +109,33 @@ def cell_controls(U_sink, evecs, evals, k_bank: int, seed: int) -> dict:
     that lies obliquely to the coordinate frame, and core32 is an eigenbasis of a Gram with no
     reason to be axis-aligned.
 
-    The banked ORDER is imposed rather than trusted, for the same reason it is in
-    `stiff_projector`: this house banks core32 ascending and eigenbanks descending, and reading one
-    with the other's assumption would match the control to the flattest directions instead of the
-    sharpest.
+    G4B BANKS THE TWO HALVES AT DIFFERENT LENGTHS. `act_gram_evecs` is truncated to the top 512
+    columns; `act_gram_evals` is the FULL 2048-long descending spectrum (g4b line 150 truncates V,
+    line 151 does not truncate w). The first version of this function sorted over all 2048 values
+    and indexed a 512-column matrix, which is an IndexError, and it cost a launch.
+
+    Unlike `stiff_projector`, the order here is ASSERTED rather than imposed, and that is forced
+    rather than chosen: the truncation already discarded the eigenvectors a reordering would need,
+    so there is nothing to reorder with. What can be checked is that the bank really is descending,
+    and it is checked.
     """
-    order = np.argsort(-np.asarray(evals, dtype=np.float64))
-    V, e = np.asarray(evecs, dtype=np.float64)[:, order], np.asarray(evals,
-                                                                    dtype=np.float64)[order]
+    e_full = np.asarray(evals, dtype=np.float64)
+    V = np.asarray(evecs, dtype=np.float64)
+    assert e_full.size >= V.shape[1], (
+        f"g4b banked {e_full.size} eigenvalues for {V.shape[1]} eigenvectors — fewer values than "
+        f"vectors means the pair cannot be aligned at all")
+    assert (np.diff(e_full) <= 1e-9 * max(float(e_full.max()), 1.0)).all(), (
+        "g4b's eigenvalues are not DESCENDING, so the banked top-k vectors are not the top-k "
+        "of this spectrum and the truncation cannot be aligned")
+    e = e_full[: V.shape[1]]
+    trace_share = float(e.sum() / e_full.sum())
     e_sink = MC.sink_energy_share(V, e, U_sink)
     U_energy, match = MC.energy_matched_control_gram(V, e, k_bank, e_sink, seed)
     rng = np.random.default_rng(seed + 7)
     haar = [np.linalg.qr(rng.standard_normal((U_sink.shape[0], k_bank)))[0]
             for _ in range(N_HAAR)]
-    return {"U_energy": U_energy, "haar": haar, "e_sink": e_sink, "match": match}
+    return {"U_energy": U_energy, "haar": haar, "e_sink": e_sink, "match": match,
+            "trace_share": trace_share}
 
 
 def hop_cell(dP: np.ndarray, U_sink, ctrl: dict) -> dict:
@@ -176,7 +189,7 @@ def main():
         proj = {(f, L): stiff_projector(banks[f][L]["Q_evecs"], banks[f][L]["Q_evals"], k)
                 for f in banks for L in layers}
         # controls first, once per cell, shared by every hop scored on that cell
-        ctrl = {}
+        ctrl, trace_shares = {}, []
         for L in layers:
             for t in TYPES:
                 U = WT.load_bank(core, t, L, "core32")
@@ -187,6 +200,7 @@ def main():
                 ea = np.load(vec / f"act_gram_evals__{t}__L{L}.npy")
                 c = cell_controls(U, ev, ea, U.shape[1], H.cell_seed(a.seed, ARM, t, L, k))
                 ctrl[(t, L)] = {**c, "U": U}
+                trace_shares.append(c["trace_share"])
                 matches.append(c["match"])
         for (fa, fb) in hops:
             hop = f"{fa}->{fb}"
@@ -270,6 +284,13 @@ def main():
         "k_primary": K_PRIMARY, "k_ladder": list(K_LADDER), "n_cells": len(cells),
         "sink_vs_energy": paired, "k_ladder_contrasts": by_k, "hop_shuffle": perm,
         "energy_match_report": match_report,
+        "banked_span_trace_share": {
+            "median": float(np.median(trace_shares)), "min": float(np.min(trace_shares)),
+            "max": float(np.max(trace_shares)),
+            "what": ("fraction of the activation trace inside G4b's banked top-512 span. e_sink "
+                     "and the control's achieved energy are both measured inside it, so the match "
+                     "is internally consistent; this number says how much of the activation "
+                     "energy that span holds")},
         "energy_matched_basis": (
             "G4b's banked activation Gram eigenbasis (top 512 per site), NOT the diagonal "
             "per-coordinate proxy MN-2 and MN-6 shipped with. G4b's metrics name MN-13 as the "
