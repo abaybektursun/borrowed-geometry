@@ -131,7 +131,20 @@ def main():
         haar = [np.linalg.qr(rng.standard_normal((H.IN_DIM[t], K)))[0] for _ in range(N_HAAR)]
         ctrl[(t, L)] = {"U": U, "Ue": Ue, "haar": haar, "e_sink": e_sink, "e_matched": e_act}
 
+    # INCREMENTAL SAVE (house rule): the results containers are bound into a streamed report
+    # BEFORE the fine-tune loop and rewritten after every fine-tune. This job is
+    # download-dominated (~11 min per checkpoint), so a reaper deadline or a crash at fine-tune 20
+    # would otherwise discard twenty completed fine-tunes' worth of contrast rows. `partial.json`
+    # is a complete, readable result at every point in the loop.
     per_ft, rows = {}, []
+    partial = {"arm": ARM, "status": "RUNNING", "per_fine_tune": per_ft, "cells": rows,
+               "n_target": len(repos)}
+
+    def _flush():
+        partial["n_done"] = len(per_ft)
+        (out / "partial.json").write_text(json.dumps(partial, indent=2, sort_keys=True))
+
+    _flush()
     gram_dir = H.cache_dir(out, "ft_grams")
     for i, repo in enumerate(repos):
         sd, sha = _ft_decoder(repo)
@@ -167,8 +180,12 @@ def main():
                         "haar_mean": float(np.mean(haar_w)),
                         "sink_minus_energy": float(np.mean(sink_w) - np.mean(energy_w))}
         del sd
+        _flush()
         print(f"[ftfam] {i + 1}/{len(repos)} {unit}: sink {per_ft[unit]['sink_mean']:.4f} "
               f"energy {per_ft[unit]['energy_mean']:.4f}", flush=True)
+
+    partial["status"] = "COMPLETE"
+    _flush()
 
     # ---- (a) the frozen rule ----
     below = collections.Counter((r["type"], r["layer"]) for r in rows if r["below_band"])
