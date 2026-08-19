@@ -33,7 +33,8 @@ State lives here + `amundsen_arms.tsv`. Narrative lives in `2026-08-18_amundsen_
       battery, 384 unopened atlas rows mined → the sink's suppression is lr-invariant over 33×).
 - [ ] **Different-model critic pass — OPEN.** No AMUNDSEN claim propagates beyond this worktree
       until it runs; a self-audit is not a critic pass.
-- [ ] Propagate verdicts to the queue (items 4/5/6/7/10/11/12 → DONE) and the programs registry.
+- [ ] Propagate: `2026-08-19_amundsen_queue_returns.md` (the dated addendum) into the director's
+      queue, and the AMUNDSEN line into the programs registry.
 
 ## THE SEVEN ARMS (one line each; ledger in `amundsen_arms.tsv`)
 

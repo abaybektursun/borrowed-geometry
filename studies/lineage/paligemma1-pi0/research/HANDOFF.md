@@ -23,9 +23,9 @@ AM-6 pre-gate NO-FIT · AM-7 TRANSIENT-ONLY.
    different model reviews it.
 2. Propagate (after 1): queue items 4/5/6/7/10/11/12 return as DONE entries with their verdicts; the
    programs registry gets one AMUNDSEN line; the forward items in the result doc get charters.
-3. Queue items 4/5/6/7/10/11/12 already return as DONE entries in this worktree's copy of
-   `2026-08-18_high_leverage_queue.md`, with four new items (25–28) carrying kill conditions;
-   merge that into the director's copy.
+3. Queue returns are in `2026-08-19_amundsen_queue_returns.md` — a dated addendum, because the
+   queue is the director's channel and an executor does not edit it. It carries items
+   4/5/6/7/10/11/12 as DONE with their verdicts plus four new items (25–28) with kill conditions.
 4. The security item in the result doc (credentials in pre-existing S3 build logs) is the owner's
    call: rotate, scrub, or accept.
 
