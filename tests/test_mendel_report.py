@@ -62,7 +62,7 @@ def test_sign_test_p_is_the_exact_two_sided_binomial():
     """Pinned against hand-computable values, because the first version of this script used
     `permutation_pvalue` on synthetic group labels — which answers a different question and
     returned 0.73 where the true p is 7.5e-11."""
-    from scripts import mendel_mn6_recompute as R
+    from scripts import mendel_energy_match_recompute as R
     assert R.sign_test_p(0, 1) == 1.0                      # 2 * 1/2
     assert R.sign_test_p(1, 2) == 1.0                      # capped at 1
     assert abs(R.sign_test_p(0, 10) - 2 / 1024) < 1e-15
@@ -72,7 +72,7 @@ def test_sign_test_p_is_the_exact_two_sided_binomial():
 
 
 def test_sign_test_p_refuses_impossible_counts():
-    from scripts import mendel_mn6_recompute as R
+    from scripts import mendel_energy_match_recompute as R
     with pytest.raises(AssertionError):
         R.sign_test_p(5, 4)
     with pytest.raises(AssertionError):

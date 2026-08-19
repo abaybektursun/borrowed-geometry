@@ -1,8 +1,8 @@
-"""Recompute MN-6's contrast on the cells where its energy-matched control ACTUALLY matched.
+"""Recompute an arm's contrast on the cells where its energy-matched control ACTUALLY matched.
 
-WHY THIS SCRIPT EXISTS. MN-6 ran before `mendel_core.energy_matched_control`, so its
-energy-matched control was built by `conserved_core_probes.energy_matched_subspace` with no check
-that the match held. It frequently did not: the routine returns its closest attempt whether or not
+WHY THIS SCRIPT EXISTS. MN-6 and MN-2 both ran before `mendel_core.energy_matched_control`, so
+their energy-matched controls were built by `conserved_core_probes.energy_matched_subspace` with
+no check that the match held. It frequently did not: the routine returns its closest attempt whether or not
 it met `tol`, and on this substrate 39.7% of MN-6's cells missed by more than 3%, the worst by
 350x. The bias runs TOWARD the arm's conclusion — a control that captures more activation energy
 than the sink shows a higher write fraction and inflates apparent sink-avoidance — so the number
@@ -33,8 +33,19 @@ import pandas as pd
 
 from infra.pg import mendel_core as MC
 
-ATLAS_S3 = "s3://pg-lineage-769063704696/results/mendel_mn6_v1/out/atlas.parquet"
-STAT = "lora_write_fraction"
+# The two arms that shipped with the unchecked control, and the flag spellings each used. The
+# spellings genuinely differ between the jobs; guessing one and silently getting NaN is worse than
+# failing, so both are named and an atlas carrying neither is an error.
+ARMS = {
+    "MN-6": {"atlas": "s3://pg-lineage-769063704696/results/mendel_mn6_v1/out/atlas.parquet",
+             "statistic": "lora_write_fraction",
+             "target": "e_sink_target", "achieved": "e_matched_actual",
+             "group": "item_id"},
+    "MN-2": {"atlas": "s3://pg-lineage-769063704696/results/mendel_ftfam_v1/out/atlas.parquet",
+             "statistic": "faculty_write_fraction",
+             "target": "e_sink", "achieved": "e_matched",
+             "group": "item_id"},
+}
 
 
 def load_atlas(src: str, cache: pathlib.Path) -> pd.DataFrame:
@@ -47,7 +58,7 @@ def load_atlas(src: str, cache: pathlib.Path) -> pd.DataFrame:
     return pd.read_parquet(src)
 
 
-def paired_frame(df: pd.DataFrame) -> pd.DataFrame:
+def paired_frame(df: pd.DataFrame, spec: dict) -> pd.DataFrame:
     """One row per (adapter, type, layer) with the three arms of the trinity side by side.
 
     Pairing on the CELL is what makes the difference a paired statistic: sink and control are two
@@ -58,12 +69,20 @@ def paired_frame(df: pd.DataFrame) -> pd.DataFrame:
     # (the repo-label permutation), which is an aggregate over cells and has no per-cell energy
     # flags — including it would KeyError rather than silently skew, but it is dropped by name so
     # the intent is on the page.
-    d = df[(df["statistic"] == STAT)
+    d = df[(df["statistic"] == spec["statistic"])
            & df["control_id"].isin([MC.TREATMENT, MC.STRUCTURED, MC.HAAR])].copy()
-    d["rel_error"] = d["flags"].map(
-        lambda f: abs(json.loads(f)["e_matched_actual"] - json.loads(f)["e_sink_target"])
-        / json.loads(f)["e_sink_target"])
-    key = ["item_id", "type", "layer"]
+    assert len(d), f"no {spec['statistic']} trinity rows in this atlas"
+    probe = json.loads(d["flags"].iloc[0])
+    assert spec["target"] in probe and spec["achieved"] in probe, (
+        f"this atlas spells its energy flags {sorted(probe)}, not "
+        f"{spec['target']!r}/{spec['achieved']!r} — the arm spec is wrong for this file")
+
+    def rel(f):
+        g = json.loads(f)
+        return abs(g[spec["achieved"]] - g[spec["target"]]) / g[spec["target"]]
+
+    d["rel_error"] = d["flags"].map(rel)
+    key = [spec["group"], "type", "layer"]
     wide = d.pivot_table(index=key, columns="bank_id", values="value").reset_index()
     wide["rel_error"] = d.groupby(key)["rel_error"].first().values
     wide["matched"] = wide["rel_error"] <= MC.ENERGY_MATCH_TOL
@@ -87,11 +106,11 @@ def sign_test_p(n_below: int, n: int) -> float:
     return float(min(1.0, p))
 
 
-def contrasts(wide: pd.DataFrame, seed: int) -> dict:
+def contrasts(wide: pd.DataFrame, seed: int, group: str) -> dict:
     ok = wide[wide["matched"]]
-    per_adapter = (wide.groupby("item_id")[["sink", "energy_matched"]].mean()
+    per_adapter = (wide.groupby(group)[["sink", "energy_matched"]].mean()
                    .assign(delta=lambda x: x["sink"] - x["energy_matched"]))
-    ok_adapter = (ok.groupby("item_id")[["sink", "energy_matched"]].mean()
+    ok_adapter = (ok.groupby(group)[["sink", "energy_matched"]].mean()
                   .assign(delta=lambda x: x["sink"] - x["energy_matched"]))
     n_below = int((ok_adapter["delta"] < 0).sum())
     return {
@@ -106,11 +125,12 @@ def contrasts(wide: pd.DataFrame, seed: int) -> dict:
         "matched_cells": MC.paired_delta_ci(ok["sink"].tolist(),
                                             ok["energy_matched"].tolist(), seed=seed),
         "haar_band": MC.paired_delta_ci(wide["sink"].tolist(), wide["haar"].tolist(), seed=seed),
-        "adapter_level_matched": MC.paired_delta_ci(ok_adapter["sink"].tolist(),
+        "group_level_matched": MC.paired_delta_ci(ok_adapter["sink"].tolist(),
                                                     ok_adapter["energy_matched"].tolist(),
                                                     seed=seed),
-        "n_adapters": int(len(per_adapter)),
-        "n_adapters_below_on_matched_cells": n_below,
+        "group_key": group,
+        "n_groups": int(len(per_adapter)),
+        "n_groups_below_on_matched_cells": n_below,
         "sign_test_p_matched": sign_test_p(n_below, len(ok_adapter)),
         # the analytic sanity check that found the defect in the first place
         "haar_mean_measured": float(wide["haar"].mean()),
@@ -119,19 +139,26 @@ def contrasts(wide: pd.DataFrame, seed: int) -> dict:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="MN-6 energy-match restriction, from the artifact")
-    ap.add_argument("--atlas", default=ATLAS_S3)
+    ap = argparse.ArgumentParser(description="energy-match restriction, from the banked artifact")
+    ap.add_argument("--arm", required=True, choices=sorted(ARMS))
+    ap.add_argument("--atlas", default=None, help="override the arm's default atlas URI")
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=1337)
     a = ap.parse_args()
+    spec = dict(ARMS[a.arm])
+    if a.atlas:
+        spec["atlas"] = a.atlas
     out = pathlib.Path(a.out)
-    wide = paired_frame(load_atlas(a.atlas, out.parent / "mn6_atlas.parquet"))
-    res = {"arm": "MN-6", "source": a.atlas, "statistic": STAT, **contrasts(wide, a.seed)}
+    wide = paired_frame(load_atlas(spec["atlas"], out.parent / f"{a.arm.lower()}_atlas.parquet"),
+                        spec)
+    res = {"arm": a.arm, "source": spec["atlas"], "statistic": spec["statistic"],
+           **contrasts(wide, a.seed, spec["group"])}
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=2, sort_keys=True))
     print(json.dumps({k: v for k, v in res.items() if not isinstance(v, dict)}, indent=2))
-    for k in ("all_cells", "matched_cells", "haar_band", "adapter_level_matched"):
-        print(f"{k:24s} {res[k]['delta_mean']:+.5f} [{res[k]['ci_lo']:+.5f}, {res[k]['ci_hi']:+.5f}]")
+    for k in ("all_cells", "matched_cells", "haar_band", "group_level_matched"):
+        print(f"{k:24s} {res[k]['delta_mean']:+.5f} "
+              f"[{res[k]['ci_lo']:+.5f}, {res[k]['ci_hi']:+.5f}]")
     return 0
 
 

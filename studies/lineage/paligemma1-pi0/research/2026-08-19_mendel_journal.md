@@ -1395,7 +1395,7 @@ apparent sink-avoidance.
 | **vs the HAAR band** (no energy dependency at all) | −0.00523 | [−0.00571, −0.00478] | 29/40 |
 | adapter-level, matched cells | −0.01318 | [−0.01697, −0.00994] | 39/40, sign p = 7.46e-11 |
 
-All four recomputed from the banked atlas by `scripts/mendel_mn6_recompute.py`, output at
+All four recomputed from the banked atlas by `scripts/mendel_energy_match_recompute.py`, output at
 `mendel/mn6_energy_match_recompute.json` — not from this page's prose. Two numbers I first wrote
 here were wrong and are corrected above: the sign-test p was the ONE-sided value (the two-sided
 test is 7.46e-11), and the CI bounds move in the last digit under the script's bootstrap seed.
