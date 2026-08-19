@@ -1,0 +1,34 @@
+{
+ "lineage/data/map_data.json": {
+  "sha256": "200e8cf91d8bbcff0b94b860b5bdc9885af63262bc5db1373e73044309d82e97",
+  "bytes": 80395
+ },
+ "lineage/data/scatter.json": {
+  "sha256": "e450893c5c00851d1091f2ff0856d87a69564d4d39bf7071afbb8fcbded643e9",
+  "bytes": 1207
+ },
+ "geometry/data/quorum_verdict.json": {
+  "sha256": "f2d3619bab0ab60e1a2046541ab4918e54c261e0a5813ee299103c122f2eecd8",
+  "bytes": 7149
+ },
+ "geometry/data/crown_scatter.json": {
+  "sha256": "dd7eefa87c20d8b86678321e1fd95bfbcaa961c100d716ebe24255643da0a3d5",
+  "bytes": 1623
+ },
+ "_s3_sources": {
+  "profile": "fuelos",
+  "bucket": "s3://pg-lineage-769063704696/results/",
+  "lineage/data/scatter.json <-": [
+   "plenum_agg_fc/out/metrics.json",
+   "plenum_census/out/metrics.json",
+   "plenum_census2/out/metrics.json",
+   "plenum_census3/out/metrics.json"
+  ],
+  "geometry/data/crown_scatter.json <-": [
+   "quorum_verdict/out/metrics.json",
+   "quorum_arm0_merged/out/metrics.json"
+  ],
+  "lineage/data/map_data.json <-": "studies/lineage/MAP.md (this branch; parse_map.py)",
+  "verified": "crown_scatter reproduces sealed Spearman rho=0.6538 (quorum result R4); scatter.json n=24 units"
+ }
+}

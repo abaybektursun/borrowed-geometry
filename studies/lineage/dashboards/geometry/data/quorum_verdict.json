@@ -1,0 +1,237 @@
+{
+  "object": "quorum_verdict_v1",
+  "gpu_seconds": {
+    "total": 0.0,
+    "note": "CPU job"
+  },
+  "sources": {
+    "conf": "results/quorum_conf_merged/out/metrics.json",
+    "disc": "results/quorum_disc/out/metrics.json",
+    "arm0": "results/quorum_arm0_merged/out/metrics.json",
+    "preflight": "results/quorum_preflight3/out/metrics.json"
+  },
+  "rho_break": 0.9460415936649829,
+  "n_learners": 13,
+  "per_capability": [
+    {
+      "slug": "stvqa",
+      "task": "textvqa",
+      "gain_full": 0.5753351600853549,
+      "n_star_energy": 756.2728933149785,
+      "n_star_random": 926.0896957155062,
+      "delta_nstar": 169.81680240052765,
+      "redundancy_ratio": 37.813644665748924,
+      "energy_censored": false,
+      "total_fro2": 31.581597848795354
+    },
+    {
+      "slug": "textcaps",
+      "task": "textvqa",
+      "gain_full": 0.4555717362702657,
+      "n_star_energy": 48.02169919497831,
+      "n_star_random": 413.6763496617548,
+      "delta_nstar": 365.6546504667765,
+      "redundancy_ratio": 2.4010849597489154,
+      "energy_censored": false,
+      "total_fro2": 35.32204067055136
+    },
+    {
+      "slug": "okvqa",
+      "task": "textvqa",
+      "gain_full": 0.43955458221313004,
+      "n_star_energy": 361.71513887422003,
+      "n_star_random": 669.9344174458337,
+      "delta_nstar": 308.21927857161364,
+      "redundancy_ratio": 18.085756943711,
+      "energy_censored": false,
+      "total_fro2": 20.13744064932689
+    },
+    {
+      "slug": "gqa",
+      "task": "textvqa",
+      "gain_full": 0.1970920138888889,
+      "n_star_energy": 91.00887862355466,
+      "n_star_random": 501.69968771412505,
+      "delta_nstar": 410.6908090905704,
+      "redundancy_ratio": 4.550443931177734,
+      "energy_censored": false,
+      "total_fro2": 223.92184064909816
+    },
+    {
+      "slug": "cococap",
+      "task": "coco_captions",
+      "gain_full": 0.7850915508908228,
+      "n_star_energy": 776.1111421097286,
+      "n_star_random": 820.1003008951055,
+      "delta_nstar": 43.98915878537696,
+      "redundancy_ratio": 38.80555710548643,
+      "energy_censored": false,
+      "total_fro2": 156.78285321593285
+    },
+    {
+      "slug": "vizwizvqa",
+      "task": "textvqa",
+      "gain_full": 0.407841363536998,
+      "n_star_energy": 813.9623983133542,
+      "n_star_random": 1081.707470122391,
+      "delta_nstar": 267.74507180903674,
+      "redundancy_ratio": 40.69811991566771,
+      "energy_censored": false,
+      "total_fro2": 67.75047609210014
+    },
+    {
+      "slug": "vqav2",
+      "task": "textvqa",
+      "gain_full": 0.4517732701326451,
+      "n_star_energy": 1027.7869390509677,
+      "n_star_random": 1113.93305758929,
+      "delta_nstar": 86.1461185383223,
+      "redundancy_ratio": 51.38934695254839,
+      "energy_censored": false,
+      "total_fro2": 1475.0386584997177
+    },
+    {
+      "slug": "aokvqa-da",
+      "task": "textvqa",
+      "gain_full": 0.39685361360453275,
+      "n_star_energy": 427.5503051215753,
+      "n_star_random": 772.4440045635805,
+      "delta_nstar": 344.8936994420052,
+      "redundancy_ratio": 21.377515256078766,
+      "energy_censored": false,
+      "total_fro2": 27.425692479591817
+    },
+    {
+      "slug": "ocrvqa",
+      "task": "textvqa",
+      "gain_full": 0.33062509992894756,
+      "n_star_energy": 22.386339903437108,
+      "n_star_random": 223.06057916785386,
+      "delta_nstar": 200.67423926441674,
+      "redundancy_ratio": 1.1193169951718553,
+      "energy_censored": false,
+      "total_fro2": 176.71006899140775
+    },
+    {
+      "slug": "docvqa",
+      "task": "textvqa",
+      "gain_full": 0.2514291413073582,
+      "n_star_energy": 9.178859210701962,
+      "n_star_random": 179.6108220580512,
+      "delta_nstar": 170.43196284734924,
+      "redundancy_ratio": 0.4589429605350981,
+      "energy_censored": false,
+      "total_fro2": 236.3659790046513
+    },
+    {
+      "slug": "ai2d",
+      "task": "textvqa",
+      "gain_full": 0.185546875,
+      "n_star_energy": 1.335240247041697,
+      "n_star_random": 26.232309301682626,
+      "delta_nstar": 24.89706905464093,
+      "redundancy_ratio": 0.06676201235208486,
+      "energy_censored": false,
+      "total_fro2": 46.8643604926765
+    },
+    {
+      "slug": "tallyqa",
+      "task": "textvqa",
+      "gain_full": 0.2786751443001443,
+      "n_star_energy": 22.686166076830943,
+      "n_star_random": 196.46433846625342,
+      "delta_nstar": 173.77817238942248,
+      "redundancy_ratio": 1.1343083038415471,
+      "energy_censored": false,
+      "total_fro2": 82.4317764826119
+    },
+    {
+      "slug": "widgetcap",
+      "task": "textvqa",
+      "gain_full": 0.11562117034313725,
+      "n_star_energy": 1.4019564248094325,
+      "n_star_random": 114.58246139258131,
+      "delta_nstar": 113.18050496777188,
+      "redundancy_ratio": 0.07009782124047162,
+      "energy_censored": false,
+      "total_fro2": 39.26527356542647
+    }
+  ],
+  "delta_ci": {
+    "median": 173.77817238942248,
+    "ci_lo": 113.18050496777188,
+    "ci_hi": 308.21927857161364,
+    "mean": 206.1628875098331,
+    "n": 13,
+    "small_n": false,
+    "insufficient": false
+  },
+  "nstar_energy_median": 91.00887862355466,
+  "nstar_random_median": 501.69968771412505,
+  "redundancy_ratio_median": 4.550443931177734,
+  "bimodality": {
+    "statistic": 0.7734108028206449,
+    "p_value": 0.2185,
+    "n": 13,
+    "split_value": 234.20965553672676,
+    "low_mode_n": 8,
+    "high_mode_n": 5,
+    "modes_hint": "unimodal"
+  },
+  "null_band_hi": 50.405785096761846,
+  "mode_counts": {
+    "n_compact": 5,
+    "n_redundant": 8,
+    "split_value": 234.20965553672676
+  },
+  "verdict": {
+    "name": "quorum",
+    "delta_ci": {
+      "median": 173.77817238942248,
+      "ci_lo": 113.18050496777188,
+      "ci_hi": 308.21927857161364,
+      "mean": 206.1628875098331,
+      "n": 13,
+      "small_n": false,
+      "insufficient": false
+    },
+    "nstar_energy_median": 91.00887862355466,
+    "search_rank": 20,
+    "pos_control_nstar": 1.0,
+    "pos_control_fired": true,
+    "null_band_hi": 50.405785096761846,
+    "dip_p": 0.2185,
+    "n_compact": 5,
+    "n_redundant": 8,
+    "any_learner": true,
+    "shuffle_matches_random": true,
+    "verdict": "H_compact",
+    "reason": "median \u0394n\\* clears the null band (energy-removal breaks the capability EARLIER than a matched random subspace) \u2192 storage follows the search: capabilities live in the energy directions the gradient used. Subspace methods can work."
+  },
+  "arm3": {
+    "predictors": [
+      "grad_concentration",
+      "curvature_footprint",
+      "delta_norm"
+    ],
+    "spearman_rho": [
+      0.21978021978021978,
+      0.6538461538461539,
+      0.021978021978021976
+    ],
+    "p_value": [
+      0.4706148514721425,
+      0.015348516732105473,
+      0.9431862416608071
+    ],
+    "bh_reject": [
+      false,
+      true,
+      false
+    ],
+    "n": 13,
+    "any_separates": true
+  },
+  "goodfire_fold": "verdict-level only (firewall): if H_capability-dependent, Goodfire's compact-removal and CLEAVE R5's redundancy are both right on different capabilities, and Arm-3's predictor is what separates them. No PG2 number imported as a threshold.",
+  "green": true
+}

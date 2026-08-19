@@ -1,0 +1,596 @@
+<title>The Geometry of Fine-Tuning — where training writes vs. where abilities live</title>
+<style>
+:root{color-scheme:light;
+--surface:#fcfcfb;--page:#f9f9f7;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;
+--grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);
+--loud:#2a78d6;--stiff:#eb6834;--neut:#1baf7a;--v1:#86b6ef;--v3:#104281;}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){color-scheme:dark;
+--surface:#1a1a19;--page:#0d0d0d;--ink:#ffffff;--ink2:#c3c2b7;--muted:#898781;
+--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);
+--loud:#3987e5;--stiff:#d95926;--neut:#199e70;--v1:#6da7ec;--v3:#184f95;}}
+:root[data-theme="dark"]{color-scheme:dark;
+--surface:#1a1a19;--page:#0d0d0d;--ink:#ffffff;--ink2:#c3c2b7;--muted:#898781;
+--grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);
+--loud:#3987e5;--stiff:#d95926;--neut:#199e70;--v1:#6da7ec;--v3:#184f95;}
+:root[data-theme="light"]{color-scheme:light;
+--surface:#fcfcfb;--page:#f9f9f7;--ink:#0b0b0b;--ink2:#52514e;--muted:#898781;
+--grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);
+--loud:#2a78d6;--stiff:#eb6834;--neut:#1baf7a;--v1:#86b6ef;--v3:#104281;}
+body{background:var(--page);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:28px 20px 80px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+h1{font-size:26px;line-height:1.2;margin:0;text-wrap:balance}
+.sub{color:var(--ink2);max-width:68ch;margin:0}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.act{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-top:2px solid var(--axis);padding-top:8px;margin-top:12px}
+.fig{background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:20px 22px 16px}
+.fig h2{font-size:17px;margin:0 0 2px;text-wrap:balance}
+.how{font-size:13px;color:var(--ink2);margin:0 0 12px;max-width:80ch}
+.prov{font-size:11.5px;color:var(--muted);border-top:1px solid var(--grid);margin-top:14px;padding-top:8px}
+.prov code{font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
+details{margin-top:8px}summary{font-size:12.5px;color:var(--ink2);cursor:pointer}
+table{border-collapse:collapse;font-size:12.5px;margin-top:8px}
+td,th{border:1px solid var(--grid);padding:3px 8px;text-align:left;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:0 0 12px}
+.legend .chip{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* intuition ladder */
+.ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.step{background:var(--surface);border:1px solid var(--ring);border-radius:8px;padding:12px}
+.step .num{font-size:10.5px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.step p{font-size:12.5px;color:var(--ink2);margin:8px 0 0;line-height:1.45}
+.step svg{width:100%;height:auto}
+@keyframes tilt{0%,15%{transform:rotate(0deg)}55%,100%{transform:rotate(90deg)}}
+.rot{transform-origin:70px 70px;animation:tilt 5s ease-in-out infinite alternate}
+@media (prefers-reduced-motion: reduce){.rot{animation:none;transform:rotate(90deg)}}
+/* generic bar rows */
+.hgroup{display:flex;flex-direction:column;gap:10px;max-width:660px}
+.hrow{display:grid;grid-template-columns:230px 1fr;gap:10px;align-items:center}
+.hlabel{font-size:12.5px;text-align:right;color:var(--ink)}
+.htrack{position:relative;height:20px}
+.hfill{height:14px;margin-top:3px;border-radius:3px}
+.hval{position:absolute;top:2px;font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hband{position:absolute;top:1px;bottom:1px;background:var(--grid);border-radius:3px;opacity:.9}
+.chline{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--axis)}
+.card{border:1px solid var(--grid);border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+/* arc map */
+.arc{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.node{border:1px solid var(--grid);border-radius:6px;padding:8px 10px;font-size:11.5px;line-height:1.35;flex:1 1 200px}
+.node b{display:block;font-size:12px}
+.node .verd{display:inline-block;margin-top:4px;font-size:10px;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:1px 8px;border:1px solid var(--axis);color:var(--ink2)}
+.node.win .verd{background:var(--v3);color:#fff;border-color:var(--v3)}
+.node.kill .verd{background:var(--stiff);color:#fff;border-color:var(--stiff)}
+#tip{position:fixed;display:none;max-width:330px;background:var(--ink);color:var(--page);font-size:12px;line-height:1.4;padding:7px 10px;border-radius:6px;pointer-events:none;z-index:50}
+svg text{font-family:inherit}
+.predict{background:var(--surface);border:1px dashed var(--axis);border-radius:8px;padding:10px 14px}
+.predict summary{font-size:13px;color:var(--ink);font-weight:600}
+.predict p{font-size:13px;color:var(--ink2);margin:8px 0 0;max-width:78ch}
+.schem{display:inline-block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--axis);border-radius:99px;padding:1px 8px;color:var(--ink2);margin-left:8px;vertical-align:2px}
+.toyrow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.toyui{display:flex;flex-direction:column;gap:10px;min-width:240px;flex:1}
+.toyui button{font:inherit;font-size:12.5px;padding:6px 10px;border-radius:6px;border:1px solid var(--axis);background:var(--surface);color:var(--ink);cursor:pointer;text-align:left}
+.toyui button:hover{border-color:var(--ink)}
+.meter{height:14px;border-radius:3px;background:var(--grid);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--neut);transition:width .3s}
+.mlabel{font-size:11.5px;color:var(--ink2);margin-bottom:3px}
+#toy{border:1px solid var(--grid);border-radius:8px;background:var(--surface);touch-action:none;max-width:100%}
+.qanim{display:flex;gap:4px;align-items:flex-end;margin:8px 0}
+.qanim i{width:14px;height:40px;border-radius:2px;background:var(--loud);animation:qdel 9s linear infinite}
+@keyframes qdel{0%{opacity:1}100%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.qanim i,.qmeter i{animation:none !important}}
+.fig{transition:box-shadow .25s}.fig:hover{box-shadow:0 6px 24px rgba(0,0,0,.14)}canvas{border-radius:8px}.pdots{display:inline-flex;gap:4px;margin-right:10px;vertical-align:1px}.pdots i{width:7px;height:7px;border-radius:50%;background:var(--grid);display:inline-block}.pdots i.on{background:var(--loud)}</style>
+<script>
+window.__crisp = cv => {
+  const d = Math.min(window.devicePixelRatio || 1, 3), w = cv.width, h = cv.height;
+  cv.style.width = w + 'px'; cv.style.maxWidth = '100%'; cv.style.height = 'auto';
+  cv.width = w * d; cv.height = h * d;
+  const x = cv.getContext('2d'); x.scale(d, d); return x;
+};
+</script>
+<div class="wrap">
+<header>
+<p class="eyebrow">The geometry program · eight pre-registered studies · 24 PaliGemma fine-tunes · July 2026</p>
+<h1 style="font-size:31px">A learned ability can hang by a single thread — or by a thousand. We cut them out, one direction at a time, and found out which.</h1>
+<div class="tiles" style="margin-top:16px">
+<div class="tile"><div class="n" style="font-size:30px">1 → 1,028</div><div class="l">directions an ability needs before it breaks — a 1,000× range inside one model, with no "storage constant" in sight</div></div>
+<div class="tile"><div class="n" style="font-size:30px">ρ = 0.65</div><div class="l">the one signal that predicts removability in advance — pre-registered, survives multiple-comparison correction; size and loudness predict nothing</div></div>
+<div class="tile"><div class="n" style="font-size:30px">18.6%</div><div class="l">how often the field&#39;s "top-20 most important directions" agree with themselves when measured twice</div></div>
+<div class="tile"><div class="n" style="font-size:30px">24 / 24</div><div class="l">fine-tunes where the small, quiet slice of the update carries the ability — and the big loud slice doesn&#39;t</div></div>
+</div>
+<p class="sub" style="margin-top:16px;max-width:80ch"><b>Here we show:</b>&ensp;
+<b>(1)</b> Fine-tuning writes into the directions where the model is most <em>sensitive</em> — while its learning signal concentrates somewhere else entirely (26× vs 1.2× over chance).&ensp;
+<b>(2)</b> Every installed ability has a <em>Quorum</em> — the number of directions it needs to survive — and Quorums span three orders of magnitude in the same network.&ensp;
+<b>(3)</b> The Quorum is predictable <em>before you cut</em>: an ability&#39;s footprint in the sensitive subspace forecasts it; how big the update is forecasts nothing.&ensp;
+<b>(4)</b> And the trap we did not fall into: that predictor is <em>not a control knob</em> — penalizing its subspace collapses the Quorum, but so does penalizing a random one. The control most studies never run is the one that mattered.</p>
+<p class="sub" style="margin-top:12px;max-width:80ch">Every sentence above is a sealed, pre-registered measurement — sources and confidence intervals are on the figures below. The rest of this page earns those sentences, in five parts: <b>the objects → the paradox → the Quorum → the causal test → the audit</b>.</p>
+</header><div class="act"><span class="pdots"><i class="on"></i><i></i><i></i><i></i><i></i></span>Part 1 of 5 — The objects: the Write, Loud, and Stiff</div>
+<p class="sub" style="font-size:13px">Everything on this page happens in one space: a layer of the network has ~2,048 directions its state can vary in, and fine-tuning leaves a footprint there — <b>the Write</b>, the difference between the tuned weights and the originals. This part earns the other two names, each with an experiment you can run yourself. The fourth object, the <b>Quorum</b>, gets Part 3 to itself.</p>
+<figure class="fig"><h2>Step zero — what "a direction" even means here</h2><p class="how">A layer&#39;s state is just a list of 2,048 numbers. Picture a mixing desk with 2,048 sliders: one input to the model = one setting of all the sliders. That is the honest, unglamorous truth under every picture on this page.</p><p class="how">A <b>direction</b> is a fixed pattern of moves across many sliders at once — "+0.3 of slider 7, −0.1 of slider 1,912, a pinch of the rest." Moving along the direction means pushing that whole pattern harder. A single slider on its own is just the simplest possible direction; the patterns that matter here involve thousands.</p><p class="how">That is all the geometry you need to own: <b>a state is a point, a direction is a pattern of change, and the Write is one particular pattern — the one training chose.</b> Our pictures draw 2 dimensions instead of 2,048; the calibration box below is where we pay for that shortcut honestly.</p>
+<svg viewBox="0 0 300 140" style="max-width:300px;width:100%" role="img" data-tip="A state = one setting of all 2,048 sliders. A direction = a fixed pattern of moves across many sliders at once (blue). The Write is one particular such pattern — the one training chose."><line x1="22" y1="20" x2="22" y2="120" style="stroke:var(--grid)"/><circle cx="22" cy="45" r="5" style="fill:var(--muted)"/><line x1="44" y1="20" x2="44" y2="120" style="stroke:var(--grid)"/><circle cx="44" cy="82" r="5" style="fill:var(--muted)"/><line x1="66" y1="20" x2="66" y2="120" style="stroke:var(--grid)"/><circle cx="66" cy="59" r="5" style="fill:var(--muted)"/><line x1="88" y1="20" x2="88" y2="120" style="stroke:var(--grid)"/><circle cx="88" cy="96" r="5" style="fill:var(--muted)"/><line x1="110" y1="20" x2="110" y2="120" style="stroke:var(--grid)"/><circle cx="110" cy="73" r="5" style="fill:var(--muted)"/><line x1="132" y1="20" x2="132" y2="120" style="stroke:var(--grid)"/><circle cx="132" cy="50" r="5" style="fill:var(--muted)"/><line x1="154" y1="20" x2="154" y2="120" style="stroke:var(--grid)"/><circle cx="154" cy="87" r="5" style="fill:var(--muted)"/><line x1="176" y1="20" x2="176" y2="120" style="stroke:var(--grid)"/><circle cx="176" cy="64" r="5" style="fill:var(--muted)"/><line x1="198" y1="20" x2="198" y2="120" style="stroke:var(--grid)"/><circle cx="198" cy="101" r="5" style="fill:var(--muted)"/><line x1="220" y1="20" x2="220" y2="120" style="stroke:var(--grid)"/><circle cx="220" cy="78" r="5" style="fill:var(--muted)"/><line x1="242" y1="20" x2="242" y2="120" style="stroke:var(--grid)"/><circle cx="242" cy="55" r="5" style="fill:var(--muted)"/><line x1="264" y1="20" x2="264" y2="120" style="stroke:var(--grid)"/><circle cx="264" cy="92" r="5" style="fill:var(--muted)"/><line x1="44" y1="82" x2="44" y2="64" style="stroke:var(--loud);stroke-width:2.5"/><line x1="88" y1="96" x2="88" y2="106" style="stroke:var(--loud);stroke-width:2.5"/><line x1="154" y1="87" x2="154" y2="61" style="stroke:var(--loud);stroke-width:2.5"/><line x1="198" y1="101" x2="198" y2="107" style="stroke:var(--loud);stroke-width:2.5"/><line x1="242" y1="55" x2="242" y2="43" style="stroke:var(--loud);stroke-width:2.5"/><text x="16" y="136" style="font-size:10px;fill:var(--muted)">2,048 sliders (12 drawn) · blue = one *direction* = one pattern of moves</text></svg>
+<p class="prov">No data in this figure — it is the vocabulary the rest of the page is written in.</p></figure>
+<figure class="fig"><h2>Loud — watch variance become an ellipse</h2><p class="how">Feed the model inputs and one layer&#39;s activations form a cloud of points. "Loud" is nothing more than the geometry of that cloud. Press <b>Play</b>, or step through the stages; drag on the canvas anytime to steer the direction yourself.</p>
+<div class="toyrow">
+<canvas id="c1" width="420" height="340"></canvas>
+<div class="toyui">
+<button id="c1_all">▶ Play all four stages</button>
+<button data-st="1">1 · Inputs stream in as a cloud</button>
+<button data-st="2">2 · Project the cloud onto a direction</button>
+<button data-st="3">3 · Sweep the direction, keep score</button>
+<button data-st="4">4 · The ellipse — and its axes</button>
+<div><div class="mlabel">energy along the current direction</div><div class="meter"><i id="c1_m" style="width:50%"></i></div></div>
+<div class="mlabel" id="c1_cap" style="min-height:58px"></div>
+</div></div>
+<script>
+(() => {
+const cv = document.getElementById('c1'); if (!cv) return;
+const ctx = __crisp(cv), CX = 185, CY = 170;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+let seed = 42; const rnd = () => { seed = (seed*16807) % 2147483647; return seed/2147483647 - 0.5; };
+const AL = -0.35, pts = [];
+for (let i = 0; i < 70; i++) { const a = rnd()*2.35, b = rnd()*0.8;
+  pts.push([a*95*Math.cos(AL) - b*30*Math.sin(AL), a*95*Math.sin(AL) + b*30*Math.cos(AL)]); }
+const n = pts.length;
+let sxx = 0, sxy = 0, syy = 0;
+pts.forEach(p => { sxx += p[0]*p[0]/n; sxy += p[0]*p[1]/n; syy += p[1]*p[1]/n; });
+const tr = sxx + syy, det = sxx*syy - sxy*sxy, disc = Math.sqrt(tr*tr/4 - det);
+const l1 = tr/2 + disc, l2 = tr/2 - disc;
+const eang = Math.atan2(l1 - sxx, sxy);
+const E = t => { const c = Math.cos(t), s = Math.sin(t); return sxx*c*c + 2*sxy*c*s + syy*s*s; };
+const CAP = ['',
+ 'Inputs stream through the layer — each lands as one point. This cloud is what the layer actually sees.',
+ 'Every point drops onto the chosen line. The beads are the cloud as seen from that direction; their spread is the ENERGY along it. Drag to change direction — watch the spread breathe.',
+ 'Sweep the direction and keep score: the spread at every angle, drawn as a radius, traces a shape\u2026',
+ '\u2026the ellipse that hugs the cloud (computed from these exact dots). Long axis = the Loud direction. Axes = eigenvectors; squared lengths = energies. Real layers: 2,048 of these.'];
+let stage = 1, shown = 0, theta = 0.35, sweep = null, trail = [];
+function draw() {
+  ctx.clearRect(0,0,420,340);
+  ctx.save(); ctx.translate(CX, CY);
+  ctx.fillStyle = css('--muted'); ctx.globalAlpha = .6;
+  for (let i = 0; i < shown; i++) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 2.6, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (stage >= 3 && trail.length) { ctx.strokeStyle = css('--loud'); ctx.globalAlpha = .45; ctx.shadowColor = css('--loud'); ctx.shadowBlur = 10; ctx.beginPath();
+    trail.forEach((q,i) => { const [t,r] = q; const x = r*Math.cos(t), y = r*Math.sin(t);
+      i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+    ctx.stroke();
+    ctx.beginPath();
+    trail.forEach((q,i) => { const [t,r] = q; i ? ctx.lineTo(-r*Math.cos(t), -r*Math.sin(t)) : ctx.moveTo(-r*Math.cos(t), -r*Math.sin(t)); });
+    ctx.stroke(); ctx.globalAlpha = 1; ctx.shadowBlur = 0; }
+  if (stage >= 4) {
+    ctx.shadowColor = css('--loud'); ctx.shadowBlur = 9;
+    ctx.strokeStyle = css('--loud'); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, Math.sqrt(l1), Math.sqrt(l2), eang, 0, 7); ctx.stroke();
+    const ax = (len, ang, color, lbl) => { ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(-len*Math.cos(ang), -len*Math.sin(ang)); ctx.lineTo(len*Math.cos(ang), len*Math.sin(ang)); ctx.stroke();
+      ctx.fillStyle = color; ctx.font = '11.5px system-ui'; ctx.fillText(lbl, len*Math.cos(ang)+6, len*Math.sin(ang)+4); };
+    ax(Math.sqrt(l1), eang, css('--loud'), 'Loud');
+    ax(Math.sqrt(l2), eang + Math.PI/2, css('--muted'), 'quiet');
+    ctx.lineWidth = 1;
+    ctx.shadowBlur = 0;
+    for (let i = 0; i < 22; i++) { const h = 46*Math.exp(-i/5);
+      ctx.fillStyle = css('--loud'); ctx.globalAlpha = i < 2 ? .9 : .3;
+      ctx.fillRect(120 + i*4.4, 150 - h, 3.2, h); }
+    ctx.globalAlpha = 1; ctx.fillStyle = css('--muted'); ctx.font = '10px system-ui';
+    ctx.fillText('the 2,048-dim ladder (sketch)', 108, 164);
+  }
+  if (stage >= 2 && stage < 4) {
+    ctx.strokeStyle = css('--ink'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-190*Math.cos(theta), -190*Math.sin(theta));
+    ctx.lineTo(190*Math.cos(theta), 190*Math.sin(theta)); ctx.stroke(); ctx.lineWidth = 1;
+    ctx.strokeStyle = css('--grid');
+    for (let i = 0; i < shown; i++) { const p = pts[i], k = p[0]*Math.cos(theta) + p[1]*Math.sin(theta);
+      const fx = k*Math.cos(theta), fy = k*Math.sin(theta);
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(fx, fy); ctx.stroke();
+      ctx.fillStyle = css('--loud'); ctx.beginPath(); ctx.arc(fx, fy, 2.6, 0, 7); ctx.fill(); }
+    const sd = Math.sqrt(E(theta));
+    ctx.strokeStyle = css('--stiff'); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-sd*Math.cos(theta), -sd*Math.sin(theta)); ctx.lineTo(sd*Math.cos(theta), sd*Math.sin(theta)); ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+  ctx.restore();
+  document.getElementById('c1_m').style.width = Math.min(100, 100*E(theta)/l1).toFixed(0) + '%';
+  document.getElementById('c1_cap').textContent = CAP[stage];
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let timer = null;
+function stop() { if (timer) clearInterval(timer); timer = null; }
+function setStage(s, animate) {
+  stop(); stage = s; trail = (s >= 3) ? trail : [];
+  if (s === 1) { shown = (animate && !reduce) ? 0 : n;
+    if (animate && !reduce) timer = setInterval(() => { shown = Math.min(n, shown + 2); draw();
+      if (shown >= n) stop(); }, 40); }
+  else shown = n;
+  if (s === 3 && animate && !reduce) { trail = []; let t0 = 0;
+    timer = setInterval(() => { t0 += 0.05; theta = t0; trail.push([theta, Math.sqrt(E(theta))]); draw();
+      if (t0 >= Math.PI) { stop(); } }, 30); }
+  if (s === 3 && (reduce || !animate)) { trail = [];
+    for (let t0 = 0; t0 <= Math.PI; t0 += 0.05) trail.push([t0, Math.sqrt(E(t0))]); }
+  draw();
+}
+document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => setStage(+b.dataset.st, true));
+document.getElementById('c1_all').onclick = () => {
+  if (reduce) { setStage(4, false); return; }
+  setStage(1, true);
+  setTimeout(() => setStage(2, true), 1900);
+  setTimeout(() => setStage(3, true), 4200);
+  setTimeout(() => setStage(4, true), 7000);
+};
+let drag = false;
+cv.addEventListener('pointerdown', e => { drag = true; if (stage < 2) stage = 2;
+  const r = cv.getBoundingClientRect(); theta = Math.atan2(e.clientY-r.top-CY, e.clientX-r.left-CX); draw(); });
+addEventListener('pointermove', e => { if (!drag) return;
+  const r = cv.getBoundingClientRect(); theta = Math.atan2(e.clientY-r.top-CY, e.clientX-r.left-CX); draw(); });
+addEventListener('pointerup', () => drag = false);
+if (!reduce && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); document.getElementById('c1_all').click(); } }, {threshold: .5}); io.observe(cv); }
+setStage(reduce ? 4 : 2, false);
+})();
+</script>
+<p class="prov">The stage-4 ellipse is computed from the exact sample covariance of these dots — not decorative. Formally: Loud directions = top eigenvectors of Σ = E[x·xᵀ]; "energy" along a direction = mean squared projection; "energy share" = Pythagoras (squared lengths split across perpendicular axes). Instruments: house residual-stream statistics; see the appendix glossary.</p></figure>
+<figure class="fig"><h2>Stiff — the same rotation, a different question</h2><p class="how">Now forget the cloud and <b>push</b>: nudge the layer&#39;s state along a direction by a tiny amount and measure how much the model&#39;s <em>output</em> changes, through the entire rest of the network. That response traces a second ellipse. Same geometry, different experiment — <b>Loud asks what the data does here; Stiff asks what a push would break downstream.</b> A drum: Loud is where the head vibrates when the band plays; Stiff is where it resists your finger. Switch modes below and note the two long axes disagree — Part 2 measures how much that disagreement matters.</p><p class="how"><i>You might be thinking: surely sensitive and loud are the same thing — whatever carries the most signal should matter most downstream. In a one-layer network you would be provably right. Keep that instinct; Part 2 shows exactly where it breaks, and the last figure of Part 2 shows why.</i></p>
+<div class="toyrow">
+<canvas id="mth" width="320" height="320"></canvas>
+<div class="toyui">
+<div class="mlabel">Rotate the direction; each mode traces its ellipse.<span class="schem">schematic</span></div>
+<input type="range" id="mth_t" min="0" max="180" value="20" style="width:100%">
+<button id="mm_loud">Mode: measure Loudness (project the cloud)</button>
+<button id="mm_stiff">Mode: measure Stiffness (push, watch the output)</button>
+<button id="mm_both">Show both ellipses</button>
+<div><div class="mlabel" id="mth_read"></div><div class="meter"><i id="mth_m" style="width:40%"></i></div></div>
+</div></div>
+<p class="prov">Schematic (2 of ~2,048 dimensions). The real Stiff operator: the Gauss–Newton/Fisher curvature form, measured by pushing perturbations through the full model — <code>2026-07-12_specter_result.md</code> (gated spectral completion, fp32-certified).</p></figure>
+<figure class="fig" style="border-left:4px solid var(--stiff)"><h2>Calibration — in 2,048 dimensions, chance itself is nearly perpendicular</h2><p class="how">One warning before any finding: in three dimensions two random arrows sit at a noticeable angle, but in 2,048 dimensions <b>almost any two unrelated directions are already nearly perpendicular by chance</b>. The demo below samples fresh random pairs live — drag the dimension up and watch the angles crush into a spike at 90°.</p><p class="how"><i>You might be thinking: then what could even count as a finding up here?</i> Exactly the right question. "Loud and Stiff are perpendicular" is not by itself a finding — chance predicts it. Every measurement on this page is therefore stated <b>against a random baseline</b> (the gray bands in every chart). The findings are the deviations: where the Write leans, where the learning signal leans, and what those deviations cost. Whenever a figure surprises you, check its gray band first — that is what "nothing going on" looks like.</p>
+<div class="toyrow" style="margin-top:12px">
+<canvas id="hd" width="320" height="130"></canvas>
+<div class="toyui">
+<div class="mlabel">Live demo — 300 freshly random direction-pairs, real sampling:<br>angle between two random directions in dimension d</div>
+<input type="range" id="hd_d" min="0" max="6" value="0" style="width:100%">
+<div class="mlabel" id="hd_read"></div>
+<button id="hd_re">Resample</button>
+</div></div><script>
+(() => {
+const cv = document.getElementById('hd'); if (!cv) return;
+const ctx = __crisp(cv);
+const DIMS = [2, 4, 8, 32, 128, 512, 2048];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
+  return Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v); };
+function run() {
+  const d = DIMS[document.getElementById('hd_d').value];
+  const bins = new Array(18).fill(0);
+  for (let k = 0; k < 300; k++) {
+    let dot = 0, na = 0, nb = 0;
+    for (let i = 0; i < d; i++) { const a = gauss(), b = gauss(); dot += a*b; na += a*a; nb += b*b; }
+    const ang = Math.acos(Math.min(1, Math.abs(dot)/Math.sqrt(na*nb))) * 180/Math.PI;
+    bins[Math.min(17, Math.floor(ang/5))]++;
+  }
+  ctx.clearRect(0,0,320,130);
+  ctx.strokeStyle = css('--axis'); ctx.beginPath(); ctx.moveTo(10,110); ctx.lineTo(310,110); ctx.stroke();
+  ctx.fillStyle = css('--loud');
+  bins.forEach((b,i) => ctx.fillRect(10 + i*16.7, 110 - b*0.9, 14, b*0.9));
+  ctx.fillStyle = css('--muted'); ctx.font = '10px system-ui';
+  [0,45,90].forEach(a => ctx.fillText(a + '°', 6 + a/90*300 - (a?8:0), 124));
+  document.getElementById('hd_read').textContent = 'd = ' + d + (d < 5 ? ' — angles all over the place' :
+    d < 100 ? ' — already crowding toward 90°' : ' — essentially everything is perpendicular');
+}
+document.getElementById('hd_d').addEventListener('input', run);
+document.getElementById('hd_re').onclick = run;
+run();
+})();
+</script>
+<p class="prov">The demo is mathematics demonstrating itself (live sampling, no model data). The measured deviations from chance follow in Part 2.</p></figure>
+<div class="act"><span class="pdots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>Part 2 of 5 — The paradox: four sealed measurements that refuse to fit together</div>
+<p class="sub" style="font-size:13px">Guess first, then read the four measurements in order — each one is simple, and they cannot all be comfortable at once. The toy lets you hold the tension in your hands; the last figure resolves it.</p>
+<div class="fig quizbox" id="q1"><h2 style="font-size:15px">Guess first: where do fine-tuning&#39;s weight changes end up?</h2><div class="toyui" style="max-width:560px"><button data-q="q1" data-i="0">In safe, floppy directions — plenty of room, nothing breaks</button><button data-q="q1" data-i="1">In the Loud directions — go where the signal is</button><button data-q="q1" data-i="2">In the Stiff directions — where a nudge matters most</button></div><p class="how qreveal" style="display:none;margin-top:10px" data-correct="2"><b>Measured: the Stiff directions</b> (0.80 on a scale where random = 0.50 — first figure below). Most people pick one of the first two — and the second isn&#39;t crazy, because the learning <em>signal</em> really does concentrate in Loud (26×, second figure). Updates chase the signal in Loud yet accumulate in Stiff. That tension is this whole part.</p></div>
+<figure class="fig"><h2>Measurement 1 — the Write lands deep in Stiff territory</h2><p class="how">Score each fine-tune&#39;s Write by how Stiff its directions are, on a 0–1 scale where random directions land in the gray band around 0.5. The Writes score 0.75–0.80. Whatever fine-tuning does, it accumulates its changes where the model is most sensitive.</p>
+<div class="hgroup"><div class="hrow"><div class="hlabel">the Write (output pathway)</div><div class="htrack" data-tip="Stiffness quantile of the write&amp;#39;s directions, output projection: 0.802 — far above the random band. p=0.001, multiple-comparison safe. Source: specter R11."><div class="hband" style="left:11.8%;width:16.4%" data-tip="Where random directions land: 0.459–0.541. Anything inside this band is indistinguishable from chance."></div><div class="hfill" style="width:80.4%;background:var(--stiff)"></div><span class="hval" style="left:calc(80.4% + 8px)">0.80</span></div></div><div class="hrow"><div class="hlabel">the Write (down pathway)</div><div class="htrack" data-tip="Stiffness quantile 0.750, p=0.001. Source: specter R11."><div class="hband" style="left:11.8%;width:16.4%" data-tip="Where random directions land: 0.459–0.541. Anything inside this band is indistinguishable from chance."></div><div class="hfill" style="width:70.0%;background:var(--stiff)"></div><span class="hval" style="left:calc(70.0% + 8px)">0.75</span></div></div><div class="hrow"><div class="hlabel">the never-touched directions</div><div class="htrack" data-tip="The subspace no fine-tune ever writes: quantile 0.601 — slightly stiff-leaning, nowhere near the writes. Source: specter R11."><div class="hband" style="left:11.8%;width:16.4%" data-tip="Where random directions land: 0.459–0.541. Anything inside this band is indistinguishable from chance."></div><div class="hfill" style="width:40.2%;background:var(--stiff)"></div><span class="hval" style="left:calc(40.2% + 8px)">0.60</span></div></div></div>
+<p class="prov">Source: <code>2026-07-12_specter_result.md</code> R11 — stiffness quantiles 0.802 / 0.750 vs matched-random band [0.459, 0.541], p = 0.001 each, across the 24 fine-tunes. The never-written directions sit at 0.601 — barely off chance.</p></figure>
+<figure class="fig"><h2>Measurement 2 — but the learning signal lives in Loud, not Stiff</h2><p class="how">Where does the training gradient — the signal that drives learning — concentrate? Twenty Loud directions capture 26× more of it than twenty random ones. Twenty Stiff directions capture nothing above chance (1.16×). Hold this against Measurement 1: <b>the search runs in Loud, yet the Write accumulates in Stiff.</b> That is the paradox.</p>
+<div class="hgroup"><div class="hrow"><div class="hlabel">in the Loud directions</div><div class="htrack" data-tip="Fraction of the task gradient captured by the top-20 Loud directions: 0.256 = 26.2× the random floor 0.0098. Source: cleave R4, r=20."><div class="hfill" style="width:85.3%;background:var(--loud)"></div><span class="hval" style="left:calc(85.3% + 8px)">0.256 · 26.2×</span></div></div><div class="hrow"><div class="hlabel">in the Stiff directions</div><div class="htrack" data-tip="Fraction captured by the top-20 Stiff directions: 0.0113 = 1.16× random — essentially nothing. Source: cleave R4, r=20."><div class="hfill" style="width:3.8%;background:var(--stiff)"></div><span class="hval" style="left:calc(3.8% + 8px)">0.011 · 1.16×</span></div></div><div class="hrow"><div class="hlabel">random floor</div><div class="htrack" data-tip="20 random directions capture 0.0098."><div class="hfill" style="width:3.3%;background:var(--axis)"></div><span class="hval" style="left:calc(3.3% + 8px)">0.010 · 1×</span></div></div></div>
+<p class="prov">Source: <code>2026-07-17_cleave_result.md</code> R4 at rank 20 (0.256 = 26.2× vs random 0.0098; Stiff 0.0113 = 1.16×). Loud ⊥ Stiff established in <code>2026-07-14_ration_result.md</code> R3.</p></figure>
+<figure class="fig"><h2>Measurement 3 — forcing learning into Stiff makes it worse</h2><p class="how">Maybe Stiff is simply where abilities <em>should</em> be built? Test it: constrain a new ability to be learned inside each direction-set, same budget. Building inside Stiff comes out <b>worst — below random</b>. Stiffness marks where the model can be hurt, not where it can grow.</p>
+<div class="hgroup"><div class="hrow"><div class="hlabel">into random directions</div><div class="htrack" data-tip="Mean best task-gain +0.031; 2 of 9 tasks reach the competence bar. Source: stencil."><div class="hfill" style="width:88.6%;background:var(--axis)"></div><span class="hval" style="left:calc(88.6% + 8px)">+0.031 · reaches bar 2/9</span></div></div><div class="hrow"><div class="hlabel">into Loud directions</div><div class="htrack" data-tip="Mean +0.028; 6 of 9 tasks reach the bar — the most reliable place to build. Source: stencil."><div class="hfill" style="width:80.0%;background:var(--loud)"></div><span class="hval" style="left:calc(80.0% + 8px)">+0.028 · reaches bar 6/9</span></div></div><div class="hrow"><div class="hlabel">into Stiff directions</div><div class="htrack" data-tip="Mean +0.022 — the WORST of the three. Source: stencil."><div class="hfill" style="width:62.9%;background:var(--stiff)"></div><span class="hval" style="left:calc(62.9% + 8px)">+0.022 · reaches bar —</span></div></div></div>
+<p class="prov">Source: <code>2026-07-16_stencil_result.md</code> — gains random 0.031 ≥ Loud 0.028 &gt; Stiff 0.022, scale-matched arms; Loud is the most reliable by competence-bar reach (6/9 vs 2/9).</p></figure>
+<figure class="fig"><h2>Measurement 4 — yet the Stiff slice of the Write is what carries the ability</h2><p class="how">Split each fine-tune&#39;s Write into its Stiff part and everything else, and re-install each slice alone. The small Stiff slice brings the trained ability back — for <b>24 of 24 fine-tunes</b> — while holding a chance-level share of the Write&#39;s size (35.2% vs 33.2% expected). The big slice, holding most of the size, fails its matched control 24/24. Size lies; direction decides.</p>
+<div class="toyrow" style="margin:10px 0 4px">
+<svg viewBox="0 0 300 150" style="max-width:300px;width:100%" role="img">
+<line x1="30" y1="120" x2="200" y2="40" style="stroke:var(--ink);stroke-width:3"/>
+<text x="90" y="60" style="font-size:11px;fill:var(--ink)">the Write</text>
+<line x1="30" y1="120" x2="180" y2="105" style="stroke:var(--axis);stroke-width:6;opacity:.8"/>
+<text x="112" y="132" style="font-size:10.5px;fill:var(--muted)">non-Stiff slice — most of the size</text>
+<line x1="30" y1="120" x2="52" y2="42" style="stroke:var(--stiff);stroke-width:6"/>
+<text x="10" y="30" style="font-size:10.5px;fill:var(--stiff)">Stiff slice — small</text>
+<text x="216" y="80" style="font-size:11px;fill:var(--ink2)">install each</text>
+<text x="216" y="94" style="font-size:11px;fill:var(--ink2)">slice alone →</text>
+</svg>
+<div class="toyui">
+<div class="mlabel">Which slice brings the ability back? Stiff wins, fine-tune by fine-tune:</div>
+<svg viewBox="0 0 300 52" style="max-width:300px" role="img" data-tip="24 of 24 fine-tunes: the Stiff slice recovers more of the trained ability than a size-matched random slice; the non-Stiff slice fails its matched band 24/24. Source: carry."><circle cx="14" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="38" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="62" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="86" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="110" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="134" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="158" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="182" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="206" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="230" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="254" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="278" cy="14" r="6" style="fill:var(--stiff)"/><circle cx="14" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="38" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="62" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="86" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="110" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="134" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="158" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="182" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="206" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="230" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="254" cy="38" r="6" style="fill:var(--stiff)"/><circle cx="278" cy="38" r="6" style="fill:var(--stiff)"/></svg>
+<div class="mlabel">24 / 24 fine-tunes — and the Stiff slice&#39;s share of the Write&#39;s size:</div>
+<div class="htrack" style="max-width:300px" data-tip="stiff_energy_fraction median 0.352 vs 679/2048 = 0.332 expected by chance — the winning slice is not even unusually big."><div class="chline" style="left:33.2%"></div><div class="hfill" style="width:35.2%;background:var(--stiff)"></div><span class="hval" style="left:calc(35.2% + 8px)">35.2% (chance: 33.2%)</span></div>
+</div></div>
+<p class="prov">Source: <code>2026-07-12_carry_result.md</code> — stiff slice beats its 679-dim matched-random band 12/12 discovery + 12/12 sealed; energy share 0.339–0.381 (median 0.352) vs 0.332 chance.</p></figure>
+<figure class="fig"><h2>Hold the paradox in your hands<span class="schem">schematic — 2 of 2,048 dims, mechanics not data</span></h2><p class="how">The cartoon version of Measurements 1–4: one Loud direction, one Stiff direction, the Write as a draggable arrow with a big Loud component and a small Stiff one. Do the two surgeries. <b>Delete the big Loud component: the size meter crashes, the ability doesn&#39;t care. Delete the small Stiff component: the size barely moves, the ability dies.</b> Every norm-based intuition about "how much a fine-tune changed" fails for exactly this reason.</p>
+<div class="toyrow">
+<canvas id="toy" width="340" height="340"></canvas>
+<div class="toyui">
+<div><div class="mlabel">Size of the Write (what a norm-based method sees)</div><div class="meter"><i id="m_size" style="width:100%"></i></div></div>
+<div><div class="mlabel">Ability retained (what actually matters)</div><div class="meter"><i id="m_abl" style="width:100%"></i></div></div>
+<div class="mlabel" id="toyread"></div>
+<button id="b_loud">Delete the Loud component (the big one)</button>
+<button id="b_stiff">Delete the Stiff component (the small one)</button>
+<button id="b_reset">Reset</button>
+</div></div>
+<p class="prov">The high-dimensional versions of these two clicks are Measurement 4 (carry) and Part 3&#39;s removal experiments (quorum).</p></figure>
+<figure class="fig"><h2>The resolution: depth is what separates Loud from Stiff</h2><p class="how"><i>Fair warning: this is the subtlest idea on the page — worth reading twice, and the slider teaches it better than the words.</i></p><p class="how">The paradox dissolves once you ask what the two ellipses answer. For a <b>single linear layer</b> the math forces them together — sensitivity to a nudge is proportional to input variance, so in a shallow world <b>Stiff and Loud are the same ellipse</b>. Depth is the wedge: Stiffness is Loudness <em>as reweighted by everything downstream</em>. Drag the slider and watch the shallow-world identity break.</p><p class="how">Read the measured anti-alignment through that lens and it stops being a curiosity: the network&#39;s later layers systematically <b>mute the locally-loudest signals and amplify quiet ones</b>. Training&#39;s search follows the local signal (Loud); what ends up mattering to the output — and what the Write settles into — is what survives the downstream reweighting (Stiff). This paragraph is the definitional reading of the two operators; the empirical content is Measurements 1–4 above.</p>
+<div class="toyrow" style="margin-top:6px">
+<canvas id="mo" width="300" height="200"></canvas>
+<div class="toyui">
+<div class="mlabel">Turn the downstream layers on:<span class="schem">schematic</span></div>
+<input type="range" id="mo_s" min="0" max="100" value="0" style="width:100%">
+<div class="mlabel" id="mo_read"></div>
+</div></div>
+<script>
+(() => {
+const cv = document.getElementById('mo'); if (!cv) return;
+const ctx = __crisp(cv);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+const AL = -0.35;
+function draw() {
+  const s = document.getElementById('mo_s').value / 100;
+  ctx.clearRect(0,0,300,200);
+  ctx.save(); ctx.translate(150,100);
+  ctx.strokeStyle = css('--loud'); ctx.globalAlpha = .8;
+  ctx.beginPath(); ctx.ellipse(0,0,85,26,AL,0,7); ctx.stroke();
+  ctx.shadowColor = css('--stiff'); ctx.shadowBlur = 8; ctx.strokeStyle = css('--stiff'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0,0,85-30*s,26+30*s,AL + s*Math.PI/2,0,7); ctx.stroke();
+  ctx.restore(); ctx.lineWidth = 1; ctx.globalAlpha = 1;
+  document.getElementById('mo_read').textContent = s < .05
+    ? 'One linear layer, no depth: Stiff (orange) = Loud (blue), provably.'
+    : s < .95 ? 'Adding depth: downstream layers reweight what a push can reach…'
+    : 'The measured deep network: Stiff has rotated ~90° away from Loud.';
+}
+document.getElementById('mo_s').addEventListener('input', draw);
+draw();
+})();
+</script>
+<p class="prov">The shallow-world identity is a two-line derivation for a linear layer with squared loss; the deep-network separation is the measured content of Part 2 (specter R11, cleave R4, ration R3).</p></figure>
+<div class="act"><span class="pdots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>Part 3 of 5 — The Quorum: counting what an ability actually needs</div>
+<p class="sub" style="font-size:13px">Part 2 located the Write — but never said how much of it an ability truly depends on. To go further you need a number for <em>necessity</em>, and to trust that number you need to watch the deletion happen. Guess first; then the definition; then the measurement that kills a piece of folklore.</p>
+<div class="fig quizbox" id="q2"><h2 style="font-size:15px">Guess first: how many smart deletions does an ability survive?</h2><div class="toyui" style="max-width:560px"><button data-q="q2" data-i="0">About the same number for every ability — a storage constant</button><button data-q="q2" data-i="1">Almost always just a handful</button><button data-q="q2" data-i="2">It varies per ability by a factor of ~1,000</button></div><p class="how qreveal" style="display:none;margin-top:10px" data-correct="2"><b>Measured: a ~1,000× range</b> — from 1.3 deletions (diagram Q&amp;A) to 1,028 (general visual Q&amp;A), median 91, a smooth continuum. The "storage constant" intuition is the one the spectrum below kills.</p></div>
+<figure class="fig" style="border-left:4px solid var(--loud)"><h2>The Quorum, defined — because we coined the word</h2><p class="how">In ordinary language a <b>quorum</b> is the minimum number of committee members present for the committee to act — one fewer and nothing passes. Our measurement: delete an ability&#39;s directions one at a time, <b>re-testing the ability after every deletion</b>. For a while nothing happens — the remaining directions carry it. Then, at some count, the ability collapses. <b>That count is the ability&#39;s Quorum.</b> Try both below: drag members out of the committee, and watch the deletion loop run.</p><p class="how">Fine print, because it is what makes the number honest: "collapses" means retention drops below 94.6% of the installed level — a threshold frozen <em>before any data existed</em>. Every ability is measured twice: deleting Loudest-first (the smart order) and deleting at random (the control).</p>
+<div class="toyrow" style="margin-top:12px">
+<div class="toyui" style="max-width:420px">
+<div class="mlabel">The metaphor, live: drag members out of the room<span class="schem">schematic</span></div>
+<input type="range" id="cm_s" min="0" max="14" value="0" style="width:100%">
+<div id="cm_dots" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+<div class="mlabel" id="cm_read"></div>
+</div></div>
+<script>
+(() => {
+const box = document.getElementById('cm_dots'); if (!box) return;
+for (let i = 0; i < 14; i++) { const d = document.createElement('span');
+  d.style.cssText = 'width:16px;height:16px;border-radius:50%;background:var(--loud);display:inline-block;transition:opacity .2s';
+  box.appendChild(d); }
+const Q = 9;
+function upd() {
+  const k = +document.getElementById('cm_s').value;
+  [...box.children].forEach((d,i) => d.style.opacity = i < k ? .15 : 1);
+  const alive = k < Q;
+  document.getElementById('cm_read').innerHTML = alive
+    ? 'members removed: ' + k + ' — the committee still functions'
+    : '<b style="color:var(--stiff)">members removed: ' + k + ' — quorum broken at ' + Q + '; the committee cannot act.</b> For an ability, that break-count is its Quorum.';
+}
+document.getElementById('cm_s').addEventListener('input', upd); upd();
+})();
+</script>
+<div class="qanim" id="qbars"></div>
+<div><div class="mlabel">ability</div><div class="meter" style="max-width:262px"><i id="qmeter" style="width:100%"></i></div></div>
+<script>
+(() => {
+const bars = document.getElementById('qbars'), meter = document.getElementById('qmeter');
+for (let i = 0; i < 14; i++) { const b = document.createElement('i'); b.style.animation='none'; bars.appendChild(b); }
+const N = 9;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  [...bars.children].forEach((b,i) => b.style.opacity = i < N ? .15 : 1);
+  meter.style.width = '8%'; meter.style.background = getComputedStyle(document.documentElement).getPropertyValue('--stiff');
+  return;
+}
+let k = 0;
+setInterval(() => {
+  k = (k + 1) % 16;
+  [...bars.children].forEach((b,i) => b.style.opacity = (k > i) ? .15 : 1);
+  const alive = k < N;
+  meter.style.width = (alive ? 100 - k*4 : (k >= 15 ? 100 : 8)) + '%';
+  meter.style.background = getComputedStyle(document.documentElement).getPropertyValue(alive || k >= 15 ? '--neut' : '--stiff');
+}, 600);
+})();
+</script>
+<p class="prov">Threshold and removal ladders: <code>2026-07-18_quorum_result.md</code> §2 (ρ_break = 0.946, knee of the pooled random-null curve, frozen pre-unblinding). The loop is schematic; the measured crossing points are the next figure.</p></figure>
+<figure class="fig"><h2>The Quorum spectrum: 1 to 1,028 — there is no storage constant</h2><p class="how">Thirteen abilities, installed by thirteen fine-tunes, each measured both ways: <span style="color:var(--loud)">●</span> deleting Loudest-first vs <span style="color:var(--muted)">●</span> deleting at random. The axis is how many of the 2,048 directions had to go before the ability broke — logarithmic, so every step rightward is 10×.</p><p class="how">Top row: diagram Q&amp;A dies after ~1 smart deletion — the ability hangs on a thread. Bottom row: general visual Q&amp;A survives until 1,028 are gone — over half the space. Two findings at once: <b>smart always beats random</b> (every blue dot left of its gray partner, ~5.5× fewer deletions at the median), and <b>there is no single answer</b> — the spread is a smooth continuum across three orders of magnitude. The "storage size of a neural ability" the field implicitly assumes does not exist. Which forces the next question: can you predict an ability&#39;s Quorum before cutting?</p>
+<div class="legend"><span><span class="chip" style="background:var(--loud)"></span>deleting Loudest-first (smart)</span><span><span class="chip" style="background:var(--axis)"></span>deleting random directions (control)</span><span>— dashed line: median smart Quorum (91)</span></div>
+  <svg viewBox="0 0 680 482" role="img" style="width:100%;max-width:680px;height:auto"><line x1="170" y1="434" x2="640" y2="434" style="stroke:var(--axis)"/><line x1="170" y1="434" x2="170" y2="439" style="stroke:var(--axis)"/><text x="170" y="452" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1</text><line x1="321" y1="434" x2="321" y2="439" style="stroke:var(--axis)"/><text x="321" y="452" text-anchor="middle" style="font-size:11px;fill:var(--muted)">10</text><line x1="472" y1="434" x2="472" y2="439" style="stroke:var(--axis)"/><text x="472" y="452" text-anchor="middle" style="font-size:11px;fill:var(--muted)">100</text><line x1="623" y1="434" x2="623" y2="439" style="stroke:var(--axis)"/><text x="623" y="452" text-anchor="middle" style="font-size:11px;fill:var(--muted)">1000</text><text x="405" y="472" text-anchor="middle" style="font-size:11.5px;fill:var(--muted)">directions that must be removed before the ability breaks (of 2,048 total · log scale)</text><line x1="466" y1="30" x2="466" y2="430" style="stroke:var(--loud);stroke-dasharray:4 4;opacity:.5"/><text x="470" y="28" style="font-size:10px;fill:var(--loud)">median 91</text><text x="162" y="48" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">ai2d</text><line x1="189" y1="44" x2="384" y2="44" style="stroke:var(--grid);stroke-width:2"/><circle cx="384" cy="44" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="ai2d: removing RANDOM directions needs 26"/><circle cx="189" cy="44" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="ai2d: quorum 1.3 Loud directions (installed competence 0.19)"/><text x="162" y="78" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">widgetcap</text><line x1="192" y1="74" x2="481" y2="74" style="stroke:var(--grid);stroke-width:2"/><circle cx="481" cy="74" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="widgetcap: removing RANDOM directions needs 115"/><circle cx="192" cy="74" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="widgetcap: quorum 1.4 Loud directions (installed competence 0.12)"/><text x="162" y="108" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">docvqa</text><line x1="315" y1="104" x2="510" y2="104" style="stroke:var(--grid);stroke-width:2"/><circle cx="510" cy="104" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="docvqa: removing RANDOM directions needs 180"/><circle cx="315" cy="104" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="docvqa: quorum 9.2 Loud directions (installed competence 0.25)"/><text x="162" y="138" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">ocrvqa</text><line x1="374" y1="134" x2="524" y2="134" style="stroke:var(--grid);stroke-width:2"/><circle cx="524" cy="134" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="ocrvqa: removing RANDOM directions needs 223"/><circle cx="374" cy="134" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="ocrvqa: quorum 22.4 Loud directions (installed competence 0.33)"/><text x="162" y="168" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">tallyqa</text><line x1="375" y1="164" x2="516" y2="164" style="stroke:var(--grid);stroke-width:2"/><circle cx="516" cy="164" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="tallyqa: removing RANDOM directions needs 196"/><circle cx="375" cy="164" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="tallyqa: quorum 22.7 Loud directions (installed competence 0.28)"/><text x="162" y="198" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">textcaps</text><line x1="424" y1="194" x2="565" y2="194" style="stroke:var(--grid);stroke-width:2"/><circle cx="565" cy="194" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="textcaps: removing RANDOM directions needs 414"/><circle cx="424" cy="194" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="textcaps: quorum 48.0 Loud directions (installed competence 0.46)"/><text x="162" y="228" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">gqa</text><line x1="466" y1="224" x2="578" y2="224" style="stroke:var(--grid);stroke-width:2"/><circle cx="578" cy="224" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="gqa: removing RANDOM directions needs 502"/><circle cx="466" cy="224" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="gqa: quorum 91.0 Loud directions (installed competence 0.20)"/><text x="162" y="258" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">okvqa</text><line x1="556" y1="254" x2="597" y2="254" style="stroke:var(--grid);stroke-width:2"/><circle cx="597" cy="254" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="okvqa: removing RANDOM directions needs 670"/><circle cx="556" cy="254" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="okvqa: quorum 361.7 Loud directions (installed competence 0.44)"/><text x="162" y="288" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">aokvqa-da</text><line x1="567" y1="284" x2="606" y2="284" style="stroke:var(--grid);stroke-width:2"/><circle cx="606" cy="284" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="aokvqa-da: removing RANDOM directions needs 772"/><circle cx="567" cy="284" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="aokvqa-da: quorum 427.6 Loud directions (installed competence 0.40)"/><text x="162" y="318" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">stvqa</text><line x1="604" y1="314" x2="618" y2="314" style="stroke:var(--grid);stroke-width:2"/><circle cx="618" cy="314" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="stvqa: removing RANDOM directions needs 926"/><circle cx="604" cy="314" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="stvqa: quorum 756.3 Loud directions (installed competence 0.58)"/><text x="162" y="348" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">cococap</text><line x1="606" y1="344" x2="610" y2="344" style="stroke:var(--grid);stroke-width:2"/><circle cx="610" cy="344" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="cococap: removing RANDOM directions needs 820"/><circle cx="606" cy="344" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="cococap: quorum 776.1 Loud directions (installed competence 0.79)"/><text x="162" y="378" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">vizwizvqa</text><line x1="609" y1="374" x2="628" y2="374" style="stroke:var(--grid);stroke-width:2"/><circle cx="628" cy="374" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="vizwizvqa: removing RANDOM directions needs 1082"/><circle cx="609" cy="374" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="vizwizvqa: quorum 814.0 Loud directions (installed competence 0.41)"/><text x="162" y="408" text-anchor="end" style="font-size:11.5px;fill:var(--ink2)">vqav2</text><line x1="625" y1="404" x2="630" y2="404" style="stroke:var(--grid);stroke-width:2"/><circle cx="630" cy="404" r="5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="vqav2: removing RANDOM directions needs 1114"/><circle cx="625" cy="404" r="6" style="fill:var(--loud);stroke:var(--surface);stroke-width:2" data-tip="vqav2: quorum 1027.8 Loud directions (installed competence 0.45)"/></svg>
+<p class="prov">Source: <code>2026-07-18_quorum_result.md</code> R2, sealed n=13 — paired advantage median 173.8 [113.2, 308.2] vs null band 50.4; unimodality p=0.22. Hover any dot for that ability&#39;s numbers. Recomputed from <code>results/quorum_verdict</code>.</p></figure>
+<figure class="fig"><h2>The crown result: the Stiff share predicts the Quorum — size and loudness predict nothing</h2><p class="how">Each dot is an ability: x = how much of its Write sits in Stiff directions, y = its Quorum. Rank correlation +0.65 — pre-registered, and it survives the multiple-comparison gate. The two predictors everyone would try first — the Write&#39;s size, its Loud concentration — predict nothing (+0.02, +0.22; inset). Note what this is and isn&#39;t: <b>predictive-of, not a control knob</b>. Part 4 exists to test the difference, and the answer changes the reading.</p><p class="how"><i>You might be thinking: a correlation from thirteen points? So were we. That is why the predictor list and the pass/fail gate were frozen before any data existed, why the two rival predictors fail the identical test, and why Part 4 immediately tries to break the survivor instead of celebrating it.</i></p>
+<svg viewBox="0 0 660 300" role="img" style="width:100%;max-width:660px;height:auto"><line x1="60" y1="250" x2="470" y2="250" style="stroke:var(--grid)"/><text x="52" y="254" text-anchor="end" style="font-size:11px;fill:var(--muted)">1</text><line x1="60" y1="175" x2="470" y2="175" style="stroke:var(--grid)"/><text x="52" y="179" text-anchor="end" style="font-size:11px;fill:var(--muted)">10</text><line x1="60" y1="100" x2="470" y2="100" style="stroke:var(--grid)"/><text x="52" y="104" text-anchor="end" style="font-size:11px;fill:var(--muted)">100</text><line x1="60" y1="25" x2="470" y2="25" style="stroke:var(--grid)"/><text x="52" y="29" text-anchor="end" style="font-size:11px;fill:var(--muted)">1000</text><text x="128" y="266" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.32</text><text x="265" y="266" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.36</text><text x="402" y="266" text-anchor="middle" style="font-size:11px;fill:var(--muted)">0.40</text><circle cx="294" cy="34" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="stvqa: Stiff share of its Write 0.368 → quorum 756"/><circle cx="296" cy="124" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="textcaps: Stiff share of its Write 0.369 → quorum 48"/><circle cx="285" cy="58" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="okvqa: Stiff share of its Write 0.366 → quorum 362"/><circle cx="331" cy="103" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="gqa: Stiff share of its Write 0.379 → quorum 91"/><circle cx="324" cy="33" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="cococap: Stiff share of its Write 0.377 → quorum 776"/><circle cx="284" cy="31" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="vizwizvqa: Stiff share of its Write 0.366 → quorum 814"/><circle cx="309" cy="24" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="vqav2: Stiff share of its Write 0.373 → quorum 1028"/><circle cx="303" cy="52" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="aokvqa-da: Stiff share of its Write 0.371 → quorum 428"/><circle cx="243" cy="149" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="ocrvqa: Stiff share of its Write 0.354 → quorum 22"/><circle cx="254" cy="178" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="docvqa: Stiff share of its Write 0.357 → quorum 9"/><circle cx="251" cy="241" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="ai2d: Stiff share of its Write 0.356 → quorum 1"/><circle cx="293" cy="148" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="tallyqa: Stiff share of its Write 0.368 → quorum 23"/><circle cx="247" cy="239" r="6" style="fill:var(--stiff);fill-opacity:.9;stroke:var(--surface);stroke-width:2" data-tip="widgetcap: Stiff share of its Write 0.355 → quorum 1"/><rect x="500" y="40" width="118" height="16" rx="3" style="fill:var(--stiff)" data-tip="Predictor: Stiff share — rank correlation +0.65, passes the multiple-comparison gate"/><text x="500" y="34" style="font-size:10.5px;fill:var(--ink2)">Stiff share: ρ +0.65 ✓</text><rect x="500" y="84" width="40" height="16" rx="3" style="fill:var(--grid)" data-tip="Predictor: Loud share — rank correlation +0.22, fails"/><text x="500" y="78" style="font-size:10.5px;fill:var(--ink2)">Loud share: ρ +0.22</text><rect x="500" y="128" width="4" height="16" rx="3" style="fill:var(--grid)" data-tip="Predictor: Write size — rank correlation +0.02, fails"/><text x="500" y="122" style="font-size:10.5px;fill:var(--ink2)">Write size: ρ +0.02</text><text x="265" y="284" text-anchor="middle" style="font-size:11px;fill:var(--muted)">how much of the ability&#39;s Write sits in Stiff directions</text><text x="14" y="133" transform="rotate(-90 14 133)" text-anchor="middle" style="font-size:11px;fill:var(--muted)">quorum (log)</text></svg>
+<p class="prov">Source: <code>2026-07-18_quorum_result.md</code> R4 — Spearman ρ = 0.654, p = 0.015, FDR-pass, n = 13. This page&#39;s dataset was re-joined from the raw census (<code>quorum_arm0_merged</code>) and reproduces the sealed ρ = 0.6538 digit-for-digit.</p></figure>
+<figure class="fig"><h2>The diffuseness is in the code, not the training run</h2><p class="how">One escape hatch remains: maybe abilities need many directions only because training wandered through many. Close it: take the Write, mathematically squeeze it to 8 dimensions, re-install, re-measure. <b>An 8-dimensional write still needs ~150 Loud directions to remove.</b> The mismatch is representational — the Write&#39;s own directions simply are not the Loud directions. The rank-1 control shows the instrument isn&#39;t blind: a truly one-dimensional write has Quorum exactly 1.</p>
+<div class="hgroup"><div class="hrow"><div class="hlabel">the full fine-tune</div><div class="htrack" data-tip="Full fine-tune write: quorum 205. Source: quorum R3, textvqa donor."><div class="hfill" style="width:93.2%;background:var(--loud)"></div><span class="hval" style="left:calc(93.2% + 8px)">205</span></div></div><div class="hrow"><div class="hlabel">same write, squeezed to 64 dims</div><div class="htrack" data-tip="SVD-truncated to rank 64: quorum still 140."><div class="hfill" style="width:63.6%;background:var(--loud)"></div><span class="hval" style="left:calc(63.6% + 8px)">140</span></div></div><div class="hrow"><div class="hlabel">squeezed to just 8 dims</div><div class="htrack" data-tip="Rank-8 — only 8 algebraic dimensions per matrix — still needs ~150 Loud directions to remove."><div class="hfill" style="width:69.5%;background:var(--loud)"></div><span class="hval" style="left:calc(69.5% + 8px)">153</span></div></div><div class="hrow"><div class="hlabel">a genuinely 1-dim write (control)</div><div class="htrack" data-tip="A true rank-1 update: quorum exactly 1 — the instrument CAN see compactness when it&amp;#39;s there."><div class="hfill" style="width:1.2%;background:var(--loud)"></div><span class="hval" style="left:calc(1.2% + 8px)">1</span></div></div></div>
+<p class="prov">Source: <code>2026-07-18_quorum_result.md</code> R3 (training-free SVD truncation; full 205 → r64 140 → r8 153 → r1 1.0). Companion control P3: destroy the Loud <em>ordering</em> and the advantage vanishes (3.8 → 156) — real variance structure, not a coordinate trick.</p></figure>
+<div class="act"><span class="pdots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>Part 4 of 5 — The causal test: a prediction is not a lever</div>
+<p class="sub" style="font-size:13px">Part 3 earned a predictor. Science that stops there ships a correlation dressed as a mechanism. So: if the Stiff share <em>causes</em> removability, steering it should steer the Quorum — and the steering must beat a matched control.</p>
+<figure class="fig"><h2>The kill: the lever is real — and it is not the Stiff directions</h2><p class="how">Add a penalty against writing into Stiff during training. It works spectacularly: Quorum 669 → 5 → 1 (orange). <b>Then the control: penalize a matched random subspace instead — it works just as well</b> (gray, 669 → 1). Any narrow penalty concentrates the update. The prediction from Part 3 stands; the causal lever it suggested is generic. This is the control most steering papers never run, and it is the difference between our claim and folklore.</p><p class="how">Two genuine asymmetries survive for the Stiff penalty — it actually lowers the footprint it targets (0.341 → 0.265; the random penalty leaves it untouched) and it costs 4× less competence (−6% vs −25%). And one flag for the future: <em>rewarding</em> stiffness makes an ability harder to remove (Quorum 1,601) — a possible protection knob, flagged, not claimed.</p>
+<div class="legend"><span><span class="chip" style="background:var(--stiff)"></span>penalize Stiff</span><span><span class="chip" style="background:var(--axis)"></span>penalize random (the control)</span></div>
+  <svg viewBox="0 0 660 260" role="img" style="width:100%;max-width:660px;height:auto"><line x1="60" y1="205" x2="540" y2="205" style="stroke:var(--grid)"/><text x="52" y="209" text-anchor="end" style="font-size:11px;fill:var(--muted)">1</text><line x1="60" y1="148" x2="540" y2="148" style="stroke:var(--grid)"/><text x="52" y="152" text-anchor="end" style="font-size:11px;fill:var(--muted)">10</text><line x1="60" y1="91" x2="540" y2="91" style="stroke:var(--grid)"/><text x="52" y="95" text-anchor="end" style="font-size:11px;fill:var(--muted)">100</text><line x1="60" y1="35" x2="540" y2="35" style="stroke:var(--grid)"/><text x="52" y="39" text-anchor="end" style="font-size:11px;fill:var(--muted)">1000</text><text x="60" y="223" text-anchor="middle" style="font-size:10.5px;fill:var(--muted)">no penalty</text><text x="300" y="223" text-anchor="middle" style="font-size:10.5px;fill:var(--muted)">small penalty (λ=0.01)</text><text x="540" y="223" text-anchor="middle" style="font-size:10.5px;fill:var(--muted)">strong penalty (λ=0.1)</text><polyline points="60,44 300,166 540,205" style="fill:none;stroke:var(--stiff);stroke-width:2"/><circle cx="60" cy="44" r="5.5" style="fill:var(--stiff);stroke:var(--surface);stroke-width:2" data-tip="penalize Stiff directions, no penalty: quorum 669.5"/><circle cx="300" cy="166" r="5.5" style="fill:var(--stiff);stroke:var(--surface);stroke-width:2" data-tip="penalize Stiff directions, small penalty (λ=0.01): quorum 4.8"/><circle cx="540" cy="205" r="5.5" style="fill:var(--stiff);stroke:var(--surface);stroke-width:2" data-tip="penalize Stiff directions, strong penalty (λ=0.1): quorum 1"/><polyline points="60,44 300,205 540,205" style="fill:none;stroke:var(--axis);stroke-width:2"/><circle cx="60" cy="44" r="5.5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="penalize random directions, no penalty: quorum 669.5"/><circle cx="300" cy="205" r="5.5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="penalize random directions, small penalty (λ=0.01): quorum 1"/><circle cx="540" cy="205" r="5.5" style="fill:var(--axis);stroke:var(--surface);stroke-width:2" data-tip="penalize random directions, strong penalty (λ=0.1): quorum 1"/><circle cx="60" cy="23" r="5.5" style="fill:var(--stiff);stroke:var(--surface);stroke-width:2" data-tip="REWARD stiffness instead (λ=−0.01): quorum rises to 1,601 — the ability becomes HARDER to remove"/><text x="70" y="27" style="font-size:10.5px;fill:var(--stiff)">reward stiffness instead → 1,601 (harder to remove)</text></svg>
+<p class="prov">Source: <code>2026-07-18_fulcrum_result.md</code> Leg B — H_steerable real but GENERIC; curvature-specificity refuted by the matched random-subspace control at every λ.</p></figure>
+<figure class="fig"><h2>Why the direct route was structurally blocked: a rank-r edit cannot reach most of the space</h2><p class="how">The other way to pull the lever — edit the trained model directly, no retraining — ran into arithmetic. An edit of rank r touches an r-dimensional slice of the 2,048-dimensional space; at least 1 − r/2048 of any ability&#39;s content is untouchable, guaranteed. Drag r and watch how little even a generous edit can address. This is why the test-time leg returned INSUFFICIENT rather than refuted: at the affordable strip, ~81% of every ability&#39;s content was simply out of reach, so "the lever did not move" and "the lever cannot be gripped this way" cannot be told apart.</p>
+<div class="toyui" style="max-width:560px">
+<input type="range" id="rc_s" min="0" max="6" value="2" style="width:100%">
+<div><div class="mlabel" id="rc_read"></div>
+<div class="htrack" style="height:26px"><div class="hfill" id="rc_fill" style="height:20px;background:var(--loud)"></div><div class="hband" id="rc_lock" style="right:0"></div></div>
+<div class="mlabel">blue = reachable by the edit · gray = guaranteed untouchable</div></div>
+</div>
+<p class="prov">The bound is algebra (1 − r/d). Measured cap at FULCRUM&#39;s strip: 0.811 — <code>2026-07-18_fulcrum_result.md</code> Leg A, frozen verdict INSUFFICIENT-primary.</p></figure>
+<div class="act"><span class="pdots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>Part 5 of 5 — The audit: why you can believe Parts 1–4</div>
+<p class="sub" style="font-size:13px">Two of this program&#39;s eight studies exist to attack the other six. What they caught is the reason the confident claims above deserve confidence.</p>
+<figure class="fig"><h2>The reproducibility trap: measure the "important 20 directions" twice, agree 18.6%</h2><p class="how">The Stiff map is estimated from data — so estimate it three independent times and compare the top directions each run finds. At rank 20 — exactly the working rank an earlier study in this program froze — the runs agree on <b>18.6%</b> of their directions. Narrow "most important directions" lists are not stable objects; only the broad subspace (rank ~350+) reproduces. Every result on this page that touches Stiff uses the broad, certified object — because this figure forced it to.</p>
+<div style="margin:10px 0 4px"><svg viewBox="0 0 320 150" style="max-width:320px;width:100%" role="img" data-tip="Two independent measurements of the same top-20 Stiff directions. Green spokes: directions both runs agree on (18.6% of 20 is about 4). Every other spoke appears in only one run."><line x1="80" y1="70" x2="132.0" y2="70.0" style="stroke:var(--neut);stroke-width:3"/><line x1="80" y1="70" x2="129.5" y2="86.1" style="stroke:var(--neut);stroke-width:3"/><line x1="80" y1="70" x2="122.1" y2="100.6" style="stroke:var(--neut);stroke-width:3"/><line x1="80" y1="70" x2="110.6" y2="112.1" style="stroke:var(--neut);stroke-width:3"/><line x1="80" y1="70" x2="96.1" y2="119.5" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="80.0" y2="122.0" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="63.9" y2="119.5" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="49.4" y2="112.1" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="37.9" y2="100.6" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="30.5" y2="86.1" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="28.0" y2="70.0" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="30.5" y2="53.9" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="37.9" y2="39.4" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="49.4" y2="27.9" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="63.9" y2="20.5" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="80.0" y2="18.0" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="96.1" y2="20.5" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="110.6" y2="27.9" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="122.1" y2="39.4" style="stroke:var(--loud);stroke-width:1.6"/><line x1="80" y1="70" x2="129.5" y2="53.9" style="stroke:var(--loud);stroke-width:1.6"/><line x1="240" y1="70" x2="292.0" y2="70.0" style="stroke:var(--neut);stroke-width:3"/><line x1="240" y1="70" x2="289.5" y2="86.1" style="stroke:var(--neut);stroke-width:3"/><line x1="240" y1="70" x2="282.1" y2="100.6" style="stroke:var(--neut);stroke-width:3"/><line x1="240" y1="70" x2="270.6" y2="112.1" style="stroke:var(--neut);stroke-width:3"/><line x1="240" y1="70" x2="256.1" y2="119.5" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="240.0" y2="122.0" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="223.9" y2="119.5" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="209.4" y2="112.1" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="197.9" y2="100.6" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="190.5" y2="86.1" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="188.0" y2="70.0" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="190.5" y2="53.9" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="197.9" y2="39.4" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="209.4" y2="27.9" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="223.9" y2="20.5" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="240.0" y2="18.0" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="256.1" y2="20.5" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="270.6" y2="27.9" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="282.1" y2="39.4" style="stroke:var(--stiff);stroke-width:1.6"/><line x1="240" y1="70" x2="289.5" y2="53.9" style="stroke:var(--stiff);stroke-width:1.6"/><text x="44" y="140" style="font-size:10.5px;fill:var(--muted)">measurement run A</text><text x="204" y="140" style="font-size:10.5px;fill:var(--muted)">measurement run B</text><text x="118" y="14" style="font-size:11px;fill:var(--neut)">shared: ~4 of 20</text></svg><span class="schem">schematic of the 18.6%</span></div>
+  <div class="hgroup"><div class="hrow"><div class="hlabel">top 5 directions</div><div class="htrack" data-tip="Rank 5: independent measurements agree 39.5%; random floor 0.2%. Source: cleave R1."><div class="hband" style="left:0;width:0.2%"></div><div class="hfill" style="width:39.5%;background:var(--loud)"></div><span class="hval" style="left:calc(39.5% + 8px)">39.5%</span></div></div><div class="hrow"><div class="hlabel" style="font-weight:650">top 20 directions</div><div class="htrack" data-tip="Rank 20: independent measurements agree 18.6%; random floor 1.0%. Source: cleave R1."><div class="hband" style="left:0;width:1.0%"></div><div class="hfill" style="width:18.6%;background:var(--stiff)"></div><span class="hval" style="left:calc(18.6% + 8px)">18.6%</span></div></div><div class="hrow"><div class="hlabel">top 350 directions</div><div class="htrack" data-tip="Rank 350: independent measurements agree 91.4%; random floor 17.1%. Source: cleave R1."><div class="hband" style="left:0;width:17.1%"></div><div class="hfill" style="width:91.4%;background:var(--loud)"></div><span class="hval" style="left:calc(91.4% + 8px)">91.4%</span></div></div><div class="hrow"><div class="hlabel">top 679 directions</div><div class="htrack" data-tip="Rank 679: independent measurements agree 97.4%; random floor 33.2%. Source: cleave R1."><div class="hband" style="left:0;width:33.2%"></div><div class="hfill" style="width:97.4%;background:var(--loud)"></div><span class="hval" style="left:calc(97.4% + 8px)">97.4%</span></div></div></div>
+<p class="prov">Source: <code>2026-07-17_cleave_result.md</code> R1 — three independent measurements (disjoint items × seed families); gray = the agreement random directions would show. What survives re-measurement: the operator&#39;s action and the Loud basis.</p></figure>
+<figure class="fig"><h2>The whole arc in one map</h2><p class="how">Eight studies, read left to right: six of groundwork and nulls, one genuine prediction, one killed lever — with the two caught errors marked as loudly as the wins, because catching them is what licenses believing the rest.</p>
+<div class="arc"><div class="node "><b>RATION</b>The Stiff map is a diagnostic, not a compression guide; first proof Loud ⊥ Stiff.<span class="verd">null → lesson</span></div><div class="node "><b>STENCIL</b>Building new abilities inside Stiff comes out worst.<span class="verd">null → lesson</span></div><div class="node "><b>CARRY</b>The Stiff slice of the Write carries the function, 24/24.<span class="verd">signal</span></div><div class="node "><b>SPECTER</b>Writes land in Stiff (0.75–0.80 vs 0.5 chance); the two-regime law seals.<span class="verd">signal</span></div><div class="node "><b>HANDLE → CONFLUX</b>"Distinct backbone" claim corrected: a projection artifact. The backbone is the Write itself.<span class="verd">caught error</span></div><div class="node "><b>CLEAVE</b>Top-20 "important directions" reproduce at 18.6% — narrow lists aren&#39;t real objects.<span class="verd">caught error</span></div><div class="node win"><b>QUORUM</b>The spectrum (1→1,028) + the Stiff share predicts removability (ρ 0.65, FDR).<span class="verd">first predictive result</span></div><div class="node kill"><b>FULCRUM</b>The causal test: the lever is generic, not Stiff-specific. Prediction stands; knob dies.<span class="verd">hypothesis killed</span></div></div>
+<p class="prov">Verdict-level chain; every box&#39;s numbers live in its sealed result doc on branch <code>main</code>. All eight: PaliGemma fine-tune family, frozen pre-registrations, adversarial critic passes.</p></figure>
+<figure class="fig"><h2>Appendix — the formal glossary</h2><p class="how">Every plain word on this page pinned to its precise mathematical object, so a technical reader can verify the popular language never drifted from what was measured.</p><details><summary>the formal glossary — page word → precise object</summary><table>
+<tr><th>page word</th><th>precise object</th><th>measured by</th></tr>
+<tr><td>Loud directions</td><td>top eigenvectors of Σ = E[x xᵀ] (activation second-moment; un-centered PCA / "energy basis")</td><td>residual-stream statistics (house instruments)</td></tr>
+<tr><td>Stiff directions</td><td>top eigenvectors of the Gauss–Newton/Fisher curvature operator F̄ (the "susceptibility" operator Q)</td><td><code>specter</code>: perturbations pushed through the full model; spectral completion gated, fp32-certified</td></tr>
+<tr><td>energy / energy share</td><td>‖P<sub>S</sub>·ΔW‖²⁄‖ΔW‖² — Pythagorean fraction of squared length in subspace S</td><td><code>carry</code>, <code>quorum</code> footprints</td></tr>
+<tr><td>the Write</td><td>ΔW = W_finetuned − W_base, per weight matrix</td><td>weight diff, banked per fine-tune</td></tr>
+<tr><td>Quorum</td><td>n★ — smallest removal rank at which retention &lt; 0.946 (threshold frozen pre-data)</td><td><code>quorum</code> removal ladders</td></tr>
+</table></details><p class="prov">Operator identities and gates: <code>specter</code>, <code>quorum</code> §2, house instrument docs.</p></figure>
+<p class="sub" style="font-size:12.5px;color:var(--muted)">Standards: every number recomputed from sealed analysis artifacts, never quoted from summaries; the crown scatter re-joined from the raw census reproduces the sealed ρ = 0.6538 digit-for-digit; palettes colorblind-validated in both themes; every chart carries hover detail and its source; schematics are badged as schematics. Companion page: the lineage dashboard (what survives fine-tuning across the model chain).</p>
+</div>
+<div id="tip" role="tooltip"></div>
+<script>
+const tip = document.getElementById('tip');
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest('[data-tip]');
+  if (!t) { tip.style.display='none'; return; }
+  tip.textContent = t.dataset.tip;
+  tip.style.display='block';
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 340) + 'px';
+  tip.style.top = Math.min(e.clientY + 14, innerHeight - 60) + 'px';
+});
+</script>
+<script>
+(() => {
+const cv = document.getElementById('mth'); if (!cv) return;
+const ctx = __crisp(cv), C = 160;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+const AL = -0.35, AS = AL + Math.PI/2;
+const E  = t => 110*Math.pow(Math.cos(t-AL),2) + 32*Math.pow(Math.sin(t-AL),2);
+const S  = t => 110*Math.pow(Math.cos(t-AS),2) + 32*Math.pow(Math.sin(t-AS),2);
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647 - 0.5;
+const cloud = [];
+for (let i = 0; i < 60; i++) { const a = rnd()*2.6, b = rnd()*0.9;
+  cloud.push([a*110*Math.cos(AL) - b*32*Math.sin(AL), a*110*Math.sin(AL) + b*32*Math.cos(AL)]); }
+let mode = 'loud';
+function polar(f, color) { ctx.strokeStyle = color; ctx.globalAlpha = .6; ctx.shadowColor = color; ctx.shadowBlur = 8; ctx.beginPath();
+  for (let d = 0; d <= 360; d += 4) { const t = d*Math.PI/180, r = f(t);
+    const x = C + r*Math.cos(t), y = C + r*Math.sin(t);
+    d ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+  ctx.stroke(); ctx.globalAlpha = 1; ctx.shadowBlur = 0; }
+function draw() {
+  ctx.clearRect(0,0,320,320);
+  const t = document.getElementById('mth_t').value * Math.PI/180;
+  if (mode !== 'stiff') { ctx.fillStyle = css('--muted'); ctx.globalAlpha = .55;
+    cloud.forEach(p => { ctx.beginPath(); ctx.arc(C+p[0], C+p[1], 2.4, 0, 7); ctx.fill();
+      const k = p[0]*Math.cos(t) + p[1]*Math.sin(t);
+      ctx.fillRect(C + k*Math.cos(t) - 1.5, C + k*Math.sin(t) - 1.5, 3, 3); }); ctx.globalAlpha = 1; }
+  if (mode === 'loud' || mode === 'both') polar(E, css('--loud'));
+  if (mode === 'stiff' || mode === 'both') polar(S, css('--stiff'));
+  ctx.strokeStyle = css('--ink'); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(C - 150*Math.cos(t), C - 150*Math.sin(t));
+  ctx.lineTo(C + 150*Math.cos(t), C + 150*Math.sin(t)); ctx.stroke(); ctx.lineWidth = 1;
+  const v = (mode === 'stiff' ? S(t) : E(t)) / 110;
+  document.getElementById('mth_m').style.width = (v*100).toFixed(0) + '%';
+  document.getElementById('mth_m').style.background = mode === 'stiff' ? css('--stiff') : css('--loud');
+  document.getElementById('mth_read').textContent =
+    (mode === 'stiff' ? 'Stiffness (output wobble per unit push): ' : 'Loudness (mean squared projection): ') + (v*100).toFixed(0) + '% of max' + (mode === 'both' ? ' — note the two long axes disagree' : '');
+}
+document.getElementById('mth_t').addEventListener('input', draw);
+document.getElementById('mm_loud').onclick  = () => { mode = 'loud'; draw(); };
+document.getElementById('mm_stiff').onclick = () => { mode = 'stiff'; draw(); };
+document.getElementById('mm_both').onclick  = () => { mode = 'both'; draw(); };
+draw();
+})();
+</script>
+<script>
+(() => {
+const cv = document.getElementById('toy'); if (!cv) return;
+const ctx = __crisp(cv);
+const C = 170, ANG = -0.35;
+const ul = [Math.cos(ANG), Math.sin(ANG)], us = [-Math.sin(ANG), Math.cos(ANG)];
+const w0 = {l: 120, s: 62};
+let w = {...w0};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888';
+function draw() {
+  ctx.clearRect(0,0,340,340);
+  ctx.save(); ctx.translate(C,C);
+  ctx.strokeStyle = css('--stiff'); ctx.globalAlpha = .35; ctx.beginPath();
+  ctx.ellipse(0,0,46,122,ANG+Math.PI/2,0,7); ctx.stroke(); ctx.globalAlpha = 1;
+  const axis = (u,color,lbl) => { ctx.strokeStyle=color; ctx.setLineDash([5,4]); ctx.beginPath();
+    ctx.moveTo(-u[0]*150,-u[1]*150); ctx.lineTo(u[0]*150,u[1]*150); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=color; ctx.font='11px system-ui'; ctx.fillText(lbl, u[0]*152-14, u[1]*152+4); };
+  axis(ul, css('--loud'), 'Loud'); axis(us, css('--stiff'), 'Stiff');
+  const wx = w.l*ul[0]+w.s*us[0], wy = w.l*ul[1]+w.s*us[1];
+  const proj = (k,u,color) => { ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.globalAlpha=.8;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(k*u[0],k*u[1]); ctx.stroke(); ctx.globalAlpha=1; };
+  proj(w.l, ul, css('--loud')); proj(w.s, us, css('--stiff'));
+  ctx.shadowColor = css('--ink'); ctx.shadowBlur = 6; ctx.strokeStyle = css('--ink'); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(wx,wy); ctx.stroke();
+  const a = Math.atan2(wy,wx);
+  ctx.beginPath(); ctx.moveTo(wx,wy);
+  ctx.lineTo(wx-10*Math.cos(a-.4), wy-10*Math.sin(a-.4));
+  ctx.lineTo(wx-10*Math.cos(a+.4), wy-10*Math.sin(a+.4));
+  ctx.closePath(); ctx.fillStyle = css('--ink'); ctx.fill();
+  ctx.lineWidth = 1; ctx.restore();
+  const size = Math.hypot(w.l,w.s)/Math.hypot(w0.l,w0.s);
+  const abl = Math.pow(Math.abs(w.s)/w0.s, 2);
+  document.getElementById('m_size').style.width = (size*100).toFixed(0)+'%';
+  const mi = document.getElementById('m_abl'); mi.style.width = (Math.min(abl,1)*100).toFixed(0)+'%';
+  mi.style.background = abl > .5 ? css('--neut') : css('--stiff');
+  const tot = Math.abs(w.l)+Math.abs(w.s) || 1;
+  document.getElementById('toyread').textContent =
+    'Write size: ' + (size*100).toFixed(0) + '% · ability: ' + (Math.min(abl,1)*100).toFixed(0) +
+    '% · Loud share of size: ' + (100*Math.abs(w.l)/tot).toFixed(0) + '%';
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let anim = null;
+function go(target) {
+  if (anim) clearInterval(anim);
+  if (reduce) { w = {...target}; draw(); return; }
+  const from = {...w}; let t = 0;
+  anim = setInterval(() => { t += 0.08; const e = t>=1?1:1-Math.pow(1-t,3);
+    w = {l: from.l+(target.l-from.l)*e, s: from.s+(target.s-from.s)*e}; draw();
+    if (t >= 1) { clearInterval(anim); anim = null; } }, 16);
+}
+document.getElementById('b_loud').onclick  = () => go({l: 0, s: w.s});
+document.getElementById('b_stiff').onclick = () => go({l: w.l, s: 0});
+document.getElementById('b_reset').onclick = () => go({...w0});
+let dragging = false;
+const set = e => { const r = cv.getBoundingClientRect();
+  const x = e.clientX-r.left-C, y = e.clientY-r.top-C;
+  w = {l: x*ul[0]+y*ul[1], s: x*us[0]+y*us[1]}; draw(); };
+cv.addEventListener('pointerdown', e => { dragging = true; set(e); });
+addEventListener('pointermove', e => dragging && set(e));
+addEventListener('pointerup', () => dragging = false);
+draw();
+})();
+</script>
+<script>
+(() => {
+const s = document.getElementById('rc_s'); if (!s) return;
+const RANKS = [1, 8, 64, 256, 679, 1024, 2048];
+function upd() {
+  const r = RANKS[s.value], f = r/2048;
+  document.getElementById('rc_fill').style.width = (f*100).toFixed(1) + '%';
+  document.getElementById('rc_lock').style.left = (f*100).toFixed(1) + '%';
+  document.getElementById('rc_read').textContent = 'edit rank r = ' + r + '  →  reachable: ' + (f*100).toFixed(1) + '% · untouchable: ' + ((1-f)*100).toFixed(1) + '%';
+}
+s.addEventListener('input', upd); upd();
+})();
+</script>
+<script>
+document.addEventListener('click', e => {
+  const b = e.target.closest('.quizbox button'); if (!b) return;
+  const box = b.closest('.quizbox');
+  const rev = box.querySelector('.qreveal');
+  const correct = +rev.dataset.correct;
+  box.querySelectorAll('button').forEach((x,i) => {
+    x.style.borderColor = i === correct ? 'var(--neut)' : (x === b ? 'var(--stiff)' : 'var(--axis)');
+    x.style.borderWidth = (i === correct || x === b) ? '2px' : '1px';
+    if (i === correct) x.innerHTML += ' &nbsp;✓ measured';
+    else if (x === b) x.innerHTML += ' &nbsp;← your guess';
+    x.disabled = true; x.style.opacity = 1;
+  });
+  rev.style.display = 'block';
+}, {once: false});
+</script>
