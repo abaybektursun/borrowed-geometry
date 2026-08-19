@@ -1,26 +1,18 @@
 {
   "program": "gutenberg",
-  "commit_sha": "2772f836c9fbb1e9b949f8b48c62eec61676ae52",
+  "commit_sha": "2b92a416f64833db21aecd8634c28779668a4078",
   "branch": "science/gutenberg",
-  "infra_tree": "967f146585f51742e71d249731d963b3241f58af",
+  "infra_tree": "caf83b75f61b1aa424e361dde49d35de150e9b59",
   "infra_worktree_sha256": "213339191c09638c86b26e069af05c49f7c3ece03cb09b915540c06e536e1566",
   "tags_at_head": [],
   "dirty": true,
   "dirty_files": [
-    "infra/aws_pg/jobs/gutenberg_gbb_spectrum.py",
-    "infra/pg/gutenberg_core.py",
-    "infra/pg/test_gutenberg_core.py",
-    "papers/highenergy-lowgain/DRAFT.md",
+    "infra/pg/gutenberg_provenance.json",
+    "infra/aws_pg/jobs/gutenberg_gb2b_o1gain.py",
     "infra/vast/operations/",
-    "papers/highenergy-lowgain/ARTIFACTS.md",
-    "papers/highenergy-lowgain/artifacts_manifest.json",
-    "papers/highenergy-lowgain/make_manifest.py",
     "papers/highenergy-lowgain/out/",
-    "papers/highenergy-lowgain/reproduce.sh",
-    "scripts/gutenberg_stamp.py",
-    "studies/lineage/paligemma1-pi0/research/gutenberg_spend.json",
-    "studies/lineage/paligemma1-pi0/research/invariant_core_func.json"
+    "studies/lineage/paligemma1-pi0/research/gutenberg_spend.json"
   ],
-  "stamped_utc": "2026-08-19T23:28:43Z",
+  "stamped_utc": "2026-08-19T23:33:18Z",
   "source": "scripts/gutenberg_stamp.py"
 }

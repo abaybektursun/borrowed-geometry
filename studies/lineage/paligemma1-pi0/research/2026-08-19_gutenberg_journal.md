@@ -253,3 +253,63 @@ BANKED a1 core at J ≥ 0.99 on all 18 layers before any new number is trusted.
 input and transcribed it wrong in the 4th decimal (0.058647 vs 0.058575). A self-check against
 the artifact caught it; the job now READS the value from GB-A's JSON and never transcribes it.
 This is the house provenance rule earning its keep inside a single session.
+
+## 2026-08-19 — GB-7(a) blind different-model score: **SOLID (19/24)**, and it found a real bug
+
+Register: blind, different model, given ONLY the built PDF text and the figure — no repo, no spec,
+no journal. Verdict **SOLID**, "one pre-registered test away from ENDURING, one undisclosed
+construction detail away from MEDIOCRE". Director prediction (§7: SOLID at first pass, p=0.7)
+**LANDED**. Per-dimension: question 3 · claims discipline 2 · nulls/controls 3 · falsifiability 3 ·
+mechanism honesty 2 · artifact/repro 2 · robustness 2 · information 2.
+
+The swing observation it named is exactly GB-4: if the two-factor surface lands held-out against
+energy-alone, reader gain stops being a correlate and the paper goes ENDURING. That arm is
+already frozen and queued, which is the right place for it to be.
+
+**It caught a defect I introduced in the GB-6 rewrite, and it is the program's own house failure
+mode.** §2, writing about O1, quoted the weight-null-space overlap (0.038, 2.4× chance) and a
+reader gain (4e-5) that belong to **O2** — a substrate crossing inside the very firewall the paper
+declares two sections later. The f_perp-class conflation, committed by me while fixing the
+f_perp-class conflation. Response: not a re-wording but a measurement — **GB-2b** (post-critic
+arm, launched) computes reader gain at q/k/v/gate_proj AND the singular-subspace overlaps on O1's
+own banks against PG1's own decoder weights, same instrument as GB-2, so §2 and §5 will both be
+about the object §3 is about. This also closes the reviewer's second-weakest-point: the mechanism
+had never been measured on the object carrying the phenomenon except via the VOID-tagged arm.
+
+Other findings accepted and fixed in the paper (all real):
+- **The VOID token did not travel.** The abstract and R3 quoted the 14B 4.96× with no qualifier,
+  contradicting Appendix B's own stated policy. Fixed in both places.
+- **The energy-matched null's construction was undefined**, leaving open a reading where the twin
+  was a ~500-dim subspace or a 4× over-subtraction — both of which would bias our way. Neither is
+  what runs: it is a rank-32 orthogonal projection drawn inside the top-m eigenspace, so dimension
+  and operation are held fixed and only directions differ. Now stated in §3. (Had the reviewer's
+  alternative been what ran, the honest headline would have become the spectrum-matched 2.44×.)
+- **The existence row led with z.** A rotation null has almost no variance, so z=−759 is partly a
+  fact about the null. Now leads with effect size (median real/null 0.19/0.33/0.45 at k=8/32/128,
+  range 7e-6 to 0.64) and adds the well-posedness check: a consensus band needs ≥ d/rank(ΔW)
+  fine-tunes for the Gram to have no forced kernel — 8 for multi-query k_proj at d=2048, 1 for the
+  square types — and 24 clears it for every type, which the 5-FT cores elsewhere do not.
+- **"Re-prices published results" was refuted by our own positive control** (top-energy
+  coordinates cost 4 orders of magnitude more than the Haar band — for THOSE objects energy does
+  buy deletion cost). Scoped to a claim about method, not about anyone's result.
+- **O2/O3's construction was never defined in the paper.** Now defined in Appendix E.
+- Also fixed: the k_proj double standard (bottom-k selection vs reader gain — different uses of
+  one architectural fact, now explained), the complement's off-path amplification (1.5× at
+  gate_proj, visible only in the figure, unexplained and now disclosed), the dose rule's post-hoc
+  switch stated as a degree of freedom, and §8's benchmark sentence changed from "buys no
+  capability" to "this benchmark has no headroom and cannot speak to it".
+
+**The novelty challenge is the most serious finding and is under independent verification.** The
+reviewer named four prior works, one of which (arXiv:2604.20682, "Variance Is Not Importance",
+April 2026) allegedly states the energy/function separability thesis in its title on two families,
+and another (arXiv:2605.16600) allegedly reports alignment updates concentrating ALONG principal
+q/k input directions — prima facie the OPPOSITE SIGN to R1 on the same matrix class. If both hold,
+that is either a genuine regime boundary (preference alignment vs supervised VQA fine-tuning) or
+one of us is wrong, and silence is not an option. A verification agent is checking all four at
+their arXiv sources before any citation is written, because a hallucinated ID cited is far worse
+than an unresolved one. GB-C's earlier NO-SCOOP used different query phrasings and did not reach
+these; that is a limitation of that sweep, recorded.
+
+Assessment of the tier itself: SOLID is the right verdict for what is currently banked. The
+reviewer's own runner-up downside scenario (the energy-matched arm being operation-mismatched) is
+now closed by disclosure, and the upside scenario is GB-4.
