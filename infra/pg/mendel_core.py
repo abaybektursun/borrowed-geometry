@@ -312,6 +312,56 @@ def paired_delta_ci(treatment, control, *, n_boot: int = N_BOOT, seed: int = 133
             "treatment_mean": float(t.mean()), "control_mean": float(c.mean())}
 
 
+def permutation_pvalue_multi(values, labels, *, n_perm: int = 10000, seed: int = 1337) -> dict:
+    """Label-permutation test for MORE THAN TWO groups (§5's shuffle test, k-group form).
+
+    `permutation_pvalue` is structurally two-group: its statistic is a difference of group means
+    and it enumerates with comb(n, n_a). Handed three labels it asserts rather than guessing, which
+    is right — but an arm with three groups then has no shuffle member at all, and MN-13 (three
+    faculty hops) hit exactly that, after computing its entire 810-cell grid.
+
+    The statistic here is the between-group sum of squares,  sum_g n_g (mean_g - grand_mean)^2,
+    which is the natural k-group generalisation: it is large when the labels carry information
+    about the value and zero when every group has the same mean. It is one-sided by construction —
+    the between-group SS cannot be negative, and "more separated than chance" is the only
+    direction that means anything — so unlike the two-group test there is no `two_sided` knob to
+    get wrong.
+
+    Sampled only. Exact enumeration over k-group assignments is multinomial and is not attempted
+    for any size this program produces; the method is RECORDED either way so a reader never has to
+    guess which they were given.
+    """
+    import numpy as np
+    v = np.asarray(values, dtype=np.float64).ravel()
+    lab = np.asarray(labels).ravel()
+    assert v.shape == lab.shape, f"values/labels length mismatch {v.shape} vs {lab.shape}"
+    uniq = sorted(set(lab.tolist()))
+    assert len(uniq) >= 2, f"permutation_pvalue_multi needs at least two groups, got {uniq}"
+    masks = [lab == g for g in uniq]
+    assert all(m.sum() > 0 for m in masks), "every group must be non-empty"
+
+    def stat(order):
+        grand = v.mean()
+        w = v[order]
+        out, i = 0.0, 0
+        for m in masks:
+            n = int(m.sum())
+            out += n * (float(w[i:i + n].mean()) - grand) ** 2
+            i += n
+        return out
+
+    ident = np.concatenate([np.nonzero(m)[0] for m in masks])
+    obs = stat(ident)
+    rng = np.random.default_rng(seed)
+    draws = np.array([stat(rng.permutation(v.size)) for _ in range(n_perm)])
+    # +1 top and bottom, as in the two-group test: the observed labelling is itself a permutation.
+    p = float(((draws >= obs).sum() + 1) / (draws.size + 1))
+    return {"observed": float(obs), "p_value": p, "n_draws": int(draws.size),
+            "method": "sampled", "statistic": "between_group_sum_of_squares",
+            "two_sided": False, "seed": int(seed), "groups": uniq,
+            "group_means": {str(g): float(v[m].mean()) for g, m in zip(uniq, masks)}}
+
+
 def permutation_pvalue(values, labels, *, n_perm: int = 10000, seed: int = 1337,
                        two_sided: bool = True) -> dict:
     """Label-permutation test on the difference of group means (§5's shuffle test).

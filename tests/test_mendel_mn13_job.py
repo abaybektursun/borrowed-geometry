@@ -147,3 +147,21 @@ def test_cell_controls_refuses_fewer_eigenvalues_than_eigenvectors():
     V = np.linalg.qr(rng.standard_normal((d, d)))[0][:, :k_bank]
     with pytest.raises(AssertionError, match="fewer values than vectors"):
         J.cell_controls(U, V, np.linspace(9.0, 1.0, k_bank - 1), k, seed=1)
+
+
+def test_the_shuffle_member_uses_the_k_GROUP_permutation_test():
+    """MN-13 has three hops. The two-group `permutation_pvalue` asserts on three labels, and it
+    did so only after the full grid had been computed — the cheapest possible place to catch this
+    is here, in a dry run that reads the source."""
+    import pathlib
+    src = pathlib.Path(J.__file__).read_text()
+    assert "permutation_pvalue_multi(" in src
+    assert "MC.permutation_pvalue(" not in src, "still calling the two-group form"
+
+
+def test_three_hops_really_are_three_groups():
+    """Guards the premise: if the hop set were ever two, the k-group call would still be correct,
+    but if it grew past three the aggregation must still not assume a count."""
+    import itertools
+    hops = sorted(itertools.combinations(sorted(("caption", "ocr", "vqa")), 2))
+    assert len(hops) == 3

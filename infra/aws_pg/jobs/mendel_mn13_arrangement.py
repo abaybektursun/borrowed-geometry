@@ -223,7 +223,12 @@ def main():
 
     # ---- the shuffle member: hop labels permuted on the sink fraction, at the primary k --------
     prim = [c for c in cells if c["k"] == K_PRIMARY]
-    perm = MC.permutation_pvalue([c["sink"] for c in prim], [c["hop"] for c in prim], seed=a.seed)
+    # THREE hops, so the k-group form. `permutation_pvalue` is structurally two-group (its
+    # statistic is a difference of means and it enumerates with comb(n, n_a)); handed three labels
+    # it asserts, which it should — but it left this arm with no shuffle member, and the assert
+    # fired only AFTER the whole 810-cell grid had been computed.
+    perm = MC.permutation_pvalue_multi([c["sink"] for c in prim], [c["hop"] for c in prim],
+                                       seed=a.seed)
     at.add_ci("arrangement_write_fraction", [c["sink"] for c in prim], bank_id="sink",
               control_id=MC.SHUFFLE, seed=a.seed,
               flags={"p_hop_label_permutation": perm["p_value"], "method": perm["method"]})

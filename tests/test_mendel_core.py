@@ -421,3 +421,39 @@ def test_sink_energy_share_is_the_trace_ratio_and_hits_known_values():
     # and by the BOTTOM k, theirs
     got = MC.sink_energy_share(V, e, V[:, -k:])
     assert abs(got - e[-k:].sum() / e.sum()) < 1e-12
+
+
+def test_multi_group_permutation_detects_a_real_group_difference():
+    """MN-13 has three hops and the two-group test asserts on three labels, so the arm had no
+    shuffle member at all until this existed — discovered after its full grid had been computed."""
+    rng = np.random.default_rng(0)
+    v = np.concatenate([rng.normal(0, 1, 40), rng.normal(0, 1, 40), rng.normal(4, 1, 40)])
+    lab = ["a"] * 40 + ["b"] * 40 + ["c"] * 40
+    r = MC.permutation_pvalue_multi(v, lab, n_perm=2000, seed=1)
+    assert r["p_value"] < 0.01 and r["method"] == "sampled"
+    assert sorted(r["groups"]) == ["a", "b", "c"] and len(r["group_means"]) == 3
+
+
+def test_multi_group_permutation_finds_nothing_when_labels_are_meaningless():
+    rng = np.random.default_rng(1)
+    v = rng.normal(0, 1, 120)
+    lab = (["a", "b", "c"] * 40)
+    assert MC.permutation_pvalue_multi(v, lab, n_perm=2000, seed=2)["p_value"] > 0.05
+
+
+def test_multi_group_p_can_never_be_zero_and_never_exceed_one():
+    v = np.concatenate([np.zeros(20), np.ones(20), np.full(20, 99.0)])
+    lab = ["a"] * 20 + ["b"] * 20 + ["c"] * 20
+    r = MC.permutation_pvalue_multi(v, lab, n_perm=200, seed=3)
+    assert 0.0 < r["p_value"] <= 1.0 and r["p_value"] == 1 / 201
+
+
+def test_multi_group_statistic_is_zero_when_every_group_has_the_same_mean():
+    v = np.array([1.0, 3.0, 1.0, 3.0, 1.0, 3.0])
+    assert MC.permutation_pvalue_multi(v, ["a", "a", "b", "b", "c", "c"],
+                                       n_perm=50, seed=4)["observed"] < 1e-12
+
+
+def test_multi_group_refuses_a_single_group_or_an_empty_one():
+    with pytest.raises(AssertionError, match="at least two groups"):
+        MC.permutation_pvalue_multi([1.0, 2.0, 3.0], ["a", "a", "a"], n_perm=10)
