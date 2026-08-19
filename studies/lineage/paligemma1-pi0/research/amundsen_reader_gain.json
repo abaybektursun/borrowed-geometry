@@ -1,0 +1,269 @@
+{
+  "what": "EXPLORATORY: reader gain of each 32-dim bank under gemma-2b's q_proj, and the overlap of core32 with the weight's low-singular subspace. Motivated by AM-1/AM-1b/AM-3: the sink is cheap for its energy \u2014 is it because the READER attenuates it? Extended to every reader of the same tensor (q/k/v share the input_layernorm output that AM-3's dose acts on; gate_proj reads the post-attention norm and is included as an off-path reference).",
+  "weights": "google/gemma-2b model-00001-of-00002.safetensors (range-read q_proj only)",
+  "banks": "s3://.../shackleton_census_g2b/out/banks/",
+  "k": 32,
+  "per_layer": [
+    {
+      "layer": 0,
+      "gain_core32": 0.05445550116498927,
+      "gain_anti32": 3.36329265667418,
+      "gain_haar32": 0.5884783699081951,
+      "gain_bottomsigma32": 3.954365854717252e-06,
+      "gain_topsigma32": 6.760626355219436,
+      "gain_allmean": 0.5955823913613688,
+      "overlap_core_bottom32": 0.01989750729370919,
+      "overlap_core_bottom256": 0.40341461429426495,
+      "overlap_core_top32": 0.000298219586130677
+    },
+    {
+      "layer": 1,
+      "gain_core32": 0.1678060435568332,
+      "gain_anti32": 4.409996044940547,
+      "gain_haar32": 1.0070438284859076,
+      "gain_bottomsigma32": 4.217356864907458e-05,
+      "gain_topsigma32": 12.177249569717814,
+      "gain_allmean": 0.9936132981139902,
+      "overlap_core_bottom32": 0.0348957792941907,
+      "overlap_core_bottom256": 0.279728415397338,
+      "overlap_core_top32": 0.00035902225344925477
+    },
+    {
+      "layer": 2,
+      "gain_core32": 0.24347518270847454,
+      "gain_anti32": 2.9269816611375377,
+      "gain_haar32": 1.254898152598027,
+      "gain_bottomsigma32": 9.6438282074466e-05,
+      "gain_topsigma32": 10.356755542576586,
+      "gain_allmean": 1.258602511550314,
+      "overlap_core_bottom32": 0.04316245450498959,
+      "overlap_core_bottom256": 0.32227156946271673,
+      "overlap_core_top32": 0.00040973379147417793
+    },
+    {
+      "layer": 3,
+      "gain_core32": 0.1384094437427455,
+      "gain_anti32": 4.551522433402367,
+      "gain_haar32": 1.0450364884721555,
+      "gain_bottomsigma32": 3.723718130629499e-05,
+      "gain_topsigma32": 14.614064519367485,
+      "gain_allmean": 1.0696970355646724,
+      "overlap_core_bottom32": 0.03775656846774684,
+      "overlap_core_bottom256": 0.27567232952487425,
+      "overlap_core_top32": 0.0002192608444875502
+    },
+    {
+      "layer": 4,
+      "gain_core32": 0.17092804300982178,
+      "gain_anti32": 4.3541692928579865,
+      "gain_haar32": 1.3107671031106318,
+      "gain_bottomsigma32": 4.1492231317923416e-05,
+      "gain_topsigma32": 15.354933440025269,
+      "gain_allmean": 1.3166759016677259,
+      "overlap_core_bottom32": 0.03747191437072942,
+      "overlap_core_bottom256": 0.28449273825726895,
+      "overlap_core_top32": 0.00024076260762207928
+    },
+    {
+      "layer": 5,
+      "gain_core32": 0.14748001569916502,
+      "gain_anti32": 3.906430109350397,
+      "gain_haar32": 1.2808214646556817,
+      "gain_bottomsigma32": 3.467555530918946e-05,
+      "gain_topsigma32": 18.13946330599861,
+      "gain_allmean": 1.2794448487943229,
+      "overlap_core_bottom32": 0.03398905229134338,
+      "overlap_core_bottom256": 0.2610247600702681,
+      "overlap_core_top32": 0.0001729523424204498
+    },
+    {
+      "layer": 6,
+      "gain_core32": 0.15816401543428027,
+      "gain_anti32": 4.278517758793432,
+      "gain_haar32": 1.2072726396379285,
+      "gain_bottomsigma32": 4.083951734713791e-05,
+      "gain_topsigma32": 17.134206620616112,
+      "gain_allmean": 1.2162450559330997,
+      "overlap_core_bottom32": 0.03601692582542267,
+      "overlap_core_bottom256": 0.28839776835744957,
+      "overlap_core_top32": 0.0001968261961059687
+    },
+    {
+      "layer": 7,
+      "gain_core32": 0.1914013134086761,
+      "gain_anti32": 3.3370887168555603,
+      "gain_haar32": 1.4202980559942147,
+      "gain_bottomsigma32": 5.9579029826756076e-05,
+      "gain_topsigma32": 17.72487259830751,
+      "gain_allmean": 1.436594918415073,
+      "overlap_core_bottom32": 0.04276606758146798,
+      "overlap_core_bottom256": 0.3200703770016156,
+      "overlap_core_top32": 0.0002182206082565211
+    },
+    {
+      "layer": 8,
+      "gain_core32": 0.17634768022185807,
+      "gain_anti32": 3.018065889830701,
+      "gain_haar32": 1.4188678606829894,
+      "gain_bottomsigma32": 4.500324512414856e-05,
+      "gain_topsigma32": 17.19247169086352,
+      "gain_allmean": 1.3974238108522565,
+      "overlap_core_bottom32": 0.04628585334082527,
+      "overlap_core_bottom256": 0.3187384328133099,
+      "overlap_core_top32": 0.00019996483504993644
+    },
+    {
+      "layer": 9,
+      "gain_core32": 0.18196273928539428,
+      "gain_anti32": 3.0907361059660787,
+      "gain_haar32": 1.4357190172944443,
+      "gain_bottomsigma32": 5.915031087757222e-05,
+      "gain_topsigma32": 18.49230153755052,
+      "gain_allmean": 1.4425736628643695,
+      "overlap_core_bottom32": 0.06413677349885916,
+      "overlap_core_bottom256": 0.3886106327771087,
+      "overlap_core_top32": 0.00021734694916329014
+    },
+    {
+      "layer": 10,
+      "gain_core32": 0.15748333203589915,
+      "gain_anti32": 2.397892988730716,
+      "gain_haar32": 1.3242292024847238,
+      "gain_bottomsigma32": 2.5955661950083693e-05,
+      "gain_topsigma32": 16.96514371179064,
+      "gain_allmean": 1.3349304251986118,
+      "overlap_core_bottom32": 0.03878413865443401,
+      "overlap_core_bottom256": 0.2981329211898287,
+      "overlap_core_top32": 0.0002221591691671307
+    },
+    {
+      "layer": 11,
+      "gain_core32": 0.14148503842772717,
+      "gain_anti32": 2.8480270962756644,
+      "gain_haar32": 1.2216719868873276,
+      "gain_bottomsigma32": 2.0277938837177253e-05,
+      "gain_topsigma32": 18.42637423944403,
+      "gain_allmean": 1.2276039027804742,
+      "overlap_core_bottom32": 0.03491754037573885,
+      "overlap_core_bottom256": 0.2614842045116602,
+      "overlap_core_top32": 0.00019480096222071862
+    },
+    {
+      "layer": 12,
+      "gain_core32": 0.13608927245927865,
+      "gain_anti32": 1.6151931445918877,
+      "gain_haar32": 1.0470180234226796,
+      "gain_bottomsigma32": 2.718272651937382e-05,
+      "gain_topsigma32": 13.306119250632193,
+      "gain_allmean": 1.0598082958577104,
+      "overlap_core_bottom32": 0.03875229438282972,
+      "overlap_core_bottom256": 0.28892420441170397,
+      "overlap_core_top32": 0.00021703325867070337
+    },
+    {
+      "layer": 13,
+      "gain_core32": 0.1515283829921982,
+      "gain_anti32": 1.82907574226055,
+      "gain_haar32": 1.072209283263735,
+      "gain_bottomsigma32": 2.952686949029356e-05,
+      "gain_topsigma32": 12.941702873208364,
+      "gain_allmean": 1.0856655649509352,
+      "overlap_core_bottom32": 0.04349893020383726,
+      "overlap_core_bottom256": 0.30460621738580085,
+      "overlap_core_top32": 0.00030183193991561937
+    },
+    {
+      "layer": 14,
+      "gain_core32": 0.14904509777219058,
+      "gain_anti32": 1.8243764982612138,
+      "gain_haar32": 1.1119651344395611,
+      "gain_bottomsigma32": 6.416468528391361e-06,
+      "gain_topsigma32": 16.152679464267873,
+      "gain_allmean": 1.1181104693925432,
+      "overlap_core_bottom32": 0.014006598768118638,
+      "overlap_core_bottom256": 0.1377341202996512,
+      "overlap_core_top32": 0.00023478345228144693
+    },
+    {
+      "layer": 15,
+      "gain_core32": 0.09311609691783301,
+      "gain_anti32": 4.381079030014481,
+      "gain_haar32": 0.7706843796034613,
+      "gain_bottomsigma32": 1.082160810491626e-05,
+      "gain_topsigma32": 15.921540421291715,
+      "gain_allmean": 0.759372899155192,
+      "overlap_core_bottom32": 0.028542499589425327,
+      "overlap_core_bottom256": 0.23193676423558837,
+      "overlap_core_top32": 0.0002508925516470349
+    },
+    {
+      "layer": 16,
+      "gain_core32": 0.15123259756413843,
+      "gain_anti32": 1.4577379287903292,
+      "gain_haar32": 0.8623979119412759,
+      "gain_bottomsigma32": 3.087282664685371e-05,
+      "gain_topsigma32": 13.723135264280241,
+      "gain_allmean": 0.8707503690191104,
+      "overlap_core_bottom32": 0.03657098364728697,
+      "overlap_core_bottom256": 0.263948283854254,
+      "overlap_core_top32": 0.0003908960324663358
+    },
+    {
+      "layer": 17,
+      "gain_core32": 0.13819734318484553,
+      "gain_anti32": 1.2556454666773889,
+      "gain_haar32": 0.7071506295261137,
+      "gain_bottomsigma32": 4.283870666628278e-05,
+      "gain_topsigma32": 8.84911279364794,
+      "gain_allmean": 0.7111397498181875,
+      "overlap_core_bottom32": 0.050468317835879725,
+      "overlap_core_bottom256": 0.33668099759781256,
+      "overlap_core_top32": 0.0007531983613704291
+    }
+  ],
+  "median": {
+    "gain_core32": 0.1513804902781683,
+    "gain_anti32": 3.05440099789839,
+    "gain_haar32": 1.1596188870387447,
+    "gain_bottomsigma32": 3.595636830774223e-05,
+    "gain_topsigma32": 15.638236930658492,
+    "gain_allmean": 1.1671777626628215,
+    "overlap_core_bottom32": 0.03761424141923813,
+    "overlap_core_bottom256": 0.28866098638457677,
+    "overlap_core_top32": 0.0002284713107242888
+  },
+  "per_site_median": {
+    "q_proj": {
+      "core": 0.1513804902781683,
+      "anti": 3.05440099789839,
+      "haar": 1.1596188870387447,
+      "all": 1.1671777626628212,
+      "core_over_haar": 0.13054331209173417,
+      "anti_over_haar": 2.6339696878327383
+    },
+    "k_proj": {
+      "core": 0.07298204990068724,
+      "anti": 0.4347333708816513,
+      "haar": 0.14486411386650616,
+      "all": 0.14833234379781424,
+      "core_over_haar": 0.5037966129274845,
+      "anti_over_haar": 3.000973528076545
+    },
+    "v_proj": {
+      "core": 0.09687687584575824,
+      "anti": 0.3055121633614205,
+      "haar": 0.18912149588094018,
+      "all": 0.18706483280408842,
+      "core_over_haar": 0.5122467723433525,
+      "anti_over_haar": 1.6154280185778198
+    },
+    "gate_proj": {
+      "core": 5.856369619024595,
+      "anti": 9.797685024676628,
+      "haar": 6.733290464009872,
+      "all": 6.763168142831633,
+      "core_over_haar": 0.8697634017613664,
+      "anti_over_haar": 1.455111000638731
+    }
+  }
+}

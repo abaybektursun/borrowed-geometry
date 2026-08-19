@@ -605,3 +605,42 @@ could afford.
 |---|---|---|---|
 | director | SCAR, conf 0.55 | plateau at 1.32, windowed at parity | **MISSED** |
 | executor | RE-FORMATION, conf 0.60 | frozen token AMBIGUOUS-EXTEND; windowed reading RE-FORMATION | **LANDED on the substance, not on the frozen token** |
+
+## 2026-08-19 — CURIOSITY 2 (free, banked banks + a 150 MB range-read): **the sink is where the READER attenuates**
+
+AM-1, AM-1b and AM-3 all say the same thing — the sink subspace is far cheaper to remove or
+disturb than its energy predicts — and none of them says WHY. The obvious mechanical candidate:
+those directions carry a lot of input energy but the matrices that READ that tensor multiply them
+by very little.
+
+Measured directly, with no rental: the gemma-2b weights' `q/k/v_proj` (and `gate_proj` as an
+off-path reference) were range-read out of the HF safetensors (header + the tensors' byte ranges,
+~150 MB instead of 5 GB), and each 32-dim bank's **mean squared reader gain**
+‖W U‖²_F / k was computed per layer against the banked census banks.
+
+Median over the 18 layers, as a ratio to a Haar draw's gain at the same site:
+
+| site | core32 | anti32 | (haar gain, all-direction mean) |
+|---|---|---|---|
+| **q_proj** (where the bank is defined) | **0.131** | 2.634 | 1.160, 1.167 |
+| k_proj (same input tensor) | **0.504** | 3.001 | 0.145, 0.148 |
+| v_proj (same input tensor) | **0.512** | 1.615 | 0.189, 0.187 |
+| gate_proj (a DIFFERENT tensor — off-path reference) | 0.870 | 1.455 | 6.733, 6.763 |
+
+And core32 is **not** simply the weight's null space: its overlap with q_proj's bottom-32
+right-singular subspace is 0.038 against a chance level of 0.0156 (2.4× chance), with the bottom-256
+at 0.289 vs 0.125 (2.3×), and with the TOP-32 at 0.0002. `bottomsigma32`, which *is* the null space,
+has a gain of exactly 0.000 and an ablation cost of ≈0.
+
+**The reading.** The sink is a set of directions with **high activation energy and low reader gain**
+— a parking channel. That single measurable quantity accounts for AM-1 (deleting them at q_proj_in
+is cheap for their energy), AM-1b (a random subspace with the same energy and the same spectral
+placement has ~8× the reader gain, so it is not cheap), and AM-3 (the dose acts on the tensor q, k
+and v all read, and core32 is attenuated by all three).
+
+**EXPLORATORY, and the caveats are load-bearing.** One model, one bank family. The q_proj number is
+partly selection — core32 is defined from q_proj's accumulated motion — so the honest evidence is
+the non-definitional half: 2× attenuation at k_proj and v_proj, and none at the off-path
+gate_proj. The killing test this suggests is constructive, not observational: *install* a
+high-energy low-gain direction in a model that has none, and see whether a gradient sink forms
+there. That is a forward item, not a claim made here.
