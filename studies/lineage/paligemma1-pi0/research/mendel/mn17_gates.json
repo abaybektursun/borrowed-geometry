@@ -1,0 +1,55 @@
+{
+  "mn17_control_is_overdosed_not_underdosed": {
+    "_required": false,
+    "dose_ratios": {
+      "haar16_over_incore1": {
+        "in_core": 0.36246212225707114,
+        "in_sub": 19.155995305071823,
+        "tot": 10.76324033481496
+      },
+      "haar16_over_incore4": {
+        "in_core": 0.02927900333039047,
+        "in_sub": 1.5473849980284398,
+        "tot": 1.4964557762335715
+      }
+    },
+    "note": "the queue records the Haar control as under-dosed 0.28-0.31x; that is its IN-CORE channel. On TOTAL realized motion \u2014 the quantity a matched control must match \u2014 it moved MORE, not less",
+    "ok": true
+  },
+  "mn17_control_shows_the_same_gain": {
+    "_required": false,
+    "contrasts": {
+      "incore1_minus_haar16": {
+        "ci": [
+          -0.01,
+          0.013333333333333334
+        ],
+        "delta": 0.0016666666666666668
+      },
+      "incore4_minus_haar16": {
+        "ci": [
+          -0.015,
+          0.015833333333333335
+        ],
+        "delta": 0.0
+      }
+    },
+    "ok": true
+  },
+  "mn17_gains_exceed_baseline_seed_noise": {
+    "_required": false,
+    "arm_gains": {
+      "haar@16": 0.020833333333333332,
+      "incore@1": 0.0225,
+      "incore@4": 0.020833333333333332
+    },
+    "largest_baseline_pair_gain": 0.04,
+    "note": "RECORDED. If two BASELINE seeds differ by as much as an arm gains, no arm here has cleared anything \u2014 this is prior to the core-specificity question",
+    "ok": false,
+    "per_pair_baseline_gain": [
+      -0.015,
+      0.025,
+      0.04
+    ]
+  }
+}

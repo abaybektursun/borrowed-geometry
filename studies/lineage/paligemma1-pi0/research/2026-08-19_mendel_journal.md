@@ -1225,3 +1225,62 @@ and a directory listing, without reading what the file contains. The provenance 
 the artifact, and a listing is not the artifact.
 
 **Status (23 rows):** 12 run · 5 planned · 6 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-17 (the REFEREE low-dose retest) — GENERIC-MOTION, at $0 GPU
+
+The charter budgets "one GPU dose-cell job on pg" to re-run REFEREE's doses with controls matched
+on realized motion. It did not need one. Every REFEREE cell banks a `motion_audit` (per-layer
+`tot` / `in_sub` / `in_core` displacement at 20 checkpoints) and per-item eval scores, and the
+question is answerable from those. Artifacts: `mendel/mn17_metrics.json`, `mendel/mn17_gates.json`.
+
+**First, the reproduction.** Gains against the SAME-SEED baseline, paired at the item level over
+400 items × 3 seeds:
+
+| arm | gain | 95% CI |
+|---|---|---|
+| incore @ λ=1 | **+0.0225** | [+0.0100, +0.0350] |
+| incore @ λ=4 | **+0.0208** | [+0.0042, +0.0375] |
+| haar @ λ=16 | **+0.0208** | [+0.0100, +0.0325] |
+
+REFEREE banked +0.023 / +0.021 for the two in-core doses. Reproduced.
+
+**The premise is inverted.** The queue records the Haar control as having "under-dosed 0.28–0.31×
+and VOIDed". Recomputed from the motion audits, that ratio is the Haar arm's motion measured **in
+the core** — 0.362× the in-core arm's. That is not under-dosing; it is a Haar control correctly not
+moving the core, which is the entire point of it. On the quantity a matched control must match —
+**total realized motion** — the Haar arm moved **more**:
+
+| channel | haar@16 / incore@1 | haar@16 / incore@4 |
+|---|---|---|
+| in_core | 0.363 | 0.029 |
+| in_sub | 19.16 | 1.55 |
+| **total** | **10.76** | **1.50** |
+
+So the control was over-dosed by 1.5×–10.8×, not under-dosed. That inverts the correction the
+charter anticipated, and it makes the banked comparison an **a fortiori** one: a control moving
+1.5–10.8× more, in a random subspace, produces the same gain (+0.0208 against +0.0225 and +0.0208;
+paired contrasts +0.0017 [−0.0100, +0.0133] and 0.0000 [−0.0150, +0.0158], both spanning zero).
+
+**KILL fires. Verdict: GENERIC-MOTION.** The low-dose gain is not core-specific and the anomaly
+closes.
+
+**And there is a prior reason, which the arm's own framing had not reached.** Two BASELINE seeds —
+nothing done differently — differ from each other by **−0.015, +0.025 and +0.040** in task accuracy.
+The largest baseline-to-baseline difference (0.040) is **larger than any arm's gain** (0.021–0.023).
+So before the core-specificity question arises at all, no arm here has cleared its own seed noise.
+The item-level CIs exclude zero because 1200 paired items is a lot of items; the seed is the unit
+that could have come out differently, and at n = 3 seeds it did, by more than the effect.
+
+Recorded as a separate gate (`mn17_gains_exceed_baseline_seed_noise`, FAIL) rather than folded into
+the verdict, because the frozen rule adjudicates control-matching and this is a different and
+earlier objection.
+
+**Residual, named rather than pretended away:** an exactly motion-matched Haar cell (η-scale ≈ 0.67
+to match incore@4, ≈ 0.09 to match incore@1) would confirm directly. It is not required — an
+over-dosed control showing the same gain already rules out core-specificity, and a lower-dosed one
+could only show less under any monotone reading of dose.
+
+**Status (23 rows):** 13 run · 4 planned · 6 blocked-with-unlock.
