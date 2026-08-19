@@ -1572,57 +1572,42 @@ costs a faculty*, knowing how far the weights moved beats knowing where they mov
 
 ---
 
-## 2026-08-19 — MN-13: arrangement lands above chance but not above energy, and the hops are alike
+## 2026-08-19 — MN-13: RETRACTED pending a re-run (a key collision pooled the k ladder)
 
-The TESSERA leg of MN-13, on the four-attempt run that finally completed. A hop is a faculty pair;
-its arrangement change is the difference of stiff projectors S_A S_Aᵀ − S_B S_Bᵀ from TESSERA's
-banked task-curvature eigenbases, and that change is asked MN-2's question: does it land in the
-sink more than in an energy-matched subspace, or than in a random one? Three hops × 18 layers ×
-five residual-input types × three k rungs; the frozen rule scored at k = 32, core32's width.
+**The numbers first published in this entry were wrong and are withdrawn.** The run exited 0, every
+gate recorded, and the metrics were internally consistent — and the headline contrast silently
+pooled all three k rungs instead of scoring the pre-registered k = 32.
 
-**What was measured.** Sink 0.15651, energy-matched control 0.16337, haar band 0.12498.
+**The bug.** `MT.colocation_cell` returns its own `"k"` — the width of the sink bank, always 32.
+MN-13 built each row as `{"hop": …, "k": <ladder rung>, **hop_cell(...)}`, and a dict spread that
+lands *after* a same-named literal overwrites it. So every one of the 810 rows was stamped k = 32.
+The primary filter `[c for c in cells if c["k"] == 32]` then selected **all 810 cells instead of
+270**, and `k_ladder_contrasts` collapsed to a single entry. Nothing failed; the job reported a
+number for a rung it had not isolated.
 
-| contrast | delta | 95% CI | reading |
-|---|---|---|---|
-| sink vs energy-matched | −0.00687 | [−0.00921, −0.00442] | sink slightly BELOW |
-| sink vs energy-matched, matched cells only (213) | −0.01046 | [−0.01515, −0.00559] | same, larger |
-| **sink vs the HAAR band** | **+0.03153** | **[+0.02850, +0.03463]** | sink clearly ABOVE |
+**Caught** by an infrastructure agent noticing that `k_ladder_contrasts` held only one key when the
+log showed all three rungs completing, and confirmed at the artifact: `Counter(c["k"] for c in
+cells)` is `{32: 810}` where 3 hops × 18 layers × 5 types = 270 per rung.
 
-**Verdict AMBIGUOUS**, and for once the token fits. The frozen rule is one-sided and requires the
-sink to exceed the energy-matched band; it does not. But unlike MN-2 the cells are *mixed* — 254
-above the band and 154 below — so ENERGY-ONLY ("never exceeds") is false too. AMBIGUOUS is the
-honest branch, and it is the branch the rule was written to catch.
+**What the atlas can still say.** The atlas rows were gated on the LOOP variable, not the corrupted
+row label, so it holds exactly the 270 true k = 32 cells. Recomputed from it:
 
-**The finding underneath the token.** Arrangement change lands in the sink well above chance
-(+0.0315 against haar, CI clear of zero) but slightly *below* an equally-energetic subspace. The
-natural reading is that arrangement change concentrates on high-activation-energy directions, the
-sink is one such region, and being in the sink adds nothing beyond the energy. That is the same
-shape as MN-2's result on a completely different object — curvature eigenbases rather than ΔW.
+| contrast | published (pooled, WRONG) | true k = 32 |
+|---|---|---|
+| sink vs energy-matched | −0.00687 [−0.00921, −0.00442] | **−0.01201 [−0.01597, −0.00838]** |
+| sink vs haar | +0.03153 [+0.02850, +0.03463] | **+0.02674 [+0.02316, +0.03034]** |
+| sink mean | 0.15651 | **0.15174** |
 
-**The hops are indistinguishable.** The k-group shuffle over hop labels gives p = 0.710, with group
-means 0.1559 (caption→ocr), 0.1553 (caption→vqa), 0.1583 (ocr→vqa). Whatever co-location exists is
-a property of the layer and the type, not of which pair of faculties is being compared. That is a
-negative worth stating plainly: the arm's per-hop framing found no per-hop structure.
+The qualitative reading survives — arrangement change lands in the sink above chance but below an
+equally-energetic subspace — but the effect against the energy control is nearly **twice** what was
+published, and the band counts (254 above / 154 below) were pooled over three rungs and are
+unusable. The hop-shuffle p and the AMBIGUOUS verdict both derive from the pooled set and are
+withdrawn with the rest.
 
-**The load-bearing caveat, from the arm's own gate.** `mn13_energy_controls_actually_matched`
-**FAILS**: only **71 of 270** cells (26.3%) had an energy-matched control within its 3% tolerance,
-and the worst missed by **4116×**. That is far worse than MN-2's and MN-6's 60–64%, and the reason
-is that this arm builds its control on G4b's real activation eigenbasis rather than the diagonal
-proxy — the sink's share of energy measured against the true Gram is often far below anything a
-32-dimensional subspace can reach. So the energy-matched contrast here rests on a quarter of its
-cells. Restricted to those, the direction is unchanged and slightly larger (−0.01046), and the haar
-contrast has no energy-matching dependency at all. **The AMBIGUOUS verdict does not depend on the
-broken control** — it follows from the mixed band counts.
-
-**Scope, stated rather than glossed.** Two of MN-13's three legs did not run and are named in the
-metrics rather than dropped: the repaired-Bures arrangement leg is blocked by MN-10's
-NO-VARIANT-PASSES (the instrument failed its own split-half gate, so it does not exist), and the
-LATLOC L16/26 locus is blocked by grain and by the cross-generation firewall, not by MN-10. The
-banked span holds a median 93.7% of the activation trace, and e_sink and the control's achieved
-energy are both measured inside it.
-
-
----
+**Fixed and re-running.** The ladder rung is now `k_stiff`, a name that cannot collide, the spread
+goes first, and `aggregate` refuses a run in which every cell sits at the primary rung — the
+signature of exactly this collision. A dict-level test reproduces the overwrite. The corrected
+numbers will be banked from the re-run, not from this recomputation.
 
 ## 2026-08-19 — MN-12: the width-8 kernel does not replicate across consensus re-draws
 

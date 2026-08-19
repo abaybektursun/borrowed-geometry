@@ -231,7 +231,7 @@ def _synthetic_cells(n_layers=4, hops=("a->b", "a->c", "b->c"), sink=0.10, energ
                     s = sink + rng.normal(0, 0.004)
                     e = energy + rng.normal(0, 0.004)
                     out.append({
-                        "hop": hop, "type": t, "layer": L, "k": k,
+                        "hop": hop, "type": t, "layer": L, "k_stiff": k, "k": 32,
                         "sink": s, "energy": e, "haar_mean": 0.125,
                         "haar_lo": 0.120, "haar_hi": 0.130, "haar": [0.125],
                         "delta_vs_energy": s - e,
@@ -295,3 +295,39 @@ def test_every_match_report_key_a_job_reads_is_one_the_producer_actually_returns
     for f in sorted(jobs.glob("mendel_*.py")):
         for key in re.findall(r'match_report\["([^"]+)"\]', f.read_text()):
             assert key in real, f"{f.name} reads match_report[{key!r}], producer returns {sorted(real)}"
+
+
+def test_the_ladder_rung_survives_the_row_spread():
+    """THE COLLISION THAT CORRUPTED A COMPLETED RUN. MT.colocation_cell returns its own "k" — the
+    width of the sink bank, always 32 — and MN-13's row literal spread it AFTER a "k": <rung> key,
+    so every row was stamped 32. The primary filter then selected all 810 cells instead of 270 and
+    the headline contrast silently pooled all three rungs. The job exited 0 with every gate
+    recorded and every number wrong. Reproduced here at the dict level."""
+    import numpy as np
+    from infra.pg import mendel_transport as MT
+    rng = np.random.default_rng(0)
+    U = np.linalg.qr(rng.standard_normal((32, 8)))[0]
+    cell = MT.colocation_cell(rng.standard_normal((16, 32)), U_sink=U, U_energy=U,
+                              U_haar_list=[U])
+    assert "k" in cell, "colocation_cell no longer returns 'k' — this guard can be simplified"
+    wrong = {"k": 128, **cell}
+    assert wrong["k"] == 8, "the spread overwrites a same-named key — that is the bug"
+    right = {**cell, "k_stiff": 128}
+    assert right["k_stiff"] == 128 and right["k"] == 8, "distinct names keep both facts"
+
+
+def test_aggregate_REFUSES_a_collapsed_ladder():
+    """The guard that would have caught it in the run rather than in the artifact: if every cell
+    sits at the primary rung, the ladder collapsed and the contrast is not what it claims."""
+    cells = _synthetic_cells()
+    for c in cells:
+        c["k_stiff"] = J.K_PRIMARY                     # simulate the collision
+    with pytest.raises(AssertionError, match="ladder collapsed"):
+        J.aggregate(cells, _synthetic_matches(), [0.94],
+                    hops=[("a", "b")], layers=[0], queue_item="26b-repr", seed=1337)
+
+
+def test_aggregate_banks_every_rung_of_the_ladder():
+    agg = J.aggregate(_synthetic_cells(), _synthetic_matches(), [0.94],
+                      hops=[("a", "b")], layers=[0], queue_item="26b-repr", seed=1337)
+    assert sorted(agg["metrics"]["k_ladder_contrasts"]) == sorted(J.K_LADDER)

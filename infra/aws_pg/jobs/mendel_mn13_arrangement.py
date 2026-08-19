@@ -151,8 +151,11 @@ def aggregate(cells, matches, trace_shares, *, hops, layers, queue_item: str, se
     a one-word mistake. Nothing here touches S3, the atlas writer or the filesystem, so a test can
     run the whole path on synthetic cells in milliseconds.
     """
-    prim = [c for c in cells if c["k"] == K_PRIMARY]
-    assert prim, f"no cells at the primary k={K_PRIMARY}"
+    prim = [c for c in cells if c["k_stiff"] == K_PRIMARY]
+    assert prim, f"no cells at the primary k_stiff={K_PRIMARY}"
+    assert len(prim) < len(cells), (
+        f"every one of {len(cells)} cells is at the primary rung — the ladder collapsed, which is "
+        f"what a key collision on the rung label looks like")
 
     # THREE hops, so the k-group form. `permutation_pvalue` is structurally two-group (its
     # statistic is a difference of means and it enumerates with comb(n, n_a)); handed three labels
@@ -184,9 +187,11 @@ def aggregate(cells, matches, trace_shares, *, hops, layers, queue_item: str, se
                                          seed=seed) if len(ok) >= 8 else None)
     paired_haar = MC.paired_delta_ci([c["sink"] for c in prim], [c["haar_mean"] for c in prim],
                                      seed=seed)
-    by_k = {k: MC.paired_delta_ci([c["sink"] for c in cells if c["k"] == k],
-                                  [c["energy"] for c in cells if c["k"] == k], seed=seed)
-            for k in sorted({c["k"] for c in cells})}
+    by_k = {k: MC.paired_delta_ci([c["sink"] for c in cells if c["k_stiff"] == k],
+                                  [c["energy"] for c in cells if c["k_stiff"] == k], seed=seed)
+            for k in sorted({c["k_stiff"] for c in cells})}
+    assert len(by_k) == len(K_LADDER), (
+        f"banked {len(by_k)} rungs of the {len(K_LADDER)}-rung ladder: {sorted(by_k)}")
 
     gate_rows = {
         "mn13_sink_ABOVE_energy_band": (
@@ -304,8 +309,14 @@ def main():
                 dP = proj[(fa, L)] - proj[(fb, L)]
                 for t in TYPES:
                     c = ctrl[(t, L)]
-                    row = {"hop": hop, "type": t, "layer": L, "k": k,
-                           **hop_cell(dP, c["U"], c)}
+                    # THE LADDER RUNG IS `k_stiff`, NOT `k`. MT.colocation_cell returns its own
+                    # "k" — the width of the sink bank, always 32 — and a spread that lands after
+                    # a literal "k" silently overwrites it. That is exactly what happened: every
+                    # row was stamped k=32, the primary filter then selected all 810 cells instead
+                    # of 270, and the headline contrast silently pooled all three rungs. The job
+                    # exited 0 with every gate recorded. Distinct names, and the spread first.
+                    row = {**hop_cell(dP, c["U"], c),
+                           "hop": hop, "type": t, "layer": L, "k_stiff": k}
                     cells.append(row)
                     if k == K_PRIMARY:
                         for name, val, cid in (("sink", row["sink"], MC.TREATMENT),
