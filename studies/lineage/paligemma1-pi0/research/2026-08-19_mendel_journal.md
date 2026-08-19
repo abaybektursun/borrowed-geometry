@@ -1390,9 +1390,15 @@ apparent sink-avoidance.
 
 | contrast | delta | 95% CI | adapters below |
 |---|---|---|---|
-| all cells, as banked | −0.01283 | [−0.01342, −0.01219] | 39/40 |
-| **matched cells only (2604, 60.3%)** | **−0.01325** | [−0.01404, −0.01244] | 39/40, sign p = 3.7e-11 |
-| **vs the HAAR band** (no energy dependency at all) | **−0.00523** | [−0.00569, −0.00477] | 29/40, sign p = 3.2e-3 |
+| all cells, the frozen rule as scored | −0.01283 | [−0.01346, −0.01220] | 39/40 |
+| **matched cells only (2604, 60.3%)** | −0.01325 | [−0.01402, −0.01244] | 39/40 |
+| **vs the HAAR band** (no energy dependency at all) | −0.00523 | [−0.00571, −0.00478] | 29/40 |
+| adapter-level, matched cells | −0.01318 | [−0.01697, −0.00994] | 39/40, sign p = 7.46e-11 |
+
+All four recomputed from the banked atlas by `scripts/mendel_mn6_recompute.py`, output at
+`mendel/mn6_energy_match_recompute.json` — not from this page's prose. Two numbers I first wrote
+here were wrong and are corrected above: the sign-test p was the ONE-sided value (the two-sided
+test is 7.46e-11), and the CI bounds move in the last digit under the script's bootstrap seed.
 
 The matched-subset contrast is slightly LARGER than the all-cells one, so the unmatched cells were
 diluting the effect rather than creating it. And the haar comparison, which has no energy-matching
