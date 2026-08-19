@@ -77,7 +77,7 @@ class HFRangeReader:
 
 
 def gain_table(reader, prefix, n_layers, banks_dir, seed, extra_banks=None,
-               tope_npz=None, haar_ablation_dim=None):
+               tope_npz=None, haar_ablation_dim=None, label=None):
     """Per-layer per-site gain rows. banks_dir holds q_proj__L{L}__{core32,anti32}.npy.
     haar_ablation_dim: if set, reproduce v1_ablation's haar sequence (rng(1337), 3 draws of
     (d, 32) per layer in layer order) and record their q_proj gains as haar_ablation_s{s}."""
@@ -131,7 +131,9 @@ def gain_table(reader, prefix, n_layers, banks_dir, seed, extra_banks=None,
                     for bid, arr_by_layer in extra_banks.items():
                         row[site][bid] = G.reader_gain(W, arr_by_layer[L])
         rows.append(row)
-        print(f"[gb2] {prefix} L{L}: q core={row['q_proj']['core32']:.4g} "
+        # label, not prefix: both models are loaded with prefix "model", so the prefix
+        # cannot distinguish the g2b gate pass from the 14B pass in the log.
+        print(f"[gb2] {label or prefix} L{L}: q core={row['q_proj']['core32']:.4g} "
               f"haar={row['q_proj']['haar32']:.4g}", flush=True)
     return rows
 
@@ -187,7 +189,7 @@ def main():
     banked = json.loads(_fetch(BANKED_GAIN_S3, wk / "banked_gain.json").read_text())
     _fetch(CENSUS_G2B, wk / "banks_g2b", recursive=True)
     g2b_rows = gain_table(HFRangeReader("google/gemma-2b"), "model", 18,
-                          wk / "banks_g2b", seed=a.seed)
+                          wk / "banks_g2b", seed=a.seed, label="gemma-2b")
     n_checked = g2b_reproduction_gate(g2b_rows, banked)
     print(f"[gb2] g2b reproduction gate PASSED ({n_checked} checks)", flush=True)
 
@@ -211,7 +213,7 @@ def main():
                 extra.setdefault(bid, {})[int(L)] = np.asarray(xnpz[key], dtype=np.float64)
         rows14 = gain_table(HFRangeReader("Qwen/Qwen2.5-14B"), "model", 48,
                             wk / "banks_14b", seed=a.seed + 1, extra_banks=extra,
-                            tope_npz=tope, haar_ablation_dim=5120)
+                            tope_npz=tope, haar_ablation_dim=5120, label="Qwen2.5-14B")
         med = {site: {stat: float(np.median([r[site][stat] for r in rows14]))
                       for stat in ("core32", "anti32", "haar32", "allmean")}
                for site in SITES}
