@@ -837,3 +837,20 @@ end of it converts into benchmark capability.
 |---|---|---|---|
 | director | TRANSIENT-ONLY, conf 0.60 | TRANSIENT-ONLY | **LANDED** |
 | executor | TRANSIENT-ONLY, conf 0.75 | TRANSIENT-ONLY | **LANDED** |
+
+## 2026-08-19 — closeout hygiene before the PR
+
+Two things the merge review caught in my own branch, both from a `git add -A <dir>`:
+
+1. **Five files belonging to other programs** — COPERNICUS's `copernicus_board.md` /
+   `copernicus_arms.tsv`, SHACKLETON's closeout review, the COPERNICUS W-F review, and the
+   director's `2026-08-18_high_leverage_queue.md` — had been swept onto this branch as reference
+   copies and would have merged a stale snapshot of another program's live state into main. Removed
+   from the branch and gitignored; they remain on disk as the read-only copies they always were.
+2. **The queue additions moved to a dated addendum**, `2026-08-19_amundsen_queue_returns.md`. The
+   queue is the director's channel; an executor appends to an addendum, not to the register.
+
+`HANDOFF.md` is renamed `amundsen_HANDOFF.md` so the shared research directory keeps one namespace
+per program. **The spec's §9 text still says `HANDOFF.md`, and it stays that way** — a
+search-and-replace briefly edited the frozen spec and was reverted; the spec is not an executor's
+file to touch. This journal records the deviation instead.

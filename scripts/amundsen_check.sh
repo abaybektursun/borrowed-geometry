@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # AMUNDSEN launch gate (mirrors COPERNICUS §A3): refuse to launch on stale state.
 # Asserts, in order: on the right branch; infra/ committed (what ships is what is
-# in git); preflight stamp matches HEAD; HANDOFF.md is not stale relative to the
+# in git); preflight stamp matches HEAD; amundsen_HANDOFF.md is not stale relative to the
 # arms ledger; no unexpected live instance; the spend ledger is inside the ceiling.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,9 +22,9 @@ T_STAMP=$(git -C "$ROOT" rev-parse "$STAMP:infra" 2>/dev/null || echo none)
 [ "$T_HEAD" = "$T_STAMP" ] || {
   echo "BLOCKED: preflight stamp '$STAMP' does not cover HEAD '$SHA' infra/ ($T_STAMP vs $T_HEAD) — run launch_preflight.sh"; exit 4; }
 
-[ -f "$R/HANDOFF.md" ] || { echo "BLOCKED: no HANDOFF.md"; exit 5; }
-if [ "$R/amundsen_arms.tsv" -nt "$R/HANDOFF.md" ]; then
-  echo "BLOCKED: amundsen_arms.tsv is newer than HANDOFF.md — write the handoff first"; exit 6
+[ -f "$R/amundsen_HANDOFF.md" ] || { echo "BLOCKED: no amundsen_HANDOFF.md"; exit 5; }
+if [ "$R/amundsen_arms.tsv" -nt "$R/amundsen_HANDOFF.md" ]; then
+  echo "BLOCKED: amundsen_arms.tsv is newer than amundsen_HANDOFF.md — write the handoff first"; exit 6
 fi
 
 LIVE=$(vastai show instances --raw | python3 -c "import json,sys; print(len([i for i in json.load(sys.stdin) if str(i.get('label','')).startswith('amundsen_')]))")
