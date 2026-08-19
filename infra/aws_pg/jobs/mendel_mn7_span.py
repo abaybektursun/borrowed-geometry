@@ -173,6 +173,14 @@ def main():
     ap.add_argument("--lr-adam", type=float, default=1e-5)
     a = ap.parse_args()
 
+    # FIRST, before any transformers/datasets import. run_job.sh exports HF_HUB_OFFLINE=1, under
+    # which HfApi().model_info raises OfflineModeIsEnabled and load_dataset cannot reach the hub.
+    # I reasoned past this because G4b makes the same calls and ran — but G4b ran against a
+    # different huggingface_hub build, and "a sibling job did it" is not evidence about this one.
+    # It cost MN-7 a launch.
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()
+
     from huggingface_hub import HfApi
     from transformers import PaliGemmaForConditionalGeneration, PaliGemmaProcessor
     from infra.aws_pg.jobs.invariant_core_func import _blank_image

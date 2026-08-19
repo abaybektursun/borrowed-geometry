@@ -101,3 +101,19 @@ def test_only_the_attention_projections_are_trained_and_the_scope_is_stated():
     assert J.TRAINABLE == ("q_proj", "k_proj", "v_proj", "o_proj")
     assert "gate/up/down_proj are frozen" in src or "scope_note" in src
     assert J.R_PRIMARY in J.R_LADDER
+
+
+def test_both_training_jobs_go_online_before_touching_the_hub():
+    """run_job.sh exports HF_HUB_OFFLINE=1. Any job that resolves a model sha through HfApi or
+    pulls a dataset must call hf_online_setup FIRST, or it dies before its first step. Pinned for
+    both training jobs because the failure costs a full weights sync to discover."""
+    import pathlib
+    from infra.aws_pg.jobs import mendel_mn16b_horizon as M16
+    for mod in (J, M16):
+        src = pathlib.Path(mod.__file__).read_text()
+        assert "hf_online_setup()" in src, mod.__name__
+        # anchored on the IMPORT, which appears exactly once — matching "HfApi()" would also
+        # match the comment above the shim explaining why the shim is there
+        assert src.count("from huggingface_hub import HfApi") == 1
+        assert src.index("hf_online_setup()") < src.index("from huggingface_hub import HfApi"), (
+            f"{mod.__name__} touches the hub before going online")
