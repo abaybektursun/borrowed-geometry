@@ -34,3 +34,25 @@ layers); `shackleton_census_g2b/out/banks` = 36 files (`q_proj` ONLY × 18 × {c
 
 | utc | arm | prefix | type | instance | budget | outcome |
 |---|---|---|---|---|---|---|
+
+## Defects found in shared infrastructure
+
+**Cross-program stamp defect (found 2026-08-19, fixed in `scripts/mendel_stamp.py` only).**
+`_git()` returned `stdout.strip()`, and `git status --porcelain` prefixes an unstaged
+modification with a leading space (`" M path"`). Stripping the whole blob eats that space on the
+FIRST line only, so the `ln[3:]` slice truncates exactly one filename by one character
+(`"nfra/pg/..."`). Reproducible. Cosmetic — it does not affect `commit_sha` or the `dirty` flag —
+but a provenance record that misspells a file is worse than useless.
+
+`scripts/{darwin,copernicus,humboldt,mercator}_stamp.py` all carry it. NOT fixed here: they belong
+to other programs' branches and editing them from this worktree is out of lane. Raise on their
+next touch.
+
+## Provenance guard
+
+`mendel_core.provenance()` refuses a stamp whose `program` key is not `"mendel"`. Without it, a
+job launched without stamping would read whichever sibling provenance file
+`humboldt_core.provenance()` finds first and label every atlas row with HUMBOLDT's sha
+(`b73c2a79`, branch `science/humboldt`, 2026-08-12) — well-formed rows pointing at the wrong code.
+`infra/pg/mendel_provenance.json` is gitignored: committing it would change the tree the stamp
+certifies.

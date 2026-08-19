@@ -9,6 +9,8 @@ instrument itself.
 """
 import json
 import math
+import pathlib
+import sys
 
 import numpy as np
 import pytest
@@ -287,3 +289,41 @@ def test_manifest_refuses_a_missing_path(tmp_path):
     man = MC.Manifest(tmp_path / "cache", tmp_path / "out")
     with pytest.raises(AssertionError, match="did not resolve"):
         man.require("nope", str(tmp_path / "absent.json"))
+
+
+# ---------------------------------------------------------------------------
+# Provenance program guard — the silent cross-program stamp
+# ---------------------------------------------------------------------------
+def test_provenance_refuses_another_programs_stamp(tmp_path, monkeypatch):
+    """`pg run` ships infra/ with NO .git, so a job reads a stamped file. Four other programs'
+    provenance files are committed in the same tree and humboldt_core.provenance() returns whichever
+    it finds — so an unstamped MENDEL job would label every atlas row with HUMBOLDT's sha from a
+    different branch on a different day, and the rows would look perfectly well-provenanced."""
+    foreign = tmp_path / "mendel_provenance.json"
+    foreign.write_text(json.dumps({"program": "humboldt", "commit_sha": "b73c2a79"}))
+    monkeypatch.setattr(MC, "PROVENANCE_FILE", foreign)
+    with pytest.raises(AssertionError, match="belongs to program 'humboldt'"):
+        MC.provenance()
+
+
+def test_provenance_accepts_its_own_stamp(tmp_path, monkeypatch):
+    own = tmp_path / "mendel_provenance.json"
+    own.write_text(json.dumps({"program": "mendel", "commit_sha": "deadbeef", "dirty": False}))
+    monkeypatch.setattr(MC, "PROVENANCE_FILE", own)
+    assert MC.commit_sha() == "deadbeef"
+
+
+def test_stamp_script_writes_a_stamp_the_guard_accepts(tmp_path, monkeypatch):
+    """The stamp script and the guard are two halves of one contract; testing them apart would let
+    the script write a key the guard rejects and neither test would notice."""
+    import subprocess
+    root = pathlib.Path(__file__).resolve().parents[1]
+    subprocess.run([sys.executable, str(root / "scripts" / "mendel_stamp.py")],
+                   check=True, capture_output=True, cwd=root)
+    stamped = root / "infra" / "pg" / "mendel_provenance.json"
+    monkeypatch.setattr(MC, "PROVENANCE_FILE", stamped)
+    rec = MC.provenance()
+    assert rec["program"] == "mendel" and rec["branch"] == "science/mendel"
+    assert rec["commit_sha"] == subprocess.run(
+        ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True,
+        cwd=root).stdout.strip()

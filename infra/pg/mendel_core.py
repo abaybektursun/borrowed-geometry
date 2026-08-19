@@ -50,6 +50,44 @@ CONTROL_IDS = (TREATMENT,) + TRINITY
 
 ATLAS_COLUMNS = H.ATLAS_COLUMNS + ("wave", "hop_id", "control_id", "queue_item")
 
+PROVENANCE_FILE = pathlib.Path(__file__).resolve().parent / "mendel_provenance.json"
+PROGRAM = "mendel"
+
+
+def provenance() -> dict:
+    """Run provenance for every MENDEL row — the program's OWN stamp, never another's.
+
+    `pg run` ships only the `infra/` tree, so the instance has no .git and a job must read a
+    stamped file. That file must be MENDEL's: darwin, humboldt, mercator and copernicus
+    provenance files are all committed in this same tree, and `humboldt_core.provenance()` returns
+    the FIRST one it finds — so a MENDEL job that skipped stamping would silently label every atlas
+    row with HUMBOLDT's sha from a different branch on a different day, and the rows would look
+    perfectly well-provenanced while pointing at the wrong code.
+
+    The `program` key is the guard: a stamp belonging to another program is refused rather than
+    inherited. On the control plane git answers directly and no stamp is needed.
+    """
+    if PROVENANCE_FILE.exists():
+        rec = json.loads(PROVENANCE_FILE.read_text())
+        assert rec.get("program") == PROGRAM, (
+            f"{PROVENANCE_FILE.name} belongs to program {rec.get('program')!r}, not {PROGRAM!r} — "
+            f"run scripts/mendel_stamp.py before launching")
+        return rec
+    root = pathlib.Path(__file__).resolve().parents[2]
+    assert (root / ".git").exists(), (
+        f"no {PROVENANCE_FILE.name} and no .git — this is an instance that was launched without "
+        f"stamping; every atlas row would carry another program's sha")
+    r = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                       check=True, capture_output=True, text=True)
+    d = subprocess.run(["git", "-C", str(root), "status", "--porcelain"],
+                       check=True, capture_output=True, text=True)
+    return {"program": PROGRAM, "commit_sha": r.stdout.strip(),
+            "dirty": bool(d.stdout.strip()), "source": "git (control plane)"}
+
+
+def commit_sha() -> str:
+    return provenance()["commit_sha"]
+
 
 # ---------------------------------------------------------------------------
 # 1. Provenance
@@ -123,7 +161,7 @@ class Manifest:
         return p
 
     def write(self) -> dict:
-        doc = {"provenance": H.provenance(), "bucket": BUCKET, "entries": self.entries}
+        doc = {"provenance": provenance(), "bucket": BUCKET, "entries": self.entries}
         (self.out / "manifest.json").write_text(json.dumps(doc, indent=2, sort_keys=True))
         return doc
 
@@ -137,7 +175,7 @@ def write_metrics(out_dir, doc: dict) -> pathlib.Path:
     """
     p = pathlib.Path(out_dir) / "metrics.json"
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps({"provenance": H.provenance(), **H._jsonable(doc)},
+    p.write_text(json.dumps({"provenance": provenance(), **H._jsonable(doc)},
                             indent=2, sort_keys=True))
     return p
 
@@ -159,6 +197,9 @@ class Atlas(H.Atlas):
         assert wave in WAVES, f"unknown wave {wave!r} (expected one of {WAVES})"
         assert str(queue_item).strip(), f"{arm}: queue_item may not be empty"
         super().__init__(out_dir, arm=arm, run_id=run_id, tag=tag)
+        # Re-stamp: H.Atlas.__init__ set self.sha from HUMBOLDT's committed provenance file, which
+        # on an instance is a different program's sha on a different branch.
+        self.sha = commit_sha()
         self.wave = wave
         self.queue_item = str(queue_item)
         self.stat_controls = {}        # statistic -> set(control_id), for check_control_trinity
