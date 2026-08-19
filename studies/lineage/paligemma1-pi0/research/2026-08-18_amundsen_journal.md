@@ -45,7 +45,11 @@ Also verified before any spend: all four ECR images the arms need still exist wi
 their banked manifests name (`v1-14b` `1c7a0993e2db4`, `v1-anchor-gemma2b` `df55c709afeb4`,
 `v2-gauge` `04f43c47ab630`, `v1-72b` `50ec07fbba8af`), so **no image rebuild is needed for any
 arm** — cell code ships at rent time. vast credit at freeze: $52.78. The reaper Lambda
-`shackleton-reaper` is live on its 5-minute schedule.
+`shackleton-reaper` is live on its 5-minute schedule — verified at the schedule, not just at the
+function: `scheduler get-schedule shackleton-reaper-5min` returns `ENABLED`, `rate(5 minutes)`,
+targeting the function ARN, and its log group shows events through the program's run. It was
+redeployed with a prefix ALLOW-LIST so AMUNDSEN's differently-labelled instances are covered by the
+same backstop, then smoke-invoked (`checked 0 harness instances, reaped 0`).
 
 ### Deviations from the spec, with reasons
 
