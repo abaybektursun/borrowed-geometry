@@ -1190,4 +1190,38 @@ the metrics so the residual is a list.
 **L0 mining (item 95) confirmed at the artifact:** 370,688 dead elementwise entries at L0 and
 **exactly 0 at every one of L1–L17**. Layer-unique, as the queue recorded.
 
-**Status (23 rows):** 13 run · 4 planned · 6 blocked-with-unlock.
+**Status (23 rows):** 12 run · 5 planned · 6 blocked-with-unlock. (G4b shares G4's roster row — it is the same gate's second half, not a 24th arm.)
+
+
+---
+
+## 2026-08-19 — MN-7 revisited after G4b: half the block is gone, half is not
+
+G4b banks the activation span, which was one of MN-7's two missing inputs. The other half was
+recorded earlier as "SGD deltas FOUND at `copernicus_m4c/out/_lag/sgd_s0|s1`". **That was too
+optimistic and is corrected here.**
+
+Read at the source (`infra/aws_pg/jobs/tenant_x.py:283`), `lag_bank.npz` stores `lag_V` — the
+per-step motion **already projected into the core32 basis** — not ΔW. `copernicus_m4` consumes it
+exactly that way, computing a diffusivity from the projected series. The companion
+`core_basis.npz` holds the basis it was projected onto. So what is banked for the SGD arm is a
+32-dimensional shadow of the trajectory, and the span test needs the full 2048-dimensional delta:
+the whole question is how much of ΔW lies OUTSIDE a subspace, and a core-projected series has that
+information removed by construction.
+
+Corrected status:
+
+| MN-7 needs | status |
+|---|---|
+| the activation span E[x xᵀ] | **RESOLVED** — `results/mendel_g4b_v1`, 108 sites, top-512 basis + full spectrum |
+| an SGD-trained ΔW | **STILL BLOCKED** — `tenant_x4/out/sgd_s0\|s1` and `copernicus_m4c/_lag` bank the core-PROJECTED trajectory only |
+
+The unlock is now small and specific: one short SGD fine-tune on pg that keeps ΔW (or a
+`tenant_x`-style run with the delta added to what it saves). The TENANT harness already runs the
+SGD leg — it simply discards the object MN-7 needs. Roughly half a GPU-hour.
+
+Recording the earlier over-claim plainly: I wrote "SGD deltas FOUND" on the strength of a filename
+and a directory listing, without reading what the file contains. The provenance rule says verify at
+the artifact, and a listing is not the artifact.
+
+**Status (23 rows):** 12 run · 5 planned · 6 blocked-with-unlock.
