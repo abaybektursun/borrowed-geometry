@@ -14,6 +14,25 @@ Two phases, mirroring the invariant_core_func pipeline on the text-only model:
        base-W SVD, computed in-cell) / topenergy32+128 coordinate sets (banked
        from E7 sums, §5's mandatory structured control).
 
+AMUNDSEN AM-1 adds, without touching any banked arm's construction:
+
+  energymatched32_s{0,1,2}  a RANDOM subspace whose removed activation-energy
+       fraction matches core32's, PER LAYER (conserved_core_probes.
+       energy_matched_subspace, reused unmodified). This is the arm that
+       decides whether "the band is LIVE at 14B" is a core statement or an
+       activation-energy statement. The activation Gram it needs is
+       accumulated in the same ACT pass and eigendecomposed on device.
+  magmatched32_s{0,1,2}     the planted/magnitude control (standing rule, queue
+       item 91): core32's own matrix with every ENTRY sign-randomized, then
+       re-orthonormalised — identical per-coordinate magnitude profile, no
+       shared direction. If it fires like core32, the coordinate-localization
+       reading is dead on arrival.
+  per-window NLL for every arm (v1abl_window_nll.json) so the contrast is a
+       PAIRED bootstrap over windows rather than a difference of two scalars.
+  realized per-arm activation-energy shares (v1abl_arm_shares.json) — the
+       energy match is verified by MEASUREMENT, in both directions, never
+       assumed from the construction.
+
 Banks arrive from the census S3 prefix at cell start (small, seconds).
 Projections computed in fp32 on the bf16 stream (flagged). FAIL LOUD.
 """
@@ -24,6 +43,8 @@ import subprocess
 import numpy as np
 import torch
 from transformers import AutoModelForCausalLM
+
+from infra.pg.conserved_core_probes import energy_matched_subspace
 
 
 def _orth_t(A):
@@ -39,6 +60,7 @@ def run(cell, out_dir):
                               os.path.join(model_dir, "shackleton_corpus.npy")))
     n_act = int(cell.get("n_act_windows", 32))
     n_abl = int(cell.get("n_abl_windows", 49))
+    n_extra_seeds = int(cell.get("n_extra_seeds", 3))   # ematch / magmatch draws
     K = 32
 
     bdir = "/workspace/banks"
@@ -68,6 +90,12 @@ def run(cell, out_dir):
         for s in range(3):
             g = rng.standard_normal((d, K))
             U[(f"haar32_s{s}", L)] = _orth_t(g)
+        # AM-1 planted control: same |entries|, randomized signs, re-orthonormalised.
+        # Seeded per (layer, draw) so the arm is reproducible from the manifest alone.
+        for s in range(n_extra_seeds):
+            srng = np.random.default_rng(90_000 + 1000 * s + L)
+            signs = srng.choice([-1.0, 1.0], size=core.shape)
+            U[(f"magmatched32_s{s}", L)] = _orth_t(core * signs)
         # GPU SVD: 48 CPU SVDs of 5120^2 cost ~2h billed; on-device ~5 min
         W = layers[L].self_attn.q_proj.weight.detach().to(torch.float32)
         _, _, Vh = torch.linalg.svd(W, full_matrices=False)
@@ -81,7 +109,15 @@ def run(cell, out_dir):
     for key in U:
         U[key] = U[key].to(dev)
 
-    def ppl_pass(windows, project_arm=None, act_accumulate=None):
+    def ppl_pass(windows, project_arm=None, act_accumulate=None, act_arms=(),
+                 gram=None):
+        """Returns (ppl, per-window nll, per-window ntok).
+
+        act_accumulate/gram are the measurement side-channels: the same forward
+        that produces the readout also produces the per-layer energy shares and
+        (optionally) the per-layer activation Gram the energy-matched arm is
+        built from — one pass, no second load.
+        """
         handles = []
         if project_arm is not None or act_accumulate is not None:
             for L in range(NL):
@@ -91,35 +127,46 @@ def run(cell, out_dir):
                         h = args[0]
                         h32 = h.to(torch.float32)
                         if act_accumulate is not None:
-                            tot = float(h32.pow(2).sum())
-                            for bid in ("core32", "haar32_s0", "haar32_s1", "haar32_s2"):
-                                p = h32 @ U[(bid, L)]
+                            flat = h32.reshape(-1, h32.shape[-1])
+                            tot = float(flat.pow(2).sum())
+                            for bid in act_arms:
+                                p = flat @ U[(bid, L)]
                                 act_accumulate[(bid, L)] = act_accumulate.get((bid, L), 0.0) \
                                     + float(p.pow(2).sum())
                             act_accumulate[("_tot", L)] = act_accumulate.get(("_tot", L), 0.0) + tot
+                            if gram is not None:
+                                gram[L] += flat.T @ flat
                             return None
                         Q = U[(project_arm, L)]
                         h32 = h32 - (h32 @ Q) @ Q.T
                         return (h32.to(h.dtype),) + args[1:]
                     return hook
                 handles.append(mod.register_forward_pre_hook(mk(L)))
-        nll, ntok = 0.0, 0
+        nlls, ntoks = [], []
         with torch.no_grad():
             for i in range(0, len(windows), 4):
                 ids = torch.as_tensor(windows[i:i + 4], device=dev)
-                out = model(input_ids=ids, labels=ids)
-                nt = ids.numel() - ids.shape[0]
-                nll += float(out.loss) * nt
-                ntok += nt
+                out = model(input_ids=ids)
+                logits = out.logits
+                for r in range(ids.shape[0]):
+                    lp = torch.log_softmax(logits[r, :-1].to(torch.float32), dim=-1)
+                    tgt = ids[r, 1:]
+                    nlls.append(float(-lp.gather(-1, tgt[:, None]).sum()))
+                    ntoks.append(int(tgt.numel()))
+                del out, logits
         for h in handles:
             h.remove()
-        return float(np.exp(nll / ntok))
+        nll_a = np.asarray(nlls, dtype=np.float64)
+        ntok_a = np.asarray(ntoks, dtype=np.int64)
+        return float(np.exp(nll_a.sum() / ntok_a.sum())), nll_a, ntok_a
 
-    # ---- ACT gate ----
+    # ---- ACT gate (+ the activation Gram the energy-matched arm needs) ----
+    gate_arms = ("core32", "haar32_s0", "haar32_s1", "haar32_s2")
     acc = {}
-    ppl_pass(corpus[:n_act], act_accumulate=acc)
+    gram = {L: torch.zeros(d, d, dtype=torch.float32, device=dev) for L in range(NL)}
+    ppl_pass(corpus[:n_act], act_accumulate=acc, act_arms=gate_arms, gram=gram)
     shares = {}
-    for bid in ("core32", "haar32_s0", "haar32_s1", "haar32_s2"):
+    for bid in gate_arms:
         shares[bid] = [acc[(bid, L)] / acc[("_tot", L)] for L in range(NL)]
     med_core = float(np.median(shares["core32"]))
     med_haar = float(np.median(shares["haar32_s0"] + shares["haar32_s1"]
@@ -132,15 +179,98 @@ def run(cell, out_dir):
     if med_core <= med_haar:
         return  # pre-registered stop: gradient-starved INERT, no ablation
 
+    # ---- AM-1: the energy-matched arm, per layer, from THIS run's Gram ----
+    # random_floor = k/d is the smallest removed-energy fraction a random
+    # k-subspace can have; where core32 sits BELOW it no energy match exists
+    # and the construction degenerates to Haar. That is a disclosure, not a
+    # failure — it is banked per layer and the layer is flagged.
+    random_floor = K / d
+    ematch_diag = []
+    for L in range(NL):
+        # fp32 eigh: the construction uses only the top-m eigenspace and the
+        # eigenvalue PROPORTIONS, and the realized energy is re-measured below
+        # by the same accumulator that measures core32 — fp64 here would cost
+        # ~15 min of billed time on an L40S for no decision-relevant precision.
+        mu, V = torch.linalg.eigh(gram[L])               # ascending
+        mu = mu.flip(0).clamp_min(0.0).to(torch.float64).cpu().numpy()
+        V = V.flip(1).to(torch.float64).cpu().numpy()
+        e_target = shares["core32"][L]
+        for s in range(n_extra_seeds):
+            Q, e_real = energy_matched_subspace(
+                V, mu, e_target, K, seed=70_000 + 1000 * s + L,
+                tol=max(0.02 * e_target, 1e-6), max_resample=200)
+            U[(f"energymatched32_s{s}", L)] = torch.as_tensor(
+                np.ascontiguousarray(Q), dtype=torch.float32, device=dev)
+            if s == 0:
+                ematch_diag.append({"layer": L, "e_target": float(e_target),
+                                    "e_realized": float(e_real),
+                                    "below_random_floor":
+                                        bool(e_target < random_floor)})
+        del mu, V
+        gram[L] = None
+    del gram
+    torch.cuda.empty_cache()
+    matched = [r for r in ematch_diag if not r["below_random_floor"]]
+    for r in matched:
+        assert abs(r["e_realized"] - r["e_target"]) <= 0.1 * r["e_target"], \
+            f"energy match failed at L{r['layer']}: {r}"
+
+    # ---- realized shares for EVERY arm (the two-directional match check) ----
+    ext_arms = tuple(f"{n}_s{s}" for n in ("energymatched32", "magmatched32")
+                     for s in range(n_extra_seeds))
+    verify_arms = ("core32", "topenergy32") + ext_arms
+    acc2 = {}
+    ppl_pass(corpus[:n_act], act_accumulate=acc2, act_arms=verify_arms)
+    arm_shares = {bid: [acc2[(bid, L)] / acc2[("_tot", L)] for L in range(NL)]
+                  for bid in verify_arms}
+    with open(os.path.join(out_dir, "v1abl_arm_shares.json"), "w") as f:
+        json.dump({"per_layer_share": arm_shares,
+                   "median_share": {b: float(np.median(v))
+                                    for b, v in arm_shares.items()},
+                   "energy_match_per_layer": ematch_diag,
+                   "random_floor_k_over_d": random_floor,
+                   "n_layers_below_random_floor":
+                       int(sum(r["below_random_floor"] for r in ematch_diag))},
+                  f, indent=2)
+
     # ---- ABL contrast ----
     arms = ["none", "core32", "anti32", "haar32_s0", "haar32_s1", "haar32_s2",
-            "bottomsigma32", "topsigma32", "topenergy32", "topenergy128"]
-    rows = []
+            "bottomsigma32", "topsigma32", "topenergy32", "topenergy128"] \
+        + list(ext_arms)
+    # §9.1 fail-fast: the banked arms must reproduce the BANKED ARTIFACT (fetched
+    # here, never a number typed into the manifest) before any new arm bills GPU
+    # time. `none` and `core32` come first in the roster, so this costs nothing.
+    expect, tol = {}, float(cell.get("expect_tol", 1e-3))
+    if cell.get("expect_rows_s3"):
+        subprocess.run(["aws", "s3", "cp", cell["expect_rows_s3"],
+                        "/workspace/expect_rows.json"], check=True, capture_output=True)
+        exp_rows = json.load(open("/workspace/expect_rows.json"))
+        expect = {r["arm"]: r["ppl"] for r in exp_rows["arms"]}
+        assert exp_rows["n_abl_windows"] == n_abl, \
+            f"reproduction gate needs the same window count: {exp_rows['n_abl_windows']} vs {n_abl}"
+
+    rows, wnll = [], {}
     for arm in arms:
-        p = ppl_pass(corpus[:n_abl], project_arm=None if arm == "none" else arm)
+        p, nll, ntok = ppl_pass(corpus[:n_abl],
+                                project_arm=None if arm == "none" else arm)
+        if arm in expect:
+            rel = abs(p - expect[arm]) / expect[arm]
+            assert rel <= tol, (f"reproduction gate FAILED for {arm}: {p} vs banked "
+                                f"{expect[arm]} (rel {rel:.2e} > {tol})")
+            print(f"[v1abl] {arm}: reproduces banked {expect[arm]:.6f} "
+                  f"(rel {rel:.2e})", flush=True)
         rows.append({"arm": arm, "ppl": p})
-        print(f"[v1abl] {arm}: ppl={p:.4f}")
+        wnll[arm] = {"nll": nll.tolist(), "ntok": ntok.tolist()}
+        print(f"[v1abl] {arm}: ppl={p:.4f}", flush=True)
     with open(os.path.join(out_dir, "v1abl_rows.json"), "w") as f:
         json.dump({"arms": rows, "n_abl_windows": n_abl, "k": K,
                    "projection_dtype": "fp32 on bf16 stream",
-                   "banks_s3": banks_s3}, f, indent=2)
+                   "banks_s3": banks_s3,
+                   "reproduction_gate": {"source": cell.get("expect_rows_s3"),
+                                         "tol": tol, "checked": sorted(expect)}},
+                  f, indent=2)
+    with open(os.path.join(out_dir, "v1abl_window_nll.json"), "w") as f:
+        json.dump({"per_window": wnll, "n_abl_windows": n_abl,
+                   "alignment_key": "window index in the frozen corpus order",
+                   "readout": "sum NLL per window (nats), ntok = window-1"},
+                  f, indent=2)

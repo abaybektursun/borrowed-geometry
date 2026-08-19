@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""SHACKLETON vast watchdog daemon — detection layer 2 (see ARCHITECTURE.md).
+"""vast watchdog daemon — detection layer 2 (see ARCHITECTURE.md).
 
-One persistent process watching ALL shackleton instances. Emits one stdout
+One persistent process watching ALL instances of THIS program
+(program.json names it; the label prefix and S3 prefix follow). Emits one stdout
 line per EVENT (phase change, warn, action, heartbeat) — run it with
 `python3 -u` under a session Monitor so every event wakes the operator.
 
@@ -43,6 +44,8 @@ S3_BASE = "s3://pg-lineage-769063704696/results"
 AWS = ["aws", "--profile", "fuelos"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUDGET = json.load(open(os.path.join(HERE, "budget.json")))
+# same source of truth as controller.py — see program.json
+PROGRAM = json.load(open(os.path.join(HERE, "program.json")))["program"]
 
 
 def sh(args, timeout=60):
@@ -54,7 +57,7 @@ def instances():
     if r.returncode != 0 or not r.stdout.strip().startswith("["):
         return None  # poll miss
     return [i for i in json.loads(r.stdout)
-            if str(i.get("label", "")).startswith("shackleton_")]
+            if str(i.get("label", "")).startswith(f"{PROGRAM}_")]
 
 
 def destroy(iid, why):
@@ -65,7 +68,7 @@ def destroy(iid, why):
 def s3_head(rental, name):
     """(age_s, size_bytes) of an S3 artifact, or None if absent."""
     r = sh([*AWS, "s3api", "head-object", "--bucket", "pg-lineage-769063704696",
-            "--key", f"results/shackleton_{rental}/{name}"])
+            "--key", f"results/{PROGRAM}_{rental}/{name}"])
     if r.returncode != 0 or not r.stdout.strip().startswith("{"):
         return None
     h = json.loads(r.stdout)
@@ -77,19 +80,19 @@ def s3_head(rental, name):
 
 
 def s3_has(rental, name):
-    r = sh([*AWS, "s3", "ls", f"{S3_BASE}/shackleton_{rental}/{name}"])
+    r = sh([*AWS, "s3", "ls", f"{S3_BASE}/{PROGRAM}_{rental}/{name}"])
     return r.returncode == 0 and bool(r.stdout.strip())
 
 
 def joblog_traceback(rental):
-    r = sh([*AWS, "s3", "cp", f"{S3_BASE}/shackleton_{rental}/job.log", "-"])
+    r = sh([*AWS, "s3", "cp", f"{S3_BASE}/{PROGRAM}_{rental}/job.log", "-"])
     return r.returncode == 0 and "Traceback (most recent call last)" in r.stdout
 
 
 def watch_cfg(rental, cache={}):
     """Author-declared bounds from the rent-time manifest banked on S3."""
     if rental not in cache:
-        r = sh([*AWS, "s3", "cp", f"{S3_BASE}/shackleton_{rental}/manifest.json", "-"])
+        r = sh([*AWS, "s3", "cp", f"{S3_BASE}/{PROGRAM}_{rental}/manifest.json", "-"])
         ok = r.returncode == 0 and r.stdout.strip().startswith("{")
         cache[rental] = json.loads(r.stdout).get("watch", {}) if ok else {}
     return cache[rental]
@@ -124,7 +127,7 @@ def track_output(st, live_head, prog_head, now):
 
 def ledger_rows():
     p = os.path.join(HERE, "..", "..",
-                     "studies/lineage/paligemma1-pi0/research/shackleton_spend.json")
+                     f"studies/lineage/paligemma1-pi0/research/{PROGRAM}_spend.json")
     return (json.load(open(p)), p) if os.path.exists(p) else ([], p)
 
 
@@ -211,7 +214,7 @@ def main():
             for i in insts:
                 iid = i["id"]
                 live_ids.add(iid)
-                rental = i["label"].removeprefix("shackleton_")
+                rental = i["label"].removeprefix(f"{PROGRAM}_")
                 phase = str(i.get("actual_status"))
                 st = states.setdefault(iid, {"fp": "", "same": 0, "t0": now,
                                              "phase": None})

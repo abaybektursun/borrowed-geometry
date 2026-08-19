@@ -32,11 +32,26 @@ SITE_MODULE = {"q_proj_in": "self_attn.q_proj",
 def run(cell, out_dir):
     model_dir = cell["model_dir"]
     corpus_path = cell.get("corpus_path", os.path.join(model_dir, "shackleton_corpus.npy"))
+    # AM-4 additions, both defaulting to the banked behaviour:
+    #   corpus_s3     a download-mode model has no corpus baked beside it, so the
+    #                 tokenized corpus for ITS tokenizer is fetched at cell start
+    #   window slice  the frozen ">= 2 eval batches" control needs two DISJOINT
+    #                 slices of the same corpus, scored independently
+    if cell.get("corpus_s3"):
+        import subprocess
+        corpus_path = "/workspace/actstats_corpus.npy"
+        subprocess.run(["aws", "s3", "cp", cell["corpus_s3"], corpus_path],
+                       check=True, capture_output=True)
     batch = cell.get("batch", 8)
+    w_off = int(cell.get("window_offset", 0))
+    w_n = cell.get("n_windows")
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = torch.bfloat16 if dev == "cuda" else torch.float32
 
     tokens = np.load(corpus_path)  # (n_windows, window) int64
+    if w_off or w_n:
+        tokens = tokens[w_off:w_off + int(w_n)] if w_n else tokens[w_off:]
+        assert len(tokens) > 0, (w_off, w_n)
     n_win, window = tokens.shape
 
     t0 = time.time()
@@ -100,6 +115,7 @@ def run(cell, out_dir):
     flags = {"cell": cell["id"], "model_dir": model_dir, "n_layers": n_layers,
              "t_load_s": round(t_load, 2), "t_sweep_s": round(time.time() - t1, 2),
              "n_windows": int(n_win), "window": int(window),
+             "window_offset": w_off, "corpus_s3": cell.get("corpus_s3"),
              "corpus_sha256": corpus_hash, "dtype": str(dtype),
              "attn": cell.get("attn", "sdpa"), "torch": torch.__version__,
              "sites": list(SITES), "per_site": meta}

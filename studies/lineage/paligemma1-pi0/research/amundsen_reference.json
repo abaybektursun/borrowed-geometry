@@ -1,0 +1,155 @@
+{
+  "_what": "AMUNDSEN reference numbers, RECOMPUTED from the named artifacts at freeze. Orientation only: every arm's verdict is computed from its own run.",
+  "recomputed_utc": "2026-08-19T05:30:27Z",
+  "am1_banked_v1a": {
+    "source": "s3://pg-lineage-769063704696/results/shackleton_r_v1a_14b/cells/v1a_full/v1abl_rows.json",
+    "n_abl_windows": 98,
+    "ppl": {
+      "none": 6.186948402792675,
+      "core32": 6.336896070932864,
+      "anti32": 136.9845556550609,
+      "haar32_s0": 6.216217885808097,
+      "haar32_s1": 6.207911689578065,
+      "haar32_s2": 6.211397610406022,
+      "bottomsigma32": 6.184827731791744,
+      "topsigma32": 137.49682814995214,
+      "topenergy32": 109.80727999691854,
+      "topenergy128": 196.7707547879202
+    },
+    "dppl_core32": 0.14994766814018945,
+    "dppl_topenergy32": 103.62033159412586,
+    "dppl_haar_mean": 0.02489399247138646,
+    "positive_control_order_of_magnitude": 2
+  },
+  "am2_v2a": {
+    "source": "shackleton_v2a_score.json",
+    "rule": "band = max arm SD (ddof=1); mean magnitude + per-seed signs",
+    "band": 0.0739,
+    "mean_delta_task_loss": -0.1711,
+    "verdict": "REPLICATES"
+  },
+  "am5_v2b": {
+    "source": "shackleton_v2b_rows.jsonl",
+    "last_step": 1200,
+    "ppl_unrotated_mean": 21.251182242262118,
+    "ppl_hadamard_mean": 29.917927204957763,
+    "ppl_ratio_hadamard_over_unrotated": 1.4078241325068557,
+    "fresh_bottom32_median_unrotated": {
+      "120": 0.013515411926222638,
+      "240": 0.013714719762699428,
+      "360": 0.013560343933877807,
+      "480": 0.013592401932920146,
+      "600": 0.013532705154950423,
+      "720": 0.013548674450814185,
+      "840": 0.01351946803648471,
+      "960": 0.013423395344016719,
+      "1080": 0.01330847659746292,
+      "1200": 0.013260618982157912
+    },
+    "fresh_bottom32_median_hadamard": {
+      "120": 0.121140612352494,
+      "240": 0.07429070614572336,
+      "360": 0.05439025309340313,
+      "480": 0.044660283069549736,
+      "600": 0.03792225932779162,
+      "720": 0.03388781423988103,
+      "840": 0.030962287176418583,
+      "960": 0.027769136789152066,
+      "1080": 0.026147210279432516,
+      "1200": 0.024995915127446387
+    },
+    "ratio_hadamard_over_unrotated": {
+      "120": 8.963146148542958,
+      "240": 5.41685921631263,
+      "360": 4.010978877720053,
+      "480": 3.2856799916565644,
+      "600": 2.8022674619434245,
+      "720": 2.5011903830816893,
+      "840": 2.290200109417123,
+      "960": 2.068711833145088,
+      "1080": 1.9647034796166771,
+      "1200": 1.8849734813343366
+    },
+    "loglog_slope_of_ratio": -0.6850398943383439,
+    "extrapolated_crossing_step_ratio_1": 2817.3976171802474,
+    "act_tracker_defect": {
+      "hadamard_act_max_absx_distinct_values": 1,
+      "hadamard_n_rows": 30,
+      "note": "bit-identical across every checkpoint -> the max is pinned to layer 0"
+    }
+  },
+  "am6_v3": {
+    "source": "shackleton_v3_rows.jsonl",
+    "delivery_by_batch": {
+      "2": {
+        "core32": 0.13417536438650746,
+        "anti32": 0.41685780572708736,
+        "haar32_s0": 1.029411732561842,
+        "haar32_s1": 1.1039725150503015,
+        "haar32_s2": 0.9962128658956397,
+        "bottomsigma32": 0.2719082013858981,
+        "topsigma32": 0.7420592169530862
+      },
+      "8": {
+        "core32": 0.12552327064547864,
+        "anti32": 0.3962425976689416,
+        "haar32_s0": 1.027859979383212,
+        "haar32_s1": 1.0909881610461107,
+        "haar32_s2": 0.9978191709203423,
+        "bottomsigma32": 0.2733737940366722,
+        "topsigma32": 0.6934460789886131
+      },
+      "32": {
+        "core32": 0.11120911853635612,
+        "anti32": 0.39361910742744227,
+        "haar32_s0": 1.024696215987622,
+        "haar32_s1": 1.0943783855061067,
+        "haar32_s2": 1.0137198046399727,
+        "bottomsigma32": 0.2568434545463551,
+        "topsigma32": 0.6698409180444999
+      }
+    },
+    "slopes_vs_logB": {
+      "core32": -0.008283322248962516,
+      "anti32": -0.00838158869840322,
+      "topsigma32": -0.026047245424213706,
+      "bottomsigma32": -0.005433458889414125,
+      "haar32_s0": -0.0017007630942142368,
+      "haar32_s1": -0.0034603507787641886,
+      "haar32_s2": 0.0063142934268989185
+    },
+    "sigma2_over_mu2_mean_by_batch": {
+      "2": 49.6685268369213,
+      "8": 18.314836436094666,
+      "32": 5.889177567109169
+    },
+    "core32_pct_change_B2_to_B32": -17.116589140756457
+  },
+  "am4_qwen72b": {
+    "source": "shackleton_atlas_v1_72b.jsonl",
+    "n_layers": 80,
+    "sites": [
+      "gate_proj_in",
+      "o_proj_in",
+      "q_proj_in"
+    ],
+    "window": 512,
+    "concentration_definition": "pos0_share * window (= x uniform)",
+    "early_L<=2_max": 107.99184260413378,
+    "last3_max": 8.299861265852961,
+    "all_max": 107.99184260413378,
+    "all_median": 0.06875836246814637,
+    "argmax_layer_site": [
+      1,
+      "gate_proj_in"
+    ]
+  },
+  "am4_gemma2b_anchor": {
+    "source": "shackleton_atlas_anchor_gemma2b.jsonl",
+    "n_layers": 18,
+    "early_L<=2_max": 1.8286881310512555,
+    "last3_max": 6.062924308562397,
+    "all_max": 6.665924601797988,
+    "all_median": 0.8729228889404773
+  }
+}

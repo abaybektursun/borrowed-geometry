@@ -1,0 +1,13 @@
+# AMUNDSEN arm ledger. Tab-separated. One line per arm; edit the line, never the layout.
+# kind  MDE=the minimum-decisive experiment | PRIM=primary arm | RIDE=rider/pre-gate, no budget row
+# state PLANNED | BLOCKED | RUNNING | BANKED | VOID | SKIPPED       wave W0 W1 W2 PRE(free/CPU)
+# verdict = the frozen token only, never a number. artifact = S3 prefix or local path.
+#arm	kind	item	wave	state	verdict	artifact
+AM-1	MDE	90	W0	PLANNED	-	-
+AM-2	PRIM	5	W1	PLANNED	-	-
+AM-3	PRIM	7	W1	PLANNED	-	-
+AM-4	PRIM	10	W1	PLANNED	-	-
+AM-5	PRIM	92	W2	PLANNED	-	-
+AM-6	PRIM	11	W2	BLOCKED	-	blocked on the AM-6 pre-gate verdict
+AM-6g	RIDE	11	PRE	PLANNED	-	sinkform_retrodict.py on banked v3_rows.jsonl
+AM-7	PRIM	6+12	W2	BLOCKED	-	blocked on AM-2 best-lr

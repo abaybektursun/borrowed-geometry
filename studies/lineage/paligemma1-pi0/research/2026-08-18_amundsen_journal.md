@@ -1,0 +1,129 @@
+# AMUNDSEN — execution journal (append-only)
+
+Executor's journal for `2026-08-18_amundsen_program_spec.md`. Board: `amundsen_board.md`.
+Arm ledger: `amundsen_arms.tsv`. Recomputed reference numbers: `amundsen_reference.json`.
+
+Rule of this file: **predictions before unblinding, verbatim results after**, and every
+number cited by its artifact. Nothing here is a baseline source; `amundsen_reference.json`
+is, and it is regenerated from the artifacts it names.
+
+---
+
+## 2026-08-19 — session 1 opens
+
+### Substrate
+
+- Worktree `../ntm-frozen-gemma-amundsen`, branch `science/amundsen`, forked from `main` at
+  `4904c493` (the merge of PR #118, vast-hardening v2 — the harness this program rides).
+- The spec, the queue, the SHACKLETON closeout review and the banked SHACKLETON artifacts were
+  copied in from the main worktree / the shackleton worktree so this branch is self-contained.
+
+### Reuse-ledger re-verification (spec §13, re-verified against THIS tree today)
+
+| surface | spec status | verified here |
+|---|---|---|
+| `infra/vast/` controller/watchdog/policy/reaper/preflight/run_cells/manifests | REUSED verbatim | present at `4904c493`; `test_policy.py` green in preflight T1. **One deviation: program namespacing** (below) |
+| `cells/v1_ablation.py::run` | REUSED + MODIFIED | `run(cell, out_dir)` confirmed; banked roster at lines 136–137 confirmed to EXCLUDE `energymatched32`; output confirmed aggregate-only → per-window NLL is NEW |
+| `conserved_core_probes.energy_matched_subspace` | REUSED unmodified | `infra/pg/conserved_core_probes.py:237`, signature `(V_desc, mu_desc, e_target, k, seed, tol=0.03, max_resample=80)` confirmed |
+| `cells/v2_gauge.py` → `infra.aws_pg.jobs.mercator_mq2` | REUSED verbatim | `--lr` present in the wrapper's flag list; `warmup` ABSENT → out of scope for v1.0, disclosed |
+| `cells/v2b_continuation.py` | REUSED + MODIFIED | delivery at :206 confirmed `cumulative motion / windowed grad` → fixed; per-layer trackers confirmed collapsed to a max → fixed |
+| `cells/v3_batchdial.py` | REUSED + **MODIFIED** (spec said verbatim) | the cell's minibatch seed was `default_rng(2026 + B)` — a function of the RUNG, so "two new seeds" was inexpressible. `sample_seed` added; its default reproduces the banked run exactly |
+| `cells/v1_actstats.py` + `manifests/r_v1_72b_actstats.json` | REUSED, new manifest → **REUSED + MODIFIED** | present; AM-4 needs a corpus for a DOWNLOADED model's tokenizer and two disjoint window slices, neither expressible → `corpus_s3`, `window_offset`, `n_windows` added, all defaulting to the banked behaviour |
+| `cells/softread.py`, `cells/desink_evals.py` | NEW | confirmed absent before creation |
+| `scripts/amundsen_check.sh`, `amundsen_arms.tsv`, `amundsen_spend.json` | NEW | created |
+
+Also verified before any spend: all four ECR images the arms need still exist with the digests
+their banked manifests name (`v1-14b` `1c7a0993e2db4`, `v1-anchor-gemma2b` `df55c709afeb4`,
+`v2-gauge` `04f43c47ab630`, `v1-72b` `50ec07fbba8af`), so **no image rebuild is needed for any
+arm** — cell code ships at rent time. vast credit at freeze: $52.78. The reaper Lambda
+`shackleton-reaper` is live on its 5-minute schedule.
+
+### Deviations from the spec, with reasons
+
+1. **The ship gate moved to EC2.** `run_on_ubuntu.sh` targets the house box at 192.168.1.95,
+   which is off-network today (ICMP + SSH both time out from 192.168.1.75). Rather than
+   downgrade the gate to tier-1 static checks, `launch_preflight.sh` runs the SAME `preflight.sh`
+   (real base image, real GPU, tiers 1–3) on an ephemeral self-terminating g6e.2xlarge and pulls
+   the stamp back through S3. AWS side is unlimited by directive; only vast dollars are budgeted.
+2. **Program namespacing.** §10 wants `results/amundsen_*` and §12 an `amundsen_spend.json`, but
+   the harness hardcoded `shackleton_` in four layers including the deployed Lambda. Added
+   `infra/vast/program.json` (one constant, read by controller + watchdog, passed to the instance
+   env for `lifecycle.sh`); the reaper now accepts a prefix ALLOW-LIST and derives its S3 base
+   from the label itself, so SHACKLETON's behaviour is byte-identical and AMUNDSEN is covered by
+   the same money guarantee. Redeployed and smoke-invoked before any rental.
+3. **`lifecycle.sh` download mode now excludes duplicate weight formats** (`*.pth`, `original/*`,
+   `*.gguf`, `*.bin`, manifest-overridable). AM-4's repo ships the same 141 GB twice; without this
+   the download would have doubled BILLED minutes for nothing. The image builder already excluded
+   them — the download path did not.
+4. **AM-1 arms are ×3 draws.** `energymatched32` and `magmatched32` each run as three independent
+   draws (`_s0.._s2`), matching `haar32`'s three. §6.1's E and the planted check use the mean over
+   draws; per-draw values are banked.
+5. **§6.3's two branches disambiguated (pre-launch, no data seen).** ROUTED-AROUND ("inside the
+   twin band at every rung") and GENERIC ("band overlap at ≥6/7 rungs") overlap by construction —
+   all-inside implies 7/7. The discriminator the branches were written to express is whether the
+   readout moves at all, so: ROUTED-AROUND = inside the band AND the core response is below 5% of
+   the range the positive control demonstrates on the same ladder; GENERIC = inside the band and
+   moving. Frozen in `analysis_amundsen.am3` before any run.
+6. **§6.3 gains a second, pre-registered statistic.** The frozen rule tests Spearman against the
+   SIGNED dose s. A model that reads the coordinates is hurt by moving them in EITHER direction,
+   and that response is non-monotone in signed s by construction, so the frozen rule cannot
+   express the very outcome the arm is looking for. The signed test still decides the token; the
+   Spearman against |log s| (dose MAGNITUDE) is banked beside it. Registered before launch.
+7. **§6.1 gains a secondary reading.** The frozen rule needs the C and E confidence intervals to
+   OVERLAP for ENERGY-ACCOUNT. With 98 paired windows the instrument can be precise enough that
+   energy explaining ~93% of core's cost still returns CORE-EXCEEDS-ENERGY. The E/C ratio with a
+   paired bootstrap CI is therefore registered as the reading that carries the science under
+   either token. (Demonstrated on synthetic data in the offline gate, not on any real result.)
+8. **§6.6's "≥5 of 6 (bank × new-seed) cells" is read as FRACTIONS.** The literal 6 presumes 3
+   banks × 2 seeds; the arm has 4 structured banks (core32, anti32, topsigma32, bottomsigma32) ×
+   2 new seeds = 8 cells. Thresholds keep the fractions: REAL at ≥⌈5/6·n⌉, SEED-NOISE at ≤⌊3/6·n⌋.
+9. **AM-5 takes its pre-specified pivot.** The banked V2b run banked rows only — no checkpoints,
+   no optimizer state (verified: `shackleton_r_v2b` contains `v2b_rows.jsonl`, `gates.json`,
+   `v2b_config.json` and nothing else). Per §2 AM-5's intercurrent branch, the continuation is a
+   fresh 0→3000 with identical configs.
+10. **AM-5's primary tracker stays the CUMULATIVE `fresh_bottom32_motion_share`**, because §6.5's
+    1.25× / 2.0× thresholds were calibrated on the banked cumulative trajectory. The new windowed
+    variant is banked and reported as the secondary reading; scoring a new construction against
+    old thresholds would be a rule swap.
+
+### Two defects the offline gate caught before any GPU time
+
+- **Tie-blind Spearman.** `_rank` assigned ranks in index order, so a CONSTANT series ranked
+  1..n and returned ρ = 1 against any increasing ladder — a dead positive control would have
+  passed AM-3's monotonicity gate. Ties are now averaged; a constant series returns ρ = 0, p = 1.
+  (Found by the dry-run case that feeds AM-3 a dead positive control and demands VOID-INSTRUMENT.)
+- **The overlapping §6.3 branches** (deviation 5), found by demanding that every verdict token be
+  reachable on synthetic inputs. A rule that can only emit one token is a cannot-fail statistic.
+
+### Artifact-verified diagnosis of the two AM-5 instrument defects
+
+- **Delivery horizon mismatch** (`v2b_continuation.py:206`): the numerator is `dW = W − pristine`
+  (cumulative from step 0), the denominator is `gwin` (reset at every checkpoint, lines 221–222).
+  Confirmed by reading the shipped source, not the review.
+- **Layer-0-pinned trackers**: in the banked `shackleton_v2b_rows.jsonl`, the hadamard arm's
+  `act_max_absx` takes exactly ONE distinct value across all 30 of its rows (recomputed in
+  `amundsen_reference.json`). The statistic is `max over layers`, and layer 0's q_proj input is
+  the embedding through a norm — invariant to every trained q_proj weight. So the tracker was
+  pinned to a constant and could never have shown outlier re-growth.
+
+### Registered expectations — executor, BEFORE any arm runs
+
+Recorded here so the §11 grid can be filled 1:1 whatever lands. The director's row is in the
+spec §11; where I disagree, I say so.
+
+| arm | executor's expectation | conf | reasoning (from banked artifacts only) |
+|---|---|---|---|
+| AM-1 | **ENERGY-ACCOUNT**, E/C in [0.6, 1.2] | 0.70 | banked Δppl: haar (0.6% energy) +0.0249, core32 (9.0% energy) +0.1499, topenergy32 +103.6. A pure energy account interpolates the haar→core step almost exactly; the director's 0.65 for the same token is close |
+| AM-2 | **PARTIAL** | 0.50 | at the banked lr the ratio is 1.408. Retuning should move it, but the mechanism (rotation spreads motion over more coordinates) predicts a residual cost. I split from the director's INTRINSIC-COST |
+| AM-3 | **AMBIGUOUS** on the frozen rule, with the magnitude reading carrying the signal | 0.45 | attenuation-free / amplification-costly gives a monotone SIGNED response (→ READS-CORE); a symmetric response gives none. Both are live, and the twin band decides |
+| AM-4 | **REPLICATES** | 0.70 | first-token attention sinks are a documented cross-family phenomenon; the Qwen-72B early max is 108× uniform vs 8.3× in its last three layers, so the 20×/5× thresholds sit well inside the demonstrated dynamic range |
+| AM-5 | **RE-FORMATION** | 0.60 | the banked ratio hadamard/unrotated falls 8.96 → 1.885 over 120→1200 with log-log slope −0.685; extrapolated to 1.0 at step ≈2817. I split from the director's SCAR |
+| AM-6 | pre-gate first; if it runs, **REAL** | 0.60 | all four structured banks share the negative sign; the three haar banks do not (−0.0017, −0.0035, +0.0063) |
+| AM-7 | **TRANSIENT-ONLY** | 0.75 | 1200 steps of q_proj-only training at 1e-5; the achievable MMLU MDE at 8 items/subject is ~3 pp paired |
+
+### AM-6's pre-gate is frozen before it is run
+
+`infra/vast/sinkform_retrodict.py` carries its FIT rule and its resolution gate in the docstring
+and was committed before being executed once.
+
+---

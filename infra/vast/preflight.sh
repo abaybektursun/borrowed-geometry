@@ -89,12 +89,16 @@ docker build -q -t shackleton-preflight $PF
 timeout 90 docker run --rm shackleton-preflight sh -c "echo entrypoint-ok" | grep -q entrypoint-ok
 # in-image dry-runs + the FULL science import graph (D2/D10/D13-class)
 docker run --rm --entrypoint python3 shackleton-preflight /app/infra/vast/dryrun_v1.py
+# AMUNDSEN's new instruments + every §6 decision rule, weight-free, in-image
+docker run --rm --entrypoint python3 shackleton-preflight /app/infra/vast/dryrun_amundsen.py
 docker run --rm --entrypoint python3 shackleton-preflight - <<'EOF'
 import importlib
 for m in ["infra.vast.run_cells", "infra.vast.cells.smoke_stats",
           "infra.vast.cells.v1_actstats", "infra.vast.cells.v2_gauge",
           "infra.vast.cells.v2b_continuation", "infra.vast.cells.v1_ablation",
           "infra.vast.cells.v3_batchdial", "infra.vast.cells.v4_substrate",
+          "infra.vast.cells.softread", "infra.vast.cells.desink_evals",
+          "infra.vast.analysis_amundsen",
           "infra.aws_pg.jobs.mercator_mq2", "infra.pg.mercator_core",
           "infra.pg.mercator_gauge", "infra.pg.darwin_train"]:
     importlib.import_module(m)

@@ -23,8 +23,11 @@ import subprocess
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# the program namespace (S3 prefix, instance label, spend ledger) is read from
+# the tree, not the environment: the branch decides it and cannot forget it
+PROGRAM = json.load(open(os.path.join(HERE, "program.json")))["program"]
 LEDGER = os.path.join(HERE, "..", "..",
-                      "studies/lineage/paligemma1-pi0/research/shackleton_spend.json")
+                      f"studies/lineage/paligemma1-pi0/research/{PROGRAM}_spend.json")
 S3_BASE = "s3://pg-lineage-769063704696/results"
 AWS = ["aws", "--profile", "fuelos"]
 # why each term exists: see README.md "Offer filter". No geolocation filter:
@@ -99,6 +102,7 @@ def creds_env(man):
     vast_key = open(os.path.expanduser("~/.config/vastai/vast_api_key")).read().strip()
     pairs = {
         "RENTAL": man["rental"], "S3_BASE": S3_BASE, "VAST_API_KEY": vast_key,
+        "PROGRAM": PROGRAM,
         "AWS_ACCESS_KEY_ID": get("aws_access_key_id"),
         "AWS_SECRET_ACCESS_KEY": get("aws_secret_access_key"),
         "AWS_DEFAULT_REGION": "us-east-1",
@@ -106,6 +110,7 @@ def creds_env(man):
         "WEIGHTS_MODE": man.get("weights_mode", "baked"),
         "WEIGHTS_HF_REPO": man.get("weights_hf_repo", ""),
         "WEIGHTS_DIR": man.get("weights_dir", ""),
+        "WEIGHTS_IGNORE": man.get("weights_ignore", ""),
     }
     token_note = open(os.path.expanduser(
         "~/.claude/projects/-Users-abaybektursun-projects-ntm-frozen-gemma/"
@@ -131,34 +136,34 @@ def ship(man):
     # the manifest AND the code that run are the ones banked at rent time
     # (D11 + the 14h lesson: never couple a 1 KB fix to a 145 GB image)
     subprocess.run([*AWS, "s3", "cp", man["_path"],
-                    f"{S3_BASE}/shackleton_{man['rental']}/manifest.json"],
+                    f"{S3_BASE}/{PROGRAM}_{man['rental']}/manifest.json"],
                    check=True, capture_output=True)
     subprocess.run(["git", "-C", root, "archive", "--format=tar.gz",
                     "-o", f"/tmp/rentcode_{sha}.tar.gz", "HEAD", "infra"],
                    check=True)
     subprocess.run([*AWS, "s3", "cp", f"/tmp/rentcode_{sha}.tar.gz",
-                    f"{S3_BASE}/shackleton_{man['rental']}/code.tar.gz"],
+                    f"{S3_BASE}/{PROGRAM}_{man['rental']}/code.tar.gz"],
                    check=True, capture_output=True)
 
 
 def create_instance(man, offer_id, bid=None, auto_respawn=False):
     args = ["create", "instance", str(offer_id),
             "--image", man["image"], "--disk", str(man["disk"]),
-            "--label", f"shackleton_{man['rental']}",
+            "--label", f"{PROGRAM}_{man['rental']}",
             # onstart does the controller-side things no image bakes in:
             # fetch the CURRENT code + rental manifest from S3 (D11 — rent-time
             # state, not image state), start the 60 s live streamer (job.log +
             # out/ artifacts — a crash loses <=60 s of rows), hand off to the
             # baked lifecycle
             "--onstart-cmd",
-            f"aws s3 cp {S3_BASE}/shackleton_{man['rental']}/code.tar.gz /tmp/c.tgz && "
+            f"aws s3 cp {S3_BASE}/{PROGRAM}_{man['rental']}/code.tar.gz /tmp/c.tgz && "
             "tar xzf /tmp/c.tgz -C /app && "
-            f"aws s3 cp {S3_BASE}/shackleton_{man['rental']}/manifest.json "
+            f"aws s3 cp {S3_BASE}/{PROGRAM}_{man['rental']}/manifest.json "
             f"/app/infra/vast/manifests/{man['rental']}.json && "
             "( while true; do aws s3 cp /workspace/job.log "
-            f"{S3_BASE}/shackleton_{man['rental']}/job_live.log >/dev/null 2>&1; "
+            f"{S3_BASE}/{PROGRAM}_{man['rental']}/job_live.log >/dev/null 2>&1; "
             "aws s3 sync /workspace/out "
-            f"{S3_BASE}/shackleton_{man['rental']}/live_out >/dev/null 2>&1; "
+            f"{S3_BASE}/{PROGRAM}_{man['rental']}/live_out >/dev/null 2>&1; "
             "sleep 60; done & ); bash /app/infra/vast/lifecycle.sh",
             "--env", creds_env(man), "--ssh", "--cancel-unavail"]
     if ".ecr." in man["image"]:
@@ -207,7 +212,7 @@ def cmd_rent(man, offer_id, bid, race):
 
 def cmd_respawn(rental, exclude_machine):
     r = subprocess.run([*AWS, "s3", "cp",
-                        f"{S3_BASE}/shackleton_{rental}/manifest.json", "-"],
+                        f"{S3_BASE}/{PROGRAM}_{rental}/manifest.json", "-"],
                        capture_output=True, text=True, check=True)
     man = json.loads(r.stdout)
     man["_path"] = None   # banked manifest/code are reused as-is — no re-ship
