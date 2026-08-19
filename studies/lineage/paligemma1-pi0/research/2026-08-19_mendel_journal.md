@@ -169,3 +169,83 @@ null silently stringified would become a phantom class.
 tables is needed.
 
 **Status (23 rows):** 1 run (G3) · 19 planned · 3 blocked-with-unlock.
+
+---
+
+## 2026-08-19 — G1 (AMUNDSEN different-model critic pass) — MIXED
+
+Five priority targets, each re-derived from the raw banked rows by code written from the
+statistic's definition rather than adapted from AMUNDSEN's. Artifacts + sha256 in
+`mendel/g1_manifest.json`; full table in `mendel/g1_metrics.json`.
+
+**Outcome: 3 CONFIRM · 2 CONFIRM-WITH-QUALIFIER · 0 DEMOTE.** No AM verdict is withdrawn. Two
+carry a qualifier that must travel with every downstream use.
+
+### What reproduced exactly
+
+| target | quantity | this pass | banked |
+|---|---|---|---|
+| AM-1 | core32 ppl cost | +0.1525 | +0.1525 |
+| AM-1 | energy-matched twin | +0.7570 | +0.7570 |
+| AM-1 | planted (magnitude-matched) | +2.3102 | +2.3102 |
+| AM-1 | E/C ratio | 4.965 [4.13, 5.94] | 4.96 [4.11, 5.94] |
+| AM-2 | R/U ratio of means | 1.1035 | 1.1035 |
+| AM-3 | signed Spearman ρ | 0.0000 | 0.000 |
+| AM-3 | magnitude ρ (\|log s\|), exact p | 0.9370, 0.0048 | 0.937, 0.0048 |
+| AM-3 | positive control signed ρ | −0.5000 | −0.50 |
+
+**AM-3 corrected the critic, not the other way round.** My first pass ranked `|log s|` with
+`argsort(argsort(·))` and got ρ = 0.9643. `|log 0.5| = |log 2|` is an exact tie; averaging it gives
+0.9370, which is what AMUNDSEN banked. AMUNDSEN's Spearman was right and mine was wrong until the
+artifact said so.
+
+**AM-1's handling is correct.** The magnitude-matched planted arm costs 15× what core32 costs, so
+the §6.1 validity clause fires and VOID-INSTRUMENT is the right token — magnitude matching is not a
+valid control here. Reporting the substantive inversion beside the void token is the house rule.
+Two estimator notes for downstream use: the headline contrast is per-window paired while the
+positive control is quoted on the corpus aggregate (+103.58; the per-window mean is +115.62). Both
+legitimate, different numbers. The E/C inversion is robust to that choice (4.97 per-window, 5.95
+corpus).
+
+**AM-6 confirms cleanly.** The skip-gate WAS evaluated: the config declares the batch ladder
+[2, 8, 32] and all three rungs produced delivery rows. Both new seeds reproduce a negative core32
+delivery trend (−0.156 at seed 3001, −0.204 at 3002) with the haar band flat. Also confirmed
+present for MN-8: the L0 dead-elementwise count is **370,688**.
+
+### Qualifier 1 — AM-2's verdict is seed-fragile, its finding is not
+
+R/U = 1.1035 reproduces to four decimals and clears the frozen 1.10 bar by **0.0035**. A bootstrap
+over the three seeds fails to clear that bar with probability **0.295**, and with n = 3 there are
+only **10 distinct resample means** — the interval is [1.0936, 1.1232]. So the INTRINSIC-COST
+*token* rests on a crossing a third of seed draws would not reproduce.
+
+The *finding* does not. The ppl ratio by learning rate is 1.104 / 1.343 / 2.002 / 7.528 across
+3e-6 → 1e-4: monotone in lr, and the gap never closes at any rung tested. Coverage clause satisfied
+(4 lrs spanning 33.3×). The qualifier attaches to the token, not to the substance.
+
+### Qualifier 2 — AM-5's plateau statistic is window-sensitive and the window is unstated
+
+The tracker's shape reproduces: AM-5 falls 8.801 → 1.350 (banked 1.341); AM-5b plateaus at 1.325
+(banked 1.323) with its windowed tracker back at 0.967–1.055, which is re-formation.
+
+What does not reproduce is the deciding statistic. The |log-log slope| depends on the checkpoint
+window, and no artifact states which window was used. Measured over AM-5's own series against the
+0.15 plateau bar:
+
+| window | last 3 | last 5 | last 8 | last 10 |
+|---|---|---|---|---|
+| slope | 0.047 | 0.096 | 0.162 | 0.191 |
+| exceeds bar | no | no | **yes** | **yes** |
+
+AM-5's AMBIGUOUS-EXTEND token is therefore not reproducible from the banked rows alone: at short
+windows the same data read RE-FORMATION. The consequence is small because AM-5b settles it with
+more data — there the slope is below the bar at *every* window (0.008–0.046) — but the window must
+be fixed before any plateau statistic is reused in this program.
+
+### Consequence for MENDEL
+
+MN-15's gate is "G1-confirms-AM-3", and AM-3 is CONFIRM, so that condition is met (MN-15 remains
+blocked on queue item 96 per freeze A10). AM-1's inversion and AM-3's magnitude reading may be
+consumed downstream, each carrying its qualifier.
+
+**Status (23 rows):** 2 run (G1, G3) · 18 planned · 3 blocked-with-unlock.

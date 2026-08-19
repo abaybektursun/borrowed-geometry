@@ -1,0 +1,16 @@
+{
+  "g1_no_arm_demoted": {
+    "_required": false,
+    "counts": {
+      "CONFIRM": 3,
+      "CONFIRM-WITH-QUALIFIER": 2
+    },
+    "demoted": [],
+    "note": "a qualifier is not a demotion; it must travel with every downstream use",
+    "ok": true,
+    "qualified": [
+      "AM-2",
+      "AM-5"
+    ]
+  }
+}
