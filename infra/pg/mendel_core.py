@@ -128,6 +128,20 @@ class Manifest:
         return doc
 
 
+def write_metrics(out_dir, doc: dict) -> pathlib.Path:
+    """out/metrics.json — the ONLY surface a status check may poll (house compute policy: job.log
+    is multi-MB sync spam and repeated fetches once filled the control plane's disk).
+
+    Written last, so its presence means the arm reached its end. Anything a monitor needs to decide
+    'done / failed / still running' belongs in here, not in the log.
+    """
+    p = pathlib.Path(out_dir) / "metrics.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"provenance": H.provenance(), **H._jsonable(doc)},
+                            indent=2, sort_keys=True))
+    return p
+
+
 # ---------------------------------------------------------------------------
 # 2. The atlas
 # ---------------------------------------------------------------------------

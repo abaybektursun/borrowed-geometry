@@ -1,49 +1,25 @@
-# MENDEL — execution journal (append-only)
+# MENDEL — science journal (append-only)
 
-Every entry cites its artifact. Per-arm expectations are committed HERE before that arm's scoring
-(§9 blind protocol); unblinding happens once per arm and the prediction grid is filled 1:1
-whatever lands. Numbers never come from prose — only from `metrics.json` / atlas / weights / git.
+Questions, pre-registered contrasts, confounds, observations, verdicts, implications. Nothing
+else: infrastructure chronology, lifecycle state and cost live in
+`infra/aws_pg/operations/mendel/`, never here.
+
+Every number cites its artifact. Per-arm expectations are committed BEFORE that arm's scoring
+(§9 blind protocol); unblinding happens once per arm and the §11 prediction grid is filled 1:1
+whatever lands.
 
 Roster contract: 23 rows (19 arms + 4 gates). Every status line counts all 23.
 
 ---
 
-## 2026-08-19 — session 1 opens
+## 2026-08-19 — freeze
 
-**Worktree** `../ntm-frozen-gemma-mendel`, branch `science/mendel`, forked from `main` @ `d01b2821`.
+### What the artifacts changed about the program, before any number was produced
 
-### Scaffold (committed `bf7e8959`)
-
-`infra/pg/mendel_program.py` (arm registry + frozen verdict tokens),
-`infra/pg/mendel_core.py` (manifest/provenance, atlas with `hop_id`+`control_id`, decision
-statistics), `infra/pg/mendel_transport.py` (the NEW transport/co-location instrument),
-`tests/test_mendel_{core,transport}.py` (58 tests, all green).
-
-Two of my own test expectations were wrong on first run and were corrected against the
-implementation, not the other way round:
-* a *constant* paired difference gives a zero-width bootstrap interval — the test now pins that
-  regime explicitly rather than asserting a strict interval;
-* the smallest attainable two-sided permutation p over C(10,5) is 3/253, not 1/253, because the
-  observed assignment AND its label-swapped mirror both sit at the extreme. Pinned exactly, as the
-  cheapest guard against a future one-sided/two-sided mix-up.
-
-### Reuse ledger — 49/49 verified mechanically
-
-`scripts/mendel_inventory.py` → `mendel_ledger.json`. Code surfaces are verified by IMPORTING the
-symbol (a grep hit proves a string is in a file, not that it resolves); S3 surfaces by listing and
-counting. Two rows failed on the first pass because MY thresholds were wrong, and the failure was
-informative:
-
-* `humboldt/banks` holds **900** files = 7 types × 18 layers × the full battery; `core32` alone is
-  **126**. Full PG1 input-side coverage.
-* `shackleton_census_g2b/out/banks` holds **36** files = `q_proj` ONLY × 18 layers ×
-  {core32, anti32}. gemma-2b has no banked bank for any other type → freeze amendment **A4**.
-
-### Preflight findings that changed the program (freeze record §0)
-
-**A5/A6 — the traffic null is the incumbent that already won.** From
-`results/mercator_w0gpu4/out/M-8/M-8_result.json` (the run the MERCATOR completion report names
-`decided_by`, superseding `w0gpu3`), over 72 cells at k=32 against PG1's measured `core32`:
+**The traffic null is the incumbent that already won.** (Freeze A5/A6.) From
+`results/mercator_w0gpu4/out/M-8/M-8_result.json` — the run MERCATOR's completion report names
+`decided_by`, superseding `w0gpu3` — over 72 cells at k=32, scored against PG1's measured `core32`
+banks:
 
 | scorer | mean Jaccard |
 |---|---|
@@ -52,46 +28,82 @@ informative:
 | gradient magnitude | 0.2790 |
 | random | 0.0071 |
 
-M-8's REFUTER FIRED (`beats_activation_baseline` on 12/72 cells). So the spec's "Jaccard
-0.416-class" preflight target is the **incumbent's** number, not the predictor's — G4 is written
-against 0.4160. And MN-1's null is strong: ~42% of PG1's sink address is predicted by nothing but
-where the parent's activations are large. Without the traffic subtraction, a parent↔child sink
-overlap in the 0.4s would read as powerful inheritance evidence and be almost entirely activation
-energy. §8's elegant-unification row is live, not hypothetical.
+M-8's refuter FIRED: the mechanism-derived predictor lost to the activation-magnitude incumbent,
+beating it on 12/72 cells.
 
-**A2 — a circularity confound in MN-1, found and removed before any number.** PG1's `core32` is
-the bottom-32 eigenspace of the consensus Gram over exactly the 24 descendants. Measuring
-transport from that bank into hop `pg1→ft_i` asks whether ΔW_i agrees with an object ΔW_i helped
-define. Fix: the parent bank for that hop is rebuilt leave-one-out,
-`G_loo(i) = G_all − ΔW_iᵀΔW_i/‖ΔW_i‖²_F` — the Gram is a sum, so this is one subtraction plus one
-eigendecomposition per (cell, i), no second pass over weights.
+Two consequences. First, the spec's G4 target — "Jaccard 0.416-class" — names the **incumbent's**
+number, not the predictor's; the preflight is written against 0.4160. Second, and this is the one
+that matters for the flagship: roughly 42% of PG1's sink address is already predicted by nothing
+but where the parent's activations are large. Any transport signal MN-1 finds has to sit on top of
+that. §8's elegant-unification threat is therefore live rather than hypothetical — a raw
+parent↔child sink overlap in the 0.4s would read as powerful inheritance evidence and would be
+almost entirely activation energy. This is the reason the traffic subtraction is inside the
+statistic rather than beside it.
 
-Checked and CLEAN, from the artifacts rather than by assumption:
+**A circularity confound in the MDE, found and removed.** (Freeze A2.) PG1's `core32` is the
+bottom-32 eigenspace of the consensus Gram over exactly the 24 descendants. Measuring transport
+from that bank into hop `pg1→ft_i` asks whether ΔW_i agrees with an object ΔW_i helped define; the
+overlap would be inflated arithmetically, the traffic null would not absorb it, and the arm would
+report INHERITED-BEYOND-TRAFFIC for no scientific reason at all. Fix: the parent bank for those
+hops is rebuilt leave-one-out, `G_loo(i) = G_all − ΔW_iᵀΔW_i/‖ΔW_i‖²_F`. The Gram is a sum, so
+this is a subtraction plus one eigendecomposition per (cell, i).
+
+Checked from artifacts, not assumed — the other three hops are clean:
 * `g2b→pg1` — gemma-2b's census roster is 12 community fine-tunes
-  (`shackleton_census_g2b/out/atlas.jsonl`, row `census_preflight_passed`); PaliGemma-1 is not
+  (`shackleton_census_g2b/out/atlas.jsonl`, row `census_preflight_passed`). PaliGemma-1 is not
   among them.
 * `pg1→pi0`, `pg1→pi05` — neither π0 nor π0.5 is in PG1's 24.
 
-**A7 — split-half stability gate added.** A bottom-32 eigenbasis is only as determined as the
-eigenvalue gap at index 32; where the Gram's low end is near-degenerate the address rotates
-freely. Every hop cell now reports the Jaccard between the addresses of its two row-parity halves;
-cells at or below the haar band are excluded and counted, and a hop that loses more than half its
-cells is VOID-INSTRUMENT.
+**An instrument-validity gate the spec did not carry.** (Freeze A7.) A bottom-32 eigenbasis is
+only as determined as the eigenvalue gap at index 32; where the Gram's low end is near-degenerate
+the eigenvectors rotate freely and a Jaccard against them measures nothing. Every hop cell now
+reports the Jaccard between the addresses of its two row-parity halves. Cells at or below the haar
+band are excluded and counted; a hop losing more than half its cells is VOID-INSTRUMENT. Without
+this, an unstable cell contributes a near-zero observed overlap and drags `delta` negative for
+purely instrumental reasons — i.e. it would manufacture TRAFFIC-ONLY.
 
-**A9 — MN-3's kill rule corrected.** The spec listed highway-projection, haar-32 and full-stream
-as MN-3's controls and then wrote the kill against **haar**. §5's standing rule is "never haar
-alone", and keying the kill on the weakest available control is the direction that manufactures
-effects. Frozen: MN-3 kills against the highway-projection (structured) control.
+**A kill rule pointing at the wrong control.** (Freeze A9.) MN-3 listed highway-projection,
+haar-32 and full-stream as its controls and then wrote its kill condition against **haar**. §5's
+standing rule is never-haar-alone, and keying a kill on the weakest control in the table is the
+direction that manufactures effects. Frozen: MN-3 kills against highway-projection.
 
-**A8 — PG1's activation-RMS is not banked.** `mercator_w0gpu4` saved `predicted_score__*.npy`
-only; `act_rms` was computed and discarded. G4 recomputes it and banks the vectors, which also
-supplies MN-4's per-coordinate gradient statistics from the same frozen batch.
+**A missing input.** (Freeze A8.) PG1's per-coordinate activation RMS is not banked anywhere —
+`mercator_w0gpu4` saved `predicted_score__*.npy` only and discarded `act_rms`. G4 recomputes it on
+the same frozen batch and banks it, which also supplies MN-4's gradient magnitude and
+sign-consistency vectors.
 
-### Freeze
+### MN-1's estimand, as frozen
 
-`2026-08-19_mendel_freeze.md` (v1.0) records A1–A10. Pre-launch gate
-`bash scripts/mendel_check.sh` green: py_compile 4 modules, pyflakes clean (it caught one dead
-local in `shuffle_transport` — removed), 23-row roster present, 58/58 dry-run tests.
+A **hop** is an ordered pair (parent P, child C) with key-aligned ΔW on the Gemma-1-2B decoder.
+Per (type, layer) cell:
+
+```
+A_hop      = top-k coords by leverage of core32(ΔWᵀΔW/‖ΔW‖²_F)   where THIS hop declined to write
+A_parent   = top-k coords by leverage of the parent's own consensus core32
+A_traffic  = top-k coords of the parent's activation RMS on the frozen wikitext batch
+observed   = Jaccard(A_parent,  A_hop)
+traffic    = Jaccard(A_traffic, A_hop)
+delta      = observed − traffic
+```
+
+Summary per hop: paired bootstrap CI on `delta` over that hop's cells, paired because cells differ
+enormously in how predictable their address is. Primary k=32; k=8 reported in the same table as
+the kernel-resolved secondary, never as a separate claim.
+
+Hop roster: `g2b→pg1` (q_proj × 18 — gemma-2b banked no other type), `pg1→pi0` (6 residual types
+× 18 = 108), `pg1→pi05` (108), and the 24 `pg1→ft_i` counted as ONE hop with a reported spread.
+`down_proj` is dropped-and-disclosed (freeze A3: 16384² eigendecomposition × 24 leave-one-out
+draws does not fit §12's CPU budget). Four independent hops, so the ≥2 rule is attainable in both
+directions.
+
+### Pre-registered expectation — G4
+
+Committed before scoring. The reproduction is of a run on the same base sha, the same frozen
+corpus and the same window count, so the only drift sources are library version and bf16 forward
+nondeterminism. I expect all four scorer means within 0.02, and I expect M-8's refuter to fire
+again in the reproduction (predictor below activation magnitude, beating it on fewer than half the
+cells). A reproduction that does NOT fire the refuter would mean the banked M-8 verdict is
+stack-dependent, which is a finding about MERCATOR, not about MENDEL, and would be banked as one.
 
 **Status (23 rows):** 0 run · 20 planned · 3 blocked-with-unlock (MN-15, MN-18, MN-19 — freeze
-A10, external gates).
+A10: external gates on queue items 96/97 and the CURIOSITY append).
