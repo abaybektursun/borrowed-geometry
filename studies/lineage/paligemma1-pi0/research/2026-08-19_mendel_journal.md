@@ -1718,3 +1718,67 @@ of Adam, to a worst relative error of 0.6%. On a real fine-tune g² is non-stati
 equilibrium drifts as the loss falls, and every other parameter is moving at once — and against
 that the same law is off by 5–21% in one direction. The gap between 0.6% and 21% is the entire
 value of having run it.
+
+
+---
+
+## 2026-08-19 — MN-7: SPAN-CLEAN. SGD's update stays in the activation span; Adam's leaves it
+
+The arm was blocked because no banked SGD delta exists — `tenant_x4`/`copernicus_m4c` bank the
+core-PROJECTED trajectory, not ΔW — and the recorded unlock was *one short SGD run keeping the
+delta*. Rather than pair a new SGD run against banked Adam fine-tunes, which share neither corpus
+nor steps nor learning rate, this job runs **both optimizers from one snapshot of the initial
+weights, on the same wikitext windows in the same order, for the same 200 steps**. The optimizer is
+the only difference between the two arms. q/k/v/o_proj across all 18 decoder layers, fp32 (bf16's
+8 mantissa bits would quantise the very direction being measured), 72 sites.
+
+**Both optimizers moved.** SGD loss 3.094 → 2.850, Adam 3.003 → 2.734. Median ‖ΔW‖ 0.0186 for SGD
+against 0.220 for Adam — Adam travelled about twelve times further, which is why the statistic is
+deliberately a *ratio* of norms and cannot be moved by distance travelled.
+
+**The result, at the pre-registered r = 512.**
+
+| | out-of-span fraction |
+|---|---|
+| SGD (treatment) | **0.2194** |
+| Adam (structured control) | **0.6381** |
+| SGD with its input coordinates permuted (shuffle) | 0.8679 |
+| a random subspace of the same rank (analytic) | 0.8660 |
+
+`sgd − adam` = **−0.41867 [−0.44180, −0.39422]**, and `sgd − its own shuffle` = **−0.64845
+[−0.66502, −0.63054]**. All **72 of 72** cells sit below the matched-random band, spanning all four
+trained types and all 18 layers. **Verdict SPAN-CLEAN.**
+
+**The shuffle control is the check that makes the rest believable.** Permuting ΔW's input
+coordinates keeps every entry and the entire spectrum and destroys only the alignment between the
+update and the activation basis. It lands at 0.8679 against an analytic chance level of
+√(1 − 512/2048) = 0.8660 — **0.2% agreement**. So the instrument reads exactly chance when the
+alignment is removed, and the SGD number is alignment, not arithmetic.
+
+**The ladder, which shows this is not a threshold artifact.**
+
+| r | analytic random | SGD | Adam |
+|---|---|---|---|
+| 8 | 0.9980 | 0.6714 | 0.9607 |
+| 32 | 0.9922 | 0.5365 | 0.9088 |
+| 128 | 0.9682 | 0.3488 | 0.8203 |
+| 512 | 0.8660 | 0.2157 | 0.6675 |
+
+The gap is present at every rank and widens as the span grows. At r = 8 — eight directions out of
+2048 — SGD already captures a third of its update's energy while a random subspace captures
+essentially none.
+
+**One number disagrees with the program's own prior.** The banked claim carried into this program
+was *Adam ~36% outside*. Measured here Adam is **66.8%** outside at r = 512. The setups differ —
+this is a 512-of-2048 span estimated on wikitext from a 200-step run, against whatever corpus and
+rank the banked figure used — so it is not a contradiction so much as a warning that the "36%" is
+not a portable constant. The **ordering** is what the mechanism predicts and the ordering is what
+replicated, hugely.
+
+**Scope, stated not glossed.** Only q/k/v/o_proj are trained and measured; gate/up/down_proj are
+frozen, because training all seven means ~1.8 B trainable parameters plus Adam states beside an
+fp32 3 B model, which does not fit on one L40S. The restriction is **identical for both
+optimizers**, which is what the contrast requires. The claim is therefore about attention
+projections, and the mechanism — SGD's update is a sum of outer products with the layer inputs and
+so inherits their spectrum, while Adam's coordinate-wise m̂/√v̂ normalisation flattens it — is not
+specific to them.
