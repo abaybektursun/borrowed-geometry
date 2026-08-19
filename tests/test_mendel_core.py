@@ -326,7 +326,13 @@ def test_stamp_script_writes_a_stamp_the_guard_accepts(tmp_path, monkeypatch):
                     "--out", str(stamped)], check=True, capture_output=True, cwd=root)
     monkeypatch.setattr(MC, "PROVENANCE_FILE", stamped)
     rec = MC.provenance()
-    assert rec["program"] == "mendel" and rec["branch"] == "science/mendel"
+    # The branch is read from git, NOT hard-coded. Asserting "science/mendel" made this test a
+    # statement about where the work happened to live, so it went red the moment the program was
+    # merged to main and the branch deleted — a green suite failing on nothing but its own address.
+    assert rec["program"] == "mendel"
+    assert rec["branch"] == subprocess.run(
+        ["git", "rev-parse", "--abbrev-ref", "HEAD"], check=True, capture_output=True, text=True,
+        cwd=root).stdout.strip()
     assert rec["commit_sha"] == subprocess.run(
         ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True,
         cwd=root).stdout.strip()
