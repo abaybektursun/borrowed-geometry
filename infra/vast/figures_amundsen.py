@@ -29,7 +29,8 @@ def _sha():
 
 
 def _footer(fig, source):
-    fig.text(0.01, 0.01, f"source: {source}   ·   code: figures_amundsen.py @ {_sha()}",
+    fig.subplots_adjust(bottom=0.22)
+    fig.text(0.01, 0.005, f"source: {source}   ·   code: figures_amundsen.py @ {_sha()}",
              fontsize=6, color="#555555")
 
 
@@ -37,7 +38,7 @@ def _save(fig, out, name, source):
     os.makedirs(out, exist_ok=True)
     _footer(fig, source)
     p = os.path.join(out, name)
-    fig.savefig(p, dpi=160, bbox_inches="tight")
+    fig.savefig(p, dpi=160)
     print("wrote", p)
     plt.close(fig)
 

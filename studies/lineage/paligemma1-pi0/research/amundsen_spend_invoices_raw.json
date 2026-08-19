@@ -1,0 +1,20 @@
+[
+  {
+    "amount": "0.149",
+    "description": "Instance 48083538 GPU  charge:    hours * $/hr",
+    "instance_id": 48083538,
+    "quantity": "0.318",
+    "rate": "0.4667",
+    "timestamp": 1787097600,
+    "type": "charge"
+  },
+  {
+    "amount": "0.012",
+    "description": "Instance 48083538 storage charge: hours * $/hr",
+    "instance_id": 48083538,
+    "quantity": "0.624",
+    "rate": "0.0194",
+    "timestamp": 1787097600,
+    "type": "charge"
+  }
+]

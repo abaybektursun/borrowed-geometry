@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "rental": "am1_abl14b",
+    "instance_id": 48083538,
+    "offer_id": "32036083",
+    "machine_id": 37274,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T05:55:05Z",
+    "status": "open",
+    "realized_usd": 0.161,
+    "load_min": 19.2,
+    "billing": {
+      "gpu": {
+        "usd": 0.149,
+        "hours": 0.318
+      },
+      "storage": {
+        "usd": 0.012,
+        "hours": 0.624
+      }
+    },
+    "unbilled_loading_hours": 0.306
+  }
+]

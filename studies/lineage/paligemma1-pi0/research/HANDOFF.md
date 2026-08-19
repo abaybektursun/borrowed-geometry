@@ -4,10 +4,14 @@
 See `amundsen_arms.tsv` for the per-arm state; this file is the resume instruction.
 
 ## State at this handoff
-- Phase: instruments implemented, offline gate green, freeze pending.
+- Phase: **frozen and preflighted**. `PREFLIGHT PASS (T3) f85d9fb4` — all three tiers on a real
+  GPU against the real base image, including the AMUNDSEN dry-run inside the image.
+- AM-6's $0 pre-gate is BANKED: NO-FIT → AM-6 runs (`amundsen_am6_pregate.json`).
+- AM-4's substrate is chosen and verified online; its corpus is banked at
+  `results/amundsen_inputs/corpus_llama31_70b.npy`.
 - Ledger: `amundsen_spend.json` — 0 rentals, $0.00 realized of the $20.00 ceiling.
-- Open rentals: none (`vastai show instances` empty at the last check).
-- Preflight stamp: see `infra/vast/.preflight_pass` (must equal HEAD before any rent).
+- Open rentals: none.
+- Preflight stamp: `infra/vast/.preflight_pass` — the gate compares its infra/ TREE to HEAD's.
 
 ## Exact next action
 1. `bash scripts/amundsen_check.sh`

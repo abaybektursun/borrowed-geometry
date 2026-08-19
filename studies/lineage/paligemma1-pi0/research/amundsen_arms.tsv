@@ -3,7 +3,7 @@
 # state PLANNED | BLOCKED | RUNNING | BANKED | VOID | SKIPPED       wave W0 W1 W2 PRE(free/CPU)
 # verdict = the frozen token only, never a number. artifact = S3 prefix or local path.
 #arm	kind	item	wave	state	verdict	artifact
-AM-1	MDE	90	W0	PLANNED	-	-
+AM-1	MDE	90	W0	BANKED	VOID-INSTRUMENT-planted-clause	results/amundsen_am1_abl14b (E/C=4.96x; core cheapest at matched energy)
 AM-2	PRIM	5	W1	PLANNED	-	-
 AM-3	PRIM	7	W1	PLANNED	-	-
 AM-4	PRIM	10	W1	PLANNED	-	-

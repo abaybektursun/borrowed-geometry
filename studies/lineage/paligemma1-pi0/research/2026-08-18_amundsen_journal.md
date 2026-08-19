@@ -173,3 +173,74 @@ after its rule was committed at `f07c63a0`).
   has none), while this one and the gemma-2b anchor do. "Position 0" therefore means *first
   token* in both cases but *BOS token* only here. Verdicts compare; numbers do not cross
   (the standing cross-generation numeric firewall).
+
+## 2026-08-19 — WAVE 0 · AM-1 (the MDE) — BANKED
+
+Rental `amundsen_am1_abl14b` on an RTX A6000 ($0.486/hr), 17.5 min billed, **realized $0.16**
+(`controller.py ledger`). Artifacts: `results/amundsen_am1_abl14b/cells/am1_full/`.
+Verdict artifact: `amundsen_am1_verdict.json`; shares: `amundsen_am1_arm_shares.json`;
+exploratory: `amundsen_am1_exploratory.json`; figure: `figures/amundsen/am1_per_window_contrast.png`.
+
+### Instrument checks, all inside the run
+
+- **Reproduction gate (spec §9.1) PASSED on every banked arm**, against the banked ARTIFACT fetched
+  at run time, not a number in the manifest: `none` `core32` `anti32` `haar32_s0..2`
+  `bottomsigma32` `topsigma32` `topenergy32` `topenergy128` all within 1e-3 relative
+  (largest 6.7e-4, on a different GPU from the banked run).
+- **Energy match verified BY MEASUREMENT, two-directionally.** Median realized activation-energy
+  share: core32 0.09040; energymatched32 draws 0.09128 / 0.09004 / 0.08933. Summed over all 48
+  layers the energy-matched arm removes **+0.5 to +0.6%** more energy than core32 in total, and
+  *all* of that excess comes from the 6 early layers where core32's own share sits below the
+  random floor k/d = 0.00625 and no match exists (flagged per layer in the artifact). On the 42
+  matchable layers the mean relative match error is 1.1%.
+- **Positive control** reproduced its banked cost and order of magnitude (+103.58 vs +103.62).
+
+### The frozen §6.1 expression returns **VOID-INSTRUMENT**
+
+Because its planted-control clause fired: `magmatched32` (core32's own matrix, entries
+sign-randomized, re-orthonormalised) must not exceed 0.5·C, and it exceeds C itself by 15×.
+The clause was written to catch the planted control firing *like* core32; it fired *far harder*.
+
+### What the numbers say (mean paired Δppl per window, 98 windows, 95% paired bootstrap)
+
+| arm | mean Δ wikitext ppl | 95% CI | median realized energy share |
+|---|---|---|---|
+| core32 | **+0.1525** | [+0.1318, +0.1736] | 0.0904 |
+| energymatched32 (3 draws) | **+0.7570** | [+0.6310, +0.8878] | 0.0902 |
+| magmatched32 (3 draws, planted) | +2.3102 | [+2.0350, +2.5896] | 0.1496 |
+| haar32 (3 draws) | +0.0238 | — | 0.0062 |
+| topenergy32 (positive control) | +115.6 (per-window mean) | — | 0.3770 |
+
+- **E/C = 4.96× [4.11, 5.94]**, the pre-registered secondary reading (deviation 7).
+- C − E = **−0.605** [−0.730, −0.478]; core is cheaper than its energy-matched twin in **91 of 98
+  windows**, and in 93 / 91 / 81 windows against the three draws individually.
+
+### Reading, stated against BOTH pre-registered hypotheses
+
+Both die. **H_energy** as written ("energy-matched reproduces core's ppl cost") is refuted: the
+energy-matched arm costs 5× MORE at 0.6% more removed energy. **H_core** ("core exceeds
+energy-matched") is refuted in the opposite direction. The result the data support is a third
+account that was in neither row: **at matched removed energy, deleting the core subspace is
+anomalously CHEAP.** Exploratory (post-hoc, labelled as such): across the four non-core arms the
+cost is a clean power law in removed energy, Δppl ∝ share^1.88 (r² = 0.90); that curve predicts
++2.10 at core32's energy against +0.15 observed — core sits at **7%** of what its own energy
+predicts.
+
+So "the band is LIVE at 14B" survives only in the weak sense that ablating it costs something
+measurable. As a claim about *these directions* being load-bearing it is now upside-down: the
+directions are the least damaging way to remove that much energy from the stream.
+
+**Named limitation, not smoothed over.** Energy-matched is not spectrum-matched. The control draws
+its subspace from the leading eigenspace of the activation Gram (that is how the construction hits
+the energy target), so it removes its energy from the top principal directions, while core32
+spreads the same energy differently. "Matched energy, different spectral placement" is a live
+alternative account of the 5×, and the experiment that kills it is a control matched on BOTH the
+removed energy and the eigen-profile of what is removed. Registered as a forward item, not
+claimed away.
+
+### Prediction grid, filled 1:1 (both rows wrong)
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director (spec §11) | ENERGY-ACCOUNT, energymatched ≥ 0.7× core's cost, conf 0.65 | E = 4.96× core | **MISSED** — the direction of the failure was not on the table |
+| executor (this journal) | ENERGY-ACCOUNT, E/C ∈ [0.6, 1.2], conf 0.70 | E/C = 4.96 [4.11, 5.94] | **MISSED** |

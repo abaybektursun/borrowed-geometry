@@ -1,0 +1,35 @@
+{
+  "sign_test_core_below_ematch": 91,
+  "n_windows": 98,
+  "energy_cost_curve": [
+    {
+      "arm": "haar32 (mean of 3)",
+      "median_share": 0.006239,
+      "mean_dppl": 0.023846479521190466
+    },
+    {
+      "arm": "core32",
+      "median_share": 0.09040303875388402,
+      "mean_dppl": 0.15246831163248684
+    },
+    {
+      "arm": "energymatched32",
+      "median_share": 0.09021926722598167,
+      "mean_dppl": 0.7569755810710627
+    },
+    {
+      "arm": "magmatched32",
+      "median_share": 0.1496043708351423,
+      "mean_dppl": 2.3101551131563713
+    },
+    {
+      "arm": "topenergy32",
+      "median_share": 0.3770245638230966,
+      "mean_dppl": 115.62424573049977
+    }
+  ],
+  "powerlaw_exponent": 1.8798808122467727,
+  "core_predicted_by_curve": 2.101847780687046,
+  "core_observed": 0.15246831163248684,
+  "core_over_predicted": 0.07254013018138185
+}
