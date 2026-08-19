@@ -18,64 +18,64 @@
     "type": "charge"
   },
   {
-    "amount": "0.018",
+    "amount": "0.024",
     "description": "Instance 48086450 GPU  charge:    hours * $/hr",
     "instance_id": 48086450,
-    "quantity": "0.135",
+    "quantity": "0.179",
     "rate": "0.1333",
     "timestamp": 1787097600,
     "type": "charge"
   },
   {
-    "amount": "0.009",
-    "description": "Instance 48086455 storage charge: hours * $/hr",
-    "instance_id": 48086455,
-    "quantity": "0.426",
-    "rate": "0.0222",
-    "timestamp": 1787097600,
-    "type": "charge"
-  },
-  {
-    "amount": "0.821",
+    "amount": "1.159",
     "description": "Instance 48086465 GPU  charge:    hours * $/hr",
     "instance_id": 48086465,
-    "quantity": "0.321",
+    "quantity": "0.453",
     "rate": "2.5600",
     "timestamp": 1787097600,
     "type": "charge"
   },
   {
-    "amount": "0.031",
+    "amount": "0.040",
     "description": "Instance 48086465 storage charge: hours * $/hr",
     "instance_id": 48086465,
-    "quantity": "0.425",
+    "quantity": "0.557",
     "rate": "0.0722",
     "timestamp": 1787097600,
     "type": "charge"
   },
   {
-    "amount": "0.003",
+    "amount": "0.004",
     "description": "Instance 48086465 download charge: GB * $/GB",
     "instance_id": 48086465,
-    "quantity": "121.000",
+    "quantity": "144.000",
     "rate": "0.000",
     "timestamp": 1787097600,
     "type": "charge"
   },
   {
-    "amount": "0.548",
+    "amount": "0.015",
+    "description": "Instance 48086455 storage charge: hours * $/hr",
+    "instance_id": 48086455,
+    "quantity": "0.694",
+    "rate": "0.0222",
+    "timestamp": 1787097600,
+    "type": "charge"
+  },
+  {
+    "amount": "0.989",
     "description": "Instance 48086520 GPU  charge:    hours * $/hr",
     "instance_id": 48086520,
-    "quantity": "0.333",
+    "quantity": "0.602",
     "rate": "1.6432",
     "timestamp": 1787097600,
     "type": "charge"
   },
   {
-    "amount": "0.006",
+    "amount": "0.010",
     "description": "Instance 48086520 storage charge: hours * $/hr",
     "instance_id": 48086520,
-    "quantity": "0.403",
+    "quantity": "0.672",
     "rate": "0.0148",
     "timestamp": 1787097600,
     "type": "charge"

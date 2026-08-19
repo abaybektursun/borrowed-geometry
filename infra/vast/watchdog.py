@@ -218,6 +218,7 @@ def main():
                 phase = str(i.get("actual_status"))
                 st = states.setdefault(iid, {"fp": "", "same": 0, "t0": now,
                                              "phase": None})
+                st["rental"] = rental
                 if i.get("machine_id") and not st.get("mid_stamped"):
                     ledger_stamp(iid, machine_id=i["machine_id"])
                     st["mid_stamped"] = True
@@ -288,7 +289,16 @@ def main():
                         respawn(rental, i.get("machine_id"))
             for iid in list(states):
                 if iid not in live_ids:
-                    print(f"EVENT {iid}: instance gone")
+                    # a healthy rental self-destroys from inside (lifecycle trap)
+                    # and can vanish between two polls, so the DONE branch above
+                    # never sees it. Close the ledger row here instead of leaving
+                    # every clean rental stamped "open" forever.
+                    rental = states[iid].get("rental")
+                    done = bool(rental) and s3_has(rental, "_rental_complete.json")
+                    if done:
+                        ledger_stamp(iid, status="done", host_verdict="clean")
+                    print(f"EVENT {iid}: instance gone"
+                          f"{' (complete marker present -> ledger closed)' if done else ''}")
                     del states[iid]
         if now - last_beat >= HEARTBEAT_S:
             n = len(insts) if insts is not None else -1

@@ -8,7 +8,7 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T05:55:05Z",
-    "status": "open",
+    "status": "done",
     "realized_usd": 0.177,
     "load_min": 19.2,
     "billing": {
@@ -21,7 +21,8 @@
         "hours": 0.657
       }
     },
-    "unbilled_loading_hours": 0.306
+    "unbilled_loading_hours": 0.306,
+    "host_verdict": "clean"
   },
   {
     "rental": "am3_softread",
@@ -32,16 +33,17 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:39:32Z",
-    "status": "open",
-    "realized_usd": 0.018,
+    "status": "done",
+    "realized_usd": 0.024,
     "load_min": 17.6,
     "billing": {
       "gpu": {
-        "usd": 0.018,
-        "hours": 0.135
+        "usd": 0.024,
+        "hours": 0.179
       }
     },
-    "unbilled_loading_hours": -0.135
+    "unbilled_loading_hours": -0.179,
+    "host_verdict": "clean"
   },
   {
     "rental": "am2_lrsweep",
@@ -53,14 +55,14 @@
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:39:35Z",
     "status": "open",
-    "realized_usd": 0.009,
+    "realized_usd": 0.015,
     "billing": {
       "storage": {
-        "usd": 0.009,
-        "hours": 0.426
+        "usd": 0.015,
+        "hours": 0.694
       }
     },
-    "unbilled_loading_hours": 0.426
+    "unbilled_loading_hours": 0.694
   },
   {
     "rental": "am4_llama70b",
@@ -71,24 +73,25 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:39:46Z",
-    "status": "open",
-    "realized_usd": 0.855,
+    "status": "done",
+    "realized_usd": 1.203,
     "load_min": 6.9,
     "billing": {
       "gpu": {
-        "usd": 0.821,
-        "hours": 0.321
+        "usd": 1.159,
+        "hours": 0.453
       },
       "storage": {
-        "usd": 0.031,
-        "hours": 0.425
+        "usd": 0.04,
+        "hours": 0.557
       },
       "other": {
-        "usd": 0.003,
-        "hours": 121.0
+        "usd": 0.004,
+        "hours": 144.0
       }
     },
-    "unbilled_loading_hours": 0.104
+    "unbilled_loading_hours": 0.104,
+    "host_verdict": "clean"
   },
   {
     "rental": "am6_v3seeds",
@@ -99,7 +102,7 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:40:56Z",
-    "status": "open",
+    "status": "done",
     "realized_usd": 0.278,
     "load_min": 5.8,
     "billing": {
@@ -112,7 +115,8 @@
         "hours": 0.354
       }
     },
-    "unbilled_loading_hours": 0.083
+    "unbilled_loading_hours": 0.083,
+    "host_verdict": "clean"
   },
   {
     "rental": "am5_cont3000",
@@ -123,19 +127,20 @@
     "interruptible_bid": null,
     "auto_respawn": false,
     "created_utc": "2026-08-19T06:40:59Z",
-    "status": "open",
-    "realized_usd": 0.554,
+    "status": "done",
+    "realized_usd": 0.999,
     "load_min": 3.5,
     "billing": {
       "gpu": {
-        "usd": 0.548,
-        "hours": 0.333
+        "usd": 0.989,
+        "hours": 0.602
       },
       "storage": {
-        "usd": 0.006,
-        "hours": 0.403
+        "usd": 0.01,
+        "hours": 0.672
       }
     },
-    "unbilled_loading_hours": 0.07
+    "unbilled_loading_hours": 0.07,
+    "host_verdict": "clean"
   }
 ]

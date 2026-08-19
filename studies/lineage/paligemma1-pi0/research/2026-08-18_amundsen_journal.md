@@ -418,3 +418,72 @@ token" only here.
 |---|---|---|---|
 | director | REPLICATES in kind (early-layer relocation at ≥70B, magnitude unspecified), conf 0.4 | replicates in kind at L3; frozen token AMBIGUOUS | **PARTIAL — in-kind prediction landed, the frozen threshold did not** |
 | executor | REPLICATES, conf 0.70 | same | **PARTIAL** |
+
+## 2026-08-19 — AM-5 (scar vs re-formation at 3000 steps) — BANKED · **AMBIGUOUS-EXTEND**
+
+Rental `amundsen_am5_cont3000`, 1× RTX PRO 6000 S ($1.658/hr), ~40 min billed. Fresh 0→3000 per
+the pre-specified pivot (the banked V2b kept no optimizer state). Verdict
+`amundsen_am5_verdict.json`, figure `figures/amundsen/am5_trajectory.png`.
+
+### Both instrument fixes are demonstrably working
+
+- **Per-layer activation trackers**: at step 3000 the hadamard arm reports **18 distinct** per-layer
+  `max_absx` values (4.47, 3.06, 3.08, … 3.28). The banked run reported ONE number across all 30 of
+  its rows, and that number was **4.469130516052246** — exactly this run's layer-0 value. The
+  diagnosis is confirmed at the artifact: the old statistic was pinned to layer 0, whose q_proj
+  input cannot depend on any trained q_proj weight.
+- **Horizon-matched delivery** is emitted beside the banked construction, and the verdict records
+  which key it consumed (`delivery_win` for the sink-kept validity gate).
+- **Cross-run reproduction, bit-identical**: at every matched checkpoint (120 / 600 / 1200) the
+  fresh run reproduces the banked V2b medians to **0.00e+00 relative error**, on a different host.
+  A fresh run really is the continuation, which is what made the pivot legitimate.
+
+### The trajectory
+
+fresh-bottom-32 motion share, seed median, hadamard ÷ unrotated:
+
+| step | 120 | 600 | 1200 | 1800 | 2400 | 3000 |
+|---|---|---|---|---|---|---|
+| ratio (cumulative tracker, the frozen rule's) | 8.963 | 2.802 | 1.885 | 1.452 | 1.360 | **1.341** |
+| ratio (windowed tracker, secondary) | 8.963 | 2.677 | 1.711 | 1.290 | 1.186 | **1.240** |
+
+Frozen §6.5 at step 3000: ratio **1.341** — above the RE-FORMATION bar (≤1.25), far below the SCAR
+bar (≥2.0), and not at a plateau (|log-log slope over the last three checkpoints| = 0.219 > 0.15).
+→ **AMBIGUOUS-EXTEND**, which pre-authorises ONE continuation to 5000 steps. Validity gates pass
+inside the verdict: the unrotated control keeps its sink, and the per-layer trackers are distinct.
+
+The secondary windowed reading crosses the bar (1.240) but is itself no longer falling (1.186 at
+2400 → 1.240 at 3000), so the two readings agree on the substance: **the sink re-forms fast and
+then stalls somewhere near — but not at — the established level.** The banked extrapolation
+(parity at ~2817 steps, recomputed at freeze) was too optimistic; the decay decelerates.
+
+Per the frozen rule, the pre-authorised 5000-step continuation is queued as `am5b_cont5000`.
+
+| who | registered | actual | outcome |
+|---|---|---|---|
+| director | SCAR (plateau ≥2× at 3000), conf 0.55 | 1.34×, still falling | **MISSED** |
+| executor | RE-FORMATION (banked extrapolation crosses ~2817), conf 0.60 | 1.34× primary / 1.24× secondary | **MISSED on the primary, landed on the secondary** |
+
+## 2026-08-19 — CURIOSITY (free, banked artifacts, CPU): what IS core32, that it is so cheap?
+
+AM-1 and AM-3 agree that the sink subspace is the least damaging thing in the stream to remove or
+rescale at matched size, while carrying ~9% (14B) / ~5% (gemma-2b) of the activation energy. The
+obvious suspect is the massive-activation / attention-sink channel, which is exactly "huge norm,
+little function". So: how much of core32 lives on the top-energy COORDINATES?
+
+`amundsen_core_topenergy_overlap.json` (48 layers, banked census banks + banked E7 top-energy sets):
+the fraction of core32's energy carried by the 32 highest-activation-energy coordinates has median
+**0.300** (max 0.463) against a chance level of 32/d = 0.00625 — **48× chance**. anti32 sits at
+0.016 (2.5× chance).
+
+So core32 is heavily, but not wholly, aligned with the massive-activation coordinates — and yet
+ablating those coordinates outright (`topenergy32`) costs +103 ppl while ablating core32 costs
++0.15. **Same coordinates, different directions inside them, three orders of magnitude apart in
+cost.** That is a sharper statement of the AM-1 result than AM-1 alone, and it says the cheapness
+is not "core32 is off in some unused corner of the stream" — it is a specific 32-dimensional slice
+*through the highest-energy part of the stream* that the function does not use.
+
+EXPLORATORY, post-hoc, one model, one site. It is a hypothesis-to-kill, not a finding: the
+intervention that would earn it is a control matched on removed energy AND on the coordinate
+support (a "same-coordinates, random-directions-within" arm) — which is precisely what
+`magmatched32` half-does, and `magmatched32` costs +2.31, i.e. 15× core32 at 1.65× the energy.
