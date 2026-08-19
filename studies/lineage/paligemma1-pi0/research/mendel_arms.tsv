@@ -21,8 +21,8 @@ MN-9	ARM	19	W1	BANKED	UNEXCEPTIONAL	mendel/mn9_metrics.json (gap 4.435 ranks 26/
 MN-10	ARM	20A	W1	BANKED	NO-VARIANT-PASSES	mendel/mn10_metrics.json (ordering clause fails 32/32; BUT medians separate 32/32 at 1.1-15.7x -- per-component labels dead, distributional readout alive)
 MN-11	CHART	21	W1	BANKED	DISCOVERY-REGISTERED	mendel/mn11_metrics.json (0.3014 vs matched drift 0.2608; localises on ACTION DIM 2.17x vs flat 1.26x null; profile unstable across film rho=0.18)
 MN-12	ARM	3	W1	PLANNED	-	-
-MN-13	ARM	26b-repr	W2	PLANNED	-	-
-MN-14	ARM	17t2+26c	W2	PLANNED	-	-
+MN-13	ARM	26b-repr	W2	BLOCKED	-	RE-SCOPED: MN-10 killed the per-component label class only; distributional readout alive. TESSERA + LATLOC legs never depended on MN-10
+MN-14	ARM	17t2+26c	W2	BLOCKED	-	tier 1 does not exist as a measured object (MN-5 blocked on features); MN-4 NO-REACH lowers the prior
 MN-15	ARM	14	W3	BLOCKED	-	freeze A10: gated on queue item 96's A2n promotion (executor relay)
 MN-16	ARM	22	W3	PLANNED	-	-
 MN-17	ARM	25	W3	PLANNED	-	-

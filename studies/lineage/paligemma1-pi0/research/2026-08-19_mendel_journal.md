@@ -1070,3 +1070,52 @@ sit ABOVE the band, so the avoidance is not uniform. And the effect is modest in
 9.7% relative, not an order of magnitude.
 
 **Status (23 rows):** 11 run · 8 planned · 4 blocked-with-unlock.
+
+
+---
+
+## 2026-08-19 — MN-13 and MN-14: their gates have resolved, and the two resolve differently
+
+### MN-13 (arrangement/feature co-location) — RE-SCOPED, not blocked
+
+MN-13 is gated on MN-10, which returned NO-VARIANT-PASSES. Read carelessly that blocks MN-13.
+Read at the artifact it does not, for two reasons.
+
+**First, MN-10's failure is specific.** The per-component survived/moved/died label class is dead
+because no cost variant can put a threshold between identity and chance. But the medians separate
+in 32/32 cells (1.1×–15.7×), so a DISTRIBUTIONAL readout — comparing whole cost distributions
+against the split-half band — is intact. MN-13's arrangement leg should use that readout.
+
+**Second, only ONE of MN-13's three legs depends on MN-10 at all.** The arm is "repaired-Bures
+arrangement deltas + TESSERA feature turnover + the LATLOC L16/26 locus, each asked the same
+question as MN-2". TESSERA feature turnover (`results/tessera_agg`) and the LATLOC locus
+(`results/latloc_confirm2`) are independent of the Bures instrument entirely. Gating the whole arm
+on MN-10 would have been an error of composition — one leg's instrument failing does not block the
+other two.
+
+Recorded state: **BLOCKED** in the ledger with the re-scope named, because the arrangement leg
+needs the distributional readout built and the other two legs need their own artifact archaeology
+that this session did not reach. The unlock is concrete and does not need new compute.
+
+### MN-14 (T* at PLENUM grain) — BLOCKED-WITH-UNLOCK, and its prior is now low
+
+MN-14 is gated on G2 **and** MN-4. G2 passed with riders. MN-4 returned **NO-REACH**.
+
+MN-14 asks whether the theory tier beats **tier 1** out of sample at PLENUM grain. Two things stop
+it, and only the first is a block:
+
+1. **Tier 1 does not exist as a measured object.** MN-5 established that tiers 0.5 and 1 are
+   BLOCKED-WITH-UNLOCK on FEATURES — `quorum_verdict` banks no per-unit curvature footprint, and
+   the official fine-tunes are published endpoints with no motion trajectory. An arm whose task is
+   "beat tier 1" cannot run without tier 1.
+2. **Its foundation returned NO-REACH.** MN-4 showed the membership law ranks coordinates barely
+   above chance (0.046 against a 0.007 floor) and that adding it to activation energy *subtracts*
+   0.118 Jaccard. That is a result at the LINEAGE grain, not the PLENUM grain, so it does not
+   settle MN-14 — but it lowers the prior sharply, and saying so is the honest way to carry it.
+
+Recorded as BLOCKED-WITH-UNLOCK. The unlock is the same one MN-5 named: MN-1's FT-family stage
+produces per-fine-tune continuous features on exactly the 24 units PLENUM labels, which is the
+cheapest route to a real tier 1.
+
+**Status (23 rows):** 11 run · 6 planned · 6 blocked-with-unlock (MN-7, MN-13, MN-14, MN-15,
+MN-18, MN-19).
