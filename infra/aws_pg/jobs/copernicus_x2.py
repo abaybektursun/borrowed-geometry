@@ -204,6 +204,19 @@ def null_draw(dev, torch, spectra, m_row, n_in, real_in_gram, gen, kind):
     return inp, row
 
 
+class _CellGrams:
+    """`gram[k]` reads that cell's Gram from the synced stage file, so memory stays O(one cell).
+
+    A dict-shaped facade rather than a change to every call site: the streaming path builds real
+    dicts and `_score` should not care which it was handed."""
+
+    def __init__(self, loader, which):
+        self._loader, self._which = loader, which
+
+    def __getitem__(self, k):
+        return self._loader(k, self._which)
+
+
 def stage_paths(keys):
     """One file per cell, named by (type, layer) — a single 7 GB blob would have to be rewritten
     whole on every incremental save, and the stream stage saves after every checkpoint."""
@@ -288,18 +301,28 @@ def main():
             f"stage holds {meta['n_streamed']} deltas, manifest has {len(repos)} — "
             f"the stream stage did not finish")
         keys = [tuple(k) for k in meta["keys"]]
-        gram_in, gram_row, spectra, n_terms = {}, {}, {}, {}
+        # LAZY, and bounded. Holding every Gram resident is ~65 GB in fp64 at 28 layers x 7 types:
+        # too big for an L40S's 48 GB VRAM, and too big for a g6e.xlarge's 32 GB of host RAM — the
+        # first 28-layer score died OOM in six minutes doing exactly that. Nothing needs them all
+        # at once: the cell loop reads one cell, and the null loop needs only the spectra plus (for
+        # N2) one TYPE's input Grams. So the spectra and term counts are preloaded (they are tiny)
+        # and the Grams are read from the synced stage files on demand.
+        paths = stage_paths(keys)
+        spectra, n_terms = {}, {}
         for k in keys:
-            z = np.load(scratch / stage_paths(keys)[k])
-            # HOST memory, not device. At 28 layers x 7 types the Grams are ~65 GB in fp64, which
-            # does not fit an L40S's 48 GB — and holding them all on the GPU buys nothing, since
-            # every consumer works one cell at a time. Cells move to the device inside the loops.
-            gram_in[k] = torch.tensor(z["gin"], dtype=torch.float64)
-            gram_row[k] = torch.tensor(z["grow"], dtype=torch.float64)
+            z = np.load(scratch / paths[k])
             spectra[k] = [torch.tensor(r, dtype=torch.float32) for r in z["spectra"]]
             n_terms[k] = int(z["n_terms"][0])
             assert n_terms[k] == len(spectra[k]), (
                 f"{k}: stage says {n_terms[k]} terms but carries {len(spectra[k])} spectra")
+            del z
+
+        def _gram(k, which):
+            z = np.load(scratch / paths[k])
+            return torch.tensor(z[which], dtype=torch.float64)
+
+        gram_in = _CellGrams(_gram, "gin")
+        gram_row = _CellGrams(_gram, "grow")
         rep["n_streamed"] = int(meta["n_streamed"])
         rep["n_terms_per_cell"] = meta.get("n_terms_per_cell")
         rep["zero_deltas"] = meta.get("zero_deltas")
@@ -410,23 +433,30 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
         draws_by_type = {}
         for t in sorted({r["type"] for r in rows}):
             tk = [k for k in keys if k[0] == t]
-            width = max(int(gram_row[k].shape[0]) for k in tk)
+            # shapes come from the CELL ROWS, not from re-reading a Gram: under the lazy loader
+            # `gram_row[k].shape` is a disk read, and these are needed once per type.
+            dims = {(r["type"], r["layer"]): (r["row_width"], r["input_width"]) for r in rows}
+            width = max(dims[k][0] for k in tk)
             B = 3 if a.smoke else n_draws(width)
+            # HOISTED OUT OF THE DRAW LOOP. N2 reuses each cell's REAL input Gram on every draw;
+            # reading it per draw would be ~1400 reads of up to 537 MB per type under the lazy
+            # loader. Held as float32 (the value is cast to float32 in use anyway) so a whole
+            # type's input Grams stay well inside the card.
+            real_in = ({k: (gram_in[k] / n_terms[k]).to(torch.float32).to(dev) for k in tk}
+                       if kind == "N2" else {})
             per_draw = []
             for b in range(B):
                 nrows = []
                 for k in tk:
-                    m_row = int(gram_row[k].shape[0])
-                    n_in = int(gram_in[k].shape[0])
+                    m_row, n_in = dims[k]
                     sp = [s.to(dev) for s in spectra[k]]
                     nt = n_terms[k]
-                    real_in = (gram_in[k] / nt).to(torch.float32).to(dev) if kind == "N2" else None
-                    ni, nr = null_draw(dev, torch, sp, m_row, n_in, real_in, gen, kind)
+                    ni, nr = null_draw(dev, torch, sp, m_row, n_in, real_in.get(k), gen, kind)
                     nrows.append({"type": t, "layer": k[1],
                                   "input_avoidance": avoidance_gpu(
                                       ni / (1.0 if kind == "N2" else nt), torch)["ratio"],
                                   "row_avoidance": avoidance_gpu(nr / nt, torch)["ratio"]})
-                    del ni, nr, real_in
+                    del ni, nr
                 torch.cuda.empty_cache()
                 if len(nrows) >= 4:
                     per_draw.append(float(_spearman([r["input_avoidance"] for r in nrows],
@@ -437,7 +467,10 @@ def _score(a, rep, out, save, keys, gram_in, gram_row, spectra, n_terms, torch, 
                                 "median": float(np.median(per_draw)) if per_draw else None,
                                 "lo": float(np.percentile(per_draw, 2.5)) if per_draw else None,
                                 "hi": float(np.percentile(per_draw, 97.5)) if per_draw else None}
-            print(f"[x2] {kind} {t}: n={B} median={draws_by_type[t]['median']}", flush=True)
+            real_in.clear()
+            torch.cuda.empty_cache()
+            print(f"[x2] {kind} {t}: n={B} median={draws_by_type[t]['median']} "
+                  f"distinct={draws_by_type[t]['n_distinct']}", flush=True)
             nulls[kind] = draws_by_type
             rep["nulls"] = nulls
             save()

@@ -259,18 +259,22 @@ def test_arm_level_summary_says_whether_anything_was_adjudicated():
     assert "the arm has measured rho but adjudicated nothing" in SRC
 
 
-def test_score_stage_keeps_grams_on_the_host():
-    """At 28 layers x 7 types the Grams are ~65 GB in fp64, past an L40S's 48 GB. Holding them all
-    on the device buys nothing either -- every consumer works one cell at a time -- so cells move
-    to the GPU inside the loops and the 28-layer unlock is reachable without a bigger card."""
+def test_score_stage_never_pins_every_gram_to_the_device():
+    """The invariant this has always been about: at 28 layers x 7 types the Grams are ~65 GB in
+    fp64, past an L40S's 48 GB. Pinning them all to the device was the first failure; loading them
+    all into host RAM was the second (OOM on a 32 GB g6e.xlarge). Only the SPECTRA and term counts
+    are resident now."""
     load = SRC.split("if a.stage == \"score\":")[1].split("return _score")[0]
-    assert 'torch.tensor(z["gin"], dtype=torch.float64)' in load
     assert "device=dev" not in load, "the score stage must not pin every Gram to the device"
+    assert "_CellGrams(_gram" in load, "Grams must be read on demand, not held"
+    assert 'spectra[k] = [torch.tensor(r, dtype=torch.float32) for r in z["spectra"]]' in load
 
 
-def test_n2_real_input_gram_is_moved_to_the_device_per_cell():
-    assert 'real_in = (gram_in[k] / nt).to(torch.float32).to(dev) if kind == "N2" else None' in SRC
-    assert "del ni, nr, real_in" in SRC
+def test_n2_real_input_grams_live_for_one_type_at_a_time():
+    """N2 keeps each cell's REAL input Gram, so it must be resident across that type's draws -- but
+    only for the type being drawn, and freed before the next one."""
+    assert "real_in.get(k)" in SRC and "real_in.clear()" in SRC
+    assert 'if kind == "N2" else {})' in SRC
 
 
 def test_layers_are_overridable_because_the_default_is_what_voided_the_arm():
@@ -287,3 +291,24 @@ def test_arm_level_verdict_is_about_coverage_never_an_average_of_types():
     assert 'rep["verdict"] = ("VOID-INSTRUMENT" if n_void == len(verdicts)' in SRC
     assert '"PARTIAL-COVERAGE"' in SRC and '"ADJUDICATED"' in SRC
     assert "types are never pooled" in SRC
+
+
+def test_grams_are_read_lazily_so_memory_does_not_scale_with_layers():
+    """Holding every Gram resident is ~65 GB in fp64 at 28 layers x 7 types -- past an L40S's
+    48 GB VRAM and past a g6e.xlarge's 32 GB of host RAM. The first 28-layer score died OOM in six
+    minutes doing exactly that."""
+    assert "class _CellGrams" in SRC
+    assert "gram_in = _CellGrams(_gram" in SRC and "gram_row = _CellGrams(_gram" in SRC
+
+
+def test_n2_input_grams_are_hoisted_out_of_the_draw_loop():
+    """N2 reuses each cell's real input Gram on every draw; reading it per draw under the lazy
+    loader would be ~1400 reads of up to 537 MB per type."""
+    assert "real_in = ({k: (gram_in[k] / n_terms[k]).to(torch.float32).to(dev) for k in tk}" in SRC
+    assert "real_in.get(k)" in SRC
+    assert "real_in.clear()" in SRC
+
+
+def test_null_loop_takes_shapes_from_the_cell_rows_not_from_a_disk_read():
+    assert 'dims = {(r["type"], r["layer"]): (r["row_width"], r["input_width"]) for r in rows}' in SRC
+    assert "m_row, n_in = dims[k]" in SRC
