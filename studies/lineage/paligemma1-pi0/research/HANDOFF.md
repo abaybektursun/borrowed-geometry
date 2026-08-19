@@ -1,29 +1,24 @@
 # AMUNDSEN — handoff (rewritten at every wave boundary and before every session end)
 
-**Run / unrun / parked over the full 7-arm roster:** run 1 (AM-1) · unrun 6 · parked 0.
-Plus the AM-6 pre-gate, banked. See `amundsen_arms.tsv`; this file is the resume instruction.
+**Run / unrun / parked over the full 7-arm roster:** run 5 (AM-1, AM-3, AM-4, AM-5, AM-6) ·
+running 1 (AM-2) · unrun 1 (AM-7, blocked on AM-2) · plus AM-5b (the §6.5 pre-authorised
+continuation) queued and the AM-6 pre-gate banked. Ledger: `amundsen_arms.tsv`.
 
 ## State at this handoff
-- Wave 0 COMPLETE. AM-1 banked: frozen token VOID-INSTRUMENT (planted clause), substantive
-  result E/C = 4.96x — deleting core32 is ~5x cheaper than an energy-matched random subspace.
-- Ledger: `amundsen_spend.json` — 1 rental, **$0.16** realized of the $20.00 ceiling.
-- Open rentals: none.
-- Preflight: re-run after every infra/ commit; the gate compares the stamped commit's infra/
-  TREE to HEAD's, so journal-only commits do not invalidate it.
+- Verdict tokens so far: AM-1 VOID-INSTRUMENT (planted clause) · AM-3 AMBIGUOUS (magnitude reading
+  carries it) · AM-4 AMBIGUOUS (replicates in kind at L3) · AM-5 AMBIGUOUS-EXTEND · AM-6 REAL.
+- Spend: **$2.70** realized of the $20.00 ceiling over 6 rentals (`controller.py ledger`).
+- Live: `am2_lrsweep` (48086455) — took 48 min to load (one poll short of the wedge kill; the
+  generous LOAD_KILL_POLLS=25 was correct) and is now running its 9 cells.
+- Preflight stamp covers HEAD's infra tree.
 
-## Exact next action — WAVE 1 (three concurrent rentals)
-1. `bash scripts/amundsen_check.sh`
-2. `cd infra/vast` then, for each of `am2_lrsweep`, `am3_softread`, `am4_llama70b`:
-   `python3 controller.py plan manifests/<m>.json` then `rent`.
-3. One `python3 -u watchdog.py` covers all three.
-4. Per arm: `python3 collect_amundsen.py <arm> --dir <d>` →
-   `python3 analysis_amundsen.py <arm> --dir <d>` → `figures_amundsen.py <arm> --dir <d>`
-   → verdict token into `amundsen_arms.tsv`, numbers into the journal.
-
-## Wave 2 (after wave 1)
-- AM-7's manifest carries a PLACEHOLDER lr pair (1e-05 / 1e-05). Fill both from AM-2's
-  best-of-lr verdict BEFORE renting it, then re-preflight (manifest change = infra change).
-- AM-5 and AM-6 are ready as written; AM-6 is unblocked (pre-gate NO-FIT).
+## Exact next action
+1. AM-5b: `cd infra/vast && python3 controller.py plan manifests/am5b_cont5000.json` then `rent`.
+2. When AM-2 completes: `collect_amundsen.py am2` → `analysis_amundsen.py am2` → read `best_lr`
+   per gauge → write BOTH into `manifests/am7_evals.json` (`lrs`) → commit → `launch_preflight.sh`
+   → rent AM-7.
+3. Closeout: fill `2026-08-19_amundsen_result.md`, the §11 grid, reconcile spend, then the
+   result-review skill.
 
 ## Resume rules
 - Per-cell S3 markers make a re-rent resume: it redoes at most one cell.

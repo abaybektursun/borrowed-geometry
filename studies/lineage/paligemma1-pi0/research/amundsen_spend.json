@@ -62,7 +62,8 @@
         "hours": 0.694
       }
     },
-    "unbilled_loading_hours": 0.694
+    "unbilled_loading_hours": 0.694,
+    "load_min": 48.3
   },
   {
     "rental": "am4_llama70b",
@@ -142,5 +143,18 @@
     },
     "unbilled_loading_hours": 0.07,
     "host_verdict": "clean"
+  },
+  {
+    "rental": "am5b_cont5000",
+    "instance_id": 48089978,
+    "offer_id": "45468304",
+    "machine_id": 57442,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v2-gauge",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T07:34:53Z",
+    "status": "open",
+    "realized_usd": null,
+    "load_min": 0.0
   }
 ]

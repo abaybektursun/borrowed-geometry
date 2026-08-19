@@ -93,11 +93,58 @@ Artifacts: `amundsen_am6_verdict.json` · `amundsen_am6_pregate.json` ·
 
 ## What the program changes about the world-model
 
-*(filled at closeout)*
+**1. The sink subspace is high-energy and function-cheap — the "load-bearing" reading inverts.**
+Two independent interventions, two different models, two different sites agree:
+
+| | model | intervention | matched on | core32 vs matched control |
+|---|---|---|---|---|
+| AM-1 | Qwen2.5-14B | delete the subspace at q_proj_in | removed activation energy (±0.6% over 48 layers) | **5.0× cheaper** [4.11, 5.94] |
+| AM-3 | gemma-2b | rescale the effective gain on the subspace | realized ‖Δh‖ per rung (±3%) | **1.3–2.9× cheaper** than the nearer twin at every rung |
+
+Against a Haar null — the comparison the earlier work used — core32 looks live: it costs 6× a Haar
+draw's ablation (+0.152 vs +0.024). Against a null matched on the quantity core32 actually has a
+lot of (energy), it is the *cheapest* subspace of its size we have measured. The Haar null was
+under-powered in the direction that mattered, and that is the single most transferable lesson here.
+
+**2. But it is read.** AM-3's pre-registered magnitude statistic is unambiguous (ρ = 0.937,
+exact p = 0.0048): the readout responds monotonically to how far the core component is moved, in
+either direction. This is not an unused subspace; it is a robustly used one. "Routed around"
+(the director's registered expectation) is too strong; "reads it, and tolerates being wrong about
+it" is what the ladder shows.
+
+**3. The gradient-sink phenomenon is real and moves opposite to the noise account.** AM-6 replicated
+the wrong-signed batch trend across two fresh minibatch seeds (7 of 8 cells keep the sign, haar
+flat): as gradient noise falls, Adam delivers *less* of the sink's gradient share into motion. The
+SINKFORM closed form does not retrodict it, and its pre-gate banked the reason — in that model's
+own currency the sink coordinates are not distinguishable from the population at all
+(ρ_bank/ρ_pop = 0.99–1.01 for every bank).
+
+**4. The sink re-forms after a gauge rotation, fast and then slowly.** AM-5: the hadamard arm's
+fresh-bottom-32 motion share fell from 9.0× the unrotated level at step 120 to 1.34× at 3000 and
+was still falling. Not a scar; not yet parity.
+
+**5. First-token relocation is not a Qwen quirk.** AM-4: a single early first-token spike at
+`gate_proj_in` in both families, at L1 of 80 (Qwen) and L3 of 80 (Llama).
 
 ## Limitations, stated not smoothed
 
-*(filled at closeout)*
+- **Energy-matched is not spectrum-matched (AM-1).** The energy-matched control draws its subspace
+  from the leading eigenspace of the activation Gram, so it removes its energy from the top
+  principal directions while core32 spreads the same energy differently. "Matched energy, different
+  spectral placement" remains a live alternative account of the 5×. The control that kills it is
+  matched on removed energy AND on the eigen-profile of what is removed.
+- **Two of the seven frozen decision rules could not express their own outcome.** §6.3's signed
+  Spearman fails on its own positive control; §6.4's L ≤ 2 window misses the Llama spike by one
+  layer. Both were scored verbatim anyway and both readings banked — but a rule that its own
+  positive control cannot pass should not have shipped, and the offline gate that catches this
+  (every verdict token reachable on synthetic inputs) only tests reachability, not whether the
+  positive control can reach the right one.
+- **AM-1's planted control is magnitude-matched, not energy-matched**: it removes 1.65× core32's
+  energy, so its 15× cost is partly an energy effect and cannot be read as a pure direction test.
+- **Single substrate per claim.** AM-1 is one model at one site; AM-3 is another model at another
+  site. They agree, which is the strength; neither is replicated within itself.
+- **ppl-only.** Every AM-1/AM-3 claim is scoped to wikitext-style corpus perplexity. Capability
+  language is reserved to AM-7.
 
 ## Forward items
 

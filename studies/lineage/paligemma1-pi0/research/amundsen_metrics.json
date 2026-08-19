@@ -1,0 +1,29 @@
+{
+  "AM-1": {
+    "mean paired dppl core32": 0.15246831163248684,
+    "mean paired dppl energymatched32": 0.7569755810710627,
+    "mean paired dppl magmatched32": 2.3101551131563713,
+    "E/C": 4.964805951912776,
+    "E/C CI lo": 4.108456479920435,
+    "E/C CI hi": 5.937779341992951
+  },
+  "AM-3": {
+    "signed Spearman rho": 0.0,
+    "signed Spearman p": 1.0,
+    "magnitude Spearman rho": 0.9369749612033813,
+    "magnitude Spearman p": 0.004761904761904762
+  },
+  "AM-4": {
+    "max early-layer (L<=2) concentration": 7.612762689032022,
+    "max last-3-layer concentration": 1.4208163864721857
+  },
+  "AM-5": {
+    "hadamard/unrotated fresh-bottom-32 motion share": 1.3408997955564117,
+    "log-log slope, last 3 checkpoints": -0.21939778215419534
+  },
+  "AM-6": {
+    "cells keeping the banked slope sign": 7,
+    "cells": 8,
+    "REAL bar": 7.0
+  }
+}

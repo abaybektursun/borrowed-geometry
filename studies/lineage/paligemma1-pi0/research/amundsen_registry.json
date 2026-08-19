@@ -1,0 +1,170 @@
+{
+  "AM-1": {
+    "question": "is 'band LIVE at 14B' a core statement or an energy statement?",
+    "verdict": "VOID-INSTRUMENT",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am1_abl14b",
+    "verdict_artifact": "amundsen_am1_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am1 @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "CONFIRMATORY (rule frozen before the run)",
+    "cells": {
+      "am1_full": {
+        "seconds": 671.3,
+        "artifacts": {
+          "v1abl_act_gate.json": "07cd9688608f0159",
+          "v1abl_arm_shares.json": "75ba791057958b0d",
+          "v1abl_rows.json": "09a330e6ac036407",
+          "v1abl_window_nll.json": "8304f632a9a565f5"
+        }
+      },
+      "am1_smoke": {
+        "seconds": 362.1,
+        "artifacts": {
+          "v1abl_act_gate.json": "74013cbb3b49f7e3",
+          "v1abl_arm_shares.json": "3a249e25edb69a0f",
+          "v1abl_rows.json": "72339fd9d0220541",
+          "v1abl_window_nll.json": "bf2a2075af6ebece"
+        }
+      }
+    }
+  },
+  "AM-2": {
+    "question": "is the rotated arm's wikitext-ppl cost intrinsic or untuned lr?",
+    "verdict": "NOT-RUN",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep",
+    "verdict_artifact": null,
+    "scored_by": "infra/vast/analysis_amundsen.py::am2 @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "NOT-RUN",
+    "cells": {}
+  },
+  "AM-3": {
+    "question": "does the model READ the sink coordinates at inference?",
+    "verdict": "AMBIGUOUS",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am3_softread",
+    "verdict_artifact": "amundsen_am3_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am3 @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "CONFIRMATORY (rule frozen before the run)",
+    "cells": {
+      "am3_full": {
+        "seconds": 294.9,
+        "artifacts": {
+          "softread_config.json": "c50bb8748a64ae92",
+          "softread_rows.jsonl": "765567c8f16a5efd"
+        }
+      },
+      "am3_smoke": {
+        "seconds": 24.2,
+        "artifacts": {
+          "softread_config.json": "50f874349fda3e96",
+          "softread_rows.jsonl": "cc53dd4f66e44573"
+        }
+      }
+    }
+  },
+  "AM-4": {
+    "question": "does the 72B first-token relocation replicate off-family?",
+    "verdict": "AMBIGUOUS",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am4_llama70b",
+    "verdict_artifact": "amundsen_am4_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am4 @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "CONFIRMATORY (rule frozen before the run)",
+    "cells": {
+      "am4_actstats_a": {
+        "seconds": 93.1,
+        "artifacts": {
+          "actstats.npz": "d6b3f79d6b1ad1e9",
+          "actstats_flags.json": "cd69c98392eebc64"
+        }
+      },
+      "am4_actstats_b": {
+        "seconds": 88.8,
+        "artifacts": {
+          "actstats.npz": "4e96a88080a9d035",
+          "actstats_flags.json": "1ff93aeaf5d2d880"
+        }
+      }
+    }
+  },
+  "AM-5": {
+    "question": "scar or slow re-formation at >= 3000 steps?",
+    "verdict": "AMBIGUOUS-EXTEND",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am5_cont3000",
+    "verdict_artifact": "amundsen_am5_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am5 @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "CONFIRMATORY (rule frozen before the run)",
+    "cells": {
+      "am5_cont": {
+        "seconds": 1890.0,
+        "artifacts": {
+          "gates.json": "30e8a25f7fa82b41",
+          "v2b_config.json": "5ac205cedb4b57ac",
+          "v2b_rows.jsonl": "6ca13a172e99e28d"
+        }
+      },
+      "am5_smoke": {
+        "seconds": 128.2,
+        "artifacts": {
+          "gates.json": "6b50f26431bf3a58",
+          "v2b_config.json": "4da2f8994442ba05",
+          "v2b_rows.jsonl": "79b76611a10b1130"
+        }
+      }
+    }
+  },
+  "AM-5b": {
+    "question": "the \u00a76.5 pre-authorised continuation to 5000 steps",
+    "verdict": "NOT-RUN",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am5b_cont5000",
+    "verdict_artifact": null,
+    "scored_by": "infra/vast/analysis_amundsen.py::am5b @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "NOT-RUN",
+    "cells": {}
+  },
+  "AM-6": {
+    "question": "is V3's wrong-signed noise trend real?",
+    "verdict": "REAL",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds",
+    "verdict_artifact": "amundsen_am6_verdict.json",
+    "scored_by": "infra/vast/analysis_amundsen.py::am6 @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "CONFIRMATORY (rule frozen before the run)",
+    "cells": {
+      "am6_seed3001": {
+        "seconds": 458.1,
+        "artifacts": {
+          "v3_config.json": "ed20a2438f3c1a4c",
+          "v3_rows.jsonl": "f3c43bcf93624cf5"
+        }
+      },
+      "am6_seed3002": {
+        "seconds": 459.9,
+        "artifacts": {
+          "v3_config.json": "631a2dcd9067e702",
+          "v3_rows.jsonl": "7cfb44682c165680"
+        }
+      },
+      "am6_smoke": {
+        "seconds": 29.0,
+        "artifacts": {
+          "v3_config.json": "49e7ce5793e8dd20",
+          "v3_rows.jsonl": "7350b10b13b6cc1a"
+        }
+      }
+    }
+  },
+  "AM-7": {
+    "question": "does de-sinking buy any actual task capability?",
+    "verdict": "NOT-RUN",
+    "s3_prefix": "s3://pg-lineage-769063704696/results/amundsen_am7_evals",
+    "verdict_artifact": null,
+    "scored_by": "infra/vast/analysis_amundsen.py::am7 @ 4559d5c4",
+    "collected_by": "infra/vast/collect_amundsen.py @ 4559d5c4",
+    "register": "NOT-RUN",
+    "cells": {}
+  }
+}
