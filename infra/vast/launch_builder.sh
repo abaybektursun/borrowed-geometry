@@ -32,9 +32,13 @@ AMI=$("${AWS[@]}" ssm get-parameter --name \
 
 UD=$(cat <<EOF
 #!/bin/bash
-set -euxo pipefail
+set -euo pipefail
 exec > /var/log/shackleton_build.log 2>&1
+# tracing OFF for the credential lines: this log is uploaded to S3 (the
+# pre-AMUNDSEN build logs contain the secret key and the HF token because it
+# was not)
 export AWS_ACCESS_KEY_ID=$AKID AWS_SECRET_ACCESS_KEY=$ASEC AWS_DEFAULT_REGION=us-east-1 HF_TOKEN=$HF_TOKEN
+set -x
 apt-get update && apt-get install -y docker.io docker-buildx python3-pip python3-venv unzip
 curl -s https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/a.zip
 unzip -q /tmp/a.zip -d /tmp && /tmp/aws/install

@@ -31,9 +31,13 @@ AMI=$("${AWS[@]}" ssm get-parameter --name \
 
 UD=$(cat <<EOF
 #!/bin/bash
-set -euxo pipefail
+set -euo pipefail
 exec > /var/log/amundsen_preflight.log 2>&1
+# credentials are exported with tracing OFF: this log is uploaded to S3, and
+# 'set -x' would print the secret key into it (it did, in the first attempts —
+# and in every inherited launch_builder.sh log)
 export AWS_ACCESS_KEY_ID=$AKID AWS_SECRET_ACCESS_KEY=$ASEC AWS_DEFAULT_REGION=us-east-1
+set -x
 # VISIBILITY FIRST (D14): the streamer starts before anything that can block,
 # so "no news" can never mean "nobody looked".
 ( while true; do aws s3 cp /var/log/amundsen_preflight.log "$S3_CODE/preflight_logs/${SHA}_progress.log" >/dev/null 2>&1 || true; sleep 30; done ) &
@@ -51,7 +55,13 @@ done
 echo "[preflight] using \$PY_TORCH (\$("\$PY_TORCH" -c 'import torch;print(torch.__version__)'))"
 "\$PY_TORCH" -m pip install --quiet --break-system-packages transformers accelerate numpy \
   || "\$PY_TORCH" -m pip install --quiet transformers accelerate numpy
-mkdir -p /tmp/gpuvenv/bin && ln -sf "\$PY_TORCH" /tmp/gpuvenv/bin/python3
+# a WRAPPER, not a symlink: a venv python resolves sys.prefix from its own
+# executable path, so calling it through a symlink outside the venv silently
+# drops the venv's site-packages (that is why transformers "vanished")
+mkdir -p /tmp/gpuvenv/bin
+printf '#!/bin/sh\nexec %s "\$@"\n' "\$PY_TORCH" > /tmp/gpuvenv/bin/python3
+chmod +x /tmp/gpuvenv/bin/python3
+/tmp/gpuvenv/bin/python3 -c "import torch, transformers, numpy; print('[preflight] host python OK', torch.__version__, transformers.__version__)"
 mkdir -p /pf && cd /pf
 aws s3 cp "$S3_CODE/repo_${SHA}.tar.gz" repo.tar.gz && tar xzf repo.tar.gz
 cd infra/vast
