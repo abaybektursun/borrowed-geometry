@@ -16,12 +16,16 @@ State lives here + `amundsen_arms.tsv`. Narrative lives in `2026-08-18_amundsen_
 
 ## NOW
 
-- [x] Instruments implemented + offline gate green (`infra/vast/dryrun_amundsen.py`).
-- [x] Freeze: tag `amundsen-freeze-v1.0` — SHA + UTC in the journal §Freeze.
-- [ ] **Wave 0:** AM-1 (the MDE) — one rental.
-- [ ] **Wave 1:** AM-2 (lr sweep) · AM-3 (softread) · AM-4 (Llama-70B pos0).
-- [ ] **Wave 2:** AM-5 (3000-step continuation) · AM-6 (only if its $0 pre-gate says RUN) · AM-7 (after AM-2).
-- [ ] Closeout: grid filled 1:1, spend reconciled to the cent, result doc, result-review skill.
+- [x] Instruments implemented + offline gate green (`infra/vast/dryrun_amundsen.py`); ship gate on
+      EC2 GPU (tiers 1–3) re-run before every rent.
+- [x] **Wave 0:** AM-1 — VOID-INSTRUMENT (planted clause), substance: E/C = 4.96×.
+- [x] **Wave 1:** AM-3 AMBIGUOUS (magnitude reading carries it) · AM-4 AMBIGUOUS (replicates in
+      kind at L3) · AM-2 RUNNING (respawned off a RAM-starved host).
+- [x] **Wave 2:** AM-5 AMBIGUOUS-EXTEND → AM-5b (extension consumed; windowed tracker at parity) ·
+      AM-6 REAL · AM-7 blocked on AM-2.
+- [x] **Riders:** AM-6 pre-gate NO-FIT (banked) · AM-1b FINDING-SURVIVES (spectrum-matched control)
+      · two free curiosity results (core32↔top-energy overlap; the reader-gain mechanism).
+- [ ] AM-7, then closeout: grid filled 1:1, spend reconciled to the cent, result doc, result-review.
 
 ## THE SEVEN ARMS (one line each; ledger in `amundsen_arms.tsv`)
 
