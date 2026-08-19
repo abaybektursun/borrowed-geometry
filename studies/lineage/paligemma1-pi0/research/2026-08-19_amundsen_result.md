@@ -131,6 +131,17 @@ draw's ablation (+0.152 vs +0.024). Against a null matched on the quantity core3
 lot of (energy), it is the *cheapest* subspace of its size we have measured. The Haar null was
 under-powered in the direction that mattered, and that is the single most transferable lesson here.
 
+**1b. And there is a measured mechanism, for free.** The gemma-2b readers were range-read out of
+HF (150 MB, no rental) and each bank's mean squared reader gain ‖W U‖²_F/k computed per layer.
+core32's gain, as a ratio to a Haar draw at the same site: **0.131× at q_proj**, **0.50× at
+k_proj and v_proj**, 0.87× at the off-path `gate_proj`; anti32 is *amplified* 1.5–3× everywhere.
+core32 is not the weight's null space (2.4× chance overlap with the bottom-32 right-singular
+subspace; `bottomsigma32`, which is that null space, has gain exactly 0 and ablation cost ≈0).
+**High activation energy × low reader gain** is one measurable quantity that accounts for all three
+observations above. Exploratory, one model, and the q_proj figure is partly selection (the bank is
+defined there) — the non-definitional evidence is the 2× attenuation at k_proj and v_proj against
+none off-path. Artifact: `amundsen_reader_gain.json`.
+
 **2. But it is read.** AM-3's pre-registered magnitude statistic is unambiguous (ρ = 0.937,
 exact p = 0.0048): the readout responds monotonically to how far the core component is moved, in
 either direction. This is not an unused subspace; it is a robustly used one. "Routed around"
