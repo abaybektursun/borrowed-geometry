@@ -60,6 +60,17 @@ Artifacts: `amundsen_am4_verdict.json` · `amundsen_am4_depth_profiles.json` ·
 `amundsen_am4_scorer_validation.json` · `figures/amundsen/am4_depth_profile.png` ·
 `results/amundsen_am4_llama70b/`.
 
+### AM-1b — the spectrum-matched control (EXPLORATORY, registered before it ran)
+
+**The AM-1 finding survives the control its own limitations named.** `specmatched32` sign-randomises
+core32 **in the activation Gram's eigenbasis**, preserving the removed energy and the
+per-eigendirection profile (median L1 relative change 0.177) while destroying the directions.
+It costs **+0.7668** [+0.6406, +0.9044] against core32's +0.1525 — **S/C = 5.03× [4.21, 5.98]** —
+while removing **6.5% LESS** energy (share 0.0846 vs 0.0904), with core cheaper in 94 of 98 paired
+windows. The rental also reproduced every AM-1 arm mean to the digit on a fresh instance.
+
+Artifacts: `amundsen_am1b_verdict.json` · `results/amundsen_am1b_spectral/`.
+
 ### AM-5 — scar or slow re-formation at ≥3000 steps?
 
 **Frozen token: AMBIGUOUS-EXTEND.** Ratio (hadamard ÷ unrotated fresh-bottom-32 motion share) fell
@@ -70,6 +81,20 @@ matched checkpoint. The §6.5 pre-authorised 5000-step continuation ran as AM-5b
 
 Artifacts: `amundsen_am5_verdict.json` · `figures/amundsen/am5_trajectory.png` ·
 `results/amundsen_am5_cont3000/`.
+
+### AM-5b — the pre-authorised continuation to 5000 steps
+
+**Frozen token: AMBIGUOUS-EXTEND, extension consumed. Substantively: RE-FORMATION.** The cumulative
+tracker plateaus at **1.323** (slope −0.068 over the last three checkpoints, +0.10 over the last
+five — flat), never reaching the 1.25 bar. The horizon-matched windowed tracker reads
+0.999 / 1.112 / 1.124 / 1.005 / **0.951** over the last five checkpoints: the rotated arm has been
+delivering the same fraction of its motion into the fresh bottom-32 subspace as the control since
+~step 3600. The cumulative statistic keeps a permanent offset because it integrates the step-120
+transient (9× the control) — a property of the statistic, not a scar in the model. First 3000 steps
+reproduce AM-5 to 0.00e+00.
+
+Artifacts: `amundsen_am5b_verdict.json` · `amundsen_am5b_trajectory.json` ·
+`figures/amundsen/am5b_trajectory_5000.png` · `results/amundsen_am5b_cont5000/`.
 
 ### AM-6 — is V3's wrong-signed noise trend real?
 
