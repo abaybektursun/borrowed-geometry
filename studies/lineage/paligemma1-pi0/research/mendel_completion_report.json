@@ -1,0 +1,227 @@
+{
+  "audit": {
+    "defects": [],
+    "n_defects": 0
+  },
+  "counts": {
+    "BANKED": 18,
+    "BLOCKED": 5,
+    "PARKED": 0,
+    "PLANNED": 0,
+    "RUNNING": 0,
+    "VOID": 0
+  },
+  "parked_or_blocked": 5,
+  "roster_size": 23,
+  "rows": [
+    {
+      "arm": "G1",
+      "artifact": "mendel/g1_metrics.json (3 CONFIRM, 2 QUALIFIED, 0 DEMOTE)",
+      "item": "27",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "MIXED",
+      "wave": "W0"
+    },
+    {
+      "arm": "G2",
+      "artifact": "mendel/g2_metrics.json (T1 CONFIRMED, T2 CONFIRMED-WITH-REGIME, T3 GATE-HONEST)",
+      "item": "13",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "MIXED",
+      "wave": "W0"
+    },
+    {
+      "arm": "G3",
+      "artifact": "mendel/g3_metrics.json (pending 0/1054; majority-class null 0.8393)",
+      "item": "17-gate",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "CONFIRMED",
+      "wave": "W0"
+    },
+    {
+      "arm": "G4",
+      "artifact": "results/mendel_g4_v1 (act-mag mean 0.41598, abs_diff 0.0)",
+      "item": "12",
+      "kind": "GATE",
+      "state": "BANKED",
+      "verdict": "REPRODUCED",
+      "wave": "W0"
+    },
+    {
+      "arm": "MN-1",
+      "artifact": "results/mendel_mn1_backbone_v1 (frozen token; SUBSTANTIVE READING AMBIGUOUS -- the 2 clearing hops correlate r=0.86, the independent hop is -0.135)",
+      "item": "26a",
+      "kind": "MDE",
+      "state": "BANKED",
+      "verdict": "INHERITED-BEYOND-TRAFFIC",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-2",
+      "artifact": "results/mendel_ftfam_v1 (24 FT, 2592 cells; sink 0.04126 vs energy-matched 0.12099 vs haar 0.12498; ALL 2592 cells below band, 0 above -> one-sided frozen rule gives ENERGY-ONLY. matched-subset -0.07989 [-0.08065,-0.07918], haar -0.08371, 24/24 FT, sign p=1.2e-07. FUNCTIONAL HALF FAILS: rho_sink +0.2640 vs total-||dW|| incumbent -0.4741 (== MN-5's banked -0.4734). The 10-FT companion's apparent win over the incumbent was a subsampling artifact (-0.1470 on those ten).)",
+      "item": "26b",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "ENERGY-ONLY",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-3",
+      "artifact": "results/mendel_mn3_v1 (frozen top32-token probe read THROUGH each 32-dim subspace, 8 units x 3 layers, q_proj; R2 core 0.0890 vs highway 0.2009 (-0.1119 [-0.1463,-0.0806]) vs haar 0.0803 (+0.0087 [-0.0307,+0.0402]), ceiling full 0.4021. Kill fires on the STRUCTURED control per freeze A9. SUBSTRUCTURE: on the six ft-* units core BEATS haar +0.0474 [+0.0342,+0.0593]; the pooled tie is driven by pi0/pi05 whose full-stream CEILING is negative (-0.0830) -- the probe does not reach them at all. Core loses to highway on every stratum, so NO-TRANSFER is pooling-independent.)",
+      "item": "32",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "NO-TRANSFER",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-4",
+      "artifact": "results/mendel_mn4_v1 (refined-energy -0.118 [-0.143,-0.097]; membership 0.046 vs energy 0.394)",
+      "item": "16",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "NO-REACH",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-5",
+      "artifact": "mendel/mn5_metrics.json (floor 0.9429 = tier0 0.9429; rho -0.473 p 0.084; tiers 0.5/1 blocked on features)",
+      "item": "17t0",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "NO-TIER-BEATS-DW",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-6",
+      "artifact": "results/mendel_mn6_v1 (matched-subset -0.01325 [-0.01404,-0.01244] 39/40; vs haar -0.00523 [-0.00569,-0.00477] 29/40; 39.7% of energy controls were unmatched -- recomputed by scripts/mendel_energy_match_recompute.py into mendel/mn6_energy_match_recompute.json, survives)",
+      "item": "18",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "LORA-RESPECTS-CORE",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-7",
+      "artifact": "results/mendel_mn7_v3 (BOTH optimizers run from one snapshot, same windows, same 200 steps, q/k/v/o_proj x 18 layers, fp32, 72 sites. Out-of-span @r=512: SGD 0.2194, Adam 0.6381, SGD-shuffled 0.8679 vs analytic random 0.8660 (0.2% agreement -- the instrument reads chance when alignment is destroyed). sgd-adam -0.41867 [-0.44180,-0.39422]; sgd-shuffle -0.64845 [-0.66502,-0.63054]; 72/72 cells below the random band, 4 types, 18 layers. Ladder r=8/32/128/512 SGD .671/.537/.349/.216 vs Adam .961/.909/.820/.668 -- gap at every rank. NOTE: the program's banked 'Adam ~36% outside' measures 66.8% here; different setup, so the ORDERING replicated, not the constant. Scope: gate/up/down_proj frozen (memory), identically for both optimizers.)",
+      "item": "15b",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "SPAN-CLEAN",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-8",
+      "artifact": "results/mendel_mn8_v1 (pooled |rho| 0.2297 hides TWO clusters: gradient/activation 0.34-0.87, weight-geometry 0.22, cross 0.06-0.32; L0 dead 370688 layer-unique)",
+      "item": "24+95",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "AMBIGUOUS",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-9",
+      "artifact": "mendel/mn9_metrics.json (gap 4.435 ranks 26/126, 4/18 in-type; all 18 layers 2-4 props outside own tail null)",
+      "item": "19",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "UNEXCEPTIONAL",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-10",
+      "artifact": "mendel/mn10_metrics.json (ordering clause fails 32/32; BUT medians separate 32/32 at 1.1-15.7x -- per-component labels dead, distributional readout alive)",
+      "item": "20A",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "NO-VARIANT-PASSES",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-11",
+      "artifact": "mendel/mn11_metrics.json (0.3014 vs matched drift 0.2608; localises on ACTION DIM 2.17x vs flat 1.26x null; profile unstable across film rho=0.18)",
+      "item": "21",
+      "kind": "CHART",
+      "state": "BANKED",
+      "verdict": "DISCOVERY-REGISTERED",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-12",
+      "artifact": "results/mendel_mn12_v1 (24 FT, 108 cells, 200 bootstrap pairs; median re-draw Jaccard 0.4545 vs 0.5 bar, 38/108 stable. by_type: up 0.689 v 0.600 o 0.455 q 0.333 gate 0.333 k_proj 0.105 -- k_proj is MQA-narrow (256 rows) so its column energy is the noisiest, the same architectural fact behind A11. Eigenbasis-vs-column-energy construction agreement 0.333, disclosed. DEAD BRANCH: haar floor is exactly 0.0 (95.75% of random 8-of-2048 pairs share no coordinate), so the rule's FLUKE clause was unreachable -- a pre-registration defect, recorded not re-written. k-profile third split not attempted: needs the A1r v0.9 instrument.)",
+      "item": "3",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "AMBIGUOUS",
+      "wave": "W1"
+    },
+    {
+      "arm": "MN-13",
+      "artifact": "results/mendel_mn13_v5 (TESSERA leg; k=32 primary, 270 cells; sink 0.15174 vs energy-matched 0.16375 (-0.01201 [-0.01592,-0.00837]) vs haar 0.12500 (+0.02674 [+0.02316,+0.03035]); 92 above band / 34 below -> AMBIGUOUS; hop shuffle p=0.310, no per-hop structure. LADDER SIGN FLIP (registered, NOT promoted): k=8 +0.00940 [+0.00459,+0.01434] clears zero, k=32 -0.01201, k=128 -0.01799 -- monotone, and invisible while v4's key collision pooled the rungs. Reproduces v4's atlas recomputation to 5 decimals. Energy control holds on only 71/270 cells (26.3%, worst 4116x); matched-only at k=32 is -0.02157 [-0.03067,-0.01318] on 66 cells. Bures + LATLOC legs blocked, named in metrics.)",
+      "item": "26b-repr",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "AMBIGUOUS",
+      "wave": "W2"
+    },
+    {
+      "arm": "MN-14",
+      "artifact": "BLOCKED, artifact-backed. The arm asks 'does the theory tier beat TIER 1'. Tier 1 does not exist as a measured object: MN-5 banks tier_0.5 and tier_1 as BLOCKED-WITH-UNLOCK and returned NO-TIER-BEATS-DW, with tier_0 dW_norm test acc 0.9429 EQUAL to the majority-class floor 0.9429 (beats_floor False). And the theory tier's own reach was already measured in MN-4: t_star_membership scorer mean 0.0459 vs the activation-energy incumbent 0.3941, verdict NO-REACH. Substituting 'theory tier vs tier 0' would be a different question than the frozen one and is NOT done -- that is the rule swap corrected in MN-2.",
+      "item": "17t2+26c",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "wave": "W2"
+    },
+    {
+      "arm": "MN-15",
+      "artifact": "BLOCKED on ONE external gate; the two internal ones are settled and recorded. (a) G1-confirms-AM-3 IS satisfied: g1_metrics.gates_mn15 reads 'MN-15 may consume AM-3's magnitude reading and AM-1's inversion, each carrying its qualifier'. (b) MN-4's map exists but returned NO-REACH (t_star_membership scorer 0.0459 vs the activation-energy incumbent 0.3941), which lowers the prior without blocking. (c) The BINDING blocker is queue item 96's A2n promotion, which belongs to the COPERNICUS executor relay and cannot be produced from inside MENDEL (freeze A10). Unlock = that promotion lands.",
+      "item": "14",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-16",
+      "artifact": "OFFLINE HALF + SECOND KILL CLAUSE BOTH DONE. results/mendel_mn16b_v2: 6 sites x 3 doses, beta2=0.99, eps margin 11618x (valid). Realized < predicted in 18/18 cells; mean rel error falls monotonically 0.212 (D=4) -> 0.092 (D=10) -> 0.047 (D=100); 15/18 within the pre-registered 0.25, the 3 misses all at D=4. Gate FAILS as frozen (all-cells strictness), so the second kill disjunct fires -- but the honest reading is that the closed form is accurate to ~5% at the dose that matters and is biased OPTIMISTIC everywhere, i.e. an upper bound on the horizon. The offline half's simulation agreed to 0.6%; the real fine-tune disagrees by 5-21%, which is the value of having run it. FIRST clause (vs EWC-lite AND replay at matched cost) still blocked: neither method nor a protection benchmark exists in this repo, and all three frozen verdicts name them, so no verdict token is claimable.",
+      "item": "22",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "BLOCKED-WITH-UNLOCK",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-17",
+      "artifact": "mendel/mn17_metrics.json (haar +0.0208 vs incore +0.0225/+0.0208; control OVER-dosed 1.5-10.8x on total motion; baseline seeds differ by up to 0.040)",
+      "item": "25",
+      "kind": "ARM",
+      "state": "BANKED",
+      "verdict": "GENERIC-MOTION",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-18",
+      "artifact": "BLOCKED on MN-10, not only on the external append. The arm reads arrangement 'by the repaired instrument'; MN-10 returned NO-VARIANT-PASSES, so no cost variant passed its own split-half stability gate and the repaired instrument does not exist -- the same hard blocker that kills MN-13's Bures leg. The CURIOSITY append (director debt, freeze A10) is a SECOND gate and is outside this program to satisfy; forging it would be worse than leaving the arm unrun.",
+      "item": "20B",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "wave": "W3"
+    },
+    {
+      "arm": "MN-19",
+      "artifact": "BLOCKED and unforceable by design. The mechanism seal counts held-out confirmations by FAMILY and is gated on queue items 96 (full) + 97; freeze A10 declares it BLOCKED-WITH-UNLOCK up front because the seal IS the publication gate. Nothing inside MENDEL can satisfy it -- running it early would be sealing a mechanism against confirmations that have not been produced. Unlock = items 96 and 97 land in the relay.",
+      "item": "9",
+      "kind": "ARM",
+      "state": "BLOCKED",
+      "verdict": "-",
+      "wave": "W4"
+    }
+  ],
+  "run": 18,
+  "unrun": 0
+}

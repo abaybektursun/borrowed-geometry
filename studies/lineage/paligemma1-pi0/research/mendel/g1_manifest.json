@@ -1,0 +1,142 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "am1_rows": {
+      "bytes": 1720,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am1_rows",
+      "sha256": "09a330e6ac036407484a378b6673caeef0ff97af28decc7a4f24f1849a1f3243",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am1_abl14b/cells/am1_full/v1abl_rows.json"
+    },
+    "am1_window_nll": {
+      "bytes": 62997,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am1_window_nll",
+      "sha256": "8304f632a9a565f5a40694064ddc85962f06db47a25292e43c6b2ee979bdd621",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am1_abl14b/cells/am1_full/v1abl_window_nll.json"
+    },
+    "am2_h1200_lr0p0001": {
+      "bytes": 46714,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h1200_lr0p0001",
+      "sha256": "a35f38bfa9711d704bff8f7fcae1379c1e9af54b9c83c2ac0f5fd783f5bd767a",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h1200_lr0p0001/M-Q_stage2_result.json"
+    },
+    "am2_h1200_lr1em05": {
+      "bytes": 46732,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h1200_lr1em05",
+      "sha256": "7ee115a775dd8b65b429736d0e6d35d958a6727d2b88a093de4b4273882d80dd",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h1200_lr1em05/M-Q_stage2_result.json"
+    },
+    "am2_h1200_lr3em05": {
+      "bytes": 46680,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h1200_lr3em05",
+      "sha256": "d99cbc38f4d65c6e5fb4cd72ef12007065f7696d602796a7c7cc7dbd227b8d8e",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h1200_lr3em05/M-Q_stage2_result.json"
+    },
+    "am2_h1200_lr3em06": {
+      "bytes": 46740,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h1200_lr3em06",
+      "sha256": "d154e117533bd423129d6930967ff3dbbf85139549387b3bbea61fe62272b60d",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h1200_lr3em06/M-Q_stage2_result.json"
+    },
+    "am2_h120_lr0p0001": {
+      "bytes": 46683,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h120_lr0p0001",
+      "sha256": "ae1e2f6aee8fd1870375c15e4353c7ff69240c79df4e52e5bd899e9e22722b4c",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h120_lr0p0001/M-Q_stage2_result.json"
+    },
+    "am2_h120_lr1em05": {
+      "bytes": 46724,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h120_lr1em05",
+      "sha256": "b50acbd5850742f5652b4d12b9a82bc064b8dd35ce0e1f6eceaa4578f00d6b87",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h120_lr1em05/M-Q_stage2_result.json"
+    },
+    "am2_h120_lr3em05": {
+      "bytes": 46737,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h120_lr3em05",
+      "sha256": "39c48cad5c2d744a418cba0a1fc8787925a29952c01e17cff950a3ffcef9d055",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h120_lr3em05/M-Q_stage2_result.json"
+    },
+    "am2_h120_lr3em06": {
+      "bytes": 46792,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am2_h120_lr3em06",
+      "sha256": "f1618db70896c91fd84e6e0734714c87e7fe6781440ff4561288103e01c88ad9",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am2_lrsweep/cells/am2_h120_lr3em06/M-Q_stage2_result.json"
+    },
+    "am3_rows": {
+      "bytes": 125245,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am3_rows",
+      "sha256": "765567c8f16a5efd62f43f3634d67382743e7dada95441ab902b175ea5064352",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am3_softread/cells/am3_full/softread_rows.jsonl"
+    },
+    "am5_rows": {
+      "bytes": 512048,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am5_rows",
+      "sha256": "6ca13a172e99e28dcf401d90574acb9081b3864b6c4835d3c9e10920a3b0c7fc",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am5_cont3000/cells/am5_cont/v2b_rows.jsonl"
+    },
+    "am5b_rows": {
+      "bytes": 860281,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am5b_rows",
+      "sha256": "6eff1cd75610c069811c6c368dbb5e09990da4184be4224584b3942462e171e5",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am5b_cont5000/cells/am5b_cont/v2b_rows.jsonl"
+    },
+    "am6_pregate_cfg": {
+      "bytes": 241,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am6_pregate_cfg",
+      "sha256": "ed20a2438f3c1a4c33aa4e0144c2fa38d639bab6fecf0c7a0498097840a3b03f",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds/cells/am6_seed3001/v3_config.json"
+    },
+    "am6_seed3001": {
+      "bytes": 20561,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am6_seed3001",
+      "sha256": "f3c43bcf93624cf5863b3c6bfe1935dd45aca23138ad43fc3ce4d0624eeb3a5f",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds/cells/am6_seed3001/v3_rows.jsonl"
+    },
+    "am6_seed3002": {
+      "bytes": 20562,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am6_seed3002",
+      "sha256": "7cfb44682c165680ad35761b6f066a19a5b3a340df0cf1097df9d52d4da636d4",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds/cells/am6_seed3002/v3_rows.jsonl"
+    },
+    "am6_smoke": {
+      "bytes": 13617,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g1/am6_smoke",
+      "sha256": "7350b10b13b6cc1a467848a5b2da6dfe94d7d5227e48d8bd31c3146d3caa70d1",
+      "uri": "s3://pg-lineage-769063704696/results/amundsen_am6_v3seeds/cells/am6_smoke/v3_rows.jsonl"
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "f8bbed21f458bfae45797db31834318c0511a1dc",
+    "dirty": true,
+    "dirty_files": [
+      "infra/aws_pg/jobs/mendel_g3_plenum.py",
+      "studies/lineage/paligemma1-pi0/research/2026-08-19_mendel_freeze.md",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_gates.json",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_manifest.json",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_metrics.json",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_plenum_matrix_manifest.json",
+      "tests/test_mendel_g3_job.py"
+    ],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:24:47Z",
+    "tags_at_head": []
+  }
+}

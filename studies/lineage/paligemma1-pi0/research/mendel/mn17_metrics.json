@@ -1,0 +1,272 @@
+{
+  "arm": "MN-17",
+  "atlas": {
+    "n_rows": 15,
+    "n_vectors": 0,
+    "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-ntm-frozen-gemma/f5f22ccf-5161-467c-b64d-20fcc0f22b31/scratchpad/mn17_out/atlas.parquet"
+  },
+  "baseline_motion": {
+    "s0": {
+      "channels_present": [
+        "in_core",
+        "tot"
+      ],
+      "in_core": 0.002006269723474194,
+      "in_sub": null,
+      "step": 500,
+      "tot": 0.6889958518727939
+    },
+    "s1": {
+      "channels_present": [
+        "in_core",
+        "tot"
+      ],
+      "in_core": 0.0022014572300030266,
+      "in_sub": null,
+      "step": 500,
+      "tot": 0.7305752558102409
+    },
+    "s2": {
+      "channels_present": [
+        "in_core",
+        "tot"
+      ],
+      "in_core": 0.002298729689660267,
+      "in_sub": null,
+      "step": 500,
+      "tot": 0.7859870340186715
+    }
+  },
+  "cells": [
+    {
+      "arm": "haar",
+      "arm_acc": 0.79,
+      "base_acc": 0.7625,
+      "base_total_motion": 0.6889958518727939,
+      "gain_mean": 0.0275,
+      "lam": 16.0,
+      "seed": 0,
+      "total_motion": 19.512014472268845
+    },
+    {
+      "arm": "haar",
+      "arm_acc": 0.7725,
+      "base_acc": 0.7775,
+      "base_total_motion": 0.7305752558102409,
+      "gain_mean": -0.005,
+      "lam": 16.0,
+      "seed": 1,
+      "total_motion": 22.881332821749766
+    },
+    {
+      "arm": "haar",
+      "arm_acc": 0.7775,
+      "base_acc": 0.7375,
+      "base_total_motion": 0.7859870340186715,
+      "gain_mean": 0.04,
+      "lam": 16.0,
+      "seed": 2,
+      "total_motion": 17.516205073728116
+    },
+    {
+      "arm": "incore",
+      "arm_acc": 0.7775,
+      "base_acc": 0.7625,
+      "base_total_motion": 0.6889958518727939,
+      "gain_mean": 0.015,
+      "lam": 1.0,
+      "seed": 0,
+      "total_motion": 1.8167619835629414
+    },
+    {
+      "arm": "incore",
+      "arm_acc": 0.7825,
+      "base_acc": 0.7775,
+      "base_total_motion": 0.7305752558102409,
+      "gain_mean": 0.005,
+      "lam": 1.0,
+      "seed": 1,
+      "total_motion": 1.9328074814308394
+    },
+    {
+      "arm": "incore",
+      "arm_acc": 0.785,
+      "base_acc": 0.7375,
+      "base_total_motion": 0.7859870340186715,
+      "gain_mean": 0.0475,
+      "lam": 1.0,
+      "seed": 2,
+      "total_motion": 1.816556581078262
+    },
+    {
+      "arm": "incore",
+      "arm_acc": 0.7875,
+      "base_acc": 0.7625,
+      "base_total_motion": 0.6889958518727939,
+      "gain_mean": 0.025,
+      "lam": 4.0,
+      "seed": 0,
+      "total_motion": 12.947180405794716
+    },
+    {
+      "arm": "incore",
+      "arm_acc": 0.785,
+      "base_acc": 0.7775,
+      "base_total_motion": 0.7305752558102409,
+      "gain_mean": 0.0075,
+      "lam": 4.0,
+      "seed": 1,
+      "total_motion": 13.776399834503218
+    },
+    {
+      "arm": "incore",
+      "arm_acc": 0.7675,
+      "base_acc": 0.7375,
+      "base_total_motion": 0.7859870340186715,
+      "gain_mean": 0.03,
+      "lam": 4.0,
+      "seed": 2,
+      "total_motion": 13.310715005321041
+    }
+  ],
+  "control_overdosed_on_total_motion": true,
+  "control_shows_same_gain": true,
+  "dose_ratios_haar_over_incore": {
+    "haar16_over_incore1": {
+      "in_core": 0.36246212225707114,
+      "in_sub": 19.155995305071823,
+      "tot": 10.76324033481496
+    },
+    "haar16_over_incore4": {
+      "in_core": 0.02927900333039047,
+      "in_sub": 1.5473849980284398,
+      "tot": 1.4964557762335715
+    }
+  },
+  "gain_by_arm": {
+    "haar@16": {
+      "ci_hi": 0.0325,
+      "ci_lo": 0.01,
+      "ci_method": "percentile_bootstrap",
+      "clears_zero": true,
+      "control_mean": 0.0,
+      "delta_mean": 0.020833333333333332,
+      "n": 1200,
+      "n_boot": 2000,
+      "seed": 1337,
+      "treatment_mean": 0.020833333333333332
+    },
+    "incore@1": {
+      "ci_hi": 0.035,
+      "ci_lo": 0.01,
+      "ci_method": "percentile_bootstrap",
+      "clears_zero": true,
+      "control_mean": 0.0,
+      "delta_mean": 0.0225,
+      "n": 1200,
+      "n_boot": 2000,
+      "seed": 1337,
+      "treatment_mean": 0.0225
+    },
+    "incore@4": {
+      "ci_hi": 0.0375,
+      "ci_lo": 0.004166666666666667,
+      "ci_method": "percentile_bootstrap",
+      "clears_zero": true,
+      "control_mean": 0.0,
+      "delta_mean": 0.020833333333333332,
+      "n": 1200,
+      "n_boot": 2000,
+      "seed": 1337,
+      "treatment_mean": 0.020833333333333332
+    }
+  },
+  "gains_exceed_seed_noise": false,
+  "kill_contrasts": {
+    "incore1_minus_haar16": {
+      "ci_hi": 0.013333333333333334,
+      "ci_lo": -0.01,
+      "ci_method": "percentile_bootstrap",
+      "clears_zero": false,
+      "control_mean": 0.020833333333333332,
+      "delta_mean": 0.0016666666666666668,
+      "n": 1200,
+      "n_boot": 2000,
+      "seed": 1337,
+      "treatment_mean": 0.0225
+    },
+    "incore4_minus_haar16": {
+      "ci_hi": 0.015833333333333335,
+      "ci_lo": -0.015,
+      "ci_method": "percentile_bootstrap",
+      "clears_zero": false,
+      "control_mean": 0.020833333333333332,
+      "delta_mean": 0.0,
+      "n": 1200,
+      "n_boot": 2000,
+      "seed": 1337,
+      "treatment_mean": 0.020833333333333332
+    }
+  },
+  "n_items": 400,
+  "n_seeds": 3,
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "96ae863bee747efcec507ed2402bd82395a8c3bc",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T19:05:30Z",
+    "tags_at_head": []
+  },
+  "queue_item": "25",
+  "realized_motion_mean": {
+    "haar@16": {
+      "in_core": 0.36386909324310074,
+      "in_sub": 19.230353225383396,
+      "tot": 19.96985078924891
+    },
+    "incore@1": {
+      "in_core": 1.0038817048724107,
+      "in_sub": 1.0038817048724107,
+      "tot": 1.855375348690681
+    },
+    "incore@4": {
+      "in_core": 12.427646157798641,
+      "in_sub": 12.427646157798641,
+      "tot": 13.344765081872993
+    }
+  },
+  "reproduction_of_referee_headline": {
+    "incore@1": {
+      "ours": 0.0225,
+      "referee_banked": 0.023
+    },
+    "incore@4": {
+      "ours": 0.020833333333333332,
+      "referee_banked": 0.021
+    }
+  },
+  "residual": "an exactly motion-matched Haar cell (eta_scale ~0.67 to match incore@4, ~0.09 to match incore@1) would confirm directly; it is not required, because an OVER-dosed control showing the same gain already rules out core-specificity and a lower-dosed one could only show less",
+  "seed_noise_floor": {
+    "ci": [
+      0.04833333333333333,
+      0.07502083333333322
+    ],
+    "largest_abs": 0.04,
+    "mean_abs_item_difference": 0.06166666666666667,
+    "n": 1200,
+    "per_pair_signed_mean_gain": [
+      -0.015,
+      0.025,
+      0.04
+    ],
+    "spread": [
+      -0.015,
+      0.04
+    ],
+    "what": "signed accuracy difference between two BASELINE seeds \u2014 the same shape as a gain, where nothing was done differently"
+  },
+  "verdict": "GENERIC-MOTION"
+}

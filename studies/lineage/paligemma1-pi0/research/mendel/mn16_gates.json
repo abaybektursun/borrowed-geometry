@@ -1,0 +1,29 @@
+{
+  "mn16_crossover_is_invariant_under_seeding": {
+    "_required": false,
+    "note": "CORRECTS the charter: item 22 says seeding pushes the crossover out. It does not \u2014 a uniform seed scales drift and jitter equally. The protection is a transient, and the horizon law below is what should be registered",
+    "ok": true,
+    "ratios": [
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0
+    ]
+  },
+  "mn16_horizon_law_matches_simulation": {
+    "_required": true,
+    "n_cells": 15,
+    "ok": true,
+    "tol": 0.02,
+    "worst_relative_error": 0.00630309280942476
+  },
+  "mn16_law_separable_from_its_mutant_off_anchor": {
+    "_required": false,
+    "anchor_dose": 10.0,
+    "anchor_separation": 0.0,
+    "min_separation_off_anchor": 9.999999999999998,
+    "note": "the mutant is calibrated to the law at D=10, so the two are identical there. A single dose rung cannot distinguish a logarithmic horizon from a linear one \u2014 the GPU half needs a LADDER",
+    "ok": true
+  }
+}

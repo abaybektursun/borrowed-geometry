@@ -1,0 +1,43 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "plenum_cells": {
+      "bytes": 172017,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g3/plenum_cells",
+      "sha256": "cb5466976ee84c7ce17b72c6239f3f4a244a83289ea25d2cbc1e770d7c7561c8",
+      "uri": "s3://pg-lineage-769063704696/results/plenum_agg_final2/out/cells.json"
+    },
+    "plenum_map_impossible": {
+      "bytes": 85660,
+      "kind": "object",
+      "local": "studies/lineage/paligemma1-pi0/research/plenum/map_impossible.json",
+      "sha256": "ec8d6d86888e7c2c05bd01f136604a639d35c8a2802a5d8cf6541e6760097ba9",
+      "uri": "studies/lineage/paligemma1-pi0/research/plenum/map_impossible.json"
+    },
+    "plenum_metrics": {
+      "bytes": 375833,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g3/plenum_metrics",
+      "sha256": "142bc525d5a36fc3ceeeed9ea6a1a1273548a9f7ff112e79339157b50dfc2762",
+      "uri": "s3://pg-lineage-769063704696/results/plenum_agg_final2/out/metrics.json"
+    },
+    "plenum_prediction_score": {
+      "bytes": 98201,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_g3/plenum_prediction_score",
+      "sha256": "58f186e1de45e2998449bd61f9da7deb88af4045e5da5163fd2c61686a82edbc",
+      "uri": "s3://pg-lineage-769063704696/results/plenum_agg_final2/out/plenum_prediction_score.json"
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "f8bbed21f458bfae45797db31834318c0511a1dc",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:21:59Z",
+    "tags_at_head": []
+  }
+}

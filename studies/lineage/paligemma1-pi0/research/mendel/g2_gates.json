@@ -1,0 +1,21 @@
+{
+  "g2_no_step_broken": {
+    "_required": true,
+    "broken": [],
+    "note": "a broken step voids the T* riders in MN-4/5/14/16 and banks the break",
+    "ok": true,
+    "verdicts": {
+      "T1": "CONFIRMED",
+      "T2": "CONFIRMED-WITH-REGIME",
+      "T3": "GATE-HONEST"
+    }
+  },
+  "g2_t_star_constant_exact_in_sink_regime": {
+    "_required": false,
+    "c": 0.9826814067527828,
+    "note": "RECORDED. T* = c(r)/r^2 with c -> 1 as r -> 0; the 1/r^2 scaling and the membership rule stand in the sink regime, the constant needs a caveat at r near or above 1",
+    "ok": true,
+    "r": 0.1,
+    "tol": 0.05
+  }
+}

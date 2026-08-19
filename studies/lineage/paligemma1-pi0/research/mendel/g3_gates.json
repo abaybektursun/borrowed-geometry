@@ -1,0 +1,67 @@
+{
+  "g3_pending_is_zero": {
+    "_required": false,
+    "n_frozen_total": 1054,
+    "n_gated": 155,
+    "n_measured": 582,
+    "n_pending": 0,
+    "n_records": 737,
+    "note": "cells.json holds the measured+gated records; the impossible and rule-selected-out cells are terminal by construction and never pending",
+    "ok": true
+  },
+  "g3_sealed_negative_recomputable": {
+    "_required": false,
+    "all_hit_rates": {
+      "H_fragility": 0.4821,
+      "H_recipe": 0.3661,
+      "H_similarity": 0.25,
+      "PROGRAM": 0.3661
+    },
+    "best_hit_rate": 0.48214285714285715,
+    "best_predictor": "H_fragility",
+    "note": "recomputed from each predictor's own rows, not read off its summary",
+    "ok": true
+  },
+  "g3_sealed_predictors_beat_majority_class": {
+    "_required": false,
+    "majority_label": "retained",
+    "majority_rate": 0.8392857142857143,
+    "note": "RECORDED, not required. All four sealed predictors scoring BELOW a constant predictor strengthens PLENUM's nothing-predicts-survival negative rather than weakening it \u2014 but it means MN-5's ladder must be read against the majority-class rate, not against these predictors",
+    "observed_distribution": {
+      "consumed": 11,
+      "partial": 7,
+      "retained": 94
+    },
+    "ok": false,
+    "predicted_mix": {
+      "H_fragility": {
+        "consumed": 56,
+        "retained": 56
+      },
+      "H_recipe": {
+        "consumed": 78,
+        "retained": 34
+      },
+      "H_similarity": {
+        "consumed": 91,
+        "retained": 21
+      },
+      "PROGRAM": {
+        "consumed": 78,
+        "retained": 34
+      }
+    },
+    "worse_than_trivial": [
+      "H_fragility",
+      "H_recipe",
+      "H_similarity",
+      "PROGRAM"
+    ]
+  },
+  "g3_survival_matrix_present": {
+    "_required": false,
+    "n_cells": 362,
+    "n_units": 50,
+    "ok": true
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "by_faculty": {
+    "caption": 82,
+    "grounding": 82,
+    "ocr": 82,
+    "reading": 34,
+    "vqa": 82
+  },
+  "by_label": {
+    "<unlabelled>": 49,
+    "consumed": 42,
+    "partial": 21,
+    "retained": 250
+  },
+  "fields": [
+    "S",
+    "S_hi95",
+    "S_lo95",
+    "acc_real",
+    "band_saturated",
+    "delta_perception",
+    "delta_perception_lo95",
+    "exceeds_ceiling",
+    "faculty",
+    "inside_null_band",
+    "label",
+    "n",
+    "n_unscorable_dropped",
+    "p_above_band",
+    "perception_alive",
+    "power_passes",
+    "raw_excess_over_ceiling",
+    "readout",
+    "task",
+    "theta_null",
+    "underpowered",
+    "unit"
+  ],
+  "n_cells": 362,
+  "n_labelled": 313,
+  "n_units": 50,
+  "n_unlabelled": 49,
+  "source": "s3://pg-lineage-769063704696/results/plenum_agg_final2/out/metrics.json",
+  "units": [
+    "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00000512/pretrained_model",
+    "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00001024/pretrained_model",
+    "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00001536/pretrained_model",
+    "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00002048/pretrained_model",
+    "ckpt:s3://pg-lineage-769063704696/weights/plenum_film/U3/seed0/00002560/pretrained_model"
+  ]
+}

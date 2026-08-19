@@ -1,0 +1,325 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "n_rows": 49,
+  "n_verified": 49,
+  "provenance": {
+    "branch": "science/humboldt",
+    "commit_sha": "b73c2a798ba9e70796ced30f92d7f2d1977150e6",
+    "dirty": false,
+    "dirty_files": [],
+    "source": "scripts/humboldt_stamp.py",
+    "stamped_utc": "2026-08-12T19:03:24Z",
+    "tags_at_head": []
+  },
+  "rows": {
+    "amundsen_am2_lrsweep": {
+      "example": "results/amundsen_am2_lrsweep/_rental_complete.json",
+      "latest": "results/amundsen_am2_lrsweep/timings.tsv",
+      "n_files": 123,
+      "prefix": "results/amundsen_am2_lrsweep/",
+      "status": "REUSED"
+    },
+    "amundsen_am5_trajectory": {
+      "example": "results/amundsen_am5_cont3000/_rental_complete.json",
+      "latest": "results/amundsen_am5_cont3000/timings.tsv",
+      "n_files": 23,
+      "prefix": "results/amundsen_am5_cont3000/",
+      "status": "REUSED"
+    },
+    "amundsen_am5b_trajectory": {
+      "example": "results/amundsen_am5b_cont5000/_rental_complete.json",
+      "latest": "results/amundsen_am5b_cont5000/timings.tsv",
+      "n_files": 15,
+      "prefix": "results/amundsen_am5b_cont5000/",
+      "status": "REUSED"
+    },
+    "amundsen_am6_v3seeds": {
+      "example": "results/amundsen_am6_v3seeds/_rental_complete.json",
+      "latest": "results/amundsen_am6_v3seeds/timings.tsv",
+      "n_files": 23,
+      "prefix": "results/amundsen_am6_v3seeds/",
+      "status": "REUSED"
+    },
+    "amundsen_result": {
+      "bytes": 21650,
+      "path": "studies/lineage/paligemma1-pi0/research/2026-08-19_amundsen_result.md",
+      "sha256": "1ae2b624080c450ef53ae7fd42df04086d14a3ae75f8c24a65143317f3acc7f0",
+      "status": "REUSED"
+    },
+    "amundsen_review": {
+      "bytes": 15245,
+      "path": "studies/lineage/paligemma1-pi0/research/2026-08-19_amundsen_review.md",
+      "sha256": "5223a11b1c20aff0520bdd202154a11e7659575a1cd6173d6a8e88b18dd1b030",
+      "status": "REUSED"
+    },
+    "atlas_writer": {
+      "line": null,
+      "module": "infra/pg/humboldt_core.py",
+      "status": "REUSED",
+      "symbol": "Atlas"
+    },
+    "copernicus_a1_kgrid_banks": {
+      "example": "results/copernicus_a1_banks/out/a1_banks.npz",
+      "latest": "results/copernicus_a1_banks/out/a1_banks_manifest.json",
+      "n_files": 2,
+      "prefix": "results/copernicus_a1_banks/out/",
+      "status": "REUSED"
+    },
+    "copernicus_x1a2_adapters": {
+      "example": "results/copernicus_x1a2/CLAIM",
+      "latest": "results/copernicus_x1a2/out/gates.json",
+      "n_files": 9,
+      "prefix": "results/copernicus_x1a2/",
+      "status": "REUSED"
+    },
+    "copernicus_x1a_adapters": {
+      "example": "results/copernicus_x1a/CLAIM",
+      "latest": "results/copernicus_x1a/out/copernicus_expectations.jsonl",
+      "n_files": 6,
+      "prefix": "results/copernicus_x1a/",
+      "status": "REUSED"
+    },
+    "energy_matched_subspace": {
+      "line": 237,
+      "module": "infra/pg/conserved_core_probes.py",
+      "status": "REUSED",
+      "symbol": "energy_matched_subspace"
+    },
+    "gemma2b_actstats": {
+      "example": "results/shackleton_r_v1_anchor_gemma2b/cells/anchor_gemma2b_actstats/_done.json",
+      "latest": "results/shackleton_r_v1_anchor_gemma2b/cells/anchor_gemma2b_actstats/actstats_flags.json",
+      "n_files": 3,
+      "prefix": "results/shackleton_r_v1_anchor_gemma2b/cells/anchor_gemma2b_actstats/",
+      "status": "REUSED"
+    },
+    "gemma2b_banks": {
+      "example": "results/shackleton_census_g2b/out/banks/q_proj__L0__core32.npy",
+      "latest": "results/shackleton_census_g2b/out/banks/q_proj__L9__core32.npy",
+      "n_files": 18,
+      "prefix": "results/shackleton_census_g2b/out/banks/",
+      "status": "REUSED"
+    },
+    "gestalt_atlases": {
+      "example": "results/gestalt_aggregate_final/STATUS",
+      "latest": "results/gestalt_aggregate_final/out/aggregate.json",
+      "n_files": 3,
+      "prefix": "results/gestalt_aggregate_final/",
+      "status": "REUSED"
+    },
+    "gestalt_field_banks": {
+      "example": "results/gestalt_field/STATUS",
+      "latest": "results/gestalt_field/out/metrics.json",
+      "n_files": 20,
+      "prefix": "results/gestalt_field/",
+      "status": "REUSED"
+    },
+    "gestalt_splat": {
+      "module": "infra/pg/gestalt_splat.py",
+      "status": "REUSED"
+    },
+    "lacuna_faculty": {
+      "example": "results/lacuna_agg_final/STATUS",
+      "latest": "results/lacuna_agg_final/out/metrics.json",
+      "n_files": 3,
+      "prefix": "results/lacuna_agg_final/",
+      "status": "REUSED"
+    },
+    "latablate_confirm": {
+      "example": "results/latablate_confirm/STATUS",
+      "latest": "results/latablate_confirm/out/latablate.json",
+      "n_files": 4,
+      "prefix": "results/latablate_confirm/",
+      "status": "REUSED"
+    },
+    "latloc": {
+      "module": "infra/pg/latloc.py",
+      "status": "REUSED"
+    },
+    "latloc_confirm": {
+      "example": "results/latloc_confirm2/STATUS",
+      "latest": "results/latloc_confirm2/out/latloc_arm1.json",
+      "n_files": 3,
+      "prefix": "results/latloc_confirm2/",
+      "status": "REUSED"
+    },
+    "leverage": {
+      "line": 165,
+      "module": "infra/pg/humboldt_core.py",
+      "status": "REUSED",
+      "symbol": "leverage"
+    },
+    "lineage_entities": {
+      "line": null,
+      "module": "infra/pg/entities.py",
+      "status": "REUSED",
+      "symbol": "ENTITIES"
+    },
+    "load_bank": {
+      "line": 155,
+      "module": "infra/pg/humboldt_weights.py",
+      "status": "REUSED",
+      "symbol": "load_bank"
+    },
+    "m8_measured_address": {
+      "line": 112,
+      "module": "infra/pg/mercator_predict.py",
+      "status": "REUSED",
+      "symbol": "measured_address"
+    },
+    "m8_predicted_scores": {
+      "example": "results/mercator_w0gpu4/out/M-8/predicted_score__k_proj__L0.npy",
+      "latest": "results/mercator_w0gpu4/out/M-8/predicted_score__v_proj__L9.npy",
+      "n_files": 72,
+      "prefix": "results/mercator_w0gpu4/out/M-8/",
+      "status": "REUSED"
+    },
+    "m8_result_json": {
+      "example": "results/mercator_w0gpu4/out/M-8/M-8_result.json",
+      "latest": "results/mercator_w0gpu4/out/M-8/M-8_result.json",
+      "n_files": 1,
+      "prefix": "results/mercator_w0gpu4/out/M-8/M-8_result.json",
+      "status": "REUSED"
+    },
+    "m8_scorer_compare_to_baselines": {
+      "line": 132,
+      "module": "infra/pg/mercator_predict.py",
+      "status": "REUSED",
+      "symbol": "compare_to_baselines"
+    },
+    "mercator_expectations": {
+      "example": "mercator/expectations.jsonl",
+      "latest": "mercator/expectations.jsonl",
+      "n_files": 1,
+      "prefix": "mercator/expectations.jsonl",
+      "status": "REUSED"
+    },
+    "overlap_stats": {
+      "line": 106,
+      "module": "infra/pg/darwin_w0.py",
+      "status": "REUSED",
+      "symbol": "overlap_stats"
+    },
+    "pcr_faculty": {
+      "example": "results/pcr_full/STATUS",
+      "latest": "results/pcr_full/out/policy_content_readout_banks.json",
+      "n_files": 4,
+      "prefix": "results/pcr_full/",
+      "status": "REUSED"
+    },
+    "pg1_input_banks": {
+      "example": "humboldt/banks/down_proj__L0__core32.npy",
+      "latest": "humboldt/banks/v_proj__L9__core32.npy",
+      "n_files": 126,
+      "prefix": "humboldt/banks/",
+      "status": "REUSED"
+    },
+    "pg1_row_banks": {
+      "example": "mercator/banks/down_proj__L0__row__core32.npy",
+      "latest": "mercator/banks/v_proj__L9__row__core32.npy",
+      "n_files": 126,
+      "prefix": "mercator/banks/",
+      "status": "REUSED"
+    },
+    "plenum_close": {
+      "example": "results/plenum_agg_close3/job.log",
+      "latest": "results/plenum_agg_close3/out/metrics.json",
+      "n_files": 3,
+      "prefix": "results/plenum_agg_close3/",
+      "status": "REUSED"
+    },
+    "plenum_map": {
+      "module": "infra/pg/plenum_map.py",
+      "status": "REUSED"
+    },
+    "plenum_matrix": {
+      "example": "results/plenum_agg_final2/STATUS",
+      "latest": "results/plenum_agg_final2/out/plenum_prediction_score.json",
+      "n_files": 5,
+      "prefix": "results/plenum_agg_final2/",
+      "status": "REUSED"
+    },
+    "quorum_core": {
+      "module": "infra/pg/quorum_core.py",
+      "status": "REUSED"
+    },
+    "quorum_footprint": {
+      "example": "results/quorum_verdict/STATUS",
+      "latest": "results/quorum_verdict/out/metrics.json",
+      "n_files": 3,
+      "prefix": "results/quorum_verdict/",
+      "status": "REUSED"
+    },
+    "referee_hook": {
+      "module": "infra/pg/referee_hook.py",
+      "status": "REUSED"
+    },
+    "referee_ladder": {
+      "example": "results/referee_aggregate4/STATUS",
+      "latest": "results/referee_aggregate4/out/metrics.json",
+      "n_files": 36,
+      "prefix": "results/referee_aggregate4/",
+      "status": "REUSED"
+    },
+    "reprice_faculty": {
+      "example": "results/reprice_confirmationB/STATUS",
+      "latest": "results/reprice_confirmationB/steps.json",
+      "n_files": 12,
+      "prefix": "results/reprice_confirmationB/",
+      "status": "REUSED"
+    },
+    "research_index": {
+      "bytes": 157756,
+      "path": "studies/lineage/RESEARCH_INDEX.md",
+      "sha256": "9c3f54f8d8198d5bdb8377a057129b017718cb99f1501a054ca8a1849b2466a1",
+      "status": "REUSED"
+    },
+    "rfp_faculty": {
+      "example": "results/rfp_control/STATUS",
+      "latest": "results/rfp_control/out/read_from_passage_items.json",
+      "n_files": 5,
+      "prefix": "results/rfp_control/",
+      "status": "REUSED"
+    },
+    "shackleton_v2b_rows": {
+      "bytes": 70738,
+      "path": "studies/lineage/paligemma1-pi0/research/shackleton_v2b_rows.jsonl",
+      "sha256": "34a46a18a5eed9bda804774a709f6a322847a51e20e56fdbbdccff6576d718e3",
+      "status": "REUSED"
+    },
+    "shackleton_v3_rows": {
+      "bytes": 19379,
+      "path": "studies/lineage/paligemma1-pi0/research/shackleton_v3_rows.jsonl",
+      "sha256": "e6d894ee7bd6ce9bb9f8773bd501e535c1191464fab1c5c1dadd91d5100a580d",
+      "status": "REUSED"
+    },
+    "shackleton_v4_results": {
+      "bytes": 717,
+      "path": "studies/lineage/paligemma1-pi0/research/shackleton_v4_results.json",
+      "sha256": "7a0c7e13e3a007afcc35beaba86e92c6c07fff4823e5fec59d046bde1279760a",
+      "status": "REUSED"
+    },
+    "tenant_core": {
+      "module": "infra/pg/tenant_core.py",
+      "status": "REUSED"
+    },
+    "tessera_banks": {
+      "example": "results/tessera_agg/out/metrics.json",
+      "latest": "results/tessera_agg/out/metrics.json",
+      "n_files": 1,
+      "prefix": "results/tessera_agg/",
+      "status": "REUSED"
+    },
+    "tessera_core": {
+      "module": "infra/pg/tessera_core.py",
+      "status": "REUSED"
+    },
+    "write_fraction": {
+      "line": 19,
+      "module": "infra/pg/endow_writefrac.py",
+      "status": "REUSED",
+      "symbol": "write_fraction"
+    }
+  },
+  "unverified": [],
+  "utc": "2026-08-19T17:03:17Z"
+}

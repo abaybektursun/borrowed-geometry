@@ -1,0 +1,484 @@
+{
+  "arm": "G1",
+  "atlas": {
+    "n_rows": 36,
+    "n_vectors": 0,
+    "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-ntm-frozen-gemma/f5f22ccf-5161-467c-b64d-20fcc0f22b31/scratchpad/g1_out/atlas.parquet"
+  },
+  "counts": {
+    "CONFIRM": 3,
+    "CONFIRM-WITH-QUALIFIER": 2
+  },
+  "demoted": [],
+  "gates_mn15": "MN-15 may consume AM-3's magnitude reading and AM-1's inversion, each carrying its qualifier",
+  "n_targets": 5,
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "f8bbed21f458bfae45797db31834318c0511a1dc",
+    "dirty": true,
+    "dirty_files": [
+      "infra/aws_pg/jobs/mendel_g3_plenum.py",
+      "studies/lineage/paligemma1-pi0/research/2026-08-19_mendel_freeze.md",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_gates.json",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_manifest.json",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_metrics.json",
+      "studies/lineage/paligemma1-pi0/research/mendel/g3_plenum_matrix_manifest.json",
+      "tests/test_mendel_g3_job.py"
+    ],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:24:47Z",
+    "tags_at_head": []
+  },
+  "qualified": [
+    "AM-2",
+    "AM-5"
+  ],
+  "queue_item": "27",
+  "targets": {
+    "AM-1": {
+      "all_reproduced": true,
+      "banked_verdict": "VOID-INSTRUMENT (substance: neither hypothesis survived)",
+      "core_cheaper_in": 91,
+      "core_delta": {
+        "ci_hi": 0.17439684526028268,
+        "ci_lo": 0.13129779440516431,
+        "mean": 0.15246831163248684,
+        "n": 98,
+        "n_boot": 20000
+      },
+      "critic_verdict": "CONFIRM",
+      "energy_matched_delta": {
+        "ci_hi": 0.8927715954412699,
+        "ci_lo": 0.6308851261682136,
+        "mean": 0.7569755810710627,
+        "n": 98,
+        "n_boot": 20000
+      },
+      "energy_over_core": {
+        "ci_hi": 5.941820489270457,
+        "ci_lo": 4.132909661555485,
+        "n": 98,
+        "ratio": 4.964805951912776
+      },
+      "n_windows": 98,
+      "planted_clause_fired": true,
+      "planted_delta": {
+        "ci_hi": 2.598580812104888,
+        "ci_lo": 2.0326964651236468,
+        "mean": 2.3101551131563713,
+        "n": 98,
+        "n_boot": 20000
+      },
+      "positive_control": {
+        "banked_quote": 103.58,
+        "corpus_estimator": 103.58381365318067,
+        "per_window_estimator": 115.62424573049977
+      },
+      "qualifier": "The planted (magnitude-matched) arm costs 15x what core32 costs, so the \u00a76.1 validity clause fires and VOID-INSTRUMENT is the CORRECT token \u2014 magnitude matching is not a valid control here. Reporting the substantive inversion beside the void token is the house rule, not a workaround. Two estimator notes for downstream use: the headline contrast is per-window paired, while the positive control is quoted on the corpus aggregate (103.58; the per-window mean is 115.62) \u2014 both legitimate, but they are different numbers. The E/C inversion is robust to the estimator (per-window 4.97, corpus aggregate 5.95). The VOID token must travel with every downstream use.",
+      "reproduction": {
+        "core_delta": {
+          "abs_diff": 3.168836751316073e-05,
+          "banked": 0.1525,
+          "ours": 0.15246831163248684,
+          "reproduced": true,
+          "tol": 0.005
+        },
+        "ec_ratio": {
+          "abs_diff": 0.0048059519127763295,
+          "banked": 4.96,
+          "ours": 4.964805951912776,
+          "reproduced": true,
+          "tol": 0.05
+        },
+        "energy_delta": {
+          "abs_diff": 2.4418928937341988e-05,
+          "banked": 0.757,
+          "ours": 0.7569755810710627,
+          "reproduced": true,
+          "tol": 0.005
+        },
+        "planted_delta": {
+          "abs_diff": 4.4886843628688666e-05,
+          "banked": 2.3102,
+          "ours": 2.3101551131563713,
+          "reproduced": true,
+          "tol": 0.005
+        }
+      },
+      "target": "AM-1's planted-clause VOID handling beside the 5x inversion"
+    },
+    "AM-2": {
+      "all_per_seed_above_one": true,
+      "banked_verdict": "INTRINSIC-COST",
+      "coverage": {
+        "n_lrs": 4,
+        "ok": true,
+        "required": [
+          4,
+          8.0
+        ],
+        "span": 33.333333333333336
+      },
+      "critic_verdict": "CONFIRM-WITH-QUALIFIER",
+      "fragility": {
+        "ci_hi": 1.1231924976973628,
+        "ci_lo": 1.093602835004399,
+        "margin": 0.0035145419331157335,
+        "n_boot": 20000,
+        "n_distinct_resample_means": 10,
+        "n_units": 3,
+        "p_fails_threshold": 0.29465,
+        "point_estimate": 1.1035145419331158,
+        "threshold": 1.1
+      },
+      "gap_monotone_in_lr": true,
+      "gap_never_closes": true,
+      "n_per_seed_below_threshold": 2,
+      "per_seed_ratios": [
+        1.1231924976973628,
+        1.093602835004399,
+        1.0937482930975857
+      ],
+      "qualifier": "the point estimate reproduces exactly (1.1035) but the frozen 1.10 crossing is seed-fragile: a bootstrap over the 3 seeds fails to clear the bar with probability 0.295. The SUBSTANTIVE claim does not depend on the bar \u2014 the ppl gap is monotone in lr (True) and never closes (True) \u2014 so the qualifier attaches to the TOKEN, not to the finding.",
+      "ratio_by_lr": {
+        "0.0001": 7.528093760974941,
+        "1e-05": 1.3430522179180946,
+        "3e-05": 2.0022628711545343,
+        "3e-06": 1.1035197275208837
+      },
+      "ratio_of_means": 1.1035197275208837,
+      "reproduction": {
+        "abs_diff": 1.972752088374996e-05,
+        "banked": 1.1035,
+        "ours": 1.1035197275208837,
+        "reproduced": true,
+        "tol": 0.001
+      },
+      "target": "AM-2's 0.0035 margin over the frozen 1.10 threshold",
+      "task_loss_best": {
+        "hadamard": 2.4640672211535275,
+        "unrotated": 2.5084698949940503
+      }
+    },
+    "AM-3": {
+      "all_reproduced": true,
+      "banked_verdict": "AMBIGUOUS (signed); pre-registered magnitude reading: model reads",
+      "critic_verdict": "CONFIRM",
+      "per_arm": {
+        "core32": {
+          "mode": "nominal",
+          "n": 7,
+          "n_permutations": 5040,
+          "p_exact": 0.004761904761904762,
+          "ppl": [
+            12.973741800497796,
+            12.457841183641285,
+            12.212719296840527,
+            12.130151997488651,
+            12.191261559063411,
+            12.42660196832569,
+            13.6442195782376
+          ],
+          "rho": 0.9369749612033813,
+          "s": [
+            0.25,
+            0.5,
+            0.75,
+            1.0,
+            1.25,
+            1.5,
+            2.0
+          ],
+          "signed_rho": 0.0
+        },
+        "energymatched32": {
+          "mode": "matched",
+          "n": 7,
+          "n_permutations": 5040,
+          "p_exact": 0.024603174603174603,
+          "ppl": [
+            14.601486537124625,
+            13.023392959939901,
+            12.322168491612228,
+            12.130151997488651,
+            12.383510330161597,
+            13.267759992229772,
+            19.86774392558332
+          ],
+          "rho": 0.8468812149338254,
+          "s": [
+            0.25,
+            0.5,
+            0.75,
+            1.0,
+            1.25,
+            1.5,
+            2.0
+          ],
+          "signed_rho": 0.21428571428571427
+        },
+        "haar32": {
+          "mode": "matched",
+          "n": 7,
+          "n_permutations": 5040,
+          "p_exact": 0.024603174603174603,
+          "ppl": [
+            13.23979865516187,
+            12.58029662278124,
+            12.235731025242544,
+            12.130151997488651,
+            12.260891126652329,
+            12.674746626263634,
+            15.312963211859667
+          ],
+          "rho": 0.8468812149338254,
+          "s": [
+            0.25,
+            0.5,
+            0.75,
+            1.0,
+            1.25,
+            1.5,
+            2.0
+          ],
+          "signed_rho": 0.21428571428571427
+        },
+        "topenergy32": {
+          "mode": "nominal",
+          "n": 7,
+          "n_permutations": 5040,
+          "p_exact": 0.0031746031746031746,
+          "ppl": [
+            5642.999918176914,
+            1029.0846003773172,
+            53.19516273721839,
+            12.130151997488651,
+            13.98040166881789,
+            23.752784201133306,
+            188.4961258600899
+          ],
+          "rho": 0.9549937104572925,
+          "s": [
+            0.25,
+            0.5,
+            0.75,
+            1.0,
+            1.25,
+            1.5,
+            2.0
+          ],
+          "signed_rho": -0.5
+        }
+      },
+      "positive_control_also_fails_signed": true,
+      "qualifier": "The signed reading is not a weak test, it is the WRONG test, and the arm's own positive control proves it: topenergy32 moves perplexity by orders of magnitude and still scores signed rho = -0.50, because the response is U-shaped in the dose and a monotone rank statistic cannot see a U. The pre-registered magnitude reading reproduces exactly (rho = 0.9370, exact p = 0.0048) and is the reading of record. Tie-corrected ranks are load-bearing: |log 0.5| = |log 2| is an exact tie, and breaking it arbitrarily gives 0.9643 instead.",
+      "reproduction": {
+        "core_magnitude_p": {
+          "abs_diff": 3.8095238095237245e-05,
+          "banked": 0.0048,
+          "ours": 0.004761904761904762,
+          "reproduced": true,
+          "tol": 0.0005
+        },
+        "core_magnitude_rho": {
+          "abs_diff": 2.5038796618748194e-05,
+          "banked": 0.937,
+          "ours": 0.9369749612033813,
+          "reproduced": true,
+          "tol": 0.002
+        },
+        "core_signed_rho": {
+          "abs_diff": 0.0,
+          "banked": 0.0,
+          "ours": 0.0,
+          "reproduced": true,
+          "tol": 0.002
+        },
+        "positive_control_signed_rho": {
+          "abs_diff": 0.0,
+          "banked": -0.5,
+          "ours": -0.5,
+          "reproduced": true,
+          "tol": 0.002
+        }
+      },
+      "target": "AM-3's failed positive control and its secondary reading"
+    },
+    "AM-5": {
+      "banked_verdict": "AMBIGUOUS-EXTEND (AM-5) -> RE-FORMATION substantively (AM-5b)",
+      "critic_verdict": "CONFIRM-WITH-QUALIFIER",
+      "per_arm": {
+        "AM-5": {
+          "bar": 0.15,
+          "bar_crossed_by_window": {
+            "last10": true,
+            "last3": false,
+            "last5": false,
+            "last8": true
+          },
+          "first": 8.80134199718107,
+          "last": 1.3500924756092716,
+          "last5_cumulative": [
+            1.3742382137916804,
+            1.3615716254365793,
+            1.3554395114999749,
+            1.3535955235903439,
+            1.3500924756092716
+          ],
+          "last5_windowed": [
+            1.1956512780072843,
+            1.140765323370869,
+            1.1172448392419936,
+            1.2029396616192167,
+            1.2022702254939344
+          ],
+          "n_checkpoints": 25,
+          "reproduction_last": {
+            "abs_diff": 0.009092475609271622,
+            "banked": 1.341,
+            "ours": 1.3500924756092716,
+            "reproduced": true,
+            "tol": 0.05
+          },
+          "slope_sweep": {
+            "last10": 0.19053339823890691,
+            "last3": 0.047295312441482724,
+            "last5": 0.09562185322952385,
+            "last8": 0.16199548045636616
+          }
+        },
+        "AM-5b": {
+          "bar": 0.15,
+          "bar_crossed_by_window": {
+            "last10": false,
+            "last3": false,
+            "last5": false,
+            "last8": false
+          },
+          "first": 8.80134199718107,
+          "last": 1.324780871044725,
+          "last5_cumulative": [
+            1.32289217552551,
+            1.3239864963160184,
+            1.3240129026050216,
+            1.322798236680248,
+            1.324780871044725
+          ],
+          "last5_windowed": [
+            1.025592965702987,
+            1.0429685205492205,
+            1.0550101963612784,
+            0.9696265193113951,
+            0.9665379387376984
+          ],
+          "n_checkpoints": 42,
+          "reproduction_last": {
+            "abs_diff": 0.0017808710447251297,
+            "banked": 1.323,
+            "ours": 1.324780871044725,
+            "reproduced": true,
+            "tol": 0.05
+          },
+          "slope_sweep": {
+            "last10": 0.04563335974109834,
+            "last3": 0.009921614736606176,
+            "last5": 0.007653615356842537,
+            "last8": 0.04063264336104185
+          }
+        }
+      },
+      "plateau_statistic_window_sensitive": true,
+      "qualifier": "The tracker's SHAPE reproduces (AM-5 falls 8.80 -> 1.350; AM-5b plateaus at 1.325 with its windowed tracker back at ~0.97-1.06, which is re-formation). What does NOT reproduce is the deciding statistic: the |log-log slope| depends on the checkpoint window and the artifact does not state it. Over AM-5's series this critic measures {\"last3\": 0.047, \"last5\": 0.096, \"last8\": 0.162, \"last10\": 0.191} against a 0.15 bar \u2014 below it at short windows, above it at long ones. AM-5's AMBIGUOUS-EXTEND token is therefore not reproducible from the banked rows alone. Consequence is small because AM-5b settles the question with more data and its substantive reading (RE-FORMATION) reproduces here; but the unstated window must be fixed before any plateau statistic is reused.",
+      "target": "AM-5's tracker-fix provenance and the plateau statistic"
+    },
+    "AM-6": {
+      "banked_verdict": "REAL (7 of 8 cells keep the banked slope's sign; bar 7)",
+      "batches_actually_run": [
+        2,
+        8,
+        32
+      ],
+      "config_ladder": [
+        2,
+        8,
+        32
+      ],
+      "critic_verdict": "CONFIRM",
+      "n_dead_elementwise_L0": 370688,
+      "new_seed_trends_negative": [
+        true,
+        true
+      ],
+      "per_seed": {
+        "am6_seed3001": {
+          "batches": [
+            2,
+            8,
+            32
+          ],
+          "core32_delivery": {
+            "2": 0.13506090584710254,
+            "32": 0.11394750323638629,
+            "8": 0.12513837681764284
+          },
+          "core32_relative_trend": -0.15632504815729542,
+          "haar_delivery": {
+            "2": 1.0407552741733592,
+            "32": 1.0468121520855096,
+            "8": 1.0412070817523922
+          },
+          "n_bank_rows": 54,
+          "n_dead_L0": 370688,
+          "n_delivery_rows": 3,
+          "n_rows": 57
+        },
+        "am6_seed3002": {
+          "batches": [
+            2,
+            8,
+            32
+          ],
+          "core32_delivery": {
+            "2": 0.1358628492151124,
+            "32": 0.10817245347458433,
+            "8": 0.12484059881336396
+          },
+          "core32_relative_trend": -0.20381138700164986,
+          "haar_delivery": {
+            "2": 1.0415593719571392,
+            "32": 1.0422699224825986,
+            "8": 1.042423772022937
+          },
+          "n_bank_rows": 54,
+          "n_dead_L0": 370688,
+          "n_delivery_rows": 3,
+          "n_rows": 57
+        },
+        "am6_smoke": {
+          "batches": [
+            2,
+            4
+          ],
+          "core32_delivery": {
+            "2": 0.13864710884458137,
+            "4": 0.15058312309892727
+          },
+          "core32_relative_trend": 0.08608916805993957,
+          "haar_delivery": {
+            "2": 1.048310519316571,
+            "4": 1.072994797327274
+          },
+          "n_bank_rows": 36,
+          "n_dead_L0": 370688,
+          "n_delivery_rows": 2,
+          "n_rows": 38
+        }
+      },
+      "qualifier": "The skip-gate IS evaluated: the config declares the ladder [2, 8, 32] and all 3 rungs [2, 8, 32] produced delivery rows, so no rung was skipped. Both new seeds reproduce the negative core32 delivery trend across the batch ladder while the haar band stays flat. Also confirmed present for MN-8: the L0 dead-elementwise count is 370688.",
+      "skip_gate_evaluated": true,
+      "target": "whether AM-6's skip-gate was evaluated"
+    }
+  },
+  "verdict": "MIXED"
+}

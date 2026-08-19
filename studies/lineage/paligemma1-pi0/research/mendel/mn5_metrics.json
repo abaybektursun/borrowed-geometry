@@ -1,0 +1,95 @@
+{
+  "arm": "MN-5",
+  "atlas": {
+    "n_rows": 3,
+    "n_vectors": 0,
+    "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-ntm-frozen-gemma/f5f22ccf-5161-467c-b64d-20fcc0f22b31/scratchpad/mn5/out/atlas.parquet"
+  },
+  "blocked_tiers": {
+    "tier_0.5_quorum_footprint": "BLOCKED-WITH-UNLOCK \u2014 quorum_verdict banks capability-level quantities (rho_break, per_capability, redundancy_ratio) and no per-fine-tune curvature footprint. UNLOCK: bank a per-unit footprint over the 24 ft-* deltas.",
+    "tier_1_realized_motion": "BLOCKED-WITH-UNLOCK \u2014 no realized-motion / v-hat series exists for the official fine-tunes (they are published endpoints, not trajectories). UNLOCK: MN-1's FT-family stage produces per-fine-tune column write-energy profiles, which are a motion proxy on exactly these 24 units."
+  },
+  "dW_spearman": {
+    "method": "sampled",
+    "n_units": 24,
+    "p_permutation": 0.0842915708429157,
+    "rho": -0.47337588505072525
+  },
+  "excluded_faculty": {
+    "grounding": "all 49 cells unadjudicated (label=None) in PLENUM"
+  },
+  "faculties": [
+    "caption",
+    "ocr",
+    "reading",
+    "vqa"
+  ],
+  "g3_floor_reference": {
+    "hit_rate": 0.8392857142857143,
+    "label": "retained",
+    "n_adjudicated": 112,
+    "observed_distribution": {
+      "consumed": 11,
+      "partial": 7,
+      "retained": 94
+    },
+    "predicted_mix": {
+      "H_fragility": {
+        "consumed": 56,
+        "retained": 56
+      },
+      "H_recipe": {
+        "consumed": 78,
+        "retained": 34
+      },
+      "H_similarity": {
+        "consumed": 91,
+        "retained": 21
+      },
+      "PROGRAM": {
+        "consumed": 78,
+        "retained": 34
+      }
+    },
+    "sealed_worse_than_trivial": [
+      "H_fragility",
+      "H_recipe",
+      "H_similarity",
+      "PROGRAM"
+    ]
+  },
+  "n_cells": 168,
+  "n_test": 70,
+  "n_train": 98,
+  "n_units": 24,
+  "outcome": "binary: retained vs not-retained (consumed union partial)",
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "b4146f5ec68dcb13e57b4ea9184e3cf42beb2769",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:59:06Z",
+    "tags_at_head": []
+  },
+  "queue_item": "17t0",
+  "split": "sha1 content hash of the unit id, salted 'mendel-mn5'",
+  "stratum": "the 24 official ft-* fine-tunes",
+  "tier_-1_majority": {
+    "class": "retained",
+    "test_accuracy": 0.9428571428571428
+  },
+  "tier_0_dW_norm": {
+    "beats_floor": false,
+    "rule": {
+      "degenerate": false,
+      "high_class": "not_retained",
+      "low_class": "retained",
+      "threshold": 60.04999067315934,
+      "train_acc": 0.9591836734693877
+    },
+    "test_accuracy": 0.9428571428571428
+  },
+  "verdict": "NO-TIER-BEATS-DW"
+}

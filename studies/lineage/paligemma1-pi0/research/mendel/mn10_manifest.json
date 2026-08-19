@@ -1,0 +1,183 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "ftmax_site14_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmax_site14_full_s0",
+      "sha256": "426d8ba562b1aa335bc76dcf345674fa5be2be684a97691527cfb1daa5a8e9c8",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_ftmax/site14/full_s0.npz"
+    },
+    "ftmax_site14_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmax_site14_halfA_s0",
+      "sha256": "c524204b0b41842b09a04b7fb4b60ff2a2256310c7f4b0542489a3e2b6e448df",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_ftmax/site14/halfA_s0.npz"
+    },
+    "ftmax_site14_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmax_site14_halfB_s0",
+      "sha256": "e40ffc66bbc740f24e0de4e9a23b74737a5d97210e0f2abf6d76a528da66af93",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_ftmax/site14/halfB_s0.npz"
+    },
+    "ftmax_site9_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmax_site9_full_s0",
+      "sha256": "32e4aee0324162062fe9a96b195e944b91ecd786cd01c570890725768a9fee2f",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_ftmax/site9/full_s0.npz"
+    },
+    "ftmax_site9_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmax_site9_halfA_s0",
+      "sha256": "f21e581ad3a2a8f11fbcf40bd13a83325c1f747b5a1db65e665a02efa505de98",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_ftmax/site9/halfA_s0.npz"
+    },
+    "ftmax_site9_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmax_site9_halfB_s0",
+      "sha256": "a99df53c02fea6a5bdab11f09782910613052844c2051dc89ad45d2c5ea687ca",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_ftmax/site9/halfB_s0.npz"
+    },
+    "ftmin_site14_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmin_site14_full_s0",
+      "sha256": "4cc24a23833e32d898d34c162f375edc34443aefc1124b5a0b7d330c2a2bd936",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d2/out/atlas_ftmin/site14/full_s0.npz"
+    },
+    "ftmin_site14_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmin_site14_halfA_s0",
+      "sha256": "51fab314a5720d49369d7d1719aa47aa69ac04cb5ade64c9ce28fb343b753c53",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d2/out/atlas_ftmin/site14/halfA_s0.npz"
+    },
+    "ftmin_site14_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmin_site14_halfB_s0",
+      "sha256": "fd48054c0ce405dcfb9ded310a6d2f981235665da433cc90e97fa637f3705f8b",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d2/out/atlas_ftmin/site14/halfB_s0.npz"
+    },
+    "ftmin_site9_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmin_site9_full_s0",
+      "sha256": "a3db96eededabfb9435827bfe3fea8ecd58fc3f40f809136e14f05c1711e5b1a",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d2/out/atlas_ftmin/site9/full_s0.npz"
+    },
+    "ftmin_site9_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmin_site9_halfA_s0",
+      "sha256": "f5220e734ebf25871f9bacb4d3a209b0085baf72fde648c70f0e0df8a51f7094",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d2/out/atlas_ftmin/site9/halfA_s0.npz"
+    },
+    "ftmin_site9_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/ftmin_site9_halfB_s0",
+      "sha256": "62e10677c1ae410e7cd181cfe52b020784c6928ecbe18955a99ff1f3f1388b30",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d2/out/atlas_ftmin/site9/halfB_s0.npz"
+    },
+    "pg1_site14_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pg1_site14_full_s0",
+      "sha256": "092978a0d2753af0e4c4e4fb87df27a05d0bfdb6fe8d26b99977ffe71b2c0765",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pg1/site14/full_s0.npz"
+    },
+    "pg1_site14_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pg1_site14_halfA_s0",
+      "sha256": "ea01c79715be291910e99e6b493cf7826d6a532cbdc3340c8fe42bfb70e623c0",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pg1/site14/halfA_s0.npz"
+    },
+    "pg1_site14_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pg1_site14_halfB_s0",
+      "sha256": "3958c527e8a33bbfe837818136d55b5dd16355f3c9b4c324401a272a56879ca1",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pg1/site14/halfB_s0.npz"
+    },
+    "pg1_site9_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pg1_site9_full_s0",
+      "sha256": "ef3d76a2f8b633200fa6db7cdb12695b066a22d56364d01ce18fe4a1e32e5b27",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pg1/site9/full_s0.npz"
+    },
+    "pg1_site9_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pg1_site9_halfA_s0",
+      "sha256": "239cb67e4b03dcbef5729be68c24faaabe40466a91c413131fc96ca2ebc1a3bd",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pg1/site9/halfA_s0.npz"
+    },
+    "pg1_site9_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pg1_site9_halfB_s0",
+      "sha256": "256bd59e3b68afd1e9e2616f8522b1edeb010cba0b44535bb90577be4f0d49ff",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pg1/site9/halfB_s0.npz"
+    },
+    "pi0_site14_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pi0_site14_full_s0",
+      "sha256": "90bb36a46301c22620f5a236a3cf0c7217b20ce9abb3b99685ab7296328f6a1e",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pi0/site14/full_s0.npz"
+    },
+    "pi0_site14_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pi0_site14_halfA_s0",
+      "sha256": "2e0856b1ee30116291663b962c3cd5fcc2ff1c2e01c2980789b46411292db6b8",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pi0/site14/halfA_s0.npz"
+    },
+    "pi0_site14_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pi0_site14_halfB_s0",
+      "sha256": "108a4d5d2645e9b58265f1dab0f0e43c9a88c92c400e5b6e3685888874678466",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pi0/site14/halfB_s0.npz"
+    },
+    "pi0_site9_full_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pi0_site9_full_s0",
+      "sha256": "cbb5b5a12795ff2c4de0b0cb12c9b20ce36ff80975a1f65a0766d69bb8d61a91",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pi0/site9/full_s0.npz"
+    },
+    "pi0_site9_halfA_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pi0_site9_halfA_s0",
+      "sha256": "a632dff2ca426f948e60b29bf36354fee8ca5b529d69460efc01f2dcc87b21c2",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pi0/site9/halfA_s0.npz"
+    },
+    "pi0_site9_halfB_s0": {
+      "bytes": 788162,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn10/pi0_site9_halfB_s0",
+      "sha256": "4fd5aca0b4b069709de81821f6880629cefd7c46c4d99edcaeea782775d5805a",
+      "uri": "s3://pg-lineage-769063704696/results/gestalt_arm_d/out/atlas_pi0/site9/halfB_s0.npz"
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "0f15effa801e6c718e55852c3e7e07c36162dd78",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T18:30:14Z",
+    "tags_at_head": []
+  }
+}

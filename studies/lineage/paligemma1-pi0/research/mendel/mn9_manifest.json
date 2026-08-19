@@ -1,0 +1,164 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "g4_vectors": {
+      "bytes": 12434688,
+      "kind": "prefix",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/g4_vectors",
+      "n_files": 378,
+      "sha256": "e5edd365503a80ca166238e4773100bc6c6826dedc89470cb330472292ee24ff",
+      "uri": "s3://pg-lineage-769063704696/results/mendel_g4_v1/out/vectors"
+    },
+    "humboldt_a1_atlas": {
+      "bytes": 6675311,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/humboldt_a1_atlas",
+      "sha256": "168bbaf47732248c3562f8965370a249d53bae4e32f7ff8d827e7558dd5f06bd",
+      "uri": "s3://pg-lineage-769063704696/humboldt/humboldt_a1/atlas.jsonl"
+    },
+    "humboldt_a1_vectors": {
+      "bytes": 33925632,
+      "kind": "prefix",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/humboldt_a1_vectors",
+      "n_files": 3025,
+      "sha256": "a0496b737418bf0f4352a350272dbb98dc5a95f5c98041bc7d8eb0f42572a1f2",
+      "uri": "s3://pg-lineage-769063704696/humboldt/humboldt_a1/vectors"
+    },
+    "q_proj__L0__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L0__core32.npy",
+      "sha256": "86343a91d2235f65dd317a9b9416098288300ff8ced17835dee455bb3e7d8014",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L0__core32.npy"
+    },
+    "q_proj__L10__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L10__core32.npy",
+      "sha256": "2a44ed8a03aec5ce140ca8d12cbd0a71a10e4cb87df51408bc0e8f51afb90fdc",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L10__core32.npy"
+    },
+    "q_proj__L11__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L11__core32.npy",
+      "sha256": "b6d6ab7927888f64f6902c486cddf9cbf3f9c9ea771603dc4eb34bf5bba65027",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L11__core32.npy"
+    },
+    "q_proj__L12__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L12__core32.npy",
+      "sha256": "b7b522f5fdf734920d22fa300a2d82c4403ad5fffd7b34a3dbe33d2b20e1b16b",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L12__core32.npy"
+    },
+    "q_proj__L13__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L13__core32.npy",
+      "sha256": "150cc18833a748abb078cc77ab0f2410155da9c7ae71e66b8b6af1d1c830e803",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L13__core32.npy"
+    },
+    "q_proj__L14__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L14__core32.npy",
+      "sha256": "59bfcde5d416c620e12b865c5961931ab831a5db2bf682daf40bb7c352f917fc",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L14__core32.npy"
+    },
+    "q_proj__L15__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L15__core32.npy",
+      "sha256": "9b600ee41ccd38adf8c8bf4aecabf18ba31be5967bdd66f12abcce81f5b17728",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L15__core32.npy"
+    },
+    "q_proj__L16__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L16__core32.npy",
+      "sha256": "a93345838a603f539b86a4d15c987319b9b90e08ed0690d4f82c6c608862576f",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L16__core32.npy"
+    },
+    "q_proj__L17__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L17__core32.npy",
+      "sha256": "90cfdc081f88ab7b84248264faf7d14a1bb1ff7dd46c7a40f871049655e0fb9e",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L17__core32.npy"
+    },
+    "q_proj__L1__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L1__core32.npy",
+      "sha256": "a5c22cffd4b84d917435a1058318429a47da3f6e150b095424a0fe6483180018",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L1__core32.npy"
+    },
+    "q_proj__L2__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L2__core32.npy",
+      "sha256": "1ab0dc6d8012d5e1238e3557520a0a74210ced8f8c6d1ff406a2dba5ecf102d8",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L2__core32.npy"
+    },
+    "q_proj__L3__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L3__core32.npy",
+      "sha256": "090d9739447e38f3e6869085d90082036f3591bab59b8bbe6f1c28eed8a8bf93",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L3__core32.npy"
+    },
+    "q_proj__L4__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L4__core32.npy",
+      "sha256": "b8a63344e7c39f729b3d1654cee2fb959ad048c4a207e6b6d35304201d2271ba",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L4__core32.npy"
+    },
+    "q_proj__L5__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L5__core32.npy",
+      "sha256": "c09bcadf4187e9a74eb0def68152f9b42d32963d960ef05c0952631786d5a27d",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L5__core32.npy"
+    },
+    "q_proj__L6__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L6__core32.npy",
+      "sha256": "bc33a462e1d577f9c1d98529ff2362614ca3ac8771a2db9cbd5641f7af223272",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L6__core32.npy"
+    },
+    "q_proj__L7__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L7__core32.npy",
+      "sha256": "269b9ac569f57dde09e5a398b12b7c972ecdb3843c79d89a8a3a8a852e4d8354",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L7__core32.npy"
+    },
+    "q_proj__L8__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L8__core32.npy",
+      "sha256": "afcce42ea410d4bba5702ce760100c97c2bffd06bb48e1ed82aca178e3b93129",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L8__core32.npy"
+    },
+    "q_proj__L9__core32.npy": {
+      "bytes": 524416,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn9/q_proj__L9__core32.npy",
+      "sha256": "3e8452890a405c15865bb1ee462df768816e4aa5ebd9b18279c0a7cee1880803",
+      "uri": "s3://pg-lineage-769063704696/humboldt/banks/q_proj__L9__core32.npy"
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "b4146f5ec68dcb13e57b4ea9184e3cf42beb2769",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:59:06Z",
+    "tags_at_head": []
+  }
+}

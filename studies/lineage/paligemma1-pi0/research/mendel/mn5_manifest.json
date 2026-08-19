@@ -1,0 +1,44 @@
+{
+  "bucket": "pg-lineage-769063704696",
+  "entries": {
+    "humboldt_a1_atlas": {
+      "bytes": 6675311,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn5/humboldt_a1_atlas",
+      "sha256": "168bbaf47732248c3562f8965370a249d53bae4e32f7ff8d827e7558dd5f06bd",
+      "uri": "s3://pg-lineage-769063704696/humboldt/humboldt_a1/atlas.jsonl"
+    },
+    "humboldt_a1_summary": {
+      "bytes": 17334,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn5/humboldt_a1_summary",
+      "sha256": "cfd0b4957a2e40569e3c33bf1997bea08151c572f34d03f741681c9dc543ea7a",
+      "uri": "s3://pg-lineage-769063704696/humboldt/humboldt_a1/a1_summary.json"
+    },
+    "humboldt_a1_vectors": {
+      "bytes": 33925632,
+      "kind": "prefix",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn5/humboldt_a1_vectors",
+      "n_files": 3025,
+      "sha256": "a0496b737418bf0f4352a350272dbb98dc5a95f5c98041bc7d8eb0f42572a1f2",
+      "uri": "s3://pg-lineage-769063704696/humboldt/humboldt_a1/vectors"
+    },
+    "plenum_metrics": {
+      "bytes": 375833,
+      "kind": "object",
+      "local": "/var/folders/9j/yjj9b3jj47v01_299q09_nc40000gn/T/hum_cache_mendel_mn5/plenum_metrics",
+      "sha256": "142bc525d5a36fc3ceeeed9ea6a1a1273548a9f7ff112e79339157b50dfc2762",
+      "uri": "s3://pg-lineage-769063704696/results/plenum_agg_final2/out/metrics.json"
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "b4146f5ec68dcb13e57b4ea9184e3cf42beb2769",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T17:59:06Z",
+    "tags_at_head": []
+  }
+}

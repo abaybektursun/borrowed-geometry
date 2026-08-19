@@ -1,0 +1,241 @@
+{
+  "arm": "MN-16",
+  "atlas": {
+    "n_rows": 36,
+    "n_vectors": 0,
+    "path": "/private/tmp/claude-501/-Users-abaybektursun-projects-ntm-frozen-gemma/f5f22ccf-5161-467c-b64d-20fcc0f22b31/scratchpad/mn16_out/atlas.parquet"
+  },
+  "cells": [
+    {
+      "beta2": 0.99,
+      "dose": 4,
+      "mutant": 87.44880208438907,
+      "predicted": 109.31100260548634,
+      "rel_error": 0.00630309280942476,
+      "resolution": true,
+      "separation_sigma": 9.999999999999998,
+      "simulated": 110
+    },
+    {
+      "beta2": 0.99,
+      "dose": 10,
+      "mutant": 218.62200521097267,
+      "predicted": 218.62200521097267,
+      "rel_error": 0.0017289878421093974,
+      "resolution": false,
+      "separation_sigma": 0.0,
+      "simulated": 219
+    },
+    {
+      "beta2": 0.99,
+      "dose": 100,
+      "mutant": 2186.2200521097266,
+      "predicted": 457.2105765533885,
+      "rel_error": 0.0017266080162940955,
+      "resolution": true,
+      "separation_sigma": 189.0824014385461,
+      "simulated": 458
+    },
+    {
+      "beta2": 0.99,
+      "dose": 1000,
+      "mutant": 21862.200521097267,
+      "predicted": 687.2163158848368,
+      "rel_error": 0.0011403747219740357,
+      "resolution": true,
+      "separation_sigma": 1540.634565547838,
+      "simulated": 688
+    },
+    {
+      "beta2": 0.99,
+      "dose": 10000,
+      "mutant": 218622.00521097268,
+      "predicted": 916.4112026930006,
+      "rel_error": 0.0006425033928754154,
+      "resolution": true,
+      "separation_sigma": 11878.160882828679,
+      "simulated": 917
+    },
+    {
+      "beta2": 0.999,
+      "dose": 4,
+      "mutant": 878.450312741557,
+      "predicted": 1098.0628909269462,
+      "rel_error": 0.0008534202191849971,
+      "resolution": true,
+      "separation_sigma": 9.999999999999998,
+      "simulated": 1099
+    },
+    {
+      "beta2": 0.999,
+      "dose": 10,
+      "mutant": 2196.1257818538925,
+      "predicted": 2196.1257818538925,
+      "rel_error": 0.00039807289424453884,
+      "resolution": false,
+      "separation_sigma": 0.0,
+      "simulated": 2197
+    },
+    {
+      "beta2": 0.999,
+      "dose": 100,
+      "mutant": 21961.257818538925,
+      "predicted": 4592.82190709128,
+      "rel_error": 3.8776358483483264e-05,
+      "resolution": true,
+      "separation_sigma": 189.0824014385461,
+      "simulated": 4593
+    },
+    {
+      "beta2": 0.999,
+      "dose": 1000,
+      "mutant": 219612.57818538925,
+      "predicted": 6903.300825408362,
+      "rel_error": 0.00010128120001162699,
+      "resolution": true,
+      "separation_sigma": 1540.6345655478383,
+      "simulated": 6904
+    },
+    {
+      "beta2": 0.999,
+      "dose": 10000,
+      "mutant": 2196125.7818538924,
+      "predicted": 9205.63447888832,
+      "rel_error": 3.9706237795922306e-05,
+      "resolution": true,
+      "separation_sigma": 11878.160882828677,
+      "simulated": 9206
+    },
+    {
+      "beta2": 0.9999,
+      "dose": 4,
+      "mutant": 8788.45885710593,
+      "predicted": 10985.573571382412,
+      "rel_error": 3.8817146398084645e-05,
+      "resolution": true,
+      "separation_sigma": 9.999999999999998,
+      "simulated": 10986
+    },
+    {
+      "beta2": 0.9999,
+      "dose": 10,
+      "mutant": 21971.147142764825,
+      "predicted": 21971.147142764825,
+      "rel_error": 3.8817146398084645e-05,
+      "resolution": false,
+      "separation_sigma": 0.0,
+      "simulated": 21972
+    },
+    {
+      "beta2": 0.9999,
+      "dose": 100,
+      "mutant": 219711.47142764824,
+      "predicted": 45948.90090313131,
+      "rel_error": 2.156675496856053e-06,
+      "resolution": true,
+      "separation_sigma": 189.08240143854604,
+      "simulated": 45949
+    },
+    {
+      "beta2": 0.9999,
+      "dose": 1000,
+      "mutant": 2197114.7142764824,
+      "predicted": 69064.09435154466,
+      "rel_error": 1.3113159071265201e-05,
+      "resolution": true,
+      "separation_sigma": 1540.634565547838,
+      "simulated": 69065
+    },
+    {
+      "beta2": 0.9999,
+      "dose": 10000,
+      "mutant": 21971147.142764825,
+      "predicted": 92097.79847282931,
+      "rel_error": 2.188186623675037e-06,
+      "resolution": true,
+      "separation_sigma": 11878.160882828677,
+      "simulated": 92098
+    }
+  ],
+  "charter_correction": {
+    "because": "seeding scales drift by 1/sqrt(v_s) and jitter variance by 1/v_s",
+    "charter_says": "seeding pushes the drift-vs-jitter crossover out",
+    "measured": "T* is INVARIANT under a uniform seed (ratio 1.0 at every dose rung)",
+    "t_star_ratios": [
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0000000000000002,
+      1.0
+    ]
+  },
+  "design_requirement_for_the_gpu_half": "a single dose rung cannot distinguish the logarithmic law from a linear one \u2014 any one-point calibration fits both. The runs need a dose LADDER spanning at least a decade; 10-vs-100 separates them by 5x in predicted horizon",
+  "half_completed": "offline \u2014 the computable dose and its pre-registered horizons",
+  "half_remaining": {
+    "what": "the GPU comparison against EWC-lite AND replay at matched cost",
+    "what_it_should_now_measure": "a DECAYING suppression window of length ln(D-1)/(-ln beta2), not a moved crossover",
+    "why_blocked": "three training methods and a protection benchmark that do not exist in this repo; the charter's second KILL clause ('realized horizons miss predicted ones') needs those runs"
+  },
+  "headline": "the protection horizon grows only LOGARITHMICALLY in the dose; at beta2=0.999 a 10x larger seed buys 2.09x then 1.50x then 1.33x more horizon, so protection cannot be bought by seeding harder \u2014 but D=100 already covers ~4600 steps, which is a realistic fine-tune",
+  "horizon_growth_per_10x_dose": {
+    "beta2=0.99": [
+      2.0,
+      2.091329169322069,
+      1.5030630329361827,
+      1.3335119983480894
+    ],
+    "beta2=0.999": [
+      2.0,
+      2.091329169322069,
+      1.5030630329361825,
+      1.3335119983480894
+    ],
+    "beta2=0.9999": [
+      2.0,
+      2.091329169322069,
+      1.5030630329361827,
+      1.3335119983480894
+    ]
+  },
+  "horizon_law": "T_p = ln(D - 1) / (-ln beta2)",
+  "law_vs_simulation": {
+    "holds": true,
+    "tol": 0.02,
+    "worst_relative_error": 0.00630309280942476
+  },
+  "preregistered_horizons": {
+    "beta2=0.99": {
+      "D=10": 218.62200521097267,
+      "D=100": 457.2105765533885,
+      "D=1000": 687.2163158848368,
+      "D=10000": 916.4112026930006,
+      "D=4": 109.31100260548634
+    },
+    "beta2=0.999": {
+      "D=10": 2196.1257818538925,
+      "D=100": 4592.82190709128,
+      "D=1000": 6903.300825408362,
+      "D=10000": 9205.63447888832,
+      "D=4": 1098.0628909269462
+    },
+    "beta2=0.9999": {
+      "D=10": 21971.147142764825,
+      "D=100": 45948.90090313131,
+      "D=1000": 69064.09435154466,
+      "D=10000": 92097.79847282931,
+      "D=4": 10985.573571382412
+    }
+  },
+  "provenance": {
+    "branch": "science/mendel",
+    "commit_sha": "6b1ea1646fef7c863d6d82ecb36325dec63ce70d",
+    "dirty": false,
+    "dirty_files": [],
+    "program": "mendel",
+    "source": "scripts/mendel_stamp.py",
+    "stamped_utc": "2026-08-19T19:12:25Z",
+    "tags_at_head": []
+  },
+  "queue_item": "22",
+  "verdict": "BLOCKED-WITH-UNLOCK"
+}
