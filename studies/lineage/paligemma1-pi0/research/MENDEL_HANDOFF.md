@@ -1,9 +1,9 @@
-# MENDEL — handoff after session 1
+# MENDEL — handoff after session 2
 
-**MENDEL roster: 12 run · 5 unrun · 6 blocked/parked (of 23: 19 arms + 4 gates)**
+**MENDEL roster: 18 run · 0 unrun · 5 blocked/parked (of 23: 19 arms + 4 gates)**
 
-Written by `scripts/mendel_session_end.sh` at 2026-08-19T18:54:24Z, commit
-`b7d9eff69d752a0f14eac0b339a031d489a8a1ba` on `science/mendel`.
+Written by `scripts/mendel_session_end.sh` at 2026-08-19T21:21:07Z, commit
+`8b80b7ef097831234ab1b5a7c166110ee4a809c4` on `science/mendel`.
 
 ## Roster
 
@@ -14,22 +14,22 @@ G2     GATE   W0    BANKED   MIXED
 G3     GATE   W0    BANKED   CONFIRMED
 G4     GATE   W0    BANKED   REPRODUCED
 MN-1   MDE    W1    BANKED   INHERITED-BEYOND-TRAFFIC
-MN-2   ARM    W1    PLANNED  -
-MN-3   ARM    W1    PLANNED  -
+MN-2   ARM    W1    BANKED   ENERGY-ONLY
+MN-3   ARM    W1    BANKED   NO-TRANSFER
 MN-4   ARM    W1    BANKED   NO-REACH
 MN-5   ARM    W1    BANKED   NO-TIER-BEATS-DW
 MN-6   ARM    W1    BANKED   LORA-RESPECTS-CORE
-MN-7   ARM    W1    BLOCKED  -
+MN-7   ARM    W1    BANKED   SPAN-CLEAN
 MN-8   ARM    W1    BANKED   AMBIGUOUS
 MN-9   ARM    W1    BANKED   UNEXCEPTIONAL
 MN-10  ARM    W1    BANKED   NO-VARIANT-PASSES
 MN-11  CHART  W1    BANKED   DISCOVERY-REGISTERED
-MN-12  ARM    W1    PLANNED  -
-MN-13  ARM    W2    BLOCKED  -
+MN-12  ARM    W1    BANKED   AMBIGUOUS
+MN-13  ARM    W2    BANKED   AMBIGUOUS
 MN-14  ARM    W2    BLOCKED  -
 MN-15  ARM    W3    BLOCKED  -
-MN-16  ARM    W3    PLANNED  -
-MN-17  ARM    W3    PLANNED  -
+MN-16  ARM    W3    BLOCKED  BLOCKED-WITH-UNLOCK
+MN-17  ARM    W3    BANKED   GENERIC-MOTION
 MN-18  ARM    W3    BLOCKED  -
 MN-19  ARM    W4    BLOCKED  -
 
@@ -38,7 +38,7 @@ ledger/artifact audit: clean
 
 ## Exact next action
 
-Collect mendel_ftfam_v2 (bounded, 10 FTs) -> journal MN-2 and run MN-12 (mendel_mn12_kernel) against its vectors. mendel_ftfam_v1 (24 FTs) may be reaped; its per-cell colenergy vectors survive in S3 either way.
+MENDEL's runnable surface is EXHAUSTED: 18 of 23 rows banked, 0 unrun, 5 blocked with artifact-backed reasons. No arm is waiting on compute. The next action is NOT another MENDEL arm — it is to decide whether any of the five blocked rows has become unblockable outside this program (MN-15 and MN-19 need queue items 96/97 from the COPERNICUS executor relay; MN-14 needs a tier-1 predictor that MN-5 showed does not exist; MN-18 and MN-13's Bures leg need a repaired-Bures instrument that MN-10 showed does not exist). If none has, MENDEL is closed and the transferable results are MN-7 (SPAN-CLEAN, the cleanest instrument in the program) and the MN-2/MN-6 avoidance pair, both of which are DIAGNOSTIC and do not clear the predictive-and-novel-and-practical bar on their own.
 
 ## Resume steps
 
@@ -52,7 +52,7 @@ Collect mendel_ftfam_v2 (bounded, 10 FTs) -> journal MN-2 and run MN-12 (mendel_
 
 ## Open jobs
 
-i-0ff8bceb9d328e4b3    r7i.2xlarge    mendel_ft_family running        0.40h  (set price)
+
 
 ## Where things live
 
