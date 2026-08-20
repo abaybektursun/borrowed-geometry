@@ -68,10 +68,28 @@
       "sha256": "67598bca87adec19c9bf30bda9b99ac1ad1c08b7c0abe72da415c5c2ed6f4c0a"
     },
     {
+      "artifact": "gutenberg_gb3_verdict.json",
+      "bytes": 1872,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb3_verdict.json",
+      "sha256": "7e091e9f257763b872045a3e503720fb732898b0b2e6b2dcd0ef73b19f6d5c25"
+    },
+    {
+      "artifact": "gutenberg_gb4_surface.json",
+      "bytes": 5004,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb4_surface.json",
+      "sha256": "da2f138ee8ddadabef7198a68e4dba793eea3f5831660ba979c9bd7d385c4f78"
+    },
+    {
       "artifact": "gutenberg_gb5_rmsnorm.json",
       "bytes": 10826,
       "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gb5_rmsnorm.json",
       "sha256": "0e06ccac9b62f4310dcfd6ac34f111b56a0011a687c7401e8cee80dabf9a2890"
+    },
+    {
+      "artifact": "gutenberg_gba2_ceiling.json",
+      "bytes": 52969,
+      "path": "studies/lineage/paligemma1-pi0/research/gutenberg_gba2_ceiling.json",
+      "sha256": "f8edbbaeff605bcc741d425a522281ede2652e1fa954d4181b55ed7c755b7359"
     },
     {
       "artifact": "gutenberg_gba_overlap.json",
@@ -99,12 +117,12 @@
     }
   ],
   "missing": [],
-  "n_cited": 16,
-  "n_local": 16,
+  "n_cited": 19,
+  "n_local": 19,
   "n_missing": 0,
   "n_remote": 0,
   "object": "highenergy_lowgain_artifact_manifest_v1",
   "paper": "papers/highenergy-lowgain/DRAFT.md",
   "remote_prefixes": [],
-  "repo_commit": "733c5e7ee21f2a4e00ab25de2453f9a6e4cbb5ce"
+  "repo_commit": "d7dd76752e2b4a419cf44e974f662bfadaeae21d"
 }

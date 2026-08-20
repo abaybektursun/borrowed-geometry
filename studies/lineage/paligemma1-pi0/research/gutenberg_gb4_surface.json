@@ -1,0 +1,166 @@
+{
+  "boot_discard_frac": 0.335,
+  "coef_energy_alone": [
+    1.93772861648308,
+    1.5956573730541592
+  ],
+  "coef_two_factor": [
+    -0.8232570317794299,
+    0.6710200789572583
+  ],
+  "delta_point": -0.1804133830432324,
+  "excluded_nonpositive": [],
+  "fit_banks": [
+    "bottomsigma32",
+    "core32",
+    "energymatched32_s3",
+    "energymatched32_s4",
+    "energymatched32_s5",
+    "haar32_s0",
+    "haar32_s1",
+    "haar32_s2",
+    "magmatched32_s3",
+    "magmatched32_s4",
+    "magmatched32_s5",
+    "specmatched32_s3",
+    "specmatched32_s4",
+    "specmatched32_s5",
+    "topenergy32",
+    "topsigma32"
+  ],
+  "heldout_banks": [
+    "anti32",
+    "topenergy128"
+  ],
+  "n_boot_used": 665,
+  "n_fit_banks": 16,
+  "points": {
+    "anti32": {
+      "E": 0.04481013116294156,
+      "G": 5.50418242902596,
+      "cost_mean_dnll": 3.0974150302334995
+    },
+    "bottomsigma32": {
+      "E": 0.013726680730574519,
+      "G": 2.4918971611650023e-05,
+      "cost_mean_dnll": 0.00010197836492259571
+    },
+    "core32": {
+      "E": 0.09040303875388402,
+      "G": 0.5513408454443265,
+      "cost_mean_dnll": 0.02412969044657522
+    },
+    "energymatched32_s3": {
+      "E": 0.08951476427154481,
+      "G": 2.8111391747762755,
+      "cost_mean_dnll": 0.1258043415406731
+    },
+    "energymatched32_s4": {
+      "E": 0.09119168979584993,
+      "G": 2.81861788004729,
+      "cost_mean_dnll": 0.13021826758362423
+    },
+    "energymatched32_s5": {
+      "E": 0.09069153820457643,
+      "G": 2.814285177468598,
+      "cost_mean_dnll": 0.1432790414580208
+    },
+    "haar32_s0": {
+      "E": 0.006259633883802333,
+      "G": 2.15417356576675,
+      "cost_mean_dnll": 0.004990196250879877
+    },
+    "haar32_s1": {
+      "E": 0.006239263536504214,
+      "G": 2.153574440269315,
+      "cost_mean_dnll": 0.003533463017419388
+    },
+    "haar32_s2": {
+      "E": 0.006227820852060631,
+      "G": 2.1770804006985696,
+      "cost_mean_dnll": 0.004050850473066703
+    },
+    "magmatched32_s3": {
+      "E": 0.15150344809582136,
+      "G": 1.5567194373569708,
+      "cost_mean_dnll": 0.33926354732808217
+    },
+    "magmatched32_s4": {
+      "E": 0.14684216107199588,
+      "G": 1.5702554776147515,
+      "cost_mean_dnll": 0.23701767856889344
+    },
+    "magmatched32_s5": {
+      "E": 0.13723500607179787,
+      "G": 1.5600329900804129,
+      "cost_mean_dnll": 0.2977551546686778
+    },
+    "specmatched32_s3": {
+      "E": 0.08332005072129066,
+      "G": 2.1211963832954663,
+      "cost_mean_dnll": 0.13214285068320764
+    },
+    "specmatched32_s4": {
+      "E": 0.08526818983428827,
+      "G": 2.082883567218228,
+      "cost_mean_dnll": 0.11513189875454449
+    },
+    "specmatched32_s5": {
+      "E": 0.08531991276711207,
+      "G": 2.0807120855216885,
+      "cost_mean_dnll": 0.12710860449788172
+    },
+    "topenergy128": {
+      "E": 0.4957559978986761,
+      "G": 2.0961610752872097,
+      "cost_mean_dnll": 3.4599023917464145
+    },
+    "topenergy32": {
+      "E": 0.3770245638230966,
+      "G": 1.9409711369905216,
+      "cost_mean_dnll": 2.8761810292983965
+    },
+    "topsigma32": {
+      "E": 0.040405141739440265,
+      "G": 27.05221435716347,
+      "cost_mean_dnll": 3.100727289866286
+    }
+  },
+  "provenance": {
+    "code": {
+      "branch": "science/gutenberg",
+      "commit_sha": "5a515723292bcb39cb1765561d9fb12b94391512",
+      "dirty": true,
+      "dirty_files": [
+        "papers/highenergy-lowgain/out/audit_draft/p-01.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-02.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-03.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-04.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-05.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-06.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-07.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-08.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-09.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-10.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-11.png",
+        "papers/highenergy-lowgain/out/audit_draft/p-12.png",
+        "papers/highenergy-lowgain/out/draft.pdf",
+        "papers/highenergy-lowgain/out/draft.tex",
+        "infra/vast/operations/",
+        "studies/lineage/paligemma1-pi0/research/gutenberg_spend.json"
+      ],
+      "infra_tree": "3301041de918c8d0e5e8d5ed86358974d1761486",
+      "infra_worktree_sha256": "392a42465c437608a29512cdf57d39a0382ac582b4a5475fb4429f740e8910d1",
+      "program": "gutenberg",
+      "source": "scripts/gutenberg_stamp.py",
+      "stamped_utc": "2026-08-19T23:51:57Z",
+      "tags_at_head": []
+    },
+    "gb2_uri": "s3://pg-lineage-769063704696/results/gutenberg_gb2_v3/out/gutenberg_gb2_reader_gain.json",
+    "gb3_prefix": "s3://pg-lineage-769063704696/results/gutenberg_gb3_am1b_harden/cells/gb3_full",
+    "utc": "2026-08-20T00:21:56Z"
+  },
+  "reason": "auto-CURVE: 0.34 of replicates discarded (> 0.2)",
+  "skipped_no_energy": [],
+  "verdict": "CURVE"
+}

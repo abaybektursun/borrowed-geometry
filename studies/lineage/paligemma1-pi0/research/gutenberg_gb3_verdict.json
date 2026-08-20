@@ -1,0 +1,85 @@
+{
+  "E_over_C": [
+    5.516048806709715,
+    4.678482569690178,
+    6.428433856048388
+  ],
+  "S_over_C": [
+    5.171821478115576,
+    4.381976741970443,
+    6.067517001599138
+  ],
+  "core_cheaper_than_ematch_in_n_windows": 91,
+  "core_cheaper_than_spec_in_n_windows": 96,
+  "dnll": {
+    "core32": [
+      0.02412969044657522,
+      0.01988528279185252,
+      0.028336370365988826
+    ],
+    "energymatched32": [
+      0.13310055019410605,
+      0.10554770009529763,
+      0.16265348440567645
+    ],
+    "specmatched32": [
+      0.12479445131187794,
+      0.10166376634599275,
+      0.1523940854324139
+    ]
+  },
+  "fresh_draw_arms": {
+    "ematch": [
+      "energymatched32_s3",
+      "energymatched32_s4",
+      "energymatched32_s5"
+    ],
+    "spec": [
+      "specmatched32_s3",
+      "specmatched32_s4",
+      "specmatched32_s5"
+    ]
+  },
+  "inversion_verdict_fresh": "INVERSION-HOLDS",
+  "n_windows": 98,
+  "qk_bridge_exploratory": {
+    "E_over_C": [
+      7.616981958168568,
+      6.861111563406306,
+      8.508992727989828
+    ],
+    "dnll_core32": [
+      0.04938535264869615,
+      0.04176143599164016,
+      0.05769840924378673
+    ],
+    "dnll_energymatched32": [
+      0.37616734012291086,
+      0.32255535760778936,
+      0.43556697992781657
+    ],
+    "note": "FUNC's q+k instrument on this substrate \u2014 bridge row, no confirmatory weight",
+    "pooled_arms": [
+      "energymatched32_s3",
+      "energymatched32_s4",
+      "energymatched32_s5"
+    ]
+  },
+  "reproduction_gate": {
+    "checked": [
+      "anti32",
+      "bottomsigma32",
+      "core32",
+      "haar32_s0",
+      "haar32_s1",
+      "haar32_s2",
+      "none",
+      "topenergy128",
+      "topenergy32",
+      "topsigma32"
+    ],
+    "source": "s3://pg-lineage-769063704696/results/shackleton_r_v1a_14b/cells/v1a_full/v1abl_rows.json",
+    "tol": 0.001
+  },
+  "verdict": "AM1B-CONFIRMED"
+}
