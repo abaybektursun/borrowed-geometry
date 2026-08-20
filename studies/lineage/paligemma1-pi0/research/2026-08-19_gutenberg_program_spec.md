@@ -284,18 +284,21 @@ Filled 1:1, whatever landed. `p` is the director's pre-freeze confidence.
 |---|---|---|---|---|
 | GB-A | DISTINCT objects, MULTI-SUBSTRATE verdict | 0.6 | **DISTINCT** (median subspace Jaccard 0.0586 vs rotation-null p95 0.0080; 18/18 layers above the floor) | **LANDED** |
 | GB-1 | INVERSION-HOLDS on the invariant core | 0.65 | **INVERSION-HOLDS** (E/C 2.902 [2.738, 3.084], disjoint CIs, cheaper 98/98; and 2.025 at the q+k site) | **LANDED** |
-| GB-3 | AM-1b survives with CIs | 0.8 | reproduction gate passed on 10 banked arms at rel ≤ 1e-3 on a fresh host; fresh draws put E/C ≈ 5.8 and S/C ≈ 5.4. Frozen token decided by GB-4 | pending GB-4 |
-| GB-4 | CURVE, not LAW (held-out miss) | 0.55 | — | pending |
+| GB-3 | AM-1b survives with CIs | 0.8 | **AM1B-CONFIRMED** — fresh-draw S/C 5.172 [4.382, 6.068], CI excludes 1; reproduction gate passed on 10 banked arms at rel ≤ 1e-3 on a fresh host | **LANDED** |
+| GB-4 | CURVE, not LAW (held-out miss) | 0.55 | **CURVE** — but via the auto-CURVE branch (33.5% replicate discards on one near-degenerate arm), not via a clean held-out miss | **LANDED on the token, for an instrument reason as much as a scientific one** |
 | GB-5 | gain tracks the γ/rms bound in rank, not magnitude | 0.6 | **it does not track at all**: median ρ(gain, (1+γ)²) = −0.459 with the sign unstable across layers (+0.78 to −0.85) | **MISSED** |
 | GB-9 | k=8 co-location does NOT confirm held-out | 0.55 | **untestable on banked data** — per-cell k=8 rows were never written (k=32 only; the rung exists as a pooled aggregate). BLOCKED-WITH-UNLOCK, split frozen with no outcome read | **VOID (not the predicted axis)** |
 | GB-7 blind score | SOLID (not ENDURING) at first pass | 0.7 | **SOLID, 19/24** — "one pre-registered test away from ENDURING", that test being GB-4 | **LANDED** |
-| GB-A2 (post-freeze, AM-0.6.1) | no pre-freeze prediction; rule frozen before the datum | — | — | pending |
+| GB-A2 (post-freeze, AM-0.6.1) | no pre-freeze prediction; rule frozen before the datum | — | **CEILING-CLEAR** — halves 0.307, GB-A 0.059, chance 0.008; preflight reproduced the banked core at J = 1.00000 | recorded |
 | GB-2c (post-critic) | no pre-freeze prediction; three-branch rule frozen before the run | — | **MECHANISM-DIRECTIONAL** (twin reads 2.232× the band vs a 2.902× cost ratio; ~75% of the log gap; outside the CI) | recorded |
 
-Director calibration, stated plainly: **3 landed, 1 missed, 1 void, 2 pending, 2 unpredicted.**
+Director calibration, stated plainly: **5 landed, 1 missed, 1 void, 2 unpredicted-but-recorded.**
 The miss (GB-5) was the arm predicting our OWN proposed mechanism would hold in rank; it did not,
 and the refutation is in the paper. GB-9's void is an artifact-provenance failure in an upstream
-program, not a wrong prediction about nature.
+program, not a wrong prediction about nature. GB-4's CURVE landed as predicted, but honesty
+requires the qualifier: the rule fired through its degenerate-arm guard rather than through the
+held-out comparison it was written for, so the prediction was right about the outcome and the run
+was not a clean test of it.
 
 Two outcomes nobody predicted, and both changed the paper more than the predicted ones:
 - The reader-gain attenuation on the PRIMARY object is mild (0.72×, not 0.13×) — the famous
