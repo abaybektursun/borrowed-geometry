@@ -399,3 +399,73 @@ secondary rung forecloses every later held-out test of it.** MN-13's ladder flip
 the program's sharpest forward observation, and the one thing needed to confirm it — per-cell rows
 at the rung where the sign flips — is the thing the run did not write. Cheap at write time,
 expensive afterwards.
+
+
+## 2026-08-19 — CLOSEOUT: GB-A2 CEILING-CLEAR, GB-3 AM1B-CONFIRMED, GB-4 CURVE, exit criterion met
+
+**Roster final: 15 run (12 banked + 3 editorial) · 1 BLOCKED-WITH-UNLOCK · 1 PARKED by charter ·
+0 unrun.** `make arxiv` builds green.
+
+**GB-A2 — CEILING-CLEAR** (`gutenberg_gba2_ceiling.json`). The preflight is worth stating first:
+the full-24 bottom-32 eigenspace rebuilt in this job reproduces the banked a1 core at
+**J = 1.00000 on all 18 layers** — and at **0 of 18 byte-hash matches**, which is exactly why the
+gate was written on the subspace invariant rather than the hash. Sign and ordering conventions
+differ across BLAS builds; the object does not.
+
+The ceiling itself: two disjoint 12-fine-tune halves of the same family, identical construction
+and statistic, agree at **median J = 0.3070** (per layer 0.182–0.447), and each half agrees with
+the full 24-core at 0.532 / 0.570. So three separated levels:
+
+| comparison | median J |
+|---|---|
+| same object, half sample (12 vs 12) | **0.3070** |
+| each half vs the full 24-core | 0.532 / 0.570 |
+| **the two different cores (GB-A)** | **0.0586** |
+| matched-rotation chance floor (p95) | 0.0080 |
+
+GB-A's value sits 7× above chance and 5× below the same-object ceiling, so the frozen rule returns
+CEILING-CLEAR and DISTINCT is re-registered as an **object difference, not estimator noise**. The
+ceiling is a finding in its own right and a caution for the whole "identified subspace" genre: the
+same family at n=12 reproduces itself only at J≈0.31. It also prices the ERLANGEN scoping — a
+5-fine-tune core is measurably not this core.
+
+λ-knob rider: λ32/λ31 median **1.0071** (1.0021–1.0173), λ33/λ32 median **1.0072**
+(1.0016–1.0178). No eigengap at k=32; the draft's knob claim is confirmed at the artifact, which
+previously existed nowhere on the column side.
+
+**GB-3 — AM1B-CONFIRMED** (`gutenberg_gb3_verdict.json`). Fresh-draw **S/C = 5.172 [4.382,
+6.068]**, CI excludes 1, so the spectrum-matched finding upgrades from exploratory-single-run to
+confirmed. E/C = 5.516 [4.678, 6.428]; core cheaper 96/98 against spectrum-matched and 91/98
+against energy-matched (two controls, two counts — the distinction the critic caught). The q+k
+bridge gives 7.617 [6.861, 8.509].
+
+A quiet but real gain: GB-4 computes this verdict in **per-token ΔNLL**, the same readout as GB-1,
+so for the first time the two substrates' inversions are expressed in one unit — **2.90 on O1
+against 5.52 on O3** — rather than the nats-vs-perplexity mismatch the critic found.
+
+**GB-4 — CURVE**, and the reason matters more than the token. The frozen rule fired through its
+**auto-CURVE branch**: 33.5% of window-bootstrap replicates were discarded, above the 20% guard.
+The cause is one arm — the weight null space, cost 1.0e-04 nats and gain 2e-05 — which both
+crosses zero under resampling and sits orders of magnitude below every other point in log(E×G).
+The point estimate also favours energy-alone (Δ = −0.180 in log space) but is fitted through the
+same degenerate arm, so it is **not** independent corroboration.
+
+Honest summary: **this run does not establish the two-factor law and does not cleanly test it
+either.** That is a pre-registration defect of mine — the guard was written to catch "too few
+usable banks" and instead caught one degenerate bank. Per house rule I recorded it rather than
+repairing it after unblinding; the repaired rule (pre-exclude any arm whose deletion-cost interval
+includes zero, before fitting) is registered as a **forward** pre-registration and is deliberately
+not applied to this data. Consequence for the paper: reader gain stays **descriptive**. The blind
+reviewer's ENDURING upgrade, which hung on exactly this arm, does not happen.
+
+**Exit criterion met.** `make arxiv` green: 0 overfull boxes, 0 missing glyphs, 0 hard layout
+flags, provenance lint clean, manifest resolves 19/19 cited artifacts, and all three venue targets
+build (a `resultbox` gap in the shared venue templates was fixed along the way, which had silently
+blocked venue builds for any paper in this repo). Realized spend: **$0.19 on vast.ai** against a
+$3.00 ceiling, plus nine ephemeral pg jobs, every one self-terminated.
+
+**Against the mission bar (predictive ∧ novel ∧ practical): the program does not clear it, and
+does not claim to.** Novel, narrowly: the energy-matched deletion control and the read-side
+per-carried-energy statistic. Predictive: no — MECHANISM-DIRECTIONAL, and the held-out law
+returned CURVE. Practical: no. What was delivered is a paper that says only what its artifacts
+support, on named objects, with its own errors on the record.
