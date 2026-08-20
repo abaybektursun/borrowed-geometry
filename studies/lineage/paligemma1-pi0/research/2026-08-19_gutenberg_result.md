@@ -13,7 +13,8 @@ the machine-readable artifact named beside it; no number is carried from prose, 
 included.
 
 Realized spend: **$0.19 on vast.ai** (GB-3, the only rental) against a $3.00 program ceiling, plus
-seven ephemeral pg CPU/GPU jobs. Zero idle spend; every instance self-terminated.
+nine ephemeral pg CPU/GPU jobs and one local banked-JSON analysis (GB-4). Zero idle spend;
+every instance self-terminated.
 
 ---
 
