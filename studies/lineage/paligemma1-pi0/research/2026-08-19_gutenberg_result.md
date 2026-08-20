@@ -1,8 +1,10 @@
 # GUTENBERG — result (the paper-completion program for Paper 1)
 
-**Roster: 17 arms — 13 run (10 BANKED + 3 editorial DONE) · 2 in flight · 1 BLOCKED-WITH-UNLOCK ·
-1 PARKED by charter.** Counts are over the full roster in `gutenberg_arms.tsv`; nothing here is a
-completion claim for the two in flight.
+**Roster: 17 arms — 15 run (12 BANKED + 3 editorial DONE) · 0 unrun · 1 BLOCKED-WITH-UNLOCK ·
+1 PARKED by charter.** Counts are over the full roster in `gutenberg_arms.tsv`.
+
+**Exit criterion MET:** `make arxiv` builds green — 0 overfull boxes, 0 missing glyphs, 0 hard
+layout flags, provenance lint clean, 19/19 cited artifacts resolve, all three venue targets build.
 
 Prereg: `2026-08-19_gutenberg_program_spec.md`, freeze tag `gutenberg-freeze-v1.0` (§0.5 holds the
 twelve pre-freeze amendments, §0.6 the one post-freeze amendment, §7 the prediction grid filled at
@@ -213,18 +215,62 @@ before anything was cited (`2026-08-19_gutenberg_gb7_priorart_verify.md`).
   read-side per-carried-energy statistic. Ruscio et al. have the write-side analogue; we did not
   find the read-side one.
 
-## Result 9 (GB-A2, in flight) — the same-object ceiling GB-A lacked
+## Result 9. Distinctness is an object difference, not estimator noise — and the width is a knob. (GB-A2)
 
-Rule frozen before the datum existed (spec §0.6). Disjoint 12-fine-tune halves of the frozen
-24-delta manifest, same statistic as GB-A. CEILING-CLEAR / INTERMEDIATE / CEILING-COLLAPSE, with
-COLLAPSE re-registering GB-A as AMBIGUOUS-BY-CEILING. Carries the GB-B λ-knob spectrum as a rider
-and a fail-fast preflight (the full-24 bottom-32 must reproduce the banked a1 core at J ≥ 0.99).
-**PENDING.**
+Rule frozen before the datum existed (spec §0.6). The fail-fast preflight came first and is worth
+its own line: the full-24 bottom-32 eigenspace rebuilt in this job reproduces the banked a1 core
+at **J = 1.00000 on all 18 layers**, at **0 of 18 byte-hash matches** — which is precisely why the
+gate was written on the subspace invariant rather than the hash, since sign and ordering
+conventions differ across BLAS builds while the object does not.
 
-## Result 10 (GB-4, in flight) — AM1B-CONFIRMED and LAW-vs-CURVE
+| comparison | median J |
+|---|---|
+| same object, half sample (12 vs 12 fine-tunes) | **0.3070** (per layer 0.182–0.447) |
+| each half vs the full 24-core | 0.532 / 0.570 |
+| the two different cores (Result 1) | **0.0586** |
+| matched-rotation chance floor (p95) | 0.0080 |
 
-Held-out banks {anti32, topenergy128} and the decision rule frozen before any fit; 16 fit arms
-after the hold-out, against a 6-arm minimum. **PENDING.**
+Verdict **CEILING-CLEAR**: GB-A's value sits 7× above chance and 5× *below* the same-object
+ceiling, so DISTINCT is an object difference. The ceiling is also a standalone finding and a
+caution for the genre — the same family at n = 12 reproduces itself only at J ≈ 0.31, the concrete
+form of the non-identifiability argued generally by Thomas (2026) — and it prices the ERLANGEN
+scoping: a 5-fine-tune core is measurably not this core.
+
+λ-knob rider, which had no column-side artifact anywhere in the corpus before this run:
+λ32/λ31 median **1.0071** (1.0021–1.0173), λ33/λ32 median **1.0072** (1.0016–1.0178). No eigengap
+at k = 32; the width really is a resolution knob.
+Artifact: `gutenberg_gba2_ceiling.json`.
+
+## Result 10. The second-family replication is confirmed; the two-factor law is not. (GB-4)
+
+**AM1B-CONFIRMED.** Fresh independent draws, per-token ΔNLL paired over 98 windows:
+**S/C = 5.172 [4.382, 6.068]**, CI excludes 1, upgrading the spectrum-matched control from
+exploratory-single-run to confirmed. E/C = 5.516 [4.678, 6.428]; core cheaper 96/98 against
+spectrum-matched and 91/98 against energy-matched. The q+k bridge gives 7.617 [6.861, 8.509].
+
+A side benefit worth recording: this verdict is computed on the **same readout as Result 2**
+(per-token ΔNLL), so for the first time the two substrates' inversions are expressible in one
+unit — **2.90 on O1 against 5.52 on O3** — instead of the nats-versus-perplexity mismatch the
+critic pass caught.
+
+**The two-factor surface returns CURVE, and the reason matters more than the token.** The frozen
+rule fired through its **auto-CURVE branch**: 33.5% of window-bootstrap replicates were discarded,
+above the 20% guard. The cause is a single arm — the weight null space, deletion cost 1.0e-04 nats
+and reader gain 2e-05 — which crosses zero under resampling and sits orders of magnitude below
+every other point in log(E × G). The point estimate also favours the energy-alone baseline
+(Δ = −0.180 in log space), but it is fitted through the same degenerate arm and so is **not**
+independent corroboration.
+
+The honest summary is stronger than "the law failed" and weaker than "the law was tested":
+**this run does not establish the two-factor law and does not cleanly test it either.** That is a
+pre-registration defect of ours — the guard was written to catch "too few usable banks" and caught
+one degenerate bank instead. Per house rule it is recorded, not repaired after unblinding; the
+repaired rule (pre-exclude any arm whose deletion-cost interval includes zero, before fitting) is
+registered as a **forward** pre-registration and deliberately not applied to this data.
+
+Consequence: **reader gain stays descriptive.** The blind reviewer's named path to ENDURING hung
+on exactly this arm, and it does not open.
+Artifacts: `gutenberg_gb3_verdict.json`, `gutenberg_gb4_surface.json`.
 
 ## Blocked, with the unlock named
 
@@ -245,8 +291,9 @@ not claim to.**
 
 - *Novel*: yes, narrowly — the energy-matched deletion control and the read-side per-energy
   statistic, after the prior-art narrowing above.
-- *Predictive*: **not yet.** GB-2c returned MECHANISM-DIRECTIONAL, not EXPLAINS, and the held-out
-  two-factor test (GB-4) is what would make reader gain predictive rather than descriptive.
+- *Predictive*: **no.** GB-2c returned MECHANISM-DIRECTIONAL, not EXPLAINS, and the held-out
+  two-factor test returned CURVE — through a guard rather than a clean miss, which means the law
+  is neither established nor cleanly refuted. Reader gain remains descriptive.
 - *Practical*: **no.** No protection or removal handle is claimed, MN-3 says the band carries no
   transferable probe content, and the one benchmark available has no headroom to detect a
   capability effect either way.
