@@ -1,0 +1,17 @@
+{
+  "n_cells": 1194,
+  "preflight_cells_checked": {
+    "Qwen2.5-7B": 84,
+    "Qwen2.5-14B": 144,
+    "Qwen2.5-32B": 192,
+    "Qwen2.5-72B": 240,
+    "gemma-2b": 54
+  },
+  "k_ladder": [
+    8,
+    32,
+    128
+  ],
+  "seed": 1337,
+  "spike_bar": 20.0
+}

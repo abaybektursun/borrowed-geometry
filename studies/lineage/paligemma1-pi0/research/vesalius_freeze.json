@@ -1,0 +1,12 @@
+{
+  "program": "VESALIUS",
+  "freeze_sha": "2458f5857604f1b4d0f974df656cab137046c43b",
+  "branch": "science/vesalius",
+  "frozen_utc": "2026-08-20T18:05:06.500289+00:00",
+  "spec": "studies/lineage/paligemma1-pi0/research/2026-08-20_vesalius_program_spec.md",
+  "spec_sha256": "83d7d56524ab28bcfffee4c6634c4c5a984860fed4dd5d522732608955778334",
+  "instrument": "infra/vast/analysis_vesalius.py",
+  "instrument_sha256": "6f0addb64894d0bb70b9acb9d22a20c017f8c18ca49787e35594100985408e3f",
+  "dryrun": "tests/test_vesalius.py 13 passed",
+  "gpu_budget_usd": 0.0
+}
