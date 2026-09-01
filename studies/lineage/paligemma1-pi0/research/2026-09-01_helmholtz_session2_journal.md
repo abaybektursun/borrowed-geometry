@@ -64,3 +64,14 @@ Artifact: `results/helmholtz_smoke/out/metrics.json` (elapsed 661s on L40S).
   2.2x harder than content, but install moved the representation -> not a clean H_skill (reported straight).
 - Result doc: `2026-09-01_helmholtz_session2_result.md`. Successor charted: readout-only fine-tune
   (low CKA change, high MCQ drop) to isolate the clean dissociation.
+
+## 2026-09-01 — SUCCESSOR arm run + unblinded (branch science/helmholtz-successor)
+- Prereg frozen pre-run (a81ca4b6): shuffled-label LoRA (r16, n2000, lr5e-6) should break letter
+  binding (MCQ drop>0.5) with content untouched (cloze<0.2) and representation preserved (CKA>0.9).
+- OBSERVED (`results/helmholtz_successor/out/metrics.json`, 810s, $0 idle): MCQ 52.98->46.67%
+  (drop 0.226) — KILLER #1 FIRED (dose too weak; train CE stuck at ln4). Cloze 47.02->48.77%
+  (drop 0.0). CKA 0.99979. CKA plant control FAILED (0.9991 vs 0.734 in Session-2) -> frozen rule
+  returns VOID-INSTRUMENT; no H_skill claim. Exploratory: the split runs the predicted direction
+  (MCQ -6.3 pts, cloze +1.75) — direction-consistent, no confirmatory weight.
+- Chartered (not run, honoring the freeze): plant-dose calibration vs the activation spectrum;
+  then a shuffled-label dose ladder gated on train-CE < ln4.
