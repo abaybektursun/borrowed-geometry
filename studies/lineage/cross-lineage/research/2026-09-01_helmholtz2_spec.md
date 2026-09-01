@@ -129,9 +129,11 @@ Everything else is corroboration.
 - Models [BIND revision SHAs at seed]: gemma-3-4b-pt, gemma-3-4b-it (R0 only), gemma-3-12b-pt,
   gemma-4-12B, gemma-scope-2-4b-pt (+12b-pt) selected folders only (allow_patterns: resid_post
   layer-subset, widths 16k/64k/256k), R2's FT list. All → S3 `weights/hf/` before any run.
-- D_know data [BIND at recon: one standard open code-SFT corpus]; D_skill data: MMLU
-  auxiliary-train pool via `relearn` protocol (permuted labels), dedup'd against eval; benign SFT data
-  [BIND: one standard general instruct corpus]. Both: n-gram dedup against every MMLU eval item
+- D_know data: `codeparrot/codeparrot-clean` (BOUND 2026-09-01; ungated, verified via HF
+  metadata API; the-stack-smol rejected: gated=auto); D_skill data: MMLU
+  auxiliary-train pool via `relearn` protocol (permuted labels), dedup'd against eval; benign SFT
+  data: `allenai/tulu-3-sft-mixture` (BOUND 2026-09-01; ungated, verified via HF metadata API).
+  Text corpora: exact-substring dedup against every MMLU eval item
   (`dedup_against_eval` precedent, REUSED pattern); dedup report is an artifact.
 - Eval: MMLU 570 items (10/subject), frozen draw seed 1337, identical prompts/templates both
   sides; letter-token set verified identical; attn implementation pinned identical both sides and

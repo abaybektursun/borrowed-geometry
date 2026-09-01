@@ -25,3 +25,14 @@
    planted side). At c=0.5 weaker, c=2.0 stronger (monotone).
 5. FVU of the pt-side SAE on pt activations: < 0.5 (published-order for l0_medium); on the
    IT side: higher but same order (base-trained SAE, off-distribution side).
+
+## 2026-09-01 · S1 cont. — seed launched; arm machinery built; corpora bound
+- Seed job running (i-0f50750ba58918850, results/h2_seed). R0 job written + committed.
+- Arm job written: one job = train one arm + score. Blind upgrade over the spec text:
+  ladder rungs score BEHAVIOR ONLY (gates G1k/G1s/G2); SAE/CKA site statistics are computed
+  only at qualifying doses with `--score-sites`, which REQUIRES the frozen thresholds file —
+  the diff contrast physically cannot be unblinded before the freeze.
+- Corpora bound via HF metadata API (gating checked): D_know=codeparrot/codeparrot-clean,
+  B=allenai/tulu-3-sft-mixture; the-stack-smol rejected (gated=auto). Spec §4 updated.
+- Identical parametrization across arms: whole conditional frozen, relearn RankRAdapter
+  r=16 α=16 on every text-decoder Linear.
