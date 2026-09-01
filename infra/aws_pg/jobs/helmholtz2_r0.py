@@ -135,6 +135,13 @@ def main():
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
 
+    # SAE PREFLIGHT FIRST (fail in minute 1, not minute 45): load every chosen dir once.
+    from infra.pg import scope2_sae as _S2
+    for _d in chosen + final_dir:
+        _sae = _S2.load_scope2_sae(scope_repo, _d, d_model)
+        print(f"[R0][preflight] {_d}: F={_sae['n_features']} OK", flush=True)
+        del _sae
+
     import numpy as np
     import torch
     from transformers import AutoModelForImageTextToText, AutoTokenizer
