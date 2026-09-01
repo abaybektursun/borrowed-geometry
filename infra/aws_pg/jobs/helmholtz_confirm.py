@@ -105,12 +105,18 @@ def harvest_paired_text(m_before, m_after, layer_idx, texts, tokenizer, device, 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--before-repo", required=True)
-    ap.add_argument("--after-repo", required=True)
+    ap.add_argument("--before-repo", default="google/gemma-2-2b")
+    ap.add_argument("--after-repo", default="google/gemma-2-2b")
     ap.add_argument("--layer", type=int, required=True)
     ap.add_argument("--n-per-subject", type=int, default=2)
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--smoke", action="store_true", help="capped crosscoder steps; wiring only")
+    ap.add_argument("--real", action="store_true",
+                    help="confirmatory science: source the skill-loss pair via "
+                         "diff_harvest.build_before_after (AFTER=PaliGemma-2's install-deleted LM, "
+                         "BEFORE=base gemma-2-2b LM), extract the Gemma2 language_model submodules, "
+                         "score MMLU on BOTH sides. CKA-plant is the positive control; the "
+                         "crosscoder counter is corroboration only (its plant control is void).")
     a = ap.parse_args()
     t0 = time.time()
     out = pathlib.Path(a.out)
@@ -146,14 +152,31 @@ def main():
     _w()
 
     # ---- load the before/after pair (Gemma2 -> eager attention, matches diff_harvest) ----
-    print(f"[HELM] loading before={a.before_repo} after={a.after_repo}", flush=True)
-    m_before = AutoModelForCausalLM.from_pretrained(
-        a.before_repo, torch_dtype=torch.bfloat16, device_map=device,
-        attn_implementation="eager").eval()
-    m_after = AutoModelForCausalLM.from_pretrained(
-        a.after_repo, torch_dtype=torch.bfloat16, device_map=device,
-        attn_implementation="eager").eval()
-    tok = AutoTokenizer.from_pretrained(a.after_repo)
+    if a.real:
+        # Confirmatory science: the skill-loss pair via build_before_after (eager for the prefix-LM
+        # readout). AFTER = PaliGemma-2 as released (its LM's text MMLU-MCQ is deleted per REPRICE);
+        # BEFORE = same shell with the LM reset to base gemma-2-2b. Extract the Gemma2 language_model
+        # submodules -> both are plain causal LMs, so the validated text harvest + mmlu paths apply
+        # unchanged (text-only input; no image tokens, so the prefix-LM mask subtlety does not arise).
+        from infra.pg.diff_harvest import build_before_after
+        print("[HELM] --real: build_before_after (PG2 install-deleted LM vs base LM)", flush=True)
+        pg_after, pg_before, proc, paths, _iti, _gate = build_before_after(device, pg_key="PG",
+                                                                          attn_impl="eager")
+        lm_path = paths["language_model"]
+        m_after = pg_after.get_submodule(lm_path).eval()
+        m_before = pg_before.get_submodule(lm_path).eval()
+        tok = proc.tokenizer
+        rep["before_repo"] = "build_before_after:base-gemma-2-2b-LM"
+        rep["after_repo"] = "build_before_after:PG2-install-deleted-LM"
+    else:
+        print(f"[HELM] loading before={a.before_repo} after={a.after_repo}", flush=True)
+        m_before = AutoModelForCausalLM.from_pretrained(
+            a.before_repo, torch_dtype=torch.bfloat16, device_map=device,
+            attn_implementation="eager").eval()
+        m_after = AutoModelForCausalLM.from_pretrained(
+            a.after_repo, torch_dtype=torch.bfloat16, device_map=device,
+            attn_implementation="eager").eval()
+        tok = AutoTokenizer.from_pretrained(a.after_repo)
 
     # ---- (1) paired residual harvest + CKA ----
     texts = _harvest_texts(a.n_per_subject)
@@ -164,7 +187,17 @@ def main():
     rep["n_paired_tokens"] = int(n_tok)
     rep["d_model"] = int(d)
     rep["cka"] = cka
-    print(f"[HELM][1] n_paired_tokens={n_tok} d={d} CKA={cka:.4f}", flush=True)
+    # CKA positive control: plant a direction into the BEFORE side; CKA(before, planted) MUST drop
+    # below ~0.9 (proves CKA is sensitive), so a high CKA on the real pair means genuinely-preserved,
+    # not a coarse instrument. Replaces the crosscoder-plant control (void per the 2026-09-01 smoke).
+    planted_b, _ub, plant_info = DM.plant_direction(acts_before, seed=a.seed)
+    cka_planted = HC.linear_cka(acts_before.numpy(), planted_b.numpy())
+    rep["cka_planted"] = cka_planted
+    rep["cka_positive_control_fires"] = HC.cka_positive_control_ok(cka_planted)
+    rep["plant_info"] = plant_info
+    print(f"[HELM][1] n_paired_tokens={n_tok} d={d} CKA={cka:.4f} "
+          f"CKA_planted={cka_planted:.4f} (control_fires={rep['cka_positive_control_fires']})",
+          flush=True)
     _w()
 
     # ---- (2) crosscoder on the REAL pair -> {survival, lost, emergent} + FVU ----
@@ -207,9 +240,9 @@ def main():
     torch.cuda.empty_cache()
     _w()
 
-    # ---- (4) behavioural readouts on the AFTER model: MCQ + cloze (text-only, gemma-2-2b) ----
-    del m_before
-    torch.cuda.empty_cache()
+    # ---- (4) behavioural readouts: MCQ + cloze. --real scores BOTH sides (to get the drop); the
+    #          identity smoke scores the AFTER side only (before==after). Text-only (extracted LMs
+    #          are plain causal LMs), so processor=None and mmlu_accuracy is correct. ----
     mcq = TE.mmlu_accuracy(m_after, tok, device, n_per_subject=a.n_per_subject)
     clz = TE.mmlu_cloze(m_after, tok, device, processor=None, n_per_subject=a.n_per_subject)
     rep["mmlu_accuracy"] = {"acc": mcq["acc"], "acc_pct": mcq["acc_pct"], "n": mcq["n"],
@@ -220,35 +253,49 @@ def main():
           f"(n={mcq['n']})", flush=True)
     _w()
 
-    # ---- fold into the frozen adjudication. In the identity smoke before==after so both
-    #      behavioural drops are 0 by construction (no separate baseline eval is run); the
-    #      confirmatory science arm supplies real drops from a matched base vs loss-model pair. ----
-    behavior_drop_mcq = 0.0 if a.before_repo == a.after_repo else float("nan")
-    behavior_drop_cloze = 0.0 if a.before_repo == a.after_repo else float("nan")
-    if a.before_repo == a.after_repo:
-        rep["adjudication"] = HC.adjudicate(
-            cka_real=cka, behavior_drop_mcq=behavior_drop_mcq,
-            behavior_drop_cloze=behavior_drop_cloze,
-            cross_real={"survival": fr["survival_fraction"], "lost": fr["lost_fraction"],
-                        "emergent": fr["emergent_fraction"]},
-            cross_planted={"survival": fr_p["survival_fraction"], "lost": fr_p["lost_fraction"],
-                           "emergent": fr_p["emergent_fraction"]},
-            identity_band=IDENTITY_BAND, fvu=fv["fvu_after"])
+    if a.real:
+        mcq_b = TE.mmlu_accuracy(m_before, tok, device, n_per_subject=a.n_per_subject)
+        clz_b = TE.mmlu_cloze(m_before, tok, device, processor=None, n_per_subject=a.n_per_subject)
+        rep["mmlu_accuracy_before"] = {"acc": mcq_b["acc"], "acc_pct": mcq_b["acc_pct"], "n": mcq_b["n"]}
+        rep["mmlu_cloze_before"] = {"acc": clz_b["acc"], "acc_pct": clz_b["acc_pct"], "n": clz_b["n"]}
+        # chance MCQ = 0.25 (4 options). Drop = fraction of the ABOVE-CHANCE margin that was lost.
+        marg_b = max(mcq_b["acc"] - 0.25, 1e-6)
+        behavior_drop_mcq = float(max(0.0, (mcq_b["acc"] - mcq["acc"]) / marg_b))
+        cmarg_b = max(clz_b["acc"] - 0.25, 1e-6)
+        behavior_drop_cloze = float(max(0.0, (clz_b["acc"] - clz["acc"]) / cmarg_b))
+        print(f"[HELM][4b] BEFORE mmlu_acc={mcq_b['acc_pct']:.2f}% cloze={clz_b['acc_pct']:.2f}% "
+              f"-> mcq_drop={behavior_drop_mcq:.3f} cloze_drop={behavior_drop_cloze:.3f}", flush=True)
+        _w()
+    else:
+        behavior_drop_mcq = 0.0 if a.before_repo == a.after_repo else float("nan")
+        behavior_drop_cloze = 0.0 if a.before_repo == a.after_repo else float("nan")
 
-    # ---- wiring verdict (identity smoke): CKA~1, real PRESERVED, plant fires, mmlu numeric ----
+    del m_before
+    torch.cuda.empty_cache()
+
+    # ---- fold into the frozen (CKA-primary) adjudication ----
+    rep["adjudication"] = HC.adjudicate(
+        cka_real=cka, cka_planted=cka_planted,
+        behavior_drop_mcq=behavior_drop_mcq, behavior_drop_cloze=behavior_drop_cloze,
+        cross_real={"survival": fr["survival_fraction"], "lost": fr["lost_fraction"],
+                    "emergent": fr["emergent_fraction"]},
+        identity_band=IDENTITY_BAND, fvu=fv["fvu_after"])
+    _w()
+
+    # ---- wiring verdict: CKA~1 (identity smoke) or CKA-plant control fires (real); mmlu numeric ----
+    control_ok = HC.cka_positive_control_ok(cka_planted)
     wiring_valid = bool(
-        cka > 0.99
-        and real_verdict["verdict"].startswith("PRESERVED")
-        and pc_fires
+        (cka > 0.99 if not a.real else True)
+        and control_ok
         and (mcq["acc_pct"] == mcq["acc_pct"])  # not NaN
         and mcq["n"] > 0 and clz["n"] > 0)
     rep["wiring_valid"] = wiring_valid
     rep["elapsed_s"] = time.time() - t0
     _w()
     print("HELMHOLTZ_CONFIRM_OK " + json.dumps(
-        {"cka": cka, "real": rep["crosscoder_real"]["verdict"],
-         "plant_fires": bool(pc_fires), "mmlu_acc_pct": mcq["acc_pct"],
-         "mmlu_cloze_pct": clz["acc_pct"], "wiring_valid": wiring_valid}, default=str), flush=True)
+        {"cka": cka, "cka_planted": cka_planted, "verdict": rep["adjudication"]["verdict"],
+         "mmlu_acc_pct": mcq["acc_pct"], "mmlu_cloze_pct": clz["acc_pct"],
+         "wiring_valid": wiring_valid}, default=str), flush=True)
     if a.smoke:
         assert wiring_valid, f"SMOKE wiring INVALID — see {out / 'metrics.json'}"
 
