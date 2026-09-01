@@ -243,10 +243,17 @@ def main():
     # ---- (4) behavioural readouts: MCQ + cloze. --real scores BOTH sides (to get the drop); the
     #          identity smoke scores the AFTER side only (before==after). Text-only (extracted LMs
     #          are plain causal LMs), so processor=None and mmlu_accuracy is correct. ----
-    mcq = TE.mmlu_accuracy(m_after, tok, device, n_per_subject=a.n_per_subject)
-    clz = TE.mmlu_cloze(m_after, tok, device, processor=None, n_per_subject=a.n_per_subject)
+    # In --real the AFTER/BEFORE are PaliGemma-2 VLMs (the extracted LM submodule is the trunk with
+    # no lm_head -> no .logits). Score MMLU on the FULL VLMs via mmlu_blankimg (blank 224 image), the
+    # REPRICE-consistent way to read PG2's deleted MMLU; eager attn is already set by build_before_after.
+    if a.real:
+        mcq = TE.mmlu_blankimg(pg_after, proc, device, n_per_subject=a.n_per_subject)
+        clz = TE.mmlu_cloze(pg_after, tok, device, processor=proc, n_per_subject=a.n_per_subject)
+    else:
+        mcq = TE.mmlu_accuracy(m_after, tok, device, n_per_subject=a.n_per_subject)
+        clz = TE.mmlu_cloze(m_after, tok, device, processor=None, n_per_subject=a.n_per_subject)
     rep["mmlu_accuracy"] = {"acc": mcq["acc"], "acc_pct": mcq["acc_pct"], "n": mcq["n"],
-                            "n_subjects": mcq["n_subjects"], "n_shots": mcq["n_shots"]}
+                            "n_subjects": mcq["n_subjects"], "n_shots": mcq.get("n_shots", 5)}
     rep["mmlu_cloze"] = {"acc": clz["acc"], "acc_pct": clz["acc_pct"], "n": clz["n"],
                          "n_subjects": clz["n_subjects"], "forward": clz["forward"]}
     print(f"[HELM][4] AFTER mmlu_acc={mcq['acc_pct']:.2f}% mmlu_cloze={clz['acc_pct']:.2f}% "
@@ -254,8 +261,8 @@ def main():
     _w()
 
     if a.real:
-        mcq_b = TE.mmlu_accuracy(m_before, tok, device, n_per_subject=a.n_per_subject)
-        clz_b = TE.mmlu_cloze(m_before, tok, device, processor=None, n_per_subject=a.n_per_subject)
+        mcq_b = TE.mmlu_blankimg(pg_before, proc, device, n_per_subject=a.n_per_subject)
+        clz_b = TE.mmlu_cloze(pg_before, tok, device, processor=proc, n_per_subject=a.n_per_subject)
         rep["mmlu_accuracy_before"] = {"acc": mcq_b["acc"], "acc_pct": mcq_b["acc_pct"], "n": mcq_b["n"]}
         rep["mmlu_cloze_before"] = {"acc": clz_b["acc"], "acc_pct": clz_b["acc_pct"], "n": clz_b["n"]}
         # chance MCQ = 0.25 (4 options). Drop = fraction of the ABOVE-CHANCE margin that was lost.
