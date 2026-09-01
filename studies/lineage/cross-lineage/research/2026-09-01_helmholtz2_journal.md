@@ -49,3 +49,13 @@
   — rung 1 sits above the HELMHOLTZ-1 successor's failed dose). Ladders are behavior-only
   (no diff stats), so they may run in parallel with R0 once R0's first behavior lines prove
   the gemma-3/transformers-5.9 wiring; diff unblinding still requires the post-R0 freeze.
+
+## 2026-09-01 · S1 incident — retry-loop double launch (resolved, no data loss)
+- The bounded relaunch loop's attempt-1 `pg run` launched i-0d9a…942f but its watch queried
+  EC2 before describe-instances saw the new id ("not found", eventual consistency), exited
+  nonzero, and the loop launched a second instance (i-088d…4ae6) on the same prefix.
+- Killed i-0d9a…942f (terminate = no exit-trap, so no final out/ write from the loser; the
+  kept instance's streamed job.log wins). Loop continues watching i-088d…4ae6.
+- Lesson for the launcher pattern: a retry loop around `pg run` must treat watch rc=5
+  (instance not found) as transient right after a successful launch — retry the WATCH, not
+  the LAUNCH. (Candidate pg.py fix, out of scope mid-run.)
