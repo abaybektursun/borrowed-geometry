@@ -52,3 +52,15 @@ Artifact: `results/helmholtz_smoke/out/metrics.json` (elapsed 661s on L40S).
   methods, both blind to the change, one provably so.
 - Real-run positive control switches to CKA: CKA(before, planted-before) MUST drop < ~0.9 (proves CKA
   is sensitive), so CKA≈1 on the real skill-loss pair means genuinely-preserved, not insensitive.
+
+## 2026-09-01 — confirmatory run COMPLETE (after MMLU-crash fix + capacity wait)
+- iter1 crashed at MMLU ([HELM][4]) — extracted LM trunk has no .logits; fixed to score full PG2 via
+  mmlu_blankimg (eff12407). iter2 relaunch failed on G-quota (prior instance shutting-down). Waited
+  for quota, relaunched (i-03a4ed75) — STATUS exit=0, wiring_valid=true, 719s, $0 idle.
+- RESULT (artifact-verified, `results/helmholtz_real`): MCQ 47.0%->28.1% (drop 0.86, near chance);
+  cloze 44.2%->36.8% (drop 0.38); CKA 0.59 (rep moved); CKA control fires; crosscoder "PRESERVED" at
+  fvu 8.6 (blind). Verdict AMBIGUOUS by the frozen rule.
+- CONFIRMED: crosscoder-blindness (Result 1) on text, 3 ground-truth cross-checks. PARTIAL: skill hit
+  2.2x harder than content, but install moved the representation -> not a clean H_skill (reported straight).
+- Result doc: `2026-09-01_helmholtz_session2_result.md`. Successor charted: readout-only fine-tune
+  (low CKA change, high MCQ drop) to isolate the clean dissociation.
