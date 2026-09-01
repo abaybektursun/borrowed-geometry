@@ -36,3 +36,16 @@
   B=allenai/tulu-3-sft-mixture; the-stack-smol rejected (gated=auto). Spec §4 updated.
 - Identical parametrization across arms: whole conditional frozen, relearn RankRAdapter
   r=16 α=16 on every text-decoder Linear.
+
+## 2026-09-01 · S1 cont. — seed DONE (2nd try), R0 launched, ladders frozen
+- Seed attempt 1 FAILED AS DESIGNED: the fail-fast assert caught that the shipped Scope-2
+  widths are 65k/262k/1m with l0 {small,medium,big} (the blog's "64k/256k, l0 large" do not
+  exist on disk), single-layer sites at L9/17/22/29. Lesson: bind instrument names from the
+  repo listing, never from prose — the code-provenance rule applied to a vendor artifact.
+- Seed attempt 2 OK: models + 8 SAE dirs synced to the weights plane; spec BINDs resolved
+  (revisions cc012e0a / 093f9f38 / a0ffd61; d_model 2560; n_layers 34; transformers 5.9.0).
+- R0 launched (results/h2_r0, g6e.2xlarge). Ladder manifests FROZEN before any R0 numbers
+  are seen (know: 5M/20M/80M tok @ lr 2e-4; skill: 8k×4@1e-4 → 16k×6@2e-4 → 16k×8@4e-4,α32
+  — rung 1 sits above the HELMHOLTZ-1 successor's failed dose). Ladders are behavior-only
+  (no diff stats), so they may run in parallel with R0 once R0's first behavior lines prove
+  the gemma-3/transformers-5.9 wiring; diff unblinding still requires the post-R0 freeze.

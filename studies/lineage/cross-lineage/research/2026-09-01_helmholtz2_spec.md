@@ -75,11 +75,13 @@ instrument placement.
 - **Contrast:** per instrument I, TWO separations vs the same base: Δ_I^know = S_I(D_know) −
   S_I(B) and Δ_I^skill = S_I(D_skill) − S_I(B); the dissociation contrast = Δ_I^know − Δ_I^skill.
 - **Variables (instrument identity, exact):**
-  - *Shipped SAE diff (instrument under test):* Gemma Scope 2 `gemma-scope-2-4b-pt-resid_post`,
-    layer at 50% depth [BIND layer index + d_model at recon] + the FINAL resid_post layer from
-    `resid_post_all` [BIND], width **64k** (vendor-recommended),
-    `l0_medium`, loaded via sae_lens [BIND version; in-job `ensure_sae_lens()` shim — wandb
-    precedent, AMI lacks it]. Applied to BOTH sides' activations on identical inputs.
+  - *Shipped SAE diff (instrument under test):* `google/gemma-scope-2-4b-pt` @ a0ffd61
+    (BOUND 2026-09-01 from the seed artifact, results/h2_seed): single-layer resid_post sites
+    L9/L17/L22/L29 (of 34; d_model 2560) at width **65k** `l0_medium` (shipped naming — the
+    blog's "64k" does not exist on disk; caught by the seed job's fail-fast), stability widths
+    16k/262k(+seed_1) at L22, + the FINAL layer L33 from `resid_post_all` (16k `l0_big`, the
+    only shipped final-layer option). Loaded by our own `infra/pg/scope2_sae.py` (no sae_lens
+    dependency; torch/np parity asserted in-job). Applied to BOTH sides on identical inputs.
     S_SAE reported as: survival fraction (features firing above τ_act on base that still fire on
     FT), lost fraction, emergent fraction, mean |Δ log firing-rate| over base-active features,
     **FVU per side** (the scoping number). τ_act frozen from identity calibration (§6).
@@ -126,7 +128,8 @@ Everything else is corroboration.
 - **R5 (MATS proposal, out of scope here):** frontier MoE routing-blindness.
 
 ## 4. Data
-- Models [BIND revision SHAs at seed]: gemma-3-4b-pt, gemma-3-4b-it (R0 only), gemma-3-12b-pt,
+- Models (BOUND for 4b, 2026-09-01): gemma-3-4b-pt @ cc012e0a, gemma-3-4b-it @ 093f9f38
+  (R0 only), transformers 5.9.0 (knows gemma3; asserted in-job); still [BIND]: gemma-3-12b-pt,
   gemma-4-12B, gemma-scope-2-4b-pt (+12b-pt) selected folders only (allow_patterns: resid_post
   layer-subset, widths 16k/64k/256k), R2's FT list. All → S3 `weights/hf/` before any run.
 - D_know data: `codeparrot/codeparrot-clean` (BOUND 2026-09-01; ungated, verified via HF
