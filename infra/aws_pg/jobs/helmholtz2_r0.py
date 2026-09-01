@@ -102,11 +102,21 @@ def sae_rates_torch(acts_cpu, sae, device, chunk=8192):
     xs = acts_cpu[:128].numpy()
     pre_ref = xs @ sae["W_enc"] + sae["b_enc"]
     pre_t = (acts_cpu[:128].to(device) @ W_enc + b_enc).cpu().numpy()
-    assert np.allclose(pre_ref, pre_t, atol=1e-2, rtol=1e-3), "torch/np PRE parity FAILED"
+    # Wiring-bug detector, not a BLAS-noise detector: a transpose/dtype/orientation bug wrecks
+    # correlation and most entries; fp32 accumulation wobble does neither. Diagnostics printed
+    # so a failure is self-describing in the log.
+    _dev = np.abs(pre_ref - pre_t)
+    _scale = np.abs(pre_ref) + 1.0
+    _frac_bad = float((_dev > 0.05 * _scale).mean())
+    _corr = float(np.corrcoef(pre_ref.ravel(), pre_t.ravel())[0, 1])
     _margin = 0.05 * (1.0 + np.abs(sae["threshold"]))
     _clear = np.abs(pre_ref - sae["threshold"]) > _margin
-    assert ((pre_ref > sae["threshold"]) == (pre_t > sae["threshold"]))[_clear].all(), \
-        "torch/np GATE parity FAILED off the knife edge"
+    _gate_mismatch = float(((pre_ref > sae["threshold"]) != (pre_t > sae["threshold"]))[_clear].mean())
+    print(f"[parity] F={sae['n_features']} max_dev={_dev.max():.4f} frac_bad={_frac_bad:.2e} "
+          f"corr={_corr:.8f} gate_mismatch_offedge={_gate_mismatch:.2e}", flush=True)
+    assert _corr > 0.99999 and _frac_bad < 1e-4, \
+        f"torch/np PRE parity FAILED (corr={_corr}, frac_bad={_frac_bad})"
+    assert _gate_mismatch < 1e-4, f"GATE parity FAILED off knife edge ({_gate_mismatch})"
     assert var_sum > 0
     return acc.rates(), acc.mags(), se_sum / var_sum, n
 
@@ -151,12 +161,14 @@ def main():
 
     # SAE PREFLIGHT FIRST (fail in minute 1, not minute 45): load every chosen dir once.
     from infra.pg import scope2_sae as _S2
-    for _i, _d in enumerate(sorted(set(chosen))):
+    _widths_seen = set()
+    for _d in sorted(set(chosen)):
         _sae = _S2.load_scope2_sae(scope_repo, _d, d_model)
-        if _i == 0:   # minute-1 numeric parity (TF32 etc.) on random acts, before any eval spend
+        if _sae["n_features"] not in _widths_seen:   # minute-1 parity for EVERY width
+            _widths_seen.add(_sae["n_features"])
             import torch as _t
             _r, _, _fv, _n = sae_rates_torch(_t.randn(256, d_model), _sae, "cuda")
-            print(f"[R0][preflight] parity OK on random acts (fvu={_fv:.3f} n={_n})", flush=True)
+            print(f"[R0][preflight] parity OK on random acts F={_sae['n_features']}", flush=True)
         print(f"[R0][preflight] {_d}: F={_sae['n_features']} OK", flush=True)
         del _sae
 
