@@ -75,6 +75,9 @@ def sae_rates_torch(acts_cpu, sae, device, chunk=8192):
     import torch
     from infra.pg import helmholtz2_core as HC
     torch.backends.cuda.matmul.allow_tf32 = False   # exact-fp32 parity with the numpy core
+    # VRAM: pre-act chunk is rows x n_features fp32 -> scale rows inversely with width
+    # (8192 rows @ 262k = 8.6GB, the iteration-6 OOM). 65k keeps 8192; 262k gets 2048.
+    chunk = max(256, min(chunk, int(8192 * 65536 / sae["n_features"])))
     W_enc = torch.from_numpy(sae["W_enc"]).to(device)
     b_enc = torch.from_numpy(sae["b_enc"]).to(device)
     W_dec = torch.from_numpy(sae["W_dec"]).to(device)
@@ -123,6 +126,8 @@ def main():
     ap.add_argument("--tau", type=float, default=1e-3, help="active-feature rate floor (draft; frozen post-R0)")
     a = ap.parse_args()
     t0 = time.time()
+    import os
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
