@@ -12,6 +12,8 @@ Run `python -m infra.pg.helmholtz2_core` for the dry-run gate (Phase-2 #13).
 """
 import numpy as np
 
+from infra.pg.helmholtz_core import linear_cka  # re-export: validated in HELMHOLTZ-1
+
 
 # ---------------------------------------------------------------- JumpReLU SAE math
 def jumprelu_encode(x: np.ndarray, W_enc: np.ndarray, b_enc: np.ndarray,
