@@ -53,31 +53,42 @@ def positive_control_ok(planted_lost: float, planted_emergent: float,
                 (planted_emergent > identity_band["emergent"]))
 
 
-def adjudicate(cka_real: float, behavior_drop_mcq: float, behavior_drop_cloze: float,
-               cross_real: dict, cross_planted: dict, identity_band: dict,
+def cka_positive_control_ok(cka_planted: float, thresh: float = 0.9) -> bool:
+    """CKA must DROP below `thresh` for a planted change of realistic magnitude. This is the
+    sensitivity gate for the primary (CKA) instrument: if CKA cannot see a planted change, a
+    high CKA on the real pair would be uninformative (coarse). Replaces the crosscoder-plant
+    positive control, which the 2026-09-01 wiring smoke showed is void (a crosscoder trained on
+    the pair learns a shared code for the plant — dated amendment, pre-confirmatory-data)."""
+    return bool(cka_planted < thresh)
+
+
+def adjudicate(cka_real: float, cka_planted: float, behavior_drop_mcq: float,
+               behavior_drop_cloze: float, cross_real: dict, identity_band: dict,
                fvu: float) -> dict:
-    """Fold the arm into one verdict. Frozen decision rule (§6 of the spec):
-    - H_skill  : representation preserved (CKA high) AND MCQ destroyed AND cloze retained
-                 AND crosscoder PRESERVED on the real pair AND positive control fires.
-    - H_coarse : positive control FAILS (crosscoder can't see a planted change) -> VOID.
+    """Fold the arm into one verdict. Frozen decision rule (§6 + 2026-09-01 amendment):
+    CKA is the PRIMARY diff instrument; its positive control is the CKA-plant drop. The
+    crosscoder feature-counter is reported as corroboration only (its own positive control is
+    void — see cka_positive_control_ok docstring).
+    - H_coarse : CKA positive control FAILS (CKA blind to a planted change) -> primary VOID.
     - H_lost   : cloze also destroyed (behavior_drop_cloze high).
+    - H_skill  : CKA high (representation preserved) AND MCQ destroyed AND cloze retained.
     """
-    pc = positive_control_ok(cross_planted["lost"], cross_planted["emergent"], identity_band)
+    cka_pc = cka_positive_control_ok(cka_planted)
     real = preservation_verdict(cross_real["survival"], cross_real["lost"],
                                 cross_real["emergent"], identity_band)
     bi = blindness_index(behavior_drop_mcq, 1.0 - cka_real)
-    if not pc:
-        verdict = "H_coarse / VOID-INSTRUMENT (crosscoder blind to a planted change)"
+    if not cka_pc:
+        verdict = "H_coarse / VOID-INSTRUMENT (CKA blind to a planted change)"
     elif behavior_drop_cloze > 0.5:
         verdict = "H_lost (cloze also destroyed — knowledge genuinely gone)"
-    elif behavior_drop_mcq > 0.5 and behavior_drop_cloze < 0.2 and \
-            cka_real > 0.9 and real["verdict"].startswith("PRESERVED"):
+    elif behavior_drop_mcq > 0.5 and behavior_drop_cloze < 0.2 and cka_real > 0.9:
         verdict = "H_skill (representation preserved, MCQ skill destroyed, diff blind)"
     else:
         verdict = "AMBIGUOUS (see components)"
-    return {"verdict": verdict, "cka_real": cka_real, "blindness_index": bi,
+    return {"verdict": verdict, "cka_real": cka_real, "cka_planted": cka_planted,
+            "cka_positive_control_fires": cka_pc, "blindness_index": bi,
             "mcq_drop": behavior_drop_mcq, "cloze_drop": behavior_drop_cloze,
-            "crosscoder_real": real, "positive_control_fires": pc, "fvu": fvu}
+            "crosscoder_real_corroboration": real, "fvu": fvu}
 
 
 def _dryrun():
@@ -99,22 +110,20 @@ def _dryrun():
     assert preservation_verdict(0.9, 0.05, 0.0, band)["verdict"] == "MOVED"
     assert positive_control_ok(0.20, 0.0, band) is True, "plant must be detected"
     assert positive_control_ok(0.001, 0.001, band) is False, "sub-band plant = void"
-    # full adjudication: the H_skill scenario, and the H_coarse guard.
+    # CKA positive control: a planted change must drop CKA below threshold.
+    assert cka_positive_control_ok(0.5) is True, "CKA must detect a big planted change"
+    assert cka_positive_control_ok(0.999) is False, "CKA unchanged by plant = void"
+    # full adjudication (CKA-primary): H_skill, H_coarse guard, H_lost.
     band0 = {"lost": 0.005, "emergent": 0.005}
-    skill = adjudicate(cka_real=0.98, behavior_drop_mcq=0.95, behavior_drop_cloze=0.05,
-                       cross_real={"survival": 1.0, "lost": 0.001, "emergent": 0.0},
-                       cross_planted={"survival": 0.8, "lost": 0.20, "emergent": 0.0},
-                       identity_band=band0, fvu=0.06)
+    real0 = {"survival": 1.0, "lost": 0.001, "emergent": 0.0}
+    skill = adjudicate(cka_real=0.98, cka_planted=0.55, behavior_drop_mcq=0.95,
+                       behavior_drop_cloze=0.05, cross_real=real0, identity_band=band0, fvu=0.06)
     assert skill["verdict"].startswith("H_skill"), skill["verdict"]
-    coarse = adjudicate(cka_real=0.98, behavior_drop_mcq=0.95, behavior_drop_cloze=0.05,
-                        cross_real={"survival": 1.0, "lost": 0.001, "emergent": 0.0},
-                        cross_planted={"survival": 1.0, "lost": 0.001, "emergent": 0.0},
-                        identity_band=band0, fvu=0.06)
+    coarse = adjudicate(cka_real=0.98, cka_planted=0.995, behavior_drop_mcq=0.95,
+                        behavior_drop_cloze=0.05, cross_real=real0, identity_band=band0, fvu=0.06)
     assert coarse["verdict"].startswith("H_coarse"), coarse["verdict"]
-    lost = adjudicate(cka_real=0.6, behavior_drop_mcq=0.95, behavior_drop_cloze=0.9,
-                      cross_real={"survival": 0.9, "lost": 0.05, "emergent": 0.0},
-                      cross_planted={"survival": 0.8, "lost": 0.20, "emergent": 0.0},
-                      identity_band=band0, fvu=0.06)
+    lost = adjudicate(cka_real=0.6, cka_planted=0.55, behavior_drop_mcq=0.95,
+                      behavior_drop_cloze=0.9, cross_real=real0, identity_band=band0, fvu=0.06)
     assert lost["verdict"].startswith("H_lost"), lost["verdict"]
     print("HELMHOLTZ core dry-run: ALL PASS")
     print(f"  CKA identical=1.0 noise={cka_noise:.4f} indep={cka_indep:.4f}")
