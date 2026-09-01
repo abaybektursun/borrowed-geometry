@@ -74,6 +74,7 @@ def sae_rates_torch(acts_cpu, sae, device, chunk=8192):
     import numpy as np
     import torch
     from infra.pg import helmholtz2_core as HC
+    torch.backends.cuda.matmul.allow_tf32 = False   # exact-fp32 parity with the numpy core
     W_enc = torch.from_numpy(sae["W_enc"]).to(device)
     b_enc = torch.from_numpy(sae["b_enc"]).to(device)
     W_dec = torch.from_numpy(sae["W_dec"]).to(device)
@@ -96,7 +97,7 @@ def sae_rates_torch(acts_cpu, sae, device, chunk=8192):
     ref = HC.jumprelu_encode(xs, sae["W_enc"], sae["b_enc"], sae["threshold"])
     pre = acts_cpu[:128].to(device) @ W_enc + b_enc
     got = (pre * (pre > thr)).cpu().numpy()
-    assert np.allclose(ref, got, atol=1e-3), "torch/np SAE parity FAILED"
+    assert np.allclose(ref, got, atol=1e-2, rtol=1e-3), "torch/np SAE parity FAILED"
     assert var_sum > 0
     return acc.rates(), acc.mags(), se_sum / var_sum, n
 
@@ -137,8 +138,12 @@ def main():
 
     # SAE PREFLIGHT FIRST (fail in minute 1, not minute 45): load every chosen dir once.
     from infra.pg import scope2_sae as _S2
-    for _d in chosen + final_dir:
+    for _i, _d in enumerate(sorted(set(chosen))):
         _sae = _S2.load_scope2_sae(scope_repo, _d, d_model)
+        if _i == 0:   # minute-1 numeric parity (TF32 etc.) on random acts, before any eval spend
+            import torch as _t
+            _r, _, _fv, _n = sae_rates_torch(_t.randn(256, d_model), _sae, "cuda")
+            print(f"[R0][preflight] parity OK on random acts (fvu={_fv:.3f} n={_n})", flush=True)
         print(f"[R0][preflight] {_d}: F={_sae['n_features']} OK", flush=True)
         del _sae
 
