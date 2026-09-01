@@ -256,7 +256,7 @@ def main():
         scope_repo = bind["scope_repo"]["repo"]
         chosen = bind["scope_repo"]["chosen_dirs"]
         lay_of = lambda d: int(re.search(r"layer_(\d+)", d).group(1))
-        primary = sorted([d for d in chosen if "resid_post_all" not in d and "width_64k" in d], key=lay_of)
+        primary = sorted([d for d in chosen if "resid_post_all" not in d and "width_65k" in d], key=lay_of)
         final_dir = [d for d in chosen if "resid_post_all" in d]
         dir_by_layer = {lay_of(d): d for d in primary} | {lay_of(d): d for d in final_dir}
         mid_layer = bind["scope_repo"]["mid_layer"]

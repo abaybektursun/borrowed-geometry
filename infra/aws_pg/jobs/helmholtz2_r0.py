@@ -126,8 +126,8 @@ def main():
     import re
     lay_of = lambda d: int(re.search(r"layer_(\d+)", d).group(1))
     single_primary = sorted([d for d in chosen if "resid_post_all" not in d
-                             and "width_64k" in d], key=lay_of)
-    stability = [d for d in chosen if "resid_post_all" not in d and "width_64k" not in d]
+                             and "width_65k" in d], key=lay_of)
+    stability = [d for d in chosen if "resid_post_all" not in d and "width_65k" not in d]
     final_dir = [d for d in chosen if "resid_post_all" in d]
     assert single_primary and final_dir, (single_primary, final_dir)
     mid_layer = bind["scope_repo"]["mid_layer"]
