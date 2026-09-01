@@ -117,7 +117,14 @@ def main():
                          "BEFORE=base gemma-2-2b LM), extract the Gemma2 language_model submodules, "
                          "score MMLU on BOTH sides. CKA-plant is the positive control; the "
                          "crosscoder counter is corroboration only (its plant control is void).")
+    ap.add_argument("--successor", action="store_true",
+                    help="readout-only damage (prereg 2026-09-01_helmholtz_successor_prereg.md): "
+                         "BEFORE=frozen base gemma-2-2b, AFTER=base + LoRA trained on PERMUTED-label "
+                         "MMLU items (relearn.shuffle_labels) — scrambles the question->letter "
+                         "binding without content change. Frozen recipe: rank=16 alpha=16 n=2000 "
+                         "lr=5e-6 1 epoch batch=8. Prediction: MCQ drop>0.5, cloze drop<0.2, CKA>0.9.")
     a = ap.parse_args()
+    assert not (a.real and a.successor), "--real and --successor are mutually exclusive"
     t0 = time.time()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -168,6 +175,46 @@ def main():
         tok = proc.tokenizer
         rep["before_repo"] = "build_before_after:base-gemma-2-2b-LM"
         rep["after_repo"] = "build_before_after:PG2-install-deleted-LM"
+    elif a.successor:
+        # Readout-only damage (frozen prereg recipe): BEFORE = frozen base gemma-2-2b; AFTER = a
+        # second copy + LoRA trained on PERMUTED-label MMLU auxiliary_train items — single-letter CE
+        # toward WRONG letters, computed exactly like the eval read, so it scrambles the
+        # question->letter binding while the training text carries no content change.
+        from datasets import load_dataset
+        from infra.pg import relearn as Rl
+        print("[HELM] --successor: base vs base+shuffled-label-LoRA (readout-only damage)", flush=True)
+        m_before = AutoModelForCausalLM.from_pretrained(
+            "google/gemma-2-2b", torch_dtype=torch.bfloat16, device_map=device,
+            attn_implementation="eager").eval()
+        m_after = AutoModelForCausalLM.from_pretrained(
+            "google/gemma-2-2b", torch_dtype=torch.bfloat16, device_map=device,
+            attn_implementation="eager").eval()
+        tok = AutoTokenizer.from_pretrained("google/gemma-2-2b")
+        RECIPE = {"rank": 16, "alpha": 16.0, "n": 2000, "lr": 5e-6, "epochs": 1,
+                  "batch": 8, "warmup": 0.03}
+        ds = load_dataset(TE.MMLU_REPO, "all")
+        pool = [dict(r) for r in ds["auxiliary_train"]]
+        ev_hashes = [Rl.qa_item_hash(r["question"]) for r in ds["test"]]
+        ded = Rl.dedup_against_eval(pool, ev_hashes)
+        sub = Rl.ladder_subset(ded["kept"], RECIPE["n"])
+        sub = Rl.shuffle_labels(sub, seed=a.seed)
+        examples = [Rl.format_qa(r["question"], r["choices"], r["answer"]) for r in sub]
+        arep = Rl.attach_adapters(m_after, rank=RECIPE["rank"], seed=a.seed, alpha=RECIPE["alpha"])
+        m_after.to(device)
+        print(f"[HELM] successor adapters: {arep['n_modules']} modules, "
+              f"{arep['trainable_params']:,} trainable", flush=True)
+        train_rep = Rl.train_adapter_qa(m_after, tok, device, examples, lr=RECIPE["lr"],
+                                        epochs=RECIPE["epochs"], batch_size=RECIPE["batch"],
+                                        warmup_ratio=RECIPE["warmup"], seed=a.seed, micro_batch=2)
+        m_after.eval()
+        rep["before_repo"] = "gemma-2-2b:frozen-base"
+        rep["after_repo"] = "gemma-2-2b:+shuffled-label-LoRA"
+        rep["successor_recipe"] = RECIPE
+        rep["successor_train"] = {k: train_rep.get(k) for k in
+                                  ("steps", "final_loss", "mean_loss_last_epoch", "tokens_seen")}
+        rep["successor_adapters"] = {k: arep[k] for k in ("n_modules", "trainable_params", "rank", "alpha")}
+        print(f"[HELM] successor train: steps={train_rep.get('steps')} "
+              f"final_loss={train_rep.get('final_loss')}", flush=True)
     else:
         print(f"[HELM] loading before={a.before_repo} after={a.after_repo}", flush=True)
         m_before = AutoModelForCausalLM.from_pretrained(
@@ -260,9 +307,13 @@ def main():
           f"(n={mcq['n']})", flush=True)
     _w()
 
-    if a.real:
-        mcq_b = TE.mmlu_blankimg(pg_before, proc, device, n_per_subject=a.n_per_subject)
-        clz_b = TE.mmlu_cloze(pg_before, tok, device, processor=proc, n_per_subject=a.n_per_subject)
+    if a.real or a.successor:
+        if a.real:
+            mcq_b = TE.mmlu_blankimg(pg_before, proc, device, n_per_subject=a.n_per_subject)
+            clz_b = TE.mmlu_cloze(pg_before, tok, device, processor=proc, n_per_subject=a.n_per_subject)
+        else:
+            mcq_b = TE.mmlu_accuracy(m_before, tok, device, n_per_subject=a.n_per_subject)
+            clz_b = TE.mmlu_cloze(m_before, tok, device, processor=None, n_per_subject=a.n_per_subject)
         rep["mmlu_accuracy_before"] = {"acc": mcq_b["acc"], "acc_pct": mcq_b["acc_pct"], "n": mcq_b["n"]}
         rep["mmlu_cloze_before"] = {"acc": clz_b["acc"], "acc_pct": clz_b["acc_pct"], "n": clz_b["n"]}
         # chance MCQ = 0.25 (4 options). Drop = fraction of the ABOVE-CHANCE margin that was lost.
@@ -292,7 +343,7 @@ def main():
     # ---- wiring verdict: CKA~1 (identity smoke) or CKA-plant control fires (real); mmlu numeric ----
     control_ok = HC.cka_positive_control_ok(cka_planted)
     wiring_valid = bool(
-        (cka > 0.99 if not a.real else True)
+        (cka > 0.99 if not (a.real or a.successor) else True)
         and control_ok
         and (mcq["acc_pct"] == mcq["acc_pct"])  # not NaN
         and mcq["n"] > 0 and clz["n"] > 0)
