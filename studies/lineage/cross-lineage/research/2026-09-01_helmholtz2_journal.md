@@ -59,3 +59,22 @@
 - Lesson for the launcher pattern: a retry loop around `pg run` must treat watch rc=5
   (instance not found) as transient right after a successful launch — retry the WATCH, not
   the LAUNCH. (Candidate pg.py fix, out of scope mid-run.)
+
+## 2026-09-01 · S1 — first control numbers + two instrument lessons (R0 iterations 3-4)
+Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
+- Behavior (identical across 3 independent runs — deterministic): pt MCQ 65.61 / cloze 50.88;
+  it MCQ 62.46 / cloze 47.89 (n=570). Prediction 1 was WRONG in direction: IT is BELOW PT on
+  MCQ for gemma-3-4b (recorded; the known-change pair is a capability-DEGRADING tune here,
+  which if anything strengthens it as a pipeline positive control).
+- CKA pt-vs-it: L9 .9957, L17 .9876, L22 .9802, L29 .9403, L33 .3070 (final layer moves
+  enormously). FVU on-distribution: 0.001–0.26 — shipped SAEs reconstruct well (pt side).
+- LESSON (power): tau=1e-3 made the identity band noise-dominated (lost-band 0.12–0.21 from
+  rare-feature rate estimation at 16k split-half tokens) → the KNOWN change fired nowhere.
+  Fix, on control data as designed: tau swept {3e-3,1e-2,3e-2}, band and diff now computed at
+  IDENTICAL estimation statistics (h1-vs-h2 splits both sides), frozen selection rule =
+  smallest tau with ≥3 sites firing.
+- LESSON (parity): JumpReLU knife edge — near-threshold entries flip between BLAS backends;
+  elementwise code tolerance can never absorb a 0↔pre jump (first hit at width 262k). Parity
+  now = PRE-activation tolerance + gate agreement off the edge (margin 5%·(1+|thr|)).
+- Behavior now reusable from the prior run's metrics artifact (--behavior-from-s3, source
+  URI recorded) — iteration cost control.

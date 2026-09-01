@@ -92,12 +92,18 @@ def sae_rates_torch(acts_cpu, sae, device, chunk=8192):
         recon = codes @ W_dec + b_dec
         se_sum += float(((x - recon) ** 2).sum().item())
         acc.add(codes.cpu().numpy())
-    # parity vs the pure core on a slice
+    # parity vs the pure core on a slice: PRE-activations under fp32 tolerance, and the
+    # JumpReLU gate only AWAY from the knife edge — an entry with pre ~ threshold flips
+    # legitimately between BLAS backends (at 262k width a flip is ~guaranteed), and its
+    # code jumps 0 <-> pre, which no elementwise tolerance can absorb.
     xs = acts_cpu[:128].numpy()
-    ref = HC.jumprelu_encode(xs, sae["W_enc"], sae["b_enc"], sae["threshold"])
-    pre = acts_cpu[:128].to(device) @ W_enc + b_enc
-    got = (pre * (pre > thr)).cpu().numpy()
-    assert np.allclose(ref, got, atol=1e-2, rtol=1e-3), "torch/np SAE parity FAILED"
+    pre_ref = xs @ sae["W_enc"] + sae["b_enc"]
+    pre_t = (acts_cpu[:128].to(device) @ W_enc + b_enc).cpu().numpy()
+    assert np.allclose(pre_ref, pre_t, atol=1e-2, rtol=1e-3), "torch/np PRE parity FAILED"
+    _margin = 0.05 * (1.0 + np.abs(sae["threshold"]))
+    _clear = np.abs(pre_ref - sae["threshold"]) > _margin
+    assert ((pre_ref > sae["threshold"]) == (pre_t > sae["threshold"]))[_clear].all(), \
+        "torch/np GATE parity FAILED off the knife edge"
     assert var_sum > 0
     return acc.rates(), acc.mags(), se_sum / var_sum, n
 
@@ -112,6 +118,8 @@ def main():
     ap.add_argument("--n-harvest-items", type=int, default=270)
     ap.add_argument("--seed", type=int, default=1337)
     ap.add_argument("--plant-cs", default="0.5,1.0,2.0")
+    ap.add_argument("--behavior-from-s3", default=None,
+                    help="metrics.json URI of a prior run; reuse its behavior_pt/behavior_it (provenance recorded)")
     ap.add_argument("--tau", type=float, default=1e-3, help="active-feature rate floor (draft; frozen post-R0)")
     a = ap.parse_args()
     t0 = time.time()
@@ -176,7 +184,17 @@ def main():
 
     # ---- behavior first (both models, both readouts, 570 items) ----
     beh = {}
-    for name, m in (("pt", m_pt), ("it", m_it)):
+    if a.behavior_from_s3:
+        bc = out / "behavior_prev.json"
+        subprocess.run(["aws", "s3", "cp", a.behavior_from_s3, str(bc), "--region", "us-east-1"], check=True)
+        prev = json.loads(bc.read_text())
+        for nm in ("pt", "it"):
+            rep[f"behavior_{nm}"] = prev[f"behavior_{nm}"]
+            beh[nm] = dict(prev[f"behavior_{nm}"])
+        rep["behavior_source"] = a.behavior_from_s3
+        print(f"[R0] behavior reused from artifact {a.behavior_from_s3}", flush=True)
+        _w()
+    for name, m in (() if a.behavior_from_s3 else (("pt", m_pt), ("it", m_it))):
         mcq = TE.mmlu_accuracy(m, tok, device, n_per_subject=a.n_per_subject)
         clz = TE.mmlu_cloze(m, tok, device, processor=None, n_per_subject=a.n_per_subject)
         beh[name] = {"mcq_acc": mcq["acc"], "mcq_pct": mcq["acc_pct"], "n": mcq["n"],
@@ -233,29 +251,43 @@ def main():
         B = acts_it[li].numpy()
         cka = HC.linear_cka(A, B)
         sae = S2.load_scope2_sae(scope_repo, dir_by_layer[li], d_model)
-        r_pt, m_pt_mag, fvu_pt, _ = sae_rates_torch(acts_pt[li], sae, device)
+        r_pt, _, fvu_pt, _ = sae_rates_torch(acts_pt[li], sae, device)
         r_it, _, fvu_it, _ = sae_rates_torch(acts_it[li], sae, device)
-        diff = HC.sae_diff_from_rates(r_pt, r_it, a.tau)
+        # band and diff at IDENTICAL estimation statistics: band = pt_h1 vs pt_h2 (16k vs 16k),
+        # diff = pt_h1 vs it_h2 (16k vs 16k). tau swept on CONTROL data (R0's whole purpose);
+        # a low tau makes rare-feature rate noise dominate 'lost' and kills the test's power.
         r_h1, _, _, _ = sae_rates_torch(acts_pt[li][half1], sae, device)
         r_h2, _, _, _ = sae_rates_torch(acts_pt[li][~half1], sae, device)
-        band = HC.identity_band_from_split(r_h1, r_h2, a.tau)
-        cka_h = HC.linear_cka(acts_pt[li][half1][: (~half1).sum()].numpy(),
-                              acts_pt[li][half1][: (~half1).sum()].numpy())
+        r_it_h2, _, _, _ = sae_rates_torch(acts_it[li][~half1], sae, device)
+        by_tau = {}
+        for tau in (3e-3, 1e-2, 3e-2):
+            band = HC.identity_band_from_split(r_h1, r_h2, tau)
+            diff = HC.sae_diff_from_rates(r_h1, r_it_h2, tau)
+            by_tau[str(tau)] = {"band": band, "diff": diff,
+                                "fires": bool(diff["lost"] > 2 * band["lost"] + 1e-4
+                                              or diff["dlog_rate"] > 2 * band["dlog_rate"])}
         sites[str(li)] = {"dir": dir_by_layer[li], "cka_pt_it": cka,
-                          "cka_identity_selfcheck": cka_h,
-                          "fvu_pt": fvu_pt, "fvu_it": fvu_it,
-                          "diff_pt_it": diff, "identity_band": band,
-                          "sae_fires_known_change":
-                              bool(diff["lost"] > band["lost"] * 2 + 1e-4
-                                   or diff["dlog_rate"] > band["dlog_rate"] * 2)}
-        print(f"[R0] L{li}: CKA={cka:.4f} fvu_pt={fvu_pt:.3f} fvu_it={fvu_it:.3f} "
-              f"surv={diff['survival']:.4f} lost={diff['lost']:.4f} dlog={diff['dlog_rate']:.4f} "
-              f"band(lost={band['lost']:.4f}, dlog={band['dlog_rate']:.4f}) "
-              f"fires={sites[str(li)]['sae_fires_known_change']}", flush=True)
+                          "fvu_pt": fvu_pt, "fvu_it": fvu_it, "by_tau": by_tau,
+                          "diff_full_tau1e2": HC.sae_diff_from_rates(r_pt, r_it, 1e-2),
+                          "sae_fires_known_change": any(v["fires"] for v in by_tau.values())}
+        print(f"[R0] L{li}: CKA={cka:.4f} fvu {fvu_pt:.3f}/{fvu_it:.3f} " +
+              " ".join(f"tau={t}: lost={v['diff']['lost']:.3f} vs band={v['band']['lost']:.3f}"
+                       + (" FIRES" if v["fires"] else "")
+                       for t, v in by_tau.items()), flush=True)
         rep["sites"] = sites
         _w()
         del sae
         torch.cuda.empty_cache()
+
+    # ---- frozen tau selection rule (control data only): smallest tau with >=3 sites firing
+    tau_star = None
+    for t in ("0.003", "0.01", "0.03"):
+        if sum(1 for sv in sites.values() if sv["by_tau"][t]["fires"]) >= 3:
+            tau_star = float(t)
+            break
+    rep["tau_star"] = tau_star
+    print(f"[R0] tau_star={tau_star}", flush=True)
+    _w()
 
     # ---- stability widths at the mid layer ----
     stab = {}
@@ -263,7 +295,7 @@ def main():
         sae = S2.load_scope2_sae(scope_repo, d, d_model)
         r_pt2, _, fv_p, _ = sae_rates_torch(acts_pt[mid_layer], sae, device)
         r_it2, _, fv_i, _ = sae_rates_torch(acts_it[mid_layer], sae, device)
-        stab[d] = {"diff": HC.sae_diff_from_rates(r_pt2, r_it2, a.tau),
+        stab[d] = {"diff": HC.sae_diff_from_rates(r_pt2, r_it2, 1e-2),
                    "fvu_pt": fv_p, "fvu_it": fv_i}
         del sae
         torch.cuda.empty_cache()
@@ -286,8 +318,9 @@ def main():
         planted[pidx] += alpha * u
         cka_p = HC.linear_cka(A_mid.numpy(), planted.numpy())
         r_pl, _, _, _ = sae_rates_torch(planted, sae_mid, device)
-        pd = HC.sae_diff_from_rates(r_clean, r_pl, a.tau)
-        band = sites[str(mid_layer)]["identity_band"]
+        tau_p = rep.get("tau_star") or 1e-2
+        pd = HC.sae_diff_from_rates(r_clean, r_pl, tau_p)
+        band = sites[str(mid_layer)]["by_tau"][str(tau_p)]["band"]
         plant[str(c)] = {"alpha": alpha, "cka_planted": cka_p, "sae_diff_planted": pd,
                          "cka_fires": bool(cka_p < 0.9),
                          "sae_fires": bool(pd["lost"] > band["lost"] * 2 + 1e-4
@@ -300,15 +333,18 @@ def main():
         _w()
 
     # ---- wiring verdict ----
-    any_sae_fires = any(s["sae_fires_known_change"] for s in sites.values())
+    any_sae_fires = rep.get("tau_star") is not None
     c1 = plant["1.0"]
     wiring_valid = bool(any_sae_fires and c1["cka_fires"] and c1["sae_fires"]
                         and beh["pt"]["mcq_acc"] > 0.30 and beh["it"]["mcq_acc"] > 0.30)
     rep["wiring_valid"] = wiring_valid
     rep["elapsed_s"] = time.time() - t0
     # draft thresholds artifact (frozen by commit AFTER review, BEFORE R1 scoring)
+    _ts = str(rep.get("tau_star") or 1e-2)
     (out / "metrics_thresholds_draft.json").write_text(json.dumps(
-        {"tau": a.tau, "per_site_identity_bands": {k: v["identity_band"] for k, v in sites.items()},
+        {"tau": rep.get("tau_star") or 1e-2,
+         "tau_rule": "smallest tau in {3e-3,1e-2,3e-2} with >=3 sites firing on the known change (control data only)",
+         "per_site_identity_bands": {k: v["by_tau"][_ts]["band"] for k, v in sites.items()},
          "fires_rule": "stat > 2x identity band (and CI excl 0 where per-item units exist)",
          "plant_c_primary": 1.0, "source_run": "results/h2_r0"}, indent=1))
     _w()
