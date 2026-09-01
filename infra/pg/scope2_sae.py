@@ -43,10 +43,11 @@ def load_scope2_sae(repo_id: str, sae_dir: str, d_model: int) -> dict:
     else:
         st = sorted(d.glob("*.safetensors"))
         assert st, f"no params.npz or .safetensors under {d}: {sorted(p.name for p in d.iterdir())}"
-        from safetensors.numpy import load_file
+        # safetensors.numpy cannot decode bf16 (Scope-2 stores bf16) -> load via torch, cast fp32
+        from safetensors.torch import load_file
         raw = {}
         for f in st:
-            raw.update(load_file(str(f)))
+            raw.update({k: v.float().numpy() for k, v in load_file(str(f)).items()})
     # canonicalize keys: accept exact names or unique substring matches (w_enc, encoder.weight...)
     params = {}
     for want in REQUIRED:
