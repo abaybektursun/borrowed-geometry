@@ -34,6 +34,12 @@ def hf_online_setup():
     can stream. Call FIRST in a job main(), before any transformers/datasets import. Fail-loud."""
     import os
     import subprocess
+    if os.environ.get("HF_TOKEN"):
+        # already provisioned (e.g. a Vast box with no aws CLI/creds — the launcher ships the
+        # read-scoped token via env); just flip online mode.
+        os.environ["HF_HUB_OFFLINE"] = "0"
+        os.environ["HF_DATASETS_OFFLINE"] = "0"
+        return
     tok = subprocess.run(
         ["aws", "ssm", "get-parameter", "--name", "/pg-lineage/hf-token", "--with-decryption",
          "--query", "Parameter.Value", "--output", "text", "--region", "us-east-1"],
