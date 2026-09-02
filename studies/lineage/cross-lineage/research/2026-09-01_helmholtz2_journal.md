@@ -102,3 +102,16 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   — G1s/G1k CE-descent evidence requires ≥2 epochs (ladder rungs use ≥4; recorded).
 - Ladders launched as two parallel pipelines (know 5M/20M/80M; skill 3 escalating rungs),
   types capped at g6e.4xlarge so both fit the 32-vCPU G quota concurrently.
+
+## 2026-09-01 · S2 mid-run observation (no design change; predictions logged pre-unblind of r2/r3)
+- know ladder: 5M/20M done, 80M training. At 20M: mcq_drop 0.251, cloze_drop 0.258, CE
+  descending (0.828) — content damage tracks both readouts together, as H_know construction
+  intends. G1k (≥0.5) not yet reached; 80M is the live candidate.
+- skill_r1 (8k×4ep, lr 1e-4): MCQ annihilated (margin drop 1.019 — below chance) but
+  **cloze_drop 0.563 >> 0.15 → G1s purity FAIL**. On gemma-3-4b the permuted-label problem
+  is INVERTED vs the gemma-2 successor: over-damage, not under-dose. PREDICTION (logged
+  before r2/r3 unblind): r2 and r3, being higher doses, will also fail G1s with equal or
+  larger cloze damage. If so, the frozen response applies: H_dose-skill — the dissociation
+  is PARKED as a boundary result; any lower-dose search would be labeled EXPLORATORY, never
+  folded into the confirmatory contrast. Rungs r2/r3 still run (frozen ladder; they document
+  the dose-response for the boundary claim).
