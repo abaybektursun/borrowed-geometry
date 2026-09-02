@@ -143,3 +143,12 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   full-parameter SFT (mini-ladder 5M/20M, fp32 training — bf16+AdamW@1e-5 would underflow
   the mantissa — cast back to bf16 for dtype-identical scoring; 80GB instance).
 - Both ladder pipelines self-terminated clean (3/3, 3/3). ~19 GPU-h spent on ladders.
+
+## 2026-09-02 · S2 — 80GB capacity drought; launcher moved into a Monitor
+- Full-FT mini-ladder blocked: 25 launch attempts (~1.7h), p5.4xlarge AND p4de.24xlarge
+  InsufficientInstanceCapacity in every AZ. Retry now runs as a persistent 10-min Monitor
+  (plain background loops keep getting externally killed; monitors survive).
+- Contingency, decided now: if the drought exceeds ~6h, implement the 48GB fallback —
+  full-FT with fp32-master SGD (fits L40S at ~36GB; G2's benign control uses the IDENTICAL
+  optimizer config, so the D-vs-B match stays internally consistent; divergence from the
+  LoRA arms' AdamW is across escalation stages, not within the contrast, and is disclosed).
