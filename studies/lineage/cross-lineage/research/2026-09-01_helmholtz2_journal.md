@@ -123,3 +123,15 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   damage is not constructible on gemma-3-4b by permuted-label LoRA in this frozen ladder;
   dissociation PARKED as a boundary result.
 - know_80m ~45% trained (CE ~0.90, descending).
+
+## 2026-09-02 · S2 — skill ladder TERMINAL: H_dose-skill FIRES (pre-registered boundary)
+- All three rungs annihilate content alongside the readout (mcq_drop/cloze_drop):
+  r1 1.019/0.563 · r2 0.968/0.997 · r3 0.998/0.976 — G1s fails everywhere, matching both
+  pre-unblind predictions. Frozen response applies: readout-pure damage is NOT constructible
+  by permuted-label LoRA on gemma-3-4b in this ladder; the skill/knowledge dissociation is
+  PARKED as a boundary result. Monotone confirmation: dose ↑ ⇒ content leakage ↑.
+- Interpretation note (exploratory, not a claim): on this substrate the permuted-label
+  intervention behaves as broad damage, unlike gemma-2-2b where the successor under-dosed —
+  the same recipe class lands on opposite sides of the damage spectrum across generations.
+- Program consequence: confirmatory contrast reduces to TWO-WAY discrimination
+  (D_know vs B), per the spec's H_dose branch ("the two-way D_know program still runs").
