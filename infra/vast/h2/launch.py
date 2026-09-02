@@ -8,7 +8,30 @@ Run via .pgvenv python (boto3 for PUT presigns). Usage: launch.py OFFER_ID TTL_S
 """
 import json, pathlib, subprocess, sys, time
 
-OFFER = int(sys.argv[1]); TTL = int(sys.argv[2])
+
+def pick_offer_auto():
+    """User policy (2026-09-02): (1) most efficient FAST hardware — bigger GPU wins when its
+    speedup beats its premium; (2) no network/other bottlenecks; (3) cheapest satisfying 1+2.
+    Mechanically: sm80/90 only (stock-torch kernels), reliability>0.98, cpu_ram>=64G,
+    listed inet_down>=800 (floor only — the runtime 50MB net probe is the real gate),
+    rank by DLPerf per dollar, tie-break cheaper."""
+    q = subprocess.run(["vastai", "search", "offers",
+                        "gpu_ram>=79 num_gpus=1 reliability>0.98 cpu_ram>=64 inet_down>=800",
+                        "-o", "dph", "--raw"], check=True, capture_output=True, text=True)
+    offs = [o for o in json.loads(q.stdout)
+            if any(k in o["gpu_name"] for k in ("A100", "H100", "H200"))
+            and o.get("dlperf") and o["dph_total"] < 4.0]
+    assert offs, "no eligible sm80/90 offer"
+    offs.sort(key=lambda o: (-o["dlperf"] / o["dph_total"], o["dph_total"]))
+    for o in offs[:3]:
+        print(f"  candidate {o['id']} {o['gpu_name']:<12} ${o['dph_total']:.3f}/h "
+              f"dlperf/$={o['dlperf']/o['dph_total']:.1f} rel={o['reliability2']:.3f} "
+              f"inet↓{o['inet_down']:.0f}", flush=True)
+    return offs[0]["id"]
+
+
+OFFER = pick_offer_auto() if sys.argv[1] == "auto" else int(sys.argv[1])
+TTL = int(sys.argv[2])
 BUCKET, REGION, PROFILE = "pg-lineage-769063704696", "us-east-1", "fuelos"
 IMAGE = "pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime"
 WT = pathlib.Path(__file__).resolve().parents[3]
