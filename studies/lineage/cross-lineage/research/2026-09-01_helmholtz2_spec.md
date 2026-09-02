@@ -265,3 +265,14 @@ per-instrument validation doses on this substrate:
   1−CKA; any arm whose CKA change is below that is reported "below validated sensitivity,"
   never "unchanged." tau_star=0.01 by the §6 rule (4/5 sites fire on the known change;
   identity bands at matched estimation statistics).
+
+## Amendment A2 (2026-09-01, pre-R2): the public-FT survey list, BOUND
+Queried HF `filter=base_model:finetune:google/gemma-3-4b-pt` sorted by downloads
+(2026-09-01). Frozen inclusion rule applied (full-weight, non-merge, non-quantized,
+actual fine-tunes): **google/gemma-3-4b-it** (also the R0 pair), **twinkle-ai/gemma-3-4B-T1-it**,
+**CEIA-UFG/Gemma-3-Gaia-PT-BR-4b-it**, **MBZUAI-Paris/Nile-Chat-4B**,
+**McGill-NLP/AfriqueGemma-4B**, **google/medgemma-4b-pt** (gated=auto — include iff the token
+clears it at seed time; else disclose). Excluded with reasons: mlx-community/* (quantized
+format ports), unsloth+zeromodels gemma-3-4b-pt (base re-uploads, not fine-tunes),
+hi-wesley/gemma3-vision-encoder (component), google/shieldgemma-2-4b-it (gated=manual,
+inaccessible). Each survives only if safetensors full-weights verify at seed time.
