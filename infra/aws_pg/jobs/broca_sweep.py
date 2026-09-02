@@ -23,10 +23,12 @@ class PatchedLM:
     output. mismatch='roll' shifts donor activations by one item within the batch (the
     mismatched-item null). Works for any kwargs mmlu_blankimg/mmlu_cloze pass."""
 
-    def __init__(self, donor, recipient, donor_layers, recip_layers, layer_idx, mismatch=False):
+    def __init__(self, donor, recipient, donor_layers, recip_layers, layer_idx, mismatch=False,
+                 transform=None):
         self.donor, self.recipient = donor, recipient
         self.dl, self.rl = donor_layers[layer_idx], recip_layers[layer_idx]
         self.mismatch = mismatch
+        self.transform = transform   # NOETHER: optional per-token map on the captured donor residual
         self._cap = None
 
     def __call__(self, **kw):
@@ -45,6 +47,8 @@ class PatchedLM:
         assert cap is not None
         if self.mismatch:
             cap = torch.roll(cap, shifts=1, dims=0)
+        if self.transform is not None:
+            cap = self.transform(cap)
 
         def rep_hook(m, a, out):
             assert (out[0] if isinstance(out, tuple) else out).shape == cap.shape, \
