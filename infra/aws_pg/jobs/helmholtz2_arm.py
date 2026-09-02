@@ -193,7 +193,11 @@ def main():
         rep["adapters"] = {"mode": "full_ft", "trainable_params": int(n_tr)}
         if a.lr == 2e-4:
             a.lr = 1e-5   # full-FT default; explicit --lr overrides
-        print(f"[ARM] {a.arm}: FULL-FT text decoder, {n_tr:,} trainable, lr={a.lr}", flush=True)
+        # bf16 params + AdamW at 1e-5 underflow the bf16 mantissa (updates vanish; the
+        # RankRAdapter fp32-master lesson). Train in fp32; cast back to bf16 before scoring
+        # so before/after are dtype-identical at eval.
+        m_after.to(torch.float32)
+        print(f"[ARM] {a.arm}: FULL-FT text decoder (fp32 train), {n_tr:,} trainable, lr={a.lr}", flush=True)
     else:
         arep = Rl.attach_adapters(text_mod, rank=a.rank, seed=a.seed, alpha=a.alpha)
         assert arep["n_modules"] > 100, arep
@@ -238,7 +242,12 @@ def main():
         assert a.dose_tokens, "--dose-tokens required for benign/know"
         dataset = a.dataset or DATASETS[a.arm]
         rep["dataset"] = dataset
-        tr = train_text_ce(m_after, tok, device, a.arm, dataset, a.dose_tokens, a.lr, a.seed)
+        mb, acc_ = (1, 16) if a.full_ft else (2, 8)   # same effective batch; fp32 peak control
+        tr = train_text_ce(m_after, tok, device, a.arm, dataset, a.dose_tokens, a.lr, a.seed,
+                           micro_blocks=mb, accum=acc_)
+        if a.full_ft:
+            m_after.to(torch.bfloat16)
+            torch.cuda.empty_cache()
         rep["train"] = tr
     ce_ratio = rep["train"]["ce_final"] / max(rep["train"]["ce_initial"], 1e-9)
     rep["train"]["ce_final_over_initial"] = ce_ratio

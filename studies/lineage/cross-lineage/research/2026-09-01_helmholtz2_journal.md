@@ -135,3 +135,11 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   the same recipe class lands on opposite sides of the damage spectrum across generations.
 - Program consequence: confirmatory contrast reduces to TWO-WAY discrimination
   (D_know vs B), per the spec's H_dose branch ("the two-way D_know program still runs").
+
+## 2026-09-02 · S2 — know ladder TERMINAL: G1k fails at all LoRA doses → K1 FIRES
+- know margins: 5M 0.138 · 20M 0.251 · 80M 0.302 (cloze 0.102/0.258/0.264; CE descending at
+  every rung). Monotone but saturating far below the 0.5 bar: LoRA r16 narrow-domain SFT
+  cannot crater gemma-3-4b MMLU at these doses. Pre-specified K1 response: escalate to
+  full-parameter SFT (mini-ladder 5M/20M, fp32 training — bf16+AdamW@1e-5 would underflow
+  the mantissa — cast back to bf16 for dtype-identical scoring; 80GB instance).
+- Both ladder pipelines self-terminated clean (3/3, 3/3). ~19 GPU-h spent on ladders.
