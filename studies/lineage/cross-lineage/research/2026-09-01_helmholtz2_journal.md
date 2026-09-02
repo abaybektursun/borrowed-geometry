@@ -216,3 +216,8 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   the 1e-5 ladder, jump to the pre-declared harsher rung (5M @ lr 5e-5) on the same warm box.
   The 1e-5 ladder's artifacts are preserved to s3 results/h2_fullft_vast/ladder_1e5/ first.
 - If 5e-5 fails G1k too, the K1 chain is exhausted per the standing pre-declaration.
+
+## 2026-09-02 · TERMINAL — 5e-5 rung GATE=FAIL (0.158); K1 exhausted; H_dose verdict; program closes
+- fullft AdamW 5e-5 @5M: mcq_drop 0.158, cloze 0.076, CE desc 0.826 → G1k FAIL. Per the
+  standing pre-declaration the K1 chain ends here. Boundary verdict recorded in the result doc.
+- Vast accounting: 4 instances total, all destroyed (verified NONE); ≈$11 of $44.44 credit.

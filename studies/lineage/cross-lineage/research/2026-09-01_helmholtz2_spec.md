@@ -276,3 +276,11 @@ clears it at seed time; else disclose). Excluded with reasons: mlx-community/* (
 format ports), unsloth+zeromodels gemma-3-4b-pt (base re-uploads, not fine-tunes),
 hi-wesley/gemma3-vision-encoder (component), google/shieldgemma-2-4b-it (gated=manual,
 inaccessible). Each survives only if safetensors full-weights verify at seed time.
+
+## §11 Grid disposition — unblinded once, 2026-09-02
+H_dose fired for BOTH damage arms before any discrimination cell could be scored: no dose in
+the frozen ladders (LoRA 5M/20M/80M; full-FT SGD 5M/20M; full-FT AdamW 5M@1e-5, 5M@5e-5 — the
+20M@1e-5 rung resource-truncated pre-outcome, 60M out of TTL scope) reached G1k (≥0.5 MCQ
+margin drop, CE descending), and no D_skill rung passed G1s purity. The discrimination columns
+are therefore NOT SCORED — per the falsification table this is the H_dose terminal branch, not
+a missing analysis. Full dose-response record + verdict: 2026-09-02_helmholtz2_result.md.
