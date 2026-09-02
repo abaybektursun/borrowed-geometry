@@ -195,3 +195,16 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   strays. Found+destroyed (~$1 leak).
 - Attempt 4 LIVE: 49654226 A100-PCIE @ $0.990/h, listed 5.2Gbps, net-probe armed. Watcher +
   TTL dead-man + health check on. Vast spend so far ≈ $6 of $44.44.
+
+## 2026-09-02 · S2 — SGD fallback terminal (inert); Vast pacing; PRE-DECLARATION
+- AWS SGD full-FT ladder terminal: 5M mcq_drop 0.043, 20M mcq_drop 0.000 (CE descending both)
+  — fp32-master plain SGD at lr 2e-3 is an INERT damage vehicle at these doses. Record closed;
+  corroborates that AdamW's adaptivity, not parameter count, drives fast damage.
+- Vast A100 full-FT AdamW: ~33s/step (fp32, micro1, grad-ckpt, PCIE). 5M gate ≈ +2.5h ($3.5);
+  20M ≈ 12h more; 60M unreachable inside the 14h dead-man — if needed, the dead-man gets
+  extended via ssh before 20M, and 60M is out of scope for this ladder.
+- PRE-DECLARED (before the 5M gate unblinds, per K1's "harsher full-parameter SFT"): if both
+  1e-5 rungs (5M, 20M) fail G1k, ONE final escalation rung runs: 5M tokens @ lr 5e-5. If that
+  also fails, the K1 chain is exhausted → boundary verdict: ≥0.5-margin capability damage is
+  not constructible on gemma-3-4b within this program's frozen dose/budget ladders — reported
+  as such with the full three-ladder record (LoRA/SGD/AdamW), no further improvisation.
