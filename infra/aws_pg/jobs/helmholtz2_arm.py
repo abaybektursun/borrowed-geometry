@@ -29,6 +29,15 @@ DATASETS = {"know": "codeparrot/codeparrot-clean",       # ungated, field 'conte
 CHANCE = 0.25
 
 
+def _fetch(uri, dest):
+    """Presigned-HTTP (no AWS creds on rented boxes) or aws-cli S3 fetch."""
+    if str(uri).startswith("http"):
+        import urllib.request
+        urllib.request.urlretrieve(uri, str(dest))
+    else:
+        subprocess.run(["aws", "s3", "cp", uri, str(dest), "--region", "us-east-1"], check=True)
+
+
 def _text_module(model):
     from infra.aws_pg.jobs.helmholtz2_r0 import resolve_gemma3_layers
     layers = resolve_gemma3_layers(model)
@@ -173,12 +182,12 @@ def main():
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     bind_p = out / "bind.json"
-    subprocess.run(["aws", "s3", "cp", a.bind_s3, str(bind_p), "--region", "us-east-1"], check=True)
+    _fetch(a.bind_s3, bind_p)
     bind = json.loads(bind_p.read_text())
     thresholds = None
     if a.thresholds_s3:
         th_p = out / "thresholds.json"
-        subprocess.run(["aws", "s3", "cp", a.thresholds_s3, str(th_p), "--region", "us-east-1"], check=True)
+        _fetch(a.thresholds_s3, th_p)
         thresholds = json.loads(th_p.read_text())
     assert not (a.score_sites and thresholds is None), "--score-sites requires --thresholds-s3 (frozen bands)"
 
@@ -232,9 +241,9 @@ def main():
     if a.load_adapter_s3:
         assert not a.full_ft and a.train_metrics_s3, "--load-adapter-s3 needs LoRA mode + --train-metrics-s3"
         ad_p = out / "adapter_loaded.pt"
-        subprocess.run(["aws", "s3", "cp", a.load_adapter_s3, str(ad_p), "--region", "us-east-1"], check=True)
+        _fetch(a.load_adapter_s3, ad_p)
         tm_p = out / "train_metrics_prev.json"
-        subprocess.run(["aws", "s3", "cp", a.train_metrics_s3, str(tm_p), "--region", "us-east-1"], check=True)
+        _fetch(a.train_metrics_s3, tm_p)
         prev = json.loads(tm_p.read_text())
         sd = torch.load(ad_p, map_location="cpu")
         missing, unexpected = text_mod.load_state_dict(sd, strict=False)
