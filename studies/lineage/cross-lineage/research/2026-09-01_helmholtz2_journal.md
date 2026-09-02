@@ -184,3 +184,14 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
 - Attempt 3 LIVE: H100 SXM 49653581 @ $1.735/h (sm_90 ✓). Ladder {5M,20M,60M} AdamW fp32,
   early-exit on G1k pass; worst case ≈ 8h ≈ $14 of the $44.44 credit; TTL dead-man (API
   DELETE, prompt-free) + fixed watcher armed.
+
+## 2026-09-02 · S2 — Vast attempts 3-4: slow-net host dumped; GHOST instance lesson
+- Attempt 3 (H100 SXM): host network crawled at ~0.2MB/s (1.6GB of 9GB in 2.2h) — destroyed
+  (~$4). Driver now runs a 50MB ranged NET PROBE first and self-aborts rc=9 under 10MB/s
+  (10¢ probe vs $21 idle), + hf_transfer parallel downloads.
+- GHOST INSTANCE: a create that returned success=False (the vanished A100-SXM offer) had
+  still CREATED instance 49653578, silently billing. LESSON: after ANY vast create attempt —
+  including failed ones — reconcile `vastai show instances` against expected ids and destroy
+  strays. Found+destroyed (~$1 leak).
+- Attempt 4 LIVE: 49654226 A100-PCIE @ $0.990/h, listed 5.2Gbps, net-probe armed. Watcher +
+  TTL dead-man + health check on. Vast spend so far ≈ $6 of $44.44.
