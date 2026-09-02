@@ -221,3 +221,10 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
 - fullft AdamW 5e-5 @5M: mcq_drop 0.158, cloze 0.076, CE desc 0.826 → G1k FAIL. Per the
   standing pre-declaration the K1 chain ends here. Boundary verdict recorded in the result doc.
 - Vast accounting: 4 instances total, all destroyed (verified NONE); ≈$11 of $44.44 credit.
+
+## 2026-09-02 · BROCA opened (successor program; own branch science/broca)
+- Spec drafted with the H-1/H-2 mistake ledger as a first-class section; pure core dry-run
+  PASS (all four verdict branches reachable); sweep job engineered as ONE server-side runbook
+  (preflight self-patch identity gate, baselines once, nulls BEFORE contrast, frozen pass-2
+  bracketing, gated Arms 2/3). Frozen at tag broca-freeze-2026-09-02; launching on cached
+  gemma-2-gen weights, budget ≈ $12.
