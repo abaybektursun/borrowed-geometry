@@ -137,6 +137,10 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-per-subject", type=int, default=10)
     ap.add_argument("--score-sites", action="store_true")
+    ap.add_argument("--full-ft", action="store_true",
+                    help="K1 escalation: full-parameter SFT of the text decoder instead of LoRA. "
+                         "Needs an 80GB GPU (p5.4xlarge/p4de): bf16 weights + fp32 AdamW states "
+                         "~55GB. lr default drops to 1e-5.")
     ap.add_argument("--n-harvest-items", type=int, default=270)
     a = ap.parse_args()
     t0 = time.time()
@@ -177,12 +181,21 @@ def main():
     for p in m_after.parameters():
         p.requires_grad_(False)
     text_mod = _text_module(m_after)
-    arep = Rl.attach_adapters(text_mod, rank=a.rank, seed=a.seed, alpha=a.alpha)
+    if a.full_ft:
+        for prm in text_mod.parameters():
+            prm.requires_grad_(True)
+        n_tr = sum(p.numel() for p in text_mod.parameters() if p.requires_grad)
+        rep["adapters"] = {"mode": "full_ft", "trainable_params": int(n_tr)}
+        if a.lr == 2e-4:
+            a.lr = 1e-5   # full-FT default; explicit --lr overrides
+        print(f"[ARM] {a.arm}: FULL-FT text decoder, {n_tr:,} trainable, lr={a.lr}", flush=True)
+    else:
+        arep = Rl.attach_adapters(text_mod, rank=a.rank, seed=a.seed, alpha=a.alpha)
+        assert arep["n_modules"] > 100, arep
+        rep["adapters"] = {k: arep[k] for k in ("n_modules", "trainable_params", "rank", "alpha")}
+        print(f"[ARM] {a.arm}: {arep['n_modules']} adapted modules, "
+              f"{arep['trainable_params']:,} trainable", flush=True)
     m_after.to(device)
-    assert arep["n_modules"] > 100, arep
-    rep["adapters"] = {k: arep[k] for k in ("n_modules", "trainable_params", "rank", "alpha")}
-    print(f"[ARM] {a.arm}: {arep['n_modules']} adapted modules, "
-          f"{arep['trainable_params']:,} trainable", flush=True)
     _w()
 
     # ---- train per arm ----
@@ -211,8 +224,9 @@ def main():
     rep["train"]["ce_final_over_initial"] = ce_ratio
     print(f"[ARM] trained: ce {rep['train']['ce_initial']:.4f} -> {rep['train']['ce_final']:.4f} "
           f"(ratio {ce_ratio:.3f})", flush=True)
-    torch.save({k: v for k, v in text_mod.state_dict().items() if ".A" in k or ".B" in k},
-               out / "adapter.pt")
+    if not a.full_ft:   # adapters are small; a full-FT checkpoint (8GB) is deliberately not saved
+        torch.save({k: v for k, v in text_mod.state_dict().items() if ".A" in k or ".B" in k},
+                   out / "adapter.pt")
     torch.cuda.empty_cache()
     m_before = AutoModelForImageTextToText.from_pretrained(
         a.base_repo, torch_dtype=torch.bfloat16, device_map=device,
