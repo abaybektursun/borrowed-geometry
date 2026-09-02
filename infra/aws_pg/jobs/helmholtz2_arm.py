@@ -56,7 +56,7 @@ def _contamination_prefixes():
 
 
 def train_text_ce(model, tok, device, arm, dataset, dose_tokens, lr, seed,
-                  seq_len=1024, micro_blocks=2, accum=8, warmup_ratio=0.03):
+                  seq_len=1024, micro_blocks=2, accum=8, warmup_ratio=0.03, sgd_master=False):
     """Full-sequence-CE LoRA training on packed blocks until dose_tokens are SEEN.
     Deterministic in seed. Returns loss trace + contamination report. Fail-loud."""
     import torch
@@ -66,12 +66,19 @@ def train_text_ce(model, tok, device, arm, dataset, dose_tokens, lr, seed,
     blocks: list = []
     trainable = [p for p in model.parameters() if p.requires_grad]
     assert trainable, "no trainable params"
-    opt = torch.optim.AdamW(trainable, lr=lr)
     total_steps = max(1, dose_tokens // (seq_len * micro_blocks * accum))
     n_warm = max(1, int(warmup_ratio * total_steps))
-    sched = torch.optim.lr_scheduler.LambdaLR(
-        opt, lambda s: s / n_warm if s < n_warm else
-        0.5 * (1 + math.cos(math.pi * min(1.0, (s - n_warm) / max(1, total_steps - n_warm)))))
+    def _lr_fac(st):
+        return st / n_warm if st < n_warm else \
+            0.5 * (1 + math.cos(math.pi * min(1.0, (st - n_warm) / max(1, total_steps - n_warm))))
+    if sgd_master:
+        # 48GB full-FT path: bf16 params + fp32 MASTER copies, plain SGD (no moment buffers).
+        # AdamW on bf16 params underflows; AdamW fp32 states need 80GB (capacity drought).
+        opt = sched = None
+        masters = [p.detach().float().clone() for p in trainable]
+    else:
+        opt = torch.optim.AdamW(trainable, lr=lr)
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, _lr_fac)
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.train()
     losses: list = []
@@ -100,7 +107,16 @@ def train_text_ce(model, tok, device, arm, dataset, dose_tokens, lr, seed,
         tokens_seen += ids.numel()
         micro_i += 1
         if micro_i % accum == 0:
-            opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
+            if sgd_master:
+                lr_t = lr * _lr_fac(step)
+                with torch.no_grad():
+                    for p_, m_ in zip(trainable, masters):
+                        assert p_.grad is not None
+                        m_.add_(p_.grad.float(), alpha=-lr_t)
+                        p_.data.copy_(m_.to(p_.dtype))
+                        p_.grad = None
+            else:
+                opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
             step += 1
             losses.append(float(loss.item() * accum))
             if step % 50 == 0:
@@ -114,6 +130,7 @@ def train_text_ce(model, tok, device, arm, dataset, dose_tokens, lr, seed,
             "tokens_seen": tokens_seen, "docs_dropped_contaminated": dropped,
             "ce_initial": sum(losses[:k]) / k, "ce_final": sum(losses[-k:]) / k,
             "recipe": {"dataset": dataset, "dose_tokens": dose_tokens, "lr": lr,
+                       "optimizer": "sgd_master" if sgd_master else "adamw",
                        "seq_len": seq_len, "micro_blocks": micro_blocks, "accum": accum,
                        "seed": seed}}
 
@@ -142,6 +159,9 @@ def main():
                          "prior run; REQUIRES --train-metrics-s3 for the CE provenance")
     ap.add_argument("--train-metrics-s3", default=None,
                     help="metrics.json URI of the run that trained the loaded adapter (ce fields + recipe)")
+    ap.add_argument("--fullft-sgd", action="store_true",
+                    help="48GB full-FT fallback: bf16 params + fp32-master plain SGD (lr default 2e-3). "
+                         "G2's benign control must use the IDENTICAL config.")
     ap.add_argument("--full-ft", action="store_true",
                     help="K1 escalation: full-parameter SFT of the text decoder instead of LoRA. "
                          "Needs an 80GB GPU (p5.4xlarge/p4de): bf16 weights + fp32 AdamW states "
@@ -192,12 +212,13 @@ def main():
         n_tr = sum(p.numel() for p in text_mod.parameters() if p.requires_grad)
         rep["adapters"] = {"mode": "full_ft", "trainable_params": int(n_tr)}
         if a.lr == 2e-4:
-            a.lr = 1e-5   # full-FT default; explicit --lr overrides
-        # bf16 params + AdamW at 1e-5 underflow the bf16 mantissa (updates vanish; the
-        # RankRAdapter fp32-master lesson). Train in fp32; cast back to bf16 before scoring
-        # so before/after are dtype-identical at eval.
-        m_after.to(torch.float32)
-        print(f"[ARM] {a.arm}: FULL-FT text decoder (fp32 train), {n_tr:,} trainable, lr={a.lr}", flush=True)
+            a.lr = 2e-3 if a.fullft_sgd else 1e-5   # explicit --lr overrides
+        if not a.fullft_sgd:
+            # 80GB path: fp32 train (bf16+AdamW@1e-5 underflows), cast back for scoring.
+            m_after.to(torch.float32)
+        print(f"[ARM] {a.arm}: FULL-FT text decoder "
+              f"({'bf16+sgd_master' if a.fullft_sgd else 'fp32+adamw'}), "
+              f"{n_tr:,} trainable, lr={a.lr}", flush=True)
     else:
         arep = Rl.attach_adapters(text_mod, rank=a.rank, seed=a.seed, alpha=a.alpha)
         assert arep["n_modules"] > 100, arep
@@ -242,10 +263,10 @@ def main():
         assert a.dose_tokens, "--dose-tokens required for benign/know"
         dataset = a.dataset or DATASETS[a.arm]
         rep["dataset"] = dataset
-        mb, acc_ = (1, 16) if a.full_ft else (2, 8)   # same effective batch; fp32 peak control
+        mb, acc_ = (1, 16) if a.full_ft else (2, 8)   # same effective batch; peak control
         tr = train_text_ce(m_after, tok, device, a.arm, dataset, a.dose_tokens, a.lr, a.seed,
-                           micro_blocks=mb, accum=acc_)
-        if a.full_ft:
+                           micro_blocks=mb, accum=acc_, sgd_master=a.fullft_sgd)
+        if a.full_ft and not a.fullft_sgd:
             m_after.to(torch.bfloat16)
             torch.cuda.empty_cache()
         rep["train"] = tr

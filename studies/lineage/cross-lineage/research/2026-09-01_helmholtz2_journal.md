@@ -152,3 +152,11 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   full-FT with fp32-master SGD (fits L40S at ~36GB; G2's benign control uses the IDENTICAL
   optimizer config, so the D-vs-B match stays internally consistent; divergence from the
   LoRA arms' AdamW is across escalation stages, not within the contrast, and is disclosed).
+
+## 2026-09-02 · S2 — drought >10h: 48GB fallback executed (per the journaled trigger)
+- 80GB launcher Monitor: ~10h, zero capacity across p5.4xlarge/p4de all AZs. Superseded
+  monitors stopped. Fallback implemented: --fullft-sgd = bf16 params + fp32-master plain SGD
+  (no moment buffers; ~36GB peak on L40S), lr 2e-3 frozen at launch, warmup+cosine as all
+  arms. G2's benign at qualifying dose will use the IDENTICAL optimizer config; the AdamW→SGD
+  divergence is across escalation stages (LoRA ladder vs full-FT ladder), never inside the
+  D-vs-B contrast, and is disclosed.
