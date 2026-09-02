@@ -19,9 +19,9 @@ pip install -q "transformers==5.9.0" "datasets==4.8.5" "accelerate>=1.10,<2" "sa
 export HF_HUB_ENABLE_HF_TRANSFER=1
 mkdir -p /workspace/out
 rc=0
-for dose in 5000000 20000000 60000000; do
-  name="fullft_know_${dose}"
-  python -m infra.aws_pg.jobs.helmholtz2_arm --arm know --full-ft --dose-tokens "$dose" --seed 0 \
+for dose in ${DOSES:-5000000 20000000 60000000}; do
+  name="fullft_know_${dose}${TAG:-}"
+  python -m infra.aws_pg.jobs.helmholtz2_arm --arm know --full-ft --dose-tokens "$dose" --seed 0 ${EXTRA_ARGS:-} \
     --bind-s3 "$BIND_URL" --out "/workspace/out/$name" 2>&1 | tee "/workspace/out/$name.log" || { rc=$?; break; }
   # early exit on gate pass: qualifying dose found, higher rungs unnecessary (saves money)
   python - "$name" << 'PYEOF'

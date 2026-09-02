@@ -208,3 +208,11 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   also fails, the K1 chain is exhausted → boundary verdict: ≥0.5-margin capability damage is
   not constructible on gemma-3-4b within this program's frozen dose/budget ladders — reported
   as such with the full three-ladder record (LoRA/SGD/AdamW), no further improvisation.
+
+## 2026-09-02 · S2 — RESOURCE TRUNCATION of the full-FT 1e-5 ladder (logged before any 20M data)
+- fullft AdamW 5M gate: mcq_drop 0.043 (= SGD's 5M, despite train-CE halving to ~0.5).
+  Projection: 20M would need a ~12x effect-per-4x-tokens jump to reach 0.5 — near-certain
+  FAIL at ~$11/12h. DECISION (resource-based, no 20M outcome exists to select on): truncate
+  the 1e-5 ladder, jump to the pre-declared harsher rung (5M @ lr 5e-5) on the same warm box.
+  The 1e-5 ladder's artifacts are preserved to s3 results/h2_fullft_vast/ladder_1e5/ first.
+- If 5e-5 fails G1k too, the K1 chain is exhausted per the standing pre-declaration.
