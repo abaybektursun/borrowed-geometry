@@ -172,3 +172,15 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
 - Credential hygiene: no AWS creds on the box — presigned GET (bind) + presigned PUTs
   (results tgz + DONE marker); only the read-scoped HF token ships over ssh.
 - AWS SGD 20M rung left running to complete the fallback's dose-response record.
+
+## 2026-09-02 · S2 — Vast iterations 1-3 (two cheap failures, now training on H100)
+- Attempt 1 (A100 PCIE $0.871/h): died in seconds — `hf_online_setup` shelled to the absent
+  aws CLI; fixed with the env-token fast path. Cost ~$0.06.
+- Attempt 2 (RTX PRO 6000 $1.295/h): `no kernel image` — Blackwell sm_120 vs torch-2.5.1
+  cu124 image. LESSON: pin sm80/90 (A100/H100) for stock torch images. Cost ~$0.6.
+- INCIDENT: `vastai destroy instance` PROMPTS and exits 0 on abort — both "destroyed"
+  instances kept billing (~$1.3 wasted) until yes-piped destroys, verified NONE remain.
+  LESSON: every scripted vast destroy must be `yes | vastai destroy ...` + verify.
+- Attempt 3 LIVE: H100 SXM 49653581 @ $1.735/h (sm_90 ✓). Ladder {5M,20M,60M} AdamW fp32,
+  early-exit on G1k pass; worst case ≈ 8h ≈ $14 of the $44.44 credit; TTL dead-man (API
+  DELETE, prompt-free) + fixed watcher armed.
