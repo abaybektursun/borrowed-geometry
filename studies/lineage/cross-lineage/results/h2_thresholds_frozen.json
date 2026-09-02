@@ -1,0 +1,47 @@
+{
+ "tau": 0.01,
+ "tau_rule": "smallest tau in {3e-3,1e-2,3e-2} with >=3 sites firing on the known change (control data only)",
+ "per_site_identity_bands": {
+  "9": {
+   "lost": 0.0988917306052856,
+   "emergent": 0.11764705882352941,
+   "dlog_rate": 0.047784123495818044,
+   "survival_floor": 0.9011082693947144
+  },
+  "17": {
+   "lost": 0.16056758775205376,
+   "emergent": 0.17251680358476476,
+   "dlog_rate": 0.06101070908050543,
+   "survival_floor": 0.8394324122479462
+  },
+  "22": {
+   "lost": 0.11471160077770577,
+   "emergent": 0.13545042125729098,
+   "dlog_rate": 0.055070795551047935,
+   "survival_floor": 0.8852883992222942
+  },
+  "29": {
+   "lost": 0.17380759902991108,
+   "emergent": 0.19563459983831852,
+   "dlog_rate": 0.06634455053199569,
+   "survival_floor": 0.826192400970089
+  },
+  "33": {
+   "lost": 0.13882863340563992,
+   "emergent": 0.10567090176634646,
+   "dlog_rate": 0.07202684165558401,
+   "survival_floor": 0.8611713665943601
+  }
+ },
+ "fires_rule": "stat > 2x identity band (and CI excl 0 where per-item units exist)",
+ "plant_c_primary": 1.0,
+ "source_run": "results/h2_r0",
+ "cka_plant_thresh": 0.995,
+ "plant_c_cka": 2.0,
+ "cka_identity_floor": 0.999,
+ "cka_sensitivity_floor": 0.005,
+ "amendment": "A1 2026-09-01: per-instrument plant validation; see spec",
+ "wiring_valid_amended": true,
+ "source_metrics_version": "C1vIIfDUW7sTaW2P6YQwYEPmeq4xPcO_",
+ "frozen_utc": "2026-09-02T00:31:45.205723+00:00"
+}
