@@ -160,3 +160,15 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   arms. G2's benign at qualifying dose will use the IDENTICAL optimizer config; the AdamW→SGD
   divergence is across escalation stages (LoRA ladder vs full-FT ladder), never inside the
   D-vs-B contrast, and is disclosed.
+
+## 2026-09-02 · S2 — Vast deployment (user-authorized; K1 AdamW executor)
+- Rationale: 80GB AWS drought >10h AND the 48GB SGD fallback proved too gentle (fullft_5m
+  mcq_drop 0.043 vs LoRA-5M 0.138 — plain SGD lacks AdamW's damaging adaptivity). User
+  authorized Vast; account credit $44.44 verified.
+- Launched instance 49652462: A100-PCIE-80GB @ $0.871/h (rel .994, cheapest eligible of a
+  fresh search). Ladder: full-FT AdamW fp32 {5M, 20M, 60M}, EARLY-EXIT on first G1k pass.
+- Money guards: box-side TTL dead-man destroy at 14h (max exposure ≈ $12.2); laptop Monitor
+  destroys on DONE or on driver-death-without-DONE; no auto paid retry; expected cost $6–10.
+- Credential hygiene: no AWS creds on the box — presigned GET (bind) + presigned PUTs
+  (results tgz + DONE marker); only the read-scoped HF token ships over ssh.
+- AWS SGD 20M rung left running to complete the fallback's dose-response record.
