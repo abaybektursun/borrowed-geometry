@@ -6,7 +6,17 @@ source /workspace/h2env
 export HF_HOME=/workspace/hf PYTHONPATH=/workspace/repo PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 cd /workspace/repo
 python -c "import torch; assert torch.cuda.get_device_properties(0).total_memory > 75e9, 'need 80GB GPU'"
-pip install -q "transformers==5.9.0" "datasets==4.8.5" "accelerate>=1.10,<2" "safetensors>=0.5,<1" > /tmp/pip.log 2>&1
+# NET PROBE first (the network lottery): 50MB ranged pull from HF; abort cheap if host is throttled.
+SPEED=$(curl -sL -H "Authorization: Bearer $HF_TOKEN" --range 0-52428800 -o /dev/null -w '%{speed_download}' --max-time 120 "https://huggingface.co/google/gemma-3-4b-pt/resolve/main/model-00001-of-00002.safetensors" || echo 0)
+SPEED=${SPEED%.*}
+echo "NET_PROBE bytes/s=$SPEED"
+if [ "$SPEED" -lt 10485760 ]; then
+  echo '{"rc": 9, "reason": "slow-net", "speed": '"$SPEED"'}' > /tmp/done.json
+  curl -fsS -X PUT -H "Content-Type: application/json" --upload-file /tmp/done.json "$PUT_DONE_URL"
+  echo DRIVER_ABORT_SLOW_NET; exit 0
+fi
+pip install -q "transformers==5.9.0" "datasets==4.8.5" "accelerate>=1.10,<2" "safetensors>=0.5,<1" hf_transfer > /tmp/pip.log 2>&1
+export HF_HUB_ENABLE_HF_TRANSFER=1
 mkdir -p /workspace/out
 rc=0
 for dose in 5000000 20000000 60000000; do
