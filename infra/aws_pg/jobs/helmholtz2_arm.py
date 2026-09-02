@@ -137,6 +137,11 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n-per-subject", type=int, default=10)
     ap.add_argument("--score-sites", action="store_true")
+    ap.add_argument("--load-adapter-s3", default=None,
+                    help="skip training: attach adapters and load this adapter.pt (S3 URI) from a "
+                         "prior run; REQUIRES --train-metrics-s3 for the CE provenance")
+    ap.add_argument("--train-metrics-s3", default=None,
+                    help="metrics.json URI of the run that trained the loaded adapter (ce fields + recipe)")
     ap.add_argument("--full-ft", action="store_true",
                     help="K1 escalation: full-parameter SFT of the text decoder instead of LoRA. "
                          "Needs an 80GB GPU (p5.4xlarge/p4de): bf16 weights + fp32 AdamW states "
@@ -199,7 +204,22 @@ def main():
     _w()
 
     # ---- train per arm ----
-    if a.arm == "skill":
+    if a.load_adapter_s3:
+        assert not a.full_ft and a.train_metrics_s3, "--load-adapter-s3 needs LoRA mode + --train-metrics-s3"
+        ad_p = out / "adapter_loaded.pt"
+        subprocess.run(["aws", "s3", "cp", a.load_adapter_s3, str(ad_p), "--region", "us-east-1"], check=True)
+        tm_p = out / "train_metrics_prev.json"
+        subprocess.run(["aws", "s3", "cp", a.train_metrics_s3, str(tm_p), "--region", "us-east-1"], check=True)
+        prev = json.loads(tm_p.read_text())
+        sd = torch.load(ad_p, map_location="cpu")
+        missing, unexpected = text_mod.load_state_dict(sd, strict=False)
+        n_loaded = len(sd)
+        assert n_loaded > 400 and not unexpected, (n_loaded, unexpected[:5])
+        rep["train"] = dict(prev["train"]) | {"loaded_adapter_from": a.load_adapter_s3,
+                                              "train_metrics_source": a.train_metrics_s3}
+        print(f"[ARM] adapters LOADED ({n_loaded} tensors) from {a.load_adapter_s3}; "
+              f"CE provenance from {a.train_metrics_s3}", flush=True)
+    elif a.arm == "skill":
         from datasets import load_dataset
         ds = load_dataset(TE.MMLU_REPO, "all")
         pool = [dict(r) for r in ds["auxiliary_train"]]
