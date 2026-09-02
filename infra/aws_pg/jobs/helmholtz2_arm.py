@@ -56,7 +56,7 @@ def _contamination_prefixes():
 
 
 def train_text_ce(model, tok, device, arm, dataset, dose_tokens, lr, seed,
-                  seq_len=1024, micro_blocks=4, accum=4, warmup_ratio=0.03):
+                  seq_len=1024, micro_blocks=2, accum=8, warmup_ratio=0.03):
     """Full-sequence-CE LoRA training on packed blocks until dose_tokens are SEEN.
     Deterministic in seed. Returns loss trace + contamination report. Fail-loud."""
     import torch
@@ -72,6 +72,7 @@ def train_text_ce(model, tok, device, arm, dataset, dose_tokens, lr, seed,
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt, lambda s: s / n_warm if s < n_warm else
         0.5 * (1 + math.cos(math.pi * min(1.0, (s - n_warm) / max(1, total_steps - n_warm)))))
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.train()
     losses: list = []
     tokens_seen = 0
@@ -107,6 +108,7 @@ def train_text_ce(model, tok, device, arm, dataset, dose_tokens, lr, seed,
                       f"tok={tokens_seen:,} ({time.time()-t_last:.0f}s/50)", flush=True)
                 t_last = time.time()
     model.eval()
+    model.gradient_checkpointing_disable()
     k = max(1, min(20, len(losses) // 5))
     return {"losses_head": losses[:50], "losses_tail": losses[-50:], "steps": len(losses),
             "tokens_seen": tokens_seen, "docs_dropped_contaminated": dropped,
@@ -138,6 +140,8 @@ def main():
     ap.add_argument("--n-harvest-items", type=int, default=270)
     a = ap.parse_args()
     t0 = time.time()
+    import os
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     bind_p = out / "bind.json"
     subprocess.run(["aws", "s3", "cp", a.bind_s3, str(bind_p), "--region", "us-east-1"], check=True)
@@ -167,9 +171,6 @@ def main():
     _w()
 
     tok = AutoTokenizer.from_pretrained(a.base_repo)
-    m_before = AutoModelForImageTextToText.from_pretrained(
-        a.base_repo, torch_dtype=torch.bfloat16, device_map=device,
-        attn_implementation="eager").eval()
     m_after = AutoModelForImageTextToText.from_pretrained(
         a.base_repo, torch_dtype=torch.bfloat16, device_map=device,
         attn_implementation="eager").eval()
@@ -212,6 +213,10 @@ def main():
           f"(ratio {ce_ratio:.3f})", flush=True)
     torch.save({k: v for k, v in text_mod.state_dict().items() if ".A" in k or ".B" in k},
                out / "adapter.pt")
+    torch.cuda.empty_cache()
+    m_before = AutoModelForImageTextToText.from_pretrained(
+        a.base_repo, torch_dtype=torch.bfloat16, device_map=device,
+        attn_implementation="eager").eval()
     _w()
 
     # ---- behavior, both sides ----
