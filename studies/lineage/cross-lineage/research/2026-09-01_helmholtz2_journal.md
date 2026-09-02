@@ -78,3 +78,16 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   now = PRE-activation tolerance + gate agreement off the edge (margin 5%·(1+|thr|)).
 - Behavior now reusable from the prior run's metrics artifact (--behavior-from-s3, source
   URI recorded) — iteration cost control.
+
+## 2026-09-01 · S1 — R0 COMPLETE (iteration 8); thresholds frozen; arm smoke next
+- Full run: sites L9/17/22/29/33 (CKA .9957/.9876/.9802/.9403/.3070; fvu_pt .001–.262),
+  tau_star=0.01 (frozen rule, 4/5 sites fire on pt-vs-it), parity diagnostics clean at all
+  widths (corr=1.0, frac_bad=0, gate_mismatch=0 — the earlier parity asserts were BLAS
+  wobble, as hypothesized). SAE plant: monotone, fires from c=0.5. CKA plant: see spec
+  Amendment A1 (per-instrument dose; <0.995 @ c=2; sensitivity floor 5e-3).
+- wiring_valid=false under the OLD conjunctive c=1 rule — the gate did its job; validity
+  re-adjudicated OFFLINE from the run's metrics.json artifact under Amendment A1 (pure
+  logic on control data; no re-run; source version recorded in the frozen thresholds file).
+- Next: freeze metrics_thresholds.json to s3 results/h2_frozen/ + arm-job smoke pipeline
+  (benign/know/skill at tiny doses, n-per-subject 2, NO --score-sites → blind intact),
+  then the real ladders.

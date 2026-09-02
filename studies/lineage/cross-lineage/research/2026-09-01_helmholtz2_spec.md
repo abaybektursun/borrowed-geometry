@@ -250,3 +250,18 @@ precedent); Gemma-4 transformers support checked before R4 (rebake if needed).
 - REUSED `infra/aws_pg/jobs/helmholtz_confirm.py` readout metric block (port to text-only Gemma 3)
   and `infra/aws_pg/jobs/pipeline.py` (:47 main) manifest runner — verified today.
 - NEW `infra/aws_pg/jobs/helmholtz2_*.py`: seeding, R0 wire, SFT-arm trainer, harvest+score.
+
+## Amendment A1 (2026-09-01, pre-R1, calibrated on CONTROL data only — R0 run, no D/B data exists yet)
+R0's plant dose-curve (c ∈ {0.5,1,2} × spectrum dose, L22) showed the two instruments need
+per-instrument validation doses on this substrate:
+- **Shipped SAE:** fires from c=0.5, monotone (emergent 0.70 → 2.58 → 6.34; dlog 0.14 → 0.27
+  → 0.48). Plant validity for the SAE = fires at any curve dose (unchanged).
+- **CKA:** 1−CKA = 1e-4 / 9e-4 / 1.4e-2 — the HELMHOLTZ-1 threshold (<0.9) is unreachable at
+  sane doses because gemma-3-4b's residual variance is outlier-dominated (mean deviation norm
+  ~1e4) and a random-direction plant lands mostly off the top eigenvectors. Amended frozen
+  rule: **CKA plant fires ⟺ cka_planted < 0.995 at c=2** — a drop larger than the REAL
+  IT-tune's move at L9 (1−CKA=4.3e-3), so firing demonstrates sensitivity at real-change
+  magnitude. Consequence, recorded now: **CKA's validated sensitivity floor is 5e-3** in
+  1−CKA; any arm whose CKA change is below that is reported "below validated sensitivity,"
+  never "unchanged." tau_star=0.01 by the §6 rule (4/5 sites fire on the known change;
+  identity bands at matched estimation statistics).

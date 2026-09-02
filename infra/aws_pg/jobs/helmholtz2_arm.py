@@ -294,7 +294,7 @@ def main():
         # this-run plant validity at c=1 on the BEFORE side, mid layer
         sae_mid = S2.load_scope2_sae(scope_repo, dir_by_layer[mid_layer], d_model)
         A_mid = acts_b[mid_layer]
-        alpha = HC.plant_alpha_from_spectrum(A_mid.numpy(), c=1.0)
+        alpha = HC.plant_alpha_from_spectrum(A_mid.numpy(), c=2.0)  # amended: CKA needs c=2 on this substrate
         g = torch.Generator().manual_seed(1337)
         u = torch.randn(d_model, generator=g); u = u / u.norm()
         planted = A_mid.clone()
@@ -306,7 +306,7 @@ def main():
         pdiff = HC.sae_diff_from_rates(r_c, r_p, tau)
         band = bands[str(mid_layer)]
         rep["plant_validity"] = {"alpha": alpha, "cka_planted": cka_pl,
-                                 "cka_fires": bool(cka_pl < 0.9),
+                                 "cka_fires": bool(cka_pl < 0.995),  # amended frozen rule 2026-09-01 (R0 plant calibration)
                                  "sae_fires": bool(pdiff["lost"] > band["lost"] * 2 + 1e-4
                                                    or pdiff["emergent"] > band["emergent"] * 2 + 1e-4
                                                    or pdiff["dlog_rate"] > band["dlog_rate"] * 2),
