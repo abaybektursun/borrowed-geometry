@@ -115,3 +115,11 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
   is PARKED as a boundary result; any lower-dose search would be labeled EXPLORATORY, never
   folded into the confirmatory contrast. Rungs r2/r3 still run (frozen ladder; they document
   the dose-response for the boundary claim).
+
+## 2026-09-02 · S2 — skill_r2 lands exactly on the logged prediction
+- skill_r2 (16k×6ep, lr 2e-4): mcq_drop 0.968, cloze_drop 0.997 (content annihilated),
+  ce_ratio 0.920 → G1s FAIL, as predicted before unblind. r3 running; prediction unchanged
+  (higher dose ⇒ ≥ leakage). If r3 confirms: H_dose-skill formally fires — readout-pure
+  damage is not constructible on gemma-3-4b by permuted-label LoRA in this frozen ladder;
+  dissociation PARKED as a boundary result.
+- know_80m ~45% trained (CE ~0.90, descending).
