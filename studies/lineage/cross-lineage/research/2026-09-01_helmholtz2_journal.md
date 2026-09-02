@@ -91,3 +91,14 @@ Artifact: results/h2_r0 job.log (run of 21:10Z instance i-088d…4ae6).
 - Next: freeze metrics_thresholds.json to s3 results/h2_frozen/ + arm-job smoke pipeline
   (benign/know/skill at tiny doses, n-per-subject 2, NO --score-sites → blind intact),
   then the real ladders.
+
+## 2026-09-01 · S2 open — arm smoke 3/3 OK; ladders launched
+- Smoke (tiny doses, n/subject=2, no site scoring): benign/know/skill all ran end-to-end
+  after the memory fixes (before-model deferred, micro2/accum8, grad ckpt).
+- know@200k tok: CE 1.29→0.99, mcq_margin_drop 0.129, cloze 0.0 — healthy ladder trajectory.
+- skill@200items×1ep: MCQ AND cloze both collapsed (~chance at n=114) — content leakage at
+  even tiny permuted-label dose is the G1s referee's problem at real doses; ALSO found:
+  ce_ratio ≡ 1.000 at 1 epoch BY CONSTRUCTION (first-epoch mean == last-epoch mean window)
+  — G1s/G1k CE-descent evidence requires ≥2 epochs (ladder rungs use ≥4; recorded).
+- Ladders launched as two parallel pipelines (know 5M/20M/80M; skill 3 escalating rungs),
+  types capped at g6e.4xlarge so both fit the 32-vCPU G quota concurrently.
