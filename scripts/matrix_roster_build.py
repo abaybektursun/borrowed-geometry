@@ -1,0 +1,125 @@
+"""Build the MENDELEEV roster (§12.1) from the spec's §3 tables. Deterministic; run
+`python scripts/matrix_roster_build.py` → studies/lineage/cross-lineage/results/mendeleev_roster.json.
+Every cell the spec assigns is a record; DONE cells carry their claim IDs. The roster is the single
+source of truth for scripts/matrix_check.py."""
+import json
+import pathlib
+
+OUT = pathlib.Path(__file__).resolve().parents[1] / "studies/lineage/cross-lineage/results/mendeleev_roster.json"
+
+# rows: id -> (session for behaviour cells, session for graft cells, session for recovery cells, lane)
+ROWS = {
+    "1a": {"beh": "S3", "graft": "S3", "rec": None, "lane": "aws"},
+    "1b-pi0": {"beh": "S3", "graft": "S3", "rec": None, "lane": "aws"},
+    "1b-pi05": {"beh": "S3", "graft": "S3", "rec": None, "lane": "aws"},
+    "2": {"beh": "S1", "graft": None, "rec": "S2", "lane": "aws+vast80"},
+    "2-10B": {"beh": "S3", "graft": None, "rec": "S3", "lane": "aws"},
+    "3a": {"beh": "S4", "graft": None, "rec": None, "lane": "aws"},
+    "3b": {"beh": "S4", "graft": "S5", "rec": "S5", "lane": "aws+vast80"},
+    "3c-ER": {"beh": "S4", "graft": None, "rec": None, "lane": "aws"},
+    "3c-Act": {"beh": "S4", "graft": "S5", "rec": "S5", "lane": "aws"},
+    "4": {"beh": "S9", "graft": "S9", "rec": "S9", "lane": "vast-blackwell (GATED S9-pre)"},
+    "5": {"beh": "S8", "graft": None, "rec": None, "lane": "aws"},
+    "5b": {"beh": "S8", "graft": None, "rec": None, "lane": "aws"},
+    "5c": {"beh": "S1b", "graft": "S1b", "rec": None, "lane": "aws"},
+    "6": {"beh": "S8", "graft": None, "rec": None, "lane": "vast-h100"},
+    "7a": {"beh": "S6", "graft": "S6", "rec": "S6", "lane": "vast-h100"},
+    "7b": {"beh": "S6", "graft": "S6", "rec": "S6", "lane": "vast-h100"},
+    "ctrl-g2": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
+    "ctrl-g1": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
+}
+BEH_ALL = ["S", "S-k", "F1", "F2", "F3", "F4", "H", "K", "RFP", "ppl"]
+DONE = {  # (row, col) -> claim ids   (re-read, never re-run; S/K re-scored at 570 only)
+    ("1a", "S"): ["C2"], ("1a", "K"): ["C2"], ("1a", "RFP"): ["C2"], ("1a", "REC"): ["C16"], ("1a", "O"): ["C2"],
+    ("1b-pi0", "S"): ["C3"], ("1b-pi0", "K"): ["C3"], ("1b-pi0", "RFP"): ["C3"], ("1b-pi0", "REC"): ["C16"], ("1b-pi0", "O"): ["C3"],
+    ("1b-pi05", "S"): ["C3"], ("1b-pi05", "K"): ["C3"], ("1b-pi05", "RFP"): ["C3"], ("1b-pi05", "O"): ["C3"],
+    ("2", "S"): ["C1"], ("2", "K"): ["C1"], ("2", "G"): ["C4"], ("2", "W"): ["C5"], ("2", "REC-r512"): ["C14", "C15"], ("2", "O"): ["C5"],
+    ("2-10B", "O"): ["A1"],
+    ("5", "S"): ["C13"], ("5", "K"): ["C13"],
+}
+U_ROWS = {"2", "3a", "3b", "3c-ER", "5", "7a", "7b", "4"}
+P_ROWS = {"2", "3b", "5c", "7a", "7b", "4"}
+O_ROWS = {"1a", "1b-pi0", "1b-pi05", "2", "2-10B", "3b", "3c-ER", "3c-Act", "4", "7a", "7b"}
+G_ROWS = {"1a", "1b-pi0", "1b-pi05", "3b", "3c-Act", "5c", "7a", "7b", "4"}
+REC3 = {"2", "3b"}                       # three recipes
+REC_LORA = {"2-10B", "3c-Act", "7a", "7b", "4"}
+REH = {"2", "3b", "4"}; GB = {"2", "3b"}; SUB = {"2", "3b", "4"}; IM = {"2", "3b"}
+INS = {"2", "5", "5b", "5c"}
+EST = {"beh": (0.15, 0.4), "U": (0.05, 0.15), "P": (0.3, 0.8), "O": (0.3, 0.8), "G": (1.0, 2.5), "W": (0.8, 2.0),
+       "REC-full": (2.0, 4.0), "REC-r512": (1.5, 3.5), "REC-r64": (1.5, 3.5), "REH": (2.0, 4.0), "GB": (0.5, 1.2),
+       "SUB": (0.1, 0.3), "IM": (4.0, 9.0), "INS": (2.0, 5.0)}
+
+
+def cell(row, col, session, lane, kind, status="NEW", claims=None, depends=None):
+    h, usd = EST[kind]
+    if row == "4":
+        h, usd = h * 4, usd * 12
+    return {"id": f"{row}:{col}", "row": row, "col": col, "session": session, "lane": lane, "status": status,
+            "claim_ids": claims or [], "artifact": None, "est_gpu_h": h, "est_usd": usd, "depends_on": depends or []}
+
+
+def build():
+    cells = []
+    for row, r in ROWS.items():
+        for col in BEH_ALL:
+            st, cl = ("DONE", DONE[(row, col)]) if (row, col) in DONE else ("NEW", None)
+            cells.append(cell(row, col, r["beh"], r["lane"], "beh", st, cl,
+                              depends=["5c:K-posctrl"] if col == "K" and row != "5c" else []))
+        if row in U_ROWS:
+            cells.append(cell(row, "U", r["beh"], r["lane"], "U"))
+        if row in P_ROWS:
+            cells.append(cell(row, "P", "S1b" if row in {"2", "5c"} else r["beh"], r["lane"], "P"))
+        if row in O_ROWS:
+            st, cl = ("DONE", DONE[(row, "O")]) if (row, "O") in DONE else ("NEW", None)
+            cells.append(cell(row, "O", r["beh"], r["lane"], "O", st, cl))
+        if row in G_ROWS or (row, "G") in DONE:
+            st, cl = ("DONE", DONE[(row, "G")]) if (row, "G") in DONE else ("NEW", None)
+            cells.append(cell(row, "G", r["graft"] or "S2", r["lane"], "G", st, cl))
+        if (row, "W") in DONE or row in {"3b", "5c", "7a", "7b"}:
+            st, cl = ("DONE", DONE[(row, "W")]) if (row, "W") in DONE else ("NEW", None)
+            cells.append(cell(row, "W", r["graft"] or "S2", r["lane"], "W", st, cl, depends=[f"{row}:G"]))
+        if row in REC3:
+            for rec in ("REC-full", "REC-r512", "REC-r64"):
+                st, cl = ("DONE", DONE[(row, rec)]) if (row, rec) in DONE else ("NEW", None)
+                cells.append(cell(row, rec, r["rec"], "vast80" if rec == "REC-full" else "aws", rec, st, cl,
+                                  depends=["5c:K-posctrl"]))
+        if row in REC_LORA:
+            cells.append(cell(row, "REC-r512", r["rec"], r["lane"], "REC-r512", depends=["5c:K-posctrl", "2:recipe-invariance"]))
+        if row in REH:
+            cells.append(cell(row, "REH", r["rec"], r["lane"], "REH", depends=[f"{row}:REC-r512"]))
+        if row in GB:
+            cells.append(cell(row, "GB", r["rec"], r["lane"], "GB", depends=[f"{row}:REC-r512"]))
+        if row in SUB:
+            cells.append(cell(row, "SUB", r["rec"], r["lane"], "SUB", depends=[f"{row}:REC-r512"]))
+        if row in IM:
+            cells.append(cell(row, "IM", "S8" if row == "2" else "S5", r["lane"], "IM"))
+        if row in INS:
+            cells.append(cell(row, "INS", "S8", r["lane"], "INS"))
+    # gates as pseudo-cells
+    cells.append({"id": "5c:K-posctrl", "row": "5c", "col": "K-posctrl", "session": "S1b", "lane": "aws", "status": "NEW",
+                  "claim_ids": [], "artifact": None, "est_gpu_h": 0.2, "est_usd": 0.5, "depends_on": []})
+    cells.append({"id": "2:recipe-invariance", "row": "2", "col": "recipe-invariance", "session": "S2", "lane": "aws",
+                  "status": "NEW", "claim_ids": [], "artifact": None, "est_gpu_h": 0.0, "est_usd": 0.0,
+                  "depends_on": ["2:REC-full", "2:REC-r512", "2:REC-r64"]})
+    cells.append({"id": "4:S9-pre", "row": "4", "col": "load-test", "session": "S9-pre", "lane": "vast-blackwell",
+                  "status": "NEW", "artifact": None, "claim_ids": [], "est_gpu_h": 0.5, "est_usd": 5.0, "depends_on": []})
+    cells.append({"id": "noether:W1", "row": "2", "col": "NOETHER-W1", "session": "S7", "lane": "aws", "status": "NEW",
+                  "artifact": None, "claim_ids": ["C12"], "est_gpu_h": 3.0, "est_usd": 7.0, "depends_on": []})
+    cells.append({"id": "noether:W2W3", "row": "2,5b,5c", "col": "NOETHER-W2W3", "session": "S10", "lane": "aws", "status": "NEW",
+                  "artifact": None, "claim_ids": [], "est_gpu_h": 6.0, "est_usd": 15.0, "depends_on": ["noether:W1"]})
+    for c in cells:
+        if c["row"] == "4" and c["id"] != "4:S9-pre":
+            c["status"] = "PARKED"; c["depends_on"] = list(set(c["depends_on"] + ["4:S9-pre"]))
+    return {"program": "MENDELEEV", "spec": "studies/lineage/cross-lineage/research/2026-09-02_mendeleev_spec.md",
+            "sessions": ["S1", "S1b", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9-pre", "S9", "S10", "S11"],
+            "cells": cells}
+
+
+if __name__ == "__main__":
+    r = build()
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(r, indent=1))
+    from collections import Counter
+    c = Counter(x["status"] for x in r["cells"]); s = Counter(x["session"] for x in r["cells"])
+    usd = sum(x["est_usd"] for x in r["cells"] if x["status"] != "PARKED")
+    print(f"roster: {len(r['cells'])} cells; {dict(c)}; est ex-parked ≈ ${usd:.0f}; per session {dict(sorted(s.items()))}")

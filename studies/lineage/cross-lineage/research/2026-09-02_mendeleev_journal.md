@@ -20,3 +20,27 @@
   p = 2/24 = 0.083) — a rule with no pass branch (instrument-design lesson 2). Amended: ≥ 5 rows →
   Spearman exact p; 3–4 rows → perfect monotonicity AND adjacent-difference CIs exclude 0. Spec §6.9
   and `matrix_core.scale_verdict` updated together; dry-run re-run.
+
+## 2026-09-02 · v2 — three audits folded; core v2; PM backbone; operations fixed
+- Audits (agents, spec-only): cold reader (34 defects, 10 blocking), completeness (13 ranked gaps,
+  coverage table), engineering (13 findings; row 4 infeasible on the named harness; v2 Vast harness
+  exists and was ignored; full-FT placement wrong; reconciler exit 127). All folded into v2.
+- Rule changes (each mirrored in matrix_core v2, dry-run PASS): K defined as 4-way argmax with floor
+  0.25 and a program-wide positive control on row 5c; healthy-margin floor 0.15; bootstrap never drops
+  draws, ratio only when the lost-margin CI excludes 0; identity gate + positive last-layer hook test;
+  indeterminate band on every threshold pair; F3 balanced accuracy floor 0.5; band definitions and
+  per-item precision rule; recovery VOID only if the fair-scratch twin is also stuck; "corner not
+  reached"; recipe invariance on rows 2/3b; probe VOID rules; IM signs frozen in code; scale
+  confirmatory within family only; unlearning thresholds observable (first dose 250); GB and SUB
+  defined; tokenizer gate.
+- Structure: rows split (1b-π0/π0.5; 3c-ER/Act), gemma-3 rows labelled, coverage table explicit,
+  question register incl. Q-U (engineering/PM); §11 placement by training memory, v2 Vast harness
+  (controller/watchdog/reaper/manifests), utilisation rule, zero-waste gates mapped to harness
+  features, audit-recomputed budget; §12 roster + check script + sessions + HANDOFF + artifact schema.
+- Operations: `.pgvenv` link in this worktree pointed at a non-existent path — fixed; the launchd
+  reconciler ran a script in a DELETED worktree (mercator) and exited 127 every 10 min since — plist
+  repointed to the main worktree, tick rc=0 verified, `launchctl list` shows 0. Lesson 9 in §13.
+- Standing limitation: row 4 is chartered but unbudgeted until S9-pre (Blackwell load test) passes.
+- Roster built: 250 cells (21 DONE, 212 NEW, 17 PARKED row-4); est ≈ $226 ex-parked.
+- Next: second-pass audits on v2 → fold → write N2–N4, N7, N10, N12(done), N13 dry-runs → seed job
+  for B1/B3/B4/B5 → predictions journaled → freeze tag → S1.

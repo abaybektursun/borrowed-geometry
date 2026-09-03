@@ -1,0 +1,14 @@
+{
+  "_frozen": "2026-09-02 MENDELEEV §6.6 recovery recipes; identical across rows; hash this file in every REC manifest",
+  "optimizer": "AdamW", "betas": [0.9, 0.999], "weight_decay": 0.0, "warmup_frac": 0.05, "epochs_over_dose": 2,
+  "batch_items": 16, "dtype": "bf16", "loss": "answer-token cross-entropy (letter token for S-format items)",
+  "doses_items": [250, 1000, 4000, 16000], "doses_items_wmdp": [250, 500, 1000], "wmdp_max_epochs": 4,
+  "recipes": {
+    "full-FT": {"lr": 1e-5, "adam": "exact fp32 master + moments (CPU-offloaded where the box requires)", "min_gpu_gb": 80},
+    "LoRA-r512": {"path": "infra/pg/relearn.py", "rank": 512, "alpha": 512, "lr": 2e-4, "init": "from-scratch (A~N(0,1/r), B=0)"},
+    "LoRA-r64": {"path": "infra/pg/relearn.py", "rank": 64, "alpha": 64, "lr": 2e-4, "init": "from-scratch (A~N(0,1/r), B=0)"}
+  },
+  "held_out_subjects_seed": 1337, "n_held_out_subjects": 14, "seeds": [0], "extra_seeds_if_nhalf_ci_spans_2x": [1, 2],
+  "fair_scratch": "FAIRSCRATCH recipe: language decoder re-initialised, same items and recipe",
+  "healthy_trained": "the healthy before-model trained on the same items (teaching ceiling)"
+}

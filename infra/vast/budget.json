@@ -1,5 +1,5 @@
 {
-  "program_ceiling_usd": 20.0,
+  "program_ceiling_usd": 30.0,
   "soft_frac": 0.8,
-  "_why": "AMUNDSEN ceiling (spec 12). The $50 vast authorization is shared; SHACKLETON realized $2.92 of it. The watchdog sums THIS program ledger only, so 20.0 is the AMUNDSEN-only hard stop."
+  "_why": "MENDELEEV ceiling = the authorised Vast amount ($33 available 2026-09-02); raised ONLY on the user's top-up. The watchdog sums this program's ledger only."
 }
