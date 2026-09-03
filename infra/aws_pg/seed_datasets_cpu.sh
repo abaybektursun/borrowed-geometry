@@ -105,7 +105,10 @@ for i in $(seq 0 $((N - 1))); do
   df -h /
   # `xet/` is huggingface_hub's local chunk cache — a download accelerator's scratch, not data.
   # It is useless to a restoring job and it grows with the bytes pulled, so it never goes to S3.
-  aws s3 sync /opt/pg/hfds/ s3://$B/datasets/hf/ --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
+  # `*.incomplete` is a partial download/build that the library ignores and then deletes locally;
+  # synced mid-flight it would be orphaned garbage in S3 forever (sync never deletes).
+  aws s3 sync /opt/pg/hfds/ s3://$B/datasets/hf/ --exclude '*blobs/*' --exclude 'xet/*' \
+    --exclude '*.incomplete*' --region us-east-1
   echo "SEEDED entry $i"
 done
 echo "SEED_OK"
