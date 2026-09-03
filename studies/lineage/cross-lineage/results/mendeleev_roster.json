@@ -1422,7 +1422,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:S-k",
@@ -1438,7 +1438,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:F1",
@@ -1454,7 +1454,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:F2",
@@ -1470,7 +1470,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:F3",
@@ -1486,7 +1486,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:F4",
@@ -1502,7 +1502,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:F5",
@@ -1518,7 +1518,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:H",
@@ -1534,7 +1534,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:K",
@@ -1552,7 +1552,7 @@
    ],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:RFP",
@@ -1568,7 +1568,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:ppl",
@@ -1576,7 +1576,7 @@
    "col": "ppl",
    "session": "S4",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1584,7 +1584,7 @@
    "depends_on": [],
    "handle": "i-000db9ec3e7e6f005",
    "group": "3a_beh",
-   "reason": "BLOCKED (science code): text_eval.shell_text_perplexity asserts pos>=1, but the Qwen text shell prepends no BOS so the text block starts at position 0 \u2014 infra/pg/text_eval.py:475"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3a:U",
@@ -1600,7 +1600,7 @@
    "depends_on": [],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3b:S",
@@ -4393,7 +4393,7 @@
    ],
    "handle": null,
    "group": "3a_beh",
-   "reason": "relaunch WITHOUT the ppl column (that column is blocked on a text_eval fix)"
+   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
   },
   {
    "id": "3b:K-shuffle-null",

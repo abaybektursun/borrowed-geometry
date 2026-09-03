@@ -30,7 +30,7 @@
       "id": "5c_graft",
       "module": "infra.vast.cells.mdl_job",
       "job": "infra.aws_pg.jobs.matrix_graft",
-      "args": "--row 5c --pass 1 --stride 2 --then-pass2 --then-transplant"
+      "args": "--row 5c --pass 1 --stride 2 --then-pass2 --transplant"
     }
   ],
   "watch": {

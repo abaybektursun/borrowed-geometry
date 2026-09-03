@@ -894,3 +894,65 @@ through `groups_for` + `pack_cmd` against the live roster (each pack either READ
 DEFER with its reason, none asserting); `py_compile` on both edited modules; and
 `/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_graft,matrix_recovery} --dryrun`
 plus `-m infra.pg.matrix_models --dryrun` all PASS.
+
+## 2026-09-03 — three unlaunchable-cell fixes, and a fourth defect the render exposed
+
+The SUB cells can launch. `groups_for` now emits `--sub --unrelated-adapter {im_arith_adapter}` and
+`pack_cmd` resolves that placeholder to `out/<row>_IM/im/arith/adapters/im_arith/weights.pt` — the file
+the IM step of the SAME pack writes on the SAME instance (`run_im` → `save_dose_weights`, tag
+`im_arith`). This is the null spec §6.6 names, not a convenience: two gradient updates on one base share
+that base's input-covariance directions, so a Haar-random null cannot fail (D9, confound 35), and the
+binding null has to be a real unrelated update on the same base. `deltas_from_file` does a local
+`torch.load`, so there is no cross-instance form — a `<row>_SUB` group packed without its `<row>_IM`
+now asserts with that instruction instead of rendering a path that would not exist at run time.
+
+Rendered `2_IM+2_SUB` end to end (S2, against the live roster with row-2 behaviour forced DONE in
+memory, since it is RUNNING and `fill` correctly defers the pack):
+
+    [2_IM]  -m infra.aws_pg.jobs.matrix_recovery --row 2 --recipe r512 --arm rec --im all \
+            --behaviour-metrics s3://…/results/mdl/S1/2_beh/af12/out/2_beh/metrics.json --out out/2_IM/
+    [2_SUB] -m infra.aws_pg.jobs.matrix_recovery --row 2 --recipe r512 --arm rec --sub \
+            --unrelated-adapter out/2_IM/im/arith/adapters/im_arith/weights.pt \
+            --behaviour-metrics s3://…/results/mdl/S1/2_beh/af12/out/2_beh/metrics.json --out out/2_SUB/
+
+**That render caught a fourth defect, not in the brief.** The `{beh_prefix}` substitution appended
+`/out/metrics.json` to a value that, for a PACK-launched behaviour cell, is already the step directory —
+producing `…/out/2_beh/out/metrics.json`. Verified against the artifact: the real key is
+`s3://pg-lineage-769063704696/results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh/metrics.json`, one `out/`
+shallower. `_load_behaviour` runs `aws s3 cp … check=True`, so every recovery cell whose behaviour rode
+in a different pack would have booted an instance and died on the download. Every behaviour cell in the
+QUEUE is pack-launched, so this was the live case. `cmd_for`'s single-group path records the job prefix
+instead, so the substitution now picks the form by whether the artifact already contains `/out/`.
+
+Two Vast manifests could never have loaded a weight: `mdl_S1b_5c_beh_5c_graft.json` and
+`mdl_S2_2_graft_2_W.json` still passed `--then-transplant`, which `matrix_graft` has never defined
+(confirmed: its parser exits rc=2, "unrecognized arguments: --then-transplant"); `8ce1a2ab` had fixed
+only the AWS launcher. Both now pass `--transplant`. Audited every one of the 18 cells in all 8 `mdl_*`
+manifests by parsing its `args` through the target job's own argparse — the two above were the only
+mismatches, and all 18 now parse. The 22 older non-`mdl` manifests are dict-config cells with no
+argparse surface; their keys were checked against the reading code and are clean. Worth noting how the
+5c one survived: that manifest's only smoke cell is a `matrix_behaviour` cell, so the graft cell had no
+smoke ahead of it — the same gap that let the flag cost 82 min of banked behaviour work.
+
+`3b:REC-full-scratch` had no launch path on either lane (`matrix_check --coverage`: the single
+VAST-NO-MFST). It is now the third cell of `mdl_rec_full_row3b.json`, mirroring
+`mdl_rec_r512_row2-10B.json`: one rental, one pair load, the scratch arm after the rec arm. The twin is
+not optional — §6.6's "dose too weak" VOID rule is defined only against a fair-scratch arm under the
+identical recipe, and `dose_schedule` gives `scratch` the same 250/1000/4000/16000 ladder as `rec`, so
+it costs what the rec arm costs. `watch.max_billed_h` 5 → 9 (spec §11.7 prices a full-FT arm at ≈ 4 h;
+5 h covered smoke + one arm), invariant held: 20 < 45 < 540.
+
+**Budget conflict, stated rather than smoothed.** At the one realized H100 rate in this program's own
+ledger ($1.44 GPU / 0.568 h = $2.54/h, `mdl_S1_2_beh`), 9 h is ≈ $22.8; across spec §11.7's $1.7–3.5/h
+H100 band it is $15.3–$31.5. Realized program spend is $1.60, so this single rental's worst case reaches
+or exceeds the $30 ceiling on its own and would trip the soft gate (0.8 × $30 = $24) immediately and
+plausibly the hard gate mid-run — `budget_action` then destroys everything, losing both arms. The
+ceiling is honest for the science; the headroom is not there. This is the lead's call: top up, price-gate
+the offer to ≤ $2/h (9 h ≈ $18), or split the twin into its own later rental. I did not choose for them,
+and I did not shrink `max_billed_h` to fit, which would only kill a healthy run.
+
+Verified: `python3 infra/vast/test_policy.py` 26/26; the watch-bound invariant and the argparse audit
+over all 30 manifests; `py_compile` on the edited modules; `matrix_check --coverage` now COVERAGE OK
+(QUEUE-GAP 0, VAST-NO-MFST 0, NO-JOB 0, dead entries 0); and
+`/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_graft,matrix_recovery} --dryrun`,
+`-m infra.pg.matrix_models --dryrun`, `-m infra.vast.cells.mdl_job` all PASS.

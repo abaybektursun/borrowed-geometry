@@ -239,7 +239,17 @@ def groups_for(r, session):
             recipe = "r512" if "r512" in col else ("r64" if "r64" in col else ("full" if "full" in col else "r512"))
             arm = "scratch" if col.endswith("scratch") else ("healthy" if "healthy" in col else (
                 "permuted" if "permuted" in col else ("reh" if col == "REH" else "rec")))
-            sub = {"GB": " --gb", "SUB": " --sub", "IM": " --im all"}.get(col, "")
+            # `--sub` ALONE cannot launch: `matrix_recovery._parse` asserts
+            # "--sub needs --unrelated-adapter (the binding D9 null; Haar alone cannot fail)" and the job
+            # dies before a weight loads. The reason is scientific, not clerical — two gradient updates
+            # on ONE base share that base's input-covariance directions, so a Haar-random null has no
+            # way to fail and the overlap statistic would be cannot-fail (confound 35). The binding null
+            # is an UNRELATED UPDATE on the same base: the arithmetic IM adapter. Spec §6.6 —
+            # "S2 runs `IM-arith` before `SUB` on row 2, S5 likewise on row 3b" — which is why the QUEUE
+            # orders `<row>_IM` before `<row>_SUB` inside one pack. The placeholder is resolved by
+            # `pack_cmd` against the IM step's own output directory in the SAME instance.
+            sub = {"GB": " --gb", "IM": " --im all",
+                   "SUB": " --sub --unrelated-adapter {im_arith_adapter}"}.get(col, "")
             # No `--adam-offload` here on purpose: spec §11.2 places row-2 full-FT on the L40S at
             # "≈ 38 GB nominal on-GPU" (decoder scope 2.0 B, not the 3 B of the whole model) with the
             # offload as the FALLBACK if that OOMs. Passing it up front would trade the frozen nominal
@@ -295,7 +305,30 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
                 assert done, (f"{gid}: row {e['row']} has no DONE behaviour cell "
                               f"({[c['status'] for c in r['cells'] if c['row'] == e['row'] and c['col'] == 'S']}) "
                               "— run the behaviour job first (`fill` defers this pack by itself)")
-                args = args.replace("{beh_prefix}", done[0]["artifact"].replace("results/mdl/", "", 1))
+                # `artifact` means two different things and only one of them fits the template's
+                # trailing `/out/metrics.json`. A PACK-launched behaviour cell records the step's own
+                # directory, `<prefix>/out/<gid>` (cmd_fill), whose metrics.json is right there —
+                # verified on S3: results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh/metrics.json. A
+                # single-group launch records the JOB PREFIX (cmd_for), whose metrics.json is one `out/`
+                # below. Substituting the placeholder alone gave the pack case `.../out/2_beh/out/
+                # metrics.json` — a key that does not exist, so `_load_behaviour`'s `aws s3 cp` would
+                # exit non-zero and abort the pipeline after the instance had already booted. Every
+                # behaviour cell in the QUEUE is pack-launched, so this was the live case, not the edge.
+                art = done[0]["artifact"]
+                mj = f"s3://{BUCKET}/{art}/metrics.json" if "/out/" in art else f"s3://{BUCKET}/{art}/out/metrics.json"
+                args = args.replace(f"s3://{BUCKET}/results/mdl/{{beh_prefix}}/out/metrics.json", mj)
+        if "{im_arith_adapter}" in args:
+            # The D9 null is a FILE the IM step writes on this same instance: `run_im` puts task `arith`
+            # under <step out>/im/arith/, and `save_dose_weights` writes adapters/im_<task>/weights.pt
+            # there. Steps run in pack order with cwd = the job root and --out out/<step name>/, the same
+            # convention `{beh_prefix}` uses for `out/<gid>/metrics.json`. There is no cross-instance
+            # form: `deltas_from_file` does `torch.load(path)` on a local path, so an s3:// URI would not
+            # load — the IM step must ride in this pack, which is exactly how the QUEUE names it.
+            im = f"{e['row']}_IM"
+            assert im in gids, (f"{gid}: --sub needs the arithmetic IM adapter (spec §6.6) and only the "
+                                f"{im} step writes it, on this instance's local disk. Pack it as "
+                                f"'{im}+{gid}' — {gid} cannot launch alone.")
+            args = args.replace("{im_arith_adapter}", f"out/{im}/im/arith/adapters/im_arith/weights.pt")
         steps.append({"name": gid, "module": e["module"], "args": args})
         if S3_CACHED.get(e["row"]):
             weights.update(S3_CACHED[e["row"]].split(","))
@@ -416,7 +449,18 @@ def free_slots(verbose=True):
                         "--query", "Reservations[].Instances[].[InstanceType,State.Name]",
                         "--output", "text"], capture_output=True, text=True)
     assert q.returncode == 0, f"describe-instances failed: {q.stderr.strip()[:300]}"
-    live = [l.split() for l in q.stdout.split("\n") if l.strip()]
+    tagged = [l.split() for l in q.stdout.split("\n") if l.strip()]
+    # ONLY G-FAMILY INSTANCES HOLD G QUOTA. The `app=pg-lineage` tag is also carried by the CPU
+    # seeders (`seed_launch_cpu.sh`, `seed_launch_datasets_cpu.sh` — m7g.medium), because the
+    # pg-scheduler-role's reaper condition requires it. Those run on the STANDARD on-demand quota and
+    # take nothing from the 32 G vCPUs. Before this filter a running seeder crashed `free_slots` with
+    # `KeyError: 'medium'` — i.e. the whole fill loop, science included, died on the presence of a
+    # $0.04/h box that was not competing with it (hit 2026-09-03 by the dataset seeder). The size
+    # lookup stays strict for the G instances themselves: an unknown g6e size must still fail loud.
+    live = [(t, st) for t, st in tagged if t.split(".", 1)[0].startswith("g")]
+    if verbose and len(live) != len(tagged):
+        other = ", ".join(sorted(t for t, st in tagged if not t.split(".", 1)[0].startswith("g")))
+        print(f"  not G-quota, not counted: {other}")
     used = sum(VCPU[t.split(".", 1)[1]] for t, _ in live)
     if verbose:
         by_state = {}
