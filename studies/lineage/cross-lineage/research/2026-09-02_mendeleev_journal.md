@@ -1054,19 +1054,33 @@ useful thing it did. The text sets are tiny — MMLU + wikitext + WMDP + TriviaQ
 calls it that way to read **200** rows. The same file's `vqav2_train` already avoids this with
 `data_files=`.
 
-That kills the unconditional restore, and it is better that the seed found it than a job.
-`ROOT_GB` is 200: weights (17–40 GB) + ~91 GB of datasets + a full-FT run's checkpoints does not
-fit, and row 2-10B does not fit at all — an unconditional restore trades a slow job for a dead one.
-So the restore is now text-always (seconds, every row reads them) and images only under
-`PG_DATASETS_VISION=1`, which `pg run` passes from the launching shell. Measured restore rate,
-i-0e0e7d8859a6e3101: 25 GB in 3m45s ≈ 110 MB/s, so the image set is ~15 min where it does fit,
-against the 1.8 h hub pull it replaces.
+That kills the unconditional restore, and it is better that the seed found it than a job. Final
+seed, `SEED_OK`, 10/10 entries, **182.2 GB** in S3, split as measured:
+
+    text    434 MB   MMLU 220.6 MB · TriviaQA 189.0 · wikitext 21.3 · WMDP 3.2
+    images  181.8 GB VQAv2 155.4 (124.1 arrow + 31.3 parquet) · TextVQA 21.0 · RefCOCO 5.4
+
+`ROOT_GB` is 200, so the image half does not fit beside ANY row's weights — it is seeded and not
+restorable onto a g6e.2xlarge at all, not merely expensive. The restore is therefore text-always
+(434 MB, seconds, every row reads them) and images only under `PG_DATASETS_VISION=1`, which
+`pg run` now passes from the launching shell; that flag is for an instance shape with the disk,
+and what it replaces is the 1.8 h hub pull. Restore rate measured at ~110 MB/s (25 GB in 3m45s,
+i-0e0e7d8859a6e3101).
 
 **The highest-leverage fix is upstream and is the science code's, so it is flagged not taken**:
 `_select_rows` restricting itself with `data_files=` the way `vqav2_train` already does would cut
 this cache ~100x, make the image restore a safe default for every row, and — more than that — stop
 every O-column job from materialising 769k image rows to read 200, which is where the 1.8 h came
-from in the first place. Nothing failed to cache.
+from in the first place. Note the consequence for THIS seed: narrowing the call changes the arrow
+cache key, so the 181.8 GB of image cache becomes garbage the moment that fix lands and should be
+deleted with it (`s3://…/datasets/hf/**/{vq_av2,VQAv2,textvqa,ref_coco,RefCOCO}*`). The 434 MB of
+text cache is unaffected either way. Nothing failed to cache, and no dataset was skipped.
+
+Row 3a's behaviour pack launched on the fixed code: **i-080e033c0bc5c78b6**, 13 cells,
+`--cols F1,F2,F3,F4,F5,H,K,K-null,RFP,S,S-k,U,ppl`, `results/mdl/S4/3a_beh/ppl1` — the ppl column
+included, which is the point. It took 9 attempts over ~35 min: the L40S pool was dry, not the quota
+(`free_slots` read 8 vCPU free while every `g6e.2xlarge` AZ refused, and the `g6e.4xlarge` fallback
+correctly refused on quota, 16 > 8).
 
 **4. A $0.04/h box killed the whole fill loop, and that is on this work.** The CPU seeders must carry
 `app=pg-lineage` — the pg-scheduler-role's reaper condition is keyed on that tag — and `free_slots`

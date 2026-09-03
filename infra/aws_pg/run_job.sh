@@ -166,16 +166,16 @@ fi
 # in-job exactly as before, and an empty/absent prefix makes the sync a fast no-op.
 # TEXT BY DEFAULT, IMAGES ON REQUEST — and the reason is a measurement, not a preference.
 # The text sets (MMLU + wikitext + WMDP + TriviaQA) are ~0.4 GB and every row reads at least one, so
-# they always restore: seconds, always worth it. The IMAGE sets are ~91 GB in S3. Not because the
+# they always restore: 434 MB, seconds, always worth it. The IMAGE sets are 182 GB in S3. Not because
 # images are large in themselves — because `load_dataset(repo, split=...)` materialises EVERY split
 # of the repo, and the pipeline calls it that way to read 200 rows (`matrix_items._select_rows`).
-# Measured on the seeder: VQAv2 alone is 167 GB of HF cache (769k rows over validation+testdev+test).
-# ROOT_GB is 200, so weights (17-40 GB) + ~91 GB of datasets + a full-FT run's checkpoints does not
-# fit, and row 2-10B would not fit at all: an unconditional restore would trade a slow job for a
-# dead one. A partial restore of 25 GB took 3m45s at ~110 MB/s on i-0e0e7d8859a6e3101, so the whole
-# set is ~15 min even where it does fit.
-# Set PG_DATASETS_VISION=1 for a row that actually reads the O column and has the disk for it; what
-# it replaces is a 1.8 h hub pull. The real fix is upstream, in the science code: `vqav2_train`
+# Seeded and measured, i-0d8f0f3593f47ee97: VQAv2 155.4 GB (124.1 arrow + 31.3 parquet), TextVQA
+# 21.0, RefCOCO 5.4 -> 181.8 GB of images against 434 MB of text (MMLU 220.6 MB, TriviaQA 189.0,
+# wikitext 21.3, WMDP 3.2). ROOT_GB is 200, so the image half DOES NOT FIT beside any row's weights
+# at all — it is seeded, and it is not restorable onto this instance shape until either the science
+# call is narrowed or this sync learns to take one split's arrow files. Restore rate measured at
+# ~110 MB/s (25 GB in 3m45s, i-0e0e7d8859a6e3101).
+# PG_DATASETS_VISION=1 exists for a shape with the disk for it; what it replaces is a 1.8 h hub pull. The real fix is upstream, in the science code: `vqav2_train`
 # already restricts itself with `data_files=`, and `_select_rows` doing the same would shrink this
 # cache ~100x and make it a safe default for every row.
 # --exclude '*blobs/*' is belt-and-braces: the seeder already excludes blobs at UPLOAD (symlinks are
@@ -188,7 +188,8 @@ time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*' \
   --include '*mmlu*' --include '*wikitext*' --include '*wmdp*' --include '*trivia_qa*' \
   --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
 if [ "${PG_DATASETS_VISION:-0}" = "1" ]; then
-  echo "PG_DATASETS_VISION=1: syncing the image evaluation datasets (~91 GB) ..."
+  echo "PG_DATASETS_VISION=1: syncing the image evaluation datasets (181.8 GB — see the note above; "
+  echo "this does NOT fit a 200 GB root volume beside a row's weights) ..."
   time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*' \
     --include '*RefCOCO*' --include '*ref_coco*' --include '*textvqa*' \
     --include '*VQAv2*' --include '*vq_av2*' \
