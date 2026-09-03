@@ -125,3 +125,13 @@
 - Lesson (harness): a schedule conflict is not an orphan risk — the helper must not terminate on it.
   Fix assigned to the INFRA agent alongside its pg.py `--weights` change. Lesson (process): read
   `get-schedule` before arming anything on an instance I did not launch.
+
+## 2026-09-03 02:00 · infra gate state (evidence: infra/vast/operations/2026-09-03_mendeleev_infra.md)
+- Both lanes ready except the Vast image (building; attempt 1 died from my terminate after passing the
+  pin gate). AWS: selective weight sync, dmon heartbeat, type ladder pinned. Vast: scoped box key,
+  net probe, reaper redeployed, manifests with bounds.
+- Experiment-facing: (i) S9-pre has NO qualifying Blackwell offer at the $12 cap → row 4 PARKED-pool
+  (confound 28); (ii) full-FT arms run on Hopper while LoRA arms run on Ada — the dose-0 identity check
+  is the cross-hardware guard (confound 27); full-FT manifests pin `compute_cap < 1000`.
+- Standing: `controller rent` requires a preflight stamp covering HEAD's infra/ tree — re-stamp after
+  every infra commit, before any rental.

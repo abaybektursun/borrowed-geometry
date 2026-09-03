@@ -497,7 +497,14 @@ preserved capability is MMLU; its medical skill is not measured (§3.1). 25. A K
 LENGTH-BIAS finding (per-token mean does not remove one-token-vs-many effects), reported as such; it
 voids K on that row but is not evidence about the model. 26. U's rendered letters can collide with the
 A–D labels for options whose initial is A–D; the builder keeps them (filtering leaves too few dev rows)
-and the shortcut control is the guard.
+and the shortcut control is the guard. 27. **Lane hardware differs**: AWS cells run on L40S (Ada) and Vast
+cells on H100-class (Hopper); bf16 numerics are not identical across them. Guard: every recovery job's
+dose-0 identity check (≥ 99 % per-item agreement with the behaviour cell's after-vectors, §6.6) measures
+the cross-hardware drift before any training, and §6.3 recipe invariance is read with that number beside
+it. Full-FT manifests pin Hopper (`compute_cap < 1000`) so the Vast lane is one hardware class. 28. **Row 4
+pool**: on 2026-09-03 the Vast Blackwell pool held two single-B200 offers, both failing the cost filter
+($9.30/h with $0.62/GB-month storage; $9.99/h with paid bandwidth and 230 GB disk); at the $12 cap that is
+≈ 1.25 h — S9-pre is PARKED-pool until an offer qualifies or the user raises the cap.
 
 ## 8. Threats-to-validity budget
 | threat | effect | mitigation |
