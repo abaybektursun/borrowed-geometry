@@ -92,10 +92,16 @@ heartbeat() {
     sleep 30
   done ) &
 STREAMER=$!
+# N13 (spec §11.5): GPU utilisation sampled every 30 s for the whole job (SM-active %, mem %) — the
+# 60 % rule is judged from this file. It lives in out/ so the 30 s sync streams it. On a CPU-only
+# box nvidia-smi is absent and the background job simply exits; nothing here can fail the run.
+nvidia-smi dmon -s u -d 30 > "$OUT/dmon.log" 2>&1 &
+DMON=$!
 
 finish() {
   code=$?
   kill "$STREAMER" 2>/dev/null || true
+  kill "$DMON" 2>/dev/null || true
   heartbeat || true
   aws s3 cp "$HB" "$S3/heartbeat.jsonl" --region us-east-1 || true
   aws s3 cp "$LOG" "$S3/job.log" --region us-east-1 || true
@@ -107,10 +113,20 @@ trap finish EXIT
 
 # sync weights from S3 to local disk — sequential, network-speed, no EBS lazy-load. GPU jobs
 # pass a weights URI; CPU-only jobs (e.g. finalize) pass empty to skip.
+# PG_WEIGHTS_INCLUDE (pg run --weights a,b): sync ONLY those HF-cache model dirs (hub/<m>/*) — a
+# 3B cell should not pull the whole 7-model set (MATRIX_CONTRACT §9); models not in S3 download from
+# the hub in-job. Empty = today's full sync.
 mkdir -p /opt/hf-cache/hf
 if [ -n "$WEIGHTS_S3" ]; then
-  echo "syncing weights from $WEIGHTS_S3 ..."
-  time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --region us-east-1
+  if [ -n "${PG_WEIGHTS_INCLUDE:-}" ]; then
+    for m in ${PG_WEIGHTS_INCLUDE//,/ }; do
+      echo "syncing weights hub/$m from $WEIGHTS_S3 ..."
+      time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --exclude '*' --include "hub/$m/*" --region us-east-1
+    done
+  else
+    echo "syncing weights from $WEIGHTS_S3 ..."
+    time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --region us-east-1
+  fi
 fi
 
 # PG_S3_PREFIX lets a long job push `out/` to S3 as it goes. Without it the only upload is the

@@ -3,9 +3,12 @@
 # AWS side is unlimited by directive; only vast dollars are budgeted.
 #
 # Usage: MODELS="Qwen/Qwen2.5-14B" TAG=v1-14b BASE=vastai/pytorch:<tag> \
-#        [DISK_GB=800] [ITYPE=m7i.4xlarge] bash launch_builder.sh
+#        [DISK_GB=800] [ITYPE=m7i.4xlarge] [PIP_PKGS=...] [PIN_ASSERT=...] [WORKTREE=1] bash launch_builder.sh
+# MODELS may be empty (deps-only image: MENDELEEV jobs download their own weights in-run);
+# PIN_ASSERT="name==ver ..." makes the in-image gate a pin check instead of dryrun_v1.py.
 set -euo pipefail
-: "${MODELS:?}" "${TAG:?}" "${BASE:?}"
+: "${TAG:?}" "${BASE:?}"
+MODELS="${MODELS:-}"
 DISK_GB="${DISK_GB:-800}"
 ITYPE="${ITYPE:-m7i.4xlarge}"
 AWS=(aws --profile fuelos --region us-east-1)
@@ -18,14 +21,25 @@ SHA=$(git -C "$ROOT" rev-parse --short HEAD)
 # preflight gate (E18): refuse to ship an unstamped SHA
 [ "$(cat "$HERE/.preflight_pass" 2>/dev/null)" = "$SHA" ] || {
   echo "BLOCKED: preflight has not passed at $SHA — run: bash run_on_ubuntu.sh preflight.sh"; exit 4; }
-git -C "$ROOT" archive --format=tar.gz HEAD infra > "/tmp/repo_${SHA}.tar.gz"
+if [ "${WORKTREE:-0}" = 1 ]; then
+  # ship the WORKING TREE (the AWS lane's package_code convention) — for a deps-only image whose
+  # code layer is overwritten by the rent-time code tar anyway; the tar name records it as -dirty
+  SHA="${SHA}-dirty"
+  tar czf "/tmp/repo_${SHA}.tar.gz" -C "$ROOT" infra
+else
+  git -C "$ROOT" archive --format=tar.gz HEAD infra > "/tmp/repo_${SHA}.tar.gz"
+fi
 "${AWS[@]}" s3 cp "/tmp/repo_${SHA}.tar.gz" "$S3_CODE/repo_${SHA}.tar.gz"
 
 AKID=$(aws configure get aws_access_key_id --profile fuelos)
 ASEC=$(aws configure get aws_secret_access_key --profile fuelos)
-# HF token: authenticated downloads get higher rate limits (memory: reference_hf_token)
-HF_TOKEN="${HF_TOKEN:-$(grep -o 'hf_[A-Za-z0-9]*' \
-  ~/.claude/projects/-Users-abaybektursun-projects-ntm-frozen-gemma/memory/reference_hf_token.md | head -1)}"
+# HF token (only used when MODELS is non-empty): the ONLY live token is SSM /pg-lineage/hf-token
+# (memory: reference_infrastructure) — the same source controller.py ships at rent time.
+HF_TOKEN="${HF_TOKEN:-}"
+if [ -n "$MODELS" ] && [ -z "$HF_TOKEN" ]; then
+  HF_TOKEN=$("${AWS[@]}" ssm get-parameter --name /pg-lineage/hf-token --with-decryption \
+    --query Parameter.Value --output text)
+fi
 AMI=$("${AWS[@]}" ssm get-parameter --name \
   /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id \
   --query Parameter.Value --output text)
@@ -47,7 +61,7 @@ aws s3 cp "$S3_CODE/repo_${SHA}.tar.gz" repo.tar.gz && tar xzf repo.tar.gz
 cd infra/vast
 # incremental observability (D5): stream the build log to S3 every 2 minutes
 ( while true; do aws s3 cp /var/log/shackleton_build.log "$S3_CODE/build_logs/${TAG}_progress.log" >/dev/null 2>&1 || true; sleep 120; done ) &
-MODELS="$MODELS" TAG="$TAG" BASE="$BASE" BAKE_MODE="${BAKE_MODE:-dir}" PIP_PKGS="${PIP_PKGS:-}" \
+MODELS="$MODELS" TAG="$TAG" BASE="$BASE" BAKE_MODE="${BAKE_MODE:-dir}" PIP_PKGS="${PIP_PKGS:-}" PIN_ASSERT="${PIN_ASSERT:-}" \
   CODE_TAR="$S3_CODE/repo_${SHA}.tar.gz" bash build_image.sh \
   && STATUS=ok || STATUS=failed
 aws s3 cp /var/log/shackleton_build.log "$S3_CODE/build_logs/${TAG}_\$STATUS.log"

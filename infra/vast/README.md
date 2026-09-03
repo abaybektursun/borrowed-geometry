@@ -88,6 +88,24 @@ sibling — the loser costs storage cents. Everything on the instance is autonom
 smoke cell first (a failed smoke self-destroys for cents), per-cell banking plus a
 60 s `out/` stream (a crash loses ≤60 s of rows), verify-then-destroy.
 
+## MENDELEEV additions (2026-09-03)
+
+- `program.json` now also carries `s3_results` (`results/mdl`), `ledger`, and `box_profile`:
+  the keys shipped to the box come from the local profile `mendeleev-box` (IAM user of the same
+  name, inline policy `infra/vast/iam/mendeleev_box_policy.json`: put/get under `results/mdl/*`
+  + ListBucket on that prefix only — D23). `HF_TOKEN` is read from SSM `/pg-lineage/hf-token`
+  at rent time (the only live token); the box itself has no SSM access.
+- Net probe (D21) in `lifecycle.sh`: 50 MB ranged GET of `results/mdl/_netprobe/probe.bin`
+  before any cell; < 10 MB/s → exit 9 + `_rental_complete.json{reason: net_probe}`; policy
+  classifies exit 9 as infra → watchdog respawns on another host, verdict `slow_net`.
+- Deps-only image `shackleton:mdl-v1` (base `pytorch/pytorch:2.12.0-cuda13.0-cudnn9-runtime`,
+  pins = the AWS `pg-env` AMI freeze; NO weights): `MODELS="" PIN_ASSERT="name==ver ..."
+  WORKTREE=1 bash launch_builder.sh` — the in-image gate is the pin check. Jobs pull their own
+  models through the hub in-run (`cells/mdl_job.py`, `HF_ONLINE=1` in the manifest env).
+- Watchdog for this program (do not start it from an infra agent — the lead's session owns it):
+  `cd infra/vast && python3 -u watchdog.py` under a session Monitor (`-u` is required, D14).
+  Reaper redeployed 2026-09-03 with the `mendeleev_` → `results/mdl/` prefix table.
+
 ## Field notes after one full program (2026-08-17, 20 rentals, $2.92 realized)
 
 **Experience and best use.** The design held: bake weights into ECR images (the pull

@@ -57,12 +57,42 @@ if [[ "${VAST_STUB:-0}" != "1" ]]; then
 fi
 
 stamp qual_ok
+# ---- net probe (D21): before any billed work, measure the pipe we will pay for ----
+# A host advertising 800 Mb/s that delivers 5 MB/s turns a $0.10 download into
+# dollars of billed idle. 50 MB ranged GET from the program's S3 base, timed;
+# < 10 MB/s aborts with exit 9 and a completion marker naming the reason —
+# policy classifies exit 9 as infra (respawn elsewhere, host verdict slow_net).
+if [[ "${VAST_STUB:-0}" != "1" ]]; then
+  stamp net_probe_start
+  NET_MBPS=$(python3 - <<'PY'
+import os, subprocess, time
+bucket, key_base = os.environ["S3_BASE"][len("s3://"):].split("/", 1)
+t0 = time.time()
+subprocess.run(["aws", "s3api", "get-object", "--bucket", bucket,
+                "--key", f"{key_base}/_netprobe/probe.bin",
+                "--range", "bytes=0-52428799", "/dev/null"],
+               check=True, capture_output=True)
+print(f"{50 / (time.time() - t0):.1f}")
+PY
+  )
+  echo "[lifecycle] net probe: ${NET_MBPS} MB/s (50 MB ranged GET)"
+  stamp "net_probe_${NET_MBPS}MBps"
+  if python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) < 10 else 1)" "$NET_MBPS"; then
+    echo "[lifecycle] net probe FAILED (< 10 MB/s) — aborting before any billed cell (D21)"
+    printf '{"rental": "%s", "reason": "net_probe", "exit_code": 9, "mb_per_s": %s}\n' \
+      "$RENTAL" "$NET_MBPS" > /workspace/_rental_complete.json
+    aws s3 cp /workspace/_rental_complete.json "$S3/_rental_complete.json"
+    exit 9
+  fi
+fi
 # ---- weights (download mode) ----
 # For >=100GB models the 150GB baked image was the wedge-prone path (3 host
 # wedges, $1.41); on a fast pipe (offer filter adds inet_down>=800) a BILLED
 # in-run download is minutes and cents. TIMINGS brackets it so the ledger can
-# audit the trade per rental.
-if [[ "${WEIGHTS_MODE:-baked}" == "download" ]]; then
+# audit the trade per rental. MENDELEEV manifests declare download mode for the
+# fast-pipe filter but leave WEIGHTS_HF_REPO empty: each job pulls its own
+# models through the hub in-run (cells/mdl_job.py), so this block is skipped.
+if [[ "${WEIGHTS_MODE:-baked}" == "download" && -n "${WEIGHTS_HF_REPO:-}" ]]; then
   : "${WEIGHTS_HF_REPO:?}" "${WEIGHTS_DIR:?}" "${HF_TOKEN:?}"
   stamp weights_download_start
   unset HF_HUB_OFFLINE TRANSFORMERS_OFFLINE   # image bakes offline=1 (D17)

@@ -7,7 +7,8 @@
 #   MODELS="Qwen/Qwen2.5-14B" TAG=v1-14b BASE=vastai/pytorch:<tag> \
 #   CODE_TAR=s3://.../code/shackleton/repo_<sha>.tar.gz bash build_image.sh
 set -euo pipefail
-: "${MODELS:?}" "${TAG:?}" "${BASE:?}" "${CODE_TAR:?}"
+: "${TAG:?}" "${BASE:?}" "${CODE_TAR:?}"
+MODELS="${MODELS:-}"   # empty = deps-only image (MENDELEEV: every job downloads its own weights in-run)
 REGION=us-east-1
 ACCT=$(aws sts get-caller-identity --query Account --output text)
 ECR="$ACCT.dkr.ecr.$REGION.amazonaws.com"
@@ -22,13 +23,13 @@ docker pull "$BASE"
 BASE_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$BASE")
 
 export HF_HUB_DISABLE_XET=1
+mkdir -p build/models
+if [ -n "$MODELS" ]; then
 # venv: Ubuntu 24.04 PEP-668 blocks system pip, and --break-system-packages
 # collides with Debian-owned packages (the v1-14b_failed.log lesson).
 # huggingface_hub 1.x dropped the hf_transfer extra; plain HTTP is fine off-meter.
 python3 -m venv /tmp/hfvenv
 /tmp/hfvenv/bin/pip install -q -U huggingface_hub datasets transformers numpy
-
-mkdir -p build/models
 for m in $MODELS; do
   if [ "${BAKE_MODE:-dir}" = "cache" ]; then
     # HF-cache layout: from_pretrained(repo_id) resolves offline-fast (V2 path)
@@ -41,6 +42,7 @@ for m in $MODELS; do
     /tmp/hfvenv/bin/python3 prepare_corpus.py "build/models/${m//\//_}"
   fi
 done
+fi
 aws s3 cp "$CODE_TAR" build/repo.tar.gz
 # D13: /app is a tar extract, not a git checkout — stamp the house provenance
 # file with the tar's TRUE frozen SHA (the mercator_launch.sh pattern), so
@@ -69,9 +71,36 @@ aws ecr get-login-password --region $REGION \
 
 # §9.1 gate: the instrument dry-run must pass INSIDE the image before push
 # --entrypoint: the vast base image's init would swallow the command and hang (D6)
-docker run --rm --entrypoint python3 "$ECR/$REPO:$TAG" /app/infra/vast/dryrun_v1.py
+if [ -n "${PIN_ASSERT:-}" ]; then
+  # deps-only image (MENDELEEV): the gate IS the pin set — every "name==version" in PIN_ASSERT
+  # must be what the image resolves (local tags like +cu130 ignored) and the science stack must import
+  docker run --rm -i -e PIN_ASSERT="$PIN_ASSERT" --entrypoint python3 "$ECR/$REPO:$TAG" - <<'EOF'
+import importlib, importlib.metadata as md, os
+bad = []
+for spec in os.environ["PIN_ASSERT"].split():
+    name, want = spec.split("==")
+    got = md.version(name)
+    if got.split("+")[0] != want:
+        bad.append(f"{name}: want {want} got {got}")
+assert not bad, bad
+for m in ["torch", "transformers", "peft", "accelerate", "datasets", "sklearn", "scipy", "einops", "PIL", "boto3", "huggingface_hub"]:
+    importlib.import_module(m)
+import torch
+print("PIN GATE OK torch", torch.__version__, "cuda", torch.version.cuda, "pins", len(os.environ["PIN_ASSERT"].split()))
+EOF
+else
+  docker run --rm --entrypoint python3 "$ECR/$REPO:$TAG" /app/infra/vast/dryrun_v1.py
+fi
 
-docker push "$ECR/$REPO:$TAG"
+# push retry (mdl-v1 build 2026-09-03: the image built and passed the gate, then the LAST layer's
+# push died with "grpc: the client connection is closing" — a transient in the daemon's push
+# path). ECR keeps every layer that landed ("Layer already exists"), so a retry only ships the
+# remainder; three tries, then fail loud.
+for attempt in 1 2 3; do
+  docker push "$ECR/$REPO:$TAG" && break
+  [ "$attempt" = 3 ] && { echo "[build] push failed 3 times"; exit 1; }
+  echo "[build] push attempt $attempt failed — retrying in 15 s"; sleep 15
+done
 DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$ECR/$REPO:$TAG")
 
 VERSIONS=$(docker run --rm -i --entrypoint python3 "$ECR/$REPO:$TAG" - <<'EOF'

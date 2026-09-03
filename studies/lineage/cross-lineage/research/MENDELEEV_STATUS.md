@@ -2,22 +2,24 @@
 
 MENDELEEV roster: 318 cells — run 24 (DONE 24, VOID 0), running 0, unrun 238, parked 56
 
-| session | cells | DONE | RUNNING | NEW | VOID | PARKED | est $ (non-parked) | handoff |
-|---|---|---|---|---|---|---|---|---|
-| S1 | 17 | 3 | 0 | 14 | 0 | 0 | 6 | — |
-| S1b | 16 | 0 | 0 | 16 | 0 | 0 | 11 | no |
-| S2 | 14 | 4 | 0 | 10 | 0 | 0 | 26 | no |
-| S3 | 86 | 15 | 0 | 71 | 0 | 0 | 46 | no |
-| S4 | 57 | 0 | 0 | 57 | 0 | 0 | 24 | no |
-| S5 | 19 | 0 | 0 | 19 | 0 | 0 | 60 | no |
-| S6 | 43 | 0 | 0 | 21 | 0 | 22 | 19 | no |
-| S7 | 1 | 0 | 0 | 1 | 0 | 0 | 7 | no |
-| S8 | 42 | 2 | 0 | 27 | 0 | 13 | 33 | no |
-| S9-pre | 1 | 0 | 0 | 1 | 0 | 0 | 12 | no |
-| S9 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | no |
-| S10 | 1 | 0 | 0 | 1 | 0 | 0 | 15 | no |
+| session | cells | DONE | RUNNING | NEW | VOID | PARKED | est $ (non-parked) | Vast $ realised | handoff |
+|---|---|---|---|---|---|---|---|---|---|
+| S1 | 17 | 3 | 0 | 14 | 0 | 0 | 6 | 0.00 | — |
+| S1b | 16 | 0 | 0 | 16 | 0 | 0 | 11 | 0.00 | no |
+| S2 | 14 | 4 | 0 | 10 | 0 | 0 | 26 | 0.00 | no |
+| S3 | 86 | 15 | 0 | 71 | 0 | 0 | 46 | 0.00 | no |
+| S4 | 57 | 0 | 0 | 57 | 0 | 0 | 24 | 0.00 | no |
+| S5 | 19 | 0 | 0 | 19 | 0 | 0 | 60 | 0.00 | no |
+| S6 | 43 | 0 | 0 | 21 | 0 | 22 | 19 | 0.00 | no |
+| S7 | 1 | 0 | 0 | 1 | 0 | 0 | 7 | 0.00 | no |
+| S8 | 42 | 2 | 0 | 27 | 0 | 13 | 33 | 0.00 | no |
+| S9-pre | 1 | 0 | 0 | 1 | 0 | 0 | 12 | 0.00 | no |
+| S9 | 21 | 0 | 0 | 0 | 0 | 21 | 0 | 0.00 | no |
+| S10 | 1 | 0 | 0 | 1 | 0 | 0 | 15 | 0.00 | no |
 
 Total est. non-parked ≈ $257; parked (row 4, gated on S9-pre) ≈ $299
+
+Vast spend realised ≈ $0.00 over 0 rental(s) (0 not yet reconciled by `controller.py ledger`) — source `studies/lineage/cross-lineage/research/mendeleev_spend.json`. AWS spend: see registry (`pg reconcile` over `registry/active/`; realised hours are not summed here).
 
 ## Running cells (must each carry a live handle)
 - none

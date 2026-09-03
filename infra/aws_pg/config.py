@@ -25,11 +25,12 @@ SUBNETS = [
 
 # Instance-type PREFERENCE LIST (the launcher tries them in order, taking the first with
 # capacity — see pg._launch). Each entry must have ENOUGH VRAM for the job; the launcher never
-# silently drops to a smaller GPU. Defaults are the ≥48GB classes that fit a 3B job, ordered by
-# observed on-demand availability (g6e.8xlarge = reliable workhorse, 32-vCPU G bucket; then
-# p5.4xlarge = 1×H100-80GB, P bucket — different quota, so a busy/dry G bucket never blocks it).
-# For ≥80GB jobs (10B-seed/Q5) pass --type p5.4xlarge,p4de.24xlarge explicitly.
-INSTANCE_TYPES = ["g6e.8xlarge", "p5.4xlarge"]
+# silently drops to a smaller GPU. MENDELEEV (spec §11.1, D26): g6e.2xlarge (1×L40S 48 GB, 8 vCPU,
+# 64 GB host RAM) so up to 4 run at once under the 32-vCPU G quota; g6e.4xlarge as the capacity
+# fallback. g6e.xlarge is excluded (32 GB host RAM cannot hold two 8B copies); the old default
+# g6e.8xlarge took the whole quota and p5.4xlarge hit a banned type. For ≥80GB jobs pass
+# --type p5.4xlarge,p4de.24xlarge explicitly.
+INSTANCE_TYPES = ["g6e.2xlarge", "g6e.4xlarge"]
 INSTANCE_TYPE = INSTANCE_TYPES[0]   # back-compat single default
 # Live-cost estimate for `pg ps`. None => show uptime only (verify the real rate, then set).
 ONDEMAND_USD_PER_HR = None

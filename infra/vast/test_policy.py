@@ -91,6 +91,14 @@ CASES = [
      {"phase": "running", "has_complete": True},
      "kill", "complete"),
 
+    ("net probe abort (exit 9) is infra: respawn on another host, never DONE",
+     {"phase": "running", "has_complete": True, "exit_code": 9},
+     "kill", "infra"),
+
+    ("complete marker with a normal exit code stays complete",
+     {"phase": "running", "has_complete": True, "exit_code": 0},
+     "kill", "complete"),
+
     ("dead streamer killed",
      {"phase": "running", "declared": {"max_billed_h": 24},
       "run_elapsed_h": 2.0, "liveness_age_s": 500},
