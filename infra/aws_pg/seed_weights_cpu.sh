@@ -27,10 +27,13 @@ df -h /
 dnf install -y python3.11 python3.11-pip
 python3.11 -m venv /opt/pg/venv
 /opt/pg/venv/bin/pip install --upgrade pip
-/opt/pg/venv/bin/pip install huggingface_hub hf_transfer safetensors
+/opt/pg/venv/bin/pip install huggingface_hub
 
 mkdir -p /opt/pg/hf
-export HF_HOME=/opt/pg/hf HF_HUB_ENABLE_HF_TRANSFER=1
+# huggingface_hub >=1.x ignores HF_HUB_ENABLE_HF_TRANSFER (deprecated, warns) and transfers via
+# Xet; HF_XET_HIGH_PERFORMANCE is the live knob. Measured 2026-09-03 on this 1-vCPU box: ~500
+# MiB/s down and up, 8 repos (72 GB) in ~50 min.
+export HF_HOME=/opt/pg/hf HF_XET_HIGH_PERFORMANCE=1
 export HF_TOKEN=$(aws ssm get-parameter --name /pg-lineage/hf-token --with-decryption \
                   --region us-east-1 --query Parameter.Value --output text)
 
@@ -73,16 +76,19 @@ aws s3 sync s3://$B/weights/hf/ /opt/pg/noblob/ --region us-east-1 \
   --exclude '*' --include 'hub/models--google--gemma-1.1-2b-it/*' --exclude '*blobs/*'
 du -sh /opt/pg/noblob
 HF_HOME=/opt/pg/noblob HF_HUB_OFFLINE=1 /opt/pg/venv/bin/python - <<'PY'
-import os
+import json, os, struct
 from huggingface_hub import snapshot_download
-from safetensors import safe_open
 p = snapshot_download("google/gemma-1.1-2b-it", local_files_only=True)
 print("NOBLOB resolved:", p)
 print("NOBLOB files:", sorted(os.listdir(p)))
-st = [f for f in os.listdir(p) if f.endswith(".safetensors")][0]
-with safe_open(os.path.join(p, st), framework="np") as f:
-    ks = list(f.keys())
-    print("NOBLOB safetensors ok:", st, len(ks), "tensors, first:", ks[0])
+# Parse the safetensors header directly — no numpy/torch on this box (the 2026-09-03 run died
+# here on `safe_open(framework="np")`, after the seed itself had already succeeded).
+st = sorted(f for f in os.listdir(p) if f.endswith(".safetensors"))[0]
+with open(os.path.join(p, st), "rb") as f:
+    n = struct.unpack("<Q", f.read(8))[0]
+    hdr = json.loads(f.read(n))
+ks = [k for k in hdr if k != "__metadata__"]
+print("NOBLOB safetensors ok:", st, len(ks), "tensors, first:", ks[0])
 print("NOBLOB_LOADS_OK")
 PY
 # ---------------------------------------------------------------------------------------------
