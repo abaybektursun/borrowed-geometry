@@ -34,14 +34,26 @@ exposure matches the plain arm and the step count doubles); permuted = relearn.s
 MMLU items (the H-2 recipe). Training forward for MMLU pools is TEXT-ONLY (the W17 / C14 recipe); S and K
 are READ through the row's shell (blank image on VLM rows). VQAv2 pools use the processor's suffix path.
 
-Seams (modules owned by other agents; imported lazily; attributes asserted when the context is built):
-  matrix_models.load_pair(row, device) -> pair: .before .after (bf16, eager attention) .tokenizer
-      .processor (None on text rows) .shell .forward(model) -> Forward .lm(model) -> the LM module (adapter
-      scope) .manifest (B1/B3/B4 hashes) .o_tasks (["vqav2", "refcoco", "textvqa"] on install rows; [] text)
+Seams (modules owned by other agents; imported lazily; ASSERTED against the real interface, never assumed):
+  matrix_models.load_pair(row, device, which=("before","after")) -> ONE MEMBER DICT PER SIDE,
+      {"before": member, "after": member}; member = {"fwd","model","tok","proc","repo","which","shell",
+      "info","local"} (`matrix_models.assert_member`). It is NOT an object with attributes, and it never
+      was: until 2026-09-03 this job asserted nine attributes on it (.before .after .tokenizer .processor
+      .shell .forward .lm .manifest .o_tasks) and called it with the DEFAULT `which`, so the first real
+      recovery cell would have put a model on the GPU and then died. `_bind_pair` is now the ONLY place
+      this job reads the loader's return, and `_stub_context` goes through the same real `load_pair`.
+      Context.forward(model) = `matrix_models.forward_for(member, model)` — the member's shell/tokenizer/
+      device over a model the loader never returned (the fair-scratch shell, a graft-back donor copy);
+      Context.lm(model) = `matrix_forward.lm_anatomy(model)["lm"]` (the adapter scope); o_tasks =
+      `matrix_models.o_tasks(row)`; the model manifest is built by `_model_manifest` (see it for what
+      B1/B3/B4 this job computes and what it carries by reference).
   vlm_skill_eval.readout(task, call, processor, rows, batch_size, device, generate=None) -> a contract-§4
       record; for "vqav2" per_item = 4-way candidate-likelihood correctness (THE O that verdicts consume)
       and extra["em_per_item"] = exact match (beside; skipped when generate is None). `call(**kw)` is a
       model or a broca_sweep.PatchedLM (GB); `generate(inputs, max_new_tokens)` -> new-token id lists.
+      NOT LANDED as of 2026-09-03: that module exposes `evaluate(col, fwd, rows, prompts)` and has no
+      `readout` at all. `_real_context` asserts this seam BEFORE any weights load, so a row with an O
+      column stops before it spends a GPU-minute instead of after two models are resident.
 """
 from __future__ import annotations
 
@@ -62,7 +74,6 @@ HALVES = ("discovery", "confirmation")
 IM_TRAIN_TASKS = ("mmlu_letter", "vqav2", "triviaqa_cloze", "arith")   # the tasks with a train source; refcoco measured only
 IM_RECIPE = "r512"
 UNLEARN_DOSES = (250, 500, 1000)   # spec §5: the WMDP ladder on rows 7 (items, D31)
-PAIR_ATTRS = ("before", "after", "tokenizer", "processor", "shell", "forward", "lm", "manifest", "o_tasks")
 GB_BATCH = 4                      # graft evaluations at the identity-gate batch (spec §11.5, D22)
 O_VERDICT_TASK = "vqav2"          # spec §1.2 v2.3: O := VQAv2 candidate-likelihood accuracy
 SMOKE_O_ITEMS = 24                # ≥ 20: matrix_core.preflight_match's floor for the O identity check
@@ -87,7 +98,9 @@ def _take(pool: list, n: int) -> list:
 class Context:
     """Everything the runner touches. `_real_context` binds weights + data, `_stub_context` the dry-run.
     row, arm, recipe (RC.recipe dict), recipes_sha, device, smoke, n_boot, micro_batch, seed, adam_offload,
-    before, after, tok, lm(model), forward(model), batch_size, eval_items{half}, dev_shots, held_out,
+    before, after, tok, proc (None on text rows), shell, lm(model), forward(model) — all bound by
+    `_bind_pair` from the loader's member dicts —
+    batch_size, eval_items{half}, dev_shots, held_out,
     train_rows(n), vqa_examples(n) | None, encode_text(ex), encode_vlm(ex), im_examples(task), o_tasks,
     o_readout(task, call, batch_size, generate), hf_generate(model), arith (items, exemplars),
     tq (items, exemplars), behaviour, model_manifest, item_manifest, remap_before_sd(sd), probe(fwd)."""
@@ -655,6 +668,69 @@ def _bind_items(ctx: Context, a, load_dataset) -> None:
                          "triviaqa": {"n": len(ctx.tq[0]), "sha256": _sha([it["hash"] for it in ctx.tq[0]])}}
 
 
+def _bind_pair(ctx: Context, pair: dict) -> tuple:
+    """Bind ONE `matrix_models.load_pair(row, device, which=("before","after"))` return onto the Context.
+
+    THE ONLY place this job reads the loader's return, so the real context and the dry-run bind through
+    exactly the same code and a shape change breaks both. Every member goes through the loader's own
+    `assert_member`, which is the contract (§1): a member is a DICT — {"fwd","model","tok","proc","repo",
+    "which","shell","info","local"} — never a Forward and never an object with attributes.
+
+    Readouts are read through the AFTER member's shell/tokenizer/processor, which is what this job always
+    assumed with its single `pair.tokenizer`; a model that IS one of the two members gets that member's
+    own shell, and a DERIVED model (the fair-scratch shell, a graft-back donor copy) gets the after
+    member's. `_model_manifest` banks the two tokenizers' B1 comparison so a reader can see the
+    assumption rather than inherit it."""
+    from infra.pg import matrix_forward as MF
+    from infra.pg import matrix_models as MM
+    before = MM.assert_member(pair["before"], "before")
+    after = MM.assert_member(pair["after"], "after")
+    assert before["shell"] == after["shell"], f"pair shells differ: {before['shell']} vs {after['shell']}"
+    ctx.before, ctx.after, ctx.tok, ctx.proc = before["model"], after["model"], after["tok"], after["proc"]
+    ctx.shell = after["shell"]
+    ctx.lm = lambda model: MF.lm_anatomy(model)["lm"]
+
+    def forward(model):
+        for mem in (after, before):
+            if model is mem["model"]:
+                return MM.forward_for(mem)
+
+        return MM.forward_for(after, model)
+
+    ctx.forward = forward
+    if ctx.shell == "molmo2":
+        from infra.pg.family_resolvers import qwen3_to_molmo2
+        ctx.remap_before_sd = qwen3_to_molmo2
+    return before, after
+
+
+def _model_manifest(row: str, before: dict, after: dict, behaviour: dict, behaviour_source: str) -> dict:
+    """This job's model provenance. B1 (tokenizer identity / shared prefix) and B3 (config, safetensors
+    index and tokenizer-file hashes of the pinned snapshots) are COMPUTED HERE — both are cheap and both
+    are about what THIS run loaded. B4 (the per-layer ‖ΔW‖/‖W‖ of the text decoder, embed/head, frozen_lm)
+    is carried BY REFERENCE from the behaviour cell of the same row.
+
+    Why B4 by reference and not `matrix_models.binds(...)`: reproducing it needs `snapshot_lm` to write
+    the whole LM decoder to scratch and then a full-precision tensor-by-tensor compare — model-sized disk
+    and minutes — to land, value for value, on the numbers that cell already banked from the SAME repos at
+    the SAME pinned revisions. A row has one behaviour cell and many recovery cells, so recomputing turns
+    a per-row cost into a per-cell one and buys nothing. What this job owes instead is that the pair it
+    loaded IS that pair, and the D18 identity gate establishes that far more sharply than a weight norm:
+    per item, ≥ 99 % agreement with the behaviour cell's `after` readout vectors, before any training."""
+    from infra.pg import matrix_models as MM
+    b = (behaviour or {}).get("binds")
+    binds = ({"source": behaviour_source, "status": "the behaviour cell banks no `binds` record"} if not b else
+             {"source": behaviour_source, "frozen_lm": b.get("frozen_lm"), "n_layers": b.get("n_layers"),
+              "family": b.get("family"), "record_sha256": _sha(b)})
+    return {"members": {m["which"]: {k: m[k] for k in ("which", "repo", "shell", "local", "info")}
+                        for m in (before, after)},
+            "repos": {r: MM.repo_hashes(r, MM.hf_files(r)) for r in MM.row_repos(row)},        # B3
+            "known": {r: MM.KNOWN[r] for r in MM.row_repos(row)},
+            "tokenizer": MM.shared_prefix(before["tok"], after["tok"]),                        # B1
+            "binds": binds,                                                                    # B4, by reference
+            "binds_note": "B4 is the behaviour cell's; B1/B3 computed here (see _model_manifest)"}
+
+
 def _real_context(a, out: pathlib.Path) -> Context:
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     os.environ["HF_HUB_DISABLE_XET"] = "1"
@@ -667,20 +743,22 @@ def _real_context(a, out: pathlib.Path) -> Context:
     from infra.pg.util_probe import choose_batch
     assert torch.cuda.is_available(), "the recovery job runs on the GPU box only"
     ctx = _base_context(a, "cuda")
+    ctx.o_tasks = MM.o_tasks(a.row)                 # the row's O instrument, from the registry (one place)
+    if ctx.o_tasks:
+        from infra.pg import vlm_skill_eval as V    # seam check BEFORE any weights reach the GPU
+        assert hasattr(V, "readout"), (
+            f"row {a.row} has an O column {ctx.o_tasks} but vlm_skill_eval exposes no `readout` — the seam "
+            "this job's docstring declares does not exist (the module offers evaluate(col, fwd, rows, "
+            "prompts), and its candidate columns are named '<task>_cand'). Rows with an O column cannot "
+            "run until READOUTS lands it or this job is rewired; failing here costs no GPU time.")
     ctx.behaviour = _load_behaviour(a.behaviour_metrics, out)
-    pair = MM.load_pair(a.row, device="cuda")
-    for attr in PAIR_ATTRS:
-        assert hasattr(pair, attr), f"matrix_models.load_pair: pair lacks .{attr} (seam in the module docstring)"
-    ctx.before, ctx.after, ctx.tok = pair.before, pair.after, pair.tokenizer
-    ctx.lm, ctx.forward, ctx.model_manifest, ctx.o_tasks = pair.lm, pair.forward, pair.manifest, list(pair.o_tasks)
-    if pair.shell == "molmo2":
-        from infra.pg.family_resolvers import qwen3_to_molmo2
-        ctx.remap_before_sd = qwen3_to_molmo2
+    before, after = _bind_pair(ctx, MM.load_pair(a.row, "cuda", which=("before", "after")))
+    ctx.model_manifest = _model_manifest(a.row, before, after, ctx.behaviour, a.behaviour_metrics)
     ctx.encode_text = lambda ex: RC.encode_text(ctx.tok, ex, "cuda")
     ctx.hf_generate = lambda model: _hf_generate_fn(model, ctx.tok)
     _bind_items(ctx, a, load_dataset)
     ctx.vqa_examples = None
-    if pair.processor is not None:
+    if ctx.proc is not None:
         max_n = max(int(x) for x in a.doses.split(",")) if a.doses else RC.IM_DOSE
         n_vqa = RC.SMOKE_DOSE if a.smoke else max(max_n, RC.IM_DOSE)
         if ctx.arm == "reh" or a.im:
@@ -690,20 +768,23 @@ def _real_context(a, out: pathlib.Path) -> Context:
             ex_all = [{"prompt": f"answer en {ds[i]['question']}", "target_text": str(ds[i]["multiple_choice_answer"]),
                        "hash": h, "row": i} for i, h in enumerate(vt["hashes"])]
             ctx.vqa_examples = lambda n: _take(ex_all, n)
-            ctx.encode_vlm = lambda ex: RC.encode_vlm(pair.processor, [{**e, "image": ds[e["row"]]["image"]} for e in ex], "cuda")
+            ctx.encode_vlm = lambda ex: RC.encode_vlm(ctx.proc, [{**e, "image": ds[e["row"]]["image"]} for e in ex], "cuda")
             ctx.item_manifest["vqav2_train"] = {"n": len(ex_all), "sha256": _sha(vt["hashes"]), "seed": a.seed}
     if ctx.o_tasks:
         from infra.pg import vlm_skill_eval as V         # agent ROW3 (in progress): N14
         vis = MI.vision_index_lists(load_dataset)
         o_rows = {}
         for task in ctx.o_tasks:
-            repo, split = MI.VISION[task]
-            ds_o = load_dataset(repo, split=split)
             idx = vis[task]["indices"][:SMOKE_O_ITEMS] if a.smoke else vis[task]["indices"]
-            o_rows[task] = [ds_o[i] for i in idx]
-            ctx.item_manifest[f"O:{task}"] = {"n": len(idx), "sha256": _sha(idx)}
+            # cached 200-row subset when the box has one (verified row by row), else the full split
+            o_rows[task] = MI.vision_rows(task, load_dataset)[:len(idx)]
+            assert [r["_index"] for r in o_rows[task]] == list(idx), \
+                f"O:{task}: the loaded rows are not the index list this run banked"
+            ctx.item_manifest[f"O:{task}"] = {"n": len(idx), "sha256": _sha(idx),
+                                              "hashes_sha256": _sha(vis[task]["hashes"][:len(idx)]),
+                                              "hash_path": vis[task]["hash_path"]}
         ctx.o_readout = lambda task, call, batch_size, generate: V.readout(
-            task, call, pair.processor, o_rows[task], batch_size, "cuda", generate=generate)
+            task, call, ctx.proc, o_rows[task], batch_size, "cuda", generate=generate)
 
     def probe(fwd):
         from infra.pg import format_readouts as FR
@@ -802,23 +883,60 @@ def main(argv=None):
 
 
 # ============================================================================================ dry-run
+def _stub_load_pair(row: str, d: int) -> dict:
+    """The REAL `matrix_models.load_pair`, run weight-free: ONLY the model / tokenizer / processor
+    construction is patched out (the same technique `matrix_models`'s own dry-run uses), so the dry-run
+    exercises the loader's real branches and, above all, its real RETURN SHAPE.
+
+    This is the rule the two 2026-09-03 crashes were paid for: a stub that builds the job's context by
+    hand cannot see a loader whose shape it does not match. `_stub_context` used to construct the Context
+    directly, so nine attributes this job asserted on `load_pair`'s return — .before .after .tokenizer
+    .processor .shell .forward .lm .manifest .o_tasks, none of which the loader ever returned — sat green
+    under `--dryrun`; matrix_graft's stub returned a Forward where the loader returns a member dict and
+    three GPU packs died in `attach`. A stub must exercise the real loader."""
+    from infra.pg import matrix_models as MM
+    from infra.pg.matrix_forward import _StubTok, stub_text_model
+    r = MM.ROWS[row] if row in MM.ROWS else None
+    assert r is not None, f"the dry-run must name a REAL row of the registry, got {row!r}"
+    assert r["shell"] == "text" and not r["adapter"] and not r["gated_on"] and not r["install"], \
+        f"row {row}: the weight-free stub covers plain text rows (no shell, adapter, gate or install path)"
+    tok, seeds = _StubTok(), {}
+    saved = {k: getattr(MM, k) for k in ("_load_model", "_tokenizer", "_processor")}
+
+    def load_model(repo, device, attn_impl, remote=False, device_map=None):
+        seeds.setdefault(repo, len(seeds) + 1)              # before → seed 1, after → seed 2 (as before)
+        return stub_text_model(n_layers=6, d=d, seed=seeds[repo]), "/local/" + repo
+
+    def processor(local, remote=False):
+        raise AssertionError("the weight-free stub covers text shells only")
+
+    MM._load_model, MM._tokenizer, MM._processor = load_model, (lambda local, remote=False: tok), processor
+    try:
+        return MM.load_pair(row, "cpu", which=("before", "after"))
+    finally:
+        for k, v in saved.items():
+            setattr(MM, k, v)
+
+
 def _stub_context(a, tmp: pathlib.Path, d: int = 128) -> Context:
-    """Weight-free: two `matrix_forward.stub_text_model`s (healthy / damaged at different seeds), the
-    char-level stub tokenizer, matrix_items' synthetic loader, a stub O readout (candidate likelihood over
-    fake VQA rows through ANY callable, exact match through `generate`), a second text pool standing in
-    for VQAv2-train (the REH mixer / vqav2 IM path). Eval halves restricted to 4 subjects (20 items)."""
+    """Weight-free, but through the REAL loader: `_stub_load_pair` runs `matrix_models.load_pair` with the
+    weights patched out and `_bind_pair` binds its members exactly as `_real_context` does (two
+    `stub_text_model`s at different seeds, the char-level stub tokenizer). On top of that: matrix_items'
+    synthetic loader, a stub O readout (candidate likelihood over fake VQA rows through ANY callable,
+    exact match through `generate`), a second text pool standing in for VQAv2-train (the REH mixer /
+    vqav2 IM path). Eval halves restricted to 4 subjects (20 items).
+
+    What is still a stand-in, and is NOT proved by a green dry-run: the O readout below is a text cloze
+    over fake rows, not `vlm_skill_eval`; the real O seam is asserted in `_real_context` instead."""
     import numpy as np
     import torch
     from infra.pg import format_readouts as FR
     from infra.pg import matrix_items as MI
-    from infra.pg.matrix_forward import TextForward, _StubTok, stub_text_model
+    from infra.pg.matrix_forward import TextForward, _StubTok
     ctx = _base_context(a, "cpu")
     ctx.im_dose = 24
-    tok = _StubTok()
-    ctx.tok = tok
-    ctx.before, ctx.after = stub_text_model(n_layers=6, d=d, seed=1), stub_text_model(n_layers=6, d=d, seed=2)
-    ctx.lm = lambda model: model.model
-    ctx.forward = lambda model: TextForward(model, tok, "cpu")
+    _bind_pair(ctx, _stub_load_pair(ctx.row, d))
+    tok = ctx.tok
     ctx.encode_text = lambda ex: RC.encode_text(tok, ex, "cpu")
     ctx.encode_vlm = ctx.encode_text                       # stub "VQA" pool = letter items through the text path
     ctx.hf_generate = lambda model: _hf_generate_fn(model, tok)
@@ -833,6 +951,8 @@ def _stub_context(a, tmp: pathlib.Path, d: int = 128) -> Context:
     ctx.vqa_examples = lambda n: _letter_pool(pool_tail[:n])
     ctx.tq = (ctx.tq[0][:24], ctx.tq[1])
     ctx.arith = (ctx.arith[0][:24], ctx.arith[1])
+    # the O column here is a TEXT stand-in (see the docstring): the real names come from the registry,
+    # which the dry-run checks separately against `matrix_models.o_tasks`.
     ctx.o_tasks = ["vqav2"]
     rng = random.Random(7)
     words = ["red", "blue", "two", "cat", "dog", "yes", "no", "left"]
@@ -860,7 +980,7 @@ def _stub_context(a, tmp: pathlib.Path, d: int = 128) -> Context:
         return FR._record("O:vqav2", RC.O_FLOOR, (pred == gold).astype(int), [r["hash"] for r in o_rows],
                           mean.tolist(), pred, {"em_per_item": em, "cand": True})
     ctx.o_readout = o_readout
-    ctx.model_manifest = {"stub": True, "d": d}
+    ctx.model_manifest = {"stub": True, "d": d}   # `_model_manifest` is exercised separately in _dryrun
     return ctx
 
 
@@ -882,7 +1002,40 @@ def _dryrun():
     from infra.pg import relearn as R
     torch.manual_seed(0)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="mdl_rec_"))
-    args = lambda *extra: _parse(["--row", "stub", "--out", str(tmp / "o"), "--behaviour-metrics", str(tmp / "beh.json"), *extra])
+    # a REAL row id: the stub now goes through the real `load_pair` (row 5 = gemma-3-4b pt→it, text shell)
+    args = lambda *extra: _parse(["--row", "5", "--out", str(tmp / "o"), "--behaviour-metrics", str(tmp / "beh.json"), *extra])
+
+    # -- the LOADER SEAM, weight-free through the REAL `matrix_models.load_pair` (the defect this closes:
+    #    the job asserted nine attributes on a return that is one member DICT per side, and the old
+    #    hand-built stub could not see it). Shape, binding, o_tasks derivation and the model manifest.
+    from infra.pg import matrix_models as MM
+    from infra.pg.matrix_forward import Forward as _RealForward
+    pair5 = _stub_load_pair("5", 128)
+    assert set(pair5) == {"before", "after"}
+    for w in ("before", "after"):
+        assert set(pair5[w]) == set(MM.MEMBER_KEYS) and MM.assert_member(pair5[w], w) is pair5[w]
+    assert pair5["before"]["repo"] == MM.ROWS["5"]["before"] and pair5["after"]["repo"] == MM.ROWS["5"]["after"]
+    _c = Context()
+    _b, _af = _bind_pair(_c, pair5)
+    assert _c.before is pair5["before"]["model"] and _c.after is pair5["after"]["model"]
+    assert _c.tok is pair5["after"]["tok"] and _c.proc is None and _c.shell == "text"
+    assert _c.lm(_c.after) is _c.after.model                       # lm_anatomy's LM module = the adapter scope
+    f_own, f_new = _c.forward(_c.before), _c.forward(copy.deepcopy(_c.after))
+    assert isinstance(f_own, _RealForward) and f_own.model is _c.before and f_own.device == "cpu"
+    assert f_new.model is not _c.after and f_new.shell == "text"   # a DERIVED model (scratch shell / GB donor)
+    assert MM.o_tasks("5") == [] and MM.o_tasks("7a") == [] and MM.o_tasks("2") == ["vqav2", "textvqa"]
+    assert MM.o_tasks("1b-pi0") == [] and MM.o_tasks("3c-Act") == [] and MM.o_tasks("3b") == ["vqav2", "textvqa"]
+    _hf, _rh = MM.hf_files, MM.repo_hashes                          # manifest: B1/B3 here, B4 by reference
+    MM.hf_files = lambda repo, revision=None: "/nonexistent"
+    MM.repo_hashes = lambda repo, local: {"repo": repo, "sha": MM.KNOWN[repo]["sha"], "stub": True}
+    try:
+        man5 = _model_manifest("5", _b, _af, {"binds": {"frozen_lm": False, "n_layers": 6}}, "s3://beh/metrics.json")
+        man_nb = _model_manifest("5", _b, _af, {}, "s3://beh/metrics.json")
+    finally:
+        MM.hf_files, MM.repo_hashes = _hf, _rh
+    assert set(man5["members"]) == {"before", "after"} and set(man5["repos"]) == set(MM.row_repos("5"))
+    assert man5["tokenizer"]["identical"] and man5["binds"]["frozen_lm"] is False
+    assert len(man5["binds"]["record_sha256"]) == 64 and man_nb["binds"]["status"].startswith("the behaviour cell")
 
     # -- context + behaviour cell of the stub pair; identity PASS on the same model, FAIL on a perturbed cell
     a = args("--recipe", "r64", "--doses", "8,16")

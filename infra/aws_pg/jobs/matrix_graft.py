@@ -569,7 +569,9 @@ def prefix_control_applicable(fp_h: dict, fp_b: dict, res_b) -> bool:
 
 def run(ctx: Ctx, a, load_side=None) -> dict:
     """The runbook for ONE half. Co-resident: both Forwards attached by `launch`. Cached
-    (`a.cached_donor`): `load_side(side) -> Forward` loads one model at a time; the healthy model is
+    (`a.cached_donor`): `load_side(side) -> one load_pair MEMBER DICT` (not a Forward — `Ctx.attach`
+    takes the member and asserts it; this docstring said "Forward" while the code passed a member, the
+    same prose-vs-contract drift that cost three GPU packs on 2026-09-03) loads one model at a time; the healthy model is
     cached at every needed layer, released, the broken model evaluated from the cache and itself
     cached for the converse, released, the healthy model reloaded for D_G (it stays resident for a
     following half). Pass 2 scores the stride grid ∪ the bracketed layers on the confirmation half

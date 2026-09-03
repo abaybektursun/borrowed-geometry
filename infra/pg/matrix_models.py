@@ -152,6 +152,36 @@ def members(row: str) -> list:
     return out
 
 
+# --------------------------------------------------------------------- the O instrument, machine-readable
+# `ROWS[row]["O"]` is prose for a human reader. `o_tasks(row)` is the SAME statement as concrete task names
+# (the `matrix_items.VISION` / `vlm_skill_eval.TASKS` keys), so a job derives its O columns from ONE place
+# instead of re-deriving them from that prose or hard-coding a list of its own (spec §1.2 O, §3.1):
+#   PaliGemma-shell rows 1a / 2 / 2-10B  the e4 battery (`matrix_behaviour._o_column`: RefCOCO acc@0.5,
+#       TextVQA ANLS+EM, VQAv2 EM) and, beside it, the 4-way candidate-likelihood column of each VQA task.
+#   Molmo2-shell rows 3b / 3c-ER         the same three tasks through N14 `infra/pg/vlm_skill_eval.py`.
+#   Policy rows 1b-pi0 / 1b-pi05 / 3c-Act   () — their O is LIBERO success, measured by a SEPARATE job.
+#   Unlearning rows 7a / 7b              () — their O is the RETAINED MMLU, which IS the S/K columns a
+#       recovery/behaviour job already reads on the MMLU eval halves; there is no extra own-skill readout.
+#   Text rows 3a / 5 / 5b / 5c / 6 / ctrl-g1 / ctrl-g2   () — no own skill outside the LM.
+#   Row 4 (DeepSeek-Vision)              () — its N14 O is gated on S9-pre and has no Forward shell yet (B2).
+# RefCOCO is deliberately NOT in the re-measured set: it exists only as a generation readout (no candidate
+# form), 200 greedy generations per model per dose is not affordable in a recovery ladder, and no verdict
+# reads it. It stays a behaviour-cell column, measured once per row. An empty list is a STATEMENT ("this
+# row has no own-skill O here"), never a gap.
+O_TASKS = ("vqav2", "textvqa")
+O_LIBERO_NOTE = "not measured here (LIBERO success is a separate job)"
+O_RETAINED_MMLU_NOTE = "not a separate readout (O := the retained MMLU = the S/K columns)"
+
+
+def o_tasks(row: str) -> list:
+    """The row's O instrument as concrete task names — see the table above. `[]` where O is not a
+    per-item vision readout of this pair (policy rows, unlearning rows, text rows, the gated row 4)."""
+    r = ROWS[row]
+    if r["kind"] == "policy" or r["policy"] or r["shell"] not in SHELL_OF_PARITY:
+        return []
+    return list(O_TASKS)
+
+
 # ------------------------------------------------------------------------------------------ files + hashes
 def sha256_file(path) -> str:
     h = hashlib.sha256()
@@ -412,7 +442,7 @@ def assert_member(member: dict, which: str | None = None) -> dict:
     assert isinstance(member, dict), f"load_pair returns a member dict, got {type(member).__name__}"
     assert set(member) == set(MEMBER_KEYS), f"member key set differs: {sorted(set(member) ^ set(MEMBER_KEYS))}"
     fwd = member["fwd"]
-    for attr in ("model", "shell", "batch_size", "next_token_logits"):
+    for attr in ("model", "shell", "batch_size", "device", "next_token_logits"):
         assert hasattr(fwd, attr), f"member['fwd'] lacks .{attr} — not a contract §3 Forward"
     assert fwd.model is member["model"], "member['model'] must BE member['fwd'].model"
     assert member["tok"] is not None, "member['tok'] is the member's tokenizer (proc.tokenizer on VLM rows)"
@@ -420,6 +450,20 @@ def assert_member(member: dict, which: str | None = None) -> dict:
     assert member["which"] in ("before", "after", "before-text", "after-pg1"), member["which"]
     assert which is None or member["which"] == which, (member["which"], which)
     return member
+
+
+def forward_for(member: dict, model=None):
+    """A FRESH contract-§3 Forward over `model` (default: the member's own model) in THIS member's shell,
+    with its tokenizer/processor and its device — the same construction `load_pair` used for the member.
+
+    Jobs evaluate models the loader never returned (the recovery job's fair-scratch shell, a graft-back
+    donor copy), so the shell ↔ tokenizer/processor binding lives HERE beside `load_pair` instead of being
+    re-derived, or guessed, by each job. Each call builds a new Forward: callers set `.batch_size` and
+    swap `.model` independently."""
+    assert_member(member)
+    return _forward(member["shell"], member["model"] if model is None else model,
+                    member["proc"] if member["proc"] is not None else member["tok"],
+                    member["fwd"].device, head=("pg1" if member["which"] == "after-pg1" else "own"))
 
 
 def free(member):
@@ -575,6 +619,13 @@ def _dryrun():
     assert ROWS["5b"]["access"]["google/medgemma-4b-pt"] == "403 licence"
     assert ROWS["7b"]["access"]["meta-llama/Meta-Llama-3-8B-Instruct"] == "403 licence"
     assert members("2") == ["before-text", "before", "after"] and members("5") == ["before", "after"]
+    # o_tasks: the O instrument as task names, every row reachable, [] a statement and not a gap
+    assert {r: o_tasks(r) for r in ("1a", "2", "2-10B", "3b", "3c-ER")} == {r: ["vqav2", "textvqa"] for r in
+                                                                           ("1a", "2", "2-10B", "3b", "3c-ER")}
+    assert all(o_tasks(r) == [] for r in ("1b-pi0", "1b-pi05", "3c-Act", "7a", "7b", "3a", "4", "5", "5b", "5c",
+                                          "6", "ctrl-g1", "ctrl-g2"))
+    assert set(ROWS) == {r for r in ROWS if o_tasks(r) is not None} and len(ROWS) == 18
+    assert all(t in ("refcoco", "vqav2", "textvqa") for t in O_TASKS)
     assert sum(v for r in ROWS.values() for v in r["s3_cached"].values()) > 0
     assert set(k for r in ROWS.values() for k, v in r["s3_cached"].items() if v) <= set(S3_CACHED)
     raised = False
@@ -598,7 +649,7 @@ def _dryrun():
             self.tokenizer = _StubTok()
 
     class _F:                                      # contract §3 Forward, weight-free
-        shell, batch_size = "stub", 4
+        shell, batch_size, device = "stub", 4, "cpu"
 
         def __init__(self, model):
             self.model = model
@@ -618,9 +669,21 @@ def _dryrun():
         assert set(pair) == {"before", "after"} and all(assert_member(pair[w], w) for w in pair)
         assert pair["before"]["repo"] == ROWS["5"]["before"] and pair["after"]["repo"] == ROWS["5"]["after"]
         assert "manifest" not in pair and "raw" not in pair, "load_pair returns members only — no top-level keys"
+        f0 = forward_for(load_pair("5", "cpu", "before"))            # routes shell/tok/device to _forward
+        assert isinstance(f0, _F)
     finally:
         for k, v in saved.items():
             setattr(me, k, v)
+
+    # forward_for with the REAL _forward: a fresh Forward over a model the LOADER NEVER RETURNED (the
+    # recovery job's fair-scratch shell / graft-back donor copy), in the member's shell and on its device
+    m_own, m_other = stub_text_model(seed=8), stub_text_model(seed=9)
+    mem = assert_member({"fwd": TextForward(m_own, _StubTok(), "cpu"), "model": m_own, "tok": _StubTok(),
+                         "proc": None, "repo": "stub/x", "which": "before", "shell": "text",
+                         "info": {}, "local": "/local"})
+    f_own, f_other = forward_for(mem), forward_for(mem, m_other)
+    assert isinstance(f_own, TextForward) and f_own.model is m_own and f_own is not mem["fwd"]
+    assert f_other.model is m_other and f_other.shell == "text" and f_other.device == "cpu"
 
     # binds on stubs: identical → frozen_lm; perturb layer 1 → that layer only; tokenizer shared prefix
     torch.manual_seed(0)

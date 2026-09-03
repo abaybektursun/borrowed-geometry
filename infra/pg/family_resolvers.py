@@ -452,8 +452,8 @@ class StubForward:
     """Contract-shaped Forward (§3) over a stub: char-code tokens, left padding, last real token,
     logits_to_keep=1. `model` is swappable (the graft job swaps a PatchedLM in)."""
 
-    def __init__(self, model, vocab=32, family="stub", shell="text"):
-        self.model, self.vocab, self.batch_size = model, vocab, 4
+    def __init__(self, model, vocab=32, family="stub", shell="text", device="cpu"):
+        self.model, self.vocab, self.batch_size, self.device = model, vocab, 4, device
         self.n_layers, self.family, self.shell = model.config.num_hidden_layers, family, shell
 
     def _encode(self, prompts):

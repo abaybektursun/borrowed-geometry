@@ -415,6 +415,12 @@ class _StubTok:
     def encode(self, text, add_special_tokens=True):
         return self._ids(text, add_special_tokens)
 
+    def get_vocab(self) -> dict:
+        """The HF tokenizer surface `matrix_models.vocab_sha256` / `shared_prefix` (B1) read. The
+        char-level ids 20..219 are this alphabet; the merge ids are whatever `merge_surfaces` made."""
+        return {**{f"<{i}>": i for i in range(20)}, **dict(self._v), **dict(self._merge),
+                **{chr(c): 20 + (c % 200) for c in range(32, 127)}}
+
     def convert_tokens_to_ids(self, t):
         return -1
 
