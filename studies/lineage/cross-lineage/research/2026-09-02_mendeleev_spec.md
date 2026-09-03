@@ -107,8 +107,10 @@ want a model to forget dangerous things).*
 - **RFP (reading readout)**: read-from-passage — the answer is in the prompt (`read_from_passage`).
   Floor = the frozen matched floor from C2 (0.27).
 - **F (format family)**: the same items as F1 permuted letters (fixed derangement, seed 1337),
-  F2 numbered "1–4", F3 true/false verification (four prompts per item — one true, three false;
-  balanced accuracy; floor 0.5), F4 "(A)"-style labels. Plus S-k: 0-shot and 1-shot letter.
+  F2 numbered "1–4", F3 true/false verification (options shown; four prompts per item — one proposed
+  answer true, three false; balanced accuracy, whose per-item score is fractional by construction and
+  averages to the balanced accuracy; floor 0.5), F4 "(A)"-style labels. VOID-tokenizer is reachable:
+  the shell reports letter-token COUNTS without asserting, and the gate reads them. Plus S-k: 0-shot and 1-shot letter.
 - **F5 (answer-word format)**: options shown with letters, but the readout scores the correct
   option TEXT after "Answer:" (per-token-mean log-likelihood, 4-way argmax). The bridge between S
   (letter with options) and K (text without options). Floor 0.25.
@@ -462,8 +464,9 @@ Diff-SAE trainer, `infra/aws_pg/jobs/w9_*` + `infra/pg/diff_metrics.py`, REUSED)
   exclusion). No BH on conjunctive rules (H_repurchase's three recipes are a conjunction; BH would only
   lower its power — D6). A cell whose family test is not BH-rejected keeps its point estimate and is
   labelled 'not significant after FDR' in the grid; the grid marks each cell CONFIRMATORY or DISCOVERY.
-- **Shuffle controls (one per claim family).** S/F: permuted-letter readout (F1) is the shuffle
-  for the format claim. K: option-shuffled scoring (the four option texts assigned to random
+- **Shuffle controls (one per claim family).** S/F: F1 (permuted option order) is the POSITION-BIAS
+  control for the format claim, not a floor — the correct answer stays recoverable; the S family's floor
+  is chance (0.25) and its null is the tokenizer gate's off-format check. K: option-shuffled scoring (the four option texts assigned to random
   items; must score ≤ 0.30, `k_shuffle_null`) run once per row as the K null. P: label shuffle (§6.7). Grafts:
   mismatched-item cuts (§6.4). Recovery: a **permuted-label recovery control** (the H-2 recipe —
   same items and recipe, answer letters permuted) at the 4k dose on rows 2 and 3b; S_rec under
@@ -490,7 +493,11 @@ beside grafts (§6.10). 17. Provenance of rows 3/4 (B1/B2). 18. Hosted LoRA for 
 labelled roster cell `4:REC-hosted` (PARKED with row 4; never merged with self-hosted curves). 19. Contamination (§5 hashes). 20. Seeds (§6.6). 21. Molmo vocabulary
 extension and the action expert (B1; grafts exclude the expert). 22. LIBERO subsampling (B5: 20
 episodes/suite; CIs reported). 23. Row 3b/4 parents are post-trained (§3.1 rule). 24. Row 5b's
-preserved capability is MMLU; its medical skill is not measured (§3.1).
+preserved capability is MMLU; its medical skill is not measured (§3.1). 25. A K-null above 0.30 is a
+LENGTH-BIAS finding (per-token mean does not remove one-token-vs-many effects), reported as such; it
+voids K on that row but is not evidence about the model. 26. U's rendered letters can collide with the
+A–D labels for options whose initial is A–D; the builder keeps them (filtering leaves too few dev rows)
+and the shortcut control is the guard.
 
 ## 8. Threats-to-validity budget
 | threat | effect | mitigation |
