@@ -25,8 +25,11 @@ Stages, each appended to out/metrics.json on completion (`kind: "graft"`):
   0..L_lo, two outside-band controls, band, band+tail, singles, attn-only, MLP-only, final norm;
   restore-after-each exact).
 Models come from the contract loader `matrix_models.load_pair(row, device, which=("before","after"))`
-→ {"before": Forward, "after": Forward, "raw", "manifest"}; healthy = before, broken = after (spec
-§1.2 roles); cached mode loads `which=("before",)` / `which=("after",)` one at a time. `controls.
+→ {"before": member, "after": member}: one MEMBER DICT per side, {"fwd": Forward, "model", "tok",
+"proc", "repo", "which", "shell", "info", "local"} (`matrix_models.assert_member`), and NO top-level
+manifest — provenance lives on each member and is banked here by `member_manifest`. Healthy = before,
+broken = after (spec §1.2 roles); cached mode loads `which=("before",)` / `which=("after",)` one at a
+time and gets `{"before": member}` / `{"after": member}` back. `controls.
 prefix_control_applicable` (embed + head identical across the pair, fingerprints compared through
 `key_remap`) tells the verdict script when the D17 prefix control is 'not applicable' (rows 1b, 3b,
 3c-Act, 4). The job BANKS inputs only. Every verdict (identity gate, T, band, reader_verdict, wiring gate,
@@ -180,8 +183,16 @@ class Ctx:
         self.cache_dir, self.cached = pathlib.Path(cache_dir), cached
         self.fwd_h = self.fwd_b = self.res_h = self.res_b = None
 
-    def attach(self, side: str, fwd):
+    def attach(self, side: str, member: dict):
+        """`member` is ONE `matrix_models.load_pair` member dict (contract §1), not a Forward: the
+        loader returns {"fwd", "model", "tok", "proc", "repo", "which", "shell", "info", "local"} per
+        side, on both the co-resident and the cached-donor path. Asserted, so a loader or a stub that
+        drifts from that shape fails here with the shape in the message instead of an AttributeError
+        three minutes into a GPU rental (2026-09-03). The member itself is NOT retained: cached mode
+        frees a side by dropping `fwd_*`/`res_*`, and a reference held here would pin the weights."""
         from infra.pg.family_resolvers import resolve
+        from infra.pg.matrix_models import assert_member
+        fwd = assert_member(member)["fwd"]
         fwd.batch_size = BATCH
         res = resolve(fwd.model)
         setattr(self, "fwd_" + side[0], fwd)
@@ -720,9 +731,16 @@ def run(ctx: Ctx, a, load_side=None) -> dict:
 SIDE = {"healthy": "before", "broken": "after"}     # spec §1.2 roles ↔ the contract loader's names
 
 
+def member_manifest(member: dict) -> dict:
+    """The JSON-able provenance of one loaded member. `load_pair` has no top-level "manifest" key —
+    `pair.get("manifest")` was silently None here, so every banked graft record would have carried an
+    empty `pair_manifest` even on a successful run. Same fields matrix_behaviour banks per member."""
+    return {k: member[k] for k in ("which", "repo", "shell", "local", "info")}
+
+
 def launch(ctx: Ctx, a, load_pair, device) -> dict:
-    """Load through the contract loader `load_pair(row, device, which=...)` →
-    {"before": Forward, "after": Forward, "raw", "manifest"} (healthy = before, broken = after), run
+    """Load through the contract loader `load_pair(row, device, which=...)` → one member dict per
+    requested side, {"before": member, "after": member} (healthy = before, broken = after), run
     pass 1, and with --then-pass2 run pass 2 on the confirmation half on the SAME bank: bracket =
     the discovery band's interior, cut = the single best discovery cut at its layer (§6.13, k = 1),
     transplant band = the discovery band (W is confirmatory, so it runs on the confirmation pass)."""
@@ -731,12 +749,12 @@ def launch(ctx: Ctx, a, load_pair, device) -> dict:
     load_side = None
     if ctx.cached:
         def load_side(side):
-            pair = load_pair(a.row, device, which=(SIDE[side],))
-            bank.m.setdefault("pair_manifest", {})[side] = pair.get("manifest")
-            return pair[SIDE[side]]
+            member = load_pair(a.row, device, which=(SIDE[side],))[SIDE[side]]
+            bank.m.setdefault("pair_manifest", {})[side] = member_manifest(member)
+            return member
     else:
         pair = load_pair(a.row, device, which=("before", "after"))
-        bank.m["pair_manifest"] = pair.get("manifest")
+        bank.m["pair_manifest"] = {side: member_manifest(pair[w]) for side, w in SIDE.items()}
         ctx.attach("healthy", pair["before"])
         ctx.attach("broken", pair["after"])
     if not a.then_pass2:
@@ -874,12 +892,30 @@ def _stub_pair(n_layers=2, seed=0):
     return _STUB["pair"]
 
 
+def _stub_member(fwd, which: str, row="stub", device="cpu") -> dict:
+    """One `matrix_models.load_pair` member over a stub Forward, checked against the real contract."""
+    from infra.pg.matrix_forward import _StubTok
+    from infra.pg.matrix_models import assert_member
+    return assert_member({"fwd": fwd, "model": fwd.model, "tok": _StubTok(), "proc": None,
+                          "repo": f"stub/{row}/{which}", "which": which, "shell": fwd.shell,
+                          "info": {"row": row, "which": which, "device": device, "stub": True},
+                          "local": None}, which)
+
+
 def _stub_load_pair(row, device, which=("before", "after")) -> dict:
-    """Mirrors matrix_models.load_pair's contract signature and return shape on the stub pair."""
+    """The stub loader is a CONTRACT, not a convenience: it must return EXACTLY what
+    matrix_models.load_pair returns — a member dict per side (`assert_member`), keyed by `which` when
+    several are asked for, bare when one string is. Until 2026-09-03 it returned the Forward itself
+    plus keys (`raw`, `manifest`) the real loader has never had; `--dryrun` passed while every real
+    graft died in `ctx.attach`. A stub that does not match the interface it stands for turns a
+    dry-run into a rubber stamp, so both sides now go through `matrix_models.assert_member`."""
     fwd_h, fwd_b, _ = _stub_pair()
     full = {"before": fwd_h, "after": fwd_b}
+    if isinstance(which, str):                       # the real loader's single-member form
+        assert which in full, which
+        return _stub_member(full[which], which, row, device)
     assert set(which) <= set(full), which
-    return {**{k: full[k] for k in which}, "raw": {}, "manifest": {"row": row, "device": device, "which": list(which)}}
+    return {w: _stub_member(full[w], w, row, device) for w in which}
 
 
 def _dryrun():
@@ -890,6 +926,17 @@ def _dryrun():
     from infra.pg.cached_donor import PatchedLM
     fwd_h, fwd_b, items = _stub_pair()
     dev = lambda subject, k: []
+    # ---- the stub loader is a CONTRACT: its shape is the real loader's, down to the documented keys.
+    #      `_stub_load_pair` used to return the Forward itself where load_pair returns a member dict;
+    #      the dry-run passed and every real graft died in `ctx.attach` (2026-09-03). These three
+    #      lines are what makes a green dry-run mean anything about the real path's shape.
+    import re as _re
+    from infra.pg import matrix_models as MM
+    _doc = MM.load_pair.__doc__.split("Returns")[1].split("per member")[0]
+    assert set(_re.findall(r'"(\w+)"', _doc)) == set(MM.MEMBER_KEYS), (_doc, MM.MEMBER_KEYS)
+    assert set(_stub_load_pair("stub", "cpu", "before")) == set(MM.MEMBER_KEYS)          # single-member form
+    _sp = _stub_load_pair("stub", "cpu", ("before", "after"))                            # keyed form
+    assert set(_sp) == {"before", "after"} and all(MM.assert_member(v, w) for w, v in _sp.items())
     with tempfile.TemporaryDirectory() as td:
         # ---- A: pass 1 on discovery, then pass 2 on confirmation on the same bank (co-resident)
         out = pathlib.Path(td) / "out"
@@ -897,7 +944,9 @@ def _dryrun():
                    "--transplant", "--L-lo", "0", "--L-hi", "1", "--equivalence", "--shots", "0"])
         ctx = Ctx(Bank(out, {"row": "stub"}), items, dev, 0, out / "donor_cache", cached=False)
         m = launch(ctx, a, _stub_load_pair, "cpu")
-        assert m["pair_manifest"]["which"] == ["before", "after"]
+        pm = m["pair_manifest"]                      # keyed by SIDE, one member_manifest per side
+        assert set(pm) == {"healthy", "broken"} and [pm[s]["which"] for s in ("healthy", "broken")] == ["before", "after"]
+        assert set(pm["healthy"]) == {"which", "repo", "shell", "local", "info"} and pm["healthy"]["shell"] == "text"
         # --- artifacts + incremental writes
         disk = json.loads((out / "metrics.json").read_text())
         assert disk["kind"] == "graft" and disk["stages"][-1] == "done_confirmation" and (out / "controls.json").exists()
@@ -966,12 +1015,12 @@ def _dryrun():
         assert m3["curves"]["discovery"]["R_G"] == cv["R_G"] and m3["curves"]["discovery"]["D_G"] == cv["D_G"]
         assert m3["controls"]["null_Rs"] == c["null_Rs"] and m3["controls"]["prefix_control_applicable"] is True
         assert (out3 / "donor_cache" / "healthy" / "L1" / "index.json").exists() and (out3 / "donor_cache" / "broken" / "L0" / "index.json").exists()
-        assert m3["pair_manifest"]["healthy"]["which"] == ["before"] and m3["pair_manifest"]["broken"]["which"] == ["after"]
+        assert m3["pair_manifest"]["healthy"]["which"] == "before" and m3["pair_manifest"]["broken"]["which"] == "after"
         # ---- D: wiring FAIL — a resolver hooked at the wrong module fails the donor-head test and the
         #      hook-name assertion while the self-graft identity passes trivially; the run banks and stops
         out4 = pathlib.Path(td) / "out4"
         ctx4 = Ctx(Bank(out4, {"row": "stub"}), items, dev, 0, out4 / "c", cached=False)
-        ctx4.attach("healthy", copy.copy(fwd_h)); ctx4.attach("broken", fwd_b)
+        ctx4.attach("healthy", _stub_member(copy.copy(fwd_h), "before")); ctx4.attach("broken", _stub_member(fwd_b, "after"))
         bad = dataclasses.replace(ctx4.res_h, layers=[l.self_attn for l in ctx4.res_h.layers])
         ctx4.res_h = bad
         w = wiring_stage(ctx4, "discovery")

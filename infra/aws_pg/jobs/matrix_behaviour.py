@@ -792,6 +792,19 @@ class _StubForward:
         return out
 
 
+def _stub_member(which, row, salt=None) -> dict:
+    """One `matrix_models.load_pair` member over a `_StubForward`, CHECKED against the real loader's
+    contract (`matrix_models.assert_member`). A dry-run stub is a contract, not a convenience: on
+    2026-09-03 matrix_graft's stub loader returned a different shape from the real one, its `--dryrun`
+    passed, and three GPU packs died in `attach`. `salt` keys the stub's outputs (before ≠ after ≠ the
+    VOID-tokenizer variant) without changing the member's own `which`."""
+    from infra.pg import matrix_models as MM
+    fwd = _StubForward(salt or which)
+    return MM.assert_member({"fwd": fwd, "model": fwd.model, "tok": fwd.tok, "proc": None,
+                             "repo": MM.ROWS[row][which.split("-")[0]], "which": which, "shell": "text",
+                             "info": {"stub": True}, "local": None}, which)
+
+
 def _dryrun(a):
     import tempfile
     from infra.pg import matrix_items as MI
@@ -804,9 +817,7 @@ def _dryrun(a):
                                                  "hashes": [f"{t}{i}" for i in range(200)]} for t in ("refcoco", "vqav2", "textvqa")}
     MM.hf_files = lambda repo, revision=None: "/nonexistent"
     MM.repo_hashes = lambda repo, local: {"repo": repo, "sha": MM.KNOWN[repo]["sha"], "stub": True}
-    MM.load_pair = lambda row, device, which, adapter_path=None: {
-        "fwd": _StubForward(which), "model": object(), "tok": object(), "proc": None, "repo": MM.ROWS[row][which.split("-")[0]],
-        "which": which, "shell": "text", "info": {"stub": True}, "local": None}
+    MM.load_pair = lambda row, device, which, adapter_path=None: _stub_member(which, row)
     MM.snapshot_lm = lambda member, d: {"dir": d, "n_layers": 6, "stub": True}
     MM.binds = lambda snap, member: {"frozen_lm": False, "per_layer": [{"layer": L, "rel_delta": 0.1 * L} for L in range(6)], "stub": True}
     MM.free = lambda member: None
@@ -862,9 +873,8 @@ def _dryrun(a):
         # VOID-tokenizer reachable: an after-model whose ' A' is 2 tokens stamps S-family VOID, K still runs, exit 0
         members_orig, load_pair_orig = MM.members, MM.load_pair
         MM.members = lambda row: ["before", "after"]
-        MM.load_pair = lambda row, device, which, adapter_path=None: {
-            "fwd": _StubForward("after-void" if which == "after" else which), "model": object(), "tok": object(), "proc": None,
-            "repo": MM.ROWS[row][which], "which": which, "shell": "text", "info": {}, "local": None}
+        MM.load_pair = lambda row, device, which, adapter_path=None: _stub_member(
+            which, row, salt="after-void" if which == "after" else which)
         c = parse(["--row", "ctrl-g2", "--cols", "S,S-k,F1,F2,F3,F4,F5,H,K,K-null,U", "--halves", "discovery",
                    "--out", os.path.join(d, "out2"), "--smoke"])
         os.environ["MDL_HARNESS_SHIFT"] = json.dumps({"transformers": "4.57.1 (model-card pin; base env 5.9.0)"})

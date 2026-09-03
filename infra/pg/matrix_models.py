@@ -397,6 +397,31 @@ def load_pair(row: str, device="cuda", which="before", adapter_path=None):
             "repo": repo, "which": which, "shell": r["shell"], "info": info, "local": local}
 
 
+MEMBER_KEYS = ("fwd", "model", "tok", "proc", "repo", "which", "shell", "info", "local")
+
+
+def assert_member(member: dict, which: str | None = None) -> dict:
+    """`load_pair`'s MEMBER CONTRACT, asserted — one DICT per member, never the Forward itself.
+
+    This is the contract, not a convenience. Any stub standing in for `load_pair` in a dry-run MUST
+    return members that pass this, and every caller that consumes a member should run it, or a green
+    dry-run certifies the harness instead of the code. On 2026-09-03 `matrix_graft._stub_load_pair`
+    returned the Forward where this loader returns the member dict, while its docstring claimed to
+    mirror the loader: `matrix_graft --dryrun` passed and three GPU packs died at `ctx.attach` with
+    `AttributeError: 'dict' object has no attribute 'batch_size'`."""
+    assert isinstance(member, dict), f"load_pair returns a member dict, got {type(member).__name__}"
+    assert set(member) == set(MEMBER_KEYS), f"member key set differs: {sorted(set(member) ^ set(MEMBER_KEYS))}"
+    fwd = member["fwd"]
+    for attr in ("model", "shell", "batch_size", "next_token_logits"):
+        assert hasattr(fwd, attr), f"member['fwd'] lacks .{attr} — not a contract §3 Forward"
+    assert fwd.model is member["model"], "member['model'] must BE member['fwd'].model"
+    assert member["tok"] is not None, "member['tok'] is the member's tokenizer (proc.tokenizer on VLM rows)"
+    assert isinstance(member["shell"], str) and isinstance(member["info"], dict), (member["shell"], type(member["info"]))
+    assert member["which"] in ("before", "after", "before-text", "after-pg1"), member["which"]
+    assert which is None or member["which"] == which, (member["which"], which)
+    return member
+
+
 def free(member):
     import gc
     import torch
@@ -558,6 +583,44 @@ def _dryrun():
     except AssertionError as e:
         raised = "403 licence" in str(e)
     assert raised, "a 403 row must fail loud with its reason"
+
+    # ---- the REAL loader's return shape, weight-free (the model/tokenizer/processor calls patched out).
+    # `assert_member` on every branch a job attaches: plain text row, install row (both members), and the
+    # text-only parity member. This is what makes a stub check meaningful — a dry-run that only exercises
+    # a stub certifies the harness. 2026-09-03: matrix_graft's stub returned the Forward itself where this
+    # loader returns the member dict, `matrix_graft --dryrun` passed, and three GPU packs died in attach.
+    import sys as _sys
+    me = _sys.modules[__name__]
+    saved = {k: getattr(me, k) for k in ("_load_model", "_tokenizer", "_processor", "_forward", "install_decoder")}
+
+    class _Proc:                                   # a processor is the tokenizer holder on the VLM rows
+        def __init__(self):
+            self.tokenizer = _StubTok()
+
+    class _F:                                      # contract §3 Forward, weight-free
+        shell, batch_size = "stub", 4
+
+        def __init__(self, model):
+            self.model = model
+
+        def next_token_logits(self, prompts):
+            raise NotImplementedError
+
+    me._load_model = lambda repo, device, attn_impl, remote=False, device_map=None: (stub_text_model(seed=2), "/local/" + repo)
+    me._tokenizer = lambda local, remote=False: _StubTok()
+    me._processor = lambda local, remote=False: _Proc()
+    me._forward = lambda shell, model, tok_or_proc, device, head=None: _F(model)
+    me.install_decoder = lambda shell_model, base_model, tag: {"stub": True}
+    try:
+        for row, which in (("5", "before"), ("5", "after"), ("2", "before"), ("2", "after"), ("2", "before-text")):
+            assert_member(load_pair(row, "cpu", which), which)
+        pair = load_pair("5", "cpu", ("before", "after"))
+        assert set(pair) == {"before", "after"} and all(assert_member(pair[w], w) for w in pair)
+        assert pair["before"]["repo"] == ROWS["5"]["before"] and pair["after"]["repo"] == ROWS["5"]["after"]
+        assert "manifest" not in pair and "raw" not in pair, "load_pair returns members only — no top-level keys"
+    finally:
+        for k, v in saved.items():
+            setattr(me, k, v)
 
     # binds on stubs: identical → frozen_lm; perturb layer 1 → that layer only; tokenizer shared prefix
     torch.manual_seed(0)
