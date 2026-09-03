@@ -1134,3 +1134,72 @@ shape" and returns `{"before": <Forward>, "after": <Forward>, "manifest": {...}}
 from the real loader's. `matrix_graft --dryrun` PASSES today. A stub that mirrors a contract has to
 be checked against the contract, or it certifies the harness rather than the code. `1a_graft` is in
 flight now on the same code and will hit the same line when its graft step starts.
+
+## 2026-09-03 — the graft column's crash is fixed, and the stub that hid it is now a contract
+
+`attach` takes the MEMBER DICT (09ee3132). `matrix_models.load_pair` returns, per side,
+`{"fwd", "model", "tok", "proc", "repo", "which", "shell", "info", "local"}` — read from the loader,
+not assumed — on the co-resident path (`{"before": member, "after": member}`) and on the cached-donor
+path (`{"before": member}` per call), so `Ctx.attach` now takes the member and reads `member["fwd"]`.
+It deliberately does NOT keep the member: cached mode frees a side by dropping `fwd_*`/`res_*`, and a
+reference held on the context would have pinned the weights of a side the job thinks it released. The
+silent half is fixed too — `pair.get("manifest")` was always `None` against the real loader, so
+`pair_manifest` would have been empty in every banked graft record even on a run that worked. It is
+now `member_manifest` per side: `{which, repo, shell, local, info}`, the same provenance
+matrix_behaviour banks per member.
+
+**The rule this cost us: a dry-run stub is a CONTRACT, not a convenience.** `_stub_load_pair`
+returned the Forward itself plus two keys the real loader has never had, while its docstring claimed
+to mirror the loader. Nothing compared the two, so `matrix_graft --dryrun` passed while every real
+graft died three minutes into a GPU rental. The fix is not "fix the stub" — a fixed stub drifts
+again. Both sides are now bound to ONE assertion, `matrix_models.assert_member`:
+
+- the stub returns exactly the real shape (single-member and keyed forms) and asserts itself;
+- `attach` asserts every member it receives, so the REAL loader is checked on the GPU box too, and a
+  future shape change fails with the shape in the message instead of an `AttributeError`;
+- `matrix_models --dryrun` now calls the REAL `load_pair` weight-free — model/tokenizer/processor
+  patched out — over five branches (text before/after, install before/after, the before-text parity
+  member) and asserts each return, plus the keyed tuple form;
+- `matrix_graft --dryrun` checks the stub's key set against the key list `load_pair`'s docstring
+  DOCUMENTS, so the prose contract and the asserted one cannot drift either;
+- matrix_behaviour's stub loader goes through the same assertion. Its members carried `model` as a
+  fresh `object()` rather than `fwd.model` — latent (the real `_o_column`, the only consumer, is
+  monkeypatched out of that dry-run) but the same species.
+
+Mutant-checked, so the assertion is not decorative: it rejects the old stub's bare Forward, a missing
+key, an extra key, a `model` that is not the Forward's, a `None` tokenizer and a wrong `which`.
+
+**What the green dry-run does and does not prove.** It proves the shape `attach` expects is the shape
+the real `load_pair` builds on five branches, and that the crash line is unreachable with a contract
+member. It does not prove the graft column runs: `--dryrun` never touches CUDA, real weights, the
+family resolvers on a real Gemma/PaliGemma, or the cached-donor disk path at scale. Only a real graft
+banking `R_G(L)` settles that. The dry-run passing is now necessary, and it was never sufficient —
+that is exactly what it lied about.
+
+**The same defect class, still live, in matrix_recovery.** Its `_real_context`
+(matrix_recovery.py:671-675) asserts `PAIR_ATTRS = ("before","after","tokenizer","processor","shell",
+"forward","lm","manifest","o_tasks")` as ATTRIBUTES of the `load_pair` return. The real loader returns
+a plain member dict with none of them, and `MM.load_pair(a.row, device="cuda")` with the default
+`which` returns ONE member. So the first real recovery cell will load the before-model onto the GPU
+and then die on `pair lacks .before`. The dry-run cannot see it because `_stub_context` builds the
+Context by hand and never calls `load_pair` at all — a stub that stands in for the whole seam.
+`matrix_recovery --dryrun` PASSES today, on the same interpreter, exactly as the graft one did. I did
+not rewrite that seam: two of its nine attributes (`manifest`, "B1/B3/B4 hashes"; `o_tasks`, which
+`ROWS` carries only as prose) cannot be derived without guessing semantics, and guessing is how a
+seam gets a second wrong shape. It is the lead's call, and it is urgent: 5c/ctrl-g1/ctrl-g2 behaviour
+is DONE, so `fill` can queue a recovery pack as soon as a slot frees.
+
+Roster: `2_graft` and `5c_graft` collected as FAILED (`pipeline step … failed (rc=1)`), and all three
+graft groups (`1a_graft`, `2_graft`, `5c_graft`, 6 cells) reset to NEW behind the fix. `1a_graft` was
+NOT killed: it is packed on one instance with `1a_beh`, whose step is still running and can succeed —
+killing the instance would have destroyed 71 minutes of behaviour work to save one model-load of a
+graft step that will fail on its own in a few minutes. Do not kill a pack for the sake of its doomed
+half. Its cells are NEW now, so the failure will be collected as a no-op and `fill` re-launches the
+graft alone against the fixed code.
+
+Two operational notes for whoever is next. (1) `git pull --rebase` in this worktree rebases onto
+`origin/MAIN` — the branch's upstream is main, not `origin/science/mendeleev` — and silently rewrote
+all 100 branch commits (identical trees, new SHAs) before refusing to push. Restored with
+`git reset --soft <pre-rebase SHA>`; use `git fetch` + `git push origin science/mendeleev` here and
+never `pull --rebase`. (2) `fill` reports `2_W` and `3b_W` as UNMATCHED queue entries: the W cells map
+to `<row>_graft`, so those halves are redundant, not missing coverage.
