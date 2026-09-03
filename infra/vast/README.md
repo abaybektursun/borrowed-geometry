@@ -48,14 +48,14 @@ measurement. Billed non-compute time = seconds of asserts + small artifact uploa
 `verified=true reliability>0.98 inet_down_cost<=0.0001 inet_up_cost<=0.0001` —
 bandwidth-charging hosts would bill the (large) image pull bytes; we only rent hosts
 where bytes are free. `inet_down>=200` keeps the unbilled loading phase reasonable
-(wall clock only); `weights_mode: "download"` manifests raise it to `>=800` because
-their download rides BILLED time. No geolocation filter: geography costs wall clock,
+(wall clock only); `weights_mode: "download"` and `"s3"` manifests raise it to `>=800`
+because either way the weight pull rides BILLED time. No geolocation filter: geography costs wall clock,
 not dollars, and dropping it halved $/hr in the 2026-08-16 pool. `storage_cost<=0.30`
 caps the cents. Hosts whose machine_id ever wedged on us are excluded (ledger
 `host_verdict` — vast's reliability score did not predict our wedges). GPU RAM /
 num_gpus / cuda_vers / disk come from the rental manifest.
 
-## Weights: bake vs download (chosen per manifest)
+## Weights: bake vs download vs s3 (chosen per manifest)
 
 Default `weights_mode: "baked"`: weights ride the image through the unbilled
 `loading` phase — proven cheapest for ≤40 GB models. For ≥100 GB models the giant
@@ -64,6 +64,23 @@ image was the wedge-prone path (3 host wedges, $1.41 of the program's $2.92), so
 downloads in-run via hf_transfer on a fast host: minutes of billed time (cents)
 against zero 150 GB-pull wedge exposure. `timings.tsv` brackets the download so the
 ledger audits the trade per rental.
+
+`"weights_mode": "s3"` (MENDELEEV default since 2026-09-03) pulls from OUR OWN paid-for
+HF cache `s3://pg-lineage-769063704696/weights/hf/hub/` instead of the hub — the same
+cache the AWS lane syncs in ~2 min. `"weights_s3_models"` is a comma list of HF cache
+dir names (`models--google--gemma-2-2b`); each is synced with `--exclude '*' --include
+'hub/<m>/*'` into `$HF_HOME` (`/workspace/hf`), exactly as `infra/aws_pg/run_job.sh`
+does it, so a 3-4B cell never drags the whole cache down. A model the cache does not
+hold is simply not listed and falls through to the hub in-run — the fallback is
+per-model, not all-or-nothing. `weights_source.json` is banked per rental naming which
+model came from which source. `scripts/matrix_vast.py weights_plan` fills both lists by
+LISTING the bucket at plan time (the `s3_cached` flag in `matrix_models.ROWS` is
+cross-checked against it, never trusted alone). This exists because the hub path killed
+two rentals on 2026-09-03 — one net-probed at 7.4 MB/s, one burned 34 billed minutes on
+an H100 at max 0% GPU utilisation for $1.45 and produced zero cells, stuck in
+`snapshot_download`'s retry loop. Read access for the scoped box user is
+`infra/vast/iam/mendeleev_box_policy.json` (GetObject on `weights/hf/*` + ListBucket
+conditioned on that prefix; no new write anywhere).
 
 ## Runbook (per rental)
 

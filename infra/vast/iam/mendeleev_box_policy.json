@@ -23,6 +23,25 @@
           ]
         }
       }
+    },
+    {
+      "Sid": "WeightsCacheReadOnly",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::pg-lineage-769063704696/weights/hf/*"
+    },
+    {
+      "Sid": "ListWeightsPrefixOnly",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::pg-lineage-769063704696",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "weights/hf/*"
+          ]
+        }
+      }
     }
   ]
 }

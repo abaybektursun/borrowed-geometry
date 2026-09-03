@@ -73,8 +73,10 @@ def wedged_machines():
 
 def search_offers(man, bid=False, exclude_machines=()):
     q = f"{BASE_QUERY} {man['gpu_query']} disk_space>={man['disk']}"
-    if man.get("weights_mode") == "download":
-        # download rides BILLED time — only fast pipes make the trade win
+    if man.get("weights_mode") in ("download", "s3"):
+        # weights ride BILLED time on both paths — only fast pipes make the trade win. "s3" is held
+        # to the SAME bar as "download": our cache is fast, but the host's pipe is what we pay for,
+        # and a 7.4 MB/s host is as fatal pulling from S3 as it was pulling from the hub.
         q += " inet_down>=800"
     offers = vast("search", "offers", q, "--storage", str(man["disk"]),
                   *(["--type", "bid"] if bid else []), "-o", "dph")
@@ -117,6 +119,12 @@ def creds_env(man):
         "AWS_DEFAULT_REGION": "us-east-1",
         "EXPECTED_GPU": man.get("expected_gpu", ""),
         "WEIGHTS_MODE": man.get("weights_mode", "baked"),
+        # weights_mode "s3": pull these HF-cache dirs from our own S3 weight cache instead of the
+        # hub (lifecycle.sh). WEIGHTS_HUB_MODELS is informational — the models the cache does NOT
+        # hold, which fall through to the hub in-run — and is banked in weights_source.json.
+        "WEIGHTS_S3_BASE": man.get("weights_s3_base", ""),
+        "WEIGHTS_S3_MODELS": man.get("weights_s3_models", ""),
+        "WEIGHTS_HUB_MODELS": man.get("weights_hub_models", ""),
         "WEIGHTS_HF_REPO": man.get("weights_hf_repo", ""),
         "WEIGHTS_DIR": man.get("weights_dir", ""),
         "WEIGHTS_IGNORE": man.get("weights_ignore", ""),

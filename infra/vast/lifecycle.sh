@@ -85,6 +85,42 @@ PY
     exit 9
   fi
 fi
+# ---- weights (s3 mode) — pull named models from OUR paid-for HF cache, not the hub ----
+# The hub path killed two rentals on 2026-09-03: one net-probed at 7.4 MB/s, and one burned 34
+# billed minutes on an H100 at max 0% GPU utilisation for $1.45 and produced ZERO cells, because it
+# never got out of `snapshot_download`'s retry loop. The same weights already sit in
+# s3://pg-lineage-769063704696/weights/hf/hub/, which the AWS lane syncs in ~2 min, and the net
+# probe above has just measured THIS EXACT PIPE at >= 10 MB/s — so on this path a slow host is
+# caught before any weight byte is billed, which is precisely what the hub path could not do.
+# Per-model include, exactly as infra/aws_pg/run_job.sh does it: a 3-4B cell must not drag the whole
+# cache down (MATRIX_CONTRACT §9). Models the cache does NOT hold are simply not listed and fall
+# through to the hub in-run (cells/mdl_job.py + hf_files), so the fallback is per-model, not
+# all-or-nothing. weights_source.json banks which model came from which source, per rental.
+if [[ "${WEIGHTS_MODE:-baked}" == "s3" ]]; then
+  : "${WEIGHTS_S3_BASE:?}" "${WEIGHTS_S3_MODELS:?}"
+  # mdl_job.py does os.environ.setdefault("HF_HOME", "/workspace/hf") — sync into the SAME cache the
+  # job will read, on the rental's sized disk rather than the container overlay.
+  export HF_HOME="${HF_HOME:-/workspace/hf}"
+  mkdir -p "$HF_HOME/hub"
+  stamp weights_s3_start
+  for m in ${WEIGHTS_S3_MODELS//,/ }; do
+    echo "[lifecycle] weights: hub/$m <- $WEIGHTS_S3_BASE (s3 cache)"
+    time aws s3 sync "$WEIGHTS_S3_BASE" "$HF_HOME/" --exclude '*' --include "hub/$m/*"
+    # fail loud: a manifest that names a model the cache does not hold would silently fall back to
+    # the very hub path this block exists to avoid, and the first symptom would be a billed stall.
+    if [[ -z "$(ls -A "$HF_HOME/hub/$m" 2>/dev/null)" ]]; then
+      echo "[lifecycle] weights: hub/$m matched ZERO keys under $WEIGHTS_S3_BASE"
+      exit 13
+    fi
+  done
+  stamp weights_s3_done
+  printf '{"rental": "%s", "mode": "s3", "s3_base": "%s", "hf_home": "%s", "from_s3": "%s", "from_hub": "%s"}\n' \
+    "$RENTAL" "$WEIGHTS_S3_BASE" "$HF_HOME" "$WEIGHTS_S3_MODELS" "${WEIGHTS_HUB_MODELS:-}" \
+    > /workspace/weights_source.json
+  cat /workspace/weights_source.json
+  aws s3 cp /workspace/weights_source.json "$S3/weights_source.json"
+fi
+
 # ---- weights (download mode) ----
 # For >=100GB models the 150GB baked image was the wedge-prone path (3 host
 # wedges, $1.41); on a fast pipe (offer filter adds inet_down>=800) a BILLED
