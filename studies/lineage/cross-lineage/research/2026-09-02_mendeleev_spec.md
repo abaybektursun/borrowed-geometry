@@ -524,6 +524,7 @@ and the shortcut control is the guard.
 | full-FT OOM on the 80 GB box | switch to the CPU-offloaded exact-Adam path; if still OOM, that recipe is labelled "not run at this scale" and §6.3 invariance is scored on the remaining recipes with the caveat |
 | Molmo2 remote code fails under the pinned transformers | pin to the version in the model card's `transformers_version`; the pin is recorded in the manifest; if it still fails, rows 3b/3c are PARKED and S4/S5 proceed with 3a only |
 | MolmoAct2 LeRobot checkpoint bind fails (N15) | O for 3c-Act = "not measured", stated; the row's other columns run |
+| an HF repo returns 403 with the program token (licence not accepted on the account) | the row is PARKED-access in the roster with the repo named; the executor never accepts a licence (a user action); every other row proceeds; the closeout lists the parked rows first. Found 2026-09-03: 7b (Llama-3-8B-Instruct) and 5b (medgemma-4b-pt) |
 | AWS capacity dry (two consecutive InsufficientInstanceCapacity across the ladder) | the cell moves to the Vast lane through the `mdl_job.py` shim, which runs the SAME job module from a Vast manifest; the roster records the lane change |
 | the §12.10 preflight misses (agreement < 99 % or Δacc > 0.01) | diagnose dtype / attention implementation / batch against the banked artifact's manifest and fix the harness before any roster cell; if not fixable in the session, run the roster anyway with every new cell internally paired, and label every comparison to a DONE claim 'harness-shifted' with the disagreement stated |
 | Vast host slow-net (probe < 10 MB/s) or wedged | destroyed by the driver/watchdog; one respawn on a different host (infra class); science failures never respawn |
@@ -720,10 +721,14 @@ swap (a wrong rule is reported with both readings); after any critic-driven verd
 downstream figure and table is regenerated; numbers live in artifacts and the current result doc,
 never in memory or prose snapshots; the `result-review` skill pass is the independent review of
 every session's result before it is believed.
-12.10 **Fail-fast preflight (first step of S1, before any new cell).** Reproduce C1 per item:
-row 2 S and K on rows[:5] must agree with the BROCA/CARREL artifact per-item vectors on ≥ 99 % of
-items with |Δacc| ≤ 0.01 (`preflight_match`; bf16 is not bit-stable across instance types — D19); then
-reproduce C4 at two layers (R_G(15) = 0.2037 and R_G(21) = 0.6481, same bar) through the N5 path. Only then does S1's roster start.
+12.10 **Fail-fast preflight (first step of S1, before any new cell).** Deviation recorded 2026-09-03:
+the BROCA and CARREL artifacts (`broca_metrics.json`, S3 `results/carrel_transplant/out/metrics.json`)
+hold accuracies and per-config counts, NOT per-item vectors — the v2.3 "≥ 99 % per-item agreement" bar
+cannot be applied to them. The preflight therefore reproduces C1 at the accuracy level: row 2 S on
+rows[:5] within |Δacc| ≤ 0.01 of 0.4702 (before) and 0.2807 (after), K within 0.01 of the C1 cloze
+numbers; then C4 at two layers, R_G(15) within 0.05 of 0.2037 and R_G(21) within 0.05 of 0.6481, through
+the N5 path. From this program on every cell banks per-item vectors (§12.3), so the per-item bar applies
+to every FUTURE reproduction (`preflight_match`). This is a weaker bar than v2.3 stated; it is stated. Only then does S1's roster start.
 12.7 **Operations hygiene** (standing): `.pgvenv` linked in every science worktree; reconciler
 tick pointed at a worktree with `.pgvenv` and checked weekly (`launchctl list | grep pglineage`
 exit status); watchdog daemon alive check in every HANDOFF; `pg ps` + `vastai show instances`

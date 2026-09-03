@@ -97,3 +97,17 @@
   INFRA lanes/Vast/harness). No commits or launches by agents; the lead commits by file name.
 - Open: agent reports → integrate → dry-runs → smoke cell (cheapest GPU) → §12.10 preflight → predictions
   → freeze tag → wave 1.
+
+## 2026-09-03 · two facts found at the artifact before any launch
+- **The HF token in memory was dead** (`whoami` → invalid). The live token is SSM `/pg-lineage/hf-token`
+  (account `abayb`). With it: gemma-2-9b, paligemma2-10b, gemma-2b, paligemma-3b download (206);
+  `meta-llama/Meta-Llama-3-8B-Instruct` and `google/medgemma-4b-pt` return 403 — licence not accepted on
+  the account. Rows 7b and 5b are PARKED-access in the roster (new §8b row); accepting a licence is the
+  user's action. Row 7a (zephyr → Zephyr_RMU, ungated) carries the unlearning question alone until then.
+- **C1/C4 artifacts hold no per-item vectors** (BROCA banked R and acc per layer; CARREL banked counts
+  per config). §12.10 re-scoped to accuracy-level reproduction (|Δacc| ≤ 0.01; R_G within 0.05 at L15/L21)
+  — a weaker bar than v2.3 promised, stated in the spec. Every MENDELEEV cell banks per-item vectors, so
+  the per-item bar applies from here on.
+- Roster: 318 cells; rows 7b/5b parked (access), row 4 parked (S9-pre gate).
+- Agents: READOUTS done (F3 shows options; fractional per-item blessed; VOID-tokenizer reachable; U rule in
+  the core). MODELS, GRAFT, RECOVERY, ROW3, INFRA re-dispatched after a spend-limit interruption.

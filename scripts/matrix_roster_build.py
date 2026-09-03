@@ -138,6 +138,13 @@ def build():
                   "artifact": None, "claim_ids": ["C12"], "est_gpu_h": 3.0, "est_usd": 7.0, "depends_on": []})
     cells.append({"id": "noether:W2W3", "row": "2,5b,5c", "col": "NOETHER-W2W3", "session": "S10", "lane": "aws", "status": "NEW",
                   "artifact": None, "claim_ids": [], "est_gpu_h": 6.0, "est_usd": 15.0, "depends_on": ["noether:W1"]})
+    # 2026-09-03: HF licence not accepted on the account for these repos (403 on config.json with the SSM token);
+    # accepting a licence is a user action the executor may not take — the rows are PARKED-access, not skipped.
+    BLOCKED_ACCESS = {"7b": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)",
+                      "5b": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"}
+    for c in cells:
+        if c["row"] in BLOCKED_ACCESS and c["status"] == "NEW":
+            c["status"] = "PARKED"; c["reason"] = BLOCKED_ACCESS[c["row"]]
     for c in cells:
         if c["row"] == "4" and c["id"] != "4:S9-pre":
             c["status"] = "PARKED"; c["depends_on"] = list(set(c["depends_on"] + ["4:S9-pre"]))

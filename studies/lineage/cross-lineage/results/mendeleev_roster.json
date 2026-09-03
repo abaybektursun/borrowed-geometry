@@ -2333,8 +2333,8 @@
    "est_gpu_h": 6.0,
    "est_usd": 42.0,
    "depends_on": [
-    "2:recipe-invariance",
     "5c:K-posctrl",
+    "2:recipe-invariance",
     "4:S9-pre"
    ]
   },
@@ -2551,12 +2551,13 @@
    "col": "S",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:S-k",
@@ -2564,12 +2565,13 @@
    "col": "S-k",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:F1",
@@ -2577,12 +2579,13 @@
    "col": "F1",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:F2",
@@ -2590,12 +2593,13 @@
    "col": "F2",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:F3",
@@ -2603,12 +2607,13 @@
    "col": "F3",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:F4",
@@ -2616,12 +2621,13 @@
    "col": "F4",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:F5",
@@ -2629,12 +2635,13 @@
    "col": "F5",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:H",
@@ -2642,12 +2649,13 @@
    "col": "H",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:K",
@@ -2655,14 +2663,15 @@
    "col": "K",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:RFP",
@@ -2670,12 +2679,13 @@
    "col": "RFP",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:ppl",
@@ -2683,12 +2693,13 @@
    "col": "ppl",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5b:INS",
@@ -2696,12 +2707,13 @@
    "col": "INS",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 5.0,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5c:S",
@@ -3307,12 +3319,13 @@
    "col": "S",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:S-k",
@@ -3320,12 +3333,13 @@
    "col": "S-k",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:F1",
@@ -3333,12 +3347,13 @@
    "col": "F1",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:F2",
@@ -3346,12 +3361,13 @@
    "col": "F2",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:F3",
@@ -3359,12 +3375,13 @@
    "col": "F3",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:F4",
@@ -3372,12 +3389,13 @@
    "col": "F4",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:F5",
@@ -3385,12 +3403,13 @@
    "col": "F5",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:H",
@@ -3398,12 +3417,13 @@
    "col": "H",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:K",
@@ -3411,14 +3431,15 @@
    "col": "K",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:RFP",
@@ -3426,12 +3447,13 @@
    "col": "RFP",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:ppl",
@@ -3439,12 +3461,13 @@
    "col": "ppl",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:A",
@@ -3452,12 +3475,13 @@
    "col": "A",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:TQ",
@@ -3465,12 +3489,13 @@
    "col": "TQ",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:U",
@@ -3478,12 +3503,13 @@
    "col": "U",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:P",
@@ -3491,12 +3517,13 @@
    "col": "P",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:O",
@@ -3504,12 +3531,13 @@
    "col": "O",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:G",
@@ -3517,12 +3545,13 @@
    "col": "G",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:W",
@@ -3530,7 +3559,7 @@
    "col": "W",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.8,
@@ -3538,7 +3567,8 @@
    "depends_on": [
     "7b:G"
    ],
-   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "7b:REC-r512",
@@ -3546,7 +3576,7 @@
    "col": "REC-r512",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
@@ -3554,7 +3584,8 @@
    "depends_on": [
     "5c:K-posctrl",
     "2:recipe-invariance"
-   ]
+   ],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "ctrl-g2:S",
@@ -4018,14 +4049,15 @@
    "col": "K-shuffle-null",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "5c:K-shuffle-null",
@@ -4078,14 +4110,15 @@
    "col": "K-shuffle-null",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "ctrl-g2:K-shuffle-null",
@@ -4118,21 +4151,6 @@
    ]
   },
   {
-   "id": "3b:REC-permuted-label-ctrl",
-   "row": "3b",
-   "col": "REC-permuted-label-ctrl",
-   "session": "S5",
-   "lane": "aws",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 1.5,
-   "est_usd": 3.5,
-   "depends_on": [
-    "3b:REC-r512"
-   ]
-  },
-  {
    "id": "2:REC-permuted-label-ctrl",
    "row": "2",
    "col": "REC-permuted-label-ctrl",
@@ -4145,6 +4163,21 @@
    "est_usd": 3.5,
    "depends_on": [
     "2:REC-r512"
+   ]
+  },
+  {
+   "id": "3b:REC-permuted-label-ctrl",
+   "row": "3b",
+   "col": "REC-permuted-label-ctrl",
+   "session": "S5",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.5,
+   "est_usd": 3.5,
+   "depends_on": [
+    "3b:REC-r512"
    ]
   },
   {
@@ -4230,60 +4263,15 @@
    "col": "REC-r512-scratch",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "7b:REC-r512"
-   ]
-  },
-  {
-   "id": "3b:REC-full-scratch",
-   "row": "3b",
-   "col": "REC-full-scratch",
-   "session": "S5",
-   "lane": "vast80",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 2.0,
-   "est_usd": 4.0,
-   "depends_on": [
-    "3b:REC-full"
    ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
-  },
-  {
-   "id": "3b:REC-r64-scratch",
-   "row": "3b",
-   "col": "REC-r64-scratch",
-   "session": "S5",
-   "lane": "aws",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 1.5,
-   "est_usd": 3.5,
-   "depends_on": [
-    "3b:REC-r64"
-   ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
-  },
-  {
-   "id": "3b:REC-healthy-trained",
-   "row": "3b",
-   "col": "REC-healthy-trained",
-   "session": "S5",
-   "lane": "aws",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 0.7,
-   "est_usd": 1.5,
-   "depends_on": [],
-   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
    "id": "2:REC-full-scratch",
@@ -4322,6 +4310,52 @@
    "row": "2",
    "col": "REC-healthy-trained",
    "session": "S2",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.7,
+   "est_usd": 1.5,
+   "depends_on": [],
+   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"
+  },
+  {
+   "id": "3b:REC-full-scratch",
+   "row": "3b",
+   "col": "REC-full-scratch",
+   "session": "S5",
+   "lane": "vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 2.0,
+   "est_usd": 4.0,
+   "depends_on": [
+    "3b:REC-full"
+   ],
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+  },
+  {
+   "id": "3b:REC-r64-scratch",
+   "row": "3b",
+   "col": "REC-r64-scratch",
+   "session": "S5",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.5,
+   "est_usd": 3.5,
+   "depends_on": [
+    "3b:REC-r64"
+   ],
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+  },
+  {
+   "id": "3b:REC-healthy-trained",
+   "row": "3b",
+   "col": "REC-healthy-trained",
+   "session": "S5",
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
