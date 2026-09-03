@@ -20,7 +20,6 @@ and stored float16.
 """
 from __future__ import annotations
 
-import hashlib
 
 C_RIDGE = 1.0
 MAX_ITER = 2000
@@ -36,10 +35,11 @@ def probe_layers(n_layers: int) -> list:
 
 def mmlu_probe_train_items(n_per_subject: int | None = None, load_dataset=None) -> list:
     """MMLU test rows[10:] per subject in text_eval order (sorted subject, row order); item dicts
-    {subject, question, choices, answer, hash}. Hash-disjoint from the eval halves is NOT assumed —
-    the halves are rows[:10], so disjointness holds by position; the hashes are still returned so
-    the job can assert it against `matrix_items` (the sha1 collides on ~12 % of items — position is
-    the pairing key, never the hash)."""
+    {subject, question, choices, answer, hash}, keyed by `matrix_items.item_hash` (the one alignment
+    key: full subject + question). Disjointness from the eval halves holds by POSITION (the halves are
+    rows[:10]). These hashes are compared as a SEQUENCE between the two models, never used as a pairing
+    key, so they carry no identity gate: MMLU test repeats 78 (subject, question) rows, all of them in
+    rows[10:], i.e. inside this set and outside every scored one."""
     from collections import defaultdict
     from infra.pg import matrix_items as MI
     from infra.pg.text_eval import MMLU_REPO
@@ -54,8 +54,7 @@ def mmlu_probe_train_items(n_per_subject: int | None = None, load_dataset=None) 
             rows = rows[:n_per_subject]
         for r in rows:
             items.append({"subject": subj, "question": r["question"], "choices": list(r["choices"]),
-                          "answer": int(r["answer"]),
-                          "hash": hashlib.sha1(r["question"][:64].encode()).hexdigest()[:12]})
+                          "answer": int(r["answer"]), "hash": MI.item_hash(subj, r["question"])})
     assert items, "no probe-train items"
     return items
 

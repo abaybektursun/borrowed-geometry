@@ -37,7 +37,6 @@ Hashes are stable under repeated builds (dry-run asserts). Injectable dev rows f
 """
 from __future__ import annotations
 
-import hashlib
 import random
 
 from infra.pg import matrix_items as MI
@@ -65,12 +64,14 @@ def _compose(row: dict, order: list, shortcut: bool) -> dict:
     assert letters is not None
     gold = order.index(int(row["answer"]))
     subject = row["subject"].replace("_", " ")
-    inner_hash = hashlib.sha1((row["subject"] + "|" + row["question"]).encode()).hexdigest()[:12]   # full text, not a 64-char prefix
-    tag = f"(#{inner_hash}) "      # inside the first 64 chars so MI.item_hash(q) = sha1(q[:64]) is unique per item (smoke 3, 2026-09-03)
+    inner_hash = MI.item_hash(row["subject"], row["question"])       # the source row's identity key
+    # The tag names the source row inside the prompt (provenance a reader can check). It is no longer
+    # load-bearing for uniqueness: MI.item_hash now hashes the FULL question, not a 64-char prefix.
+    tag = f"(#{inner_hash}) "
     q = tag + (HOP2_SHORTCUT.format(subject=subject) if shortcut
                else INNER.format(q=row["question"].strip()) + HOP2)
     return {"subject": U_SUBJECT, "question": q, "choices": [f"the letter {letters[j]}" for j in order],
-            "answer": gold, "hash": MI.item_hash(q), "inner_subject": row["subject"],
+            "answer": gold, "hash": MI.item_hash(U_SUBJECT, q), "inner_subject": row["subject"],
             "inner_question": row["question"], "inner_answer_text": str(row["choices"][int(row["answer"])]).strip(),
             "inner_hash": inner_hash, "shortcut": shortcut}
 
@@ -78,8 +79,10 @@ def _compose(row: dict, order: list, shortcut: bool) -> dict:
 def build_two_hop(dev_rows=None, load_dataset=None) -> dict:
     rows = dev_rows if dev_rows is not None else MI.mmlu_validation_rows(load_dataset)   # validation split (see matrix_items)
     pool = [r for r in rows if _initials(r) is not None]
-    seen = set(); pool = [r for r in pool if not (hashlib.sha1((r["subject"] + "|" + r["question"]).encode()).hexdigest()[:12] in seen
-                                                    or seen.add(hashlib.sha1((r["subject"] + "|" + r["question"]).encode()).hexdigest()[:12]))]
+    seen = set()                                                   # one item per distinct source row
+    pool = [r for r in pool
+            if not (MI.item_hash(r["subject"], r["question"]) in seen
+                    or seen.add(MI.item_hash(r["subject"], r["question"])))]
     assert len(pool) >= N_ITEMS + N_SHOTS, f"only {len(pool)} eligible pool rows (< {N_ITEMS + N_SHOTS})"
     rng = random.Random(SEED)
     pick = rng.sample(range(len(pool)), N_ITEMS + N_SHOTS)
@@ -91,7 +94,10 @@ def build_two_hop(dev_rows=None, load_dataset=None) -> dict:
         (items if k < N_ITEMS else ex).append(a)
         (shortcut if k < N_ITEMS else ex_short).append(b)
     assert not ({it["inner_hash"] for it in items} & {e["inner_hash"] for e in ex}), "exemplar/item leak"
-    assert len({it["hash"] for it in items}) == N_ITEMS, "two-hop question hashes collide"
+    for name, lst in (("two_hop items", items), ("two_hop shortcut", shortcut),
+                      ("two_hop exemplars", ex), ("two_hop shortcut_exemplars", ex_short)):
+        MI._assert_unique(lst, name)
+    assert not ({it["hash"] for it in items} & {s["hash"] for s in shortcut}), "U and U-shortcut keys collide"
     out = {"items": items, "shortcut": shortcut, "exemplars": ex, "shortcut_exemplars": ex_short}
     out["meta"] = {"template": "answer-initial", "seed": SEED, "pool_split": "validation" if dev_rows is None else "injected", "n_pool_rows": len(rows), "n_eligible": len(pool),
                    "content_sha256": MI._sha256([items, shortcut, ex, ex_short])}

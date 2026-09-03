@@ -314,7 +314,9 @@ def k_prompt(item, shot_rows) -> str:
 
 
 def _hashes(items):
-    return [MI.item_hash(it["question"]) for it in items]
+    """The per-item alignment key as the SET BUILDER minted it (`matrix_items.item_hash`, uniqueness
+    asserted at build time). Never re-derived here: one recipe, one place."""
+    return [it["hash"] for it in items]
 
 
 # ------------------------------------------------------------------------------------------ S, F1–F5
@@ -585,7 +587,8 @@ def _fake_items(n_per_subject=3):
     dev = {s: [{"subject": s, "question": f"Dev {i} of {s}?", "choices": [f"d{i}{j} {s[:3]}" for j in range(4)],
                 "answer": rng.randrange(4)} for i in range(5)] for s in subjects}
     items = [{"subject": s, "question": f"Test {i} of {s}?", "choices": [f"opt{i}{j} {s[:3]} word" for j in range(4)],
-              "answer": rng.randrange(4)} for s in subjects for i in range(n_per_subject)]
+              "answer": rng.randrange(4), "hash": MI.item_hash(s, f"Test {i} of {s}?")}
+             for s in subjects for i in range(n_per_subject)]
     return items, (lambda subj, k: dev[subj][:k])
 
 
@@ -611,7 +614,8 @@ def _dryrun():
     assert rec == S(fwd, items, 5, dev_shots) and rec["col"] == "S"
     assert S(fwd, items, 0, dev_shots)["col"] == "S-0" and "Answer: " not in S(fwd, items, 0, dev_shots)["extra"]["prompt_example"]
     assert 0.0 <= rec["extra"]["p_any_letter"] <= 1.0 and rec["extra"]["letter_ids"] == fwd.letter_ids(CHOICES, True)
-    assert rec["per_item_hash"] == [MI.item_hash(it["question"]) for it in items]
+    assert rec["per_item_hash"] == [it["hash"] for it in items] == [MI.item_hash(it["subject"], it["question"]) for it in items]
+    assert len(set(rec["per_item_hash"])) == len(items)          # the key is an identity
 
     # F1: deranged option order, gold tracked, hashes unchanged
     f1 = F1(fwd, items, 5, dev_shots)
@@ -678,7 +682,8 @@ def _dryrun():
     assert a["per_item"] == [int(p == int(it["answer"])) for p, it in zip(a["pred"], ar)]
     assert _first_int("The answer is 1,234.") == 1234 and _first_int("none") == -1
     assert len(a["extra"]["cand_per_item"]) == 5 and a["extra"]["prompt_example"].startswith(A_HEADER)
-    tq_items = [{"question": f"Who wrote book {i}?", "answer": f"Author{i}", "hash": MI.item_hash(f"Who wrote book {i}?"),
+    tq_items = [{"subject": MI.TRIVIAQA_SUBJECT, "question": f"Who wrote book {i}?", "answer": f"Author{i}",
+                 "hash": MI.item_hash(MI.TRIVIAQA_SUBJECT, f"Who wrote book {i}?"),
                  "options": [f"Author{(i + j) % 4}" for j in range(4)], "gold_idx": 0} for i in range(4)]
     tq = TQ(fwd, tq_items, tq_items[:2])
     _check_shape(tq, 4)

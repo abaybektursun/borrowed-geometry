@@ -9,9 +9,11 @@ right and one it got wrong. Nothing here is a summary statistic standing in for 
   python scripts/matrix_report.py                         # render from what is cached
   python scripts/matrix_report.py --out path.md
 
-Sources, in order: `samples.json` (behaviour cells), `graft_samples.json` (graft cells),
-`recovery_samples.json` (recovery cells), resolved UNDER each roster artifact prefix — the two lanes bank
-a cell's files under different layouts, so the key is found by listing, never assumed (`scripts/matrix_s3`).
+Source: `samples.json`, resolved UNDER each roster artifact prefix. All three jobs write that one name
+(`matrix_behaviour._bank_samples`, `matrix_graft`, `matrix_recovery` — spec §12.11, one samples file per
+cell); the earlier `graft_samples.json` / `recovery_samples.json` names were never written by anything, so
+the report resolved nothing for those cells. The two lanes bank a cell's files under different layouts, so
+the key is found by listing, never assumed (`scripts/matrix_s3`).
 A cell with no samples file is listed as PENDING, never silently omitted — the report states its own
 coverage over the full roster."""
 import argparse
@@ -71,11 +73,9 @@ def pull_all():
     got, empty = [], []
     for p in arts:
         hit = False
-        for name in ("samples.json", "graft_samples.json", "recovery_samples.json"):
-            key = MS.find(p, name)
-            if key is None:
-                continue
-            dst = CACHE / p.replace("/", "_") / name
+        key = MS.find(p, "samples.json")
+        if key is not None:
+            dst = CACHE / p.replace("/", "_") / "samples.json"
             dst.parent.mkdir(parents=True, exist_ok=True)
             MS.cp(key, dst)
             got.append(str(dst.relative_to(CACHE))); hit = True

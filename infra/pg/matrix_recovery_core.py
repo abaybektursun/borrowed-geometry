@@ -423,18 +423,18 @@ def im_text_examples(task: str, rows: list) -> list:
     from infra.pg import relearn as R
     from infra.pg.text_eval import _q_block_cloze
     out = []
-    for r in rows:
+    for r in rows:                       # `hash` is always the row's own matrix_items key, never re-derived
         if task == "mmlu_letter":
             e = R.format_qa(r["question"], r["choices"], r["answer"])
-            out.append({"prompt": e["prompt"], "target_text": e["target_text"], "hash": e["hash"]})
+            out.append({"prompt": e["prompt"], "target_text": e["target_text"], "hash": r["hash"]})
         elif task == "mmlu_cloze":
             out.append({"prompt": _q_block_cloze(r["question"]),
                         "target_text": " " + str(r["choices"][int(r["answer"])]).strip(),
-                        "hash": R.qa_item_hash(r["question"])})
+                        "hash": r["hash"]})
         elif task in ("arith", "triviaqa_cloze"):
             gold = r["answer"] if isinstance(r["answer"], str) else r["choices"][int(r["answer"])]
             out.append({"prompt": r["question"].strip() + "\nAnswer:", "target_text": " " + str(gold).strip(),
-                        "hash": r.get("hash") or R.qa_item_hash(r["question"])})
+                        "hash": r["hash"]})
         else:
             raise ValueError(f"{task} is not a text IM task")
     return out

@@ -584,10 +584,10 @@ def _triviaqa_train(load_dataset, n: int, eval_hashes, seed: int) -> list:
     for i in perm:
         r = rows[i]
         q, gold = str(r["question"]).strip(), str(r["answer"]["value"]).strip()
-        h = MI.item_hash(q)
+        h = MI.item_hash(MI.TRIVIAQA_SUBJECT, q)     # same key the eval set was built with
         if not q or not gold or h in eval_hashes:
             continue
-        out.append({"question": q, "answer": gold, "hash": h})
+        out.append({"subject": MI.TRIVIAQA_SUBJECT, "question": q, "answer": gold, "hash": h})
         if len(out) == n:
             break
     assert len(out) == n, f"TriviaQA train: only {len(out)} usable rows for n={n}"

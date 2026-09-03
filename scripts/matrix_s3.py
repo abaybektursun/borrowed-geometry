@@ -62,6 +62,24 @@ def find(prefix: str, name: str):
     return min(hits, key=lambda k: _rank(k, prefix)) if hits else None
 
 
+def find_up(prefix: str, name: str, levels: int = 2):
+    """`name` under the artifact prefix, else under its nearest ancestors. Job-level markers (STATUS) are
+    written at the JOB prefix, which for the AWS pack lane is two levels ABOVE a cell's artifact
+    (`<attempt>/out/<gid>` → `<attempt>/STATUS`); `find` alone can never see them. Bounded at 2 levels on
+    purpose: a third would reach `<session>/<group>`, where a SIBLING attempt's marker would match and be
+    read as this attempt's outcome. Returns None when no ancestor in range holds it — a real state (the
+    Vast lane writes no STATUS at all), which every caller must report rather than silently resolve."""
+    p = prefix.rstrip("/")
+    for _ in range(levels + 1):
+        hit = find(p, name)
+        if hit is not None:
+            return hit
+        if "/" not in p:
+            return None
+        p = p.rsplit("/", 1)[0]
+    return None
+
+
 def cp(key: str, dst) -> None:
     """Download one resolved key to a local path (parent must exist)."""
     subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{key}", str(dst),

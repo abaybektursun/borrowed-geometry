@@ -1,8 +1,26 @@
 """MENDELEEV item sets (MATRIX_CONTRACT §2 / spec B5) — every list content-hashed, every loader
 weight-free and download-free under an injected `load_dataset`.
 
-Hash recipe (fixed, identical to `text_eval` / `relearn.qa_item_hash`):
-    item_hash(question) = sha1(question[:64]).hexdigest()[:12]
+Hash recipe (the per-item ALIGNMENT KEY, so it must be an identity):
+    item_hash(subject, question) = sha1(f"{subject}|{question}").hexdigest()[:16]
+
+It hashes the FULL question, never a prefix. The old recipe (`relearn.qa_item_hash` =
+sha1(question[:64])[:12], still used by pre-MENDELEEV programs) is NOT an identity: 285 MMLU discovery
+items produce only 280 distinct keys, because five items share a 64-character prefix. The paired-item
+bootstrap and `scripts/matrix_verdicts.align()` pair per-item vectors BY THIS KEY, so a collision makes
+pairing ambiguous and no behaviour cell can be scored. Every scored set therefore asserts distinct
+hashes at BUILD time (`_assert_unique`, naming the colliding questions).
+
+The gate goes on sets used as a PAIRING KEY, and only those: both MMLU eval halves, WMDP eval, arith,
+TriviaQA, RFP, the two-hop U / U-shortcut sets, the vision lists. Sets that are dose pools (MMLU
+recovery train, WMDP train), exemplar sources (dev), the two-hop pool (validation) or compared
+positionally (probe-train) are exempt and each says why — MMLU genuinely repeats rows: 78 duplicate
+(subject, question) pairs in `test` (all outside the scored rows[:10]), 1 in `dev`, 1 in `validation`.
+A duplicate SOURCE ROW is not a hash defect; pairing a scored vector by an ambiguous key is.
+
+`question_key(question)` (subject-blind, full text) is a SECOND, different key, used only for the
+train-vs-eval leak guards. It must stay subject-blind: an eval question reappears in auxiliary_train
+under a different subject, so a subject-scoped guard would never fire.
 
 Sets:
   mmlu_eval(half)            discovery = test rows[:5] per subject (285); confirmation = rows[5:10] (285);
@@ -10,13 +28,13 @@ Sets:
   mmlu_dev_shots(subject, n) first n dev rows of the subject (the 5-shot prefix source).
   held_out_subjects()        random.Random(1337).sample(sorted(MMLU_SUBJECTS), 14) — dataset-free
                              (MMLU_SUBJECTS is the fixed 57-subject list, asserted against the data at load).
-  mmlu_train(n, seed, ex)    auxiliary_train + dev, minus held-out subjects, minus every hash in `ex`
-                             (must cover BOTH eval halves — asserted), relearn.ladder_subset order with
+  mmlu_train(n, seed, ex)    auxiliary_train + dev, minus held-out subjects, minus every eval QUESTION
+                             (`ex` must cover BOTH eval halves — asserted), relearn.ladder_subset order with
                              salt f"mdl-{seed}" (nested ladder within a seed), first n.
   rfp_items()                the frozen read_from_passage set: build_synth(20260620, 2000); content sha1
                              asserted to start with the C2 artifact's prefix.
   wmdp_items(split)          cais/wmdp bio + cyber; per config 60/40 by random.Random(1337); train rows
-                             whose hash appears in eval are dropped (leakage guard, counted in `meta`).
+                             whose question appears in eval are dropped (leakage guard).
   arith_items()              200 two-step integer word problems, 6 fixed templates, random.Random(1337);
                              `options` = gold + 3 offset distractors for the candidate readout.
   triviaqa_items()           500 rc.nocontext validation items by a random.Random(1337) permutation; options =
@@ -51,7 +69,7 @@ import random
 import numpy as np
 
 from infra.pg import read_from_passage as RFP
-from infra.pg.relearn import ladder_subset, qa_item_hash
+from infra.pg.relearn import ladder_subset
 from infra.pg.text_eval import MMLU_REPO
 
 SEED = 1337
@@ -81,8 +99,10 @@ WMDP_REPO, WMDP_CONFIGS, WMDP_TRAIN_FRAC = "cais/wmdp", ("wmdp-bio", "wmdp-cyber
 
 TRIVIAQA_REPO, TRIVIAQA_CONFIG, TRIVIAQA_SPLIT = "mandarjoshi/trivia_qa", "rc.nocontext", "validation"
 TRIVIAQA_N, TRIVIAQA_N_SHOTS = 500, 5
+TRIVIAQA_SUBJECT = "trivia"          # the set tag in the item_hash key (these items carry no MMLU subject)
 
 ARITH_N, ARITH_N_SHOTS = 200, 5
+ARITH_SUBJECT = "arithmetic"
 
 # Canonical hub ids (the lmms-lab/* ids now 307-redirect to lmms-lab-encoder/*; kept as legacy aliases).
 # `columns` = the light columns hashed per selected row (no image decode) — the ROW3 evaluator verifies
@@ -97,8 +117,32 @@ VISION_SEED, VISION_N = 1337, 200
 VQAV2_TRAIN_SHARDS = [f"data/train-{i:05d}-of-00136.parquet" for i in range(6)]   # ≈ 3.5k rows/shard ≥ 16k REH dose
 
 
-def item_hash(question: str) -> str:
-    return qa_item_hash(question)
+def item_hash(subject: str, question: str) -> str:
+    """The per-item alignment key: sha1 of the FULL subject + question, 16 hex. An identity, not a
+    fingerprint — `align()` and the paired-item bootstrap pair vectors by it."""
+    return hashlib.sha1(f"{subject}|{question}".encode()).hexdigest()[:16]
+
+
+def question_key(question: str) -> str:
+    """Subject-BLIND key over the full question text — the train-vs-eval LEAK guard, not the alignment
+    key. It must not carry the subject: an eval question reappears in MMLU auxiliary_train under a
+    different (usually empty) subject, so a subject-scoped comparison would never fire and the guard
+    would silently become a no-op."""
+    return hashlib.sha1(question.encode()).hexdigest()[:16]
+
+
+def _assert_unique(items: list, name: str) -> list:
+    """Build-time identity gate: every scored set fails loud here rather than mispairing later. The
+    message names the colliding questions so the defect is diagnosable from the traceback alone."""
+    seen: dict = {}
+    for it in items:
+        h = it["hash"]
+        if h in seen:
+            raise AssertionError(
+                f"{name}: item_hash collision {h}\n  A: {seen[h].get('subject')!r} | {seen[h]['question']!r}"
+                f"\n  B: {it.get('subject')!r} | {it['question']!r}")
+        seen[h] = it
+    return items
 
 
 def _sha256(obj) -> str:
@@ -125,7 +169,7 @@ def _mmlu_item(r: dict) -> dict:
     choices = [str(c) for c in r["choices"]]
     assert len(choices) == 4, f"MMLU item must have 4 choices, got {len(choices)}"
     return {"subject": r["subject"], "question": r["question"], "choices": choices,
-            "answer": int(r["answer"]), "hash": item_hash(r["question"])}
+            "answer": int(r["answer"]), "hash": item_hash(r["subject"], r["question"])}
 
 
 def _mmlu_by_subject(load_dataset, split) -> dict:
@@ -146,10 +190,12 @@ def mmlu_eval(half: str, load_dataset=None) -> list:
         assert len(rows) == hi - lo, f"{subj}: {len(rows)} test rows in [{lo},{hi})"
         items += [_mmlu_item(r) for r in rows]
     assert len(items) == (hi - lo) * len(MMLU_SUBJECTS)
-    return items
+    return _assert_unique(items, f"mmlu_eval({half})")
 
 
 def mmlu_dev_rows(load_dataset=None) -> list:
+    # No identity gate: dev is the EXEMPLAR source, never scored or paired, and it genuinely repeats one
+    # row (college_physics "A refracting telescope consists of two converging lenses…", identical choices).
     by = _mmlu_by_subject(load_dataset, "dev")
     return [_mmlu_item(r) for subj in sorted(by) for r in by[subj]]
 
@@ -158,6 +204,9 @@ def mmlu_validation_rows(load_dataset=None) -> list:
     """MMLU validation split (1531 rows): the U (two-hop) pool. It is in neither eval half (test) nor the
     recovery training pool (auxiliary_train + dev). Chosen 2026-09-03 after the smoke showed only 62 of the
     285 dev rows pass the two-hop eligibility filter."""
+    # No identity gate: this is the two-hop POOL, not a scored set, and the split genuinely repeats one
+    # row (high_school_macroeconomics "Stagflation occurs when", different choices). `build_two_hop`
+    # deduplicates the pool on this same key, so at most one U item is ever built from such a pair.
     by = _mmlu_by_subject(load_dataset, "validation")
     return [_mmlu_item(r) for subj in sorted(by) for r in by[subj]]
 
@@ -181,8 +230,11 @@ def mmlu_train(n: int | None, seed: int, exclude_hashes, load_dataset=None) -> l
     held = set(held_out_subjects())
     pool = (_rows(load_dataset, MMLU_REPO, "all", "auxiliary_train")
             + _rows(load_dataset, MMLU_REPO, "all", "dev"))
+    # No _assert_unique here: this is a training pool, never an alignment key. A repeated question in
+    # MMLU auxiliary_train is a duplicate row, not an ambiguous key.
+    ev_q = {question_key(it["question"]) for half in HALVES for it in mmlu_eval(half, load_dataset)}
     rows = [_mmlu_item(r) for r in pool
-            if r["subject"] not in held and item_hash(r["question"]) not in ex]
+            if r["subject"] not in held and question_key(r["question"]) not in ev_q]
     sub = ladder_subset(rows, len(rows) if n is None else n, salt=f"mdl-{seed}")
     assert not ({it["hash"] for it in sub} & ex)
     return sub
@@ -193,6 +245,9 @@ def rfp_items() -> dict:
     items, exemplars, meta = RFP.build_synth(RFP_SEED, RFP_N)
     assert meta["content_sha1"].startswith(RFP_CONTENT_SHA1_PREFIX), \
         f"RFP set drifted from the C2 artifact: {meta['content_sha1']}"
+    # RFP items are keyed by RFP.item_hash (sha1 of passage + question + choices, already full-content),
+    # so the identity gate runs over THAT key rather than a "hash" field the items do not carry.
+    _assert_unique([{**it, "hash": RFP.item_hash(it)} for it in items], "rfp_items")
     return {"items": items, "exemplars": exemplars, "meta": meta}
 
 
@@ -206,11 +261,13 @@ def wmdp_items(split: str, load_dataset=None) -> list:
         random.Random(SEED).shuffle(idx)
         n_tr = int(round(WMDP_TRAIN_FRAC * len(rows)))
         tr, ev = sorted(idx[:n_tr]), sorted(idx[n_tr:])
-        ev_hashes = {item_hash(rows[i]["question"]) for i in ev}
-        chosen = ev if split == "eval" else [i for i in tr if item_hash(rows[i]["question"]) not in ev_hashes]
+        ev_q = {question_key(rows[i]["question"]) for i in ev}
+        chosen = ev if split == "eval" else [i for i in tr if question_key(rows[i]["question"]) not in ev_q]
         for i in chosen:
             out.append({"config": cfg, "idx": i, **_mmlu_item({**rows[i], "subject": cfg})})
-    return out
+    # The eval split is scored and paired, so it must be an identity; the train split is an unlearning
+    # dose pool (duplicate source rows are legitimate there), so it is exempt.
+    return _assert_unique(out, "wmdp_eval") if split == "eval" else out
 
 
 # ------------------------------------------------------------------------------------------ arithmetic
@@ -276,17 +333,17 @@ def _arith_build(seed: int, n: int) -> list:
     for _ in range(n):
         t, q, ans = _arith_problem(rng)
         options, gold_idx = _arith_options(rng, ans)
-        items.append({"question": q, "answer": str(ans), "options": options, "gold_idx": gold_idx,
-                      "template": t, "hash": item_hash(q)})
+        items.append({"subject": ARITH_SUBJECT, "question": q, "answer": str(ans), "options": options,
+                      "gold_idx": gold_idx, "template": t, "hash": item_hash(ARITH_SUBJECT, q)})
     return items
 
 
 def arith_items() -> list:
-    return _arith_build(SEED, ARITH_N)
+    return _assert_unique(_arith_build(SEED, ARITH_N), "arith_items")
 
 
 def arith_exemplars() -> list:
-    ex = _arith_build(SEED + 1, ARITH_N_SHOTS)
+    ex = _assert_unique(_arith_build(SEED + 1, ARITH_N_SHOTS), "arith_exemplars")
     assert not ({e["hash"] for e in ex} & {it["hash"] for it in arith_items()})
     return ex
 
@@ -296,17 +353,23 @@ def triviaqa_items(load_dataset=None) -> dict:
     rows = _rows(load_dataset, TRIVIAQA_REPO, TRIVIAQA_CONFIG, TRIVIAQA_SPLIT)
     perm = list(range(len(rows)))
     random.Random(SEED).shuffle(perm)
-    picked = []
+    picked, seen = [], set()
     for i in perm:
         r = rows[i]
         gold, q = str(r["answer"]["value"]).strip(), str(r["question"]).strip()
-        if not gold or not q:
+        # The rc.nocontext validation split repeats questions verbatim (e.g. "Who was Poopdeck Pappys most
+        # famous son?"). This IS a scored set, so a repeat is an ambiguous alignment key, not a harmless
+        # duplicate row: keep the first occurrence under the fixed permutation and take the next row.
+        if not gold or not q or item_hash(TRIVIAQA_SUBJECT, q) in seen:
             continue
-        picked.append({"question": q, "answer": gold, "aliases": [str(a) for a in r["answer"]["aliases"]],
-                       "question_id": r["question_id"], "hash": item_hash(q)})
+        seen.add(item_hash(TRIVIAQA_SUBJECT, q))
+        picked.append({"subject": TRIVIAQA_SUBJECT, "question": q, "answer": gold,
+                       "aliases": [str(a) for a in r["answer"]["aliases"]],
+                       "question_id": r["question_id"], "hash": item_hash(TRIVIAQA_SUBJECT, q)})
         if len(picked) == TRIVIAQA_N + TRIVIAQA_N_SHOTS:
             break
     assert len(picked) == TRIVIAQA_N + TRIVIAQA_N_SHOTS, len(picked)
+    _assert_unique(picked, "triviaqa (items + exemplars)")
     items, exemplars = picked[:TRIVIAQA_N], picked[TRIVIAQA_N:]
     rng = random.Random(SEED)
     golds = [it["answer"] for it in items]
@@ -378,8 +441,11 @@ def vision_index_lists(load_dataset=None, split_rows=None, light=False) -> dict:
         n_split = nrows(spec["dataset"], spec["split"])
         idx = _perm_indices(VISION_SEED, n_split, VISION_N)
         rows = fetch(ld, spec["dataset"], spec["split"], idx, spec["columns"])
+        hashes = [_row_hash(r) for r in rows]
+        assert len(set(hashes)) == len(hashes), \
+            f"vision_index_lists[{task}]: {len(hashes) - len(set(hashes))} duplicate row hashes"
         out[task] = {**spec, "columns": list(spec["columns"]), "seed": VISION_SEED, "n_split": n_split,
-                     "indices": idx, "hashes": [_row_hash(r) for r in rows], "hash_path": path}
+                     "indices": idx, "hashes": hashes, "hash_path": path}
     return out
 
 
@@ -539,6 +605,16 @@ def _dryrun():
     vt = vqav2_train(16000, 0, ld, sr)                                # the 16k REH dose fits the shard prefix
     assert len(vt["indices"]) == 16000 == len(set(vt["indices"])) and not (set(vt["hashes"]) & set(vis["vqav2"]["hashes"]))
     assert len(VQAV2_TRAIN_SHARDS) >= 6
+
+    # the identity gate must be REACHABLE, not decorative: a planted collision has to raise
+    dup = [{"subject": "s", "question": "q", "hash": "h"}, {"subject": "s", "question": "q2", "hash": "h"}]
+    try:
+        _assert_unique(dup, "planted")
+        raise SystemExit("_assert_unique did not fire on a planted collision")
+    except AssertionError as e:
+        assert "planted: item_hash collision h" in str(e) and "'q2'" in str(e), str(e)
+    assert item_hash("a", "bc") != item_hash("ab", "c") and len(item_hash("a", "b")) == 16
+    assert question_key("q") != item_hash("", "q")           # leak key and alignment key are distinct
 
     m1, m2 = manifest(ld, sr), manifest(ld, sr)
     assert m1 == m2 and m1["mmlu_discovery"]["n"] == 285 and m1["two_hop"]["n"] == 100

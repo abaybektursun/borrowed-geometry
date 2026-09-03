@@ -291,7 +291,9 @@ def graft_eval(ctx: Ctx, direction: str, L: int, half: str, tag: str, mismatch: 
         rec = FR.S(fwd_r, items, ctx.shots, ctx.dev_shots)
     b = ctx.bank.m["baselines"]
     hashes = rec["per_item_hash"]
-    pos = {h: i for i, h in enumerate(b["healthy"][half]["per_item_hash"])}
+    base_hashes = b["healthy"][half]["per_item_hash"]
+    pos = {h: i for i, h in enumerate(base_hashes)}
+    assert len(pos) == len(base_hashes), "baseline item hashes are not unique — pairing would be ambiguous"
     idx = [pos[h] for h in hashes]
     ah = sum(b["healthy"][half]["per_item"][i] for i in idx) / len(idx)
     ab = sum(b["broken"][half]["per_item"][i] for i in idx) / len(idx)

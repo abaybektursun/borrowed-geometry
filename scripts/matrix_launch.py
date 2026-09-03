@@ -19,6 +19,9 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts import matrix_s3 as MS  # noqa: E402
+
 ROSTER = ROOT / "studies/lineage/cross-lineage/results/mendeleev_roster.json"
 PG = ROOT / "infra/aws_pg/pg"
 BUCKET = "pg-lineage-769063704696"
@@ -29,6 +32,42 @@ S3_CACHED = {"2": "models--google--gemma-2-2b,models--google--paligemma2-3b-pt-2
              "5": "models--google--gemma-3-4b-pt,models--google--gemma-3-4b-it",
              "5c": "models--google--gemma-3-4b-pt", "5b": "models--google--gemma-3-4b-pt"}
 BUDGET_MIN = {"beh": 300, "graft": 420, "rec": 480}
+
+
+def s3_text(key: str) -> str:
+    r = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{key}", "-", "--profile", "fuelos",
+                        "--region", "us-east-1"], capture_output=True, text=True)
+    assert r.returncode == 0, f"resolved {key} but could not read it: {r.stderr.strip()[:200]}"
+    return r.stdout.strip()
+
+
+def cell_outcome(artifact: str):
+    """(status, reason) for one artifact prefix; (None, reason) while it is still in flight.
+
+    The two lanes signal completion differently, and NEITHER key is built by string surgery on the
+    artifact handle — both are resolved by listing (`scripts/matrix_s3`):
+      AWS   `STATUS` at the JOB prefix, whose body ends `exit=<n>`. For the pack lane that prefix is two
+            levels ABOVE the cell artifact (`<attempt>/out/<gid>`), so it needs `find_up`, not `find`.
+      Vast  NO STATUS is ever written. A cell is done when `cells/<cid>/_done.json` exists (run_cells
+            writes it only after re-listing S3 and verifying every artifact's size), and the rental is
+            over when `_rental_complete.json` sits at the rental root. A rental that completed without
+            this cell's `_done.json` means the cell did not bank — that is a FAILED cell, not a pending one.
+    The old code read `split("/out/")[0] + "/STATUS"`, which on the Vast lane names a marker that lane
+    never writes: every Vast cell stayed RUNNING for ever.
+
+    A marker under `attempts/<n>/` belongs to a SUPERSEDED attempt (watchdog.archive_attempt moves the
+    dead attempt's markers there before a respawn), so it is never read as this attempt's outcome."""
+    key = MS.find_up(artifact, "STATUS")
+    if key is not None and "/attempts/" not in key:
+        body = s3_text(key)
+        return ("DONE" if body.endswith("exit=0") else "FAILED"), f"STATUS {body}"
+    if MS.find(artifact, "_done.json") is not None:
+        return "DONE", "vast _done.json (artifacts banked and size-verified)"
+    comp = MS.find_up(artifact, "_rental_complete.json")
+    if comp is not None and "/attempts/" not in comp:
+        ec = json.loads(s3_text(comp)).get("exit_code")
+        return "FAILED", f"rental complete with no _done.json for this cell (exit_code={ec})"
+    return None, "no STATUS, no _done.json, no _rental_complete.json"
 
 
 def load():
@@ -150,24 +189,31 @@ QUEUE = [
     ("S5", "3b_graft+3b_W"),
     ("S7", "noether_W1"),
 ]
-MAX_SLOTS = 4        # 32-vCPU G quota / 8 vCPU per g6e.2xlarge
+G_VCPU_QUOTA = 32    # us-east-1 running on-demand G quota, in vCPUs
+VCPU = {"xlarge": 4, "2xlarge": 8, "4xlarge": 16, "8xlarge": 32}
+MIN_VCPU = 8         # smallest type we launch (g6e.2xlarge)
 
 
 def free_slots():
+    """Free G capacity in vCPUs, NOT in instances. Sizes differ (g6e.4xlarge = 16 vCPU), so counting
+    instances against a fixed 4 reported "1 free" while 8+8+16 = 32 had already filled the quota and
+    every launch died with VcpuLimitExceeded — read as a dry pool, which it was not."""
     q = subprocess.run([str(PG), "ps"], capture_output=True, text=True)
-    live = sum(1 for l in q.stdout.splitlines() if "g6e." in l)
-    return max(0, MAX_SLOTS - live), live
+    live = [l.split()[1] for l in q.stdout.splitlines() if "g6e." in l]
+    used = sum(VCPU[t.split(".", 1)[1]] for t in live)
+    return max(0, G_VCPU_QUOTA - used), used, len(live)
 
 
 def cmd_fill(r, smoke, attempt, dry):
     """Launch the next queued packs into every free quota slot. Skips a pack whose cells are all already
     RUNNING/DONE, and stops at the first pack that cannot launch (capacity), so a dry pool does not burn
     the queue. Idempotent: safe to run on a timer."""
-    free, live = free_slots()
-    print(f"slots: {live} live, {free} free")
+    free, used, live = free_slots()
+    print(f"capacity: {live} instances, {used}/{G_VCPU_QUOTA} vCPU used, {free} vCPU free")
     launched = []
     for sess, pack in QUEUE:
-        if free <= 0:
+        if free < MIN_VCPU:
+            print(f"quota full ({used}/{G_VCPU_QUOTA} vCPU): {free} free < {MIN_VCPU} for the smallest type")
             break
         g = groups_for(r, sess)
         gids = [x for x in pack.split("+") if x in g]
@@ -187,7 +233,9 @@ def cmd_fill(r, smoke, attempt, dry):
                 if c["id"] in g[gid]["cells"]:
                     c["status"] = "RUNNING"; c["artifact"] = f"{prefix}/out/{gid}"
                     c["handle"] = j.get("instance_id"); c["group"] = gid
-        save(r); launched.append((pack, j.get("instance_id"))); free -= 1
+        save(r); launched.append((pack, j.get("instance_id")))
+        free, used, live = free_slots()      # re-read: --type is a list, so the size launched is not known here
+        print(f"  capacity now: {used}/{G_VCPU_QUOTA} vCPU used, {free} free")
     print("launched:", launched or "nothing")
     return launched
 
@@ -212,19 +260,22 @@ def main():
                 c["status"] = a.status; c["reason"] = a.why
         save(r); print("marked", a.group, a.status); return
     if a.cmd == "collect":
-        seen = {}
+        arts = sorted({c["artifact"] for c in r["cells"]
+                       if c["status"] == "RUNNING" and c["session"] == a.session and c.get("artifact")})
+        outcome = {p: cell_outcome(p) for p in arts}          # every S3 read happens BEFORE the roster write
+        r = load()          # re-read: a background fill loop may have rewritten the roster while we listed
         for c in r["cells"]:
-            if c["status"] == "RUNNING" and c["session"] == a.session:
-                p = c["artifact"].split("/out/")[0]
-                if p not in seen:
-                    st = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{p}/STATUS", "-", "--profile", "fuelos",
-                                         "--region", "us-east-1"], capture_output=True, text=True)
-                    seen[p] = st.stdout.strip() if st.returncode == 0 else None
-                s = seen[p]
-                if s is None:
+            if c["status"] == "RUNNING" and c["session"] == a.session and c.get("artifact") in outcome:
+                st, why = outcome[c["artifact"]]
+                if st is None:
                     continue
-                c["status"] = "DONE" if s.endswith("exit=0") else "FAILED"; c["reason"] = s
-        save(r); print(json.dumps(seen, indent=1)); return
+                c["status"], c["reason"] = st, why
+        save(r)
+        print(json.dumps({p: list(v) for p, v in outcome.items()}, indent=1))
+        pend = [p for p, (st, _) in outcome.items() if st is None]
+        if pend:
+            print(f"no completion signal yet, still RUNNING: {pend}")
+        return
     g = groups_for(r, a.session)
     attempt = a.attempt or time.strftime("%m%d%H%M")
     if a.pack:
