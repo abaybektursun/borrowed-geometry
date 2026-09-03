@@ -1076,6 +1076,10 @@ cache key, so the 181.8 GB of image cache becomes garbage the moment that fix la
 deleted with it (`s3://…/datasets/hf/**/{vq_av2,VQAv2,textvqa,ref_coco,RefCOCO}*`). The 434 MB of
 text cache is unaffected either way. Nothing failed to cache, and no dataset was skipped.
 
+The text-only restore, measured on that same launch: **3.806 s**, 296 MB of arrow cache on disk,
+against two weight syncs of 38.1 s and 38.0 s — so on a text row the dataset cache is now free at
+the point of use, which is the whole of what it should cost.
+
 Row 3a's behaviour pack launched on the fixed code: **i-080e033c0bc5c78b6**, 13 cells,
 `--cols F1,F2,F3,F4,F5,H,K,K-null,RFP,S,S-k,U,ppl`, `results/mdl/S4/3a_beh/ppl1` — the ppl column
 included, which is the point. It took 9 attempts over ~35 min: the L40S pool was dry, not the quota
