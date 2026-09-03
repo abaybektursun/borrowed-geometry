@@ -9,16 +9,20 @@ right and one it got wrong. Nothing here is a summary statistic standing in for 
   python scripts/matrix_report.py                         # render from what is cached
   python scripts/matrix_report.py --out path.md
 
-Sources, in order: `out/samples.json` (behaviour cells), `out/graft_samples.json` (graft cells),
-`out/recovery_samples.json` (recovery cells). A cell with no samples file is listed as PENDING, never
-silently omitted — the report states its own coverage over the full roster."""
+Sources, in order: `samples.json` (behaviour cells), `graft_samples.json` (graft cells),
+`recovery_samples.json` (recovery cells), resolved UNDER each roster artifact prefix — the two lanes bank
+a cell's files under different layouts, so the key is found by listing, never assumed (`scripts/matrix_s3`).
+A cell with no samples file is listed as PENDING, never silently omitted — the report states its own
+coverage over the full roster."""
 import argparse
 import json
 import pathlib
-import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts import matrix_s3 as MS  # noqa: E402
+
 ROSTER = ROOT / "studies/lineage/cross-lineage/results/mendeleev_roster.json"
 CACHE = ROOT / "studies/lineage/cross-lineage/results/mdl_samples"
 OUT = ROOT / "studies/lineage/cross-lineage/research/2026-09-03_mendeleev_sample_report.md"
@@ -56,19 +60,28 @@ READOUTS = {
 
 
 def pull_all():
+    """Fetch every banked samples file for the artifacts the roster is tracking. Iterates the ARTIFACT
+    handles, not a truncated prefix: the AWS pack lane puts a cell's files under `<attempt>/out/<gid>/`
+    and the Vast lane under `mendeleev_<rental>/cells/<cid>/`, so the group id is part of the path and
+    the layout differs by lane. Returns (fetched, artifacts with nothing) — an empty-handed artifact is
+    NAMED, never dropped."""
     r = json.loads(ROSTER.read_text())
-    prefixes = sorted({c["artifact"].split("/out/")[0] for c in r["cells"]
-                       if c.get("artifact") and c["status"] in ("RUNNING", "DONE")})
-    got = []
-    for p in prefixes:
+    arts = sorted({c["artifact"] for c in r["cells"]
+                   if c.get("artifact") and c["status"] in ("RUNNING", "DONE")})
+    got, empty = [], []
+    for p in arts:
+        hit = False
         for name in ("samples.json", "graft_samples.json", "recovery_samples.json"):
+            key = MS.find(p, name)
+            if key is None:
+                continue
             dst = CACHE / p.replace("/", "_") / name
             dst.parent.mkdir(parents=True, exist_ok=True)
-            q = subprocess.run(["aws", "s3", "cp", f"s3://{BUCKET}/{p}/out/{name}", str(dst),
-                                "--profile", "fuelos", "--region", "us-east-1"], capture_output=True)
-            if q.returncode == 0:
-                got.append(str(dst.relative_to(CACHE)))
-    return got
+            MS.cp(key, dst)
+            got.append(str(dst.relative_to(CACHE))); hit = True
+        if not hit:
+            empty.append(p)
+    return got, empty
 
 
 def fence(text, lang=""):
@@ -117,8 +130,10 @@ def main():
     ap.add_argument("--out", default=str(OUT))
     a = ap.parse_args()
     if a.pull:
-        got = pull_all()
-        print(f"pulled {len(got)} sample files")
+        got, empty = pull_all()
+        print(f"pulled {len(got)} sample files from {len(got) and len(set(g.split('/')[0] for g in got))} artifacts")
+        for p in empty:
+            print(f"  NO samples file yet under s3://{BUCKET}/{p}/")
     roster = json.loads(ROSTER.read_text())
     files = sorted(CACHE.rglob("*.json"))
     by_row = {}

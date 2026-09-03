@@ -1,4 +1,4 @@
-"""MENDELEEV offline verdicts: pull each cell's `out/metrics.json` from S3, apply the frozen rules of
+"""MENDELEEV offline verdicts: pull each cell's metrics.json from S3, apply the frozen rules of
 `infra/pg/matrix_core.py` (v3), and write `studies/lineage/cross-lineage/results/mendeleev_verdicts.json`
 plus a markdown table. Pure python + numpy; runs locally (analysis of banked artifacts). GPU jobs never
 compute verdicts — every threshold lives here and in the core.
@@ -8,11 +8,11 @@ compute verdicts — every threshold lives here and in the core.
 
 Metrics layout (contract §5): metrics["cols"][col][model][half] = readout record
   {acc, n, floor, per_item, per_item_hash, pred, extra}; metrics["gates"]; metrics["binds"].
-Cell artifacts are looked up by the roster's `artifact` field (an s3 prefix)."""
+Cell artifacts are looked up by the roster's `artifact` field (an s3 prefix); the file's real key under
+that prefix differs by lane and is RESOLVED by listing, never assumed — see `scripts/matrix_s3`."""
 import argparse
 import json
 import pathlib
-import subprocess
 import sys
 
 import numpy as np
@@ -20,6 +20,7 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from infra.pg import matrix_core as MC  # noqa: E402
+from scripts import matrix_s3 as MS  # noqa: E402
 
 ROSTER = ROOT / "studies/lineage/cross-lineage/results/mendeleev_roster.json"
 CACHE = ROOT / "studies/lineage/cross-lineage/results/mdl_metrics"
@@ -30,11 +31,16 @@ FORMATS = ["F1", "F2", "F3", "F4"]
 HALVES = ["discovery", "confirmation"]
 
 
-def pull(prefix: str, cell_id: str) -> pathlib.Path:
+def pull(prefix: str, cell_id: str):
+    """Resolve the cell's metrics.json under its artifact prefix (either lane layout — see
+    `scripts/matrix_s3`) and cache it locally. Returns None when the cell has banked none yet; the
+    caller must SAY so, never drop the cell."""
+    key = MS.find(prefix, "metrics.json")
+    if key is None:
+        return None
     dst = CACHE / cell_id.replace(":", "_") / "metrics.json"
     dst.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["aws", "s3", "cp", f"s3://pg-lineage-769063704696/{prefix}/out/metrics.json", str(dst),
-                    "--profile", "fuelos", "--region", "us-east-1"], check=True)
+    MS.cp(key, dst)
     return dst
 
 
@@ -59,6 +65,12 @@ def lost_record(before: dict, after: dict, floor: float) -> dict:
     bs = MC.bootstrap_fraction(b, a, b)          # x = before: diff = lost margin itself
     return {"acc_before": float(b.mean()), "acc_after": float(a.mean()), "floor": floor, **ml,
             "lost_abs_ci": bs["lost_ci"], "n": int(b.size)}
+
+
+def _scored(h, *cols):
+    """True only where every named column carries a finite `lost`. A column that ran one arm carries a
+    `status` string instead (see below), so every downstream rule must ask before it reads."""
+    return all(c in h and "lost" in h[c] and np.isfinite(h[c]["lost"]) for c in cols)
 
 
 def _halved_cols(m):
@@ -89,8 +101,13 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
         h = {}
         for col in sorted(present):
             per = cols[col]
-            if "before" in per and "after" in per and half in per["before"] and half in per["after"]:
+            arms = sorted(a for a in per if isinstance(per[a], dict) and half in per[a])
+            if "before" in arms and "after" in arms:
                 h[col] = lost_record(per["before"][half], per["after"][half], floors[col])
+            else:
+                # A half-run column is a COMPLAINT, not a missing key: a cell that banked one arm used to
+                # vanish from the verdicts file and read as "not run yet". No verdict is fabricated.
+                h[col] = {"status": f"INCOMPLETE — only {', '.join(arms) or 'no'} present"}
         g = m.get("gates", {})
         if "tokenizer" in g and half in g["tokenizer"]:
             h["tokenizer_gate"] = g["tokenizer"][half]
@@ -101,7 +118,7 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
         if "u_valid" in g:
             h["u_valid"] = g["u_valid"]
         # H_split needs both arms finite on this half
-        if all(c in h and np.isfinite(h[c]["lost"]) for c in ("S", "K")):
+        if _scored(h, "S", "K"):
             bS, aS = align(cols["S"]["before"][half], cols["S"]["after"][half])
             bK, aK = align(cols["K"]["before"][half], cols["K"]["after"][half])
             rng = np.random.default_rng(1337); n = bS.size; idx = rng.integers(0, n, size=(2000, n))
@@ -112,23 +129,23 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
                 h["H_split"] = MC.split_verdict(h["S"]["lost"], h["K"]["lost"], float(np.percentile(dS - dK, 2.5)))
                 h["H_split"]["p_wrong_side"] = float(((dS - dK) <= 0).mean())
         # H_format / H_stage over F1-F4 with the S-k and on-format conjuncts
-        fl = {f: h[f]["lost"] for f in FORMATS if f in h and np.isfinite(h[f]["lost"])}
-        if fl and "H" in cols and half in cols["H"].get("before", {}):
+        fl = {f: h[f]["lost"] for f in FORMATS if _scored(h, f)}
+        if fl and "H" in cols and half in cols["H"].get("before", {}) and half in cols["H"].get("after", {}):
             eb, ea = cols["H"]["before"][half], cols["H"]["after"][half]
             key = "entropy_bits"
             if key in eb and key in ea:
                 rep = None
-                if "S" in h and "S-0" in h and np.isfinite(h["S"]["lost"]) and np.isfinite(h["S-0"]["lost"]):
+                if _scored(h, "S", "S-0"):
                     rep = MC.sk_repairable(h["S"]["lost"], h["S-0"]["lost"])
                 on = h.get("tokenizer_gate", {}).get("after_on_format", True)
                 h["H_format_stage"] = MC.format_verdict(fl, ea[key], eb[key], after_on_format=on,
                                                         repairable=bool(rep))
-        if all(c in h and np.isfinite(h[c]["lost"]) for c in ("A", "S", "TQ", "K")):
+        if _scored(h, "A", "S", "TQ", "K"):
             h["task_pattern"] = MC.task_pattern(h["A"]["lost"], h["S"]["lost"], h["TQ"]["lost"], h["K"]["lost"])
         # the I1 check: does the scored surface agree with the native one?
         for base in ("S", "S-0", "S-1", "F1", "U"):
             nat = base + "-native"
-            if base in h and nat in h and np.isfinite(h[base]["lost"]) and np.isfinite(h[nat]["lost"]):
+            if _scored(h, base, nat):
                 h.setdefault("surface_invariance", {})[base] = {
                     "lost_scored": h[base]["lost"], "lost_native": h[nat]["lost"],
                     "delta": float(h[base]["lost"] - h[nat]["lost"])}
@@ -173,7 +190,9 @@ def main():
         c = by_id[cid]
         if a.pull:
             assert c.get("artifact"), f"{cid} has no artifact handle"
-            pull(c["artifact"], cid)
+            if pull(c["artifact"], cid) is None:
+                print(f"{cid}: NO metrics.json anywhere under s3://{MS.BUCKET}/{c['artifact']}/ "
+                      f"(status {c['status']}, lane {c.get('lane')}) — not banked yet")
         m = load_cell(cid)
         if m is None:
             print(f"{cid}: no metrics cached"); continue

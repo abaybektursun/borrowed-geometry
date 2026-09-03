@@ -19,6 +19,15 @@ sys.path.insert(0, str(ROOT))
 from scripts import matrix_launch as ML  # noqa: E402
 
 MANIFESTS = ROOT / "infra/vast/manifests"
+# Where the Vast lane REALLY banks a cell. The harness is namespaced by infra/vast/program.json, and
+# `lifecycle.sh` hands run_cells.py --s3 "$S3_BASE/${PROGRAM}_${RENTAL}", which uploads each cell's files
+# to `<that>/cells/<cell id>/` (run_cells.py). Verified by listing the bucket 2026-09-03:
+#   results/mdl/mendeleev_mdl_S1_2_beh/...   <- {s3_results}/{program}_{rental}
+# There is no `out/` segment on this lane; `attempts/<n>/` holds RENTAL-level markers a respawn moved
+# aside (watchdog.archive_attempt), never a cell path, so the pull side resolves it by listing.
+VAST_CFG = json.loads((ROOT / "infra/vast/program.json").read_text())
+_VAST_BUCKET, VAST_PREFIX = VAST_CFG["s3_results"][len("s3://"):].split("/", 1)
+assert _VAST_BUCKET == ML.BUCKET, f"vast s3_results bucket {_VAST_BUCKET} != {ML.BUCKET}"
 IMAGE = "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:mdl-v1"
 # one hardware class for the whole Vast lane (spec confound 27): Hopper 80 GB
 # Hopper ONLY (compute_cap 900-999): >=800 admits Ampere, which fails lifecycle.sh's
@@ -80,7 +89,7 @@ def main():
             for c in roster["cells"]:
                 if c["id"] in g[gid]["cells"]:
                     c["status"] = "RUNNING"; c["lane"] = "vast"
-                    c["artifact"] = f"results/shackleton_{p.stem}/out/{gid}"
+                    c["artifact"] = f"{VAST_PREFIX}/{VAST_CFG['program']}_{p.stem}/cells/{gid}"
                     c["handle"] = f"vast:{p.stem}"; c["group"] = gid
         ML.save(roster)
         print("roster updated for", a.pack)
