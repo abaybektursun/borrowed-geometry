@@ -1,0 +1,75 @@
+# MENDELEEV operations runbook — read this first, then do your brief
+
+Worktree `/Users/abaybektursun/projects/ntm-frozen-gemma-mendeleev`, branch `science/mendeleev` (pushed).
+Spec `studies/lineage/cross-lineage/research/2026-09-02_mendeleev_spec.md` (FROZEN, tag
+`mendeleev-freeze-20260903`). You are an operator agent: **do your brief, report short, change nothing
+the brief does not name.** Never edit the spec, the frozen rules (`infra/pg/matrix_core.py`), the
+predictions, or the claims ledger — those are the lead's.
+
+## Hard rules
+1. **Never run models, downloads, builds or training on this laptop.** It is a control plane. Local work
+   = git, small text edits, `python -m …` weight-free dry-runs, `aws s3 cp` of small JSON, analysis of
+   banked JSON artifacts.
+2. AWS: profile `fuelos`, region `us-east-1`, explicit on every call. No other profile.
+3. **Never poll `job.log`** (multi-MB; it has filled the laptop disk before). Poll `out/metrics.json`,
+   `out/events.jsonl`, `out/pipeline_status.json`, or the `STATUS` marker. Intervals ≥ 2 min.
+4. Fail loud. No try/except that hides. If something is wrong, report it — do not paper over it.
+5. Commit with specific file names (never `git add -A`), push to `origin science/mendeleev`.
+6. A number is quotable only with real-inference samples behind it (spec §12.11).
+
+## The two lanes
+**AWS** (4 slots: 32-vCPU G quota ÷ 8 vCPU per `g6e.2xlarge`; types `g6e.2xlarge,g6e.4xlarge` only):
+```
+python scripts/matrix_launch.py fill --attempt <tag>     # launch queued packs into every free slot
+python scripts/matrix_launch.py collect --session S1     # read STATUS markers, mark DONE/FAILED
+./infra/aws_pg/pg ps                                     # live instances ($0 when empty)
+./infra/aws_pg/pg reconcile                              # exit 1 = failed/stalled, 2 = complete, 0 = in flight
+```
+`fill` is idempotent and stops at the first capacity failure. **The L40S pool is frequently dry**; that is
+not a defect, retry every ~2 min. Instances self-terminate; an EventBridge reaper is the backstop.
+
+**Vast** (Hopper only, 3 h cap per rental, program ceiling `infra/vast/budget.json` = $30):
+```
+python scripts/matrix_vast.py plan --session S3 --pack 1a_beh+1a_graft
+python scripts/matrix_vast.py rent --session S3 --pack 1a_beh+1a_graft --offer <ID>
+vastai show instances
+```
+Pick the offer with the lowest `work=$…` (cost per unit work), not the lowest $/hr. Always
+`yes | vastai destroy` (a bare destroy prompts and aborts with exit 0) and re-check `show instances` after
+any create — a create that reports failure can still leave a billing ghost. The watchdog daemon
+(`cd infra/vast && python3 -u watchdog.py`) enforces bounds; the lead runs it.
+
+## The roster is the single source of truth
+`studies/lineage/cross-lineage/results/mendeleev_roster.json` — one record per cell.
+```
+python scripts/matrix_check.py            # FIRST LINE of every report: run/unrun/parked over all 318 cells
+python scripts/matrix_check.py --launch S2   # refuses if the previous session has no HANDOFF
+```
+Statuses: NEW, RUNNING, DONE, FAILED, VOID, PARKED. 56 cells are parked: row 4 (no qualifying Blackwell
+offer at the $12 cap), rows 7b and 5b (HF licence not accepted on the account — a user action), the 10B
+graft (memory). Parked is not skipped: it is reported.
+
+## Folding results
+```
+python scripts/matrix_verdicts.py --row 2 --pull    # pull metrics, apply the frozen rules, write verdicts
+python scripts/matrix_report.py --pull              # pull samples.json, render the sample report
+```
+Verdicts come ONLY from `infra/pg/matrix_core.py`. Never compute a threshold by hand.
+
+## What to report back (≤ 25 lines unless the brief says otherwise)
+1. First line: the roster headline from `matrix_check.py`.
+2. What you launched / collected / fixed, one line each.
+3. **Anomalies, confounds and warnings** — anything that looks wrong, any gate that fired, any number
+   that surprised you. This is the most valuable part of your report; do not omit it to look tidy.
+4. What you did NOT do and why.
+
+## Context that saves you time
+- Wave-1 jobs were force-killed and everything re-runs, because sample capture (§12.11) landed after they
+  started and a record without samples is not quotable.
+- All 24 previously-DONE cells were flipped to NEW so the whole matrix comes from one pipeline; each keeps
+  `reproduces: [claim ids]`, making them replications of the prior claims.
+- An instrument alarm was raised and resolved on 2026-09-03: the blank-image letter readout scores an
+  off-format token surface, but accuracies are surface-invariant, so no claim changed. Every letter
+  readout now banks both surfaces. Detail: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+- Known real confound to keep in view: the blank-image shell costs the healthy model 0.158 MMLU accuracy
+  versus text-only, about half its above-floor headroom (spec confound 32).
