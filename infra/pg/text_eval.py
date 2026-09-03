@@ -10,7 +10,12 @@ Minimal, transparent text-only instruments for the forgetting-axis test:
     present (PaliGemma 2's in-distribution forward; text-only is OOD). The W14
     PRIMARY readout; item-order/hash aligned to mmlu_accuracy for paired bootstrap.
   * clean_text_perplexity — wikitext-2-raw per-token cross-entropy (secondary
-    fluency read; no published target → sanity only at preflight).
+    fluency read; no published target → sanity only at preflight). Calls the model
+    BARE (`model(input_ids=...)`): correct for a text model, WRONG for a decoder
+    living in a VLM shell (no pixel_values → not the forward the model is run with).
+  * shell_text_perplexity — the same corpus through a `matrix_forward.Forward`, i.e.
+    the member's own shell (blank image present on the VLM shells). The MENDELEEV
+    `ppl` column; use it whenever the object under test is a shell member.
   * tokenizer_parity     — assert gemma-2-2b's tokenizer and PG2's processor
     tokenizer encode shared-vocab clean text to identical ids (the §8 threat
     "extended-vocab mismatch → spurious perplexity gap").
@@ -396,6 +401,97 @@ def clean_text_perplexity(model, tokenizer, device, window: int = 2048,
         "per_window": per_window,
         "protocol": "bos-prefixed windows (ERLANGEN c6b)",
         "published": None, "note": "no published 2B base ppl; recompute self-consistent",
+    }
+
+
+def _shell_text_block(tok, text, in_ids):
+    """(pos, block_ids): where the window's own text sits inside the shell's REAL input_ids.
+
+    A VLM processor wraps text as `[image tokens .. <bos> .. text .. "\\n"]`, so the text is
+    neither the head nor the exact tail; a plain text shell wraps it as `[<bos> .. text]` with no
+    trailing newline. Worse, whether the appended newline is a token of its own or MERGES into the
+    window's last token depends on that window's final character — the trap that killed M-D45 and
+    M-D51 (`invariant_core_func._processor_text_ids`). So both candidate encodings are checked
+    against the shell's actual ids, newline-appended first (the longer, more specific block), and
+    the one that is present wins. Absent both, FAIL LOUD — a silent misalignment here would score
+    the wrong targets and look like a fluency result."""
+    import torch
+    hay = in_ids.cpu()
+    for cand in (tok(text + "\n", return_tensors="pt", add_special_tokens=False).input_ids[0],
+                 tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0]):
+        n = int(cand.shape[0])
+        for i in range(hay.shape[0] - n, -1, -1):
+            if torch.equal(hay[i:i + n], cand):
+                return i, cand
+    raise AssertionError(f"window text not found in the shell's input_ids (len {int(hay.shape[0])})")
+
+
+def shell_text_perplexity(fwd, window: int = 2048, max_tokens: int | None = 120_000) -> dict:
+    """Clean-text perplexity through a `matrix_forward.Forward` — i.e. the member's OWN shell.
+
+    WHY THIS EXISTS (2026-09-03). `clean_text_perplexity` calls `model(input_ids=...)` directly.
+    On an install row the member is a language decoder living inside a VLM shell, and that call
+    passes NO pixel_values: a text-only forward of a model that is only ever run with an image
+    block present. It is neither the §6.5 blank-image condition every other column of the row uses
+    nor a bare text model — the worst of both. Measured on MENDELEEV row 2's `before` member it
+    read **18558.6** where the same decoder reads **61.28** bare (7.966 once BOS-prefixed): 300x,
+    an instrument statement, not a fluency number. The real PaliGemma-2 through the same broken
+    forward read 42.8, so the defect lands far harder on the installed decoder than on the shell's
+    own — the ratio inverts and the one-sided §1.2 flag stays off.
+
+    Here every window goes through `fwd._encode` / `fwd._call_kwargs`, EXACTLY the call every other
+    column of that row makes: blank gray-128 image + processor framing on the VLM shells, plain
+    tokenizer on the text shell. BOS is inserted by the shell's own processor/tokenizer
+    (`add_special_tokens=True`), so the ERLANGEN c6b BOS correction holds by construction. Targets
+    are the window's own tokens, located as an exact block inside the shell's input_ids
+    (`_ppl_blankimg` semantics generalised to any shell): the image prefix is never a target, and
+    the first text token is scored from the prefix that precedes it. On VLM shells the block
+    carries the processor's appended newline, so ONE extra target per window (≤ 0.05 % at
+    window 2048) is that newline — identical for both arms of a row, which is what parity needs.
+
+    Not comparable to any `clean_text_perplexity` number (different forward, different framing);
+    the returned `forward` field names which shell produced it."""
+    import torch
+    from datasets import load_dataset
+
+    tok = fwd.tok
+    ds = load_dataset(WIKITEXT_REPO, WIKITEXT_CONFIG, split="test")
+    text = "\n\n".join(t for t in ds["text"] if t.strip())
+    ids = tok(text, return_tensors="pt", add_special_tokens=False).input_ids[0]
+    if max_tokens:
+        ids = ids[:max_tokens]
+
+    nll_sum = 0.0
+    n_tok = 0
+    per_window: list = []
+    for start in range(0, ids.size(0), window):
+        chunk = ids[start:start + window]
+        if chunk.numel() < 8:
+            break
+        win_text = tok.decode(chunk.tolist())
+        enc = fwd._encode([win_text])                                       # noqa: SLF001 — the shell's own call
+        in_ids = enc["input_ids"][0]
+        pos, block = _shell_text_block(tok, win_text, in_ids)
+        assert pos >= 1, "text block starts at position 0 — no prefix to predict the first token from"
+        n_text = int(block.shape[0])
+        with torch.inference_mode():
+            logits = fwd.model(**fwd._call_kwargs(enc)).logits[0]           # noqa: SLF001
+        lg = logits[pos - 1:pos + n_text - 1, :].float()
+        tg = block.to(lg.device)
+        assert lg.shape[0] == tg.shape[0], (lg.shape, tg.shape)
+        loss = torch.nn.functional.cross_entropy(lg, tg, reduction="sum")
+        per_window.append([float(loss), int(tg.numel())])
+        nll_sum += float(loss)
+        n_tok += int(tg.numel())
+
+    assert n_tok > 0, "perplexity saw no tokens"
+    return {
+        "task": "wikitext-2-raw perplexity", "metric": "per-token CE perplexity",
+        "ppl": math.exp(nll_sum / n_tok), "mean_nll": nll_sum / n_tok, "n_tokens": n_tok,
+        "window": window, "n_windows": len(per_window), "per_window": per_window,
+        "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)",
+        "forward": f"{fwd.shell} shell" + ("" if fwd.shell == "text" else ", blank gray image present (§6.5)"),
+        "published": None, "note": "shell-framed; NOT comparable to clean_text_perplexity values",
     }
 
 

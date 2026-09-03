@@ -420,6 +420,8 @@ class _StubTok:
 
     def __call__(self, texts, return_tensors="pt", padding=True, add_special_tokens=True):
         import torch
+        if isinstance(texts, str):                      # HF accepts a bare string → batch of 1
+            texts = [texts]
         rows = [self._ids(t, add_special_tokens) for t in texts]
         S = max(len(r) for r in rows)
         ids = torch.full((len(rows), S), self.pad_token_id, dtype=torch.long)
@@ -431,10 +433,20 @@ class _StubTok:
         class _B(dict):
             def to(self, device):
                 return self
+
+            def __getattr__(self, k):               # HF BatchEncoding: enc["x"] and enc.x both work
+                return self[k]
         return _B(input_ids=ids, attention_mask=am)
 
     def batch_decode(self, ids, skip_special_tokens=True):
         return ["".join(chr(int(t) - 20 + 32) if int(t) >= 20 else "" for t in row) for row in ids]
+
+    def decode(self, ids, skip_special_tokens=True):
+        """EXACT inverse of `_ids` for ordinary characters and the multi-char surfaces, so a
+        tokenize → slice → decode → re-tokenize round trip is lossless. `shell_text_perplexity`
+        needs that round trip to locate a window's text block inside the shell's own input_ids."""
+        inv = {v: k for k, v in self._v.items()}
+        return "".join(chr(int(t) - 20) if int(t) >= 20 else inv.get(int(t), "") for t in ids)
 
 
 def stub_text_model(n_layers=4, d=16, vocab=256, seed=0):
@@ -564,7 +576,67 @@ def _dryrun():
     res2 = fwd.final_residuals(ps, [1])
     assert torch.equal(res2[1], res[1])
     assert lm_anatomy(m)["layers_path"] == "model.layers"
-    print("PASS matrix_forward dry-run (stub llama anatomy; text shell; cloze window == manual gather)")
+    _dryrun_shell_ppl(m)
+    print("PASS matrix_forward dry-run (stub llama anatomy; text shell; cloze window == manual gather; "
+          "shell-framed ppl locates the text block under an image prefix)")
+
+
+def _dryrun_shell_ppl(m):
+    """`text_eval.shell_text_perplexity` on both shell shapes, weight-free.
+
+    The bug it exists to prevent (2026-09-03): the ppl column ran `model(input_ids=...)` on members
+    that live inside a VLM shell, i.e. with no image and none of the processor's framing. Here a
+    stub VLM shell reproduces that framing — leading image ids, BOS, and the trailing newline the
+    processor appends — and the check is that the readout scores the window's OWN tokens, never the
+    image prefix, on both shells."""
+    import math
+
+    import torch
+
+    import datasets as _ds
+    from infra.pg import text_eval as TE
+
+    class _PrefixForward(Forward):
+        """Stub VLM shell: 6 'image' ids + BOS + text + the processor's appended '\\n'."""
+        shell = "stub-vlm"
+
+        def _encode(self, texts, images=None):
+            rows = [[9] * 6 + [1] + self.tok.encode(t + "\n", add_special_tokens=False) for t in texts]
+            S = max(len(r) for r in rows)
+            ids = torch.zeros((len(rows), S), dtype=torch.long)
+            am = torch.zeros((len(rows), S), dtype=torch.long)
+            for r, row in enumerate(rows):
+                ids[r, S - len(row):] = torch.tensor(row)
+                am[r, S - len(row):] = 1
+            return {"input_ids": ids, "attention_mask": am}
+
+        def _call_kwargs(self, enc):
+            return {"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"]}
+
+    corpus = ("Paris is the capital of France. " * 40) + ("Photosynthesis makes glucose. " * 40)
+    orig = _ds.load_dataset
+    _ds.load_dataset = lambda *a, **k: {"text": [corpus]}
+    try:
+        tf = TextForward(m, _StubTok(), device="cpu")
+        vf = _PrefixForward(m, _StubTok(), "cpu")
+        pt = TE.shell_text_perplexity(tf, window=32, max_tokens=128)
+        pv = TE.shell_text_perplexity(vf, window=32, max_tokens=128)
+    finally:
+        _ds.load_dataset = orig
+    assert pt["forward"] == "text shell" and pv["forward"].startswith("stub-vlm shell, blank gray image"), (pt, pv)
+    assert pt["n_windows"] == 4 and pv["n_windows"] == 4, (pt["n_windows"], pv["n_windows"])
+    # the text shell scores exactly the window's tokens; the VLM shell adds the processor's
+    # appended newline (one target per window) and NOTHING from the 6-token image prefix.
+    assert pt["n_tokens"] == 128 and pv["n_tokens"] == 128 + 4, (pt["n_tokens"], pv["n_tokens"])
+    assert math.isfinite(pt["ppl"]) and math.isfinite(pv["ppl"]) and pt["ppl"] > 1 and pv["ppl"] > 1
+    assert pt["protocol"].startswith("shell-framed windows") and pt["protocol"] == pv["protocol"]
+    # a shell whose framing does not contain the window text must FAIL LOUD, never mis-align
+    raised = False
+    try:
+        TE._shell_text_block(_StubTok(), "hello", torch.tensor([9, 9, 1]))
+    except AssertionError:
+        raised = True
+    assert raised, "_shell_text_block must assert when the text block is absent"
 
 
 if __name__ == "__main__":

@@ -182,11 +182,19 @@ def _void_tokenizer(col, counts):
 
 
 def _ppl(fwd, max_tokens):
+    """The ppl column, through the member's OWN shell forward (spec §1.2 + §6.5).
+
+    Until 2026-09-03 this called `clean_text_perplexity`, which runs `model(input_ids=...)` with no
+    pixel_values. On an install row that is a TEXT-ONLY forward of a VLM: neither §6.5's blank-image
+    condition (which every other column of the row uses) nor a bare text model. Row 2's `before`
+    member banked 18558.6 that way while the same decoder reads 61.28 bare / 7.966 BOS-prefixed.
+    `shell_text_perplexity` puts both arms of a row through the identical in-distribution forward;
+    the record names it in `forward` so two protocols can never again be read as one number."""
     from infra.pg import text_eval as TE
-    r = TE.clean_text_perplexity(fwd.model, fwd.tok, fwd.device, max_tokens=max_tokens)
+    r = TE.shell_text_perplexity(fwd, max_tokens=max_tokens)
     return {"col": "ppl", "ppl": r["ppl"], "mean_nll": r["mean_nll"], "n_tokens": r["n_tokens"], "window": r["window"],
             "per_window": r["per_window"], "shell": fwd.shell, "protocol": r["protocol"],
-            "note": "text-only forward of the shell's model (no image)"}
+            "forward": r["forward"], "note": r["note"]}
 
 
 def _vqa_norm(s):
@@ -420,8 +428,24 @@ def gates_stage(job, cols, halves):
         u, us = _rec(job, "U", "before", "all"), _rec(job, "U-shortcut", "before", "all")
         g["u_valid"] = MC.u_valid(u["acc"], us["acc"]) if u.get("status") != "VOID-tokenizer" else {"U": "VOID-tokenizer"}
     if "ppl" in cols:
-        pb, pa = _rec(job, "ppl", "before", "all")["ppl"], _rec(job, "ppl", "after", "all")["ppl"]
-        g["ppl"] = {"before": pb, "after": pa, "ratio": pa / pb, "fluency_broken": bool(pa / pb > 20)}
+        rb, ra = _rec(job, "ppl", "before", "all"), _rec(job, "ppl", "after", "all")
+        pb, pa = rb["ppl"], ra["ppl"]
+        assert rb["forward"] == ra["forward"], (
+            f"ppl arms read through different forwards: {rb['forward']!r} vs {ra['forward']!r} — "
+            "a fluency ratio across two protocols is not a measurement")
+        g["ppl"] = {"before": pb, "after": pa, "ratio": pa / pb, "fluency_broken": bool(pa / pb > 20),
+                    "forward": rb["forward"], "protocol": rb["protocol"]}
+        # DIAGNOSTIC ONLY (2026-09-03) — the §1.2 threshold is UNCHANGED and `fluency_broken` still
+        # carries the verdict. The §1.2 rule is ONE-SIDED (`after/before > 20`), so any defect that
+        # INFLATES the before arm deflates the ratio and SUPPRESSES the flag; a text-only forward of
+        # row 2's VLM shell did exactly that (before 18558.6, ratio 0.0032, no flag). These two fields
+        # make that failure mode visible without asserting a new verdict.
+        g["ppl"]["ratio_inverted"] = bool(pa / pb < 1 / 20)
+        rt = _rec(job, "ppl", "before-text", "all")
+        if rt is not None:
+            g["ppl"]["before_text"] = rt["ppl"]
+            g["ppl"]["before_shell_vs_text"] = pb / rt["ppl"]
+            g["ppl"]["before_forward_suspect"] = bool(pb / rt["ppl"] > 20)
     job.stage("gates")
 
 
@@ -592,7 +616,7 @@ def run(a):
         job.stage(f"load_{which}")
         member = MM.load_pair(a.row, a.device, which, adapter_path)
         if which == "before-text":
-            _run_parity_member(job, member, a.halves, items)
+            _run_parity_member(job, member, a.halves, items, a.cols, a.smoke)
         else:
             run_member(job, member, which, a.cols, a.halves, items, a.smoke, probe_state)
             if which == "before":
@@ -618,8 +642,15 @@ def run(a):
     return job
 
 
-def _run_parity_member(job, member, halves, items):
-    """The healthy LM text-only: S (5-shot) and K on every half — the §6.5 parity member."""
+def _run_parity_member(job, member, halves, items, cols, smoke):
+    """The healthy LM text-only: S (5-shot) and K on every half — the §6.5 parity member.
+
+    ADDITIVE 2026-09-03: it also banks `ppl`, the BARE-text fluency anchor for the row. The §1.2
+    ratio rule is one-sided, so nothing in the grid could catch a defect that inflates the BEFORE
+    arm — and a broken before-forward is exactly what happened on row 2 (18558.6 through the shell
+    against 7.966 bare, ratio 0.0032, no flag). With this anchor the gate can say out loud when the
+    shell arm and the bare arm disagree by orders of magnitude. Costs one extra ppl pass on a model
+    that is already resident."""
     from infra.pg import format_readouts as FR
     from infra.pg import util_probe as UP
     fwd = member["fwd"]
@@ -632,6 +663,8 @@ def _run_parity_member(job, member, halves, items):
         ok, counts = _letter_ok(fwd, "S")
         job.bank("S", "before-text", half, FR.S(fwd, items["mmlu"][half], 5) if ok else _void_tokenizer("S", counts))
         job.bank("K", "before-text", half, FR.K(fwd, items["mmlu"][half], 5))
+    if "ppl" in cols:
+        job.bank("ppl", "before-text", "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
 
 
 def load_test(job, a, MM):
@@ -763,7 +796,10 @@ def _dryrun(a):
     MM.binds = lambda snap, member: {"frozen_lm": False, "per_layer": [{"layer": L, "rel_delta": 0.1 * L} for L in range(6)], "stub": True}
     MM.free = lambda member: None
     PR.reinit_decoder = lambda model, seed=0: 6                     # the stub Forward carries no real decoder
-    me._ppl = lambda fwd, max_tokens: {"col": "ppl", "ppl": 20.0 if fwd.which == "before" else 25.0, "n_tokens": 100}
+    me._ppl = lambda fwd, max_tokens: {"col": "ppl", "n_tokens": 100,
+                                       "ppl": {"before": 20.0, "before-text": 16.0}.get(fwd.which, 25.0),
+                                       "forward": "text shell",
+                                       "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)"}
     me._o_column = lambda member, vision, batch: {k: {"col": f"O-{k}", "acc": 0.5, "n": len(vision["vqav2"]["indices"]), "floor": 0.25,
                                                       "per_item": [i % 2 for i in range(len(vision["vqav2"]["indices"]))],
                                                       "per_item_hash": [f"h{i}" for i in range(len(vision["vqav2"]["indices"]))], "per_item_scores": None,
@@ -786,7 +822,13 @@ def _dryrun(a):
         assert set(m["cols"]["S"]["before-text"]) == {"discovery", "confirmation"} and "K" in m["cols"] and "before-text" in m["cols"]["K"]
         assert m["gates"]["tokenizer"]["discovery"]["S_family"].startswith(("VALID", "VOID-tokenizer"))
         assert {"S_shell", "K_shell", "S_shell_native", "S_text_vs_native_delta"} == set(m["gates"]["shell_parity"]["discovery"]) and "u_valid" in m["gates"]
-        assert m["gates"]["ppl"]["ratio"] == 1.25 and not m["gates"]["ppl"]["fluency_broken"]
+        gp = m["gates"]["ppl"]
+        assert gp["ratio"] == 1.25 and not gp["fluency_broken"] and gp["forward"] == "text shell"
+        # the ppl column carries its forward, both arms read the same one, and the install row's
+        # bare-text anchor is banked and compared (the one-sided-§1.2 blind spot, 2026-09-03)
+        assert m["cols"]["ppl"]["before-text"]["all"]["ppl"] == 16.0
+        assert gp["before_text"] == 16.0 and gp["before_shell_vs_text"] == 1.25
+        assert not gp["before_forward_suspect"] and not gp["ratio_inverted"]
         assert m["controls"]["lost"]["S"]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin")
         assert "vqav2_cand" in m["controls"]["lost"]["O"] and "K" in m["controls"]["lost"]
         assert m["cols"]["O"]["after"]["all"]["vqav2_cand"]["n"] == 24 and m["cols"]["RFP"]["after"]["all"]["n"] == 24

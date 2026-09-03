@@ -557,3 +557,102 @@ applied one-sided). **Not launched: the G quota is full with science.** Two laun
 docstring already describes for instance-vs-vCPU counting, one state further along. The second attempt,
 after that instance terminated, lost the slot to two new science `pipeline` instances; all 4 × 8 = 32 vCPU
 are now science and were not displaced.
+
+---
+
+## 2026-09-03 — the ppl column was reading a broken forward, and the §1.2 rule could not see it
+
+**Three mutually inconsistent perplexities for one model.** Row 2's BEFORE member — `google/gemma-2-2b`
+— had, on the record, all of:
+
+| value | what produced it | artifact |
+|---|---|---|
+| 61.28 | bare model, no start token (the protocol VOIDed in ERLANGEN, fixed this morning) | `results/bosgate_ppl/a1/out/metrics.json` |
+| 7.966 | bare model, start token present (the corrected protocol) | same |
+| **18558.6** | as actually banked by the behaviour job: `shell: paligemma`, "text-only forward of the shell's model" | `results/mdl/…/2_beh_smoke/metrics.json` |
+
+BOSGATE (the decisive test written yesterday, now run) came back with its prediction **killed**: the BOS
+correction is real and large — gemma-2-2b 7.69×, PaliGemma-2 2.48×, gemma-2b 1.62×, gemma-2-2b-it 1.17×,
+gemma-1.1-2b-it 1.99× — but row 2's ratio moves 0.698 → 2.17, nowhere near the threshold of 20, so the
+flag does not flip on any of the three rows. The fix still matters: ctrl-g2's benign hop stops showing a
+physically absurd 4.7× perplexity *improvement* (ratio 0.213) and becomes mild degradation (1.404). An
+instrument statement replaced by a measurement.
+
+**Diagnosis of the third number.** A model that reads 7.97 bare does not read 18558 unless the forward is
+wrong. It is. `text_eval.clean_text_perplexity` calls `model(input_ids=…)` — no pixel values. Row 2's
+`before` member is a gemma-2-2b decoder installed into the PaliGemma-2 shell, so that call is a
+**text-only forward of a VLM**: no image block on a model that is never run without one, no processor
+framing, and no `token_type_ids`. It follows neither §6.5 (install rows read through the shell WITH a
+blank image, which is what every other column of the row does) nor the bare-model convention. It is the
+worst of both, and the spec was silent on which of the two the ppl column used — which is exactly how it
+slipped through. The neighbouring trap was already on the record
+(`memory/reference_code_traps.md`, "PaliGemma 1/2": eager attention only for ppl/logits work, and a
+blank-image wikitext ppl reading 36.8 against a true 22.4).
+
+**The defect is not uniform across the two arms, and that is the dangerous part.** Real PaliGemma-2
+through the *same* broken forward reads 42.8 (BOSGATE, 20k tokens) / 59.2 (the smoke, 5k) — bad, not
+absurd. The installed gemma-2-2b decoder reads 18558. The shell's own decoder was trained under
+PaliGemma's prefix-LM framing; the installed one never was, so the same broken call lands ~300× harder on
+the BEFORE arm than on the AFTER arm. Ratio 0.0032.
+
+**The row-2 chimera itself is fine — only the ppl forward was broken.** Through the blank-image shell the
+same `before` member reads MMLU S = 0.421 against 0.579 text-only: the ordinary confound-32 shell cost,
+a healthy model. No behaviour column is implicated.
+
+**The structural weakness this exposes.** The §1.2 rule is ONE-SIDED: `after/before > 20` flags
+"fluency-broken". Any defect that INFLATES the before-model's perplexity deflates the ratio and
+**suppresses** the flag. A before-arm reading 2329× its own true value produced ratio 0.0032 and no flag
+at all — the grid's only fluency check is blind in precisely the direction a broken before-forward
+travels. This is the second time today the same one-sidedness has been the reason a defect stayed
+invisible (the BOS fragility was the first). Recorded as spec confound 35; §1.2 now states the weakness
+in the rule's own text.
+
+**Fix, implemented.** `text_eval.shell_text_perplexity(fwd, …)` scores the same corpus through a
+`matrix_forward.Forward` — the member's OWN shell. Every window goes through `fwd._encode` /
+`fwd._call_kwargs`, i.e. the identical call every other column of that row makes: blank gray-128 image
+and processor framing on the VLM shells, plain tokenizer on the text shell. BOS comes from the shell's
+own encoder, so this morning's ERLANGEN correction holds by construction. Targets are the window's own
+tokens, located as an exact block inside the shell's real `input_ids` (the `_ppl_blankimg` convention
+generalised to any shell, including the trailing-newline merge trap that killed M-D45 and M-D51); the
+image prefix is never a target, and a block that cannot be located raises rather than mis-aligning.
+
+Why the blank-image shell and not the bare model, tested rather than assumed: a fluency number is
+interpretable only if both arms read the same way AND that way is in-distribution for both. On an
+install row, blank-image is in-distribution for both arms (both ARE the shell); bare-text is
+in-distribution for the before arm and out-of-distribution for the after arm, which has no bare form.
+Option (a) is the only one that satisfies the criterion, and it is what §6.5 already required for every
+other column. Reporting both was rejected as two numbers where the row needs one — but the useful half
+of it is kept: on install rows the `before-text` parity member now also banks a BARE-text `ppl`, and the
+gate compares it to the shell arm.
+
+Also landed, so no future reader can confuse two protocols again:
+* every ppl record carries a **`forward`** field beside the existing `protocol` field;
+* `gates_stage` **asserts both arms read through the same forward** and fails loud otherwise;
+* two DIAGNOSTIC gate fields with no verdict attached and no threshold changed — `ratio_inverted`
+  (ratio < 1/20) and, on install rows, `before_forward_suspect` (shell before-ppl / bare before-ppl >
+  20). Either would have caught this: 18558.6 / 7.966 = 2329. **Whether either should become a verdict
+  is a lead decision, deliberately not taken here**; my recommendation is that
+  `before_forward_suspect` should, because it is a principled parity check on the row's own anchor
+  (the same shape as §6.5's existing `k_shell_parity`), whereas an absolute-perplexity threshold would
+  be a made-up number that has to be re-justified per family.
+
+Spec §1.2, §3.2's coverage table and §6.5 now state which forward the ppl column uses on install rows
+versus text rows — previously all three were silent.
+
+**Consequence for banked and in-flight data.** Every ppl banked before today is on the wrong forward on
+install rows and must be re-run, not re-interpreted. The four `ppl` cells RUNNING right now (rows 1a, 2,
+2-10B, 5c) were launched on the pre-fix code: the three install rows will bank the broken forward and
+need re-running; 5c is a text row, so its number is substantively unaffected but will lack the `forward`
+field.
+
+**Pattern, continued.** Yesterday's entry noted three cases in one day where a trap the house had already
+written down never reached the primary instrument. This is the fourth, and it is the same instrument as
+the third. The standing check proposed there — for each readout, name the prior execution that last
+validated its protocol — would have caught this one too, because the prior execution that validated a
+blank-image wikitext perplexity (`invariant_core_func._ppl_blankimg`) exists and the MENDELEEV column
+simply did not use it.
+
+Dry-runs, all weight-free and passing: `python -m infra.pg.matrix_forward` (new: shell-framed ppl scores
+the window's own tokens and never the image prefix, on both a text shell and a stub VLM shell with an
+image prefix + appended newline; absent block raises), `python -m infra.aws_pg.jobs.matrix_behaviour
+--dryrun`, `python -m infra.aws_pg.jobs.bosgate_ppl --dryrun`, `python -m infra.pg.matrix_core`.

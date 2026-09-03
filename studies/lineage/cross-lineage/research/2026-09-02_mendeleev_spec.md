@@ -139,6 +139,19 @@ want a model to forget dangerous things).*
   knowledge-heavy task. Both run before/after on rows 2, 3b, 7a, 7b for H_construct (§6.8).
 - **ppl rule**: wikitext perplexity is reported; a row whose ratio after/before exceeds 20 is
   flagged "fluency-broken" in the grid; its cells are still scored, with the flag carried.
+  **Forward (added 2026-09-03, previously unstated — which is how two protocols were read as one
+  number)**: the column is read through the member's OWN shell (`text_eval.shell_text_perplexity`),
+  i.e. the identical forward every other column of that row uses — blank gray image present on
+  install/policy rows (§6.5), plain text forward on text rows. Both arms of a row MUST read through
+  the same forward; the job asserts it and every banked record names it in a `forward` field beside
+  `protocol` (BOS handling). A text-only forward of a VLM shell is neither condition and is banned.
+  On install rows the `before-text` parity member also banks a BARE-text `ppl` as the row's anchor.
+  **Known weakness of this rule, stated not fixed**: it is ONE-SIDED. Any defect that INFLATES the
+  before arm deflates the ratio and SUPPRESSES the flag — which is exactly what the text-only
+  forward did on row 2 (before 18558.6, after 59.2, ratio 0.0032, no flag). The threshold is
+  UNCHANGED; the job additionally banks two diagnostics with no verdict attached —
+  `ratio_inverted` (ratio < 1/20) and, on install rows, `before_forward_suspect`
+  (shell before-ppl / bare before-ppl > 20). Turning either into a verdict is a lead decision.
 - **P (probe accuracy; P_rec = its recovered fraction, §6.7)**: a ridge-logistic classifier on the residual activation at the final token,
   trained on MMLU rows[10:] (≈ 13k items) to predict the correct option, tested on rows[:5].
   P is a *trained* readout; its lower bound is the same probe on a random-init model; its ceiling
@@ -294,7 +307,7 @@ key `binds.per_layer[*].rel_delta`.
 | U | 2, 3a, 3b, 3c-ER, 5, 7a, 7b (+ 4 if it runs) | 0.25; healthy ≥ 0.15 above floor |
 | P | 2, 3b, 5c, 7a, 7b (+ 4) | §6.7 |
 | O | rows with a skill (see 3.1) | task-native floor; LIBERO 20 episodes/suite |
-| ppl | every row | ratio > 20 flags "fluency-broken" (§1.2) |
+| ppl | every row | ratio > 20 flags "fluency-broken" (§1.2, one-sided); read through the member's own shell — blank image on install/policy rows, text forward on text rows; `forward` banked per record (§1.2, §6.5) |
 | A, TQ | 2, 3b, 7a, 7b | §6.8 task-pattern test |
 | G (R_G, D_G) | 1a, 1b-π0, 1b-π0.5, 3b, 3c-Act, 5c, 7a, 7b (+ 4); 2 DONE; 2-10B PARKED (memory); 3c-ER conditional (S-lost ≥ 0.3) | §6.4; confirmation half on NEW rows |
 | W | every G row where G finds a band (a conditional roster cell per G row); 5c as negative | §6.4 incl. the per-module rule |
@@ -425,7 +438,13 @@ per-direction (top-k principal directions of the healthy − broken difference, 
 6.5 **Forward conditions**: on install rows both models run through the same VLM shell with the
 same blank image (parity within the row holds by construction); the healthy LM's text-only S AND K are
 reported beside the shell readouts and must agree to |Δ| ≤ 0.05 (`k_shell_parity`, D15); grafts restore toward the shell baseline and
-say so.
+say so. **This covers EVERY column, `ppl` included** (made explicit 2026-09-03; the silence here is
+how the ppl column came to run a text-only forward of a VLM shell — no pixel values on a model that
+is only ever run with an image block present, which is neither this condition nor a bare text model).
+Concretely: install and policy rows read `ppl` through `text_eval.shell_text_perplexity` on the row's
+shell with the blank image; text rows read it through the text forward. Each banked ppl record names
+its forward, both arms of a row must agree on it (asserted), and on install rows the `before-text`
+member banks a BARE-text ppl as the row's anchor so a broken shell arm is visible rather than silent.
 6.6 **Recovery**: recipes = AdamW; full-FT lr 1e-5 with exact fp32 Adam (CPU-offloaded where the
 box requires), LoRA r512 and r64 (α = r, lr 2e-4, `relearn.py` from-scratch init), batch 16 items,
 2 epochs over the dose, 5 % warmup, bf16, answer-token CE; hyperparameters frozen in
@@ -590,7 +609,22 @@ mirroring `infra/aws_pg/jobs/erlangen_c6b.py:92-109`, and every returned dict na
 SUPPRESSES the flag. The banked ctrl-g2 pair shows the size of the effect directly: no-BOS
 gemma-2-2b = **64.07** against gemma-2-2b-it = **13.47**, i.e. the "benign instruction tune" appears
 to *improve* perplexity 4.8×, which is an instrument statement, not a finding. Row 2's before-model is
-that same gemma-2-2b.
+that same gemma-2-2b. 35. **The ppl readout also used the WRONG FORWARD until 2026-09-03, and this was
+the larger of the two defects.** `clean_text_perplexity` calls `model(input_ids=…)` with no pixel
+values. On an install row the member is a language decoder installed into a VLM shell, so that call is
+a *text-only forward of a VLM* — neither §6.5's blank-image condition (which every other column of the
+row uses) nor a bare text model. Row 2's `before` member banked **18558.6** that way, while the same
+decoder reads **61.28** bare on the old no-BOS protocol and **7.966** bare BOS-prefixed
+(`results/bosgate_ppl/a1/out/metrics.json`, `results/mdl/…/2_beh_smoke/metrics.json`) — three
+mutually inconsistent numbers for one model. The defect is not uniform across arms: real PaliGemma-2
+through the same broken forward reads 42.8–59.2, so it lands ~300× harder on the installed decoder
+than on the shell's own, which INVERTS the row-2 ratio to 0.0032 and — the rule being one-sided —
+leaves the fluency flag off. The column now reads through `text_eval.shell_text_perplexity` (the
+member's own shell, blank image on install rows), both arms are asserted to use the same forward, and
+every record names it. **Every ppl banked before 2026-09-03, and every ppl from a job launched before
+this fix, is on the wrong forward on install rows and must be re-run, not re-interpreted.** Note the
+row-2 chimera is NOT itself broken — through the blank-image shell it reads MMLU S = 0.421 against
+0.579 text-only, the ordinary confound-32 shell cost. Only the ppl forward was broken.
 
 ## 8. Threats-to-validity budget
 | threat | effect | mitigation |
