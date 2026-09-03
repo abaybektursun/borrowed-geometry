@@ -313,7 +313,10 @@ QUEUE = [
     ("S6", "7a_beh+7a_graft"),
     ("S2", "2_IM+2_SUB"),
     ("S2", "2_rec_r512+2_REH+2_GB"),
-    ("S2", "2_rec_r64+2_REC_permuted_label_ctrl"),
+    # `2_rec_permuted_label_ctrl`, lower-case: `gid_kind` lower-cases the REC- prefix, so the
+    # upper-case spelling matched no roster cell and `fill` read the whole pack as coverage while the
+    # permuted-label control could never launch. Caught by the UNMATCHED warning on 2026-09-03.
+    ("S2", "2_rec_r64+2_rec_permuted_label_ctrl"),
     ("S5", "3b_graft+3b_W"),
     ("S7", "noether_W1"),
     # ---- §6.5 forward-fix re-runs (2026-09-03), LAST on purpose ------------------------------------
