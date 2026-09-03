@@ -150,3 +150,11 @@
   N14 acceptance widened to ±6 (±3 was inside sampling noise); 2-10B r512 needs 51 GB → Vast; row-2
   full-FT fits the L40S (38 GB) → AWS; SUB's unrelated null = the arith IM adapter, so IM runs before
   SUB in the same pack (roster: row-2 IM moved to S2).
+
+## 2026-09-03 02:20 · smoke 2 failed loud at item construction (before any GPU work) — U pool moved
+- `two_hop_items` found 62 eligible MMLU dev rows (< 105 needed): the four-distinct-ASCII-initials filter
+  is stricter on real dev rows than on the synthetic ones (the READOUTS agent had flagged "real dev count
+  unknown"). Cost ≈ $0.35. Fix: U is built from the MMLU VALIDATION split (1531 rows; in neither eval
+  half nor the recovery training pool). Spec §1.2/§5 updated; smoke 3 launched (i-0f81d19a9d183ea67).
+- Lesson: a synthetic dry-run proves logic, never data eligibility — the smoke cell is the first place a
+  real-data count is checked, which is exactly why it runs before every roster launch (§11.4 iii).
