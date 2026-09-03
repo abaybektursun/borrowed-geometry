@@ -172,7 +172,7 @@ fi
 # this keeps the job from paying for them twice.
 DATASETS_S3="${PG_DATASETS_S3:-s3://$B/datasets/hf/}"
 echo "syncing evaluation datasets from $DATASETS_S3 ..."
-time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*blobs/*' --region us-east-1
+time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
 du -sh /opt/hf-cache/hf/datasets /opt/hf-cache/hf/hub 2>/dev/null || true
 
 # PG_S3_PREFIX lets a long job push `out/` to S3 as it goes. Without it the only upload is the

@@ -103,7 +103,9 @@ for i in $(seq 0 $((N - 1))); do
   /opt/pg/venv/bin/python /opt/pg/fetch_ds.py "$i"
   du -sh /opt/pg/hfds
   df -h /
-  aws s3 sync /opt/pg/hfds/ s3://$B/datasets/hf/ --exclude '*blobs/*' --region us-east-1
+  # `xet/` is huggingface_hub's local chunk cache — a download accelerator's scratch, not data.
+  # It is useless to a restoring job and it grows with the bytes pulled, so it never goes to S3.
+  aws s3 sync /opt/pg/hfds/ s3://$B/datasets/hf/ --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
   echo "SEEDED entry $i"
 done
 echo "SEED_OK"
