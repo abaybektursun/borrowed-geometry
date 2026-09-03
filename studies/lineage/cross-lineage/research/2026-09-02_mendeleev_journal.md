@@ -55,3 +55,16 @@
   registry (§12.8); closeout rules (§12.9). matrix_core needs no change (BH decisions are inputs
   to the existing verdict functions; the K option-shuffle null and the permuted-label recovery
   control are new cells in the roster builder — to add).
+
+## 2026-09-02 · v2.2 — completeness re-audit folded (commit 21797c84)
+- Ten remaining gaps closed: F5 answer-word format; A/TQ task readouts + task-pattern test in
+  H_construct; S-k and ppl rules; GB / SUB / IM procedures and 15 frozen IM sign predictions
+  (core dry-run PASS); per-module transplant rule; hosted-LoRA row-4 cell (confound 18 no longer
+  dangles); §3.1 statuses reconciled with §3.2 and the roster (DONE cells cost 0; W conditional
+  per G row; 2-10B G PARKED for memory; 3c-ER G conditional; U/P omissions explained); N-items
+  assigned to sessions with the science-instrument cap; C17 added to the ledger (10B A1 battery —
+  flagged re-verify); grid rows for 3c-ER, W, row-7 locus vs edited layers, A/TQ, and the H_gauge
+  delegation to NOETHER's grid.
+- Roster now 306 cells (23 DONE, 261 NEW, 22 PARKED); est ≈ $243 ex-parked; row 4 ≈ $271 parked.
+- Open: cold-reader second pass (running) → fold → N2–N16 dry-runs → seed job (B1/B3/B4/B5) →
+  predictions journaled → freeze tag → S1.
