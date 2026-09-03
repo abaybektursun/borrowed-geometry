@@ -20,6 +20,7 @@ import base64
 import datetime as dt
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -83,6 +84,9 @@ def render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weig
     # exits non-zero before run_job.sh starts, so `watch` returns 2 with a clear "no job.log
     # streamed" tail and the EventBridge reaper still backstops teardown.
     git_sha = _git_sha()
+    # The ~91 GB image-dataset restore is opt-in per launch (run_job.sh explains why it is not the
+    # default): `PG_DATASETS_VISION=1 pg run …` passes the launching shell's value to the instance.
+    ds_vision = os.environ.get("PG_DATASETS_VISION", "0")
     return f"""#!/usr/bin/env bash
 set -euxo pipefail
 mkdir -p /opt/pg/repo
@@ -90,6 +94,7 @@ aws s3 cp s3://{C.BUCKET}/{code_key} /tmp/pg_code.tgz --region {C.REGION}
 tar -xzf /tmp/pg_code.tgz -C /opt/pg/repo
 export PG_WEIGHTS_INCLUDE="{weights_include}"
 export PG_GIT_SHA="{git_sha}"
+export PG_DATASETS_VISION="{ds_vision}"
 bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budget_sec}" "{weights_s3}"
 """
 

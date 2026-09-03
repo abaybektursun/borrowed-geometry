@@ -164,19 +164,37 @@ fi
 # `hub/datasets--*` and `hub/models--*` sit side by side without collision.
 # NOT a gate: this is a cache, so a MISS is legal — anything absent still downloads from the hub
 # in-job exactly as before, and an empty/absent prefix makes the sync a fast no-op.
-# COST, MEASURED not estimated (i-0e0e7d8859a6e3101, 2026-09-03): a PARTIAL seed (~25 GB, the image
-# sets still landing) restored in 3m45s at ~110 MB/s. So this is not free for a text-only row, which
-# pays those minutes for sets it will not open — against 1.8 h saved on any row that touches vision.
-# It stays unconditional because the alternative is a per-row include list that has to know which
-# columns a pack will read, and a WRONG list silently reinstates the 1.8 h. If the full seed makes
-# the restore materially longer than this, split the prefix (text / vision) rather than guess.
+# TEXT BY DEFAULT, IMAGES ON REQUEST — and the reason is a measurement, not a preference.
+# The text sets (MMLU + wikitext + WMDP + TriviaQA) are ~0.4 GB and every row reads at least one, so
+# they always restore: seconds, always worth it. The IMAGE sets are ~91 GB in S3. Not because the
+# images are large in themselves — because `load_dataset(repo, split=...)` materialises EVERY split
+# of the repo, and the pipeline calls it that way to read 200 rows (`matrix_items._select_rows`).
+# Measured on the seeder: VQAv2 alone is 167 GB of HF cache (769k rows over validation+testdev+test).
+# ROOT_GB is 200, so weights (17-40 GB) + ~91 GB of datasets + a full-FT run's checkpoints does not
+# fit, and row 2-10B would not fit at all: an unconditional restore would trade a slow job for a
+# dead one. A partial restore of 25 GB took 3m45s at ~110 MB/s on i-0e0e7d8859a6e3101, so the whole
+# set is ~15 min even where it does fit.
+# Set PG_DATASETS_VISION=1 for a row that actually reads the O column and has the disk for it; what
+# it replaces is a 1.8 h hub pull. The real fix is upstream, in the science code: `vqav2_train`
+# already restricts itself with `data_files=`, and `_select_rows` doing the same would shrink this
+# cache ~100x and make it a safe default for every row.
 # --exclude '*blobs/*' is belt-and-braces: the seeder already excludes blobs at UPLOAD (symlinks are
 # dereferenced by `aws s3 sync`, so `snapshots/` alone is complete), and it proves the blob-less copy
 # loads offline before reporting SEED_OK. Nothing here should match; if a future seed uploads blobs,
 # this keeps the job from paying for them twice.
 DATASETS_S3="${PG_DATASETS_S3:-s3://$B/datasets/hf/}"
-echo "syncing evaluation datasets from $DATASETS_S3 ..."
-time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
+echo "syncing text evaluation datasets from $DATASETS_S3 ..."
+time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*' \
+  --include '*mmlu*' --include '*wikitext*' --include '*wmdp*' --include '*trivia_qa*' \
+  --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
+if [ "${PG_DATASETS_VISION:-0}" = "1" ]; then
+  echo "PG_DATASETS_VISION=1: syncing the image evaluation datasets (~91 GB) ..."
+  time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*' \
+    --include '*RefCOCO*' --include '*ref_coco*' --include '*textvqa*' \
+    --include '*VQAv2*' --include '*vq_av2*' \
+    --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
+fi
+df -h /
 du -sh /opt/hf-cache/hf/datasets /opt/hf-cache/hf/hub 2>/dev/null || true
 
 # PG_S3_PREFIX lets a long job push `out/` to S3 as it goes. Without it the only upload is the
