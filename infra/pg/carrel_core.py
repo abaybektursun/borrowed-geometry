@@ -51,6 +51,7 @@ NAILED_BAR = 0.6          # frozen: R >= 0.6 = "restored"
 CONTROL_CEILING = 0.30    # frozen: a control that restores > half the bar voids "nailed"
 VISION_MIN_RANGE = 0.15   # frozen (e4_capability GATE_MIN_RANGE): AFTER-BEFORE below this = VOID
 RETENTION_BAR = 0.8       # frozen: "repair without loss" iff retained fraction >= 0.8
+CI_MAX_DEGENERATE = 0.10  # frozen: CI VOID when > 10% of bootstrap draws have lost margin <= 0
 # Replication gate: healthy layers [0,15] inside the broken model IS BROCA's prefix-graft at L15
 # (same weights, same inputs, same kernels), so R(ctrl_0_15) must reproduce the artifact value
 # broca_metrics.json curve["15"].acc_patched = 91/285 -> R = 11/54, within +-2 items.
@@ -132,21 +133,30 @@ def lm_keys(part: dict) -> list:
 # ---- statistics ----
 def boot_R(per_item_patched, per_item_after, per_item_before, n_boot=2000, seed=1337) -> dict:
     """Paired item-bootstrap of the restoration fraction. All three per-item vectors are
-    aligned by position (identical item order asserted upstream via per_item_hash)."""
+    aligned by position (identical item order asserted upstream via per_item_hash). The POINT
+    estimate asserts a positive lost margin; bootstrap draws whose resampled lost margin is
+    <= 1e-9 are DEGENERATE (R undefined) — dropped and counted; the CI is VOID when more than
+    CI_MAX_DEGENERATE of the draws are degenerate (instrument resolution too coarse for a CI)."""
     p = np.asarray(per_item_patched, float); a = np.asarray(per_item_after, float)
     b = np.asarray(per_item_before, float)
     assert p.shape == a.shape == b.shape and p.ndim == 1 and p.size > 0
     R = restoration_fraction(p.mean(), a.mean(), b.mean())
     rng = np.random.default_rng(seed)
     n = p.size
-    draws = np.empty(n_boot)
+    draws, n_degen = [], 0
     for t in range(n_boot):
         idx = rng.integers(0, n, n)
         lost = b[idx].mean() - a[idx].mean()
-        assert lost > 1e-9, f"bootstrap draw {t}: lost margin {lost} <= 0 (pair too weak for CI)"
-        draws[t] = (p[idx].mean() - a[idx].mean()) / lost
-    return {"R": float(R), "lo": float(np.percentile(draws, 2.5)),
-            "hi": float(np.percentile(draws, 97.5)), "n": int(n), "n_boot": int(n_boot)}
+        if lost <= 1e-9:
+            n_degen += 1
+            continue
+        draws.append((p[idx].mean() - a[idx].mean()) / lost)
+    frac = n_degen / n_boot
+    void = bool(frac > CI_MAX_DEGENERATE) or not draws
+    return {"R": float(R), "n": int(n), "n_boot": int(n_boot), "n_boot_degenerate": int(n_degen),
+            "frac_degenerate": float(frac), "ci_void": void,
+            "lo": None if void else float(np.percentile(draws, 2.5)),
+            "hi": None if void else float(np.percentile(draws, 97.5))}
 
 
 def null_band(R_by_name: dict) -> float:
@@ -269,7 +279,17 @@ def _dryrun():
     # bootstrap arithmetic on the real pair sizes (285 items, 134 vs 80 correct)
     b = np.r_[np.ones(134), np.zeros(151)]; a = np.r_[np.ones(80), np.zeros(205)]
     r = boot_R(b, a, b, n_boot=200); assert abs(r["R"] - 1.0) < 1e-12 and r["lo"] <= 1.0 <= r["hi"]
-    r = boot_R(a, a, b, n_boot=200); assert abs(r["R"]) < 1e-12
+    r = boot_R(a, a, b, n_boot=200); assert abs(r["R"]) < 1e-12 and r["frac_degenerate"] == 0.0 and not r["ci_void"]
+    # cloze-like margins: 21 lost items (126 vs 105) -> runs, degenerate draws counted; 1 lost item
+    # (81 vs 80) -> many degenerate draws -> CI VOID, point estimate kept; 0 lost -> point asserts
+    b21 = np.r_[np.ones(126), np.zeros(159)]; a21 = np.r_[np.ones(105), np.zeros(180)]
+    r = boot_R(a21, a21, b21, n_boot=500); assert abs(r["R"]) < 1e-12 and 0 <= r["frac_degenerate"] < 1
+    b1 = np.r_[np.ones(81), np.zeros(204)]; a1 = np.r_[np.ones(80), np.zeros(205)]
+    r = boot_R(b1, a1, b1, n_boot=500); assert abs(r["R"] - 1.0) < 1e-12 and r["ci_void"] and r["lo"] is None
+    try:
+        boot_R(a1, a1, a1, n_boot=10); raise SystemExit("no raise")
+    except AssertionError:
+        pass
     # verdict replays: every branch reachable
     base = {c: 0.02 for c in CONTROL_NAMES}; base.update({n: 0.0 for n in SOLO_NAMES})
     nailed = dict(base, band_16_22=0.9, band_16_25=1.0, band_19_23=0.5, band_14_24=0.95, solo_21=0.3)

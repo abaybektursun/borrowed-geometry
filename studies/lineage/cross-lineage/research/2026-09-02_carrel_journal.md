@@ -36,3 +36,22 @@
     retention F < 0.3 (P 0.4), 0.3–0.8 (P 0.4), ≥ 0.8 (P 0.2) — swapping 7 mid-late decoder layers
     to base weights should hurt `<loc>` production even if MMLU does not return.
 - Compute: ≈ 1 GPU-h L40S ≈ $2; cap $8. Next: commit (freeze) → `pg run` → watch via reconcile.
+
+## 2026-09-03 · S2 — roster complete + verdict banked; job exit=1 in the cloze CI; tail re-run
+- Job `results/carrel_transplant` on one g6e.2xlarge (i-0e7f17199739d55e7): pair built, anatomy
+  bound (289 LM keys = 26×11 + embed + lm_head + final norm; `lm_head` tied to `embed_tokens`,
+  storage-shared, pair-identical), baselines reproduce BROCA exactly (134/285, 80/285), all 21
+  configs ran with every restore wiring gate TRUE, sanity identities exact, verdict computed by the
+  frozen rule. Roster artifact copied to `results/carrel_metrics.json` (unblinded once; grid filled
+  in the result doc).
+- Exit=1 AFTER the roster: `carrel_core.boot_R` asserted on bootstrap draw 292 of the CLOZE
+  contrast (resampled lost margin exactly 0 — cloze loses only ~21 items, so a few resamples have
+  before == after). Instrument-resolution issue, not wiring. The three cloze point values were not
+  yet banked (bootstrap ran before the write) — lost with the crash.
+- Fix (core): degenerate draws (lost ≤ 1e-9) are dropped and counted; CI VOID when > 10 % of draws
+  are degenerate (frozen `CI_MAX_DEGENERATE`); the point estimate keeps its assert. Dry-run gained
+  the 21-item, 1-item and 0-item cases. Job: point values are written BEFORE any bootstrap; new
+  `--tail-only --best-band` mode (pair + baselines + MCQ re-check of the best-band hybrid, which
+  must reproduce the roster's 81/285, + 3 cloze + 3 vision), roster untouched.
+- Tail job launched as `results/carrel_tail` (budget 60 min). Predictions for it stand as logged in
+  S1 (items 10–11); the roster outcome (distributed) does not change them.

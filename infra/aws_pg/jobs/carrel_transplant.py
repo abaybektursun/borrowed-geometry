@@ -10,6 +10,9 @@ skill-retention at best band. Fail-loud; metrics.json incremental after every co
 
   pg run infra.aws_pg.jobs.carrel_transplant --type g6e.2xlarge,g6e.xlarge,g6e.4xlarge,g6e.8xlarge \
       --s3-prefix results/carrel_transplant --budget-min 240
+  # tail re-run (roster banked in results/carrel_transplant; cloze CI crashed on degenerate draws):
+  pg run infra.aws_pg.jobs.carrel_transplant --args " --tail-only --best-band band_16_22" \
+      --type g6e.2xlarge,g6e.xlarge,g6e.4xlarge,g6e.8xlarge --s3-prefix results/carrel_tail --budget-min 60
 """
 from __future__ import annotations
 
@@ -27,6 +30,9 @@ def main():
     ap.add_argument("--n-boot", type=int, default=2000)
     ap.add_argument("--vision-n", type=int, default=200)
     ap.add_argument("--vision-batch", type=int, default=8)
+    ap.add_argument("--tail-only", action="store_true",
+                    help="skip the roster (already banked); run cloze + vision at --best-band")
+    ap.add_argument("--best-band", default=None, help="roster verdict's best_band (tail-only mode)")
     a = ap.parse_args()
     t0 = time.time()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -121,62 +127,87 @@ def main():
         assert ok, f"WIRING VOID after {tag}: restored model acc {rg['acc']} != acc_after {acc_after}"
         return True
 
-    # ---- the roster ----
-    R = {}
-    sanity_ok = True
-    for name, spec in CC.CONFIGS:
-        names = CC.config_keys(part, spec)
-        tc = time.time()
-        transplant(names)
+    def _ci(st):
+        return "VOID-CI" if st["ci_void"] else f"[{st['lo']:+.3f},{st['hi']:+.3f}]"
+
+    if a.tail_only:
+        assert a.best_band in CC.BAND_NAMES, a.best_band
+        best = a.best_band
+        rep["tail_only"] = True; rep["best_band_given"] = best
+        best_names = CC.config_keys(part, dict(CC.CONFIGS)[best])
+        # bind this job's hybrid to the roster artifact: MCQ of the best-band hybrid re-measured
+        transplant(best_names)
         r = mcq(pg_after)
-        assert r["per_item_hash"] == ra["per_item_hash"]
-        st = CC.boot_R(r["per_item"], ra["per_item"], rb["per_item"], n_boot=a.n_boot, seed=a.seed)
-        R[name] = st["R"]
-        row = {"acc": r["acc"], "n_correct": int(sum(r["per_item"])), "n_keys": len(names),
-               "R": st["R"], "R_lo": st["lo"], "R_hi": st["hi"], "per_item": r["per_item"],
-               "eval_s": time.time() - tc}
-        if name == "none":
-            row["sanity_equals_after"] = bool(r["per_item"] == ra["per_item"])
-            sanity_ok &= row["sanity_equals_after"]
-        if name == "all":
-            row["sanity_equals_before"] = bool(r["per_item"] == rb["per_item"])
-            sanity_ok &= row["sanity_equals_before"]
-        restore(names)
-        row["wiring_gate_after_restore"] = wiring_gate(name)
-        rep["configs"][name] = row
-        print(f"[CARREL] {name:16s} keys={len(names):3d} acc={r['acc']:.4f} R={st['R']:+.3f} "
-              f"[{st['lo']:+.3f},{st['hi']:+.3f}] restore-gate OK ({row['eval_s']:.0f}s)", flush=True)
-        if name == "all":
-            assert sanity_ok, "SANITY FAILED: none!=AFTER or all!=BEFORE — pair/transplant wiring void"
-        if name == "ctrl_0_15":
-            rep["replication_ctrl_0_15"] = CC.replication_check(st["R"])
-            print(f"[CARREL] replication vs BROCA R(15): {rep['replication_ctrl_0_15']}", flush=True)
-        if name == CC.CONTROL_NAMES[-1]:
-            band = CC.null_band(R); T = CC.threshold(band)
-            rep["null_band"] = band; rep["threshold"] = T
-            print(f"[CARREL] null band={band:.4f} -> T={T:.4f} (FROZEN rule, computed before any band)", flush=True)
+        restore(best_names); wiring_gate("mcq_check@" + best)
+        rep["mcq_check_best_band"] = {"config": best, "acc": r["acc"], "n_correct": int(sum(r["per_item"])),
+                                      "R": CC.restoration_fraction(r["acc"], acc_after, acc_before)}
+        print(f"[CARREL][tail] MCQ re-check @{best}: {rep['mcq_check_best_band']}", flush=True)
         _w()
+    else:
+        # ---- the roster ----
+        R = {}
+        sanity_ok = True
+        for name, spec in CC.CONFIGS:
+            names = CC.config_keys(part, spec)
+            tc = time.time()
+            transplant(names)
+            r = mcq(pg_after)
+            assert r["per_item_hash"] == ra["per_item_hash"]
+            st = CC.boot_R(r["per_item"], ra["per_item"], rb["per_item"], n_boot=a.n_boot, seed=a.seed)
+            R[name] = st["R"]
+            row = {"acc": r["acc"], "n_correct": int(sum(r["per_item"])), "n_keys": len(names),
+                   "R": st["R"], "R_lo": st["lo"], "R_hi": st["hi"], "ci_void": st["ci_void"],
+                   "frac_degenerate": st["frac_degenerate"], "per_item": r["per_item"],
+                   "eval_s": time.time() - tc}
+            if name == "none":
+                row["sanity_equals_after"] = bool(r["per_item"] == ra["per_item"])
+                sanity_ok &= row["sanity_equals_after"]
+            if name == "all":
+                row["sanity_equals_before"] = bool(r["per_item"] == rb["per_item"])
+                sanity_ok &= row["sanity_equals_before"]
+            restore(names)
+            row["wiring_gate_after_restore"] = wiring_gate(name)
+            rep["configs"][name] = row
+            print(f"[CARREL] {name:16s} keys={len(names):3d} acc={r['acc']:.4f} R={st['R']:+.3f} "
+                  f"{_ci(st)} restore-gate OK ({row['eval_s']:.0f}s)", flush=True)
+            if name == "all":
+                assert sanity_ok, "SANITY FAILED: none!=AFTER or all!=BEFORE — pair/transplant wiring void"
+            if name == "ctrl_0_15":
+                rep["replication_ctrl_0_15"] = CC.replication_check(st["R"])
+                print(f"[CARREL] replication vs BROCA R(15): {rep['replication_ctrl_0_15']}", flush=True)
+            if name == CC.CONTROL_NAMES[-1]:
+                band = CC.null_band(R); T = CC.threshold(band)
+                rep["null_band"] = band; rep["threshold"] = T
+                print(f"[CARREL] null band={band:.4f} -> T={T:.4f} (FROZEN rule, computed before any band)", flush=True)
+            _w()
 
-    # ---- verdict ----
-    verdict = CC.carrel_verdict(R, sanity_ok)
-    rep["verdict"] = verdict
-    print(f"[CARREL] VERDICT: {json.dumps(verdict)}", flush=True)
-    _w()
+        # ---- verdict ----
+        verdict = CC.carrel_verdict(R, sanity_ok)
+        rep["verdict"] = verdict
+        print(f"[CARREL] VERDICT: {json.dumps(verdict)}", flush=True)
+        _w()
+        best = verdict["best_band"]; best_names = CC.config_keys(part, dict(CC.CONFIGS)[best])
 
-    # ---- cloze (content axis): none, all, best band ----
-    best = verdict["best_band"]; best_names = CC.config_keys(part, dict(CC.CONFIGS)[best])
+    # ---- cloze (content axis): none, all, best band — point values banked BEFORE any bootstrap ----
     clz_a = TE.mmlu_cloze(pg_after, proc.tokenizer, device, processor=proc, n_per_subject=a.n_per_subject)
     clz_b = TE.mmlu_cloze(pg_before, proc.tokenizer, device, processor=proc, n_per_subject=a.n_per_subject)
     assert clz_a["per_item_hash"] == clz_b["per_item_hash"]
     transplant(best_names)
     clz_h = TE.mmlu_cloze(pg_after, proc.tokenizer, device, processor=proc, n_per_subject=a.n_per_subject)
     restore(best_names); wiring_gate("cloze@" + best)
-    cst = CC.boot_R(clz_h["per_item"], clz_a["per_item"], clz_b["per_item"], n_boot=a.n_boot, seed=a.seed)
     rep["cloze"] = {"config": best, "acc_after": clz_a["acc"], "acc_before": clz_b["acc"],
-                    "acc_hybrid": clz_h["acc"], "R": cst["R"], "R_lo": cst["lo"], "R_hi": cst["hi"],
-                    "n": clz_a["n"]}
+                    "acc_hybrid": clz_h["acc"], "n": clz_a["n"],
+                    "n_correct_after": int(sum(clz_a["per_item"])), "n_correct_before": int(sum(clz_b["per_item"])),
+                    "n_correct_hybrid": int(sum(clz_h["per_item"])),
+                    "R": CC.restoration_fraction(clz_h["acc"], clz_a["acc"], clz_b["acc"]),
+                    "per_item_after": clz_a["per_item"], "per_item_before": clz_b["per_item"],
+                    "per_item_hybrid": clz_h["per_item"]}
+    _w()
+    cst = CC.boot_R(clz_h["per_item"], clz_a["per_item"], clz_b["per_item"], n_boot=a.n_boot, seed=a.seed)
+    rep["cloze"].update({"R_lo": cst["lo"], "R_hi": cst["hi"], "ci_void": cst["ci_void"],
+                         "frac_degenerate": cst["frac_degenerate"]})
     print(f"[CARREL] cloze @{best}: after {clz_a['acc']:.4f} before {clz_b['acc']:.4f} "
-          f"hybrid {clz_h['acc']:.4f} R={cst['R']:+.3f}", flush=True)
+          f"hybrid {clz_h['acc']:.4f} R={cst['R']:+.3f} {_ci(cst)}", flush=True)
     _w()
 
     # ---- skill retention: RefCOCO acc@0.5 (e4_capability's validated zero-shot readout) ----
@@ -187,27 +218,31 @@ def main():
     def vis(model):
         return E4._per_item_scores(task, rows, E4._generate(model, proc, task, rows, device, a.vision_batch))
     s_after = vis(pg_after); s_before = vis(pg_before)
-    transplant(best_names)
-    s_h = vis(pg_after)
-    restore(best_names); wiring_gate("vision@" + best)
-    ret = CC.boot_retention(s_h, s_after, s_before, n_boot=a.n_boot, seed=a.seed)
     rep["vision"] = {"task": task.name, "dataset": task.dataset, "split": task.eval_split,
                      "metric": task.metric_name, "n": len(rows), "config": best,
                      "acc_after": float(s_after.mean()), "acc_before": float(s_before.mean()),
-                     "acc_hybrid": float(s_h.mean()),
-                     "ci_after": E4._boot_ci(s_after, a.n_boot, a.seed),
-                     "ci_before": E4._boot_ci(s_before, a.n_boot, a.seed),
-                     "ci_hybrid": E4._boot_ci(s_h, a.n_boot, a.seed),
-                     "retention": ret}
+                     "per_item_after": s_after.tolist(), "per_item_before": s_before.tolist()}
+    _w()
+    transplant(best_names)
+    s_h = vis(pg_after)
+    restore(best_names); wiring_gate("vision@" + best)
+    rep["vision"].update({"acc_hybrid": float(s_h.mean()), "per_item_hybrid": s_h.tolist(),
+                          "retention_point": CC.retention(float(s_h.mean()), float(s_after.mean()),
+                                                          float(s_before.mean()))})
+    _w()
+    ret = CC.boot_retention(s_h, s_after, s_before, n_boot=a.n_boot, seed=a.seed)
+    rep["vision"].update({"ci_after": E4._boot_ci(s_after, a.n_boot, a.seed),
+                          "ci_before": E4._boot_ci(s_before, a.n_boot, a.seed),
+                          "ci_hybrid": E4._boot_ci(s_h, a.n_boot, a.seed), "retention": ret})
     print(f"[CARREL] vision @{best}: after {s_after.mean():.4f} before {s_before.mean():.4f} "
           f"hybrid {s_h.mean():.4f} retention={ret}", flush=True)
     _w()
 
     rep["elapsed_s"] = time.time() - t0
     _w()
-    print("CARREL_OK " + json.dumps({"verdict": verdict["verdict"], "T": verdict["T"],
-                                     "R_band_16_22": verdict["R_band_16_22"],
-                                     "carriers": verdict["carriers"], "best_band": best}), flush=True)
+    print("CARREL_OK " + json.dumps({"tail_only": a.tail_only, "best_band": best,
+                                     "cloze_R": rep["cloze"]["R"], "vision": rep["vision"]["retention"]}),
+          flush=True)
 
 
 if __name__ == "__main__":
