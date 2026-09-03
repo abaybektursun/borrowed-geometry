@@ -6,9 +6,8 @@ ROWS   every row of §3.1 → before/after repo ids (VERIFIED against the HF API
        `access: "403 licence"` and `load_pair` fails loud with that reason), shell, family, floors, the O
        instrument, remote-code / transformers pins, GPU memory for one copy (`gb_one`, the behaviour job
        loads SEQUENTIALLY) and for two copies at batch 4 (`gb_pair`, the graft job), and `s3_cached`
-       (True ONLY for the five repos verified in s3://pg-lineage-769063704696/weights/hf/hub/ on 2026-09-03:
-       gemma-2-2b, gemma-3-4b-pt, gemma-3-4b-it, paligemma2-3b-pt-224, paligemma2-3b-mix-224 — everything
-       else downloads from HF in-job via `hf_files`).
+       (True for the repos the weight cache holds — see S3_CACHED, whose authority is the BUCKET
+       LISTING, not the tuple; everything else downloads from HF in-job via `hf_files`).
 load_pair(row, device, which)  which ∈ {"before", "after", "before-text", "after-pg1"} (str → one member,
        tuple → dict of members). Install rows (1a, 2, 2-10B, 3b) build `before` INSIDE the after-model's
        shell: decoder layers + final norm reset to the base LM, embed/head KEPT from the shell (the C1 /
@@ -35,8 +34,21 @@ S3_BUCKET = "pg-lineage-769063704696"
 H2_ADAPTER_S3 = f"s3://{S3_BUCKET}/results/h2_ladder_skill/out/skill_r2/adapter.pt"
 TRANSFORMERS_PIN = "5.9.0"
 FLOORS = {"letter": 0.25, "F3": 0.5, "RFP": 0.27, "U": 0.25, "A": 0.0, "TQ": 0.25, "K": 0.25, "F5": 0.25}
-S3_CACHED = ("google/gemma-2-2b", "google/gemma-3-4b-pt", "google/gemma-3-4b-it",
-             "google/paligemma2-3b-pt-224", "google/paligemma2-3b-mix-224")
+# The weight cache as `aws s3 ls s3://pg-lineage-769063704696/weights/hf/hub/` reports it (15 repo dirs,
+# 293 GB, listed 2026-09-03). THE BUCKET IS THE AUTHORITY, not this tuple: this module stays import-light
+# on purpose (the weight-free launchers and every job on the GPU box import it, and it must make no
+# network call at import), so the list is written down here and VERIFIED AGAINST THE LIVE LISTING AT USE
+# TIME by the two lanes that spend it — `scripts/matrix_launch.py:verify_s3_cache` (AWS, on every
+# `fill`/`go`) and `scripts/matrix_vast.py:weights_plan` (Vast, on every plan). Both fail loud on a claim
+# the bucket does not hold. This tuple sat stale at five repos while the bucket held fifteen: harmless for
+# launching (an absent dir just falls back to the hub) but `s3_cached` is copied into every job manifest
+# as provenance, so a stale entry makes the manifest record something false. Regenerate it from that
+# listing, never by hand-adding one repo.
+S3_CACHED = ("google/gemma-2b", "google/gemma-1.1-2b-it", "google/gemma-2-2b", "google/gemma-2-2b-it",
+             "google/gemma-3-4b-pt", "google/gemma-3-4b-it", "google/gemma-scope-2-4b-pt",
+             "google/paligemma-3b-pt-224", "google/paligemma2-3b-pt-224", "google/paligemma2-3b-mix-224",
+             "google/siglip-so400m-patch14-224", "Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507",
+             "HuggingFaceH4/zephyr-7b-beta", "cais/Zephyr_RMU")
 HF_ALLOW = ["*.safetensors", "*.json", "*.py", "*.model", "*.txt", "*.tiktoken", "*.jinja"]
 
 # HF API, 2026-09-03 (model_info sha + config.json; NO weights). (sha, architecture, text model_type,

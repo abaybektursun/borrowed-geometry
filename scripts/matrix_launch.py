@@ -35,15 +35,12 @@ COL_ARG = {"K-shuffle-null": "K-null", "K-posctrl": "K", "ppl-rerun": "ppl"}
 # behaviour group must stay matchable in its own queue slot, and a re-run must never take the place of an
 # unrun science pack in the fill order.
 RERUN_COLS = {"ppl-rerun": "ppl"}
-# Every repo in the S3 weight cache, from `aws s3 ls s3://<BUCKET>/weights/hf/hub/` on 2026-09-03 (15
-# repos, 293 GB). Each dir holds exactly ONE snapshot, and its sha equals the pinned
-# matrix_models.KNOWN sha for that repo (verified against the same listing), so a synced dir resolves
-# offline at the revision the jobs ask for.
-S3_CACHED_REPOS = ("google/gemma-2b", "google/gemma-1.1-2b-it", "google/gemma-2-2b", "google/gemma-2-2b-it",
-                   "google/gemma-3-4b-pt", "google/gemma-3-4b-it", "google/gemma-scope-2-4b-pt",
-                   "google/paligemma-3b-pt-224", "google/paligemma2-3b-pt-224", "google/paligemma2-3b-mix-224",
-                   "google/siglip-so400m-patch14-224", "Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507",
-                   "HuggingFaceH4/zephyr-7b-beta", "cais/Zephyr_RMU")
+# Every repo in the S3 weight cache. ONE list, in `matrix_models` (the module the jobs themselves import
+# and the module that writes `s3_cached` into every manifest) — duplicating it here is how the two copies
+# drifted, five repos against the bucket's fifteen. Each cached dir holds exactly one snapshot whose sha
+# equals the pinned matrix_models.KNOWN sha, so a synced dir resolves offline at the revision the jobs ask
+# for. `verify_s3_cache()` re-reads the bucket at launch time: the listing, not the list, is the authority.
+S3_CACHED_REPOS = MM.S3_CACHED
 # row -> the HF cache dirs `pg run --weights` syncs, DERIVED from that row's own repos (org/name ->
 # models--org--name); never hand-written, so it cannot name a dir the cache does not hold. A row absent
 # here launches --no-weights and re-downloads every model from the hub — that is what stalled two Vast
@@ -55,6 +52,28 @@ S3_CACHED = {row: ",".join("models--" + r.replace("/", "--")
              for row in MM.ROWS}
 S3_CACHED = {row: dirs for row, dirs in S3_CACHED.items() if dirs}
 BUDGET_MIN = {"beh": 300, "graft": 420, "rec": 480, "noether": 300}   # noether: 3.0 est GPU-h, its own docstring says 300
+
+
+def verify_s3_cache():
+    """Fail loud if a repo we flag as cached is not in the bucket right now; note anything the bucket
+    holds that no row claims.
+
+    `matrix_models.S3_CACHED` is hand-written, and `pg run --weights` copies it into the job manifest as
+    provenance, so a stale entry cannot mis-launch (an absent dir just falls back to the hub) but it
+    makes the manifest record something false. The bucket is the authority and it is read AT USE TIME —
+    the same rule `scripts/matrix_vast.py:weights_plan` applies on the Vast lane."""
+    r = subprocess.run(["aws", "s3", "ls", f"s3://{BUCKET}/weights/hf/hub/", "--profile", "fuelos",
+                        "--region", "us-east-1"], capture_output=True, text=True)
+    assert r.returncode == 0, f"cannot list the weight cache: {r.stderr.strip()[:300]}"
+    have = {ln.split("PRE ", 1)[1].rstrip("/") for ln in r.stdout.splitlines() if " PRE " in ln}
+    claimed = {"models--" + repo.replace("/", "--"): repo for repo in S3_CACHED_REPOS}
+    stale = sorted(claimed[d] for d in claimed if d not in have)
+    assert not stale, (f"matrix_models.S3_CACHED claims {stale}, which s3://{BUCKET}/weights/hf/hub/ does "
+                       "not hold — the bucket is the authority; fix the list before launching")
+    behind = sorted(d for d in have - set(claimed) if d.startswith("models--"))
+    if behind:
+        print(f"  note: the weight cache also holds {behind}, which matrix_models.S3_CACHED does not name")
+    return have
 
 
 def s3_text(key: str) -> str:
@@ -102,6 +121,62 @@ def save(r):
     subprocess.run([sys.executable, str(ROOT / "scripts/matrix_check.py")], check=True, capture_output=True)
 
 
+def gid_kind(row, col):
+    """(group_id, kind) for ONE roster cell, or None for a column that produces no job.
+
+    The one place a cell's group id is decided. `groups_for` applies it to NEW cells; `roster_gids`
+    applies it to every cell whatever its status, which is what lets `fill` tell "this pack is already
+    running or done" apart from "this pack name matches nothing in the roster"."""
+    if col in RERUN_COLS:
+        return f"{row}_{RERUN_COLS[col]}", "beh"
+    if col in BEH_COLS:
+        return f"{row}_beh", "beh"
+    if col in ("G", "W"):
+        return f"{row}_graft", "graft"
+    if col == "NOETHER-W1":
+        # The delegated NOETHER wave-1 sweep (spec 2026-09-02_noether_spec.md, claim C12). Its group
+        # id is `noether_W1` — NOT the `<row>_<col>` default, which produced `2_NOETHER-W1` of kind
+        # `other`: a name the QUEUE's own `("S7", "noether_W1")` entry could never match and a kind
+        # `pack_cmd` refuses. The entry was a silent no-op (`fill` read an unmatched pack as
+        # "already running or done" and moved on), so the cell would never have launched. That silence
+        # is now impossible: `queue_defects` prints an UNMATCHED warning for any such entry.
+        # W2/W3 stay `other` on purpose: they are a different job (aligned diffs + gemma-3 controls,
+        # §S10) that does not exist yet, and they depend on this cell.
+        return "noether_W1", "noether"
+    if col.startswith("REC") or col in ("REH", "GB", "SUB", "IM", "recipe-invariance"):
+        if col == "recipe-invariance":
+            return None                       # offline (matrix_verdicts), no job
+        return f"{row}_{col.replace('REC-', 'rec_').replace('-', '_')}", "rec"
+    return f"{row}_{col}", "other"
+
+
+def roster_gids(r):
+    """{group_id: {session: {status: n}}} over EVERY cell, whatever its status.
+
+    `groups_for` returns NEW cells only, so a pack absent from it is ambiguous. This resolves the
+    ambiguity: present here under the queued session = already RUNNING/DONE/VOID/PARKED; absent = a
+    name that can never fire."""
+    out = {}
+    for c in r["cells"]:
+        gk = gid_kind(c["row"], c["col"])
+        if gk is None:
+            continue
+        d = out.setdefault(gk[0], {}).setdefault(c["session"], {})
+        d[c["status"]] = d.get(c["status"], 0) + 1
+    return out
+
+
+def queue_defects(r):
+    """Every QUEUE group id that matches NO roster cell in its queued session — it can never launch.
+
+    Returned as [(session, gid, sessions_that_do_hold_it)] and printed loudly by `fill`. Checked over
+    the WHOLE queue, before and independently of the capacity loop, so a dead entry is reported even
+    when the quota is full and the loop breaks early."""
+    known = roster_gids(r)
+    return [(sess, gid, sorted(known.get(gid, {})))
+            for sess, pack in QUEUE for gid in pack.split("+") if sess not in known.get(gid, {})]
+
+
 def groups_for(r, session):
     """Return {group_id: {"kind", "row", "lane", "cells": [...], "module", "args"}} for NEW cells of a session."""
     g = {}
@@ -109,27 +184,10 @@ def groups_for(r, session):
         if c["session"] != session or c["status"] != "NEW":
             continue
         row, col = c["row"], c["col"]
-        if col in RERUN_COLS:
-            gid, kind = f"{row}_{RERUN_COLS[col]}", "beh"
-        elif col in BEH_COLS:
-            gid, kind = f"{row}_beh", "beh"
-        elif col in ("G", "W"):
-            gid, kind = f"{row}_graft", "graft"
-        elif col == "NOETHER-W1":
-            # The delegated NOETHER wave-1 sweep (spec 2026-09-02_noether_spec.md, claim C12). Its group
-            # id is `noether_W1` — NOT the `<row>_<col>` default, which produced `2_NOETHER-W1` of kind
-            # `other`: a name the QUEUE's own `("S7", "noether_W1")` entry could never match and a kind
-            # `pack_cmd` refuses. The entry was a silent no-op (`fill` reads an unmatched pack as
-            # "already running or done" and moves on), so the cell would never have launched.
-            # W2/W3 stay `other` on purpose: they are a different job (aligned diffs + gemma-3 controls,
-            # §S10) that does not exist yet, and they depend on this cell.
-            gid, kind = "noether_W1", "noether"
-        elif col.startswith("REC") or col in ("REH", "GB", "SUB", "IM", "recipe-invariance"):
-            if col == "recipe-invariance":
-                continue                      # offline (matrix_verdicts), no job
-            gid, kind = f"{row}_{col.replace('REC-', 'rec_').replace('-', '_')}", "rec"
-        else:
-            gid, kind = f"{row}_{col}", "other"
+        gk = gid_kind(row, col)
+        if gk is None:
+            continue
+        gid, kind = gk
         e = g.setdefault(gid, {"kind": kind, "row": row, "lane": c["lane"], "cells": [], "cols": []})
         e["cells"].append(c["id"]); e["cols"].append(col)
     for gid, e in g.items():
@@ -288,12 +346,24 @@ def free_slots(verbose=True):
 
 
 def cmd_fill(r, smoke, attempt, dry):
-    """Launch the next queued packs into every free quota slot. Skips a pack whose cells are all already
-    RUNNING/DONE, and stops at the first pack that cannot launch (capacity), so a dry pool does not burn
-    the queue. Idempotent: safe to run on a timer."""
+    """Launch the next queued packs into every free quota slot. Skips (quietly) a pack whose cells are
+    all already RUNNING/DONE/VOID/PARKED, warns LOUDLY about a pack that matches no roster cell at all,
+    and stops at the first pack that cannot launch (capacity), so a dry pool does not burn the queue.
+    Idempotent: safe to run on a timer.
+
+    Returns the list of unmatched QUEUE entries, [(session, gid, sessions_that_do_hold_it)] — empty when
+    the queue is clean. A caller can act on a non-empty return; the queue entry that produced it is a
+    dead entry that launches nothing while looking exactly like coverage (`noether_W1` sat in the QUEUE
+    for hours that way on 2026-09-03)."""
+    unmatched = queue_defects(r)
+    for sess, gid, elsewhere in unmatched:
+        where = f"its cells sit in session(s) {','.join(elsewhere)}" if elsewhere else "no roster cell maps to it"
+        print(f"  !! UNMATCHED QUEUE ENTRY: ({sess!r}, {gid!r}) matches nothing in session {sess} — {where}."
+              f" It can NEVER launch and it is NOT coverage — fix the QUEUE entry or the cell's session/column.")
     free, used, live = free_slots()
     print(f"capacity: {live} instances, {used}/{G_VCPU_QUOTA} vCPU used, {free} vCPU free")
     launched = []
+    known = roster_gids(r)
     for sess, pack in QUEUE:
         if free < MIN_VCPU:
             print(f"quota full ({used}/{G_VCPU_QUOTA} vCPU): {free} free < {MIN_VCPU} for the smallest type")
@@ -301,7 +371,14 @@ def cmd_fill(r, smoke, attempt, dry):
         g = groups_for(r, sess)
         gids = [x for x in pack.split("+") if x in g]
         if not gids:
-            continue                      # already running or done
+            # No NEW cells. Either the pack is done/in flight (quiet skip) or its name matches nothing
+            # in the roster (already shouted about above) — never conflate the two.
+            have = {x: known.get(x, {}).get(sess) for x in pack.split("+")}
+            if all(have.values()):
+                done = "; ".join(f"{x}: " + ", ".join(f"{k} {n}" for k, n in sorted(v.items()))
+                                 for x, v in have.items())
+                print(f"  skip [{sess} {pack}]: no NEW cells ({done})")
+            continue
         prefix, gids2, up, run = pack_cmd("+".join(gids), g, r, sess, attempt, smoke)
         print(f"[{sess} {pack}] {sum(len(g[x]['cells']) for x in gids2)} cells -> {prefix}")
         if dry:
@@ -320,7 +397,10 @@ def cmd_fill(r, smoke, attempt, dry):
         free, used, live = free_slots()      # re-read: --type is a list, so the size launched is not known here
         print(f"  capacity now: {used}/{G_VCPU_QUOTA} vCPU used, {free} free")
     print("launched:", launched or "nothing")
-    return launched
+    if unmatched:
+        print(f"QUEUE DEFECT: {len(unmatched)} queue entr{'y' if len(unmatched) == 1 else 'ies'} can never fire: "
+              + ", ".join(f"{sess}/{gid}" for sess, gid, _ in unmatched))
+    return unmatched
 
 
 def main():
@@ -334,7 +414,11 @@ def main():
     ap.add_argument("--group"); ap.add_argument("--status"); ap.add_argument("--why", default="")
     a = ap.parse_args()
     r = load()
+    if a.cmd in ("fill", "go"):
+        verify_s3_cache()      # the launch writes `--weights` into the manifest: it must be true NOW
     if a.cmd == "fill":
+        # A non-empty return is a dead queue entry: reported, never silent. The exit code stays 0 so a
+        # timer loop keeps filling the rest of the queue; the caller acts on the QUEUE DEFECT line.
         cmd_fill(r, a.smoke, a.attempt or time.strftime("%m%d%H%M"), dry=False)
         return
     if a.cmd == "mark":

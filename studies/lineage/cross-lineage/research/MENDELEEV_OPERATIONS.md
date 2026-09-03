@@ -17,6 +17,40 @@ predictions, or the claims ledger — those are the lead's.
 5. Commit with specific file names (never `git add -A`), push to `origin science/mendeleev`.
 6. A number is quotable only with real-inference samples behind it (spec §12.11).
 
+## Which interpreter runs what (settled 2026-09-03 — read before reporting a dry-run)
+
+Two agents reported opposite results for `python -m infra.aws_pg.jobs.matrix_behaviour --dryrun` (one
+PASS, one dead on `probe_readout`'s `import torch`). **Both were right about different interpreters.**
+Nobody fabricated anything. This laptop has three:
+
+| interpreter | version | torch | roster/launcher tools | job dry-runs |
+| --- | --- | --- | --- | --- |
+| `.pgvenv/bin/python` (symlink → `../ntm-frozen-gemma/.pgvenv`) | 3.14.2 | **no** (control plane, by design) | yes | **no** — dies at `import torch` |
+| `python3` = `/opt/homebrew/bin/python3` | 3.14.2 | torch 2.11.0 (CPU) | yes | **yes, all PASS** |
+| `/usr/bin/python3` (Xcode) | 3.9.6 | no | not used | no |
+
+So, verbatim:
+
+```
+.pgvenv/bin/python scripts/matrix_check.py                              # roster headline
+.pgvenv/bin/python scripts/matrix_launch.py fill --attempt <tag>        # launch/collect/plan (no torch needed)
+/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.matrix_behaviour --dryrun   # PASS (row-2 smoke, 25 column records)
+/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.matrix_graft --dryrun       # PASS (2-layer stub pair)
+/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.matrix_recovery --dryrun    # PASS (identity, rec/GB/SUB, 7a ladder)
+/opt/homebrew/bin/python3 -m infra.pg.matrix_models --dryrun               # PASS (18 rows, 28 repos)
+```
+
+Rules that follow, so no future agent's pass is unreproducible:
+- **Quote the interpreter with the result.** "dry-run PASSES" is not a report; "`/opt/homebrew/bin/python3
+  -m … --dryrun` PASSES" is. A bare `python3` is the Homebrew one on this laptop; a bare `python` does
+  not exist.
+- The dry-runs need **torch only** — transformers is absent from every local interpreter and none of them
+  needs it. A dry-run that dies on `import transformers` is a real defect, not an environment quirk.
+- **Never pip-install into `.pgvenv`.** Its lack of torch is the control-plane guarantee; the fix for a
+  dry-run is the other interpreter, never an install.
+- `infra.aws_pg.jobs.noether_sweep` has **no** `--dryrun` (it requires `--out` and loads real weights).
+  There is no weight-free local check for it; do not report one.
+
 ## The two lanes
 **AWS** (4 slots: 32-vCPU G quota ÷ 8 vCPU per `g6e.2xlarge`; types `g6e.2xlarge,g6e.4xlarge` only):
 ```

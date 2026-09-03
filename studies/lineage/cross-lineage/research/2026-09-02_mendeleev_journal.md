@@ -787,3 +787,54 @@ repos); the full QUEUE re-resolved end to end with no unmatched pack left except
 already RUNNING or PARKED; `python -m infra.aws_pg.jobs.noether_sweep --help`; `py_compile` on both
 edited modules; `scripts/matrix_check.py`. Known and accepted: `noether_sweep` has no `--smoke` flag, so
 a `fill --smoke` reaching that pack dies at argparse — loud, which is the correct failure.
+
+## 2026-09-03 (evening) — the queue can no longer hide a dead entry, and the cache flag no longer lies in the manifest
+
+Two instrument fixes, both of the same shape as the `noether_W1` finding above: a fact that is *false*
+looks exactly like a fact that is *fine*, because nothing was ever asked to tell them apart.
+
+**1. `fill` now distinguishes "already running" from "matches nothing".** `cmd_fill` looked each queued
+pack up in `groups_for`, which returns NEW cells only, and treated *any* miss as "already running or
+done" — the silence that let `noether_W1` sit in the QUEUE for hours looking like coverage while
+launching nothing. The gid mapping is now one function (`gid_kind`), used by `groups_for` (NEW cells)
+and by `roster_gids` (every cell, any status), so `queue_defects` can say which case a miss is. A pack
+whose cells are all RUNNING/DONE/VOID/PARKED gets a one-line quiet skip *that names the statuses*
+(`skip [S1 2_beh]: no NEW cells (2_beh: RUNNING 16, VOID 1)`); a pack that matches no roster cell in its
+queued session gets a loud `!! UNMATCHED QUEUE ENTRY` line and is returned to the caller, with a closing
+`QUEUE DEFECT:` summary. The check runs over the whole QUEUE *before* the capacity loop, so a dead entry
+is reported even when the quota is full and the loop breaks at the first pack — the case that would
+otherwise have hidden it again. Exit code stays 0 on purpose: a timer loop must keep filling the rest of
+the queue, and the defect is now visible in its output either way.
+
+It immediately found three dead entries the previous journal entry had declared clean ("the full QUEUE
+re-resolved end to end with no unmatched pack left"): `S2/2_W` and `S5/3b_W` are harmless aliases (the
+`W` column folds into `<row>_graft`, which IS queued, so those cells do launch), but
+**`S2/2_REC_permuted_label_ctrl` is a real one** — the column maps to gid `2_rec_permuted_label_ctrl`
+(lower-case `rec_`), so the queue entry misnames it, the pack launches only its `2_rec_r64` half, and
+the row-2 permuted-label control is named by no other entry. Reported, not fixed: what launches and in
+what order is the lead's call. Separately, 46 NEW cells (row 6 behaviour, the `INS` column, most of the
+row-3b/3c recovery arms, the row-4 load test, NOETHER W2/W3) are named by no QUEUE entry at all — future
+waves, listed here so the queue is never mistaken for the matrix.
+
+**2. `matrix_models.S3_CACHED` was five repos while the bucket held fifteen.** It cannot cause a wrong
+launch — an uncached dir just falls back to the hub — but `s3_cached` is copied into `ROWS` and written
+into every job manifest as provenance, so rows 1a, 3a, 7a, ctrl-g1 and ctrl-g2 have been banking
+`s3_cached: False` for repos that are in fact cached. Manifests were recording something false. Fixed by
+naming the bucket as the authority and reading it at use time, not by importing AWS into a module that
+must stay import-light: `matrix_models` keeps the written-down list (now the real fifteen, from
+`aws s3 ls s3://pg-lineage-769063704696/weights/hf/hub/`) because every job on the GPU box imports it and
+it must make no network call at import; `matrix_launch` drops its own duplicate copy of that tuple — the
+duplication is how the two drifted — and gains `verify_s3_cache()`, which lists the bucket on every
+`fill`/`go` and asserts each claimed repo is really there, plus notes anything the bucket holds that the
+list does not name. That mirrors `matrix_vast.py:weights_plan`, which already asserted the same thing on
+the Vast lane. Per-row `--weights` behaviour is unchanged (that map was already derived from the
+fifteen); only the recorded provenance changes, and it changes from false to true.
+
+Verified: `/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_graft,matrix_recovery}
+--dryrun` and `-m infra.pg.matrix_models --dryrun` all PASS after the edits; `py_compile` on both edited
+modules under both local interpreters; `verify_s3_cache()` green against the live listing (15/15 claimed
+dirs present, nothing unnamed); `matrix_vast.weights_plan` unchanged for rows 1a/2/7a (s3) and
+2-10B/3c-ER (download); `fill` exercised with a stubbed launcher against a copy of the roster, both with
+the quota full and free, launching nothing. The interpreter question behind two contradictory dry-run
+reports is settled in `MENDELEEV_OPERATIONS.md`: `.pgvenv` has no torch by design, Homebrew `python3`
+has torch 2.11.0, and both agents were right about their own interpreter.
