@@ -874,6 +874,24 @@ must both be empty at every session end.
     answered in the artifact rather than argued about later. This is the same failure as C6 (a dictionary
     with FVU 8.6 read as 'features preserved'): an instrument's output taken as a fact about the world
     without asking what the instrument does when it fails.
+37. **A validity assert that refused valid data** (deviation D-A, 2026-09-03): `matrix_verdicts.align()`
+    demanded a duplicate-free hash list and then paired by hash lookup, blocking every cell banked under
+    the old colliding key even when the two arms' hash lists were ELEMENT-WISE IDENTICAL and the pairing
+    was therefore unambiguous. → identical ordered lists pair positionally and the record says so
+    (`pairing`); the duplicate assert still stands, and still fails loud, on the lookup branch that
+    actually needs it. Uniqueness is enforced where it belongs, at build time
+    (`matrix_items._assert_unique`), not as a precondition on already-paired data.
+38. **A gate calibrated on one regime and generalised to another** (deviation D-B, 2026-09-03): the
+    tokenizer gate voided the S family when per-item agreement between the two answer surfaces fell below
+    0.90 — a threshold set on the blank-image shell (disagreement 4/57, 1/57). On ctrl-g1 it fired at
+    0.74/0.77 while both surfaces returned the SAME accuracy (0.4386/0.4386, 0.4456/0.4491), because a
+    model near the floor is guessing and two near-tied surfaces disagree on the items it gets wrong. →
+    the gate tests the ESTIMAND it exists to protect — accuracy invariance, `|Δacc| ≤ 0.03` — and per-item
+    agreement is a reported diagnostic (overall and split by right/wrong), never a gate. General form:
+    a proxy threshold must be validated in the regime it will be applied to, or replaced by a direct test
+    of the thing it proxies. Corollary enforced at the same time: verdicts are re-applied from
+    `matrix_core` offline in `matrix_verdicts`, never read back from the stamp a GPU job wrote, so a
+    corrected rule reaches banked cells without re-buying the compute.
 
 ## 14. References (claim-level check recorded in the journal before any is cited in a result)
 CMAP — Prakash et al. 2024 (arXiv 2402.14811); cross-model affine maps — arXiv 2503.04429;

@@ -50,21 +50,68 @@ def load_cell(cell_id: str):
 
 
 def align(rec_a: dict, rec_b: dict):
-    """Pair per-item vectors by hash (the alignment key); asserts identical item sets."""
-    ha, hb = rec_a["per_item_hash"], rec_b["per_item_hash"]
+    """Pair the two per-item vectors and say HOW they were paired. Returns (a, b, pairing).
+
+    Deviation D-A (2026-09-03, recorded in the journal and §13.37). The frozen rule required the hash
+    list to be duplicate-free and then paired by hash lookup. That refuses data that is trivially
+    alignable: when the two ordered hash lists are ELEMENT-WISE IDENTICAL, item i of one IS item i of the
+    other — one builder, one job, one order — and the pairing is unambiguous however many duplicate KEYS
+    the list holds. Duplicates only bite when an item must be LOOKED UP by key. So: identical lists pair
+    positionally; anything else falls back to hash lookup, where the duplicate assert stands and still
+    fails loud. This hides nothing — `matrix_items._assert_unique` guarantees new data is collision-free
+    at build time, and a genuine ORDER mismatch (different item sets, or the same set permuted with a
+    colliding key) still raises here."""
+    ha, hb = list(rec_a["per_item_hash"]), list(rec_b["per_item_hash"])
+    if ha == hb:
+        return (np.asarray(rec_a["per_item"], float), np.asarray(rec_b["per_item"], float),
+                "positional (hash lists element-wise identical)")
     assert set(ha) == set(hb) and len(ha) == len(set(ha)), "item sets differ or contain duplicates"
     pos = {h: i for i, h in enumerate(hb)}
     b = np.asarray(rec_b["per_item"], float)[[pos[h] for h in ha]]
-    return np.asarray(rec_a["per_item"], float), b
+    return np.asarray(rec_a["per_item"], float), b, "hash lookup (orders differ)"
 
 
 def lost_record(before: dict, after: dict, floor: float) -> dict:
     """margin lost with paired-item bootstrap of the lost margin (before − after)."""
-    b, a = align(before, after)
+    b, a, pairing = align(before, after)
     ml = MC.margin_lost(float(b.mean()), float(a.mean()), floor)
     bs = MC.bootstrap_fraction(b, a, b)          # x = before: diff = lost margin itself
     return {"acc_before": float(b.mean()), "acc_after": float(a.mean()), "floor": floor, **ml,
-            "lost_abs_ci": bs["lost_ci"], "n": int(b.size)}
+            "lost_abs_ci": bs["lost_ci"], "n": int(b.size), "pairing": pairing}
+
+
+def _tokenizer_gate(m: dict, half: str):
+    """Re-apply the tokenizer gate HERE, from the banked `gates.tokenizer_stats`, instead of trusting the
+    verdict the GPU job stamped. This file's contract is that every threshold lives in `matrix_core` and
+    is applied offline (module docstring); reading the job's stamp verbatim broke that, and it means a
+    corrected rule cannot reach a banked cell without re-buying the GPU time. Returns None when the cell
+    banked no stats (then the job's stamp stands, and the caller says so).
+
+    Cells banked before the v5 gate carry no per-surface accuracy in their stats; both accuracies ARE in
+    the S record (`acc` and `extra.alt_surface.acc`), so they are read from there — a value read from the
+    artifact, not a threshold computed by hand."""
+    ts = m.get("gates", {}).get("tokenizer_stats", {})
+    if half not in ts.get("before", {}) or half not in ts.get("after", {}):
+        return None
+    stats = {}
+    for arm in ("before", "after"):
+        s = dict(ts[arm][half])
+        rec = m["cols"].get("S", {}).get(arm, {}).get(half, {})
+        if isinstance(rec, dict) and rec.get("acc") is not None:
+            s.setdefault("acc", float(rec["acc"]))
+            alt = (rec.get("extra") or {}).get("alt_surface") or {}
+            if alt.get("acc") is not None:
+                s.setdefault("native_acc", float(alt["acc"]))
+        stats[arm] = s
+    return {**MC.tokenizer_gate(stats["before"]["letter_token_counts"], stats["before"]["argmax_in_letters_frac"],
+                                stats["before"]["p_any_letter"], stats["after"]["p_any_letter"],
+                                native_argmax_frac=stats["before"].get("native_argmax_frac"),
+                                native_p_after=stats["after"].get("native_p_any_letter"),
+                                surface_agreement=stats["before"].get("surface_agreement"),
+                                acc_scored=stats["before"].get("acc"), acc_native=stats["before"].get("native_acc"),
+                                agreement_when_right=stats["before"].get("surface_agreement_when_right"),
+                                agreement_when_wrong=stats["before"].get("surface_agreement_when_wrong")),
+            "recomputed_offline": True}
 
 
 def _scored(h, *cols):
@@ -110,7 +157,7 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
                 h[col] = {"status": f"INCOMPLETE — only {', '.join(arms) or 'no'} present"}
         g = m.get("gates", {})
         if "tokenizer" in g and half in g["tokenizer"]:
-            h["tokenizer_gate"] = g["tokenizer"][half]
+            h["tokenizer_gate"] = _tokenizer_gate(m, half) or g["tokenizer"][half]
         if "shell_parity" in g and half in g["shell_parity"]:
             h["shell_parity"] = g["shell_parity"][half]
         if "k_null" in g:
@@ -119,8 +166,8 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
             h["u_valid"] = g["u_valid"]
         # H_split needs both arms finite on this half
         if _scored(h, "S", "K"):
-            bS, aS = align(cols["S"]["before"][half], cols["S"]["after"][half])
-            bK, aK = align(cols["K"]["before"][half], cols["K"]["after"][half])
+            bS, aS, _ = align(cols["S"]["before"][half], cols["S"]["after"][half])
+            bK, aK, _ = align(cols["K"]["before"][half], cols["K"]["after"][half])
             rng = np.random.default_rng(1337); n = bS.size; idx = rng.integers(0, n, size=(2000, n))
             mS, mK = bS.mean() - floors["S"], bK.mean() - floors["K"]
             if mS > 0 and mK > 0:

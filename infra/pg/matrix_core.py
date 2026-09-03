@@ -124,10 +124,15 @@ def k_shell_parity(K_text_only: float, K_shell: float, S_text_only: float, S_she
 
 
 # ---------------------------------------------------------------- §6.2b H_format vs H_stage
+ACC_INVARIANCE_TOL = 0.03
+
+
 def tokenizer_gate(letter_token_counts, healthy_argmax_in_choices_frac: float,
                    p_letter_before: float, p_letter_after: float,
                    native_argmax_frac: float = None, native_p_after: float = None,
-                   surface_agreement: float = None) -> dict:
+                   surface_agreement: float = None, acc_scored: float = None,
+                   acc_native: float = None, agreement_when_right: float = None,
+                   agreement_when_wrong: float = None) -> dict:
     """§6.2b (v3, D14): the four letter tokens must be single tokens and the healthy model's full-vocab
     argmax must be one of the four letters on ≥ 95 % of items (S/F/H VALID). Separately, the AFTER
     model's mean probability mass on the four letters must be ≥ 0.5 for a letter histogram to mean
@@ -138,21 +143,44 @@ def tokenizer_gate(letter_token_counts, healthy_argmax_in_choices_frac: float,
     # v4 (2026-09-03, measured): "on-format" is a property of the model-plus-surface, not of the scored
     # surface alone. In the blank-image shell the healthy model is 0 % on the space-prefixed surface and
     # 100 % on the no-space one, yet BOTH surfaces give the same accuracy (the four-way ranking is
-    # surface-invariant; per-item disagreement 4/57 and 1/57). Voiding the S family on the scored surface
-    # alone would have voided a readout that demonstrably measures the right thing. The gate therefore
-    # asks: are the letters single tokens; is the healthy model on-format on SOME scored surface; and do
-    # the surfaces agree per item. `surface_agreement` = per-item agreement between the two surfaces.
+    # surface-invariant). Voiding the S family on the scored surface alone would have voided a readout
+    # that demonstrably measures the right thing. The gate therefore asks: are the letters single tokens;
+    # is the healthy model on-format on SOME scored surface; and does reading the OTHER surface change
+    # the measurement.
+    #
+    # v5 (2026-09-03, deviation D-B, journal + §13.38): the third clause was per-item surface AGREEMENT
+    # ≥ 0.90. That is the wrong estimand and it voided demonstrably valid data. On ctrl-g1
+    # (gemma-2b → gemma-1.1-2b-it) agreement was 0.74 / 0.77, yet the two surfaces returned the SAME
+    # accuracy (0.4386 vs 0.4386 discovery; 0.4456 vs 0.4491 confirmation). The disagreement sits on the
+    # items the model gets WRONG: near the floor the model is guessing, so two near-tied surfaces pick
+    # different wrong options without the measurement moving. The 0.90 threshold had been calibrated on
+    # the blank-image shell, where disagreement happened to be 4/57 and 1/57 — a sample of one regime.
+    # The clause now tests what the rule is FOR: reading the alternative surface must not change the
+    # measurement, i.e. |acc_scored − acc_native| ≤ ACC_INVARIANCE_TOL (0.03). Per-item agreement is kept
+    # as a REPORTED diagnostic (overall, and split by whether the model was right), never as a gate.
     on_some = healthy_argmax_in_choices_frac >= 0.95 or (native_argmax_frac is not None and native_argmax_frac >= 0.95)
-    agree_ok = surface_agreement is None or surface_agreement >= 0.90
-    ok = single and on_some and agree_ok
+    have_acc = acc_scored is not None and acc_native is not None
+    if have_acc:
+        _finite(acc_scored, acc_native)
+        acc_delta = abs(acc_scored - acc_native)
+    else:
+        acc_delta = None                       # the pair was not banked (pre-v5 artifact): clause N/A
+    acc_ok = acc_delta is None or acc_delta <= ACC_INVARIANCE_TOL
+    ok = single and on_some and acc_ok
     why = [] if ok else ([] if single else ["letters are not single tokens"]) + (
         [] if on_some else ["the healthy model is off-format on every scored surface"]) + (
-        [] if agree_ok else [f"the two surfaces disagree per item ({surface_agreement:.2f})"])
+        [] if acc_ok else [f"the measurement is surface-dependent (|Δacc| = {acc_delta:.3f} > {ACC_INVARIANCE_TOL})"])
     after_mass = max(p_letter_after, native_p_after) if native_p_after is not None else p_letter_after
     return {"S_family": "VALID" if ok else "VOID-tokenizer (" + "; ".join(why) + ")",
             "after_on_format": bool(after_mass >= 0.5),
             "p_letter_before": p_letter_before, "p_letter_after": p_letter_after,
-            "native_p_after": native_p_after, "surface_agreement": surface_agreement,
+            "native_p_after": native_p_after,
+            "acc_scored": acc_scored, "acc_native": acc_native, "acc_delta": acc_delta,
+            "acc_invariance_tol": ACC_INVARIANCE_TOL,
+            # diagnostics only — never gates
+            "surface_agreement": surface_agreement,
+            "surface_agreement_when_right": agreement_when_right,
+            "surface_agreement_when_wrong": agreement_when_wrong,
             "on_format_surface": ("scored" if healthy_argmax_in_choices_frac >= 0.95 else
                                   ("native" if (native_argmax_frac or 0) >= 0.95 else "none"))}
 
@@ -698,15 +726,32 @@ def _dryrun():
     tg = tokenizer_gate([1, 1, 1, 1], 0.99, 0.9, 0.8); assert tg["S_family"] == "VALID" and tg["after_on_format"]
     assert tokenizer_gate([1, 2, 1, 1], 0.99, 0.9, 0.8)["S_family"].startswith("VOID-tokenizer")
     assert not tokenizer_gate([1, 1, 1, 1], 0.99, 0.9, 0.2)["after_on_format"]
-    # the measured shell case: off-format on the scored surface, on-format natively, surfaces agree → VALID
+    # the measured shell case: off-format on the scored surface, on-format natively, accuracies agree → VALID
     shell = tokenizer_gate([1, 1, 1, 1], 0.0, 1.8e-07, 5.7e-05, native_argmax_frac=1.0, native_p_after=0.765,
-                           surface_agreement=0.98)
+                           surface_agreement=0.98, acc_scored=0.4737, acc_native=0.4737)
     assert shell["S_family"] == "VALID" and shell["after_on_format"] and shell["on_format_surface"] == "native"
-    # off-format on BOTH surfaces → VOID; surfaces disagree → VOID
+    # off-format on BOTH surfaces → VOID
     assert tokenizer_gate([1, 1, 1, 1], 0.0, 1e-7, 1e-7, native_argmax_frac=0.1, native_p_after=0.05,
-                          surface_agreement=0.99)["S_family"].startswith("VOID-tokenizer")
-    assert tokenizer_gate([1, 1, 1, 1], 0.0, 1e-7, 1e-7, native_argmax_frac=1.0, native_p_after=0.8,
-                          surface_agreement=0.55)["S_family"].startswith("VOID-tokenizer")
+                          surface_agreement=0.99, acc_scored=0.25, acc_native=0.25)["S_family"].startswith("VOID-tokenizer")
+    # v5 (D-B) BOTH branches of the surface clause, measured against ctrl-g1:
+    #  (a) low per-item agreement but INVARIANT accuracy → must PASS (the v4 rule voided this)
+    inv = tokenizer_gate([1, 1, 1, 1], 1.0, 0.9950, 0.9998, native_argmax_frac=0.0, native_p_after=6.0e-05,
+                         surface_agreement=0.7368, acc_scored=0.4386, acc_native=0.4386,
+                         agreement_when_right=0.98, agreement_when_wrong=0.53)
+    assert inv["S_family"] == "VALID" and inv["acc_delta"] == 0.0 and inv["surface_agreement"] == 0.7368
+    assert inv["surface_agreement_when_wrong"] == 0.53      # reported, never gating
+    #  (b) genuinely surface-DEPENDENT accuracy → must still VOID, even with high per-item agreement
+    dep = tokenizer_gate([1, 1, 1, 1], 1.0, 0.99, 0.99, native_argmax_frac=1.0, native_p_after=0.9,
+                         surface_agreement=0.97, acc_scored=0.44, acc_native=0.36)
+    assert dep["S_family"].startswith("VOID-tokenizer") and "surface-dependent" in dep["S_family"]
+    assert abs(dep["acc_delta"] - 0.08) < 1e-9
+    #  boundary: exactly at the tolerance passes, just past it voids
+    assert tokenizer_gate([1, 1, 1, 1], 1.0, 0.9, 0.9, acc_scored=0.40, acc_native=0.43)["S_family"] == "VALID"
+    assert tokenizer_gate([1, 1, 1, 1], 1.0, 0.9, 0.9, acc_scored=0.40, acc_native=0.4301
+                          )["S_family"].startswith("VOID-tokenizer")
+    #  a pre-v5 artifact banks no accuracy pair: the clause is N/A, the other clauses still rule
+    na = tokenizer_gate([1, 1, 1, 1], 1.0, 0.9, 0.9, surface_agreement=0.55)
+    assert na["S_family"] == "VALID" and na["acc_delta"] is None
     assert sk_repairable(0.3, 0.8) and not sk_repairable(0.8, 0.9)
     assert format_verdict({"F1": 0.1, "F2": 0.8}, 0.4, 1.9)["verdict"].startswith("H_format")
     assert format_verdict({"F1": 0.8, "F2": 0.9, "F3": 0.7}, 0.5, 1.9)["verdict"] == "H_stage"

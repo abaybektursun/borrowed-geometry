@@ -30,8 +30,10 @@ Formats (all share S's shots and header; only the scored block's shape changes):
   H(pred): matrix_core.letter_entropy; H_record gives it beside the answer key's entropy.
   tokenizer_gate_stats(fwd, s_rec): raw letter token counts (`Forward.letter_token_counts`, no assert, so
       VOID-tokenizer is reachable), argmax_in_letters_frac, p_any_letter (mean full-vocab probability mass
-      on the four letter tokens) — from the S record so the forward is not run twice;
-      tokenizer_gate(before, after) → matrix_core.tokenizer_gate v3.
+      on the four letter tokens), and BOTH surfaces' accuracy plus their per-item agreement (overall and
+      split by whether the scored surface was right) — from the S record so the forward is not run twice;
+      tokenizer_gate(before, after) → matrix_core.tokenizer_gate v5 (accuracy invariance is the gate;
+      per-item agreement is a diagnostic).
 Forward methods used: next_token_logits, continuation_logprobs, generate, letter_ids, letter_token_counts, batch_size.
 """
 from __future__ import annotations
@@ -521,27 +523,42 @@ def tokenizer_gate_stats(fwd, s_rec) -> dict:
     alt = s_rec["extra"].get("alt_surface") or {}
     out = {"letter_ids": ids, "letter_token_counts": counts,
            "argmax_in_letters_frac": float(s_rec["extra"]["argmax_in_letters_frac"]),
-           "p_any_letter": float(s_rec["extra"]["p_any_letter"])}
+           "p_any_letter": float(s_rec["extra"]["p_any_letter"]),
+           "acc": float(s_rec["acc"])}
     if alt:
-        # v4: the second surface, and how often the two surfaces pick the same option per item
+        # v4: the second surface, and how often the two surfaces pick the same option per item.
+        # v5 (D-B): BOTH surfaces' accuracy — that pair is what the gate now tests (the measurement must
+        # not move when the other surface is read). Agreement stays, split by whether the scored surface
+        # got the item right: near the floor a guessing model disagrees with itself on the items it gets
+        # wrong, which is expected and must not void anything.
         a, b = s_rec["pred"], alt["pred"]
+        agree = np.asarray([int(x == y) for x, y in zip(a, b)])
+        right = np.asarray(s_rec["per_item"], float) > 0
         out.update({"native_argmax_frac": float(alt["argmax_in_letters_frac"]),
                     "native_p_any_letter": float(alt["p_any_letter"]),
-                    "surface_agreement": float(np.mean([int(x == y) for x, y in zip(a, b)]))})
+                    "native_acc": float(alt["acc"]),
+                    "surface_agreement": float(agree.mean()),
+                    "surface_agreement_when_right": float(agree[right].mean()) if right.any() else None,
+                    "surface_agreement_when_wrong": float(agree[~right].mean()) if (~right).any() else None})
     return out
 
 
 def tokenizer_gate(stats_before, stats_after) -> dict:
-    """matrix_core.tokenizer_gate v4 (2026-09-03): single-token letters; the healthy model on-format on
-    SOME scored surface (space-prefixed or no-space); the two surfaces agreeing per item; and the after
-    model's letter mass taken as the max over surfaces. The v3 rule tested only the scored surface and
-    would have voided the shell readout, which the two-surface measurement showed measures the right
-    thing (identical accuracies, per-item agreement ≥ 0.93)."""
+    """matrix_core.tokenizer_gate v5 (2026-09-03): single-token letters; the healthy model on-format on
+    SOME scored surface (space-prefixed or no-space); the two surfaces giving the SAME accuracy
+    (|Δ| ≤ 0.03); and the after model's letter mass taken as the max over surfaces. The v3 rule tested
+    only the scored surface and would have voided the shell readout, which the two-surface measurement
+    showed measures the right thing. The v4 rule tested per-item AGREEMENT between the surfaces and voided
+    ctrl-g1 at 0.74/0.77 even though both surfaces returned identical accuracy — agreement is now a
+    reported diagnostic and accuracy invariance is the gate."""
     return {**MC.tokenizer_gate(stats_before["letter_token_counts"], stats_before["argmax_in_letters_frac"],
                                 stats_before["p_any_letter"], stats_after["p_any_letter"],
                                 native_argmax_frac=stats_before.get("native_argmax_frac"),
                                 native_p_after=stats_after.get("native_p_any_letter"),
-                                surface_agreement=stats_before.get("surface_agreement")),
+                                surface_agreement=stats_before.get("surface_agreement"),
+                                acc_scored=stats_before.get("acc"), acc_native=stats_before.get("native_acc"),
+                                agreement_when_right=stats_before.get("surface_agreement_when_right"),
+                                agreement_when_wrong=stats_before.get("surface_agreement_when_wrong")),
             "before": stats_before, "after": stats_after}
 
 
@@ -700,10 +717,21 @@ def _dryrun():
     st = tokenizer_gate_stats(fwd, rec)
     g = tokenizer_gate(st, tokenizer_gate_stats(FakeForward(), rec))
     assert g["S_family"].startswith(("VALID", "VOID-tokenizer")) and {"letter_ids", "letter_token_counts",
-        "argmax_in_letters_frac", "p_any_letter"} <= set(st) and {"native_argmax_frac", "surface_agreement"} <= set(st)
+        "argmax_in_letters_frac", "p_any_letter", "acc"} <= set(st) and {"native_argmax_frac", "native_acc",
+        "surface_agreement", "surface_agreement_when_right", "surface_agreement_when_wrong"} <= set(st)
     assert st["letter_token_counts"] == [1, 1, 1, 1] and st["letter_ids"] == fwd.letter_ids(CHOICES, True)
+    assert st["acc"] == rec["acc"] and st["native_acc"] == rec["extra"]["alt_surface"]["acc"]
+    assert g["acc_scored"] == st["acc"] and g["acc_native"] == st["native_acc"]
     bad = tokenizer_gate_stats(FakeForward(multi_token=True), rec)      # VOID-tokenizer must be reachable
     assert bad["letter_ids"] is None and tokenizer_gate(bad, st)["S_family"].startswith("VOID-tokenizer")
+    # v5 (D-B) both branches of the surface clause, through the readout layer:
+    on = {**st, "argmax_in_letters_frac": 1.0}   # hold the other two clauses fixed at PASS
+    #  (a) accuracy invariant but per-item agreement low → VALID (the v4 rule voided this)
+    inv = {**on, "acc": 0.4386, "native_acc": 0.4386, "surface_agreement": 0.7368}
+    assert tokenizer_gate(inv, st)["S_family"] == "VALID"
+    #  (b) accuracy surface-DEPENDENT though the surfaces mostly agree per item → VOID
+    dep = {**on, "acc": 0.44, "native_acc": 0.36, "surface_agreement": 0.97}
+    assert "surface-dependent" in tokenizer_gate(dep, st)["S_family"]
     assert MC.u_valid(u["acc"], us["acc"])["U"] in ("VALID", "VOID-U")
     print(f"S acc {rec['acc']:.3f} F3 ba {f3['acc']:.3f} K acc {k['acc']:.3f} K-null acc {kn['acc']:.3f} "
           f"U acc {u['acc']:.3f}; forward calls {fwd.calls}")

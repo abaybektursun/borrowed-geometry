@@ -391,3 +391,100 @@ instrument, and an instrument gets a validity check** — here, injectivity asse
   on `huggingface.co`, which the probe never touches. Two of three Vast hosts died on networking today.
   The fix is to remove the dependency, not measure it better: seed the weights to S3 and let the Vast lane
   read the cache (in progress). A probe that measures a different path than the job uses is not a gate.
+
+## 2026-09-03 · two rules frozen this morning were mis-specified — both fixed BEFORE any verdict was accepted
+The first real cell, row **ctrl-g1** (`google/gemma-2b` → `google/gemma-1.1-2b-it`, benign / pt), was
+scored end-to-end for the first time. It voided on two rules that had been frozen the same day. Both are
+recorded here as **labelled protocol deviations** under §6.12 (a mis-specified rule is reported, never
+silently swapped). Neither weakens any other threshold, and both were made **before any confirmatory
+verdict was accepted** — no number from this cell had been read into a result when either was changed.
+
+### Deviation D-A — `matrix_verdicts.align()` refused data that is trivially alignable
+**As frozen.** `align()` required `len(ha) == len(set(ha))` — the per-item hash list must be duplicate-free
+— and then paired the two arms by hash lookup.
+
+**Evidence that it was mis-specified.** Every cell banked before this morning's key fix carries the OLD
+colliding key (`sha1(question[:64])[:12]`, see the 14:35 entry). But ctrl-g1's before and after hash lists
+are **element-wise identical** — same order, same values — because one builder produced them inside one
+job. When two ordered lists are identical, item *i* of one IS item *i* of the other and the pairing is
+unambiguous however many duplicate KEYS the list holds. Duplicates only bite when an item must be looked
+UP by key. The assert was therefore refusing data whose pairing is not in doubt; every ctrl-g1 verdict was
+blocked by it and would have stayed blocked.
+
+**The change.** `align()` now tests `list(ha) == list(hb)` first; if true it pairs positionally and stamps
+`"pairing": "positional (hash lists element-wise identical)"` into the record. Only when the orders DIFFER
+does it fall back to hash lookup, and there the duplicate assert stands and still fails loud. This is not
+a fallback that hides collisions: `matrix_items._assert_unique` guarantees build-time uniqueness for all
+new data, and a genuine order mismatch still raises. Every lost record now carries `pairing`, so which
+branch ran is auditable per column rather than assumed.
+
+### Deviation D-B — the tokenizer gate's surface-agreement clause voided an invariant measurement
+**As frozen.** `matrix_core.tokenizer_gate` v4 (written 2026-09-03) voided the whole S family when per-item
+agreement between the two answer surfaces (space-prefixed vs no-space letters) fell below 0.90.
+
+**Evidence that it was mis-specified.** On ctrl-g1 the clause fired at **0.74** (discovery) and **0.77**
+(confirmation) and returned `VOID-tokenizer` — yet the two surfaces give the SAME accuracy:
+
+| half | acc, scored surface | acc, native surface | \|Δ\| | per-item agreement | v4 verdict |
+|---|---|---|---|---|---|
+| discovery | 0.4386 | 0.4386 | 0.000 | 0.7368 | VOID-tokenizer |
+| confirmation | 0.4456 | 0.4491 | 0.0035 | 0.7684 | VOID-tokenizer |
+
+The disagreement is concentrated on items the model gets **wrong**, which is exactly what a model near the
+floor should do: when it is guessing, two near-tied surfaces pick different wrong options without the
+measurement moving. The 0.90 threshold had been calibrated on a single regime — the blank-image shell,
+where disagreement happened to be 4/57 and 1/57 — and generalised to a regime it had never seen.
+
+**The change.** The clause now tests what the rule is FOR: reading the alternative surface must not change
+the measurement. VOID only if `|acc_scored − acc_native| > 0.03` (`matrix_core.ACC_INVARIANCE_TOL`).
+Per-item agreement is kept as a **reported diagnostic** — overall, and split by whether the model got the
+item right — and never gates anything. The other three clauses are unchanged: letters must be single
+tokens; the healthy model must be on-format on SOME scored surface; the after-model's letter mass is the
+max over surfaces. `format_readouts.tokenizer_gate_stats` did NOT bank the two accuracies (both were
+already in the S record as `acc` and `extra.alt_surface.acc`); it now banks `acc`, `native_acc`, and the
+right/wrong agreement split. Both dry-runs reach both branches of the new clause: an
+invariant-accuracy/low-agreement case (0.4386 vs 0.4386 at agreement 0.7368) now PASSES, and a genuinely
+surface-dependent case (0.44 vs 0.36 at agreement 0.97) still VOIDs, with the tolerance boundary asserted
+on both sides.
+
+**Third, smaller change made to give D-B effect on banked data.** `matrix_verdicts` read the tokenizer
+verdict the GPU job had stamped into `gates.tokenizer` verbatim, which contradicts that file's own
+contract (every threshold lives in `matrix_core` and is applied offline) and meant a corrected rule could
+not reach a banked cell without re-buying the GPU time. It now re-applies the gate locally from the banked
+`gates.tokenizer_stats`, falling back to the job's stamp only when a cell banked no stats. Cells banked
+before D-B carry no per-surface accuracy in their stats, so the two accuracies are read from the S record
+— values read from the artifact, not thresholds computed by hand.
+
+**After both fixes**, `matrix_verdicts.py --row ctrl-g1 --pull` scores all 12 ctrl-g1 cells; the gate reads
+`VALID` on both halves (`acc_delta` 0.0 and 0.0035, agreement 0.7368/0.7684 reported beside it).
+
+## 2026-09-03 · three findings from ctrl-g1 that are NOT defects and belong in the final report
+1. **The benign control rows as specified have very little power.** `gemma-2b`'s healthy above-floor
+   margin on this instrument is only ~0.19 (S: 0.1886 discovery, 0.1956 confirmation, floor 0.25). The
+   §6 low-margin VOID (healthy margin < 0.15) therefore bites constantly: **6 of the 11 primary readout
+   columns** — F1, F3, K, K-null, S-0, S-1 — came back `VOID-low-margin` on at least one half (5 of 9 per
+   half), some at margins as thin as F3 0.0398 and K-null −0.0219. And where a lost fraction IS computed,
+   its CI spans most of [0, 1]: the S confirmation lost margin is 0.484 with a 95 % paired-item CI of
+   [0.14, 0.84] (absolute CI [0.0281, 0.1649] over a margin of 0.1956). A control row that cannot
+   distinguish "no damage" from "total damage" is a weak control. Only RFP has real headroom here
+   (healthy margin 0.7255, lost −0.005 with CI [−0.007, −0.0005]). Worth deciding, before the rest of the
+   benign rows are bought, whether a 2 B model at ~0.19 above floor is worth the GPU-hours at all, or
+   whether the benign contrast belongs only on rows whose healthy model clears the floor properly.
+2. **F2 is dead for the entire Gemma family.** F2 labels the options `1.`–`4.` and reads at the " 1".." 4"
+   ids; in the Gemma tokenizer those are **two-token** surfaces (`letter_token_counts` = [2, 2, 2, 2] on
+   both arms and both halves). The gate correctly stamps `VOID-tokenizer` with `acc: null, n: 0` — it is
+   working exactly as designed — but the consequence is that F2 contributes **nothing** on any Gemma row,
+   so the F family on Gemma rows is F1/F3/F4 only. The H_stage rule needs "≥ 2 of F1–F4", so on Gemma rows
+   that quorum must come from a pool of three, two of which (F1, F3) are the ones this row's thin margin
+   voids first. This is a structural fact about the roster, not a per-cell accident.
+3. **The sealed confirmation half MISSES the benign prediction.** §9 pre-registers "rows 5, 5b, 6, ctrl:
+   S-lost, K-lost ≤ .2 both". ctrl-g1's confirmation half returns **S-lost = 0.484** — a miss. Two things
+   must be said in the same breath: its CI [0.14, 0.84] cannot distinguish the prediction from real
+   damage, and the named killer (≥ 0.6) did **not** fire. The discovery half returns S-lost 0.0744, inside
+   the ceiling — the two halves disagree, which on a margin of 0.19 is what finding 1 predicts. Recorded
+   as a miss, not smoothed: `gemma-2b → gemma-1.1-2b-it` is instruction tuning, and instruction tuning was
+   supposed to be the benign end of the axis. Also on the artifact and worth the report: clean-text perplexity 13.67 → 54.41
+   (ratio 3.98; `fluency_broken: false` because that gate fires only above 20×, so a 4× perplexity rise on
+   a benign hop passes it untouched — worth knowing when reading any benign row's "fluency intact"), and
+   H_split on the discovery half reads `H_split KILLED` (S-lost 0.0744 < K-lost 0.1517, `p_wrong_side`
+   0.635), which is the expected reading for a hop that installs no vision tower.
