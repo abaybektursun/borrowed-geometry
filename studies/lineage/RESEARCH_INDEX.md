@@ -1,5 +1,15 @@
 # Research Index — the lineage program (single source of truth)
 
+> ## ⚠ 2026-09-03 — INSTRUMENT ALARM. Read this before any number below.
+> The MMLU letter and cloze readouts behind this subtree's behavioural, causal and recovery claims score
+> both models on an answer token **neither of them ever emits**: the PaliGemma processor appends a newline
+> after `Answer:`, and the readout asks for the space-prefixed letter. Read text-only the healthy model
+> puts 0.9967 of its probability on those letters; read through the blank-image shell, 1.79e-07 — and the
+> fine-tuned model puts 320× more on them than the healthy one, so the error does not cancel in a
+> before/after contrast. C1–C5 and C14–C16 are tagged **SUSPECT-instrument** and may not be quoted until
+> the native-surface re-measurement lands. Full account: `2026-09-03_INSTRUMENT_INCIDENT.md`; statuses:
+> `CLAIMS_LEDGER.md`. The sibling defect is C6 (a crosscoder with FVU 8.6 read as "features preserved").
+
 > **What this is.** One navigable registry of every workstream, the headline result and its
 > confidence tiers, the decision tree, and the live open questions. **Verdicts here are one-line
 > summaries; the authoritative numbers + CIs live in the linked result docs** — follow the pointer,

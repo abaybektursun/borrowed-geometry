@@ -1,5 +1,15 @@
 # Lineage — what is preserved and what changes when an expensively pretrained model is fine-tuned
 
+> ## ⚠ 2026-09-03 — INSTRUMENT ALARM. Read this before any number below.
+> The MMLU letter and cloze readouts behind this subtree's behavioural, causal and recovery claims score
+> both models on an answer token **neither of them ever emits**: the PaliGemma processor appends a newline
+> after `Answer:`, and the readout asks for the space-prefixed letter. Read text-only the healthy model
+> puts 0.9967 of its probability on those letters; read through the blank-image shell, 1.79e-07 — and the
+> fine-tuned model puts 320× more on them than the healthy one, so the error does not cancel in a
+> before/after contrast. C1–C5 and C14–C16 are tagged **SUSPECT-instrument** and may not be quoted until
+> the native-surface re-measurement lands. Full account: `2026-09-03_INSTRUMENT_INCIDENT.md`; statuses:
+> `CLAIMS_LEDGER.md`. The sibling defect is C6 (a crosscoder with FVU 8.6 read as "features preserved").
+
 This subtree holds a focused research thread: **given a model X that someone else paid heavily
 to pretrain, and a fine-tune Y of X for a downstream task, what is preserved, what is rewritten,
 and what is genuinely new?** The thread is interpretability-led but instrument-trinity-disciplined
