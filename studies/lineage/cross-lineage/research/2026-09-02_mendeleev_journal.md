@@ -12,3 +12,11 @@
   (question register vs the conversation's question list), engineering (paths, dry-runs, Vast gates,
   budget). Fold + journal before the freeze tag.
 - Open: fold audits → write N1–N6 cores + dry-runs → binds → freeze → S1 (row-2 MDE, ≈ $12).
+
+## 2026-09-02 · matrix_core dry-run — two catches before any spend
+- Test-case error (mine, not the rule): 3 lost items of 300 give ~5 % degenerate bootstrap draws,
+  under the 10 % VOID bar; the test expected VOID. Fixed the test (1 lost item → ~37 % → VOID).
+- **Rule defect (the spec's):** §6.9 "Spearman p < 0.05" is unreachable with 4 scale rows (best
+  p = 2/24 = 0.083) — a rule with no pass branch (instrument-design lesson 2). Amended: ≥ 5 rows →
+  Spearman exact p; 3–4 rows → perfect monotonicity AND adjacent-difference CIs exclude 0. Spec §6.9
+  and `matrix_core.scale_verdict` updated together; dry-run re-run.
