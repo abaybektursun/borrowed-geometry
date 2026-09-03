@@ -95,6 +95,11 @@ def build():
             cells.append(cell(row, "IM", "S8" if row == "2" else "S5", r["lane"], "IM"))
         if row in INS:
             cells.append(cell(row, "INS", "S8", r["lane"], "INS"))
+    # §6.13 shuffle controls: K option-shuffle null per row with K; permuted-label recovery control on REC3 rows
+    for row, r in ROWS.items():
+        cells.append(cell(row, "K-shuffle-null", r["beh"], r["lane"], "beh", depends=["5c:K-posctrl"]))
+    for row in REC3:
+        cells.append(cell(row, "REC-permuted-label-ctrl", ROWS[row]["rec"], "aws", "REC-r512", depends=[f"{row}:REC-r512"]))
     # gates as pseudo-cells
     cells.append({"id": "5c:K-posctrl", "row": "5c", "col": "K-posctrl", "session": "S1b", "lane": "aws", "status": "NEW",
                   "claim_ids": [], "artifact": None, "est_gpu_h": 0.2, "est_usd": 0.5, "depends_on": []})

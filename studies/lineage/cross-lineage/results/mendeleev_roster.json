@@ -1902,8 +1902,8 @@
    "est_gpu_h": 0.6,
    "est_usd": 4.800000000000001,
    "depends_on": [
-    "4:S9-pre",
-    "5c:K-posctrl"
+    "5c:K-posctrl",
+    "4:S9-pre"
    ]
   },
   {
@@ -2008,9 +2008,9 @@
    "est_gpu_h": 6.0,
    "est_usd": 42.0,
    "depends_on": [
-    "4:S9-pre",
     "5c:K-posctrl",
-    "2:recipe-invariance"
+    "2:recipe-invariance",
+    "4:S9-pre"
    ]
   },
   {
@@ -2025,8 +2025,8 @@
    "est_gpu_h": 8.0,
    "est_usd": 48.0,
    "depends_on": [
-    "4:S9-pre",
-    "4:REC-r512"
+    "4:REC-r512",
+    "4:S9-pre"
    ]
   },
   {
@@ -2041,8 +2041,8 @@
    "est_gpu_h": 0.4,
    "est_usd": 3.5999999999999996,
    "depends_on": [
-    "4:S9-pre",
-    "4:REC-r512"
+    "4:REC-r512",
+    "4:S9-pre"
    ]
   },
   {
@@ -3361,6 +3361,307 @@
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": []
+  },
+  {
+   "id": "1a:K-shuffle-null",
+   "row": "1a",
+   "col": "K-shuffle-null",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "1b-pi0:K-shuffle-null",
+   "row": "1b-pi0",
+   "col": "K-shuffle-null",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "1b-pi05:K-shuffle-null",
+   "row": "1b-pi05",
+   "col": "K-shuffle-null",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "2:K-shuffle-null",
+   "row": "2",
+   "col": "K-shuffle-null",
+   "session": "S1",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "2-10B:K-shuffle-null",
+   "row": "2-10B",
+   "col": "K-shuffle-null",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "3a:K-shuffle-null",
+   "row": "3a",
+   "col": "K-shuffle-null",
+   "session": "S4",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "3b:K-shuffle-null",
+   "row": "3b",
+   "col": "K-shuffle-null",
+   "session": "S4",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "3c-ER:K-shuffle-null",
+   "row": "3c-ER",
+   "col": "K-shuffle-null",
+   "session": "S4",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "3c-Act:K-shuffle-null",
+   "row": "3c-Act",
+   "col": "K-shuffle-null",
+   "session": "S4",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "4:K-shuffle-null",
+   "row": "4",
+   "col": "K-shuffle-null",
+   "session": "S9",
+   "lane": "vast-blackwell (GATED S9-pre)",
+   "status": "PARKED",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.6,
+   "est_usd": 4.800000000000001,
+   "depends_on": [
+    "5c:K-posctrl",
+    "4:S9-pre"
+   ]
+  },
+  {
+   "id": "5:K-shuffle-null",
+   "row": "5",
+   "col": "K-shuffle-null",
+   "session": "S8",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "5b:K-shuffle-null",
+   "row": "5b",
+   "col": "K-shuffle-null",
+   "session": "S8",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "5c:K-shuffle-null",
+   "row": "5c",
+   "col": "K-shuffle-null",
+   "session": "S1b",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "6:K-shuffle-null",
+   "row": "6",
+   "col": "K-shuffle-null",
+   "session": "S8",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "7a:K-shuffle-null",
+   "row": "7a",
+   "col": "K-shuffle-null",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "7b:K-shuffle-null",
+   "row": "7b",
+   "col": "K-shuffle-null",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "ctrl-g2:K-shuffle-null",
+   "row": "ctrl-g2",
+   "col": "K-shuffle-null",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "ctrl-g1:K-shuffle-null",
+   "row": "ctrl-g1",
+   "col": "K-shuffle-null",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [
+    "5c:K-posctrl"
+   ]
+  },
+  {
+   "id": "3b:REC-permuted-label-ctrl",
+   "row": "3b",
+   "col": "REC-permuted-label-ctrl",
+   "session": "S5",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.5,
+   "est_usd": 3.5,
+   "depends_on": [
+    "3b:REC-r512"
+   ]
+  },
+  {
+   "id": "2:REC-permuted-label-ctrl",
+   "row": "2",
+   "col": "REC-permuted-label-ctrl",
+   "session": "S2",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.5,
+   "est_usd": 3.5,
+   "depends_on": [
+    "2:REC-r512"
+   ]
   },
   {
    "id": "5c:K-posctrl",

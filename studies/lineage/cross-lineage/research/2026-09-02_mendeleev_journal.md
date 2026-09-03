@@ -44,3 +44,14 @@
 - Roster built: 250 cells (21 DONE, 212 NEW, 17 PARKED row-4); est ≈ $226 ex-parked.
 - Next: second-pass audits on v2 → fold → write N2–N4, N7, N10, N12(done), N13 dry-runs → seed job
   for B1/B3/B4/B5 → predictions journaled → freeze tag → S1.
+
+## 2026-09-02 · research-spec skill definition-of-done pass on v2
+- Skill formally invoked (the PI asked; earlier passes used the loaded text without the
+  invocation — process defect, noted). Checklist misses found and fixed in the spec: pre-mortem
+  with frozen responses (§8b); discovery/confirmation split (rows[:5] discovery / rows[5:10]
+  sealed), promotion rule, BH-FDR families, shuffle control per claim family incl. a permuted-label
+  recovery control, independence firewall (§6.13); env pins + reproducibility test (§11.9);
+  fail-fast preflight reproducing C1 per item and C4 at two layers (§12.10); figure suite +
+  registry (§12.8); closeout rules (§12.9). matrix_core needs no change (BH decisions are inputs
+  to the existing verdict functions; the K option-shuffle null and the permuted-label recovery
+  control are new cells in the roster builder — to add).

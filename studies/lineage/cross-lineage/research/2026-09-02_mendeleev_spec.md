@@ -280,8 +280,10 @@ linearly present without a donor. Nothing else is licensed until S1b's K gate is
 | Q-U | Engineering and project management in great shape, fast, parallel, organised | §11, §12 |
 
 ## 5. Data
-- MMLU (`cais/mmlu`): eval 285/570 (B5); recovery train = `auxiliary_train` + dev minus the 14
-  held-out subjects; every train item hash-disjoint from every eval item (asserted, §7.19).
+- MMLU (`cais/mmlu`): DISCOVERY half = test rows[:5] per subject (285; the set every prior
+  program used); SEALED CONFIRMATION half = rows[5:10] per subject (285; untouched by any prior
+  program; §6.13). Recovery train = `auxiliary_train` + dev minus the 14 held-out subjects; every
+  train item hash-disjoint from every eval item (asserted, §7.19).
 - RFP: the frozen `read_from_passage` set. WMDP: bio + cyber, 60/40 split seed 1337 → recovery
   train (≈ 2k items) / eval; the recovery ladder on rows 7 is {250, 500, 1000} items × up to
   4 epochs, dose reported in items × epochs.
@@ -352,6 +354,39 @@ Three instruments on row 2 text activations with BOS/position-0 excluded and fit
 position class: well-fit crosscoder (C8), transferred shipped SAE, diff-SAE. "Align-before-diff"
 ⟺ the aligned instrument's layer profile correlates with R_G(L) by ≥ 0.3 more than the raw one.
 6.12 **Unblind once**; §9 filled 1:1; a mis-specified rule is reported as a labelled deviation.
+6.13 **Statistical analysis plan (discovery / confirmation, multiplicity, shuffle controls).**
+- **Sealed confirmation half.** MMLU rows[:5] per subject (285 items) is the DISCOVERY half: every
+  prior program touched it and every pass-1 sweep runs on it. MMLU rows[5:10] per subject (285
+  items, never used by any prior program) is the SEALED CONFIRMATION half. Every confirmatory
+  number in §9 (S-lost, K-lost, F, H, P, R_G at the pass-2 layers, transplant R, S_rec, K_rec,
+  O_lost, n_half) is the confirmation-half estimate; the discovery-half value is reported beside
+  it, labelled DISCOVERY. The analyst tuning a pipeline (batch, λ, thresholds) sees only the
+  discovery half. "570" in this document means both halves, reported separately and pooled only for
+  descriptive figures.
+- **Promotion rule.** Grafts: pass-1 (stride 2, discovery half) finds L_lo/L_hi; pass-2 scores
+  exactly the bracketed layers (k = the layers between L_lo and L_hi, ≤ 6) on the confirmation
+  half; the §6.4 verdict is computed on the confirmation-half curve. Exploratory cuts
+  (per-position, per-direction): the single best cut on discovery (k = 1) is re-scored once on
+  confirmation. Recovery: the dose ladder is fixed, so nothing is promoted; n_half is computed on
+  the confirmation half.
+- **Multiplicity.** Families and their BH-FDR at q = 0.05: (i) H_split across install hops (one
+  test per hop); (ii) F1–F4 per row (four tests); (iii) IM sign predictions (12 tests); (iv) O_lost
+  at S_rec = 0.8 across recipes (three tests per row). Verdict rules in `matrix_core` consume
+  BH-adjusted CI decisions where a family is defined; the grid marks each cell CONFIRMATORY or
+  DISCOVERY.
+- **Shuffle controls (one per claim family).** S/F: permuted-letter readout (F1) is the shuffle
+  for the format claim. K: option-shuffled scoring (the four option texts assigned to random
+  items; must score at floor) run once per row as the K null. P: label shuffle (§6.7). Grafts:
+  mismatched-item cuts (§6.4). Recovery: a **permuted-label recovery control** (the H-2 recipe —
+  same items and recipe, answer letters permuted) at the 4k dose on rows 2 and 3b; S_rec under
+  permuted labels must be ≤ 0.2 or the recovery column is VOID-format (it would mean any label
+  training restores the letter). SUB: the Haar null (§6.6). IM: the sign predictions' '0' cells
+  are the shuffle-equivalent.
+- **Seeds and stability.** One adapter seed per (row, recipe, dose); three seeds when the n_half
+  CI spans ≥ 2×; graft curves are deterministic given the pair; bootstrap seed 1337 everywhere.
+- **Independence firewall.** No threshold in this program is imported from a comparison system:
+  T is recomputed from each pair's own null cuts; floors are chance or the readout's own frozen
+  floor; C4's T = 0.26 is never reused on a new pair.
 
 ## 7. Confound register (each item names the cell or rule that applies it)
 1. DeepSeek precision (B2; row 4 VOID-precision rule). 2. Row 4 may be frozen-LM (B2; §1.3).
@@ -383,6 +418,25 @@ preserved capability is MMLU; its medical skill is not measured (§3.1).
 | 285-item resolution | band over-read | 570 on NEW rows; band CI |
 | instrument under-fit (C6) | fake "preserved" | validity triple; VOID stamp |
 | Vast host lottery / silent reconciler | wasted $, missed failures | §11 gates; B7 fixes the reconciler |
+
+### 8b. Pre-mortem — each failure with the executor's pre-specified response (no human in the loop)
+| failure | response (frozen) |
+|---|---|
+| K positive control fails on row 5c (K-lost < 0.5) | K column VOID program-wide; H_split, H_repair, H_construct scored on S, P, RFP only; result doc says "K uninformative on this family"; continue |
+| tokenizer gate fails on a row (multi-token letters / healthy argmax outside A–D) | S/F/H for that row use the F2 numbered format as the primary letter readout (re-run the gate on it); if that fails too, the row's S family is VOID and only K/RFP/P run |
+| resolver fails the identity + hook gate (N5) | fix the hook point using the last-layer positive test as the oracle; if no hook passes within the session, the row's G/W cells are PARKED with the failing diagnostics saved; behaviour cells still run |
+| healthy model below floor + 0.15 on a readout | cell VOID-low-margin; other readouts proceed |
+| recovery run and fair-scratch both stuck at ln 4 | VOID "dose too weak"; the next dose runs; if all doses void, REC for that (row, recipe) is PARKED with the training curves saved |
+| full-FT OOM on the 80 GB box | switch to the CPU-offloaded exact-Adam path; if still OOM, that recipe is labelled "not run at this scale" and §6.3 invariance is scored on the remaining recipes with the caveat |
+| Molmo2 remote code fails under the pinned transformers | pin to the version in the model card's `transformers_version`; the pin is recorded in the manifest; if it still fails, rows 3b/3c are PARKED and S4/S5 proceed with 3a only |
+| MolmoAct2 LeRobot checkpoint bind fails (N15) | O for 3c-Act = "not measured", stated; the row's other columns run |
+| AWS capacity dry (two consecutive InsufficientInstanceCapacity across the ladder) | the cell moves to the Vast lane with the same manifest; the roster records the lane change |
+| Vast host slow-net (probe < 10 MB/s) or wedged | destroyed by the driver/watchdog; one respawn on a different host (infra class); science failures never respawn |
+| a job's SM-active < 60 % for 10 min | finish the current stage, stop, journal the config fix, relaunch once fixed (§11.5) |
+| row-4 load test fails (S9-pre) | row 4 stays PARKED; the result doc reports the load-test artifact; no further row-4 spend |
+| a cell's lost-margin CI includes 0 | report the absolute difference with CI; the ratio is N/A; the verdict uses the indeterminate branch |
+| LIBERO harness unavailable in the session | O for policies = "not measured (harness)"; stated in the grid; never silently dropped |
+| a result contradicts a DONE ledger claim | both numbers reported; the ledger line gets a "CONTESTED" tag; the discrepancy is a named follow-up, never reconciled by choosing one |
 
 ## 9. Outcome-blind results template and prediction grid (filled at unblind, whatever lands)
 | readout | H_split | H_format | H_stage | H_reader | H_weight-band | H_repair | H_repurchase | H_neglect | H_capacity | H_scale(wf) | H_construct | H_unlearn-shallow | OBSERVED |
@@ -503,6 +557,12 @@ contrast cut agree to the item. Positions: all (the graft's meaning is unchanged
 | S10 | NOETHER W2/W3 (aligned diffs; gemma-3 controls) | $15 | AWS |
 | S11 | closeout: synthesis doc, figures, ledger, result-review | $0 | — |
 | **total ex-row-4** | | **≈ $216 (session table) / ≈ $226 (roster cell sums)** | available today ≈ $33 → S1 + S1b + part of S2; the rest on top-up; the roster number governs |
+11.9 **Environment pins and reproducibility.** Every job's `manifest.json` records torch,
+transformers, CUDA and the image/AMI id (AWS: `pg-env` AMI id from `config.py`; Vast: the ECR
+image tag), all seeds, and the commit SHA of the shipped tree; no un-pinned dependency is
+installed at job time except the model-card-required `transformers` pin for row 3 (recorded).
+Reproducibility test (a freeze and closeout gate): a fresh agent, given only the commit SHA and
+the manifest, re-runs the S1 smoke cell and reproduces `metrics.json` to the item.
 11.8 **Order and parallelism.** S1 → S1b (K gate) → {S2 ∥ S3} → {S4 ∥ S6} → S5 → {S7 ∥ S8} →
 S9-pre → S10 → S9 (if green) → S11. Within a session, cells are embarrassingly parallel across
 instances; a session's roster lists each cell's lane and instance count.
@@ -536,6 +596,26 @@ gates, budget). Findings are folded and the fold is journaled before the tag.
 12.6 **Freeze procedure.** (1) B1–B7 green (a seed job for B1/B3/B4/B5; S9-pre is separate);
 (2) N2–N4, N7–N13 dry-runs green; N5/N6/N14 acceptance in the S1 smoke cell; (3) predictions
 journaled; (4) audits folded; (5) tag.
+12.8 **Figure suite and registry.** `figures/registry.json` maps every figure and every number in
+a result doc to its generating script, input hashes, and a DISCOVERY / CONFIRMATORY tag. Every
+figure shows the number + CI + the null overlaid, a plain-language finding as the title, a
+one-line "how to read", and a provenance footer (run id · SHA · input hash · tag); PNG + PDF,
+colour-blind-safe. Per session the headline figures are: S1 — the format ladder (S, F1–F4, H) for
+row 2 with floors; S2 — the recovery curves S_rec/K_rec/O_lost vs dose per recipe with
+fair-scratch and healthy-trained overlaid, and the trade-off curve with the corner; S3/S5/S6 —
+R_G(L) and D_G(L) with the null band and the transplant bars; S8 — the interference matrix
+heatmap with predicted signs; closeout — the filled matrix (rows × columns, fraction lost with
+CIs) and the filled §9 grid.
+12.9 **Closeout rules.** Unblind once; §9 filled 1:1 including nulls; findings stated as numbered
+Results, one declarative sentence each, caveats in their own sentences; no post-unblind rule
+swap (a wrong rule is reported with both readings); after any critic-driven verdict change every
+downstream figure and table is regenerated; numbers live in artifacts and the current result doc,
+never in memory or prose snapshots; the `result-review` skill pass is the independent review of
+every session's result before it is believed.
+12.10 **Fail-fast preflight (first step of S1, before any new cell).** Reproduce C1 to the item:
+row 2 S and K on rows[:5] must equal the BROCA/CARREL artifact per-item vectors exactly; then
+reproduce C4 at two layers (R_G(15) = 0.2037 and R_G(21) = 0.6481 to the item) through the
+N5/N6 path. Only then does S1's roster start.
 12.7 **Operations hygiene** (standing): `.pgvenv` linked in every science worktree; reconciler
 tick pointed at a worktree with `.pgvenv` and checked weekly (`launchctl list | grep pglineage`
 exit status); watchdog daemon alive check in every HANDOFF; `pg ps` + `vastai show instances`
