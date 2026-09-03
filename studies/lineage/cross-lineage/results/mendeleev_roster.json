@@ -1167,12 +1167,13 @@
    "col": "INS",
    "session": "S8",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 5.0,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "no runnable cell exists: the \u00a76.11 three-instrument battery (well-fit crosscoder, transferred Gemma Scope SAE, W9 diff-SAE) has no job module \u2014 spec \u00a710 lists no INS job among N1-N17, and `matrix_launch.gid_kind` types it `other`, which `pack_cmd` refuses. Un-park when the job lands."
   },
   {
    "id": "2-10B:S",
@@ -2800,12 +2801,13 @@
    "col": "INS",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 5.0,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "no runnable cell exists: the \u00a76.11 three-instrument battery (well-fit crosscoder, transferred Gemma Scope SAE, W9 diff-SAE) has no job module \u2014 spec \u00a710 lists no INS job among N1-N17, and `matrix_launch.gid_kind` types it `other`, which `pack_cmd` refuses. Un-park when the job lands."
   },
   {
    "id": "5b:S",
@@ -3225,12 +3227,13 @@
    "col": "INS",
    "session": "S8",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 2.0,
    "est_usd": 5.0,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "no runnable cell exists: the \u00a76.11 three-instrument battery (well-fit crosscoder, transferred Gemma Scope SAE, W9 diff-SAE) has no job module \u2014 spec \u00a710 lists no INS job among N1-N17, and `matrix_launch.gid_kind` types it `other`, which `pack_cmd` refuses. Un-park when the job lands."
   },
   {
    "id": "6:S",
@@ -4639,7 +4642,7 @@
    "row": "2-10B",
    "col": "REC-r512-scratch",
    "session": "S3",
-   "lane": "aws",
+   "lane": "vast80",
    "status": "NEW",
    "claim_ids": [],
    "artifact": null,
@@ -4647,7 +4650,8 @@
    "est_usd": 3.5,
    "depends_on": [
     "2-10B:REC-r512"
-   ]
+   ],
+   "reason": "lane corrected aws -> vast80 2026-09-03: spec \u00a711.2 puts the 10B r512 recovery at ~51 GB, 'it does not fit the L40S', and infra/vast/manifests/mdl_rec_r512_row2-10B.json already carries this fair-scratch twin beside the rec arm in ONE Hopper rental"
   },
   {
    "id": "3b:REC-r512-scratch",
@@ -4886,14 +4890,15 @@
    "col": "NOETHER-W2W3",
    "session": "S10",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "artifact": null,
    "claim_ids": [],
    "est_gpu_h": 6.0,
    "est_usd": 15.0,
    "depends_on": [
     "noether:W1"
-   ]
+   ],
+   "reason": "depends on noether:W1, which is unrun, AND on a job that does not exist: W2/W3 are aligned diffs + gemma-3 controls (\u00a7S10), not `noether_sweep` (which is W1). Un-park when W1 banks and the job lands."
   }
  ]
 }

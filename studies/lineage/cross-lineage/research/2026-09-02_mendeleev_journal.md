@@ -838,3 +838,59 @@ dirs present, nothing unnamed); `matrix_vast.weights_plan` unchanged for rows 1a
 the quota full and free, launching nothing. The interpreter question behind two contradictory dry-run
 reports is settled in `MENDELEEV_OPERATIONS.md`: `.pgvenv` has no torch by design, Homebrew `python3`
 has torch 2.11.0, and both agents were right about their own interpreter.
+
+
+## 2026-09-03 · queue coverage is now a verified property, not an assumption
+"The queue covers the roster" was the last load-bearing claim in this program nobody checked. It is now
+`scripts/matrix_check.py --coverage`: it maps every NEW cell through `matrix_launch.gid_kind` — the same
+function `groups_for` uses, never a re-implementation — looks its group up in the QUEUE under the cell's
+own session, and prints what is left over, by row, with counts and a summary line that says INCOMPLETE
+and exits 1 whenever a leftover could actually have been launched. The default (no-flag) run prints the
+summary line too, so no report can quote a headline without it.
+
+What it caught on its first run: **46 NEW cells in 34 groups that no QUEUE entry named** — they would
+never have launched and nothing would have said so. Queued now (15 new entries, behaviour-before-graft,
+5c before every recovery pack, a row's behaviour before its recovery pack, cheap rows first): row-2
+REC-full / full-scratch / r512-scratch / r64-scratch / healthy-trained; 1a and 1b-pi0 REC-r512; the ten
+AWS-lane 3b recovery arms (r512, r64, their scratch twins, healthy-trained, permuted-label, REH, GB, IM,
+SUB); 3c-Act and 3c-ER grafts; 3c-Act REC-r512 + scratch; 7a REC-r512 + scratch.
+
+Parked with the reason on the cell, rather than left silently unnamed: `2:INS`, `5:INS`, `5c:INS` (the
+§6.11 three-instrument battery has no job module — §10 lists no INS job among N1–N17) and `noether:W2W3`
+(depends on the unrun `noether:W1` and on a job that does not exist; `noether_sweep` is W1).
+
+Three things the check surfaced that were about to cost GPU time:
+- `2-10B:REC-r512-scratch` carried lane `aws`, but §11.2 (corrected 2026-09-03) puts the 10B r512
+  recovery at ≈ 51 GB — "it does not fit the L40S" — and `infra/vast/manifests/mdl_rec_r512_row2-10B.json`
+  already carries that fair-scratch twin beside the rec arm in ONE Hopper rental. Lane corrected to
+  `vast80`; it is the Vast lane's cell, not a queue entry.
+- Every recovery group whose row's behaviour is not DONE now DEFERS (loudly) instead of asserting inside
+  `pack_cmd` and aborting the whole fill. `matrix_recovery._load_behaviour` asserts cols.S/K for both
+  models on both halves before a weight loads, and behaviour metrics.json is written incrementally, so a
+  RUNNING behaviour cell is not a satisfied dependency — it is a boot bought for nothing.
+- The graft template passed `--transplant` on every row. Row 3c-ER has G and no W cell (§3: the
+  transplant runs only where a loss exists), so that flag bought an unrostered pass. It is now emitted
+  only when the group owns a W cell; the frozen bracketing is unchanged everywhere else.
+
+Coverage of the Vast lane is verified the same way rather than assumed: that lane has no queue at all,
+only hand-written manifests, so the check matches each vast-lane group against
+`infra/vast/manifests/mdl_*.json` by job signature (module, row, recipe, arm, flags) and by `cell_id`.
+Result: `2-10B` rec+scratch, `3b` REC-full, row-4 load test and row-6 behaviour are all named by a
+manifest; **`3b:REC-full-scratch` is named by none** — `mdl_rec_full_row3b.json` has the rec arm only,
+where `mdl_rec_r512_row2-10B.json` carries both arms in one rental. That is the one remaining hole and
+the check reports it (`VAST-NO-MFST`, exit 1) until a manifest cell exists; adding one changes a spend
+bound, so it is left to the lead rather than guessed at here.
+
+Two further defects reported and NOT fixed (they are the lead's call, and one needs a science decision):
+`groups_for` builds the SUB arm as `--sub` with no `--unrelated-adapter`, which `matrix_recovery._parse`
+rejects outright ("--sub needs --unrelated-adapter (the binding D9 null; Haar alone cannot fail)") — so
+`2_SUB` and `3b_SUB` will die at argparse until the D9 null adapter is plumbed; and the static Vast
+manifests `mdl_S1b_5c_beh_5c_graft.json` and `mdl_S2_2_graft_2_W.json` still carry `--then-transplant`,
+the flag matrix_graft has never had and that 8ce1a2ab fixed on the AWS side.
+
+Verified: `.pgvenv/bin/python scripts/matrix_check.py --coverage` (COVERAGE INCOMPLETE only on the one
+manifest hole above; QUEUE-GAP 0, NO-JOB 0, dead entries 0); every QUEUE entry rendered end to end
+through `groups_for` + `pack_cmd` against the live roster (each pack either READY with its steps or
+DEFER with its reason, none asserting); `py_compile` on both edited modules; and
+`/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_graft,matrix_recovery} --dryrun`
+plus `-m infra.pg.matrix_models --dryrun` all PASS.

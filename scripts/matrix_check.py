@@ -3,6 +3,7 @@
   python scripts/matrix_check.py            # print counts + regenerate MENDELEEV_STATUS.md
   python scripts/matrix_check.py --launch S2  # refuse (exit 1) unless HANDOFF_S1*.md exists and no RUNNING cell lacks a handle
   python scripts/matrix_check.py --lint <result.md>   # bare numbers without a claim ID / artifact path on the same line
+  python scripts/matrix_check.py --coverage   # every NEW cell the launch QUEUE does not name, by row; exit 1 if launchable
 
 Pure python; run locally. The first printed line is ALWAYS the run/unrun/parked count over the full roster."""
 import argparse
@@ -78,6 +79,151 @@ def lint(path):
     return bad
 
 
+MANIFESTS = ROOT / "infra/vast/manifests"
+
+
+def _sig(job, args):
+    """What a job invocation IS — (module, row, recipe, arm, flags) — ignoring `--smoke`,
+    `--behaviour-metrics`, `--cols` and `--halves`, which say how much of it is run, not which cell it
+    is. Both sides of the comparison are built by this one function."""
+    t = args.split()
+    val = lambda k, d: t[t.index(k) + 1] if k in t else d
+    flags = tuple(sorted(f for f in ("--gb", "--sub", "--im", "--load-test-only") if f in t))
+    return (job.rsplit(".", 1)[-1], val("--row", ""), val("--recipe", "r512"), val("--arm", "rec"), flags)
+
+
+def vast_planned():
+    """{signature: [manifest]} over `infra/vast/manifests/mdl_*.json`, plus `_cell_ids` -> {cell_id:
+    [manifest]}. The Vast lane has NO queue — `scripts/matrix_vast.py rent --pack <gid>` is
+    operator-driven and the static manifests are hand-written — so this is the only artifact that says
+    what that lane can actually rent today."""
+    out = {"_cell_ids": {}}
+    for p in sorted(MANIFESTS.glob("mdl_*.json")):
+        m = json.loads(p.read_text())
+        for cid in str(m.get("cell_id", "")).split(","):
+            if cid.strip():
+                out["_cell_ids"].setdefault(cid.strip(), []).append(p.name)
+        for c in m.get("cells", []):
+            if c.get("id") != "smoke":
+                out.setdefault(_sig(c.get("job", ""), c.get("args", "")), []).append(p.name)
+    return out
+
+
+def coverage(r):
+    """Does the launch QUEUE name every unrun roster cell? Returns (groups, aliases, dead, offline).
+
+    Coverage is the thing this program assumed and never verified. On 2026-09-03 the QUEUE named 46 NEW
+    cells' worth of nothing — row-6 behaviour, the INS instrument cells, most of the 3b/3c recovery arms,
+    the row-4 load test, NOETHER W2/W3 — and one entry was misspelled (`2_REC_permuted_label_ctrl` for
+    the gid `2_rec_permuted_label_ctrl`), so its pack launched only its other half. A cell no entry names
+    never launches and NOTHING says so: that is a plan that looks like coverage and is not.
+
+    Every NEW cell is mapped through `matrix_launch.gid_kind` — the SAME function `groups_for` uses,
+    never a re-implementation — and its group looked up in the QUEUE under the cell's OWN session. A
+    group the QUEUE does not name gets a verdict:
+      QUEUE-GAP  AWS lane, a real job module: the launcher could run it today and does not. Must be 0.
+      VAST-LANE  lane `vast*` AND a manifest in `infra/vast/manifests/` names it: that lane has no
+                 queue (`scripts/matrix_vast.py rent --pack G` is operator-driven), so it is an
+                 explained remainder, not a gap.
+      VAST-NO-MFST  lane `vast*` and NO manifest names it: as unlaunchable as a QUEUE gap, on the
+                 other lane. Must be 0.
+      NO-JOB     `gid_kind` kind `other`: no job module exists and `pack_cmd` refuses it. Build it or
+                 PARK the cell with the reason — never leave it NEW and unnamed.
+    QUEUE entries that match nothing are split too: an ALIAS names a column that folds into a group the
+    same entry already carries (`2_W` → `2_graft`) and is redundant, not dead; anything else is DEAD."""
+    sys.path.insert(0, str(ROOT))
+    from scripts import matrix_launch as ML
+    queued = {}
+    for sess, pack in ML.QUEUE:
+        for gid in pack.split("+"):
+            queued.setdefault(sess, set()).add(gid)
+    groups, offline = {}, []
+    for c in r["cells"]:
+        if c["status"] != "NEW":
+            continue
+        gk = ML.gid_kind(c["row"], c["col"])
+        if gk is None:
+            offline.append(c["id"])           # e.g. `recipe-invariance`: computed offline, no job
+            continue
+        gid, kind = gk
+        if gid in queued.get(c["session"], set()):
+            continue
+        e = groups.setdefault((c["row"], c["session"], gid), {"kind": kind, "lanes": set(), "cols": []})
+        e["lanes"].add(c["lane"]); e["cols"].append(c["col"])
+    planned, by_session = vast_planned(), {}
+    for (row, sess, gid), e in groups.items():
+        # Lane first, kind second: the QUEUE is the AWS lane's plan, so a `vast*` cell is the Vast
+        # lane's business whatever `gid_kind` calls it (row 4's load test is kind `other` AND has the
+        # hand-written manifest `infra/vast/manifests/mdl_s9pre_row4.json`).
+        if not all(l.startswith("vast") for l in e["lanes"]):
+            e["verdict"] = "NO-JOB" if e["kind"] == "other" else "QUEUE-GAP"
+            continue
+        # …and "the Vast lane covers it" is VERIFIED, not assumed: that lane has no queue, only
+        # hand-written manifests, so a vast cell no manifest names is as unlaunchable as a QUEUE gap.
+        job = by_session.setdefault(sess, ML.groups_for(r, sess)).get(gid, {})
+        want = _sig(job.get("module", ""), job.get("args", ""))
+        # the roster's OWN cell id, not `row:col` — row 4's load test is id `4:S9-pre`, col `load-test`
+        ids = {c["id"] for c in r["cells"]
+               if c["status"] == "NEW" and ML.gid_kind(c["row"], c["col"]) == (gid, e["kind"])}
+        hit = sorted({m for k, ms in planned.items() if k == want for m in ms} |
+                     {m for cid, ms in planned["_cell_ids"].items() for m in ms
+                      if cid in ids or cid == f"{row}:*" or cid == gid})
+        e["verdict"], e["manifest"] = ("VAST-LANE" if hit else "VAST-NO-MFST"), hit
+    # unmatched QUEUE entries, split into redundant aliases and dead names
+    real = {}
+    for c in r["cells"]:
+        gk = ML.gid_kind(c["row"], c["col"])
+        if gk is not None:
+            real.setdefault(c["session"], {})[f"{c['row']}_{c['col']}"] = gk[0]
+    aliases, dead = [], []
+    for sess, gid, elsewhere in ML.queue_defects(r):
+        tgt = real.get(sess, {}).get(gid)
+        (aliases if tgt and tgt in queued.get(sess, set()) else dead).append((sess, gid, tgt or elsewhere))
+    return groups, aliases, dead, offline
+
+
+def print_coverage(r, verbose=True):
+    """Print the coverage report grouped by row and return the summary line (non-zero counts when the
+    QUEUE does not cover the roster). `rc != 0` for a QUEUE-GAP, a VAST-NO-MFST, a NO-JOB NEW cell, or
+    a dead QUEUE entry — every one of those is a cell that silently never launches."""
+    groups, aliases, dead, offline = coverage(r)
+    n_new = sum(1 for c in r["cells"] if c["status"] == "NEW")
+    from collections import Counter
+    cells = Counter(); grp = Counter()
+    for (row, sess, gid), e in sorted(groups.items()):
+        cells[e["verdict"]] += len(e["cols"]); grp[e["verdict"]] += 1
+    if verbose:
+        print(f"\ncoverage of the {n_new}-cell NEW set by scripts/matrix_launch.QUEUE:")
+        last = None
+        for (row, sess, gid), e in sorted(groups.items(), key=lambda x: (x[0][0], x[1]["verdict"], x[0][2])):
+            if row != last:
+                n = sum(len(v["cols"]) for (rr, _, _), v in groups.items() if rr == row)
+                print(f"  row {row} — {n} uncovered NEW cell(s)"); last = row
+            print(f"    {e['verdict']:12s} {sess:6s} {gid:30s} kind={e['kind']:6s} n={len(e['cols']):2d} "
+                  f"lane={'/'.join(sorted(e['lanes']))} cols={','.join(e['cols'])}"
+                  + (f" manifest={','.join(e['manifest'])}" if e.get("manifest") else ""))
+        if not groups:
+            print("  (none — every NEW cell is named by a QUEUE entry)")
+        for sess, gid, tgt in aliases:
+            print(f"  alias    QUEUE ({sess}, {gid}) is redundant: that column folds into {tgt}, already in the entry")
+        for sess, gid, tgt in dead:
+            print(f"  DEAD     QUEUE ({sess}, {gid}) matches no roster cell in {sess} ({tgt}) — it can NEVER launch")
+        if offline:
+            print(f"  offline  {len(offline)} NEW cell(s) produce no job by design: {offline}")
+        failed = [c["id"] for c in r["cells"] if c["status"] == "FAILED"]
+        if failed:
+            print(f"  note     {len(failed)} FAILED cell(s) are outside the NEW set, so no queue entry can "
+                  f"re-launch them until they are marked NEW: {failed}")
+    bad = cells["QUEUE-GAP"] + cells["VAST-NO-MFST"] + cells["NO-JOB"] + len(dead)
+    line = (f"COVERAGE{' INCOMPLETE' if bad else ' OK'}: {n_new} NEW cells, "
+            f"{n_new - sum(cells.values()) - len(offline)} named by a QUEUE entry, {sum(cells.values())} not "
+            f"(QUEUE-GAP {cells['QUEUE-GAP']} in {grp['QUEUE-GAP']} group(s), VAST-LANE {cells['VAST-LANE']} in "
+            f"{grp['VAST-LANE']} with a manifest, VAST-NO-MFST {cells['VAST-NO-MFST']} in {grp['VAST-NO-MFST']}, "
+            f"NO-JOB {cells['NO-JOB']} in {grp['NO-JOB']}); dead QUEUE entries {len(dead)}, "
+            f"redundant aliases {len(aliases)}, offline-by-design {len(offline)}")
+    return line, (1 if bad else 0)
+
+
 def write_status(r):
     c = counts(r)
     by_s = {}
@@ -113,11 +259,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--launch", help="session about to launch; exit 1 if gates fail")
     ap.add_argument("--lint", help="result doc to lint for bare numbers")
+    ap.add_argument("--coverage", action="store_true",
+                    help="list every NEW cell the launch QUEUE does not name, by row; exit 1 if any is launchable")
     a = ap.parse_args()
     r = load()
     print(headline(r))
     write_status(r)
     rc = 0
+    # Always printed, so "the queue covers the roster" is a verified line in every report and not an
+    # assumption. Only `--coverage` prints the per-row detail and only `--coverage` can exit non-zero:
+    # `matrix_launch.save()` runs this script with check=True after every roster write.
+    line, cov_rc = print_coverage(r, verbose=a.coverage)
+    print(line)
+    if a.coverage:
+        rc = rc or cov_rc
     if a.launch:
         ok, why = handoff_ok(a.launch)
         orphans = running_without_handle(r)

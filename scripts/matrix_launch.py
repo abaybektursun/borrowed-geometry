@@ -229,13 +229,21 @@ def groups_for(r, session):
             # (whole instance wasted) and `5c_beh+5c_graft` (the K positive control's graft half, after
             # 82 min of behaviour work had already banked). `--then-pass2 --transplant` is exactly the
             # pair matrix_graft's own self-test drives (its `--dryrun` block), so a dry-run covers it.
-            e["args"] = f"--row {row} --pass 1 --stride 2 --then-pass2 --transplant"
+            # `--transplant` only when this group actually OWNS a W cell. Row 3c-ER has G and no W (the
+            # spec runs the transplant only where a loss exists, §3), so the flat template would have
+            # bought an unrostered transplant pass on every 3c-ER graft. Every row that has both keeps
+            # the frozen bracketing (pass 1 → pass 2 → W in ONE job, no human between passes).
+            e["args"] = f"--row {row} --pass 1 --stride 2 --then-pass2" + (" --transplant" if "W" in e["cols"] else "")
         elif e["kind"] == "rec":
             col = e["cols"][0]
             recipe = "r512" if "r512" in col else ("r64" if "r64" in col else ("full" if "full" in col else "r512"))
             arm = "scratch" if col.endswith("scratch") else ("healthy" if "healthy" in col else (
                 "permuted" if "permuted" in col else ("reh" if col == "REH" else "rec")))
             sub = {"GB": " --gb", "SUB": " --sub", "IM": " --im all"}.get(col, "")
+            # No `--adam-offload` here on purpose: spec §11.2 places row-2 full-FT on the L40S at
+            # "≈ 38 GB nominal on-GPU" (decoder scope 2.0 B, not the 3 B of the whole model) with the
+            # offload as the FALLBACK if that OOMs. Passing it up front would trade the frozen nominal
+            # path for a slower host-side one on an estimate the spec already made from the real scope.
             e["module"] = "infra.aws_pg.jobs.matrix_recovery"
             e["args"] = f"--row {row} --recipe {recipe} --arm {arm}{sub} --behaviour-metrics s3://{BUCKET}/results/mdl/{{beh_prefix}}/out/metrics.json"
         elif e["kind"] == "noether":
@@ -278,8 +286,15 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
             if beh in gids:
                 args = args.replace(f"s3://{BUCKET}/results/mdl/{{beh_prefix}}/out/metrics.json", f"out/{beh}/metrics.json")
             else:
-                done = [c for c in r["cells"] if c["row"] == e["row"] and c["col"] == "S" and c.get("artifact")]
-                assert done, f"{gid}: no behaviour artifact for row {e['row']} — run the behaviour job first"
+                # DONE, not merely "has an artifact": `matrix_recovery._load_behaviour` asserts
+                # cols.S/K for both models on both halves before it loads a weight, and the behaviour
+                # job writes metrics.json incrementally, so a RUNNING behaviour cell can hand this job a
+                # half-written file and buy a boot for nothing.
+                done = [c for c in r["cells"] if c["row"] == e["row"] and c["col"] == "S"
+                        and c["status"] == "DONE" and c.get("artifact")]
+                assert done, (f"{gid}: row {e['row']} has no DONE behaviour cell "
+                              f"({[c['status'] for c in r['cells'] if c['row'] == e['row'] and c['col'] == 'S']}) "
+                              "— run the behaviour job first (`fill` defers this pack by itself)")
                 args = args.replace("{beh_prefix}", done[0]["artifact"].replace("results/mdl/", "", 1))
         steps.append({"name": gid, "module": e["module"], "args": args})
         if S3_CACHED.get(e["row"]):
@@ -292,6 +307,25 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
     run = (f"{PG} run infra.aws_pg.jobs.pipeline --args \" --steps-s3 s3://{BUCKET}/{prefix}/steps.json\" --type {TYPES}{w} "
            f"--s3-prefix {prefix} --budget-min {min(budget, 1380)} --json --detach")
     return prefix, gids, up, run
+
+
+def beh_pending(r, g, gids):
+    """[(gid, row, status)] for every group in this pack that needs a BANKED behaviour metrics.json the
+    roster does not have yet.
+
+    `pack_cmd` asserts on this, which would abort the WHOLE fill and take every later pack with it. The
+    QUEUE is ordered behaviour-before-recovery, so the right response is to DEFER this pack and keep
+    filling: the dependency lands when that behaviour cell is collected. A row whose behaviour rides in
+    the SAME pack is not pending — the pipeline sequences it and the arg becomes `out/<row>_beh/…`."""
+    out = []
+    for gid in gids:
+        if "{beh_prefix}" not in g[gid]["args"] or f"{g[gid]['row']}_beh" in gids:
+            continue
+        row = g[gid]["row"]
+        s = [c for c in r["cells"] if c["row"] == row and c["col"] == "S"]
+        if not any(c["status"] == "DONE" and c.get("artifact") for c in s):
+            out.append((gid, row, "/".join(sorted({c["status"] for c in s})) or "no S cell"))
+    return out
 
 
 # Wave order: each entry is (session, pack). A pack runs as ONE self-sequencing instance. Dependencies are
@@ -318,6 +352,31 @@ QUEUE = [
     # permuted-label control could never launch. Caught by the UNMATCHED warning on 2026-09-03.
     ("S2", "2_rec_r64+2_rec_permuted_label_ctrl"),
     ("S5", "3b_graft+3b_W"),
+    # ---- 2026-09-03: the 34 groups (46 NEW cells) NO queue entry named ------------------------------
+    # `matrix_check.py --coverage` enumerates every NEW cell, maps it through `gid_kind` (the same
+    # function `groups_for` uses) and lists the groups the QUEUE misses. It found 46 unnamed cells: they
+    # would never have launched and nothing would have said so. Order below: grafts (they need only the
+    # row's behaviour, which is queued above) → row-2 recovery (the MDE row, 3B, cheapest) → the other
+    # 3B rows → 3b (4B) → 3c-Act → 7a (the unlearning ladder). Recovery packs are ≤ 2 groups so the
+    # pack budget stays under `pack_cmd`'s 1380-min cap.
+    ("S5", "3c-Act_graft+3c-ER_graft"),
+    ("S2", "2_rec_r512_scratch+2_rec_r64_scratch"),    # the fair-scratch twins of the two LoRA arms
+    ("S2", "2_rec_full+2_rec_full_scratch"),
+    ("S2", "2_rec_healthy_trained"),                   # the teaching ceiling
+    ("S3", "1a_rec_r512"),
+    ("S3", "1b-pi0_rec_r512"),
+    # NOT `2-10B_rec_r512_scratch`: spec §11.2 (corrected 2026-09-03) puts the 10B r512 recovery at
+    # ≈ 51 GB — "it does not fit the L40S" — and `infra/vast/manifests/mdl_rec_r512_row2-10B.json`
+    # already runs the rec arm AND its fair-scratch twin in ONE Hopper rental (one 10B pair load). The
+    # roster carried lane `aws` on the scratch twin alone; that lane was corrected to `vast80` rather
+    # than queued here, or the pack would have booted an L40S to OOM.
+    ("S5", "3b_rec_r512+3b_rec_r512_scratch"),
+    ("S5", "3b_rec_r64+3b_rec_r64_scratch"),
+    ("S5", "3b_rec_healthy_trained+3b_rec_permuted_label_ctrl"),
+    ("S5", "3b_REH+3b_GB"),
+    ("S5", "3b_IM+3b_SUB"),
+    ("S5", "3c-Act_rec_r512+3c-Act_rec_r512_scratch"),
+    ("S6", "7a_rec_r512+7a_rec_r512_scratch"),
     ("S7", "noether_W1"),
     # ---- §6.5 forward-fix re-runs (2026-09-03), LAST on purpose ------------------------------------
     # The ppl column of these four rows was banked by jobs that launched before the shell-forward fix
@@ -371,9 +430,9 @@ def free_slots(verbose=True):
 
 def cmd_fill(r, smoke, attempt, dry):
     """Launch the next queued packs into every free quota slot. Skips (quietly) a pack whose cells are
-    all already RUNNING/DONE/VOID/PARKED, warns LOUDLY about a pack that matches no roster cell at all,
-    and stops at the first pack that cannot launch (capacity), so a dry pool does not burn the queue.
-    Idempotent: safe to run on a timer.
+    all already RUNNING/DONE/VOID/PARKED, DEFERS (loudly) one whose behaviour dependency has not banked
+    yet, warns LOUDLY about a pack that matches no roster cell at all, and stops at the first pack that
+    cannot launch (capacity), so a dry pool does not burn the queue. Idempotent: safe to run on a timer.
 
     Returns the list of unmatched QUEUE entries, [(session, gid, sessions_that_do_hold_it)] — empty when
     the queue is clean. A caller can act on a non-empty return; the queue entry that produced it is a
@@ -402,6 +461,11 @@ def cmd_fill(r, smoke, attempt, dry):
                 done = "; ".join(f"{x}: " + ", ".join(f"{k} {n}" for k, n in sorted(v.items()))
                                  for x, v in have.items())
                 print(f"  skip [{sess} {pack}]: no NEW cells ({done})")
+            continue
+        pending = beh_pending(r, g, gids)
+        if pending:
+            print(f"  defer [{sess} {pack}]: " + "; ".join(
+                f"{gid} needs row {row}'s behaviour metrics, which is {st}" for gid, row, st in pending))
             continue
         prefix, gids2, up, run = pack_cmd("+".join(gids), g, r, sess, attempt, smoke)
         print(f"[{sess} {pack}] {sum(len(g[x]['cells']) for x in gids2)} cells -> {prefix}")
