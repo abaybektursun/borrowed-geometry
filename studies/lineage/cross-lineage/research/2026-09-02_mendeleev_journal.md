@@ -1073,3 +1073,27 @@ three Vast manifests and their journal entry — under my message. I staged only
 shared worktree in between. Nothing was lost or altered; their content is on the branch in the wrong
 commit. Later commits here use the pathspec form (`git commit -- <paths>`), which cannot sweep the
 index. Any agent committing in a shared worktree should do the same.
+
+**Not my lane, but it is burning instances right now: the graft column cannot run on AWS.** Both
+graft packs launched today died at the same line, before a single cut was measured:
+
+    infra/aws_pg/jobs/matrix_graft.py:185  fwd.batch_size = BATCH
+    AttributeError: 'dict' object has no attribute 'batch_size'
+    results/mdl/S1b/5c_graft/fix4   STATUS exit=1
+    results/mdl/S2/2_graft/af50     same traceback, ~3 min after the step started
+
+`matrix_models.load_pair(row, device, which=("before","after"))` returns a MEMBER DICT per side —
+`{"fwd": Forward, "model":…, "tok":…, "shell":…}` — and no top-level `manifest` key. `launch` passes
+`pair["before"]` straight into `ctx.attach`, which expects the `Forward`. Both the cached path
+(`load_side` → `pair[SIDE[side]]`) and the uncached one hand over the same dict, so the fix belongs
+in `attach` (take the member, use `member["fwd"]`), not at one call site. A second, silent
+consequence: `pair.get("manifest")` is always `None` against the real loader, so `bank.m
+["pair_manifest"]` — the graft artifacts' provenance field — would have been empty in every banked
+graft record even if the crash had not happened.
+
+The dry-run cannot catch this, and its docstring says the opposite. `_stub_load_pair`
+(matrix_graft.py:877) claims to "mirror matrix_models.load_pair's contract signature and return
+shape" and returns `{"before": <Forward>, "after": <Forward>, "manifest": {...}}` — a different shape
+from the real loader's. `matrix_graft --dryrun` PASSES today. A stub that mirrors a contract has to
+be checked against the contract, or it certifies the harness rather than the code. `1a_graft` is in
+flight now on the same code and will hit the same line when its graft step starts.
