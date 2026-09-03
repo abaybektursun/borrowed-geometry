@@ -424,6 +424,27 @@ def gates_stage(job, cols, halves):
     job.stage("gates")
 
 
+def samples_stage(job):
+    """Collect the real-inference samples every readout banked (actual prompt tail, the model's actual
+    prediction and top token, the candidates it scored, the decoded generation where there is one) into
+    ONE `out/samples.json` per cell, so the sample report can show real input and real output for every
+    eval without re-running anything. Requested 2026-09-03: every eval in the report carries real data."""
+    samples = {}
+    for col, per_model in job.m["cols"].items():
+        for model, per_half in per_model.items():
+            for half, rec in per_half.items():
+                if not isinstance(rec, dict):
+                    continue
+                sm = (rec.get("extra") or {}).get("samples")
+                if sm:
+                    samples.setdefault(col, {}).setdefault(model, {})[half] = {
+                        "acc": rec.get("acc"), "n": rec.get("n"), "floor": rec.get("floor"), "samples": sm}
+    job.m["samples_index"] = {c: sorted(v) for c, v in samples.items()}
+    _write_json(os.path.join(job.out, "samples.json"),
+                {"row": job.m["row"], "smoke": job.m.get("smoke"), "cols": samples})
+    job.stage("samples", n_cols=len(samples))
+
+
 def lost_stage(job, cols, halves):
     import numpy as np
     from infra.pg import matrix_core as MC
@@ -584,6 +605,7 @@ def run(a):
         job.stage(f"freed_{which}")
     gates_stage(job, a.cols, a.halves)
     lost_stage(job, a.cols, a.halves)
+    samples_stage(job)
     if a.preflight_c1:
         preflight_c1(job, a.preflight_c1, a.halves, items)
     _write_json(os.path.join(a.out, "controls.json"), {"gates": job.m["gates"], **job.m["controls"]})

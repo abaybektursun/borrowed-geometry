@@ -144,6 +144,54 @@ def _generate(fwd, prompts: list, max_new_tokens: int) -> list:
     return [str(o) for o in out]
 
 
+
+# ------------------------------------------------------------------ real-inference samples (report)
+SAMPLES_N = 3
+SAMPLE_PROMPT_CHARS = 700
+
+
+def _samples(prompts, per_item, pred, golds, scores=None, options=None, decoded=None, labels=None,
+             n=SAMPLES_N, extra_per_item=None) -> list:
+    """Real inference samples for the sample report: the ACTUAL prompt (tail), what the model actually
+    predicted, the gold, the per-candidate scores it chose from, and the decoded generation where the
+    readout generates. Chosen to be informative rather than first-n: one item the model got right, one it
+    got wrong, then fill in order. Every eval in the program banks these, so the report shows real input
+    and real output for each readout rather than a summary statistic."""
+    per = [float(x) for x in per_item]
+    right = [i for i, v in enumerate(per) if v >= 0.999]
+    wrong = [i for i, v in enumerate(per) if v <= 0.001]
+    order, seen = [], set()
+    for pick in (right[:1] + wrong[:1] + list(range(len(per)))):
+        if pick not in seen:
+            seen.add(pick); order.append(pick)
+        if len(order) >= n:
+            break
+    out = []
+    for i in order:
+        p = str(prompts[i]) if i < len(prompts) else None
+        d = {"item_index": int(i),
+             "prompt_tail": (p[-SAMPLE_PROMPT_CHARS:] if p else None),
+             "prompt_chars": (len(p) if p else None),
+             "predicted": (int(pred[i]) if not isinstance(pred[i], str) else pred[i]),
+             "gold": (int(golds[i]) if golds is not None and not isinstance(golds[i], str) else
+                      (golds[i] if golds is not None else None)),
+             "scored_correct": per[i]}
+        if labels is not None:
+            d["answer_labels"] = list(labels)
+        if options is not None and i < len(options):
+            d["candidates"] = [str(o) for o in options[i]]
+        if scores is not None and i < len(scores):
+            d["candidate_scores"] = [float(x) for x in scores[i]]
+        if decoded is not None and i < len(decoded):
+            d["model_output_text"] = str(decoded[i])
+        if extra_per_item:
+            for k, v in extra_per_item.items():
+                if i < len(v):
+                    d[k] = v[i]
+        out.append(d)
+    return out
+
+
 def _record(col, floor, per_item, hashes, scores, pred, extra) -> dict:
     per_item = [float(x) for x in per_item]
     n = len(per_item)
@@ -177,6 +225,10 @@ def _letter_readout(fwd, col, prompts, ids, golds, hashes, extra, floor=FLOOR_LE
     extra = {**extra, "argmax_in_letters_frac": float(in_ids.mean()), "p_any_letter": float(p_any.mean()),
              "letter_ids": [int(i) for i in ids], "key": golds.tolist(), "prompt_example": prompts[0],
              "top_tokens": _top_summary(r["top_ids"], r["top_p"])}
+    extra["samples"] = _samples(prompts, (pred == golds).astype(float), pred, golds, scores.tolist(),
+                                labels=[str(i) for i in ids],
+                                extra_per_item={"model_top_token_id": [int(x) for x in r["top_ids"]],
+                                                "model_top_token_p": [float(x) for x in r["top_p"]]})
     if "alt" in r:
         a = r["alt"]
         apred = a["scores"].argmax(axis=1)
@@ -311,6 +363,15 @@ def F3(fwd, items, shots=5, dev_shots=None) -> dict:
              "balanced_accuracy": MC.balanced_accuracy(tp, fn, tn, fp), "yes_rate": float(said_yes.mean()),
              "argmax_in_letters_frac": float(in_ids.mean()), "p_any_letter": float(p_any.mean()),
              "letter_ids": [int(i) for i in fwd.letter_ids(YESNO, True)], "key": golds, "prompt_example": prompts[0]}
+    # F3 asks four yes/no questions per item; the sample shows all four prompts and the model's yes/no
+    # margin on each, so the report can show the actual verification behaviour rather than one number.
+    per4 = np.asarray(prompts, object).reshape(len(items), 4)
+    extra["samples"] = _samples([p[0] for p in per4], per_item, margin.argmax(axis=1), golds,
+                                margin.reshape(len(items), 4).tolist(),
+                                options=[list(it["choices"]) for it in items],
+                                extra_per_item={"four_prompts_tail": [[str(x)[-260:] for x in row] for row in per4],
+                                                "said_yes": said_yes.reshape(len(items), 4).tolist(),
+                                                "is_gold": gold.tolist()})
     rec = _record("F3", FLOOR_F3, per_item, _hashes(items), margin.tolist(), margin.argmax(axis=1), extra)
     assert abs(rec["acc"] - extra["balanced_accuracy"]) < 1e-12
     return rec
@@ -334,6 +395,10 @@ def _cloze_readout(fwd, col, prompts, options, golds, hashes, extra, floor=FLOOR
     golds = np.asarray(golds, int)
     extra = {**extra, "cloze_logprobs": sums.tolist(), "cloze_ntoks": ntok.tolist(), "key": golds.tolist(),
              "prompt_example": prompts[0]}
+    extra["samples"] = _samples(prompts, (pred == golds).astype(float), pred, golds, mean.tolist(),
+                                options=options,
+                                extra_per_item={"candidate_sum_logprob": sums.tolist(),
+                                                "candidate_n_tokens": ntok.tolist()})
     return _record(col, floor, pred == golds, hashes, mean.tolist(), pred, extra)
 
 
@@ -392,6 +457,9 @@ def A(fwd, items, exemplars=None, max_new_tokens=8) -> dict:
              "cand_per_item": cand.tolist(), "cand_pred": cand_pred.tolist(), "cloze_logprobs": sums.tolist(),
              "cloze_ntoks": ntok.tolist(), "key": [int(it["answer"]) for it in items],
              "gold_idx": [int(it["gold_idx"]) for it in items], "prompt_example": prompts[0]}
+    extra["samples"] = _samples(prompts, em, pred, [int(it["answer"]) for it in items], mean.tolist(),
+                                options=[it["options"] for it in items], decoded=gens,
+                                extra_per_item={"candidate_correct": cand.tolist()})
     return _record("A", FLOOR_A, em, _hashes(items), mean.tolist(), pred, extra)
 
 

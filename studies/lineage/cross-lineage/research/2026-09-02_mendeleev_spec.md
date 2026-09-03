@@ -650,6 +650,9 @@ N12 `scripts/matrix_check.py` — roster counts, HANDOFF gate, ledger-citation l
 N13 `infra/pg/util_probe.py` — batch-doubling throughput probe + `nvidia-smi dmon -s u` sampler into the heartbeat; dry-run with a fake forward.
 N14 `infra/pg/vlm_skill_eval.py` — DONE. VQAv2/TextVQA for Molmo2 via its processor using the OFFICIAL soft accuracy (the published metric; exact match reported beside — a labelled deviation from §1.2's "exact match"); RefCOCO: Molmo2 emits POINTS, not boxes, so acc@0.5 IoU is unmeasurable — the cell reports point-in-gold-box with its chance floor (mean gold-box area) and no published anchor exists (acceptance N/A, stated); acceptance for VQAv2/TextVQA = within 6 points of the published number on 200 items (±3 was inside sampling noise: SE ≈ 2.5 at p ≈ 0.86); DeepSeek-Vision path untested.
 N15 `infra/aws_pg/jobs/molmoact2_libero.py` — LIBERO for MolmoAct2 via its released LeRobot checkpoint; GATED on the checkpoint bind; acceptance = 20 episodes run end to end.
+N17 `infra/pg/format_readouts.py:_samples` + `matrix_behaviour.samples_stage` + `scripts/matrix_report.py`
+— DONE. Real-inference sample capture on every readout (§12.11) and the report that renders it; dry-run
+covers a right item, a wrong item, a generative readout and F3's four prompts.
 N16 `infra/aws_pg/pg.py` `classify()` — add a `vast:` handle branch so `pg register` can hold a Vast rental without false STALLED alarms (or Vast jobs stay on the watchdog roster only; decision in §11.3).
 
 ## 11. Engineering: two lanes in parallel, placed by memory, zero waste
@@ -793,6 +796,26 @@ therefore: (i) row 2 S on rows[:5] per item vs the CARREL `all`/`none` vectors �
 R_G(15) within 0.05 of 0.2037 and R_G(21) within 0.05 of 0.6481, through the N5 path (accuracy level —
 stated). Every MENDELEEV cell banks per-item vectors with hashes (§12.3), so the per-item bar applies to
 every future reproduction.
+12.11 **Sample capture — every eval carries real data (MANDATORY, added 2026-09-03).**
+No readout in this program may be reported as a number alone. Every readout banks, inside its own record,
+`extra.samples`: for one item the model got RIGHT and one it got WRONG (then in order, three per readout
+per model per half), the ACTUAL prompt the model saw (last 700 characters, with the full length stated),
+the ACTUAL prediction, the ACTUAL top token over the full vocabulary with its probability, the candidates
+it scored with their scores, the decoded generation where the readout generates, the gold, and whether it
+scored correct. F3 banks all four of its verification prompts and the yes/no the model gave each. Grafts
+bank the same item read through the healthy model, the damaged model and the patched model at the band
+layer. Recovery banks one sample per dose, so the report can show the model's answer changing as the dose
+rises. Each cell writes `out/samples.json`; `scripts/matrix_report.py` renders the sample report and
+states its own coverage over the full roster, listing every readout with no data yet as PENDING rather
+than omitting it.
+Why it is mandatory and not a nicety: this program has twice reported an instrument's number while the
+instrument was measuring something else — a dictionary with FVU 8.6 read as "features preserved" (C6), and
+a letter readout scoring a token the model never emits (I1). In both cases ONE look at the real input and
+the real output would have settled it in seconds. A sample is not decoration; it is the cheapest possible
+check that the number means what its name says. Cost: bytes.
+Freeze gate: a cell whose `metrics.json` carries readout records without `extra.samples` is incomplete and
+its numbers are not quotable.
+
 12.7 **Operations hygiene** (standing): `.pgvenv` linked in every science worktree; reconciler
 tick pointed at a worktree with `.pgvenv` and checked weekly (`launchctl list | grep pglineage`
 exit status); watchdog daemon alive check in every HANDOFF; `pg ps` + `vastai show instances`
