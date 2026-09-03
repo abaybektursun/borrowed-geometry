@@ -996,9 +996,25 @@ network traffic classifies NO-PROGRESS and `pg kill`'s guard would green-light k
 it exists to protect. This is the same fail-open the comm filter closed, one level down. Fixed by
 taking the largest `utime + stime` among the matched python processes: a parent blocked in
 `subprocess.run` cannot out-accumulate the child it is blocked on, and a single-step job has only one
-python to choose from, so nothing else changes. **Not yet verified live** — `run_job.sh` ships in the
-per-launch code tarball, so the before/after needs a pack launched after this commit, and the L40S
-pool has been dry since (see 4).
+python to choose from, so nothing else changes.
+
+Verified live on the first pack launched after the commit (i-0e0e7d8859a6e3101, `2_graft`), against
+the three still running the old code, at the same minute:
+
+    i-0e0e7d8859a6e3101  NEW  pid 2766  cpu_seconds 0 -> 1 -> 3   rss_kb 246128 -> 422752 -> 585948
+    i-0f0bf7e02bed28de5  OLD  pid 2001  cpu_seconds 0             rss_kb  14032   read_bytes 458752
+    i-0e67433475e59485e  OLD  pid 1719  cpu_seconds 0             rss_kb  13908   read_bytes 458752
+
+and through the classifier the guard actually uses (`pg.liveness`):
+
+    2_graft/af50 (new)      COMPUTING    delta cpu_seconds 2, read_bytes 107126784, rss_kb 585948
+    2_beh/af12   (old)      DOWNLOADING  delta cpu_seconds 0, read_bytes 0,         rss_kb  14032
+    1a_beh…/fix1 (old)      DOWNLOADING  delta cpu_seconds 0, read_bytes 0,         rss_kb  14068
+
+The old instances only escape NO-PROGRESS because their network happens to be moving; the moment a
+pack goes compute-bound they would classify as stalled. The read/write counters were pinned at the
+parent's constant 458,752 bytes for the same reason, so the fix restores three of the four counters,
+not one.
 
 **3. Datasets now have the cache weights have had for weeks.** Measured on i-09ce294a93bb91d74: the S3
 weight restore moved **16.94 GB in 99 s (~220 MB/s)**, and the same job then spent **1.8 h pulling
