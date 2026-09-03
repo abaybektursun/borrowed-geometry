@@ -1,5 +1,12 @@
 # infra/ — code for the lineage program (one shared analysis library)
 
+> **Instrument note (2026-09-03).** Blank-image MMLU numbers: the readout scores an off-format token
+> surface in the VLM shell, but re-measurement on both surfaces gives identical accuracies, so nothing is
+> retracted; the shell itself costs the healthy model ~0.16 accuracy vs text-only, which is the caveat that
+> matters for interpretation. Crosscoder "features preserved" statements on the gemma-2→PaliGemma-2 pair
+> are VOID (C6, FVU 8.6). See `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md` and
+> `studies/lineage/CLAIMS_LEDGER.md`.
+
 `infra/pg/` is a **single shared library**, not a per-study package. Both lineage studies —
 [`paligemma2/`](../studies/lineage/paligemma2/) (Gemma-2, 26L) and
 [`paligemma1-pi0/`](../studies/lineage/paligemma1-pi0/) (Gemma-1, 18L) — import from it.

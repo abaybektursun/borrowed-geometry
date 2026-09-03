@@ -1,5 +1,12 @@
 # MENDELEEV build contract (2026-09-03) — every NEW module binds to this, nothing else
 
+> **Instrument note (2026-09-03).** Blank-image MMLU numbers: the readout scores an off-format token
+> surface in the VLM shell, but re-measurement on both surfaces gives identical accuracies, so nothing is
+> retracted; the shell itself costs the healthy model ~0.16 accuracy vs text-only, which is the caveat that
+> matters for interpretation. Crosscoder "features preserved" statements on the gemma-2→PaliGemma-2 pair
+> are VOID (C6, FVU 8.6). See `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md` and
+> `studies/lineage/CLAIMS_LEDGER.md`.
+
 Spec: `studies/lineage/cross-lineage/research/2026-09-02_mendeleev_spec.md` (read §1.2, §2, §5, §6, §10–§12
 before writing a line). Rules of the house: fail loud (no try/except that hides), simplest code that
 works, no commits (the lead commits by file name), no cloud launches unless your brief says so, never

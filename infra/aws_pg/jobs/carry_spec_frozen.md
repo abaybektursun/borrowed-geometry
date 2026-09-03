@@ -1,5 +1,12 @@
 # CARRY — pre-registration: which component of fine-tuning's write carries the gain — plus the literature-anchored controls, nulls, and theorem lines that the scan of 2026-07-12 makes mandatory
 
+> **Instrument note (2026-09-03).** Blank-image MMLU numbers: the readout scores an off-format token
+> surface in the VLM shell, but re-measurement on both surfaces gives identical accuracies, so nothing is
+> retracted; the shell itself costs the healthy model ~0.16 accuracy vs text-only, which is the caveat that
+> matters for interpretation. Crosscoder "features preserved" statements on the gemma-2→PaliGemma-2 pair
+> are VOID (C6, FVU 8.6). See `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md` and
+> `studies/lineage/CLAIMS_LEDGER.md`.
+
 **One sentence.** SPECTER measured that fine-tuning's writes concentrate in high-curvature (stiff)
 activation directions while the conserved core is curvature-generic; the strongest relevant paper
 (Song–Ahn–Yun, ICLR 2025) proves that exactly this kind of concentration can carry zero function;

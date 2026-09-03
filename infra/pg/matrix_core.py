@@ -125,17 +125,36 @@ def k_shell_parity(K_text_only: float, K_shell: float, S_text_only: float, S_she
 
 # ---------------------------------------------------------------- §6.2b H_format vs H_stage
 def tokenizer_gate(letter_token_counts, healthy_argmax_in_choices_frac: float,
-                   p_letter_before: float, p_letter_after: float) -> dict:
+                   p_letter_before: float, p_letter_after: float,
+                   native_argmax_frac: float = None, native_p_after: float = None,
+                   surface_agreement: float = None) -> dict:
     """§6.2b (v3, D14): the four letter tokens must be single tokens and the healthy model's full-vocab
     argmax must be one of the four letters on ≥ 95 % of items (S/F/H VALID). Separately, the AFTER
     model's mean probability mass on the four letters must be ≥ 0.5 for a letter histogram to mean
     anything: below that the after-model is 'off-format' (abstaining from letters) and H_stage cannot be
     claimed on the letter readout — F5 becomes the primary letter-with-options readout."""
     _finite(healthy_argmax_in_choices_frac, p_letter_before, p_letter_after)
-    ok = all(c == 1 for c in letter_token_counts) and healthy_argmax_in_choices_frac >= 0.95
-    return {"S_family": "VALID" if ok else "VOID-tokenizer",
-            "after_on_format": bool(p_letter_after >= 0.5),
-            "p_letter_before": p_letter_before, "p_letter_after": p_letter_after}
+    single = all(c == 1 for c in letter_token_counts)
+    # v4 (2026-09-03, measured): "on-format" is a property of the model-plus-surface, not of the scored
+    # surface alone. In the blank-image shell the healthy model is 0 % on the space-prefixed surface and
+    # 100 % on the no-space one, yet BOTH surfaces give the same accuracy (the four-way ranking is
+    # surface-invariant; per-item disagreement 4/57 and 1/57). Voiding the S family on the scored surface
+    # alone would have voided a readout that demonstrably measures the right thing. The gate therefore
+    # asks: are the letters single tokens; is the healthy model on-format on SOME scored surface; and do
+    # the surfaces agree per item. `surface_agreement` = per-item agreement between the two surfaces.
+    on_some = healthy_argmax_in_choices_frac >= 0.95 or (native_argmax_frac is not None and native_argmax_frac >= 0.95)
+    agree_ok = surface_agreement is None or surface_agreement >= 0.90
+    ok = single and on_some and agree_ok
+    why = [] if ok else ([] if single else ["letters are not single tokens"]) + (
+        [] if on_some else ["the healthy model is off-format on every scored surface"]) + (
+        [] if agree_ok else [f"the two surfaces disagree per item ({surface_agreement:.2f})"])
+    after_mass = max(p_letter_after, native_p_after) if native_p_after is not None else p_letter_after
+    return {"S_family": "VALID" if ok else "VOID-tokenizer (" + "; ".join(why) + ")",
+            "after_on_format": bool(after_mass >= 0.5),
+            "p_letter_before": p_letter_before, "p_letter_after": p_letter_after,
+            "native_p_after": native_p_after, "surface_agreement": surface_agreement,
+            "on_format_surface": ("scored" if healthy_argmax_in_choices_frac >= 0.95 else
+                                  ("native" if (native_argmax_frac or 0) >= 0.95 else "none"))}
 
 
 def sk_repairable(S_lost_5shot: float, S_lost_0shot: float) -> bool:
@@ -677,8 +696,17 @@ def _dryrun():
     kp = k_shell_parity(0.44, 0.43, 0.47, 0.40); assert kp["K_shell"] == "VALID" and kp["S_shell"] == "VOID-shell"
     # format / stage / tokenizer (D14, D29)
     tg = tokenizer_gate([1, 1, 1, 1], 0.99, 0.9, 0.8); assert tg["S_family"] == "VALID" and tg["after_on_format"]
-    assert tokenizer_gate([1, 2, 1, 1], 0.99, 0.9, 0.8)["S_family"] == "VOID-tokenizer"
+    assert tokenizer_gate([1, 2, 1, 1], 0.99, 0.9, 0.8)["S_family"].startswith("VOID-tokenizer")
     assert not tokenizer_gate([1, 1, 1, 1], 0.99, 0.9, 0.2)["after_on_format"]
+    # the measured shell case: off-format on the scored surface, on-format natively, surfaces agree → VALID
+    shell = tokenizer_gate([1, 1, 1, 1], 0.0, 1.8e-07, 5.7e-05, native_argmax_frac=1.0, native_p_after=0.765,
+                           surface_agreement=0.98)
+    assert shell["S_family"] == "VALID" and shell["after_on_format"] and shell["on_format_surface"] == "native"
+    # off-format on BOTH surfaces → VOID; surfaces disagree → VOID
+    assert tokenizer_gate([1, 1, 1, 1], 0.0, 1e-7, 1e-7, native_argmax_frac=0.1, native_p_after=0.05,
+                          surface_agreement=0.99)["S_family"].startswith("VOID-tokenizer")
+    assert tokenizer_gate([1, 1, 1, 1], 0.0, 1e-7, 1e-7, native_argmax_frac=1.0, native_p_after=0.8,
+                          surface_agreement=0.55)["S_family"].startswith("VOID-tokenizer")
     assert sk_repairable(0.3, 0.8) and not sk_repairable(0.8, 0.9)
     assert format_verdict({"F1": 0.1, "F2": 0.8}, 0.4, 1.9)["verdict"].startswith("H_format")
     assert format_verdict({"F1": 0.8, "F2": 0.9, "F3": 0.7}, 0.5, 1.9)["verdict"] == "H_stage"
