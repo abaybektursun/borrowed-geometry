@@ -74,7 +74,7 @@ def build():
         if row in U_ROWS:
             cells.append(cell(row, "U", r["beh"], r["lane"], "U"))
         if row in P_ROWS:
-            cells.append(cell(row, "P", "S1b" if row in {"2", "5c"} else r["beh"], r["lane"], "P"))
+            cells.append(cell(row, "P", "S1" if row == "2" else r["beh"], r["lane"], "P"))   # row-2 P rides the S1 model load
         if row in O_ROWS:
             st, cl = ("DONE", DONE[(row, "O")]) if (row, "O") in DONE else ("NEW", None)
             cells.append(cell(row, "O", r["beh"], r["lane"], "O", st, cl))

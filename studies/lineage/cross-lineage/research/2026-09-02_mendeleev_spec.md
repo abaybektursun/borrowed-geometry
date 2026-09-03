@@ -284,7 +284,7 @@ S/K/RFP); G on 2-10B PARKED for memory (stated); G on 3c-ER conditional on a los
 
 ### 3.3 Minimum Decisive Experiment
 **Session S1: row 2, tokenizer gate + S/S-k/F1–F4/H/RFP/U at 285 and 570** (≈ $9, one L40S), then
-**S1b: the K positive control on row 5c and P on row 2** (≈ $6). S1 decides H_format vs
+**S1b: the K positive control on row 5c (+ 5c G/P as the natural negatives)** (≈ $6); P on row 2 rides S1's model load (one load, all columns). S1 decides H_format vs
 H_stage; S1b decides whether K is a valid instrument at all and whether the knowledge is
 linearly present without a donor. S1, S1b and the S3 behaviour cells launch together (wave 1, §11.8): none of them consumes a
 K-gate-dependent decision. Every REC/REH/GB/SUB/IM/INS cell waits for S1b's K gate.

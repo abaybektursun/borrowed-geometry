@@ -824,7 +824,7 @@
    "id": "2:P",
    "row": "2",
    "col": "P",
-   "session": "S1b",
+   "session": "S1",
    "lane": "aws+vast80",
    "status": "NEW",
    "claim_ids": [],
@@ -2333,8 +2333,8 @@
    "est_gpu_h": 6.0,
    "est_usd": 42.0,
    "depends_on": [
-    "5c:K-posctrl",
     "2:recipe-invariance",
+    "5c:K-posctrl",
     "4:S9-pre"
    ]
   },

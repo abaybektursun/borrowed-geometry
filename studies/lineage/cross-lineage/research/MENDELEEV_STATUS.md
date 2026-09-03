@@ -4,8 +4,8 @@ MENDELEEV roster: 318 cells — run 24 (DONE 24, VOID 0), running 0, unrun 238, 
 
 | session | cells | DONE | RUNNING | NEW | VOID | PARKED | est $ (non-parked) | handoff |
 |---|---|---|---|---|---|---|---|---|
-| S1 | 16 | 3 | 0 | 13 | 0 | 0 | 5 | — |
-| S1b | 17 | 0 | 0 | 17 | 0 | 0 | 11 | no |
+| S1 | 17 | 3 | 0 | 14 | 0 | 0 | 6 | — |
+| S1b | 16 | 0 | 0 | 16 | 0 | 0 | 11 | no |
 | S2 | 14 | 4 | 0 | 10 | 0 | 0 | 26 | no |
 | S3 | 86 | 15 | 0 | 71 | 0 | 0 | 46 | no |
 | S4 | 57 | 0 | 0 | 57 | 0 | 0 | 24 | no |
