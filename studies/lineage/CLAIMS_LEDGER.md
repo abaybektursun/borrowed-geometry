@@ -39,9 +39,13 @@ What this does and does not establish:
 - **NOT established, and now in doubt:** that "the fine-tune destroys answer production". Part of the
   measured letter loss may be the shell, not the fine-tune. The split that the whole program rests on
   (letter dies, content survives) has never been measured on the surface the models actually use.
-- **Also affected:** the cloze readout scores option text after the same trailing newline, and the
-  text-vs-shell parity gate fails for cloze too (Δ = 0.088 on the discovery half). So *both* arms of the
-  split are read off-convention, not just the letter arm.
+- **CORRECTION (same day, from the artifact): the cloze arm is NOT affected, and that is worse.** REPRICE
+  found this exact trailing separator in June 2026 — `mmlu_cloze` has a prompt-is-a-prefix assertion that
+  fired on the image path — and FIXED the cloze scoring window, with a test. The letter readout has no such
+  assertion and was never fixed. So the correctly-measured arm is cloze and the off-convention arm is the
+  letter — and the claimed result is exactly "letter falls, cloze survives". The instrument-quality
+  asymmetry aligns with the claimed effect. (My first reading also called a 0.544-vs-0.456 cloze parity gap
+  a failure; at n = 57 that is inside noise and was not a detected effect.)
 - **Not affected:** vision-skill numbers (RefCOCO/VQAv2), CKA, and any text-only readout.
 - **The error does not cancel.** The fine-tuned model puts 5.73e-05 on the scored surface, the healthy one
   1.79e-07 — a factor of 320. The two models are off-format to *different* degrees, so "same broken

@@ -42,8 +42,35 @@ which is the readout behind every blank-image number in this lineage.
    vision install destroys answer production while leaving knowledge intact — has never been measured on
    the surface the models actually use. The healthy model's letter margin is depressed by the shell
    (0.42 vs 0.58 on the same items), so some unknown share of the measured "letter death" is the
-   forward condition rather than the fine-tune. The cloze arm is read after the same newline and also
-   fails text-vs-shell parity, so *both* arms of the split are off-convention, not just the letter arm.
+   forward condition rather than the fine-tune.
+
+### Correction to this document, made the same day from the artifact
+
+An earlier version of this incident said the cloze arm was read off-convention too. **That is wrong, and
+the truth is worse for the headline.** The REPRICE journal (`paligemma2/research/2026-06-15_reprice_journal.md`,
+lines 110–128) records that in June 2026 this program already found the trailing separator — "**the
+PaliGemma processor appends a trailing `\n` (tok 108)** as the prefix/suffix separator" — because
+`mmlu_cloze` carries a prompt-is-a-prefix assertion that fired loudly on the image path. The cloze
+instrument was then FIXED: the scoring window is offset by the trailing separator, with a regression test,
+so the cloze readout scores exactly the same continuation tokens on both paths.
+
+The letter readout was not fixed, and has no such assertion. So:
+
+- the **cloze arm is measured correctly** on the blank-image path;
+- the **letter arm scores a token neither model emits**, on the same path;
+- and the split this program is built on is precisely *letter falls, cloze survives*.
+
+The asymmetry in instrument quality lines up exactly with the asymmetry in the claimed result. That is the
+sharpest form of the risk, and it is the reason the re-measurement is the first spend rather than a
+follow-up. (One consequence: the text-vs-shell parity gap I first read on the cloze arm, 0.544 vs 0.456,
+is n = 57 with a standard error near 0.066 on each side — it is not a detected effect and should not have
+been reported as one.)
+
+A related concern was checked and correctly dismissed in June and remains dismissed: R4 in the same journal
+verified from `diff_harvest.build_before_after` that the "before" model is a full PaliGemma-2 with its
+decoder reset to base gemma-2-2b, so both sides of every C1-family comparison run the *same* blank-image
+forward. The before/after contrast is forward-parity-clean. The defect is the readout inside that forward,
+not an asymmetry between the arms.
 
 **Scope, by what has actually been checked (three tiers, not one blanket).**
 
