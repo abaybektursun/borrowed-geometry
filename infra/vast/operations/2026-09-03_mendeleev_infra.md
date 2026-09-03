@@ -174,3 +174,22 @@ time $37.82, `vastai show user`). `vastai show instances` → 0 instances at eve
 - S9-pre: 0 offers under the base filter (see §2.2); any rent there is a manual filter relaxation
   with `max_billed_h` re-derived from the $12 cap at the offer's $/h.
 - `MENDELEEV_STATUS.md` totals are estimates until `controller.py ledger` reconciles invoices.
+
+### 2.7 Build result (attempt 2, `i-0208aea19bd5a9a77`)
+`mdl-v1_ok.log`: `PIN GATE OK torch 2.12.0+cu130 cuda 13.0 pins 11` → `[build] pushed
+769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton@sha256:f2975abb9a712bb367039c0aded95bffe21e89527cd1b515b964ce6d12c73035`
+(no push retry was needed). ECR: tag `mdl-v1`, that digest, pushed 06:51:49Z, 3.33 GB.
+`code/shackleton/images/image_mdl-v1.json`: base `pytorch/pytorch@sha256:c263514402c8…`, models "",
+code tar `repo_27aa3548-dirty.tar.gz`, versions torch 2.12.0+cu130 / transformers 5.9.0, built
+06:51:51Z. Builder `terminated` by itself; its deadline schedule deleted; EC2 fleet and Vast both empty.
+Manifests already carried `shackleton:mdl-v1`; the digest above is the pin of record for §11.9.
+
+### 2.9 Hopper pin + re-stamp + plans (post-build, HEAD `295d82a2`)
+`mdl_rec_full_row2` / `mdl_rec_full_row3b`: `gpu_query` → `gpu_ram>=79 num_gpus=1 compute_cap>=800
+compute_cap<1000 cuda_vers>=13.0`, `expected_gpu: "H100"` (lifecycle asserts the substring at boot;
+spec confound 27 — one hardware class on the Vast lane). `TIER=1 bash preflight.sh` →
+`PREFLIGHT PASS (T1) 295d82a2`; `git rev-parse <stamp>:infra == HEAD:infra` → rent gate green.
+Plans: row2 — `24548919` H100 NVL $2.644/h 181 GB/28c 915 Mb/s m29527 BG; `36551369` H100 SXM
+$4.340/h 221 GB/26c 10.5 Gb/s m108977 US (3 offers). row3b — `24548921` H100 NVL $2.644/h (same
+host m29527); `36551369` (3 offers). row6 — `24548919` H100 NVL $2.656/h; `36346574` H100 SXM
+$4.154/h 13.6 Gb/s m100511 US (3 offers). S9-pre — 0 offers (unchanged, §2.2). No rental started.
