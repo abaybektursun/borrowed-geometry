@@ -111,3 +111,8 @@
 - Roster: 318 cells; rows 7b/5b parked (access), row 4 parked (S9-pre gate).
 - Agents: READOUTS done (F3 shows options; fractional per-item blessed; VOID-tokenizer reachable; U rule in
   the core). MODELS, GRAFT, RECOVERY, ROW3, INFRA re-dispatched after a spend-limit interruption.
+- **Correction (same day, at the artifact):** CARREL DOES bank per-item S vectors (configs `none` = damaged,
+  `all` = healthy; 285 items, 80/134 correct, text_eval order, no hashes). The per-item preflight bar
+  applies to S after all; K and the C4 layer R's stay at the accuracy level. Spec §12.10 corrected; the
+  artifact is banked in-repo as `results/carrel_metrics.json`. Lesson: I wrote "no per-item vectors" from
+  the LOCAL broca file before reading the S3 carrel file — the narrative ran one file ahead of the data.

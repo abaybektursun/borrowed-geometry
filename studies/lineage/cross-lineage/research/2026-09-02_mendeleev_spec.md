@@ -721,14 +721,17 @@ swap (a wrong rule is reported with both readings); after any critic-driven verd
 downstream figure and table is regenerated; numbers live in artifacts and the current result doc,
 never in memory or prose snapshots; the `result-review` skill pass is the independent review of
 every session's result before it is believed.
-12.10 **Fail-fast preflight (first step of S1, before any new cell).** Deviation recorded 2026-09-03:
-the BROCA and CARREL artifacts (`broca_metrics.json`, S3 `results/carrel_transplant/out/metrics.json`)
-hold accuracies and per-config counts, NOT per-item vectors — the v2.3 "≥ 99 % per-item agreement" bar
-cannot be applied to them. The preflight therefore reproduces C1 at the accuracy level: row 2 S on
-rows[:5] within |Δacc| ≤ 0.01 of 0.4702 (before) and 0.2807 (after), K within 0.01 of the C1 cloze
-numbers; then C4 at two layers, R_G(15) within 0.05 of 0.2037 and R_G(21) within 0.05 of 0.6481, through
-the N5 path. From this program on every cell banks per-item vectors (§12.3), so the per-item bar applies
-to every FUTURE reproduction (`preflight_match`). This is a weaker bar than v2.3 stated; it is stated. Only then does S1's roster start.
+12.10 **Fail-fast preflight (first step of S1, before any new cell).** Corrected 2026-09-03 at the
+artifact: CARREL's `results/carrel_transplant/out/metrics.json` (banked in-repo as
+`results/carrel_metrics.json`) holds per-item S vectors for the damaged model (config `none`, 285 items,
+80 correct) and the healthy model (config `all`, 134 correct) in `text_eval` item order (no hashes;
+order = sorted subject, first 5 test rows). BROCA holds R and accuracy per layer only. The preflight is
+therefore: (i) row 2 S on rows[:5] per item vs the CARREL `all`/`none` vectors — ≥ 99 % agreement and
+|Δacc| ≤ 0.01 (`preflight_match`; bf16 is not bit-stable across instance types — D19); (ii) K within
+0.01 of the C1 cloze accuracies (no per-item reference exists for K — stated); (iii) C4 at two layers,
+R_G(15) within 0.05 of 0.2037 and R_G(21) within 0.05 of 0.6481, through the N5 path (accuracy level —
+stated). Every MENDELEEV cell banks per-item vectors with hashes (§12.3), so the per-item bar applies to
+every future reproduction.
 12.7 **Operations hygiene** (standing): `.pgvenv` linked in every science worktree; reconciler
 tick pointed at a worktree with `.pgvenv` and checked weekly (`launchctl list | grep pglineage`
 exit status); watchdog daemon alive check in every HANDOFF; `pg ps` + `vastai show instances`
