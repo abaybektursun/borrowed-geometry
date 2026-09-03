@@ -2210,8 +2210,8 @@
    "est_gpu_h": 0.6,
    "est_usd": 4.800000000000001,
    "depends_on": [
-    "5c:K-posctrl",
-    "4:S9-pre"
+    "4:S9-pre",
+    "5c:K-posctrl"
    ]
   },
   {
@@ -2316,8 +2316,8 @@
    "est_gpu_h": 3.2,
    "est_usd": 24.0,
    "depends_on": [
-    "4:G",
-    "4:S9-pre"
+    "4:S9-pre",
+    "4:G"
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
   },
@@ -2333,9 +2333,9 @@
    "est_gpu_h": 6.0,
    "est_usd": 42.0,
    "depends_on": [
-    "2:recipe-invariance",
+    "4:S9-pre",
     "5c:K-posctrl",
-    "4:S9-pre"
+    "2:recipe-invariance"
    ]
   },
   {
@@ -4024,8 +4024,8 @@
    "est_gpu_h": 0.6,
    "est_usd": 4.800000000000001,
    "depends_on": [
-    "5c:K-posctrl",
-    "4:S9-pre"
+    "4:S9-pre",
+    "5c:K-posctrl"
    ]
   },
   {
