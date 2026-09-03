@@ -279,3 +279,19 @@
   producing letters — it produces one letter regardless of the question. That is H_stage's plain sentence,
   now visible in the genuine output distribution rather than only in a restricted read. n = 57; the frozen
   rule is scored on the full run.
+
+## 2026-09-03 13:15 · verdict pipeline validated on a real artifact; a noise-amplification warning
+- `scripts/matrix_verdicts.py` rewritten against the artifact's actual column layout (MMLU readouts are
+  banked per discovery/confirmation half; RFP/U/A/TQ/ppl/O under "all"; H and P nested) and now runs end
+  to end on smoke 5, including the preflight, the gates, H_split, H_format/H_stage with the S-k and
+  on-format conjuncts, the task-pattern test, and a new `surface_invariance` block. Columns are discovered
+  from the artifact, so a missing one is skipped rather than assumed.
+- **Warning for the final report — margin compression amplifies noise.** In the shell the healthy model's
+  above-floor margin is 0.171 (it is 0.329 text-only, confound 32). Margin-lost divides by that, so ONE
+  item out of 57 moves the reported lost fraction by ~0.10: the smoke's two letter surfaces differ by a
+  single item (0.333 vs 0.316 accuracy) yet report 0.513 vs 0.615 lost. At n = 285 one item is ~0.02 and at
+  570 ~0.01, so the full run is fine — but every lost-fraction number in this program inherits a
+  denominator that the forward condition has halved, and small-n reads of it (including smoke runs and any
+  per-subject breakdown) are far noisier than the accuracy they come from. Report margins with CIs, never
+  point lost-fractions on small subsets.
+- Smoke verdicts themselves are NOT results (n = 57, one item per subject) and are not carried forward.

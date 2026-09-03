@@ -61,53 +61,82 @@ def lost_record(before: dict, after: dict, floor: float) -> dict:
             "lost_abs_ci": bs["lost_ci"], "n": int(b.size)}
 
 
+def _halved_cols(m):
+    """Columns whose records carry per_item, grouped by the half keys the job actually used ('discovery'/
+    'confirmation' for MMLU-derived readouts, 'all' for the single-set readouts: RFP, U, A, TQ, O)."""
+    out = {}
+    for col, per in m["cols"].items():
+        mem = next(iter(per), None)
+        if mem is None:
+            continue
+        for half, rec in per[mem].items():
+            if isinstance(rec, dict) and isinstance(rec.get("per_item"), list) and rec["per_item"]:
+                out.setdefault(half, []).append(col)
+    return out
+
+
 def behaviour_verdicts(m: dict, row: str) -> dict:
+    """Every frozen rule of §6 that a behaviour cell can feed, per half. Columns are discovered from the
+    artifact (the job banks MMLU readouts per discovery/confirmation half and the single-set readouts under
+    'all'), so a missing column is skipped, never assumed."""
     cols = m["cols"]; out = {"row": row, "halves": {}}
-    for half in HALVES:
+    floors = dict(FLOORS)
+    for col in cols:
+        if col.endswith("-native"):
+            floors.setdefault(col, floors.get(col[:-len("-native")], 0.25))
+        floors.setdefault(col, 0.25)
+    for half, present in _halved_cols(m).items():
         h = {}
-        for col, floor in FLOORS.items():
-            if col in cols and half in cols[col].get("before", {}) and half in cols[col].get("after", {}):
-                h[col] = lost_record(cols[col]["before"][half], cols[col]["after"][half], floor)
-        # gates
+        for col in sorted(present):
+            per = cols[col]
+            if "before" in per and "after" in per and half in per["before"] and half in per["after"]:
+                h[col] = lost_record(per["before"][half], per["after"][half], floors[col])
         g = m.get("gates", {})
-        if "tokenizer" in g:
-            tg = g["tokenizer"]
-            h["tokenizer_gate"] = MC.tokenizer_gate(tg["letter_token_counts"], tg["healthy_argmax_in_letters_frac"],
-                                                    tg["p_letter_before"], tg["p_letter_after"])
-        if "K-null" in cols and "after" in cols["K-null"] and half in cols["K-null"]["after"]:
-            h["K_null"] = MC.k_shuffle_null(cols["K-null"]["after"][half]["acc"])
+        if "tokenizer" in g and half in g["tokenizer"]:
+            h["tokenizer_gate"] = g["tokenizer"][half]
         if "shell_parity" in g and half in g["shell_parity"]:
-            sp = g["shell_parity"][half]
-            h["shell_parity"] = MC.k_shell_parity(sp["K_text"], sp["K_shell"], sp["S_text"], sp["S_shell"])
-        # H_split
-        if "S" in h and "K" in h and np.isfinite(h["S"]["lost"]) and np.isfinite(h["K"]["lost"]):
+            h["shell_parity"] = g["shell_parity"][half]
+        if "k_null" in g:
+            h["K_null"] = g["k_null"].get(half, g["k_null"])
+        if "u_valid" in g:
+            h["u_valid"] = g["u_valid"]
+        # H_split needs both arms finite on this half
+        if all(c in h and np.isfinite(h[c]["lost"]) for c in ("S", "K")):
             bS, aS = align(cols["S"]["before"][half], cols["S"]["after"][half])
             bK, aK = align(cols["K"]["before"][half], cols["K"]["after"][half])
             rng = np.random.default_rng(1337); n = bS.size; idx = rng.integers(0, n, size=(2000, n))
-            mS = (bS.mean() - FLOORS["S"]); mK = (bK.mean() - FLOORS["K"])
-            dS = (bS[idx].mean(1) - aS[idx].mean(1)) / mS; dK = (bK[idx].mean(1) - aK[idx].mean(1)) / mK
-            diff_lo = float(np.percentile(dS - dK, 2.5))
-            h["H_split"] = MC.split_verdict(h["S"]["lost"], h["K"]["lost"], diff_lo)
-            h["H_split"]["p_wrong_side"] = float(((dS - dK) <= 0).mean())
-        # formats
+            mS, mK = bS.mean() - floors["S"], bK.mean() - floors["K"]
+            if mS > 0 and mK > 0:
+                dS = (bS[idx].mean(1) - aS[idx].mean(1)) / mS
+                dK = (bK[idx].mean(1) - aK[idx].mean(1)) / mK
+                h["H_split"] = MC.split_verdict(h["S"]["lost"], h["K"]["lost"], float(np.percentile(dS - dK, 2.5)))
+                h["H_split"]["p_wrong_side"] = float(((dS - dK) <= 0).mean())
+        # H_format / H_stage over F1-F4 with the S-k and on-format conjuncts
         fl = {f: h[f]["lost"] for f in FORMATS if f in h and np.isfinite(h[f]["lost"])}
-        if fl and "H" in cols:
-            ent = cols["H"]
-            rep = None
-            if "S-k" in h and "S" in h and np.isfinite(h["S-k"]["lost"]) and np.isfinite(h["S"]["lost"]):
-                rep = MC.sk_repairable(h["S"]["lost"], h["S-k"]["lost"])   # S-k record = 0-shot
-            on = h.get("tokenizer_gate", {}).get("after_on_format", True)
-            h["H_format_stage"] = MC.format_verdict(fl, ent["after"][half]["extra"]["entropy_bits"],
-                                                    ent["before"][half]["extra"]["entropy_bits"],
-                                                    after_on_format=on, repairable=bool(rep))
-        if "U" in cols and "shortcut" in cols["U"].get("before", {}):
-            h["U_valid"] = MC.u_valid(cols["U"]["before"][half]["acc"], cols["U"]["before"]["shortcut"][half]["acc"])
-        if "A" in h and "S" in h and "TQ" in h and "K" in h and all(np.isfinite(h[c]["lost"]) for c in ("A", "S", "TQ", "K")):
+        if fl and "H" in cols and half in cols["H"].get("before", {}):
+            eb, ea = cols["H"]["before"][half], cols["H"]["after"][half]
+            key = "entropy_bits"
+            if key in eb and key in ea:
+                rep = None
+                if "S" in h and "S-0" in h and np.isfinite(h["S"]["lost"]) and np.isfinite(h["S-0"]["lost"]):
+                    rep = MC.sk_repairable(h["S"]["lost"], h["S-0"]["lost"])
+                on = h.get("tokenizer_gate", {}).get("after_on_format", True)
+                h["H_format_stage"] = MC.format_verdict(fl, ea[key], eb[key], after_on_format=on,
+                                                        repairable=bool(rep))
+        if all(c in h and np.isfinite(h[c]["lost"]) for c in ("A", "S", "TQ", "K")):
             h["task_pattern"] = MC.task_pattern(h["A"]["lost"], h["S"]["lost"], h["TQ"]["lost"], h["K"]["lost"])
-        if "ppl" in cols:
-            r = cols["ppl"]["after"]["ppl"] / cols["ppl"]["before"]["ppl"]
-            h["ppl_ratio"] = {"ratio": float(r), "fluency_broken": bool(r > 20)}
+        # the I1 check: does the scored surface agree with the native one?
+        for base in ("S", "S-0", "S-1", "F1", "U"):
+            nat = base + "-native"
+            if base in h and nat in h and np.isfinite(h[base]["lost"]) and np.isfinite(h[nat]["lost"]):
+                h.setdefault("surface_invariance", {})[base] = {
+                    "lost_scored": h[base]["lost"], "lost_native": h[nat]["lost"],
+                    "delta": float(h[base]["lost"] - h[nat]["lost"])}
         out["halves"][half] = h
+    if "preflight_c1" in m.get("controls", {}):
+        out["preflight_c1"] = m["controls"]["preflight_c1"]
+    if "ppl" in m.get("gates", {}):
+        out["ppl"] = m["gates"]["ppl"]
     return out
 
 
