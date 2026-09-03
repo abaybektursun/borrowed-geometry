@@ -1203,3 +1203,89 @@ all 100 branch commits (identical trees, new SHAs) before refusing to push. Rest
 `git reset --soft <pre-rebase SHA>`; use `git fetch` + `git push origin science/mendeleev` here and
 never `pull --rebase`. (2) `fill` reports `2_W` and `3b_W` as UNMATCHED queue entries: the W cells map
 to `<row>_graft`, so those halves are redundant, not missing coverage.
+
+## 2026-09-03 — the recovery column's copy of the same defect is fixed, and its stub now runs the real loader
+
+`_real_context` asserted nine ATTRIBUTES on `matrix_models.load_pair`'s return — `.before .after
+.tokenizer .processor .shell .forward .lm .manifest .o_tasks` — and called
+`MM.load_pair(a.row, device="cuda")` with the DEFAULT `which`. The loader has never returned an object
+with attributes: it returns one member DICT per side, `{"fwd","model","tok","proc","repo","which",
+"shell","info","local"}`, and with a bare `which` it returns a SINGLE member, not a pair. The first
+real recovery cell would have put a model on the GPU and died on `pair lacks .before` — the graft
+column's crash, one file over. Three rows' behaviour cells are DONE, so `fill` could have queued a
+recovery pack at any moment. Fixed in 577cdea7.
+
+**Why the dry-run could not see it — the same reason, one step worse.** matrix_graft's stub at least
+called *a* loader; `_stub_context` built the Context by hand and never called `load_pair` at all. It
+set `ctx.before/.after/.tok/.lm/.forward` itself, so the nine bogus attribute names were never
+evaluated by anything. `matrix_recovery --dryrun` PASSED on every one of them. A stub that stands in
+for the whole seam does not test the seam; it replaces it, and then certifies the replacement.
+
+**The rule, now enforced in the code and not only in prose: a stub must exercise the REAL loader.**
+`_stub_load_pair` runs `matrix_models.load_pair` weight-free — only `_load_model` / `_tokenizer` /
+`_processor` are patched out, the technique `matrix_models --dryrun` already uses — and `_bind_pair`
+binds its members onto the Context by exactly the same code path `_real_context` uses. A future change
+to the loader's shape now breaks `--dryrun` instead of a paid instance. `_bind_pair` is also the ONLY
+place this job reads the loader's return, and every member goes through `matrix_models.assert_member`,
+so the contract is checked on the GPU box too. Evidence the rebuild is behaviour-preserving: the
+recovery dry-run's numbers (every ce, every S/K vector, the trainer-equivalence bound) are identical
+to the same dry-run at HEAD run in a detached worktree.
+
+**What replaced the three attributes that carried semantics.**
+`.forward` → `matrix_models.forward_for(member, model)`, new, beside `load_pair`: a fresh Forward in
+the member's shell, tokenizer/processor and device over a model the loader never returned — the
+fair-scratch shell and the graft-back donor copy are exactly that. `.lm` →
+`matrix_forward.lm_anatomy(model)["lm"]`, the adapter scope. `.manifest` → `_model_manifest`: B1
+(tokenizer shared prefix / vocab sha) and B3 (config, safetensors-index and tokenizer-file hashes)
+computed here, B4 (the per-layer LM delta) carried BY REFERENCE from the behaviour cell of the same
+row. That is a deliberate departure from "use `matrix_models.binds`", and the reason is cost against
+value: `snapshot_lm` + `binds` writes the whole LM decoder to scratch and re-compares every tensor in
+fp32 — model-sized disk and minutes — to land, value for value, on numbers that cell already banked
+from the same repos at the same pinned revisions. A row has ONE behaviour cell and MANY recovery
+cells, so recomputing converts a per-row cost into a per-cell one and buys nothing. What the recovery
+job actually owes is that the pair it loaded IS that pair, and the D18 identity gate settles that far
+more sharply than a weight norm: per item, ≥ 99 % agreement with the behaviour cell's `after` vectors,
+before any training. `.o_tasks` → `matrix_models.o_tasks(row)`, a derived list beside `ROWS` so one
+place owns the mapping from the row's O instrument to concrete task names, and `ROWS[row]["O"]` goes
+back to being prose for a reader.
+
+**A second, independent seam in the same job that no dry-run could see.** `_real_context` calls
+`vlm_skill_eval.readout(task, call, processor, rows, batch_size, device, generate=)`. **That function
+does not exist.** The module exposes `evaluate(col, fwd, rows, prompts)` and nothing named `readout`.
+The dry-run never touched it because `_stub_context` supplies its own text-cloze O readout — the same
+defect class again, one seam over. I did not invent the readout: wiring it correctly needs the
+PaliGemma prompt convention and, more seriously, a decision the lead owns (below). Instead the seam is
+now ASSERTED in `_real_context` before any weights load, so a row with an O column stops for free
+instead of after two models are resident.
+
+**The O naming collision the lead should rule on.** The behaviour cell banks `cols.O.<which>.all` as a
+dict keyed by readout name, and the two shells bank DIFFERENT names: PaliGemma (via `e4_capability`)
+gives `refcoco, textvqa, textvqa_em, vqav2_em, vqav2_cand, textvqa_cand` — there is no plain `vqav2`
+key at all; Molmo2 (via `vlm_skill_eval`) gives `refcoco, vqav2, textvqa, vqav2_cand, textvqa_cand`,
+where `vqav2` is the GENERATE soft-accuracy readout. `matrix_recovery` sets
+`O_VERDICT_TASK = "vqav2"`, and `identity_gate` / `fractions` index the behaviour cell by the
+`o_tasks` names. So on a PaliGemma row the O identity check would report "ABSENT — not checked", and
+on a Molmo row it would compare a candidate readout against a soft-accuracy one and fail D18 loudly.
+The name every verdict actually consumes is `<task>_cand`, which both shells bank identically. I left
+`O_VERDICT_TASK` alone — renaming it changes what a verdict reads, which is the lead's call, not an
+operator's — and `o_tasks` returns the base names `["vqav2","textvqa"]` so the SUBSETS agent's live
+`vision_rows(task)` code keeps working. RefCOCO is deliberately excluded from the re-measured set: it
+exists only as a generation readout, and 200 greedy generations per model per dose is not affordable
+in a recovery ladder that no verdict reads it from.
+
+**Also tightened, same class.** `assert_member` now requires `.device` on the member's Forward —
+`matrix_behaviour._o_column` already read it, so it was contract in fact but not in the assertion
+(`family_resolvers.StubForward` lacked it and now carries it). `matrix_graft.run`'s docstring said
+`load_side(side) -> Forward` while the code passed a member dict; corrected, because prose that
+contradicts the contract is how this whole family started.
+
+**What the verification proves and what it does not.** Seven dry-runs PASS under
+`/opt/homebrew/bin/python3` — `matrix_recovery`, `matrix_models`, `matrix_graft`, `matrix_behaviour`,
+`matrix_forward`, `family_resolvers`, `vlm_skill_eval`. That proves the shape `_bind_pair` expects is
+the shape the REAL `load_pair` builds (it is now the same call), that the crash line is gone, that
+`o_tasks` is defined and reachable on all 18 rows, and that the rebuild changed no number the old
+stub produced. It does NOT prove a recovery cell runs: `--dryrun` never touches CUDA, real weights,
+`lm_anatomy` on a real PaliGemma/Molmo2 shell, the D18 gate against a real behaviour cell, or the O
+column — which, per the seam above, cannot run at all yet. Twice today a green dry-run preceded a
+dead GPU pack. Necessary, still not sufficient; only a banked `metrics.json` from a real recovery cell
+settles it, and the first one should be a TEXT row (5, 3a, ctrl-g2, 7a), which needs no O column.
