@@ -116,16 +116,24 @@ trap finish EXIT
 # PG_WEIGHTS_INCLUDE (pg run --weights a,b): sync ONLY those HF-cache model dirs (hub/<m>/*) — a
 # 3B cell should not pull the whole 7-model set (MATRIX_CONTRACT §9); models not in S3 download from
 # the hub in-job. Empty = today's full sync.
+# --exclude '*blobs/*' HALVES the transfer and loses nothing. The seeder uploaded the HF cache with
+# symlinks DEREFERENCED, so hub/<m>/blobs/<hash> and hub/<m>/snapshots/<sha>/<file> are two full copies
+# of the same bytes (verified: identical ContentLength and identical leading bytes; gemma-2b is 9.4 GiB
+# in S3 for 4.7 GiB of model). transformers/huggingface_hub read the SNAPSHOT path, and
+# snapshot_download(..., local_files_only=True) resolves against a blob-less cache with every
+# safetensors shard, the index and the tokenizer files present and non-empty (proved locally
+# 2026-09-03). Filter order matters: the exclusion must come AFTER --include or the include wins.
+# The SEEDER is deliberately unchanged — re-seeding costs more than it saves and the blobs are paid for.
 mkdir -p /opt/hf-cache/hf
 if [ -n "$WEIGHTS_S3" ]; then
   if [ -n "${PG_WEIGHTS_INCLUDE:-}" ]; then
     for m in ${PG_WEIGHTS_INCLUDE//,/ }; do
       echo "syncing weights hub/$m from $WEIGHTS_S3 ..."
-      time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --exclude '*' --include "hub/$m/*" --region us-east-1
+      time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --exclude '*' --include "hub/$m/*" --exclude '*blobs/*' --region us-east-1
     done
   else
     echo "syncing weights from $WEIGHTS_S3 ..."
-    time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --region us-east-1
+    time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --exclude '*blobs/*' --region us-east-1
   fi
 fi
 

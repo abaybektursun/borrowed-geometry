@@ -21,6 +21,7 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import matrix_s3 as MS  # noqa: E402
+from infra.pg import matrix_models as MM  # noqa: E402 (weight-free: heavy imports are inside its functions)
 
 ROSTER = ROOT / "studies/lineage/cross-lineage/results/mendeleev_roster.json"
 PG = ROOT / "infra/aws_pg/pg"
@@ -28,9 +29,25 @@ BUCKET = "pg-lineage-769063704696"
 TYPES = "g6e.2xlarge,g6e.4xlarge"
 BEH_COLS = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-shuffle-null", "RFP", "ppl", "U", "A", "TQ", "P", "O", "K-posctrl"]
 COL_ARG = {"K-shuffle-null": "K-null", "K-posctrl": "K"}
-S3_CACHED = {"2": "models--google--gemma-2-2b,models--google--paligemma2-3b-pt-224",
-             "5": "models--google--gemma-3-4b-pt,models--google--gemma-3-4b-it",
-             "5c": "models--google--gemma-3-4b-pt", "5b": "models--google--gemma-3-4b-pt"}
+# Every repo in the S3 weight cache, from `aws s3 ls s3://<BUCKET>/weights/hf/hub/` on 2026-09-03 (15
+# repos, 293 GB). Each dir holds exactly ONE snapshot, and its sha equals the pinned
+# matrix_models.KNOWN sha for that repo (verified against the same listing), so a synced dir resolves
+# offline at the revision the jobs ask for.
+S3_CACHED_REPOS = ("google/gemma-2b", "google/gemma-1.1-2b-it", "google/gemma-2-2b", "google/gemma-2-2b-it",
+                   "google/gemma-3-4b-pt", "google/gemma-3-4b-it", "google/gemma-scope-2-4b-pt",
+                   "google/paligemma-3b-pt-224", "google/paligemma2-3b-pt-224", "google/paligemma2-3b-mix-224",
+                   "google/siglip-so400m-patch14-224", "Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507",
+                   "HuggingFaceH4/zephyr-7b-beta", "cais/Zephyr_RMU")
+# row -> the HF cache dirs `pg run --weights` syncs, DERIVED from that row's own repos (org/name ->
+# models--org--name); never hand-written, so it cannot name a dir the cache does not hold. A row absent
+# here launches --no-weights and re-downloads every model from the hub — that is what stalled two Vast
+# rentals on 2026-09-03, and why this map now covers every row the cache can serve. A row whose repos are
+# only PARTLY cached lists the cached ones: the rest download from the hub in-job (the matrix jobs call
+# hf_online_setup, which flips run_job.sh's HF_HUB_OFFLINE=1 back off), so the fallback is per-model.
+S3_CACHED = {row: ",".join("models--" + r.replace("/", "--")
+                           for r in MM.row_repos(row) if r in S3_CACHED_REPOS)
+             for row in MM.ROWS}
+S3_CACHED = {row: dirs for row, dirs in S3_CACHED.items() if dirs}
 BUDGET_MIN = {"beh": 300, "graft": 420, "rec": 480}
 
 

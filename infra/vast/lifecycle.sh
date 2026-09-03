@@ -105,7 +105,13 @@ if [[ "${WEIGHTS_MODE:-baked}" == "s3" ]]; then
   stamp weights_s3_start
   for m in ${WEIGHTS_S3_MODELS//,/ }; do
     echo "[lifecycle] weights: hub/$m <- $WEIGHTS_S3_BASE (s3 cache)"
-    time aws s3 sync "$WEIGHTS_S3_BASE" "$HF_HOME/" --exclude '*' --include "hub/$m/*"
+    # --exclude '*blobs/*' after the include (last match wins) halves the pull: the cache was seeded
+    # with HF symlinks DEREFERENCED, so blobs/ and snapshots/ hold the same bytes twice (gemma-2b:
+    # 9.4 GiB in S3, 4.7 GiB pulled without blobs). The library reads the SNAPSHOT path, and
+    # snapshot_download(local_files_only=True) resolves against a blob-less cache with every shard,
+    # the index and the tokenizer files intact (proved locally 2026-09-03). The seeder still uploads
+    # both copies on purpose — re-seeding costs more than it saves.
+    time aws s3 sync "$WEIGHTS_S3_BASE" "$HF_HOME/" --exclude '*' --include "hub/$m/*" --exclude '*blobs/*'
     # fail loud: a manifest that names a model the cache does not hold would silently fall back to
     # the very hub path this block exists to avoid, and the first symptom would be a billed stall.
     if [[ -z "$(ls -A "$HF_HOME/hub/$m" 2>/dev/null)" ]]; then
