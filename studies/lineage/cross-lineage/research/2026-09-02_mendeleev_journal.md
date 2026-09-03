@@ -207,3 +207,25 @@
      that. A known trap had been recorded as a coding rule and never turned into an instrument gate.
 - Programme consequence: the first confirmatory spend of MENDELEEV is the row-2 re-measurement on both
   surfaces, ahead of any new row. §1.3's decisions are suspended until it lands.
+
+## 2026-09-03 12:50 · alarm corrected from the artifact, and the correction is worse for the headline
+- Traced the five untraced claims. LACUNA (C2) reports a blank-image shell. REPRICE (C14) is where the
+  decisive context lives, and it corrects TWO things I had written an hour earlier:
+  1. **The cloze arm is not affected.** REPRICE R6 (June 2026) already found "the PaliGemma processor
+     appends a trailing \n (tok 108)" — because `mmlu_cloze` carries a prompt-is-a-prefix assertion that
+     fired on the image path — and FIXED the cloze scoring window with a regression test. The letter
+     readout has no such assertion and was never fixed. So the correctly-measured arm is cloze, the
+     off-convention arm is the letter, and the claimed result is "letter falls, cloze survives": the
+     instrument-quality asymmetry lines up with the claimed effect. Sharper risk, not milder.
+  2. **My own overclaim retracted.** I reported the smoke's 0.544-vs-0.456 cloze text-vs-shell gap as a
+     parity failure. At n = 57 the standard error is ≈ 0.066 per side; that is not a detected effect. The
+     gate flagged it, I read the flag as a finding. Caught within the hour by reading the artifact.
+- Also confirmed and left standing: REPRICE R4 verified from `diff_harvest.build_before_after` that the
+  "before" model is a full PaliGemma-2 with its decoder reset to base gemma-2-2b, so both arms of every
+  C1-family contrast run the SAME blank-image forward. Forward parity between arms is clean; the defect is
+  the readout inside that forward.
+- Ledger tiers now: C1/C4/C5 confirmed (jobs read); C11/C13 CLEARED (text-only forward); C2 confirmed
+  shell; C3/C14/C15/C16 still untraced to a job.
+- **Efficiency warning for the final report:** the throughput probe settled on batch 4 (11.3 prompts/s) and
+  the dmon samples run 0–53 % SM-active. §11.5's 60 % rule will likely trip on the real run. To check on
+  smoke 5's dmon log before wave 1.
