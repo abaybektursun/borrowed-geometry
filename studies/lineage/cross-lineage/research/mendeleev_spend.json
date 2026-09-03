@@ -10,16 +10,16 @@
     "auto_respawn": false,
     "created_utc": "2026-09-03T18:46:45Z",
     "status": "open",
-    "realized_usd": 0.29,
+    "realized_usd": 0.87,
     "load_min": 4.6,
     "billing": {
       "gpu": {
-        "usd": 0.286,
-        "hours": 0.113
+        "usd": 0.861,
+        "hours": 0.34
       },
       "storage": {
-        "usd": 0.004,
-        "hours": 0.192
+        "usd": 0.009,
+        "hours": 0.419
       }
     },
     "unbilled_loading_hours": 0.079
@@ -35,19 +35,19 @@
     "auto_respawn": false,
     "created_utc": "2026-09-03T18:46:54Z",
     "status": "killed_infra",
-    "realized_usd": 0.085,
+    "realized_usd": 0.137,
     "host_verdict": "slow_net",
     "billing": {
       "gpu": {
-        "usd": 0.077,
-        "hours": 0.03
+        "usd": 0.128,
+        "hours": 0.049
       },
       "storage": {
-        "usd": 0.008,
-        "hours": 0.189
+        "usd": 0.009,
+        "hours": 0.209
       }
     },
-    "unbilled_loading_hours": 0.159
+    "unbilled_loading_hours": 0.16
   },
   {
     "rental": "mdl_S1b_5c_beh_5c_graft",
@@ -60,6 +60,13 @@
     "auto_respawn": true,
     "created_utc": "2026-09-03T18:57:41Z",
     "status": "open",
-    "realized_usd": null
+    "realized_usd": 0.008,
+    "billing": {
+      "storage": {
+        "usd": 0.008,
+        "hours": 0.237
+      }
+    },
+    "unbilled_loading_hours": 0.237
   }
 ]
