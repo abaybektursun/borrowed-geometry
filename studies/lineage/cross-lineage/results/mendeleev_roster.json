@@ -23,17 +23,19 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C2"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C2"
-   ]
+   ],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:S-k",
@@ -41,12 +43,14 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:F1",
@@ -54,12 +58,14 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:F2",
@@ -67,12 +73,14 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:F3",
@@ -80,12 +88,14 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:F4",
@@ -93,12 +103,14 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:F5",
@@ -106,12 +118,14 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:H",
@@ -119,12 +133,14 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:K",
@@ -132,11 +148,11 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C2"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -144,7 +160,9 @@
    ],
    "reproduces": [
     "C2"
-   ]
+   ],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:RFP",
@@ -152,17 +170,19 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C2"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C2"
-   ]
+   ],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:ppl",
@@ -170,12 +190,14 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:O",
@@ -183,17 +205,19 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C2"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C2"
-   ]
+   ],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1a:G",
@@ -201,12 +225,14 @@
    "col": "G",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_graft"
   },
   {
    "id": "1a:W",
@@ -214,15 +240,17 @@
    "col": "W",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "1a:G"
    ],
-   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_graft"
   },
   {
    "id": "1a:REC-r512",
@@ -4018,14 +4046,16 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-0c77c1af7c338d2ef",
+   "group": "1a_beh"
   },
   {
    "id": "1b-pi0:K-shuffle-null",
