@@ -1,5 +1,13 @@
 # BROCA — result (unblinded once; VERDICT: H_reader)
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
 **Roster:** RUN — preflight gates, 3 self-patches, 5 mismatched-donor nulls, 14+5 prefix-graft
 cuts (pass-1 + frozen pass-2), ablation direction (pass-1), Arm 2 (component patch at L*),
 Arm 3 (cloze at L* + CKA at the locus band). UNRUN: Arm 4 weight transplant (gate required Arm 2

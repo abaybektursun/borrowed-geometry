@@ -1,5 +1,15 @@
 # Pre-Registration — W14: PaliGemma2 Fine-Tuning Localization & Restoration (Three-Arm Study)
 
+> **Instrument note (added 2026-09-03, applies to every blank-image MMLU number below).** The blank-image
+> letter readout scores an off-format token surface in the VLM shell: the PaliGemma processor appends a
+> newline after `Answer:`, so the model answers with the no-space letter while the readout asks for the
+> space-prefixed one. Re-measured on both surfaces on the same items, the accuracies are identical (the
+> four-way ranking is surface-invariant) and the pipeline reproduces the banked per-item vectors exactly,
+> so **no number here changes and nothing here is retracted**. One caveat does apply to interpretation:
+> the blank-image shell itself costs the healthy model about 0.16 MMLU accuracy against a text-only
+> forward (0.579 → 0.421), so a shell baseline is not the model's unconstrained ability. Full account:
+> `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`; statuses: `studies/lineage/CLAIMS_LEDGER.md`.
+
 > **Workstream:** W14 (next after W13 APD/SPD) · **Study:** `studies/lineage/paligemma2/` · **Identity:** PaliGemma 2 · Gemma-**2** LM · base `google/gemma-2-2b` · **26 decoder layers**.
 > **Generation firewall:** Gemma-**2** (26L) — **never diff weights/features against the `paligemma1-pi0/` sibling** (Gemma-1, 18L); jobs assert `n_layers==26`.
 > **Where it slots (canonical paths, per `paligemma2/README.md`):** prereg = this file · run JSONs → S3 `results/w14_*/out/` then mirror to committed `studies/lineage/paligemma2/results/w14_*/` · figures → `figures/w14_figures/` (LFS) · result/critic → `research/<date>_w14_*_result.md` + `_critic.json` + `_metrics.json` · orchestration code → `infra/aws_pg/jobs/w14_*.py`, pure science → `infra/pg/`. On completion, update the `paligemma2/README.md` registry ("Latest: W14") and headline-findings.

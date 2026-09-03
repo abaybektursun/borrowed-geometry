@@ -1,5 +1,13 @@
 # GESTALT — program pre-registration: certified shapes, the lineage shape-diff, and the flow field
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
 > **The question.** Our toolkit is order-2 (spans, covariances — every such tool silently models a
 > representation as an ellipsoid). The seed document (`2026-08-04_geometry_program_seed.md`)
 > collects the evidence that the phenomena we keep hitting are shape-phenomena (cliffs = boundary

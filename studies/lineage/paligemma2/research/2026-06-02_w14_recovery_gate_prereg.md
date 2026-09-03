@@ -1,5 +1,15 @@
 # PRE-REGISTRATION — W14-R / Deletion vs Suppression: is the adapted model's lost MMLU capability recoverable by prompting alone (no weight change)?
 
+> **Instrument note (added 2026-09-03, applies to every blank-image MMLU number below).** The blank-image
+> letter readout scores an off-format token surface in the VLM shell: the PaliGemma processor appends a
+> newline after `Answer:`, so the model answers with the no-space letter while the readout asks for the
+> space-prefixed one. Re-measured on both surfaces on the same items, the accuracies are identical (the
+> four-way ranking is surface-invariant) and the pipeline reproduces the banked per-item vectors exactly,
+> so **no number here changes and nothing here is retracted**. One caveat does apply to interpretation:
+> the blank-image shell itself costs the healthy model about 0.16 MMLU accuracy against a text-only
+> forward (0.579 → 0.421), so a shell baseline is not the model's unconstrained ability. Full account:
+> `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`; statuses: `studies/lineage/CLAIMS_LEDGER.md`.
+
 **Intended path:** `studies/lineage/paligemma2/research/2026-06-02_w14_recovery_gate_prereg.md`. Worktree `../ntm-frozen-gemma-w14r` before freeze.
 
 > **Why this is the gate.** The entire dissociation rests on one word — the capability is **gone**. Every downstream experiment (localization, graft, edge attribution) assumes the loss is **deletion in the weights**, not **suppression** of an intact capability that the fine-tuning distribution simply stopped eliciting. Kotha et al. (ICLR 2024, conjugate prompting; arXiv:2309.10105) and the unlearning-reversibility line (arXiv:2505.16831) show fine-tuning-"forgotten" abilities can return under prompt/format manipulation **with no retraining**. This experiment tests that fork directly, **inference-only, weights untouched** — the cheapest decisive test in the W14 program, and a logical gate on every "restore" arm: if a capability returns from a prompt, restoring it with a weight edit is far less interesting. Either outcome is high-value: *not recoverable by prompting* hardens "overwritten in the weights"; *recoverable* reframes the headline to "suppression, not deletion" and hands us a free recovery method.

@@ -1,5 +1,13 @@
 # MENDELEEV — pre-registration v2: the lineage matrix. What a production fine-tune does to a capability's skill and knowledge, across scale, and what it costs to get them back
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
 ## 0. Status, provenance, how to read this document
 PRE-FREEZE v2.3, 2026-09-03. v1 was audited by three independent readers (cold reader, completeness,
 engineering); v2 by a completeness re-audit and a second-pass cold reader (35 defects D1–D35, 8 blocking;

@@ -1,5 +1,13 @@
 # PRAGNANZ — execution journal (live; append-only)
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
 Spec: `2026-08-05_pragnanz_program_spec.md` (executor authoritative copy, this directory).
 Executor: Claude (Fable 5), autonomous per §0.1. `claimed-by: pragnanz-executor-fable-2026-08-05`
 for every question in this program.

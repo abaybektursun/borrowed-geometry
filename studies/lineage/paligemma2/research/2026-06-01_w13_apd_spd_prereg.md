@@ -1,5 +1,13 @@
 # PRE-REGISTRATION — W13 / Is the fine-tuning weight-delta ΔW decomposable into a small sparse parameter basis, or is it as irreducible as a structureless matrix of the same spectrum?
 
+> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
+> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
+> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
+> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
+> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
+> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
+> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
+
 **Intended path:** `studies/lineage/paligemma2/research/2026-06-01_w13_apd_spd_prereg.md` (sibling of W12). The `paligemma2/research/` tree lives on the W12-lineage branch (`w12/gain-routing`), not `main`; place this file there per the parent-spec convention and create a fresh worktree `../ntm-frozen-gemma-w13` before tagging.
 
 > **The conceptual note's load-bearing claim** (`2026-05-31_conceptual_lessons.md` §3 meta-thesis, read @ `c5643ae`) is that the field's sparse / low-rank instruments **cannot, by construction, represent a full-rank rewrite**, so they are *structurally blind* to the full-rank LM-install where the capability lives. The note's pre-stated falsifier (§3.5-4) is **representational** (a denser activation-space / higher-rank-geometry instrument reading representations). **W13 does NOT operationalize §3.5-4.** W13 introduces a **NEW, sharper falsifier in PARAMETER space**, not pre-stated in the note: *"there is no small sparse PARAMETER basis for ΔW."* This is the §3 meta-thesis ("cannot by construction represent a full-rank rewrite") read on the weights themselves, against the strongest adversary built to find sparse weight-mechanisms — **parameter-decomposition** (sparse-dictionary coding; APD/SPD). Faithfulness is measured **BEHAVIORALLY** (downstream capability via the GraftLM no-retrain graft, KL as diagnostic), **never by Frobenius**. The Minimum Decisive Experiment is the headline; full APD/SPD is conditional corroboration.

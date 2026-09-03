@@ -1,5 +1,15 @@
 # INHERIT — result: is the control read inherited? (origin · type · identity · content of S_action)
 
+> **Instrument note (added 2026-09-03, applies to every blank-image MMLU number below).** The blank-image
+> letter readout scores an off-format token surface in the VLM shell: the PaliGemma processor appends a
+> newline after `Answer:`, so the model answers with the no-space letter while the readout asks for the
+> space-prefixed one. Re-measured on both surfaces on the same items, the accuracies are identical (the
+> four-way ranking is surface-invariant) and the pipeline reproduces the banked per-item vectors exactly,
+> so **no number here changes and nothing here is retracted**. One caveat does apply to interpretation:
+> the blank-image shell itself costs the healthy model about 0.16 MMLU accuracy against a text-only
+> forward (0.579 → 0.421), so a shell baseline is not the model's unconstrained ability. Full account:
+> `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`; statuses: `studies/lineage/CLAIMS_LEDGER.md`.
+
 **Fills the frozen prereg** `2026-07-02_inherit_spec.md` (tag `inherit-freeze-2026-07-02`, UTC
 2026-07-02T17:39:32Z). Every number recomputed from `results/inherit_*/*.json` at the freeze SHA;
 never transcribed from prose. Lineage firewall: PaliGemma-1 → π0.5 (Gemma-1, 18L, d=2048) — no
