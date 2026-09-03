@@ -709,3 +709,77 @@ boundary just inside and just outside the factor on each side, and NaN/zero rais
 banks the three members, the bare anchor, gates and samples, and stamps `VOID-ppl-forward` on the
 measured 18558.6/7.966 while the one-sided §1.2 flag stays off — which is the whole point),
 `scripts/matrix_check.py`, and `groups_for`/`pack_cmd` for all four re-run groups.
+
+---
+
+## 2026-09-03 — the last two pre-fix perplexity cells, and a queue entry that could never launch
+
+**The two benign-control `ppl` cells are VOID, and the ground is the protocol, not anchorlessness.**
+`ctrl-g1:ppl` and `ctrl-g2:ppl` were the only `ppl` cells still DONE. A previous pass looked at them and
+left them, on the reading that they are "not broken, but anchorless" — these are plain LM→LM hops, no
+shell, so the §6.5 forward defect never touched them, and they carry no bare-text anchor and no forward
+gate. That is true and it is not the reason. They were measured with the **no-start-token protocol**,
+which this program formally VOIDed in August: `RESEARCH_INDEX.md:133` carries the tag
+`VOID-INSTRUMENT-SUPERSEDED` on a whole ERLANGEN execution for exactly this (no-BOS base ppl 51.8 against
+a corrected 22.222; the fix and its reasoning are in `infra/aws_pg/jobs/erlangen_c6b.py:92-109`), and the
+correction reached the shared readout only yesterday (`a158c9f1`). **A number produced by a protocol we
+have voided is not a result**, whatever else is true about it.
+
+**The corrected measurement proves these specific numbers are artifacts, so nothing rests on the rule
+alone.** Verified at `results/bosgate_ppl/a1/out/metrics.json` (wikitext-2-raw, 20k tokens) against the
+banked cells (`results/mdl_metrics/ctrl-g{1,2}_ppl/metrics.json`, 120k tokens):
+
+| row | banked, no start token | BOSGATE, no start token | BOSGATE, start token |
+|---|---|---|---|
+| ctrl-g2 (`gemma-2-2b` → `-it`) | **0.2103** (64.065 → 13.475) | 0.2128 (61.280 → 13.041) | **1.4037** (7.966 → 11.182) |
+| ctrl-g1 (`gemma-2b` → `1.1-2b-it`) | **3.980** (13.672 → 54.412) | 3.809 (13.050 → 49.703) | **3.092** (8.071 → 24.956) |
+
+ctrl-g2's hop **reverses direction**: a benign instruction tune appearing to *improve* perplexity 4.75×
+becomes mild degradation. That is the sign of an instrument statement, and it is the same defect that
+made the one-sided §1.2 rule blind — a BOS-fragile BEFORE inflates the denominator and suppresses the
+flag. ctrl-g1's direction survives but its number does not (3.98 → 3.09), and it is voided with its
+sibling because the ground is the protocol, not the outcome. Neither job is killed and nothing is
+deleted: both completed (`STATUS exit=0`, kept in the reason), every other column of both rows is
+unaffected and stays banked, and each cell gets `superseded_by` its re-run. `ctrl-g1:ppl-rerun` and
+`ctrl-g2:ppl-rerun` join the four install-row re-runs in the same queue band — after every unrun science
+pack — as ONE instance (`ctrl-g1_ppl+ctrl-g2_ppl`, mirroring their original behaviour pack).
+
+Roster: 322 → 324 cells; run 28 unchanged (DONE 24 → 22, VOID 4 → 6), running 59, unrun 179 → 181,
+parked 56.
+
+**`("S7", "noether_W1")` was a dead queue entry — coverage on paper, a silent no-op in fact.** The cell
+`noether:W1` has row `2`, col `NOETHER-W1`, so `groups_for` fell through to its `<row>_<col>` default and
+named the group `2_NOETHER-W1` with kind `other`. Two independent failures followed from one naming gap:
+the QUEUE's `noether_W1` never matched any group id, and `cmd_fill` reads an unmatched pack as "already
+running or done" and moves on — no error, no log line, nothing. Even had the id matched, `pack_cmd`
+asserts `kind != "other"`. The wave-1 sweep would have sat in the queue for ever looking like scheduled
+work.
+
+It is now a real group, because the cell turned out to need nothing the launcher cannot supply. Checked
+at the source rather than assumed: `infra/aws_pg/jobs/noether_sweep.py` takes no required argument but
+`--out`, which `run_job.sh:149` appends itself; every knob it exposes already defaults to the value
+frozen in the NOETHER spec §5–§6 (band 10,12,14 · stride 2 · ranks 1,8,64,512 · n_per_subject 5 · seed
+1337), so the correct arg string is empty; and the pair it builds — `build_before_after(pg_key="PG")`,
+`paligemma2-3b-pt-224` with its decoder reset to `gemma-2-2b` — is exactly `matrix_models.row_repos("2")`,
+so the row-2 weight-cache entry already syncs the right snapshots. `groups_for` now maps the column to
+gid `noether_W1`, kind `noether`, module `infra.aws_pg.jobs.noether_sweep`, budget 300 min (3.0 est
+GPU-h; the job's own docstring says 300). W2/W3 stay kind `other` deliberately: they are a different,
+unwritten job (aligned diffs + gemma-3 controls, S10) and they depend on W1, so they are honestly
+unlaunchable rather than falsely queued — and they are not in the QUEUE.
+
+**One real blocker found while establishing that, which would have killed the job on the instance.**
+`pg.package_code()` tars `infra/`, `configs/`, `scripts/` and the two CARREL preflight references — not
+`broca_metrics.json`. `noether_sweep` reads it at start-up (`BROCA_ARTIFACT`) and asserts its own
+baselines reproduce BROCA's before running anything, so the job would have died on `FileNotFoundError`
+after paying for the instance and the weight sync. It is added to the tarball. Same shape as the pattern
+this journal has been counting all week, one step out from the instrument: the thing that fails is not
+the science, it is a fact that lives in one place and never travels to where it is used — here, a job
+declaring a repo-relative dependency that the packager has to be told about by hand.
+
+Dry-runs, weight-free, all passing: `groups_for`/`pack_cmd`/`cmd_for` on `noether_W1` (module, empty
+args, weights `models--google--gemma-2-2b,models--google--paligemma2-3b-pt-224`, budget 300) and on
+`ctrl-g1_ppl+ctrl-g2_ppl` (two steps, `--cols ppl`, no forced S/K, weights unioned over all four control
+repos); the full QUEUE re-resolved end to end with no unmatched pack left except the ones whose cells are
+already RUNNING or PARKED; `python -m infra.aws_pg.jobs.noether_sweep --help`; `py_compile` on both
+edited modules; `scripts/matrix_check.py`. Known and accepted: `noether_sweep` has no `--smoke` flag, so
+a `fill --smoke` reaching that pack dies at argparse — loud, which is the correct failure.

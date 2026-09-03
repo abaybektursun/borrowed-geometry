@@ -54,7 +54,7 @@ S3_CACHED = {row: ",".join("models--" + r.replace("/", "--")
                            for r in MM.row_repos(row) if r in S3_CACHED_REPOS)
              for row in MM.ROWS}
 S3_CACHED = {row: dirs for row, dirs in S3_CACHED.items() if dirs}
-BUDGET_MIN = {"beh": 300, "graft": 420, "rec": 480}
+BUDGET_MIN = {"beh": 300, "graft": 420, "rec": 480, "noether": 300}   # noether: 3.0 est GPU-h, its own docstring says 300
 
 
 def s3_text(key: str) -> str:
@@ -115,6 +115,15 @@ def groups_for(r, session):
             gid, kind = f"{row}_beh", "beh"
         elif col in ("G", "W"):
             gid, kind = f"{row}_graft", "graft"
+        elif col == "NOETHER-W1":
+            # The delegated NOETHER wave-1 sweep (spec 2026-09-02_noether_spec.md, claim C12). Its group
+            # id is `noether_W1` — NOT the `<row>_<col>` default, which produced `2_NOETHER-W1` of kind
+            # `other`: a name the QUEUE's own `("S7", "noether_W1")` entry could never match and a kind
+            # `pack_cmd` refuses. The entry was a silent no-op (`fill` reads an unmatched pack as
+            # "already running or done" and moves on), so the cell would never have launched.
+            # W2/W3 stay `other` on purpose: they are a different job (aligned diffs + gemma-3 controls,
+            # §S10) that does not exist yet, and they depend on this cell.
+            gid, kind = "noether_W1", "noether"
         elif col.startswith("REC") or col in ("REH", "GB", "SUB", "IM", "recipe-invariance"):
             if col == "recipe-invariance":
                 continue                      # offline (matrix_verdicts), no job
@@ -150,6 +159,15 @@ def groups_for(r, session):
             sub = {"GB": " --gb", "SUB": " --sub", "IM": " --im all"}.get(col, "")
             e["module"] = "infra.aws_pg.jobs.matrix_recovery"
             e["args"] = f"--row {row} --recipe {recipe} --arm {arm}{sub} --behaviour-metrics s3://{BUCKET}/results/mdl/{{beh_prefix}}/out/metrics.json"
+        elif e["kind"] == "noether":
+            # No args: every knob (band 10,12,14 · stride 2 · ranks 1,8,64,512 · n_per_subject 5 ·
+            # seed 1337) already defaults to the value frozen in the NOETHER spec §5-§6, and run_job.sh
+            # appends `--out`. The pair it builds is `build_before_after(pg_key="PG")` =
+            # paligemma2-3b-pt-224 with its decoder reset to gemma-2-2b — exactly `MM.row_repos("2")`,
+            # so the row-2 weight-cache entry syncs the right snapshots. NOTE: this job has no `--smoke`
+            # flag; a `fill --smoke` reaching this pack dies at argparse (loud, not silent).
+            e["module"] = "infra.aws_pg.jobs.noether_sweep"
+            e["args"] = ""
         else:
             e["module"], e["args"] = "(manual: " + ",".join(e["cols"]) + ")", ""
     return g
@@ -228,6 +246,12 @@ QUEUE = [
     ("S1", "2_ppl"),
     ("S3", "2-10B_ppl"),
     ("S1b", "5c_ppl"),
+    # The two benign-control rows join the same band (2026-09-03). Their ppl was never read through a
+    # shell — these are plain LM->LM hops — so the shell forward was not the defect; they are VOID
+    # because they were measured under the NO-START-TOKEN protocol this program VOIDed in August
+    # (RESEARCH_INDEX.md:133), and the corrected reading reverses ctrl-g2's hop from a 4.7x perplexity
+    # *improvement* to mild degradation. One instance for both, as their original behaviour pack was.
+    ("S3", "ctrl-g1_ppl+ctrl-g2_ppl"),
 ]
 G_VCPU_QUOTA = 32    # us-east-1 running on-demand G quota, in vCPUs
 VCPU = {"xlarge": 4, "2xlarge": 8, "4xlarge": 16, "8xlarge": 32}

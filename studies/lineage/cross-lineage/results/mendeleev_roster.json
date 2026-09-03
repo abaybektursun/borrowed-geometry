@@ -1398,12 +1398,14 @@
    "col": "S",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:S-k",
@@ -1411,12 +1413,14 @@
    "col": "S-k",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:F1",
@@ -1424,12 +1428,14 @@
    "col": "F1",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:F2",
@@ -1437,12 +1443,14 @@
    "col": "F2",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:F3",
@@ -1450,12 +1458,14 @@
    "col": "F3",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:F4",
@@ -1463,12 +1473,14 @@
    "col": "F4",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:F5",
@@ -1476,12 +1488,14 @@
    "col": "F5",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:H",
@@ -1489,12 +1503,14 @@
    "col": "H",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:K",
@@ -1502,14 +1518,16 @@
    "col": "K",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:RFP",
@@ -1517,12 +1535,14 @@
    "col": "RFP",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:ppl",
@@ -1530,12 +1550,14 @@
    "col": "ppl",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3a:U",
@@ -1543,12 +1565,14 @@
    "col": "U",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3b:S",
@@ -4023,7 +4047,7 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
@@ -4031,7 +4055,22 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g2_beh",
-   "reason": "STATUS exit=0"
+   "reason": "VOID-INSTRUMENT-SUPERSEDED: banked under the NO-START-TOKEN protocol. `clean_text_perplexity` scored raw windows with add_special_tokens=False until the BOS fix of 2026-09-03 (a158c9f1); this program had already VOIDed that protocol in August \u2014 RESEARCH_INDEX.md:133 carries the VOID-INSTRUMENT-SUPERSEDED tag on a whole ERLANGEN execution for it (no-BOS base ppl 51.8 against a corrected 22.222; `infra/aws_pg/jobs/erlangen_c6b.py:92-109`) \u2014 and the fix never reached this shared readout. A number produced by a protocol we have voided is not a result. The corrected measurement proves these numbers are artifacts rather than merely anchorless: BOSGATE (`results/bosgate_ppl/a1/out/metrics.json`, wikitext-2-raw, 20k tokens) re-measures both control hops with the start token and ctrl-g2's hop REVERSES DIRECTION \u2014 no-BOS ratio 0.213 (before 61.280 / after 13.041), an absurd 4.7x perplexity *improvement* from a benign instruction tune, becomes 1.404 (before 7.966 / after 11.182), mild degradation. This cell IS that reversal: it banked ratio 0.2103 (before 64.065, after 13.475, 120k tokens) \u2014 the benign gemma-2-2b -> gemma-2-2b-it hop appearing to improve perplexity 4.755x \u2014 which the start-token protocol turns into 1.404, mild degradation. An instrument statement, not a fluency number, and the one that made the \u00a71.2 one-sided rule blind (a BOS-fragile BEFORE inflates the denominator and suppresses the flag). The job itself completed (prior reason: STATUS exit=0); it is the instrument that is void. Re-measured by ctrl-g2:ppl-rerun; every other column of this row is unaffected and stays banked.",
+   "superseded_by": "ctrl-g2:ppl-rerun"
+  },
+  {
+   "id": "ctrl-g2:ppl-rerun",
+   "row": "ctrl-g2",
+   "col": "ppl-rerun",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "reason": "\u00a76.5/BOS-protocol re-run of ctrl-g2:ppl on the corrected start-token readout (single column, --cols ppl, group ctrl-g2_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
   },
   {
    "id": "ctrl-g1:S",
@@ -4201,7 +4240,7 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4209,7 +4248,22 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "VOID-INSTRUMENT-SUPERSEDED: banked under the NO-START-TOKEN protocol. `clean_text_perplexity` scored raw windows with add_special_tokens=False until the BOS fix of 2026-09-03 (a158c9f1); this program had already VOIDed that protocol in August \u2014 RESEARCH_INDEX.md:133 carries the VOID-INSTRUMENT-SUPERSEDED tag on a whole ERLANGEN execution for it (no-BOS base ppl 51.8 against a corrected 22.222; `infra/aws_pg/jobs/erlangen_c6b.py:92-109`) \u2014 and the fix never reached this shared readout. A number produced by a protocol we have voided is not a result. The corrected measurement proves these numbers are artifacts rather than merely anchorless: BOSGATE (`results/bosgate_ppl/a1/out/metrics.json`, wikitext-2-raw, 20k tokens) re-measures both control hops with the start token and ctrl-g2's hop REVERSES DIRECTION \u2014 no-BOS ratio 0.213 (before 61.280 / after 13.041), an absurd 4.7x perplexity *improvement* from a benign instruction tune, becomes 1.404 (before 7.966 / after 11.182), mild degradation. This cell banked ratio 3.980 (before 13.672, after 54.412, 120k tokens); under the corrected protocol the same hop reads 3.092 (before 8.071 / after 24.956; per-model BOS corrections 1.62x on google/gemma-2b, 1.99x on google/gemma-1.1-2b-it). The direction survives here, the number does not \u2014 and the ground for the VOID is the protocol, not the outcome, so both control rows are voided together. The job itself completed (prior reason: STATUS exit=0); it is the instrument that is void. Re-measured by ctrl-g1:ppl-rerun; every other column of this row is unaffected and stays banked.",
+   "superseded_by": "ctrl-g1:ppl-rerun"
+  },
+  {
+   "id": "ctrl-g1:ppl-rerun",
+   "row": "ctrl-g1",
+   "col": "ppl-rerun",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "reason": "\u00a76.5/BOS-protocol re-run of ctrl-g1:ppl on the corrected start-token readout (single column, --cols ppl, group ctrl-g1_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
   },
   {
    "id": "1a:K-shuffle-null",
@@ -4298,14 +4352,16 @@
    "col": "K-shuffle-null",
    "session": "S4",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S4/3a_beh/af33/out/3a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-000db9ec3e7e6f005",
+   "group": "3a_beh"
   },
   {
    "id": "3b:K-shuffle-null",

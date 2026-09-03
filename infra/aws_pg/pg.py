@@ -61,8 +61,12 @@ def package_code():
     tgz = pathlib.Path("/tmp/pg_code.tgz")
     # MENDELEEV (2026-09-03): jobs read configs/matrix_recipes.json, scripts/, and the banked preflight
     # references; a tarball of infra/ alone made the first smoke fail at the preflight stage.
+    # noether_sweep reads broca_metrics.json at start-up (BROCA_ARTIFACT) and asserts its own baselines
+    # reproduce it; without the file in the tarball the job dies on FileNotFoundError before the GPU is
+    # touched. Added 2026-09-03 when the NOETHER W1 queue entry was made launchable.
     extra = ["configs", "scripts", "studies/lineage/cross-lineage/results/carrel_metrics.json",
-             "studies/lineage/cross-lineage/results/carrel_tail_metrics.json"]
+             "studies/lineage/cross-lineage/results/carrel_tail_metrics.json",
+             "studies/lineage/cross-lineage/results/broca_metrics.json"]
     subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"] + [e for e in extra if (REPO / e).exists()], check=True)
     digest = hashlib.sha256(tgz.read_bytes()).hexdigest()[:12]
     key = f"code/{digest}.tgz"
