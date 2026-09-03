@@ -111,6 +111,10 @@ echo "SEED_OK"
 # ---- restore probe: the blob-less S3 copy must actually load, OFFLINE ------------------------
 # The same shape of proof seed_weights_cpu.sh runs for weights. If this fails, the seed is not
 # usable and the log says so loudly rather than a job discovering it at 3 a.m.
+# Free the source first: everything in it is already in S3, and the image splits are big enough
+# that keeping both copies on one 300 GB volume is how this step would die (VQAv2 validation is
+# 214,354 rows, each carrying its image).
+du -sh /opt/pg/hfds; rm -rf /opt/pg/hfds; df -h /
 mkdir -p /opt/pg/dsprobe
 aws s3 sync s3://$B/datasets/hf/ /opt/pg/dsprobe/ --region us-east-1
 du -sh /opt/pg/dsprobe
@@ -126,7 +130,6 @@ print("DATASET_RESTORE_OK")
 PY
 # ---------------------------------------------------------------------------------------------
 
-du -sh /opt/pg/hfds
 aws s3 ls s3://$B/datasets/hf/ --recursive --summarize | tail -3
 date -u > /tmp/DONE
 aws s3 cp /tmp/DONE s3://$B/datasets/DONE --region us-east-1
