@@ -886,7 +886,7 @@
    "row": "2",
    "col": "REC-full",
    "session": "S2",
-   "lane": "vast80",
+   "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
    "artifact": null,
@@ -1179,7 +1179,7 @@
    "row": "2-10B",
    "col": "REC-r512",
    "session": "S3",
-   "lane": "aws",
+   "lane": "vast80",
    "status": "NEW",
    "claim_ids": [],
    "artifact": null,
@@ -2350,8 +2350,8 @@
    "est_gpu_h": 8.0,
    "est_usd": 48.0,
    "depends_on": [
-    "4:REC-r512",
-    "4:S9-pre"
+    "4:S9-pre",
+    "4:REC-r512"
    ]
   },
   {
@@ -2366,8 +2366,8 @@
    "est_gpu_h": 0.4,
    "est_usd": 3.5999999999999996,
    "depends_on": [
-    "4:REC-r512",
-    "4:S9-pre"
+    "4:S9-pre",
+    "4:REC-r512"
    ]
   },
   {
@@ -4151,21 +4151,6 @@
    ]
   },
   {
-   "id": "2:REC-permuted-label-ctrl",
-   "row": "2",
-   "col": "REC-permuted-label-ctrl",
-   "session": "S2",
-   "lane": "aws",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 1.5,
-   "est_usd": 3.5,
-   "depends_on": [
-    "2:REC-r512"
-   ]
-  },
-  {
    "id": "3b:REC-permuted-label-ctrl",
    "row": "3b",
    "col": "REC-permuted-label-ctrl",
@@ -4178,6 +4163,21 @@
    "est_usd": 3.5,
    "depends_on": [
     "3b:REC-r512"
+   ]
+  },
+  {
+   "id": "2:REC-permuted-label-ctrl",
+   "row": "2",
+   "col": "REC-permuted-label-ctrl",
+   "session": "S2",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.5,
+   "est_usd": 3.5,
+   "depends_on": [
+    "2:REC-r512"
    ]
   },
   {
@@ -4274,52 +4274,6 @@
    "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   },
   {
-   "id": "2:REC-full-scratch",
-   "row": "2",
-   "col": "REC-full-scratch",
-   "session": "S2",
-   "lane": "vast80",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 2.0,
-   "est_usd": 4.0,
-   "depends_on": [
-    "2:REC-full"
-   ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
-  },
-  {
-   "id": "2:REC-r64-scratch",
-   "row": "2",
-   "col": "REC-r64-scratch",
-   "session": "S2",
-   "lane": "aws",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 1.5,
-   "est_usd": 3.5,
-   "depends_on": [
-    "2:REC-r64"
-   ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
-  },
-  {
-   "id": "2:REC-healthy-trained",
-   "row": "2",
-   "col": "REC-healthy-trained",
-   "session": "S2",
-   "lane": "aws",
-   "status": "NEW",
-   "claim_ids": [],
-   "artifact": null,
-   "est_gpu_h": 0.7,
-   "est_usd": 1.5,
-   "depends_on": [],
-   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"
-  },
-  {
    "id": "3b:REC-full-scratch",
    "row": "3b",
    "col": "REC-full-scratch",
@@ -4356,6 +4310,52 @@
    "row": "3b",
    "col": "REC-healthy-trained",
    "session": "S5",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.7,
+   "est_usd": 1.5,
+   "depends_on": [],
+   "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"
+  },
+  {
+   "id": "2:REC-full-scratch",
+   "row": "2",
+   "col": "REC-full-scratch",
+   "session": "S2",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 2.0,
+   "est_usd": 4.0,
+   "depends_on": [
+    "2:REC-full"
+   ],
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+  },
+  {
+   "id": "2:REC-r64-scratch",
+   "row": "2",
+   "col": "REC-r64-scratch",
+   "session": "S2",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.5,
+   "est_usd": 3.5,
+   "depends_on": [
+    "2:REC-r64"
+   ],
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+  },
+  {
+   "id": "2:REC-healthy-trained",
+   "row": "2",
+   "col": "REC-healthy-trained",
+   "session": "S2",
    "lane": "aws",
    "status": "NEW",
    "claim_ids": [],

@@ -95,10 +95,11 @@ def build():
         if row in REC3:
             for rec in ("REC-full", "REC-r512", "REC-r64"):
                 st, cl = ("DONE", DONE[(row, rec)]) if (row, rec) in DONE else ("NEW", None)
-                cells.append(cell(row, rec, r["rec"], "vast80" if rec == "REC-full" else "aws", rec, st, cl,
-                                  depends=["5c:K-posctrl"]))
+                lane = "vast80" if (rec == "REC-full" and row != "2") else "aws"   # row-2 full-FT fits the L40S (38 GB nominal)
+                cells.append(cell(row, rec, r["rec"], lane, rec, st, cl, depends=["5c:K-posctrl"]))
         if row in REC_LORA:
-            cells.append(cell(row, "REC-r512", r["rec"], r["lane"], "REC-r512", depends=["5c:K-posctrl", "2:recipe-invariance"]))
+            lane = "vast80" if row == "2-10B" else r["lane"]    # r512 on a 10B pair ≈ 51 GB > L40S
+            cells.append(cell(row, "REC-r512", r["rec"], lane, "REC-r512", depends=["5c:K-posctrl", "2:recipe-invariance"]))
         if row in REH:
             cells.append(cell(row, "REH", r["rec"], r["lane"], "REH", depends=[f"{row}:REC-r512"]))
         if row in GB:
@@ -120,7 +121,7 @@ def build():
         cells.append(cell(row, "REC-r512-scratch", ROWS[row]["rec"], "aws", "REC-r512", st, cl, depends=[f"{row}:REC-r512"]))
     for row in REC3:
         for rec in ("REC-full", "REC-r64"):
-            c = cell(row, rec + "-scratch", ROWS[row]["rec"], "vast80" if rec == "REC-full" else "aws", rec, depends=[f"{row}:{rec}"])
+            c = cell(row, rec + "-scratch", ROWS[row]["rec"], "vast80" if (rec == "REC-full" and row != "2") else "aws", rec, depends=[f"{row}:{rec}"])
             c["conditional_on"] = "the recipe's recovery run is stuck at ln4 - 0.05 (§6.6 recovery_void needs the twin)"; cells.append(c)
         c = cell(row, "REC-healthy-trained", ROWS[row]["rec"], "aws", "REC-r512", depends=[]); c["est_gpu_h"], c["est_usd"] = 0.7, 1.5
         c["note"] = "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"; cells.append(c)

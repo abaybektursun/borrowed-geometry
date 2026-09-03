@@ -415,7 +415,8 @@ at 16k), with the D5 band (0.2 < O_lost(n\*) < 0.5, no corner, no contention) IN
 (`permuted_label_void`). **GB** `graft_back_verdict` (unreadable ⟺ O restored ≥ 0.6; overwritten ⟺
 ≤ T_O, where T_O = max(2 × spread, 0.10) from ≥ 5 mismatched-item cuts ON THE O READOUT — D12).
 **SUB** `subspace_overlap` (top-k left-singular subspace of the install ΔW, k = LoRA rank or 512):
-the binding null is an UNRELATED update on the same base (an IM adapter from another task) — two
+the binding null is an UNRELATED update on the same base (the arithmetic IM adapter: S2 runs `IM-arith`
+before `SUB` on row 2, S5 likewise on row 3b) — two
 gradient updates on one base share input-covariance directions, so a Haar null cannot fail (D9);
 contention ⟺ overlap ≥ unrelated + 0.10 ∧ > Haar p95 (200 draws, the reported floor), row-level
 contention ⟺ ≥ half the layers (`sub_contention_frac`).
@@ -511,7 +512,14 @@ the cross-hardware drift before any training, and §6.3 recipe invariance is rea
 it. Full-FT manifests pin Hopper (`compute_cap < 1000`) so the Vast lane is one hardware class. 28. **Row 4
 pool**: on 2026-09-03 the Vast Blackwell pool held two single-B200 offers, both failing the cost filter
 ($9.30/h with $0.62/GB-month storage; $9.99/h with paid bandwidth and 230 GB disk); at the $12 cap that is
-≈ 1.25 h — S9-pre is PARKED-pool until an offer qualifies or the user raises the cap.
+≈ 1.25 h — S9-pre is PARKED-pool until an offer qualifies or the user raises the cap. 29. **Arithmetic IM training data** is
+4000 draws from 6 templates (near-duplicate items; eval-hash collisions deduped and counted) — a weak
+training signal, so a null arith→X interference is not evidence of independence; stated on the cell.
+30. **Rows 3b/3c run under transformers 4.57.1** (the model-card pin; Molmo2's remote code does not run
+on 5.9.0 — `create_causal_mask` signature and processor kwargs): a labelled harness shift recorded in
+`manifest.harness_shift`; row 3a runs on 5.9.0, so the 3b − 3a hop-kind difference (§3.1) crosses
+library versions — the dose-0 and shell-parity gates are the guards; no raw accuracy is compared across
+the two anyway (fractions only).
 
 ## 8. Threats-to-validity budget
 | threat | effect | mitigation |
@@ -603,7 +611,7 @@ N10 `infra/aws_pg/jobs/matrix_seed.py` — HF → S3 seeding with B1–B4 binds 
 N11 `infra/vast/manifests/mdl_*.json` + `infra/vast/cells/mdl_*.py` — MENDELEEV cells for `controller.py`; `program.json` → `mendeleev`; dry-run = `controller.py plan` on each manifest.
 N12 `scripts/matrix_check.py` — roster counts, HANDOFF gate, ledger-citation lint; dry-run on a fixture roster.
 N13 `infra/pg/util_probe.py` — batch-doubling throughput probe + `nvidia-smi dmon -s u` sampler into the heartbeat; dry-run with a fake forward.
-N14 `infra/pg/vlm_skill_eval.py` — RefCOCO/VQAv2/TextVQA for Molmo2 and DeepSeek-Vision via each model's processor; acceptance = reproduces a published number within 3 points on 200 items.
+N14 `infra/pg/vlm_skill_eval.py` — DONE. VQAv2/TextVQA for Molmo2 via its processor using the OFFICIAL soft accuracy (the published metric; exact match reported beside — a labelled deviation from §1.2's "exact match"); RefCOCO: Molmo2 emits POINTS, not boxes, so acc@0.5 IoU is unmeasurable — the cell reports point-in-gold-box with its chance floor (mean gold-box area) and no published anchor exists (acceptance N/A, stated); acceptance for VQAv2/TextVQA = within 6 points of the published number on 200 items (±3 was inside sampling noise: SE ≈ 2.5 at p ≈ 0.86); DeepSeek-Vision path untested.
 N15 `infra/aws_pg/jobs/molmoact2_libero.py` — LIBERO for MolmoAct2 via its released LeRobot checkpoint; GATED on the checkpoint bind; acceptance = 20 episodes run end to end.
 N16 `infra/aws_pg/pg.py` `classify()` — add a `vast:` handle branch so `pg register` can hold a Vast rental without false STALLED alarms (or Vast jobs stay on the watchdog roster only; decision in §11.3).
 
@@ -620,7 +628,9 @@ Both lanes run at once; a session's cells are split across lanes by the placemen
 |---|---|---|
 | behaviour / grafts, ≤ 8B, bf16 | ≤ 48 GB (two 8B copies at batch 4) | AWS L40S |
 | LoRA recovery ≤ 4B | ≤ 48 GB | AWS L40S |
-| full-FT AdamW 3–4B (exact fp32 Adam ≈ 16 B/param) | 64 GB + activations | Vast 80 GB (A100/H100) |
+| full-FT AdamW, row 2 (PaliGemma-2 3B; decoder scope 2.0 B) | ≈ 38 GB nominal on-GPU, `--adam-offload` fallback (§8b) | AWS L40S (keeps one hardware class for row 2) |
+| full-FT AdamW, row 3b (Molmo2-4B; scope ≈ 3.6 B) | ≈ 63 GB | Vast 80 GB H100 (confound 27 applies to 3b only) |
+| LoRA-r512 recovery, 2-10B (PaliGemma-2 10B) | ≈ 51 GB | Vast 80 GB H100 (§11.2 corrected 2026-09-03: it does not fit the L40S) |
 | full-FT 7–10B | ≥ 128 GB | not run; LoRA-only, labelled recipe-conditional |
 | LoRA recovery 7–10B (adapter only; base bf16 ≤ 20 GB) | ≤ 48 GB | AWS L40S |
 | Gemma-4-31B S/K | 62.5 GB | Vast 1 × H100 |
@@ -802,5 +812,5 @@ must both be empty at every session end.
 CMAP — Prakash et al. 2024 (arXiv 2402.14811); cross-model affine maps — arXiv 2503.04429;
 unlearning-depth patching — arXiv 2605.24614; SAE transfer — Kissane et al. 2024; crosscoder
 sparsity artifacts — arXiv 2504.02922; WMDP / RMU — arXiv 2403.03218; "unlearning alters
-retrieval" — arXiv 2410.06606; Gemma Scope 2 (Dec 2025); Molmo2 / MolmoAct2 (arXiv 2605.02881);
+retrieval" — arXiv 2410.06606; Gemma Scope 2 (Dec 2025); Molmo2 (arXiv 2601.10611; VQAv2 86.6 / TextVQA 85.0, Table 6); MolmoAct2 (arXiv 2605.02881);
 DeepSeek V4 model cards (HF, read 2026-09-02); Gemma 4 (arXiv 2607.02770).
