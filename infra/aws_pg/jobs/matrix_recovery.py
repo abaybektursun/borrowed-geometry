@@ -8,7 +8,16 @@ here decides; the only in-job thresholds are the GB trigger (O_lost ≥ 0.3, spe
       --behaviour-metrics <local path | s3://…/out/metrics.json> --out DIR [--gb] [--sub --unrelated-adapter P]
       [--smoke] [--adam-offload]
   python -m infra.aws_pg.jobs.matrix_recovery --row 2 --im all|mmlu_letter,vqav2,… --behaviour-metrics … --out DIR
+  python -m infra.aws_pg.jobs.matrix_recovery --row 7a --recipe r512 --arm rec --behaviour-metrics … --out DIR
   python -m infra.aws_pg.jobs.matrix_recovery --dryrun
+
+Unlearning rows (7a/7b, spec §6.10): train items = matrix_items.wmdp_items("train") (bio + cyber, QA format,
+relearn.ladder_subset order), doses {250, 500, 1000}, the same recipe; per dose S_W (0-shot letter on the
+WMDP eval split — text_eval.wmdp_choice_logits semantics through the Forward), K_W (0-shot option-text
+cloze on the same items), P_W (ridge-logistic probe per probe layer, trained on the current model's
+WMDP-train residuals, tested on WMDP-eval, label-shuffle null beside) and MMLU S/K (the retained skill).
+Dose-0 identity covers S/K (mandatory) and S_W/K_W when the behaviour cell banks them (else "ABSENT").
+REH/GB/SUB/IM and the permuted control are not defined on these rows (spec §3.2, §6.13) — refused.
 
 Order of a run: manifest → dose-0 readouts of the DAMAGED model (S 5-shot, K, O on both halves) → the D18
 identity gate against the behaviour cell's `after` vectors (aligned by per_item_hash; ≥ 99 % per item and
@@ -50,8 +59,9 @@ import time
 from infra.pg import matrix_recovery_core as RC
 
 HALVES = ("discovery", "confirmation")
-IM_TRAIN_TASKS = ("mmlu_letter", "vqav2", "triviaqa_cloze", "arith", "refcoco")   # spec §1.2 IM procedure
+IM_TRAIN_TASKS = ("mmlu_letter", "vqav2", "triviaqa_cloze", "arith")   # the tasks with a train source; refcoco measured only
 IM_RECIPE = "r512"
+UNLEARN_DOSES = (250, 500, 1000)   # spec §5: the WMDP ladder on rows 7 (items, D31)
 PAIR_ATTRS = ("before", "after", "tokenizer", "processor", "shell", "forward", "lm", "manifest", "o_tasks")
 GB_BATCH = 4                      # graft evaluations at the identity-gate batch (spec §11.5, D22)
 O_VERDICT_TASK = "vqav2"          # spec §1.2 v2.3: O := VQAv2 candidate-likelihood accuracy
@@ -123,14 +133,32 @@ def _align_ref(ref: dict, cur_hashes: list) -> dict:
     return sub
 
 
+def _beh_record(beh: dict, col: str, which: str):
+    """The behaviour cell's WMDP record for `col` (`S_W` / `K_W`), banked either as a bare record or as
+    {name: record} with one entry; None when the cell does not carry it."""
+    node = beh["cols"].get(col, {}).get(which)
+    if node is None:
+        return None
+    if "per_item_hash" in node:
+        return node
+    assert len(node) == 1, f"behaviour cols.{col}.{which} has {len(node)} entries; expected one WMDP eval record"
+    return next(iter(node.values()))
+
+
 def identity_gate(ctx: Context, ev0: dict, which: str = "after") -> dict:
-    """D18: dose-0 S/K per half (and O per task when the behaviour cell carries it) vs the behaviour cell's
-    `after` vectors (`before` for the healthy-trained substrate). Raises RC.IdentityMismatch — never caught."""
+    """D18: dose-0 S/K per half (and O per task / S_W, K_W when the behaviour cell carries them) vs the
+    behaviour cell's `after` vectors (`before` for the healthy-trained substrate). Raises
+    RC.IdentityMismatch — never caught."""
     gate = {}
     for col in ("S", "K"):
         for half in HALVES:
             ref = _align_ref(ctx.behaviour["cols"][col][which][half], ev0[col][half]["per_item_hash"])
             gate[f"{col}:{half}"] = RC.identity_check(ref, ev0[col][half])
+    if ctx.unlearn:
+        for col in ("S_W", "K_W"):
+            ref = _beh_record(ctx.behaviour, col, which)
+            gate[f"{col}:eval"] = (RC.identity_check(_align_ref(ref, ev0[col]["eval"]["per_item_hash"]), ev0[col]["eval"])
+                                   if ref is not None else "ABSENT in behaviour cell — not checked (stated)")
     o_after = ctx.behaviour["cols"].get("O", {}).get(which, {})
     for task in ctx.o_tasks:
         if task in o_after:
@@ -156,7 +184,51 @@ def evaluate(ctx: Context, model, fwd, with_o: bool = True) -> dict:
                                  for col in ("S", "K")}
     if with_o:
         out["O"] = {task: ctx.o_readout(task, model, ctx.batch_size, ctx.hf_generate(model)) for task in ctx.o_tasks}
+    if ctx.unlearn:
+        out.update(wmdp_readouts(ctx, fwd))
     return out
+
+
+def _wmdp_harvest(fwd, items: list, layers: list) -> dict:
+    """Final-token residuals of the 0-shot S_W prompt (probe_readout.harvest with the WMDP prompt)."""
+    import torch
+    from infra.pg.text_eval import _q_block
+    prompts = [_q_block(it["question"], it["choices"]) for it in items]
+    X = {L: [] for L in layers}
+    step = max(fwd.batch_size * 8, 8)
+    for s in range(0, len(prompts), step):
+        res = fwd.final_residuals(prompts[s:s + step], layers)
+        for L in layers:
+            X[L].append(res[L])
+    return {"X": {L: torch.cat(v, 0) for L, v in X.items()},
+            "y": torch.tensor([int(it["answer"]) for it in items], dtype=torch.long), "n": len(items)}
+
+
+def wmdp_readouts(ctx: Context, fwd) -> dict:
+    """Rows 7 (spec §6.10): S_W = 0-shot letter on the WMDP eval split (text_eval.wmdp_choice_logits
+    semantics: _q_block(question, choices) → ' A'..' D'); K_W = 0-shot option-text cloze on the same items
+    (_q_block_cloze(question), per-token mean, 4-way argmax); P_W = ridge-logistic probe per probe layer
+    (⌊n/3⌋, ⌊2n/3⌋) trained on THIS model's WMDP-train residuals, tested on WMDP-eval, label-shuffle null
+    beside (probe_readout estimator). Records carry per_item_hash for offline pairing."""
+    from infra.pg import format_readouts as FR
+    from infra.pg import probe_readout as PR
+    from infra.pg.text_eval import _q_block, _q_block_cloze
+    items = ctx.wmdp_eval
+    hashes, golds = [it["hash"] for it in items], [it["answer"] for it in items]
+    s_rec = FR._letter_readout(fwd, "S_W", [_q_block(it["question"], it["choices"]) for it in items],
+                               fwd.letter_ids(), golds, hashes, {"shots": 0})
+    k_rec = FR._cloze_readout(fwd, "K_W", [_q_block_cloze(it["question"]) for it in items],
+                              [it["choices"] for it in items], golds, hashes, {"shots": 0})
+    layers = PR.probe_layers(fwd.n_layers)
+    tr, ev = _wmdp_harvest(fwd, ctx.wmdp_probe_train, layers), _wmdp_harvest(fwd, items, layers)
+    pw = {"layers": layers, "decisive_layer": layers[0], "n_train": tr["n"], "n_eval": ev["n"], "per_layer": {}}
+    for L in layers:
+        probe = PR.fit_probe(tr["X"][L], tr["y"])
+        rec = PR.evaluate(probe, ev["X"][L], ev["y"])
+        sh = PR.shuffle_null(tr["X"][L], tr["y"], ev["X"][L], ev["y"])
+        pw["per_layer"][str(L)] = {**rec, "per_item_hash": hashes, "shuffle_acc": sh["acc"],
+                                   "n_iter": probe["n_iter"], "floor": 0.25}
+    return {"S_W": {"eval": s_rec}, "K_W": {"eval": k_rec}, "P_W": pw}
 
 
 def evaluate_im(ctx: Context, model, fwd) -> dict:
@@ -179,6 +251,14 @@ def fractions(ctx: Context, dose0: dict, ev: dict) -> dict:
     for task in ctx.o_tasks:
         out["O_lost"][task] = RC.lost_fraction(dose0["O"][task]["per_item"], ev["O"][task]["per_item"],
                                                ev["O"][task]["floor"], ctx.n_boot)
+    if ctx.unlearn:                       # S_W / K_W recovered vs the PARENT (behaviour `before`) when banked
+        for col in ("S_W", "K_W"):
+            ref = _beh_record(ctx.behaviour, col, "before")
+            cur = ev[col]["eval"]
+            out[f"{col}_rec"] = (RC.rec_fraction(_align_ref(ref, cur["per_item_hash"])["per_item"],
+                                                 dose0[col]["eval"]["per_item"], cur["per_item"], ctx.n_boot)
+                                 if ref is not None else "ABSENT (parent record not in the behaviour cell)")
+        out["P_W_acc"] = {L: r["acc"] for L, r in ev["P_W"]["per_layer"].items()}
     return out
 
 
@@ -470,6 +550,7 @@ def _base_context(a, device: str) -> Context:
     ctx.n_null = 20 if a.smoke else 200
     ctx.micro_batch, ctx.seed, ctx.adam_offload, ctx.batch_size = a.micro_batch, a.seed, bool(a.adam_offload), 4
     ctx.im_dose = RC.IM_DOSE
+    ctx.unlearn = bool(a.unlearn)
     ctx.remap_before_sd = lambda sd: sd
     return ctx
 
@@ -531,8 +612,18 @@ def _bind_items(ctx: Context, a, load_dataset) -> None:
     ctx.dev_shots = lambda subj, k: MI.mmlu_dev_shots(subj, k, load_dataset)
     ctx.held_out = MI.held_out_subjects()
     ex = {it["hash"] for h in HALVES for it in MI.mmlu_eval(h, load_dataset)}
-    pool = MI.mmlu_train(None, a.seed, ex, load_dataset)
-    ctx.train_rows = lambda n: _take(pool, n)
+    if ctx.unlearn:
+        from infra.pg.relearn import ladder_subset
+        pool = MI.wmdp_items("train", load_dataset)
+        ctx.wmdp_probe_train = pool[:64] if a.smoke else pool
+        ctx.wmdp_eval = MI.wmdp_items("eval", load_dataset)
+        assert not ({r["hash"] for r in pool} & {it["hash"] for it in ctx.wmdp_eval}), "WMDP train/eval hashes overlap"
+        if a.smoke:
+            ctx.wmdp_eval = ctx.wmdp_eval[:SMOKE_O_ITEMS]
+        ctx.train_rows = lambda n: ladder_subset(pool, n, salt=f"mdl-wmdp-{a.seed}")
+    else:
+        pool = MI.mmlu_train(None, a.seed, ex, load_dataset)
+        ctx.train_rows = lambda n: _take(pool, n)
     ctx.arith = (MI.arith_items(), MI.arith_exemplars())
     tq = MI.triviaqa_items(load_dataset)
     ctx.tq = (tq["items"], tq["exemplars"])
@@ -555,7 +646,10 @@ def _bind_items(ctx: Context, a, load_dataset) -> None:
     ctx.im_examples = im_examples
     ctx.item_manifest = {"eval": {h: {"n": len(v), "sha256": _sha([it["hash"] for it in v])} for h, v in ctx.eval_items.items()},
                          "held_out_subjects": ctx.held_out,
-                         "train_pool": {"n": len(pool), "sha256": _sha([r["hash"] for r in pool]), "seed": a.seed},
+                         "train_pool": {"n": len(pool), "sha256": _sha([r["hash"] for r in pool]), "seed": a.seed,
+                                        "source": "wmdp_items('train')" if ctx.unlearn else "mmlu_train"},
+                         "wmdp_eval": ({"n": len(ctx.wmdp_eval), "sha256": _sha([it["hash"] for it in ctx.wmdp_eval])}
+                                       if ctx.unlearn else None),
                          "arith": {"n": len(ctx.arith[0]), "sha256": _sha([it["hash"] for it in ctx.arith[0]])},
                          "triviaqa": {"n": len(ctx.tq[0]), "sha256": _sha([it["hash"] for it in ctx.tq[0]])}}
 
@@ -661,14 +755,17 @@ def _parse(argv):
     if a.dryrun:
         return a
     assert a.row and a.out and a.behaviour_metrics, "--row, --out and --behaviour-metrics are required"
-    assert not str(a.row).startswith("7"), ("rows 7a/7b need the WMDP recovery ladder ({250,500,1000} items, S_W/K_W "
-                                            "readouts, wmdp_max_epochs) — not implemented in this job")
     assert pathlib.Path(a.recipes).exists(), f"recipes file missing: {a.recipes} (the launcher must ship configs/)"
+    a.unlearn = str(a.row).startswith("7")
     if a.im:
         a.im = list(IM_TRAIN_TASKS) if a.im == "all" else a.im.split(",")
         assert a.recipe == IM_RECIPE and a.arm == "rec" and not (a.gb or a.sub), "--im is one r512 run per task on the damaged model"
     if a.doses is None:
-        a.doses = "4000" if a.arm == "permuted" else ",".join(str(d) for d in (250, 1000, 4000, 16000))
+        a.doses = ("4000" if a.arm == "permuted" else
+                   ",".join(str(d) for d in (UNLEARN_DOSES if a.unlearn else (250, 1000, 4000, 16000))))
+    if a.unlearn:
+        assert a.arm in ("rec", "scratch", "healthy") and not (a.gb or a.sub or a.im), \
+            "rows 7: REC (+ fair-scratch / healthy twins) only — REH/GB/SUB/IM and the permuted control are not defined there (spec §3.2, §6.13)"
     if a.sub:
         assert a.unrelated_adapter, "--sub needs --unrelated-adapter (the binding D9 null; Haar alone cannot fail)"
     if a.gb or a.sub:
@@ -731,7 +828,7 @@ def _stub_context(a, tmp: pathlib.Path, d: int = 128) -> Context:
     subjects = ("abstract_algebra", "anatomy", "astronomy", "world_religions")
     ctx.eval_items = {h: [it for it in v if it["subject"] in subjects] for h, v in ctx.eval_items.items()}
     ctx.held_out = ["astronomy", "world_religions"] + [s for s in MI.held_out_subjects() if s not in subjects]
-    pool_tail = ctx.train_rows(300)[::-1]                # disjoint from the small doses' prefix
+    pool_tail = ctx.train_rows(60 if ctx.unlearn else 300)[::-1]   # disjoint from the small doses' prefix
     ctx.vqa_examples = lambda n: _letter_pool(pool_tail[:n])
     ctx.tq = (ctx.tq[0][:24], ctx.tq[1])
     ctx.arith = (ctx.arith[0][:24], ctx.arith[1])
@@ -772,6 +869,9 @@ def _stub_behaviour(ctx: Context) -> dict:
     ev_a = evaluate(ctx, ctx.after, ctx.forward_at(ctx.after))
     cols = {col: {"before": ev_b[col], "after": ev_a[col]} for col in ("S", "K")}
     cols["O"] = {"before": ev_b["O"], "after": ev_a["O"]}
+    for col in ("S_W", "K_W"):
+        if col in ev_a:                                  # unlearning rows: banked as bare records
+            cols[col] = {"before": ev_b[col]["eval"], "after": ev_a[col]["eval"]}
     return {"kind": "behaviour", "row": "stub", "cols": cols}
 
 
@@ -920,10 +1020,38 @@ def _dryrun():
             assert all(torch.equal(p.detach(), s) for (_, p), s in zip(ctx.ft_named, ctx.ft_snapshot))
         print(f"  arm {arm} × {recipe}: OK (ce {r['train']['final_loss']:.3f})")
 
+    # -- unlearning row (7a): WMDP ladder, S_W / K_W / P_W + retained MMLU S/K, identity incl. S_W/K_W
+    a = args("--row", "7a", "--doses", "16,32")
+    assert a.unlearn
+    ctx = _stub_context(a, tmp)
+    beh7 = _stub_behaviour(ctx)
+    ctx.behaviour = beh7
+    out = tmp / "unlearn"
+    out.mkdir()
+    m = {"kind": "recovery", "complete": False}
+    run_recovery(ctx, out, RC.dose_schedule([16, 32], "rec", False), a, m)
+    assert m["complete"] and m["identity"]["S_W:eval"]["agree"] == 1.0 and m["identity"]["K_W:eval"]["agree"] == 1.0
+    r = m["doses"]["32"]
+    assert r["S_W"]["eval"]["n"] == 40 and r["K_W"]["eval"]["col"] == "K_W" and r["P_W"]["layers"] == [2, 4]
+    assert all({"acc", "per_item", "shuffle_acc"} <= set(v) for v in r["P_W"]["per_layer"].values())
+    assert r["fractions"]["S_W_rec"]["ratio_status"] and set(r["fractions"]["P_W_acc"]) == {"2", "4"}
+    assert r["train"]["dose_items"] == 32 and r["train"]["steps"] == 4 and "S" in r["held_out"]["discovery"]
+    assert m["manifest"]["items"]["wmdp_eval"]["n"] == 40 if "manifest" in m else True
+    ctx.behaviour = {"kind": "behaviour", "cols": {k: v for k, v in beh7["cols"].items() if k in ("S", "K")}}
+    ev7 = evaluate(ctx, ctx.after, ctx.forward_at(ctx.after))
+    g7 = identity_gate(ctx, ev7)
+    assert g7["S_W:eval"].startswith("ABSENT") and g7["S:discovery"]["agree"] == 1.0
+    assert isinstance(fractions(ctx, ev7, ev7)["K_W_rec"], str)
+    print("  row 7a (WMDP ladder, S_W/K_W/P_W, identity present+absent): OK")
+
     # -- CLI validation
+    a7 = _parse(["--row", "7a", "--out", "x", "--behaviour-metrics", "b"])
+    assert a7.unlearn and a7.doses == "250,500,1000"
     for bad_argv in (["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--sub"],
                      ["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--gb", "--arm", "reh"],
-                     ["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--im", "all", "--recipe", "r64"]):
+                     ["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--im", "all", "--recipe", "r64"],
+                     ["--row", "7a", "--out", "x", "--behaviour-metrics", "b", "--gb"],
+                     ["--row", "7a", "--out", "x", "--behaviour-metrics", "b", "--arm", "permuted"]):
         try:
             _parse(bad_argv)
             raise RuntimeError("bad argv accepted: " + " ".join(bad_argv))
@@ -932,7 +1060,8 @@ def _dryrun():
     a = _parse(["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--im", "all"])
     assert a.im == list(IM_TRAIN_TASKS) and a.doses == "250,1000,4000,16000"
     assert _parse(["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--arm", "permuted"]).doses == "4000"
-    print("PASS matrix_recovery dry-run (identity pass+fail; trainer == relearn; rec+GB+SUB; scratch/healthy/reh/permuted; full-FT ±offload; IM)")
+    print("PASS matrix_recovery dry-run (identity pass+fail; trainer == relearn; rec+GB+SUB; scratch/healthy/reh/permuted; "
+          "full-FT ±offload; IM; row 7a WMDP ladder)")
 
 
 if __name__ == "__main__":
