@@ -50,7 +50,7 @@ exec > >(tee -a "$LOG") 2>&1
 HB=/var/log/pg-heartbeat.jsonl
 : > "$HB"
 heartbeat() {
-  local pid cpu rss rb wb net rx tx p comm
+  local pid cpu rss rb wb net rx tx p comm t best
   # PICK THE INTERPRETER, NOT ITS WRAPPER. The job runs as
   #   timeout --signal=KILL <n>s /opt/pg/venv/bin/python -m <module>
   # so `pgrep -f /opt/pg/venv/bin/python` matches BOTH the python process and the `timeout` parent,
@@ -63,10 +63,24 @@ heartbeat() {
   # classify NO-PROGRESS, and `pg kill` would have happily terminated the exact job the guard exists
   # to protect. Matching on /proc/<pid>/comm is what separates them: the wrapper's comm is
   # `timeout`, the interpreter's is `python3`.
-  pid=""
+  #
+  # AND PICK THE WORKING CHILD, NOT THE SUPERVISING PARENT (2026-09-03). A pack job runs
+  # `infra.aws_pg.jobs.pipeline`, which spawns each step with `subprocess.run([sys.executable, ...])`.
+  # BOTH are `/opt/pg/venv/bin/python` with comm `python3`, so the comm filter passes on the parent
+  # too — and the parent is the LOWER pid, blocked in `subprocess.run`, accumulating no CPU. Every
+  # pack heartbeat therefore reported `cpu_seconds: 0` while the GPU sat at 92-100 % (measured on
+  # i-0f0bf7e02bed28de5 and i-09ce294a93bb91d74: cpu_seconds 0 and rss ~14 MB in every sample).
+  # That is the SAME fail-open the comm filter was written to close, one level down: a compute-bound
+  # pack with little network traffic classifies NO-PROGRESS and `pg kill`'s guard would green-light
+  # killing it. Taking the LARGEST utime+stime picks the process actually doing the work — the
+  # supervising parent can never out-accumulate the child it is blocked on, and on a single-step
+  # (non-pack) job there is only one python to choose from, so the old behaviour is unchanged.
+  pid=""; best=-1
   for p in $(pgrep -f '/opt/pg/venv/bin/python' 2>/dev/null); do
     comm=$(cat "/proc/$p/comm" 2>/dev/null || echo "")
-    case "$comm" in python*) pid="$p"; break ;; esac
+    case "$comm" in python*) ;; *) continue ;; esac
+    t=$(awk '{print $14+$15}' "/proc/$p/stat" 2>/dev/null || echo 0)
+    if [ "${t:-0}" -gt "$best" ]; then best="$t"; pid="$p"; fi
   done
   cpu=0; rss=0; rb=0; wb=0
   if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
@@ -136,6 +150,30 @@ if [ -n "$WEIGHTS_S3" ]; then
     time aws s3 sync "$WEIGHTS_S3" /opt/hf-cache/hf/ --exclude '*blobs/*' --region us-east-1
   fi
 fi
+
+# THE SAME CACHE, FOR DATASETS (2026-09-03). Weight caching worked; dataset caching did not exist,
+# and the asymmetry dominated the wall-clock: on i-09ce294a93bb91d74 the weight restore moved
+# 16.94 GB in 99 s (~220 MB/s) and the SAME job then spent 1.8 h pulling ~15.8 GB of evaluation
+# datasets from the hub at 1-5 MB/s before its first GPU stage (jobs flip HF_HUB_OFFLINE to 0 via
+# `diff_harvest.hf_online_setup()` and run with HF_HUB_DISABLE_XET=1, so the hub path is the slow
+# one). Image-bearing rows were spending more wall-clock before the first stage than on the science.
+# `infra/aws_pg/seed_datasets_cpu.sh` seeds an HF-cache-shaped copy of the evaluation sets
+# (MMLU, wikitext, WMDP, TriviaQA, RefCOCO/VQAv2/TextVQA + the VQAv2 REH train shards) to
+# s3://<bucket>/datasets/hf/ — both `hub/datasets--*` (raw) and `datasets/*` (built arrow), so a
+# cache HIT needs no hub round-trip at all. Restored into the SAME HF_HOME as the weights, where
+# `hub/datasets--*` and `hub/models--*` sit side by side without collision.
+# NOT a gate: this is a cache, so a MISS is legal — anything absent still downloads from the hub
+# in-job exactly as before, and an empty/absent prefix makes the sync a fast no-op. It is
+# unconditional (no per-row include list) because the whole set restores in ~1-2 min at S3 speed,
+# which is noise against any job that needs even one of them.
+# --exclude '*blobs/*' is belt-and-braces: the seeder already excludes blobs at UPLOAD (symlinks are
+# dereferenced by `aws s3 sync`, so `snapshots/` alone is complete), and it proves the blob-less copy
+# loads offline before reporting SEED_OK. Nothing here should match; if a future seed uploads blobs,
+# this keeps the job from paying for them twice.
+DATASETS_S3="${PG_DATASETS_S3:-s3://$B/datasets/hf/}"
+echo "syncing evaluation datasets from $DATASETS_S3 ..."
+time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*blobs/*' --region us-east-1
+du -sh /opt/hf-cache/hf/datasets /opt/hf-cache/hf/hub 2>/dev/null || true
 
 # PG_S3_PREFIX lets a long job push `out/` to S3 as it goes. Without it the only upload is the
 # EXIT trap, so a job killed by the EventBridge reaper (which terminates the instance outright,
