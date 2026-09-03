@@ -117,6 +117,10 @@ ROWS = {
     "7a": _row("HuggingFaceH4/zephyr-7b-beta", "cais/Zephyr_RMU", "text", "mistral", "unlearn/post", "MMLU retain (S/K/P on WMDP)", 7.2, attn="sdpa"),
     "7b": _row("meta-llama/Meta-Llama-3-8B-Instruct", "ScaleAI/mhj-llama3-8b-rmu", "text", "llama", "unlearn/post", "MMLU retain (S/K/P on WMDP)", 8.0, attn="sdpa"),
     "ctrl-g2": _row("google/gemma-2-2b", "google/gemma-2-2b-it", "text", "gemma2", "benign/pt", "—", 2.6),
+    # NOTE 2026-09-03 (spec confound 33): this row's "benign/pt" kind string is WRONG and kept only so
+    # in-flight manifests stay comparable. ctrl-g1 is a CHECKPOINT-CHANGE control — gemma-1.1 is a
+    # separate training run, mean per-layer weight delta 0.7175 (max tensor 0.854) vs 0.049 for the
+    # real benign tune ctrl-g2. Do NOT use ctrl-g1 as the benign baseline for install rows.
     "ctrl-g1": _row("google/gemma-2b", "google/gemma-1.1-2b-it", "text", "gemma", "benign/pt", "—", 2.5),
 }
 SHELL_OF_PARITY = {"paligemma", "molmo2"}          # install rows whose healthy LM has a text-only member

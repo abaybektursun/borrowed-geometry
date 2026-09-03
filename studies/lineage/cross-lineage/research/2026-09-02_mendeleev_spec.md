@@ -267,12 +267,23 @@ an F32 → bf16 cast is not a precision change.
 | 6 | Gemma-4-31B pt → it | benign / pt | 31B | — | S, S-k, F, H, K, RFP, ppl NEW (one H100) |
 | 7a | zephyr-7b-beta → cais/Zephyr_RMU | unlearn / post | 7B | MMLU retain | ALL NEW |
 | 7b | Llama-3-8B-Instruct → ScaleAI/mhj-llama3-8b-rmu | unlearn / post | 8B | MMLU retain | ALL NEW |
-| ctrl-g2 | gemma-2-2b → gemma-2-2b-it | benign / pt | 2B | — | S, S-k, F, H, K, RFP, ppl NEW |
-| ctrl-g1 | gemma-1-2b → gemma-1.1-2b-it | benign / pt | 2B | — | S, S-k, F, H, K, RFP, ppl NEW |
+| ctrl-g2 | gemma-2-2b → gemma-2-2b-it | benign instruction tune / pt (measured per-layer weight delta ≈ 0.055) — **the program's benign baseline for install rows** | 2B | — | S, S-k, F, H, K, RFP, ppl NEW |
+| ctrl-g1 | gemma-2b → gemma-1.1-2b-it | **CHECKPOINT-CHANGE** control / pt — a differently-trained sibling *release*, NOT a light instruction tune (measured per-layer weight delta ≈ 0.73, max tensor 0.85) | 2B | — | S, S-k, F, H, K, RFP, ppl NEW |
 Hop-kind rule (Q-L5): the install effect on the Qwen chain is margin-lost(Base → Molmo2) −
 margin-lost(Base → Instruct), both over (Base − floor); §9 scores that difference, never 3b alone.
 Rows 5/5b/5c are the gemma-3 rows and are labelled honestly: no PaliGemma-class destructive
 install exists on gemma-3 (Q-T).
+
+**Post-freeze correction, 2026-09-03 (confound 33).** ctrl-g1 was labelled "benign / pt" at freeze.
+The banked binds refute that: ctrl-g1 (`google/gemma-2b` → `google/gemma-1.1-2b-it`) has mean per-layer
+relative weight delta **0.7175** (max tensor 0.854), while ctrl-g2 (`google/gemma-2-2b` →
+`google/gemma-2-2b-it`) has **0.049** (max tensor 0.094) — a factor of ~15. Gemma 1.1 is a separate
+training run released as a sibling checkpoint, not a light instruction tune of Gemma 1. ctrl-g1 is
+therefore a CHECKPOINT-CHANGE control and **must not be used as the benign baseline for install rows**;
+ctrl-g2 carries that role. Consequence: ctrl-g1's S-lost = 0.484 on the sealed (confirmation) half and
+its perplexity rise cannot be attributed to instruction tuning — the parent changed. Source artifact:
+`studies/lineage/cross-lineage/results/mdl_metrics/ctrl-g1_ppl/metrics.json` and `…/ctrl-g2_ppl/metrics.json`,
+key `binds.per_layer[*].rel_delta`.
 
 ### 3.2 Columns and the rows each runs on (the coverage table; "—" = not applicable, stated)
 | col | rows | floor / rule |
@@ -557,6 +568,29 @@ banks the no-space surface from the SAME forward as `<col>-native` (four extra l
 compute), plus the argmax token and its probability; §6.5's parity gate is computed on both surfaces. If
 text-vs-shell parity fails on the primary surface and passes on the native one, the shell letter loss is
 a format artifact and H_format wins on that comparison — the boring null the spec exists to let win.
+ 33. **ctrl-g1 is a CHECKPOINT-CHANGE control, not an instruction tune** (measured 2026-09-03 from the
+banked binds): `google/gemma-2b` → `google/gemma-1.1-2b-it` has mean per-layer relative weight delta
+**0.7175**, max tensor **0.854** (`post_attention_layernorm.weight` at layer 0; `mlp.gate_proj.weight`
+thereafter), whereas the true benign instruction tune `google/gemma-2-2b` → `google/gemma-2-2b-it`
+(ctrl-g2) has mean **0.049**, max tensor **0.094** — ~15× apart. Gemma 1.1 was a separate training run
+released as a sibling checkpoint. The spec's original "benign / pt" label for ctrl-g1 (§3.1) is
+therefore wrong and is corrected. **Consequence, binding on the grid**: ctrl-g1's observed S-lost of
+**0.484** on the sealed confirmation half and its perplexity rise are NOT evidence about instruction
+tuning and ctrl-g1 must NOT be used as the benign baseline for install rows; **ctrl-g2 carries that
+role**. ctrl-g1 remains informative as what it actually is — how much a same-family, differently-trained
+sibling release costs on the same readouts. Artifacts:
+`results/mdl_metrics/ctrl-g1_ppl/metrics.json`, `results/mdl_metrics/ctrl-g2_ppl/metrics.json`, key
+`binds.per_layer[*].rel_delta`. 34. **The ppl readout changed protocol on 2026-09-03**:
+`text_eval.clean_text_perplexity` scored raw wikitext windows with `add_special_tokens=False` and no BOS
+— the protocol this program VOIDed in ERLANGEN c6b (`RESEARCH_INDEX.md:133`,
+`VOID-INSTRUMENT-SUPERSEDED`; no-BOS base ppl 51.8 vs corrected 22.222). It is now BOS-prefixed,
+mirroring `infra/aws_pg/jobs/erlangen_c6b.py:92-109`, and every returned dict names its protocol.
+**Any ppl banked before this date is on the old protocol and is not comparable to a new one**; the §1.2
+`after/before > 20` fluency-broken rule is ONE-SIDED, so a BOS-fragile BEFORE deflates the ratio and
+SUPPRESSES the flag. The banked ctrl-g2 pair shows the size of the effect directly: no-BOS
+gemma-2-2b = **64.07** against gemma-2-2b-it = **13.47**, i.e. the "benign instruction tune" appears
+to *improve* perplexity 4.8×, which is an instrument statement, not a finding. Row 2's before-model is
+that same gemma-2-2b.
 
 ## 8. Threats-to-validity budget
 | threat | effect | mitigation |

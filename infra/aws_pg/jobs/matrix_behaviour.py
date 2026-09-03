@@ -185,7 +185,8 @@ def _ppl(fwd, max_tokens):
     from infra.pg import text_eval as TE
     r = TE.clean_text_perplexity(fwd.model, fwd.tok, fwd.device, max_tokens=max_tokens)
     return {"col": "ppl", "ppl": r["ppl"], "mean_nll": r["mean_nll"], "n_tokens": r["n_tokens"], "window": r["window"],
-            "per_window": r["per_window"], "shell": fwd.shell, "note": "text-only forward of the shell's model (no image)"}
+            "per_window": r["per_window"], "shell": fwd.shell, "protocol": r["protocol"],
+            "note": "text-only forward of the shell's model (no image)"}
 
 
 def _vqa_norm(s):

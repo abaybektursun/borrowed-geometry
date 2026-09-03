@@ -346,7 +346,21 @@ def clean_text_perplexity(model, tokenizer, device, window: int = 2048,
     """Per-token cross-entropy perplexity on wikitext-2-raw test, non-overlapping
     windows (each scored without prior context → a mild over-estimate vs sliding,
     fine for a fluency sanity / relative base-vs-PG2 comparison). No published
-    target → preflight gates only on finite + reasonable."""
+    target → preflight gates only on finite + reasonable.
+
+    BOS: every window is prefixed with `tokenizer.bos_token_id` and only the
+    non-BOS targets are scored. Gemma is trained with a BOS and scoring raw
+    windows without one destabilises the forward — in ERLANGEN c6b the no-BOS
+    protocol made a matched-RANDOM ablation *improve* gemma-2b's perplexity by
+    4.7 (an instrument statement, not a finding) and put base ppl at 51.8 where
+    the BOS-prefixed protocol gives 22.222 for PaliGemma-1 and 11.790 for
+    gemma-2b (the house wikitext anchor is ≈ 22.4). That execution carries a
+    VOID-INSTRUMENT-SUPERSEDED tag for exactly this reason
+    (RESEARCH_INDEX.md:133). This function mirrors
+    `infra/aws_pg/jobs/erlangen_c6b.py:92-109`; any value banked before
+    2026-09-03 came from the no-BOS protocol and its `ppl` is NOT comparable
+    to values produced here (the returned `protocol` field names which one ran).
+    """
     import torch
     from datasets import load_dataset
 
@@ -356,28 +370,31 @@ def clean_text_perplexity(model, tokenizer, device, window: int = 2048,
     if max_tokens:
         ids = ids[:max_tokens]
 
+    bos = tokenizer.bos_token_id
+    assert bos is not None, "tokenizer has no BOS — the text forward would be mis-specified"
+
+    windows = [ids[i:i + window] for i in range(0, ids.size(0), window)]
+    windows = [w for w in windows if w.numel() >= 8]
+
     nll_sum = 0.0
     n_tok = 0
     per_window: list = []   # [nll_sum, n_tok] per window — for a token-weighted bootstrap of ppl
-    for start in range(0, ids.size(0) - 1, window):
-        chunk = ids[start:start + window + 1]
-        if chunk.size(0) < 2:
-            break
-        inp = chunk[:-1].unsqueeze(0).to(device)
-        tgt = chunk[1:].unsqueeze(0).to(device)
+    for w in windows:
+        inp = torch.cat([torch.tensor([bos]), w]).unsqueeze(0).to(device)
         with torch.inference_mode():
-            logits = model(inp).logits
-        loss = torch.nn.functional.cross_entropy(
-            logits[0].float(), tgt[0], reduction="sum")
-        per_window.append([float(loss.item()), int(tgt.numel())])
-        nll_sum += float(loss.item())
-        n_tok += int(tgt.numel())
+            lg = model(input_ids=inp).logits[0, :-1, :].float()
+        tg = inp[0, 1:]
+        loss = torch.nn.functional.cross_entropy(lg, tg, reduction="sum")
+        per_window.append([float(loss), int(tg.numel())])
+        nll_sum += float(loss)
+        n_tok += int(tg.numel())
 
     ppl = math.exp(nll_sum / n_tok)
     return {
         "task": "wikitext-2-raw perplexity", "metric": "per-token CE perplexity",
         "ppl": ppl, "mean_nll": nll_sum / n_tok, "n_tokens": n_tok, "window": window,
         "per_window": per_window,
+        "protocol": "bos-prefixed windows (ERLANGEN c6b)",
         "published": None, "note": "no published 2B base ppl; recompute self-consistent",
     }
 
