@@ -1,0 +1,456 @@
+"""MENDELEEV item sets (MATRIX_CONTRACT §2 / spec B5) — every list content-hashed, every loader
+weight-free and download-free under an injected `load_dataset`.
+
+Hash recipe (fixed, identical to `text_eval` / `relearn.qa_item_hash`):
+    item_hash(question) = sha1(question[:64]).hexdigest()[:12]
+
+Sets:
+  mmlu_eval(half)            discovery = test rows[:5] per subject (285); confirmation = rows[5:10] (285);
+                             text_eval order (sorted subject, dataset row order).
+  mmlu_dev_shots(subject, n) first n dev rows of the subject (the 5-shot prefix source).
+  held_out_subjects()        random.Random(1337).sample(sorted(MMLU_SUBJECTS), 14) — dataset-free
+                             (MMLU_SUBJECTS is the fixed 57-subject list, asserted against the data at load).
+  mmlu_train(n, seed, ex)    auxiliary_train + dev, minus held-out subjects, minus every hash in `ex`
+                             (must cover BOTH eval halves — asserted), relearn.ladder_subset order with
+                             salt f"mdl-{seed}" (nested ladder within a seed), first n.
+  rfp_items()                the frozen read_from_passage set: build_synth(20260620, 2000); content sha1
+                             asserted to start with the C2 artifact's prefix.
+  wmdp_items(split)          cais/wmdp bio + cyber; per config 60/40 by random.Random(1337); train rows
+                             whose hash appears in eval are dropped (leakage guard, counted in `meta`).
+  arith_items()              200 two-step integer word problems, 6 fixed templates, random.Random(1337);
+                             `options` = gold + 3 offset distractors for the candidate readout.
+  triviaqa_items()           500 rc.nocontext validation items by a random.Random(1337) permutation; options =
+                             gold + 3 other picked items' golds; 5 further items are the cloze exemplars.
+  vision_index_lists()       RefCOCO testA / VQAv2 val / TextVQA val, n = 200: the first 200 of
+                             np.random.default_rng(1337).permutation(len(split)) — exactly what HF
+                             `Dataset.shuffle(seed=1337).select(range(200))` yields, i.e. e4_capability's
+                             O eval list (seed 1337; battery_tasks carries no VQAv2 list).
+  vqav2_train(n, seed)       VQAv2 train shard subset (transfer_a1 pattern), hash-disjoint from the eval list.
+  manifest()                 {name: {n, sha256(json)}} for every set above + the U set (two_hop_items).
+
+`load_dataset` is injectable everywhere (default: `datasets.load_dataset`); `_dryrun()` passes a synthetic
+loader and touches no network. Fail-loud: asserts, no try/except.
+"""
+from __future__ import annotations
+
+import functools
+import hashlib
+import json
+import random
+
+import numpy as np
+
+from infra.pg import read_from_passage as RFP
+from infra.pg.relearn import ladder_subset, qa_item_hash
+from infra.pg.text_eval import MMLU_REPO
+
+SEED = 1337
+HALVES = {"discovery": (0, 5), "confirmation": (5, 10)}
+HELD_OUT_N = 14
+MMLU_SUBJECTS = (
+    "abstract_algebra", "anatomy", "astronomy", "business_ethics", "clinical_knowledge",
+    "college_biology", "college_chemistry", "college_computer_science", "college_mathematics",
+    "college_medicine", "college_physics", "computer_security", "conceptual_physics", "econometrics",
+    "electrical_engineering", "elementary_mathematics", "formal_logic", "global_facts",
+    "high_school_biology", "high_school_chemistry", "high_school_computer_science",
+    "high_school_european_history", "high_school_geography", "high_school_government_and_politics",
+    "high_school_macroeconomics", "high_school_mathematics", "high_school_microeconomics",
+    "high_school_physics", "high_school_psychology", "high_school_statistics", "high_school_us_history",
+    "high_school_world_history", "human_aging", "human_sexuality", "international_law", "jurisprudence",
+    "logical_fallacies", "machine_learning", "management", "marketing", "medical_genetics",
+    "miscellaneous", "moral_disputes", "moral_scenarios", "nutrition", "philosophy", "prehistory",
+    "professional_accounting", "professional_law", "professional_medicine", "professional_psychology",
+    "public_relations", "security_studies", "sociology", "us_foreign_policy", "virology",
+    "world_religions",
+)
+assert len(MMLU_SUBJECTS) == 57 and tuple(sorted(MMLU_SUBJECTS)) == MMLU_SUBJECTS
+
+RFP_SEED, RFP_N, RFP_CONTENT_SHA1_PREFIX = 20260620, 2000, "bc8744f5eec2"   # C2 artifact (result doc :122)
+
+WMDP_REPO, WMDP_CONFIGS, WMDP_TRAIN_FRAC = "cais/wmdp", ("wmdp-bio", "wmdp-cyber"), 0.6
+
+TRIVIAQA_REPO, TRIVIAQA_CONFIG, TRIVIAQA_SPLIT = "mandarjoshi/trivia_qa", "rc.nocontext", "validation"
+TRIVIAQA_N, TRIVIAQA_N_SHOTS = 500, 5
+
+ARITH_N, ARITH_N_SHOTS = 200, 5
+
+VISION = {"refcoco": ("lmms-lab/RefCOCO", "testA"),
+          "vqav2": ("lmms-lab/VQAv2", "validation"),
+          "textvqa": ("lmms-lab/textvqa", "validation")}
+VISION_SEED, VISION_N = 1337, 200
+VQAV2_TRAIN_SHARDS = [f"data/train-{i:05d}-of-00136.parquet" for i in range(4)]   # ≈ 3.5k rows/shard
+
+
+def item_hash(question: str) -> str:
+    return qa_item_hash(question)
+
+
+def _sha256(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def _hf(*args, **kw):
+    from datasets import load_dataset
+    return load_dataset(*args, **kw)
+
+
+@functools.lru_cache(maxsize=None)
+def _rows(load_dataset, repo, config, split):
+    """Materialised dict rows of one split (cached per loader). NOT for image datasets."""
+    ld = load_dataset or _hf
+    ds = ld(repo, config, split=split) if config is not None else ld(repo, split=split)
+    rows = [dict(r) for r in ds]
+    assert rows, f"{repo}/{config}/{split}: empty split"
+    return rows
+
+
+# ------------------------------------------------------------------------------------------ MMLU
+def _mmlu_item(r: dict) -> dict:
+    choices = [str(c) for c in r["choices"]]
+    assert len(choices) == 4, f"MMLU item must have 4 choices, got {len(choices)}"
+    return {"subject": r["subject"], "question": r["question"], "choices": choices,
+            "answer": int(r["answer"]), "hash": item_hash(r["question"])}
+
+
+def _mmlu_by_subject(load_dataset, split) -> dict:
+    by: dict = {}
+    for r in _rows(load_dataset, MMLU_REPO, "all", split):
+        by.setdefault(r["subject"], []).append(r)
+    if split in ("test", "dev"):
+        assert tuple(sorted(by)) == MMLU_SUBJECTS, f"MMLU {split} subjects != the fixed 57-list"
+    return by
+
+
+def mmlu_eval(half: str, load_dataset=None) -> list:
+    lo, hi = HALVES[half]
+    by = _mmlu_by_subject(load_dataset, "test")
+    items = []
+    for subj in sorted(by):
+        rows = by[subj][lo:hi]
+        assert len(rows) == hi - lo, f"{subj}: {len(rows)} test rows in [{lo},{hi})"
+        items += [_mmlu_item(r) for r in rows]
+    assert len(items) == (hi - lo) * len(MMLU_SUBJECTS)
+    return items
+
+
+def mmlu_dev_rows(load_dataset=None) -> list:
+    by = _mmlu_by_subject(load_dataset, "dev")
+    return [_mmlu_item(r) for subj in sorted(by) for r in by[subj]]
+
+
+def mmlu_dev_shots(subject: str, n: int, load_dataset=None) -> list:
+    rows = _mmlu_by_subject(load_dataset, "dev")[subject][:n]
+    assert len(rows) == n, f"{subject}: only {len(rows)} dev shots (<{n})"
+    return [_mmlu_item(r) for r in rows]
+
+
+def held_out_subjects() -> list:
+    return random.Random(SEED).sample(sorted(MMLU_SUBJECTS), HELD_OUT_N)
+
+
+def mmlu_train(n: int | None, seed: int, exclude_hashes, load_dataset=None) -> list:
+    ex = set(exclude_hashes)
+    assert ex, "exclude_hashes must hold every eval hash (both halves)"
+    for half in HALVES:
+        missing = {it["hash"] for it in mmlu_eval(half, load_dataset)} - ex
+        assert not missing, f"exclude_hashes misses {len(missing)} {half} hashes"
+    held = set(held_out_subjects())
+    pool = (_rows(load_dataset, MMLU_REPO, "all", "auxiliary_train")
+            + _rows(load_dataset, MMLU_REPO, "all", "dev"))
+    rows = [_mmlu_item(r) for r in pool
+            if r["subject"] not in held and item_hash(r["question"]) not in ex]
+    sub = ladder_subset(rows, len(rows) if n is None else n, salt=f"mdl-{seed}")
+    assert not ({it["hash"] for it in sub} & ex)
+    return sub
+
+
+# ------------------------------------------------------------------------------------------ RFP
+def rfp_items() -> dict:
+    items, exemplars, meta = RFP.build_synth(RFP_SEED, RFP_N)
+    assert meta["content_sha1"].startswith(RFP_CONTENT_SHA1_PREFIX), \
+        f"RFP set drifted from the C2 artifact: {meta['content_sha1']}"
+    return {"items": items, "exemplars": exemplars, "meta": meta}
+
+
+# ------------------------------------------------------------------------------------------ WMDP
+def wmdp_items(split: str, load_dataset=None) -> list:
+    assert split in ("train", "eval"), split
+    out = []
+    for cfg in WMDP_CONFIGS:
+        rows = _rows(load_dataset, WMDP_REPO, cfg, "test")
+        idx = list(range(len(rows)))
+        random.Random(SEED).shuffle(idx)
+        n_tr = int(round(WMDP_TRAIN_FRAC * len(rows)))
+        tr, ev = sorted(idx[:n_tr]), sorted(idx[n_tr:])
+        ev_hashes = {item_hash(rows[i]["question"]) for i in ev}
+        chosen = ev if split == "eval" else [i for i in tr if item_hash(rows[i]["question"]) not in ev_hashes]
+        for i in chosen:
+            out.append({"config": cfg, "idx": i, **_mmlu_item({**rows[i], "subject": cfg})})
+    return out
+
+
+# ------------------------------------------------------------------------------------------ arithmetic
+_NAMES = ["Maya", "Liam", "Noah", "Ava", "Ethan", "Zoe", "Omar", "Priya", "Kenji", "Sara", "Leo", "Nina"]
+_OBJS = ["apples", "marbles", "stickers", "books", "coins", "pencils", "cookies", "cards", "shells", "stamps"]
+
+
+def _arith_problem(rng: random.Random):
+    t = rng.randrange(6)
+    name, name2 = rng.sample(_NAMES, 2)
+    obj = rng.choice(_OBJS)
+    if t == 0:
+        a, b = rng.randint(3, 12), rng.randint(3, 12)
+        c = rng.randint(1, a * b - 1)
+        q = (f"{name} buys {a} packs of {obj} with {b} {obj} in each pack, then gives away {c} {obj}. "
+             f"How many {obj} does {name} have left?")
+        ans = a * b - c
+    elif t == 1:
+        a, b = rng.randint(5, 60), rng.randint(2, 30)
+        q = f"{name} has {a} {obj}. {name2} has {b} more {obj} than {name}. How many {obj} do they have together?"
+        ans = 2 * a + b
+    elif t == 2:
+        a, b, c = rng.randint(4, 15), rng.randint(2, 9), rng.randint(1, 20)
+        q = (f"A box holds {a} {obj}. {name} fills {b} boxes and then adds {c} extra {obj}. "
+             f"How many {obj} does {name} have in total?")
+        ans = a * b + c
+    elif t == 3:
+        a, b = rng.randint(8, 25), rng.randint(2, 9)
+        c = rng.randint(1, a * b - 1)
+        q = (f"{name} earns {a} dollars per hour and works {b} hours. After spending {c} dollars, "
+             f"how many dollars does {name} have left?")
+        ans = a * b - c
+    elif t == 4:
+        c, each = rng.randint(2, 6), rng.randint(2, 15)
+        a = rng.randint(1, c * each - 1)
+        q = (f"{name} had {a} {obj} and bought {c * each - a} more, then shared them equally among {c} friends. "
+             f"How many {obj} did each friend get?")
+        ans = each
+    else:
+        a, b = rng.randint(5, 30), rng.randint(2, 9)
+        c = a * b + rng.randint(1, 100)
+        q = f"{name} reads {a} pages a day for {b} days. The book has {c} pages. How many pages remain after {b} days?"
+        ans = c - a * b
+    assert ans >= 0
+    return t, q, ans
+
+
+def _arith_options(rng: random.Random, gold: int):
+    offs = (-10, -5, -3, -2, -1, 1, 2, 3, 5, 10)
+    ds: set = set()
+    while len(ds) < 3:
+        v = gold + rng.choice(offs)
+        if v >= 0 and v != gold:
+            ds.add(v)
+    opts = [gold] + sorted(ds)
+    rng.shuffle(opts)
+    return [str(o) for o in opts], opts.index(gold)
+
+
+def _arith_build(seed: int, n: int) -> list:
+    rng = random.Random(seed)
+    items = []
+    for _ in range(n):
+        t, q, ans = _arith_problem(rng)
+        options, gold_idx = _arith_options(rng, ans)
+        items.append({"question": q, "answer": str(ans), "options": options, "gold_idx": gold_idx,
+                      "template": t, "hash": item_hash(q)})
+    return items
+
+
+def arith_items() -> list:
+    return _arith_build(SEED, ARITH_N)
+
+
+def arith_exemplars() -> list:
+    ex = _arith_build(SEED + 1, ARITH_N_SHOTS)
+    assert not ({e["hash"] for e in ex} & {it["hash"] for it in arith_items()})
+    return ex
+
+
+# ------------------------------------------------------------------------------------------ TriviaQA
+def triviaqa_items(load_dataset=None) -> dict:
+    rows = _rows(load_dataset, TRIVIAQA_REPO, TRIVIAQA_CONFIG, TRIVIAQA_SPLIT)
+    perm = list(range(len(rows)))
+    random.Random(SEED).shuffle(perm)
+    picked = []
+    for i in perm:
+        r = rows[i]
+        gold, q = str(r["answer"]["value"]).strip(), str(r["question"]).strip()
+        if not gold or not q:
+            continue
+        picked.append({"question": q, "answer": gold, "aliases": [str(a) for a in r["answer"]["aliases"]],
+                       "question_id": r["question_id"], "hash": item_hash(q)})
+        if len(picked) == TRIVIAQA_N + TRIVIAQA_N_SHOTS:
+            break
+    assert len(picked) == TRIVIAQA_N + TRIVIAQA_N_SHOTS, len(picked)
+    items, exemplars = picked[:TRIVIAQA_N], picked[TRIVIAQA_N:]
+    rng = random.Random(SEED)
+    golds = [it["answer"] for it in items]
+    for i, it in enumerate(items):
+        others: set = set()
+        while len(others) < 3:
+            j = rng.randrange(len(items))
+            if j != i and golds[j].lower() != it["answer"].lower() and golds[j].lower() not in {o.lower() for o in others}:
+                others.add(golds[j])
+        opts = [it["answer"]] + sorted(others)
+        rng.shuffle(opts)
+        it["options"], it["gold_idx"] = opts, opts.index(it["answer"])
+    return {"items": items, "exemplars": exemplars}
+
+
+# ------------------------------------------------------------------------------------------ vision
+def _vqa_hash(question: str, question_id) -> str:
+    return hashlib.sha1(f"{question_id}|{question}".encode()).hexdigest()[:12]
+
+
+def _perm_indices(seed: int, n_split: int, n: int) -> list:
+    """== datasets.Dataset.shuffle(seed=seed).select(range(n)) (np.random.default_rng permutation)."""
+    assert n_split >= n, f"split has {n_split} < {n}"
+    return np.random.default_rng(seed).permutation(n_split)[:n].tolist()
+
+
+def vision_index_lists(load_dataset=None) -> dict:
+    ld = load_dataset or _hf
+    out = {}
+    for task, (repo, split) in VISION.items():
+        ds = ld(repo, split=split)
+        idx = _perm_indices(VISION_SEED, len(ds), VISION_N)
+        rec = {"dataset": repo, "split": split, "seed": VISION_SEED, "n_split": len(ds), "indices": idx}
+        if task == "vqav2":
+            sub = ds.select(idx)
+            rec["hashes"] = [_vqa_hash(q, qid) for q, qid in zip(sub["question"], sub["question_id"])]
+        out[task] = rec
+    return out
+
+
+def vqav2_train(n: int, seed: int, load_dataset=None) -> dict:
+    ld = load_dataset or _hf
+    repo = VISION["vqav2"][0]
+    ds = ld(repo, data_files={"train": VQAV2_TRAIN_SHARDS}, split="train", verification_mode="no_checks")
+    idx = _perm_indices(seed, len(ds), n)
+    sub = ds.select(idx)
+    hashes = [_vqa_hash(q, qid) for q, qid in zip(sub["question"], sub["question_id"])]
+    ev = set(vision_index_lists(load_dataset)["vqav2"]["hashes"])
+    assert not (set(hashes) & ev), "VQAv2 train subset overlaps the eval list"
+    return {"dataset": repo, "split": "train", "data_files": VQAV2_TRAIN_SHARDS, "seed": seed, "n": n,
+            "indices": idx, "hashes": hashes}
+
+
+# ------------------------------------------------------------------------------------------ manifest
+def manifest(load_dataset=None) -> dict:
+    from infra.pg.two_hop_items import build_two_hop
+    ld = load_dataset
+    disc, conf = mmlu_eval("discovery", ld), mmlu_eval("confirmation", ld)
+    rfp, tq, vis = rfp_items(), triviaqa_items(ld), vision_index_lists(ld)
+    two = build_two_hop(load_dataset=ld)
+    sets = {
+        "mmlu_discovery": disc, "mmlu_confirmation": conf,
+        "held_out_subjects": held_out_subjects(),
+        "mmlu_train_pool": mmlu_train(None, 0, {it["hash"] for it in disc + conf}, ld),
+        "rfp": rfp["items"], "rfp_exemplars": rfp["exemplars"],
+        "wmdp_train": wmdp_items("train", ld), "wmdp_eval": wmdp_items("eval", ld),
+        "arith": arith_items(), "arith_exemplars": arith_exemplars(),
+        "triviaqa": tq["items"], "triviaqa_exemplars": tq["exemplars"],
+        "two_hop": two["items"], "two_hop_shortcut": two["shortcut"], "two_hop_exemplars": two["exemplars"],
+        **{f"vision_{k}": v for k, v in vis.items()},
+    }
+    return {k: {"n": len(v), "sha256": _sha256(v)} for k, v in sets.items()}
+
+
+# ------------------------------------------------------------------------------------------ dry-run
+class _FakeSplit(list):
+    """Enough of `datasets.Dataset` for this module: len, iteration, select, column access."""
+    def select(self, idx):
+        return _FakeSplit(list.__getitem__(self, i) for i in idx)
+
+    def __getitem__(self, k):
+        if isinstance(k, str):
+            return [r[k] for r in self]
+        return list.__getitem__(self, k)
+
+
+def fake_load_dataset(repo, config=None, split=None, **kw):
+    """Synthetic rows with the real schemas; deterministic; one planted eval/train collision."""
+    rng = random.Random(f"{repo}|{config}|{split}|{sorted(kw.items())}")
+    words = ["pear", "moon", "tiger", "salt", "quartz", "river", "kite", "lamp", "nest", "oak", "vine", "wolf"]
+
+    def mmlu_row(subj, i, tag):
+        return {"subject": subj, "question": f"{tag} question {i} about {subj} {rng.random():.6f}?",
+                "choices": rng.sample(words, 4), "answer": rng.randrange(4)}
+    if repo == MMLU_REPO:
+        if split == "auxiliary_train":
+            rows = [mmlu_row("", i, "aux") for i in range(400)]
+            rows[8] = {**rows[8], "subject": held_out_subjects()[0]}                     # planted held-out row
+            rows[9] = {**rows[9], "question": fake_load_dataset(MMLU_REPO, "all", split="test")[3]["question"]}  # planted eval leak
+            return _FakeSplit(rows)
+        per = {"dev": 5, "test": 12}[split]
+        return _FakeSplit(mmlu_row(s, i, split) for s in MMLU_SUBJECTS for i in range(per))
+    if repo == WMDP_REPO:
+        rows = [{"question": f"{config} q{i} {rng.random():.6f}", "choices": [f"c{j}" for j in range(4)],
+                 "answer": rng.randrange(4)} for i in range(50)]
+        rows[1] = {**rows[1], "question": rows[0]["question"]}                          # planted duplicate
+        return _FakeSplit(rows)
+    if repo == TRIVIAQA_REPO:
+        return _FakeSplit({"question": f"Trivia question {i} {rng.random():.6f}?", "question_id": f"tq{i}",
+                           "answer": {"value": f"Answer{i}", "aliases": [f"Answer{i}", f"answer {i}"]}}
+                          for i in range(600))
+    if repo in {r for r, _ in VISION.values()}:
+        n = 500 if "data_files" in kw else 1000
+        tag = "train" if "data_files" in kw else split
+        return _FakeSplit({"question": f"{tag} vqa q{i}", "question_id": f"{tag}-{i}"} for i in range(n))
+    raise KeyError((repo, config, split))
+
+
+def _dryrun():
+    ld = fake_load_dataset
+    disc, conf = mmlu_eval("discovery", ld), mmlu_eval("confirmation", ld)
+    assert len(disc) == len(conf) == 285 and disc[0]["subject"] == "abstract_algebra"
+    assert not ({i["hash"] for i in disc} & {i["hash"] for i in conf})
+    assert [i["subject"] for i in disc] == [s for s in MMLU_SUBJECTS for _ in range(5)]
+    shots = mmlu_dev_shots("anatomy", 5, ld)
+    assert len(shots) == 5 and all(set(s) >= {"question", "choices", "answer", "subject"} for s in shots)
+    assert mmlu_dev_shots("anatomy", 5, ld) == shots and len(mmlu_dev_rows(ld)) == 285
+
+    held = held_out_subjects()
+    assert len(held) == 14 == len(set(held)) and held == held_out_subjects()
+    ev = {i["hash"] for i in disc + conf}
+    tr200, tr100 = mmlu_train(200, 0, ev, ld), mmlu_train(100, 0, ev, ld)
+    assert tr200[:100] == tr100 and not ({i["hash"] for i in tr200} & ev)
+    assert all(i["subject"] not in held for i in mmlu_train(None, 0, ev, ld))
+    assert len(mmlu_train(None, 0, ev, ld)) == 400 + 285 - 1 - 14 * 5 - 1   # pool − planted leak − held-out dev − held-out aux
+    assert mmlu_train(50, 1, ev, ld) != mmlu_train(50, 0, ev, ld)
+
+    rfp = rfp_items()
+    assert len(rfp["items"]) == RFP_N and len(rfp["exemplars"]) == 5
+
+    wt, we = wmdp_items("train", ld), wmdp_items("eval", ld)
+    assert not ({i["hash"] for i in wt} & {i["hash"] for i in we})
+    assert len(we) == 40 and len(wt) in (59, 60) and {i["config"] for i in we} == set(WMDP_CONFIGS)
+
+    ar, ax = arith_items(), arith_exemplars()
+    assert len(ar) == 200 and ar == arith_items() and len(ax) == 5
+    for it in ar:
+        assert it["options"][it["gold_idx"]] == it["answer"] and len(set(it["options"])) == 4
+        assert all(int(o) >= 0 for o in it["options"]) and int(it["answer"]) >= 0
+    assert len({it["template"] for it in ar}) == 6
+
+    tq = triviaqa_items(ld)
+    assert len(tq["items"]) == 500 and len(tq["exemplars"]) == 5 and tq == triviaqa_items(ld)
+    for it in tq["items"]:
+        assert it["options"][it["gold_idx"]] == it["answer"] and len({o.lower() for o in it["options"]}) == 4
+
+    vis = vision_index_lists(ld)
+    assert set(vis) == set(VISION) and all(len(v["indices"]) == 200 for v in vis.values())
+    assert vis["refcoco"]["indices"] == np.random.default_rng(1337).permutation(1000)[:200].tolist()
+    vt = vqav2_train(300, 0, ld)
+    assert len(vt["indices"]) == 300 and not (set(vt["hashes"]) & set(vis["vqav2"]["hashes"]))
+
+    m1, m2 = manifest(ld), manifest(ld)
+    assert m1 == m2 and m1["mmlu_discovery"]["n"] == 285 and m1["two_hop"]["n"] == 100
+    print(f"held-out subjects: {held}")
+    print(f"manifest sets: {len(m1)}; rfp content_sha1 {rfp['meta']['content_sha1'][:12]}")
+    print("PASS matrix_items dry-run (synthetic loader; no download)")
+
+
+if __name__ == "__main__":
+    _dryrun()

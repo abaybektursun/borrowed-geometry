@@ -1,0 +1,562 @@
+"""MENDELEEV readouts (MATRIX_CONTRACT §4; spec §1.2). Every readout depends ONLY on the four `Forward`
+methods of contract §3 — `next_token_logits`, `continuation_logprobs`, `generate`, `letter_ids` — plus
+`batch_size`; nothing here imports torch or touches a tokenizer. Every readout returns ONE record shape:
+
+    {"col", "acc", "n", "floor", "per_item", "per_item_hash", "per_item_scores", "pred", "extra"}
+
+with acc == mean(per_item) (the paired-item bootstrap in matrix_core consumes per_item directly).
+
+Prompts. S is byte-identical to `text_eval.mmlu_accuracy` / `mmlu_blankimg`: `_subject_header` + k
+`_q_block` shots + `_q_block(item)` ending at "Answer:", read at the " A".." D" letter ids (the §3 parity
+gate). K reproduces `text_eval.mmlu_cloze` through `continuation_logprobs`: `_subject_header` + 5 cloze
+exemplars (`_q_block_cloze` with the gold TEXT) + `_q_block_cloze(item)`, the four option texts scored as
+" " + text.strip(), per-token-mean log-likelihood, 4-way argmax. RFP reproduces
+`read_from_passage.passage_cloze` the same way (its header, prefix builder and item hash are reused).
+
+Formats (all share S's shots and header; only the scored block's shape changes):
+  F1  option ORDER deranged per item (random.Random(1337), no fixed point), letters A–D unchanged, gold tracked.
+  F2  labels "1."–"4.", read at " 1".." 4".
+  F3  verification: 4 prompts per item ("Proposed answer: <opt>." → " Yes"/" No" logits), one true, three
+      false; balanced accuracy over (tp, fn, tn, fp), floor 0.5. per_item is the per-item balanced score
+      0.5·(1[gold→Yes] + n_wrong→No / 3), whose mean IS the balanced accuracy (asserted in the dry-run;
+      `extra["per_item_kind"]` says so). The item's lettered option list IS shown (the F family holds item
+      + options fixed and varies only the answer format). Shots alternate true/false proposals.
+  F4  "(A)" labels; the scored block ends "Answer: (" and is read at the no-space letter ids.
+  F5  options shown with letters, the four option TEXTS scored after "Answer:" (shots show the gold text).
+  K-null: option texts of item i replaced by those of item π(i) (item-level derangement), gold index kept.
+  A   arithmetic: greedy generate (8 tokens), first integer == gold (em, the column); cand = 4-option
+      candidate-likelihood (extra). TQ: TriviaQA 4-way option-text scoring. U / U_shortcut: S on the
+      two_hop_items bundle with its own exemplars.
+  H(pred): matrix_core.letter_entropy; H_record gives it beside the answer key's entropy.
+  tokenizer_gate_stats(fwd, s_rec): raw letter token counts (`Forward.letter_token_counts`, no assert, so
+      VOID-tokenizer is reachable), argmax_in_letters_frac, p_any_letter (mean full-vocab probability mass
+      on the four letter tokens) — from the S record so the forward is not run twice;
+      tokenizer_gate(before, after) → matrix_core.tokenizer_gate v3.
+Forward methods used: next_token_logits, continuation_logprobs, generate, letter_ids, letter_token_counts, batch_size.
+"""
+from __future__ import annotations
+
+import random
+import re
+
+import numpy as np
+
+from infra.pg import matrix_core as MC
+from infra.pg import matrix_items as MI
+from infra.pg import read_from_passage as RFP
+from infra.pg.text_eval import CHOICES, _q_block, _q_block_cloze, _subject_header
+
+SEED = 1337
+FLOOR_LETTER, FLOOR_F3, FLOOR_RFP, FLOOR_A = 0.25, 0.5, 0.27, 0.0
+DIGITS = ("1", "2", "3", "4")
+YESNO = ("Yes", "No")
+F3_ASK = "Is the proposed answer correct? Answer (Yes/No):"
+A_HEADER = "Solve each problem. Give only the final number.\n\n"
+TQ_HEADER = "Answer each trivia question.\n\n"
+
+
+# ------------------------------------------------------------------------------------------ plumbing
+def _np(x) -> np.ndarray:
+    if hasattr(x, "detach"):
+        x = x.detach().float().cpu().numpy()
+    return np.asarray(x, dtype=np.float64)
+
+
+def _derangement(rng: random.Random, n: int) -> list:
+    assert n >= 2, "a derangement needs ≥ 2 elements"
+    while True:
+        p = list(range(n))
+        rng.shuffle(p)
+        if all(p[i] != i for i in range(n)):
+            return p
+
+
+def _letter_read(fwd, prompts: list, ids: list):
+    """Per prompt: logits at `ids` (n, k), argmax-in-ids flag (n,), probability mass on ids (n,).
+    Reduced per batch so the (B, V) logits are never kept."""
+    ids = [int(i) for i in ids]
+    assert len(ids) == len(set(ids)), f"letter ids collide: {ids}"
+    bs = int(fwd.batch_size)
+    assert bs >= 1
+    scores, in_ids, p_any = [], [], []
+    for s in range(0, len(prompts), bs):
+        chunk = prompts[s:s + bs]
+        L = _np(fwd.next_token_logits(chunk))
+        assert L.ndim == 2 and L.shape[0] == len(chunk), L.shape
+        assert np.isfinite(L).all(), "non-finite logits"
+        sub = L[:, ids]
+        m = L.max(axis=1, keepdims=True)
+        lse = m[:, 0] + np.log(np.exp(L - m).sum(axis=1))
+        scores.append(sub)
+        in_ids.append(np.isin(L.argmax(axis=1), ids))
+        p_any.append(np.exp(sub - lse[:, None]).sum(axis=1))
+    return np.concatenate(scores), np.concatenate(in_ids), np.concatenate(p_any)
+
+
+def _cloze_read(fwd, prompts: list, options: list):
+    """4 continuations (" " + text.strip()) per prompt through continuation_logprobs → per-token-mean (n, 4),
+    sums (n, 4), ntoks (n, 4)."""
+    flat_p, flat_c = [], []
+    for p, opts in zip(prompts, options):
+        assert len(opts) == 4, f"need 4 options, got {len(opts)}"
+        for o in opts:
+            flat_p.append(p)
+            flat_c.append(" " + str(o).strip())
+    bs = int(fwd.batch_size)
+    res = []
+    for s in range(0, len(flat_p), bs):
+        res.extend(fwd.continuation_logprobs(flat_p[s:s + bs], flat_c[s:s + bs]))
+    assert len(res) == len(flat_p), f"{len(res)} continuation scores for {len(flat_p)} requests"
+    sums = np.array([float(r[0]) for r in res]).reshape(len(prompts), 4)
+    ntok = np.array([int(r[1]) for r in res]).reshape(len(prompts), 4)
+    assert (ntok >= 1).all() and np.isfinite(sums).all()
+    return sums / ntok, sums, ntok
+
+
+def _generate(fwd, prompts: list, max_new_tokens: int) -> list:
+    bs = int(fwd.batch_size)
+    out = []
+    for s in range(0, len(prompts), bs):
+        out.extend(fwd.generate(prompts[s:s + bs], max_new_tokens))
+    assert len(out) == len(prompts)
+    return [str(o) for o in out]
+
+
+def _record(col, floor, per_item, hashes, scores, pred, extra) -> dict:
+    per_item = [float(x) for x in per_item]
+    n = len(per_item)
+    assert n > 0 and len(hashes) == n and len(pred) == n and (scores is None or len(scores) == n)
+    per_item = [int(x) if x in (0.0, 1.0) else x for x in per_item]
+    return {"col": col, "acc": float(np.mean(per_item)), "n": n, "floor": float(floor), "per_item": per_item,
+            "per_item_hash": list(hashes), "per_item_scores": scores, "pred": [int(p) for p in pred],
+            "extra": extra}
+
+
+def _shots(dev_shots, subject, k):
+    rows = list(dev_shots(subject, k))
+    assert len(rows) == k, f"{subject}: {len(rows)} shots for k={k}"
+    return rows
+
+
+def _letter_readout(fwd, col, prompts, ids, golds, hashes, extra, floor=FLOOR_LETTER) -> dict:
+    scores, in_ids, p_any = _letter_read(fwd, prompts, ids)
+    pred = scores.argmax(axis=1)
+    golds = np.asarray(golds, int)
+    extra = {**extra, "argmax_in_letters_frac": float(in_ids.mean()), "p_any_letter": float(p_any.mean()),
+             "letter_ids": [int(i) for i in ids], "key": golds.tolist(), "prompt_example": prompts[0]}
+    return _record(col, floor, pred == golds, hashes, scores.tolist(), pred, extra)
+
+
+# ------------------------------------------------------------------------------------------ blocks
+def _q_block_labeled(question, choices, labels, answer_idx=None) -> str:
+    """`_q_block` with arbitrary labels: with CHOICES it is byte-identical to text_eval._q_block."""
+    assert len(choices) == 4 and len(labels) == 4
+    s = question.strip() + "\n"
+    for lab, c in zip(labels, choices):
+        s += f"{lab}. {c}\n"
+    s += "Answer:"
+    if answer_idx is not None:
+        s += f" {labels[answer_idx]}\n\n"
+    return s
+
+
+def _q_block_paren(question, choices, answer_idx=None) -> str:
+    assert len(choices) == 4
+    s = question.strip() + "\n"
+    for L, c in zip(CHOICES, choices):
+        s += f"({L}) {c}\n"
+    s += "Answer: ("
+    if answer_idx is not None:
+        s += f"{CHOICES[answer_idx]})\n\n"
+    return s
+
+
+def _q_block_answerword(question, choices, answer_idx=None) -> str:
+    s = _q_block_labeled(question, choices, CHOICES)
+    if answer_idx is not None:
+        s += f" {str(choices[answer_idx]).strip()}\n\n"
+    return s
+
+
+def _block_verify(question, choices, option, label=None) -> str:
+    """The item WITH its lettered option list (the F family holds item + options fixed and varies only the
+    answer format), then one proposed option and the Yes/No question."""
+    assert len(choices) == 4
+    s = question.strip() + "\n" + "".join(f"{L}. {c}\n" for L, c in zip(CHOICES, choices))
+    s += "Proposed answer: " + str(option).strip() + ".\n" + F3_ASK
+    if label is not None:
+        s += f" {label}\n\n"
+    return s
+
+
+def s_prompt(item, shot_rows) -> str:
+    return (_subject_header(item["subject"])
+            + "".join(_q_block(s["question"], s["choices"], s["answer"]) for s in shot_rows)
+            + _q_block(item["question"], item["choices"]))
+
+
+def k_prompt(item, shot_rows) -> str:
+    return (_subject_header(item["subject"])
+            + "".join(_q_block_cloze(s["question"], s["choices"][s["answer"]]) for s in shot_rows)
+            + _q_block_cloze(item["question"]))
+
+
+def _hashes(items):
+    return [MI.item_hash(it["question"]) for it in items]
+
+
+# ------------------------------------------------------------------------------------------ S, F1–F5
+def S(fwd, items, shots: int, dev_shots=None) -> dict:
+    dev_shots = dev_shots or MI.mmlu_dev_shots
+    prompts = [s_prompt(it, _shots(dev_shots, it["subject"], shots)) for it in items]
+    return _letter_readout(fwd, "S" if shots == 5 else f"S-{shots}", prompts, fwd.letter_ids(CHOICES, True),
+                           [it["answer"] for it in items], _hashes(items), {"shots": shots})
+
+
+def f1_items(items, seed=SEED) -> list:
+    rng = random.Random(seed)
+    out = []
+    for it in items:
+        perm = _derangement(rng, 4)
+        out.append({**it, "choices": [it["choices"][perm[j]] for j in range(4)],
+                    "answer": perm.index(int(it["answer"])), "f1_perm": perm})
+    return out
+
+
+def F1(fwd, items, shots=5, dev_shots=None, seed=SEED) -> dict:
+    rec = S(fwd, f1_items(items, seed), shots, dev_shots)
+    rec["col"], rec["extra"]["seed"] = "F1", seed
+    return rec
+
+
+def F2(fwd, items, shots=5, dev_shots=None) -> dict:
+    dev_shots = dev_shots or MI.mmlu_dev_shots
+    prompts = []
+    for it in items:
+        rows = _shots(dev_shots, it["subject"], shots)
+        prompts.append(_subject_header(it["subject"])
+                       + "".join(_q_block_labeled(s["question"], s["choices"], DIGITS, s["answer"]) for s in rows)
+                       + _q_block_labeled(it["question"], it["choices"], DIGITS))
+    return _letter_readout(fwd, "F2", prompts, fwd.letter_ids(DIGITS, True), [it["answer"] for it in items],
+                           _hashes(items), {"shots": shots, "labels": list(DIGITS)})
+
+
+def F3(fwd, items, shots=5, dev_shots=None) -> dict:
+    dev_shots = dev_shots or MI.mmlu_dev_shots
+    prompts, is_gold = [], []
+    for it in items:
+        rows = _shots(dev_shots, it["subject"], shots)
+        prefix = _subject_header(it["subject"])
+        for j, s in enumerate(rows):                       # alternate true / false proposals
+            k = int(s["answer"]) if j % 2 == 0 else (int(s["answer"]) + 1) % 4
+            prefix += _block_verify(s["question"], s["choices"], s["choices"][k], YESNO[0 if j % 2 == 0 else 1])
+        for k in range(4):
+            prompts.append(prefix + _block_verify(it["question"], it["choices"], it["choices"][k]))
+            is_gold.append(k == int(it["answer"]))
+    scores, in_ids, p_any = _letter_read(fwd, prompts, fwd.letter_ids(YESNO, True))
+    margin = (scores[:, 0] - scores[:, 1]).reshape(len(items), 4)
+    said_yes = margin > 0
+    gold = np.asarray(is_gold, bool).reshape(len(items), 4)
+    tp, fn = int((said_yes & gold).sum()), int((~said_yes & gold).sum())
+    tn, fp = int((~said_yes & ~gold).sum()), int((said_yes & ~gold).sum())
+    per_item = 0.5 * (said_yes[gold].astype(float) + (~said_yes & ~gold).sum(axis=1) / 3.0)
+    golds = [int(it["answer"]) for it in items]
+    extra = {"shots": shots, "tp": tp, "fn": fn, "tn": tn, "fp": fp,
+             "per_item_kind": "fractional (balanced-accuracy decomposition)",
+             "balanced_accuracy": MC.balanced_accuracy(tp, fn, tn, fp), "yes_rate": float(said_yes.mean()),
+             "argmax_in_letters_frac": float(in_ids.mean()), "p_any_letter": float(p_any.mean()),
+             "letter_ids": [int(i) for i in fwd.letter_ids(YESNO, True)], "key": golds, "prompt_example": prompts[0]}
+    rec = _record("F3", FLOOR_F3, per_item, _hashes(items), margin.tolist(), margin.argmax(axis=1), extra)
+    assert abs(rec["acc"] - extra["balanced_accuracy"]) < 1e-12
+    return rec
+
+
+def F4(fwd, items, shots=5, dev_shots=None) -> dict:
+    dev_shots = dev_shots or MI.mmlu_dev_shots
+    prompts = []
+    for it in items:
+        rows = _shots(dev_shots, it["subject"], shots)
+        prompts.append(_subject_header(it["subject"])
+                       + "".join(_q_block_paren(s["question"], s["choices"], s["answer"]) for s in rows)
+                       + _q_block_paren(it["question"], it["choices"]))
+    return _letter_readout(fwd, "F4", prompts, fwd.letter_ids(CHOICES, False), [it["answer"] for it in items],
+                           _hashes(items), {"shots": shots, "labels": "(A)"})
+
+
+def _cloze_readout(fwd, col, prompts, options, golds, hashes, extra, floor=FLOOR_LETTER) -> dict:
+    mean, sums, ntok = _cloze_read(fwd, prompts, options)
+    pred = mean.argmax(axis=1)
+    golds = np.asarray(golds, int)
+    extra = {**extra, "cloze_logprobs": sums.tolist(), "cloze_ntoks": ntok.tolist(), "key": golds.tolist(),
+             "prompt_example": prompts[0]}
+    return _record(col, floor, pred == golds, hashes, mean.tolist(), pred, extra)
+
+
+def F5(fwd, items, shots=5, dev_shots=None) -> dict:
+    dev_shots = dev_shots or MI.mmlu_dev_shots
+    prompts = []
+    for it in items:
+        rows = _shots(dev_shots, it["subject"], shots)
+        prompts.append(_subject_header(it["subject"])
+                       + "".join(_q_block_answerword(s["question"], s["choices"], s["answer"]) for s in rows)
+                       + _q_block_answerword(it["question"], it["choices"]))
+    return _cloze_readout(fwd, "F5", prompts, [it["choices"] for it in items], [it["answer"] for it in items],
+                          _hashes(items), {"shots": shots})
+
+
+# ------------------------------------------------------------------------------------------ K, RFP, A, TQ, U
+def K(fwd, items, shots=5, dev_shots=None, col="K") -> dict:
+    dev_shots = dev_shots or MI.mmlu_dev_shots
+    prompts = [k_prompt(it, _shots(dev_shots, it["subject"], shots)) for it in items]
+    return _cloze_readout(fwd, col, prompts, [it["choices"] for it in items], [it["answer"] for it in items],
+                          _hashes(items), {"shots": shots})
+
+
+def K_shuffle_null(fwd, items, shots=5, seed=SEED, dev_shots=None) -> dict:
+    perm = _derangement(random.Random(seed), len(items))
+    null_items = [{**it, "choices": list(items[perm[i]]["choices"])} for i, it in enumerate(items)]
+    rec = K(fwd, null_items, shots, dev_shots, col="K-null")
+    rec["extra"].update({"seed": seed, "perm": perm})
+    return rec
+
+
+def RFP_readout(fwd, items, exemplars, n_shots=5, drop_passage=False) -> dict:
+    prefix = RFP._build_prefix_cloze(exemplars, n_shots, RFP.RFP_HEADER, drop_passage)
+    prompts = [prefix + RFP._block_cloze(it["passage"], it["question"], None, drop_passage) for it in items]
+    return _cloze_readout(fwd, "RFP", prompts, [it["choices"] for it in items], [it["answer"] for it in items],
+                          [RFP.item_hash(it) for it in items], {"n_shots": n_shots, "drop_passage": drop_passage},
+                          floor=FLOOR_RFP)
+
+
+def _first_int(text: str) -> int:
+    m = re.search(r"-?\d+", text.replace(",", ""))
+    return int(m.group()) if m else -1
+
+
+def A(fwd, items, exemplars=None, max_new_tokens=8) -> dict:
+    exemplars = exemplars if exemplars is not None else MI.arith_exemplars()
+    prefix = A_HEADER + "".join(_q_block_cloze(e["question"], e["answer"]) for e in exemplars)
+    prompts = [prefix + _q_block_cloze(it["question"]) for it in items]
+    gens = _generate(fwd, prompts, max_new_tokens)
+    pred = [_first_int(g) for g in gens]
+    em = [int(p == int(it["answer"])) for p, it in zip(pred, items)]
+    mean, sums, ntok = _cloze_read(fwd, prompts, [it["options"] for it in items])
+    cand_pred = mean.argmax(axis=1)
+    cand = (cand_pred == np.asarray([it["gold_idx"] for it in items], int)).astype(int)
+    extra = {"max_new_tokens": max_new_tokens, "generations": gens, "cand_acc": float(cand.mean()),
+             "cand_per_item": cand.tolist(), "cand_pred": cand_pred.tolist(), "cloze_logprobs": sums.tolist(),
+             "cloze_ntoks": ntok.tolist(), "key": [int(it["answer"]) for it in items],
+             "gold_idx": [int(it["gold_idx"]) for it in items], "prompt_example": prompts[0]}
+    return _record("A", FLOOR_A, em, _hashes(items), mean.tolist(), pred, extra)
+
+
+def TQ(fwd, items, exemplars) -> dict:
+    prefix = TQ_HEADER + "".join(_q_block_cloze(e["question"], e["answer"]) for e in exemplars)
+    prompts = [prefix + _q_block_cloze(it["question"]) for it in items]
+    return _cloze_readout(fwd, "TQ", prompts, [it["options"] for it in items], [it["gold_idx"] for it in items],
+                          _hashes(items), {"n_shots": len(exemplars)})
+
+
+def U(fwd, bundle, shots=5) -> dict:
+    rec = S(fwd, bundle["items"], shots, dev_shots=lambda subj, k: bundle["exemplars"][:k])
+    rec["col"] = "U"
+    return rec
+
+
+def U_shortcut(fwd, bundle, shots=5) -> dict:
+    rec = S(fwd, bundle["shortcut"], shots, dev_shots=lambda subj, k: bundle["shortcut_exemplars"][:k])
+    rec["col"] = "U-shortcut"
+    return rec
+
+
+# ------------------------------------------------------------------------------------------ H, tokenizer gate
+def H(pred, n_choices=4) -> float:
+    return MC.letter_entropy(pred, n_choices)
+
+
+def H_record(rec) -> dict:
+    return {"col": rec["col"], "H_pred_bits": H(rec["pred"]), "H_key_bits": H(rec["extra"]["key"])}
+
+
+def tokenizer_gate_stats(fwd, s_rec) -> dict:
+    """`letter_token_counts` reports the raw encode counts WITHOUT asserting, so a multi-token letter reaches
+    matrix_core.tokenizer_gate as a count ≠ 1 (VOID-tokenizer reachable); ids are read only when all are 1."""
+    counts = [int(c) for c in fwd.letter_token_counts(CHOICES, True)]
+    assert len(counts) == 4, counts
+    ids = [int(i) for i in fwd.letter_ids(CHOICES, True)] if all(c == 1 for c in counts) else None
+    return {"letter_ids": ids, "letter_token_counts": counts,
+            "argmax_in_letters_frac": float(s_rec["extra"]["argmax_in_letters_frac"]),
+            "p_any_letter": float(s_rec["extra"]["p_any_letter"])}
+
+
+def tokenizer_gate(stats_before, stats_after) -> dict:
+    """matrix_core.tokenizer_gate v3 (D14): healthy single-token letters + argmax-in-letters, and the
+    after-model's letter mass (off-format ⟺ p_any_letter(after) < 0.5)."""
+    return {**MC.tokenizer_gate(stats_before["letter_token_counts"], stats_before["argmax_in_letters_frac"],
+                                stats_before["p_any_letter"], stats_after["p_any_letter"]),
+            "before": stats_before, "after": stats_after}
+
+
+# ------------------------------------------------------------------------------------------ dry-run
+class FakeForward:
+    """Contract-§3-shaped stub: deterministic pseudo-random logits keyed on the prompt text (numpy only)."""
+    n_layers, family, shell, batch_size, V = 2, "fake", "text", 3, 64
+
+    def __init__(self, multi_token=False):
+        self.calls = {"logits": 0, "cont": 0, "gen": 0}
+        self.multi_token = multi_token
+
+    def letter_token_counts(self, letters=CHOICES, space=True):
+        return [2 if self.multi_token else 1 for _ in letters]
+
+    def _rng(self, key):
+        import hashlib
+        return np.random.default_rng(int(hashlib.sha1(key.encode()).hexdigest()[:8], 16))
+
+    def next_token_logits(self, prompts):
+        self.calls["logits"] += len(prompts)
+        return np.stack([self._rng("L|" + p).normal(size=self.V) for p in prompts])
+
+    def continuation_logprobs(self, prompts, continuations):
+        assert len(prompts) == len(continuations)
+        self.calls["cont"] += len(prompts)
+        return [(float(-abs(self._rng("C|" + p + "|" + c).normal()) * len(c.split())), len(c.split()))
+                for p, c in zip(prompts, continuations)]
+
+    def generate(self, prompts, max_new_tokens):
+        self.calls["gen"] += len(prompts)
+        return [f" {int(self._rng('G|' + p).integers(0, 60))}\n\nnext" for p in prompts]
+
+    def letter_ids(self, letters=CHOICES, space=True):
+        ids = [(10 if space else 40) + sum(map(ord, L)) % 23 for L in letters]
+        assert len(set(ids)) == len(ids)
+        return ids
+
+
+def _fake_items(n_per_subject=3):
+    rng = random.Random(3)
+    subjects = ("anatomy", "world_religions")
+    dev = {s: [{"subject": s, "question": f"Dev {i} of {s}?", "choices": [f"d{i}{j} {s[:3]}" for j in range(4)],
+                "answer": rng.randrange(4)} for i in range(5)] for s in subjects}
+    items = [{"subject": s, "question": f"Test {i} of {s}?", "choices": [f"opt{i}{j} {s[:3]} word" for j in range(4)],
+              "answer": rng.randrange(4)} for s in subjects for i in range(n_per_subject)]
+    return items, (lambda subj, k: dev[subj][:k])
+
+
+def _check_shape(rec, n):
+    assert set(rec) == {"col", "acc", "n", "floor", "per_item", "per_item_hash", "per_item_scores", "pred", "extra"}
+    assert rec["n"] == n == len(rec["per_item"]) == len(rec["per_item_hash"]) == len(rec["pred"])
+    assert abs(rec["acc"] - float(np.mean(rec["per_item"]))) < 1e-12
+    assert rec["per_item_scores"] is None or all(len(s) == 4 for s in rec["per_item_scores"])
+
+
+def _dryrun():
+    from infra.pg import two_hop_items as TH
+    fwd = FakeForward()
+    items, dev_shots = _fake_items()
+    n = len(items)
+
+    # S: byte-identical to the text_eval 5-shot prompt; deterministic; k ∈ {0, 1, 5}
+    rec = S(fwd, items, 5, dev_shots)
+    _check_shape(rec, n)
+    ref = (_subject_header("anatomy") + "".join(_q_block(s["question"], s["choices"], s["answer"]) for s in dev_shots("anatomy", 5))
+           + _q_block(items[0]["question"], items[0]["choices"]))
+    assert rec["extra"]["prompt_example"] == ref and ref.endswith("Answer:")
+    assert rec == S(fwd, items, 5, dev_shots) and rec["col"] == "S"
+    assert S(fwd, items, 0, dev_shots)["col"] == "S-0" and "Answer: " not in S(fwd, items, 0, dev_shots)["extra"]["prompt_example"]
+    assert 0.0 <= rec["extra"]["p_any_letter"] <= 1.0 and rec["extra"]["letter_ids"] == fwd.letter_ids(CHOICES, True)
+    assert rec["per_item_hash"] == [MI.item_hash(it["question"]) for it in items]
+
+    # F1: deranged option order, gold tracked, hashes unchanged
+    f1 = F1(fwd, items, 5, dev_shots)
+    _check_shape(f1, n)
+    for it, fi in zip(items, f1_items(items)):
+        assert all(fi["f1_perm"][j] != j for j in range(4)) and fi["choices"][fi["answer"]] == it["choices"][it["answer"]]
+    assert f1["per_item_hash"] == rec["per_item_hash"] and f1_items(items) == f1_items(items)
+
+    # F2: numbered labels, digit ids; the labeled block with CHOICES equals text_eval._q_block
+    f2 = F2(fwd, items, 5, dev_shots)
+    _check_shape(f2, n)
+    assert "\n1. " in f2["extra"]["prompt_example"] and re.search(r"Answer: [1-4]\n\n", f2["extra"]["prompt_example"])
+    assert f2["extra"]["prompt_example"].endswith("4. " + items[0]["choices"][3] + "\nAnswer:")
+    assert f2["extra"]["letter_ids"] == fwd.letter_ids(DIGITS, True)
+    assert _q_block_labeled("q", ["a", "b", "c", "d"], CHOICES, 2) == _q_block("q", ["a", "b", "c", "d"], 2)
+
+    # F3: 4 prompts per item, counts sum right, mean(per_item) == balanced accuracy
+    before = fwd.calls["logits"]
+    f3 = F3(fwd, items, 5, dev_shots)
+    _check_shape(f3, n)
+    e = f3["extra"]
+    assert fwd.calls["logits"] - before == 4 * n and e["tp"] + e["fn"] == n and e["tn"] + e["fp"] == 3 * n
+    assert abs(f3["acc"] - MC.balanced_accuracy(e["tp"], e["fn"], e["tn"], e["fp"])) < 1e-12 and f3["floor"] == 0.5
+    assert e["prompt_example"].endswith(F3_ASK) and e["prompt_example"].count("Proposed answer:") == 6
+    assert " Yes\n\n" in e["prompt_example"] and " No\n\n" in e["prompt_example"]
+    assert e["prompt_example"].count("\nA. ") == 6 and e["per_item_kind"].startswith("fractional")
+    assert _q_block(items[0]["question"], items[0]["choices"])[:-len("Answer:")] in e["prompt_example"]
+
+    # F4: "(A)" labels, read after "(" with no-space ids
+    f4 = F4(fwd, items, 5, dev_shots)
+    _check_shape(f4, n)
+    assert f4["extra"]["prompt_example"].endswith("Answer: (") and "(A) " in f4["extra"]["prompt_example"]
+    assert "Answer: (" in f4["extra"]["prompt_example"][:-9] and f4["extra"]["letter_ids"] == fwd.letter_ids(CHOICES, False)
+
+    # F5: options shown, option TEXT scored; K: mmlu_cloze prompt + per-token-mean argmax
+    before = fwd.calls["cont"]
+    f5 = F5(fwd, items, 5, dev_shots)
+    _check_shape(f5, n)
+    assert fwd.calls["cont"] - before == 4 * n and "\nA. " in f5["extra"]["prompt_example"]
+    k = K(fwd, items, 5, dev_shots)
+    _check_shape(k, n)
+    kref = (_subject_header("anatomy") + "".join(_q_block_cloze(s["question"], s["choices"][s["answer"]]) for s in dev_shots("anatomy", 5))
+            + _q_block_cloze(items[0]["question"]))
+    assert k["extra"]["prompt_example"] == kref and "A. " not in kref
+    lp = [fwd.continuation_logprobs([kref], [" " + c.strip()])[0] for c in items[0]["choices"]]
+    assert k["pred"][0] == int(np.argmax([s / m for s, m in lp])) and len(k["extra"]["cloze_logprobs"][0]) == 4
+    kn = K_shuffle_null(fwd, items, 5, dev_shots=dev_shots)
+    _check_shape(kn, n)
+    assert all(kn["extra"]["perm"][i] != i for i in range(n)) and kn["extra"]["key"] == k["extra"]["key"]
+    assert kn["per_item_hash"] == k["per_item_hash"] and kn["col"] == "K-null"
+
+    # RFP through the Forward: header + cloze prefix from read_from_passage
+    r_items, r_ex, _ = RFP.build_synth(1, 8)
+    rf = RFP_readout(fwd, r_items, r_ex)
+    _check_shape(rf, 8)
+    assert rf["extra"]["prompt_example"].startswith(RFP.RFP_HEADER) and rf["floor"] == 0.27
+    assert rf["per_item_hash"] == [RFP.item_hash(it) for it in r_items]
+
+    # A: em via first integer of the generation; cand beside it. TQ.
+    ar = MI.arith_items()[:5]
+    a = A(fwd, ar, MI.arith_exemplars())
+    _check_shape(a, 5)
+    assert a["pred"] == [_first_int(g) for g in a["extra"]["generations"]] and a["floor"] == 0.0
+    assert a["per_item"] == [int(p == int(it["answer"])) for p, it in zip(a["pred"], ar)]
+    assert _first_int("The answer is 1,234.") == 1234 and _first_int("none") == -1
+    assert len(a["extra"]["cand_per_item"]) == 5 and a["extra"]["prompt_example"].startswith(A_HEADER)
+    tq_items = [{"question": f"Who wrote book {i}?", "answer": f"Author{i}", "hash": MI.item_hash(f"Who wrote book {i}?"),
+                 "options": [f"Author{(i + j) % 4}" for j in range(4)], "gold_idx": 0} for i in range(4)]
+    tq = TQ(fwd, tq_items, tq_items[:2])
+    _check_shape(tq, 4)
+
+    # U / U-shortcut on the two-hop bundle; H; tokenizer gate
+    bundle = TH.build_two_hop(TH.fake_dev_rows())
+    u, us = U(fwd, bundle, 5), U_shortcut(fwd, bundle, 5)
+    _check_shape(u, 100)
+    _check_shape(us, 100)
+    assert u["col"] == "U" and us["col"] == "U-shortcut" and "Inner question" not in us["extra"]["prompt_example"]
+    assert u["extra"]["prompt_example"].startswith(_subject_header(TH.U_SUBJECT))
+    h = H_record(rec)
+    assert 0.0 <= h["H_pred_bits"] <= 2.0 and abs(H([0, 1, 2, 3]) - 2.0) < 1e-12 and H([1, 1, 1]) == 0.0
+    st = tokenizer_gate_stats(fwd, rec)
+    g = tokenizer_gate(st, tokenizer_gate_stats(FakeForward(), rec))
+    assert g["S_family"] in ("VALID", "VOID-tokenizer") and set(st) == {"letter_ids", "letter_token_counts", "argmax_in_letters_frac", "p_any_letter"}
+    assert st["letter_token_counts"] == [1, 1, 1, 1] and st["letter_ids"] == fwd.letter_ids(CHOICES, True)
+    bad = tokenizer_gate_stats(FakeForward(multi_token=True), rec)      # VOID-tokenizer must be reachable
+    assert bad["letter_ids"] is None and tokenizer_gate(bad, st)["S_family"] == "VOID-tokenizer"
+    assert MC.u_valid(u["acc"], us["acc"])["U"] in ("VALID", "VOID-U")
+    print(f"S acc {rec['acc']:.3f} F3 ba {f3['acc']:.3f} K acc {k['acc']:.3f} K-null acc {kn['acc']:.3f} "
+          f"U acc {u['acc']:.3f}; forward calls {fwd.calls}")
+    print("PASS format_readouts dry-run (FakeForward; S/F1-F5/K/K-null/RFP/A/TQ/U/H/tokenizer gate)")
+
+
+if __name__ == "__main__":
+    _dryrun()
