@@ -3770,14 +3770,15 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:S-k",
@@ -3785,14 +3786,15 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:F1",
@@ -3800,14 +3802,15 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:F2",
@@ -3815,14 +3818,15 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:F3",
@@ -3830,14 +3834,15 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:F4",
@@ -3845,14 +3850,15 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:F5",
@@ -3860,14 +3866,15 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:H",
@@ -3875,14 +3882,15 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:K",
@@ -3890,7 +3898,7 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
@@ -3899,7 +3907,8 @@
     "5c:K-posctrl"
    ],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:RFP",
@@ -3907,14 +3916,15 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g2:ppl",
@@ -3922,14 +3932,15 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:S",
@@ -3937,14 +3948,15 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:S-k",
@@ -3952,14 +3964,15 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:F1",
@@ -3967,14 +3980,15 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:F2",
@@ -3982,14 +3996,15 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:F3",
@@ -3997,14 +4012,15 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:F4",
@@ -4012,14 +4028,15 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:F5",
@@ -4027,14 +4044,15 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:H",
@@ -4042,14 +4060,15 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:K",
@@ -4057,7 +4076,7 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4066,7 +4085,8 @@
     "5c:K-posctrl"
    ],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:RFP",
@@ -4074,14 +4094,15 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:ppl",
@@ -4089,14 +4110,15 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "1a:K-shuffle-null",
@@ -4354,7 +4376,7 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g2_beh",
    "est_gpu_h": 0.15,
@@ -4363,7 +4385,8 @@
     "5c:K-posctrl"
    ],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g2_beh"
+   "group": "ctrl-g2_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "ctrl-g1:K-shuffle-null",
@@ -4371,7 +4394,7 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4380,7 +4403,8 @@
     "5c:K-posctrl"
    ],
    "handle": "i-0285dccf16cbc76f8",
-   "group": "ctrl-g1_beh"
+   "group": "ctrl-g1_beh",
+   "reason": "STATUS exit=0"
   },
   {
    "id": "2:REC-permuted-label-ctrl",
