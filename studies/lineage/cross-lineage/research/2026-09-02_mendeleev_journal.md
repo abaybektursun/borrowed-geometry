@@ -1076,6 +1076,24 @@ cache key, so the 181.8 GB of image cache becomes garbage the moment that fix la
 deleted with it (`s3://…/datasets/hf/**/{vq_av2,VQAv2,textvqa,ref_coco,RefCOCO}*`). The 434 MB of
 text cache is unaffected either way. Nothing failed to cache, and no dataset was skipped.
 
+**Row 3a banked, and the ppl column with it.** `i-080e033c0bc5c78b6` finished `exit=0`,
+`pipeline_status` complete, in ~24 min. The column that could not produce a number now produces one
+on both arms, through the identical forward, and declares its cost:
+
+    cols.ppl.before.all   ppl 7.4204   mean_nll 2.00423   n_tokens 119941   text shell
+    cols.ppl.after.all    ppl 9.4346   mean_nll 2.24439   n_tokens 119941   text shell
+    both arms: dropped_leading_target true, n_dropped_leading_targets 59
+
+The arithmetic checks the stated cost exactly: 120,000 ids at window 2048 = 59 windows (58 full +
+a 1,216 remainder), one unscorable target dropped per window, 120000 - 59 = **119,941** — which is
+the banked `n_tokens`, and it is IDENTICAL on both arms, so the §1.2 parity is exact rather than
+merely argued. The drop is 0.049 % of the corpus, under the "< 0.05 % at window 2048" the docstring
+and the spec claim. Fluency ratio after/before = 1.271, far inside the 20x flag, so nothing fires;
+the Qwen3-4B base -> instruct hop costs a little fluency and no more.
+
+The heartbeat fix also gave its decisive reading on this job: `cpu_seconds 1400 -> 1455` in one 33 s
+sample with rss 2.5 GB and 9.0 GB written — the state the old code reported as `cpu_seconds: 0`.
+
 The text-only restore, measured on that same launch: **3.806 s**, 296 MB of arrow cache on disk,
 against two weight syncs of 38.1 s and 38.0 s — so on a text row the dataset cache is now free at
 the point of use, which is the whole of what it should cost.
