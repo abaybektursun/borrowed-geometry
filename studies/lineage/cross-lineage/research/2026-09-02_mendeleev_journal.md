@@ -348,3 +348,46 @@
 - **Roster consequence.** Row 2's 17 behaviour cells moved from the Vast lane back to AWS (status RUNNING →
   NEW, lane vast → aws, stale handle cleared). Row 2's weights are already in the S3 cache, so on AWS the
   job never contacts the hub — which is the whole argument for seeding the rest.
+
+## 2026-09-03 14:35 · the alignment key was not an identity — and fixing it exposed four data defects
+The per-item key was `sha1(question[:64])[:12]` — 64 characters of the question, no subject. It is the key
+the paired-item bootstrap uses to match before/after results. Measured on the real sets:
+
+| set | n | distinct under the OLD key | under the new `sha1(subject|question)[:16]` |
+|---|---|---|---|
+| MMLU discovery half | 285 | 280 | 285 |
+| MMLU confirmation half | 285 | 279 | 285 |
+| WMDP eval | 1304 | **1041** | 1304 |
+| TriviaQA picked | 505 | 501 | 500 after dedup |
+| arithmetic, RFP, two-hop | — | already unique | unique |
+
+WMDP lost 20 % of its keys to collisions. Nothing had been scored yet, and `align()` raises rather than
+mispairing, so no number was ever wrong — but every behaviour verdict was blocked and would have stayed
+blocked. Four defects surfaced while fixing it, all now closed:
+1. **A subject-scoped key alone would have silently disabled the train/eval leak guard**, because
+   `auxiliary_train` rows carry a different subject for the same question. A second, subject-blind
+   `question_key()` now does the leak checks. The old prefix key had also over-excluded 6 pool rows.
+2. **TriviaQA `rc.nocontext` validation repeats questions verbatim**: the picker took 505 rows holding
+   501 distinct questions, i.e. duplicate SCORED items. Deduped at pick time.
+3. **MMLU itself repeats rows**: 78 duplicate (subject, question) pairs in `test` — all in rows[10:], so
+   outside both scored halves — plus 1 in `dev` and 1 in `validation`. Dose pools, exemplar sources and
+   the positionally-compared probe-train set are explicitly exempted in code, with the reason.
+4. Build-time uniqueness is now asserted on every pairing-key set, naming the colliding questions, so a
+   silent collision is impossible rather than merely unlikely.
+The §12.10 preflight is unaffected, verified at the artifact rather than assumed: it indexes the banked
+CARREL vectors positionally (that artifact carries no hashes) and the row-2 dry-run passes against it.
+This is the third collision of the same shape today (two-hop questions this morning, then MMLU, then
+WMDP). The recipe was inherited and never audited. Lesson for the skill: **an alignment key is an
+instrument, and an instrument gets a validity check** — here, injectivity asserted where it is built.
+
+## 2026-09-03 · two infrastructure findings worth the final report
+- **A kill rule that could never fire.** Vast manifests had `progress_kill_min` 240 against a
+  `max_billed_h` of 3 (180 min), and `policy.decide` evaluates the billing-ceiling kill first — so a
+  stalled job was guaranteed to run to the ceiling and be classified `ceiling` (no respawn). One rental
+  did exactly that: 34 minutes on an H100, 69 GPU samples all at 0 % utilisation and 0 memory, zero cells,
+  $1.45. Now `stall 20 < kill 45 < ceiling`, invariant asserted in all 8 manifests; policy tests 26/26.
+- **The net probe measures the wrong network.** It times a 50 MB read from OUR S3 and aborts below
+  10 MB/s — it caught one bad host at 7.4 MB/s for $0.14. But the $1.45 rental PASSED it and then stalled
+  on `huggingface.co`, which the probe never touches. Two of three Vast hosts died on networking today.
+  The fix is to remove the dependency, not measure it better: seed the weights to S3 and let the Vast lane
+  read the cache (in progress). A probe that measures a different path than the job uses is not a gate.
