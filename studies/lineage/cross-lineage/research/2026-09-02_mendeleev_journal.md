@@ -295,3 +295,28 @@
   per-subject breakdown) are far noisier than the accuracy they come from. Report margins with CIs, never
   point lost-fractions on small subsets.
 - Smoke verdicts themselves are NOT results (n = 57, one item per subject) and are not carried forward.
+
+## 2026-09-03 13:45 · full matrix re-run under the sample rule; Vast lane opened in parallel
+- **Decision (user directive, and it follows from the frozen rule):** every cell is re-run through the
+  current pipeline. §12.11 says a record without real-inference samples is incomplete and not quotable, so
+  the four wave-1 jobs — which had the corrected two-surface readouts but launched ~20 min before sample
+  capture landed — were force-killed (the harness refused the polite kill because they were genuinely
+  computing; the refusal is correct behaviour and `--force` was the honest override). Cost of the discard:
+  ~1.9 instance-hours, about $4.
+- **Inherited DONE cells flipped to NEW.** All 24 are re-run rather than re-read. Bonus, and after the I1
+  episode it is worth more than the GPU-hours: C1–C5 and C13–C17 become a replication by an independently
+  rebuilt pipeline instead of a citation. Each keeps `reproduces: [claim ids]` so the comparison is
+  explicit. Roster: 318 cells, 262 unrun, 56 parked, est ≈ $282 ex-parked.
+- **Vast lane opened** (user authorised parallel use): `scripts/matrix_vast.py` generates a manifest for
+  any roster pack and rents it, running the SAME job modules as AWS through the `mdl_job` shim. Hopper-only
+  (`compute_cap` 900–999 — the earlier ≥800 query admitted Ampere, which fails `lifecycle.sh`'s
+  `expected_gpu` assert at boot and would have broken the one-hardware-class rule, confound 27), 3 h cap,
+  weights from the hub in-run. Two rentals live: row-2 behaviour (the MDE) on an H100 PCIE at $2.556/h and
+  the row-5c pack (the K gate) on an H100 NVL at $2.644/h. Watchdog running under a session monitor.
+- **Harness fix found by doing it:** `controller.py ship()` archived `infra/` only, so a Vast box would
+  have asserted on the missing `configs/matrix_recipes.json` (the frozen recipes) and `scripts/`. Both are
+  now shipped; the preflight tree gate still covers `infra/` and was re-stamped at ca8d0065.
+- **Standing AWS capacity problem:** the g6e L40S pool has been dry for both 2xlarge and 4xlarge across all
+  AZs for ~15 minutes (it served four instances an hour ago). A background retry is cycling every 2 min.
+  This is why the Vast lane matters: the AWS quota is 4 slots, but the binding constraint today is
+  capacity, not quota.
