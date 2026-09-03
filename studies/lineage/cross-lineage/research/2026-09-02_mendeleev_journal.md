@@ -956,3 +956,104 @@ over all 30 manifests; `py_compile` on the edited modules; `matrix_check --cover
 (QUEUE-GAP 0, VAST-NO-MFST 0, NO-JOB 0, dead entries 0); and
 `/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.{matrix_behaviour,matrix_graft,matrix_recovery} --dryrun`,
 `-m infra.pg.matrix_models --dryrun`, `-m infra.vast.cells.mdl_job` all PASS.
+
+## 2026-09-03 — the ppl column can read a Qwen shell; the guard can see a pack; datasets get a cache
+
+**1. Row 3a's ppl cell was not a bad number, it was no number.** `3a_beh` died at
+`infra/pg/text_eval.py:475`, `AssertionError: text block starts at position 0`. Qwen3's tokenizer
+prepends no start token, so the window's scored block begins at input position 0 and its first target
+has no preceding token to be predicted from. Row 3b's before-member is the same tokenizer and would
+have hit the same wall.
+
+The unscorable token is now dropped rather than scored: `off = 1 if pos == 0 else 0`, logits sliced
+from `pos + off - 1`, targets `block[off:]`. One token per 2048-token window, under 0.05 %, applied by
+the same rule to both arms of a row — the arms share a tokenizer, so §1.2's parity requirement is
+untouched. The record banks `dropped_leading_target` and `n_dropped_leading_targets` and
+`matrix_behaviour`'s ppl column carries both through, so no artifact can hide the token-count
+difference between a start-token row and a no-start-token one. The assert was not widened into a
+catch-all: `_shell_text_block` still raises when the block is absent, the logits/targets length assert
+stays, and a window with nothing scorable left now fails loud. Spec §1.2's ppl rule states the drop
+and its reason.
+
+The weight-free dry-run now covers the case that killed the cell. `_dryrun_shell_ppl` gained a
+no-start-token stub tokenizer: 4 windows, **124** scored targets where the start-token text shell
+scores 128 and the stub-VLM shell scores 132, `n_dropped_leading_targets == 4` on the Qwen-shaped
+shell and 0 on both others. Verified: `/opt/homebrew/bin/python3 -m infra.pg.matrix_forward` PASS,
+`/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.matrix_behaviour --dryrun` PASS.
+
+**2. The liveness guard could not see a pack job computing.** On every pack-lane instance the
+heartbeat reported `cpu_seconds: 0` in every sample. Measured, two live instances at once:
+
+    i-0f0bf7e02bed28de5  cpu_seconds 0  rss_kb 14032  net_rx 33.8 GB  (4 consecutive samples)
+    i-09ce294a93bb91d74  cpu_seconds 0  rss_kb 14068  net_rx 18.7 GB  (4 consecutive samples)
+
+14 MB resident and zero CPU is not a GPU job; it is `infra.aws_pg.jobs.pipeline` sitting in
+`subprocess.run`. `pgrep -f /opt/pg/venv/bin/python` matches the pipeline PARENT and its working
+CHILD — both are that interpreter, both have comm `python3`, so the comm filter (written to skip the
+`timeout` wrapper) passes on the parent, and the parent is the lower pid, taken first. Consequence:
+`classify_heartbeats` can never return COMPUTING for a pack, so a compute-bound pack with little
+network traffic classifies NO-PROGRESS and `pg kill`'s guard would green-light killing the exact job
+it exists to protect. This is the same fail-open the comm filter closed, one level down. Fixed by
+taking the largest `utime + stime` among the matched python processes: a parent blocked in
+`subprocess.run` cannot out-accumulate the child it is blocked on, and a single-step job has only one
+python to choose from, so nothing else changes. **Not yet verified live** — `run_job.sh` ships in the
+per-launch code tarball, so the before/after needs a pack launched after this commit, and the L40S
+pool has been dry since (see 4).
+
+**3. Datasets now have the cache weights have had for weeks.** Measured on i-09ce294a93bb91d74: the S3
+weight restore moved **16.94 GB in 99 s (~220 MB/s)**, and the same job then spent **1.8 h pulling
+~15.8 GB of evaluation datasets from the hub at 1–5 MB/s** before its first GPU stage. Jobs flip
+`HF_HUB_OFFLINE` to 0 (`diff_harvest.hf_online_setup`) and run with `HF_HUB_DISABLE_XET=1`, so the hub
+path is the slow one; image-bearing rows were spending more wall-clock before the first stage than on
+the science, at GPU prices.
+
+`infra/aws_pg/seed_datasets_cpu.sh` + `seed_launch_datasets_cpu.sh` build the weight cache's twin —
+same shape as `seed_weights_cpu.sh`: m7g.medium on the Standard quota (the G quota is untouched),
+ephemeral, self-terminating, EventBridge reaper armed. It seeds MMLU (all splits), wikitext-2-raw,
+WMDP bio+cyber, TriviaQA `rc.nocontext` validation **and** train, RefCOCO testA, TextVQA validation,
+VQAv2 validation, and the six VQAv2 REH train shards into
+`s3://pg-lineage-769063704696/datasets/hf/`, preserving the HF cache layout: both `hub/datasets--*`
+and the built `datasets/*` arrow, so a hit needs no hub round-trip at all. Every fetch call is
+byte-identical to the pipeline's own call, and each is checked against the frozen constant it comes
+from (`matrix_items.{MMLU_REPO,WMDP_*,TRIVIAQA_*,VISION,VQAV2_TRAIN_SHARDS}`, `text_eval.WIKITEXT_*`)
+— the arrow cache key is a function of that call, so a paraphrase would seed a key nothing looks up.
+`datasets==4.8.5` / `huggingface_hub==1.16.1` are pinned to the AMI's versions for the same reason.
+Blobs are excluded at UPLOAD, not at restore: `aws s3 sync` dereferences the cache's symlinks, so
+`snapshots/` alone is complete — the weight-cache lesson applied one step earlier, so the redundant
+copy is never paid for at all. The seeder proves the blob-less copy loads offline (MMLU, wikitext and
+VQAv2 through `HF_HUB_OFFLINE=1 load_dataset`) before it reports `DATASET_RESTORE_OK`.
+
+`run_job.sh` restores it into the same HF_HOME as the weights, where `hub/datasets--*` and
+`hub/models--*` sit side by side. It is a CACHE, not a gate: a miss still downloads from the hub
+exactly as before, and an absent prefix is a fast no-op. Unconditional (no per-row include list)
+because the whole set restores in a couple of minutes at S3 speed, which is noise against any job
+needing even one of these sets.
+
+Seed instance **i-0d8f0f3593f47ee97**, ~10 min in: 7 of 10 entries banked, **26.8 GB / 214 objects**
+in S3, VQAv2 validation (214,354 rows, each carrying its image) in flight. Nothing has failed to
+cache; if something does, it will be named with its reason rather than forced.
+
+**4. A $0.04/h box killed the whole fill loop, and that is on this work.** The CPU seeders must carry
+`app=pg-lineage` — the pg-scheduler-role's reaper condition is keyed on that tag — and `free_slots`
+counted every tagged instance against the 32-vCPU G quota, looking its size up in
+`VCPU{xlarge..8xlarge}`. So the moment the m7g.medium seeder came up, `free_slots` raised
+`KeyError: 'medium'` and took `cmd_fill` down with it, science included. Latent since
+`seed_launch_cpu.sh`; the weights seed simply never overlapped a fill. Only g-family types are counted
+now, the others are printed rather than silently dropped, and the size lookup stays strict so an
+unknown g6e size still fails loud. Verified live with the seeder running: `not G-quota, not counted:
+m7g.medium`, then `running: 3x (24 vCPU)`, 8 free.
+
+Row 3a's pack is requeued with its ppl column (13 cells, was 12 NEW + 1 FAILED) so the row runs once,
+complete, rather than banking a row with a hole in it. It has **not launched**: three attempts of
+`matrix_launch.py go --session S4 --pack 3a_beh` over ~25 min all failed with `none of
+['g6e.2xlarge','g6e.4xlarge'] launchable in any AZ`, the 2xlarge attempts on capacity (the L40S pool
+is dry) and the 4xlarge attempt correctly on quota (16 vCPU > 8 free). The roster is untouched by a
+failed launch and the pack is next in the queue for the free slot.
+
+**Process error, reported rather than smoothed.** Commit `0911f0f9` swept in another agent's
+uncommitted work — two `matrix_launch.py` hunks (the SUB/IM placeholder and the `{beh_prefix}` fix),
+three Vast manifests and their journal entry — under my message. I staged only my own hunk with
+`git apply --cached`, but `git commit` commits the INDEX, and a concurrent agent ran `git add` on the
+shared worktree in between. Nothing was lost or altered; their content is on the branch in the wrong
+commit. Later commits here use the pathspec form (`git commit -- <paths>`), which cannot sweep the
+index. Any agent committing in a shared worktree should do the same.
