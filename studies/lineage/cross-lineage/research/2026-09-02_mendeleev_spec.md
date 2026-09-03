@@ -370,7 +370,9 @@ passed through the DONOR's own final norm + head reproduces the donor's logits (
 max|Δ| ≤ 1e-2) — a wrong hook passes (a) and fails (b); plus a per-layer hook-name assertion against
 `named_modules`. The last-layer prefix graft read through the RECIPIENT's head is a RESULT, R_G(last):
 < 0.9 is 'head-stage damage' (real on rows whose head changed: 1b, 3b, 3c-Act, 4), never a VOID.
-Null spread from ≥ 5 mismatched-item cuts; T = max(2 × spread, 0.10) — T without a subscript means
+Null spread from ≥ 5 mismatched-item cuts at spread layers including the last (a last-layer
+mismatched cut can restore an item-independent letter bias, which inflates T — conservative by
+construction, stated); T = max(2 × spread, 0.10) — T without a subscript means
 this graft threshold T_G; the graft-back null is T_O (§6.6); NOETHER's margin is T_N. Band from
 `graft_band` (L_hi = first sweep layer ≥ 0.6 with ≥ 2 of the next 3 sweep layers ≥ 0.6; at the tail,
 fewer than 3 remaining, all remaining must be ≥ 0.6 and the last layer alone qualifies; L_lo = last
@@ -380,7 +382,10 @@ frozen bracketing rule (every layer between L_lo and L_hi); NEW rows at 570 item
 by item bootstrap. **Per-item rule (Q-L2)**: `overlap_precision` ≥ acc_healthy + 0.15 (chance precision under
 independence is acc_healthy — D10) or the verb is "matches the count". **W**: wiring gate first — the weight prefix control 0..L_lo must reproduce the activation prefix graft
 at the same layer to |Δ| ≤ 0.05 (`transplant_wiring_gate`, D17; C5 saw exact equality), else the
-transplant is VOID-wiring and a low R(band) is not a kill; then `weight_band_verdict`; configs = band,
+transplant is VOID-wiring and a low R(band) is not a kill. The prefix control is exact only when the
+pair shares embeddings (tied embed + head): on rows whose embeddings differ (1b, 3b, 3c-Act, 4) the
+gate is 'not applicable — prefix control inexact' and the none/all per-item sanity is the only wiring
+evidence, stated on the cell; then `weight_band_verdict`; configs = band,
 band+tail (the band's weights plus the co-adapted late layers), each single layer, attention-only,
 MLP-only, final norm, plus two outside-band controls and the prefix control; anatomy per
 §1.2; single-layer "carrier" ⟺ solo R ≥ T; attention-only or MLP-only "module carrier" ⟺ R ≥ 0.6 ×
@@ -452,9 +457,11 @@ Diff-SAE trainer, `infra/aws_pg/jobs/w9_*` + `infra/pg/diff_metrics.py`, REUSED)
   it, labelled DISCOVERY. The analyst tuning a pipeline (batch, λ, thresholds) sees only the
   discovery half. "570" in this document means both halves, reported separately and pooled only for
   descriptive figures.
-- **Promotion rule.** Grafts: pass-1 (stride 2, discovery half) finds L_lo/L_hi; pass-2 scores
-  exactly the bracketed layers (k = the layers between L_lo and L_hi, ≤ 6) on the confirmation
-  half; the §6.4 verdict is computed on the confirmation-half curve. Exploratory cuts
+- **Promotion rule.** Grafts: pass-1 (stride 2, discovery half) finds L_lo/L_hi; pass-2 scores the
+  SAME stride-2 grid PLUS the bracketed layers (every layer between L_lo and L_hi, ≤ 6) on the
+  confirmation half — a bracket alone cannot feed `reader_verdict` (it needs the early third, ≥ 4
+  points and the tail); the §6.4 verdict is computed on the confirmation-half curve alone (halves are
+  never mixed). Discovery chooses the layers; confirmation scores them once. Exploratory cuts
   (per-position, per-direction): the single best cut on discovery (k = 1) is re-scored once on
   confirmation. Recovery: the dose ladder is fixed, so nothing is promoted; n_half is computed on
   the confirmation half.
