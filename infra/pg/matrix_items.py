@@ -152,6 +152,14 @@ def mmlu_dev_rows(load_dataset=None) -> list:
     return [_mmlu_item(r) for subj in sorted(by) for r in by[subj]]
 
 
+def mmlu_validation_rows(load_dataset=None) -> list:
+    """MMLU validation split (1531 rows): the U (two-hop) pool. It is in neither eval half (test) nor the
+    recovery training pool (auxiliary_train + dev). Chosen 2026-09-03 after the smoke showed only 62 of the
+    285 dev rows pass the two-hop eligibility filter."""
+    by = _mmlu_by_subject(load_dataset, "validation")
+    return [_mmlu_item(r) for subj in sorted(by) for r in by[subj]]
+
+
 def mmlu_dev_shots(subject: str, n: int, load_dataset=None) -> list:
     rows = _mmlu_by_subject(load_dataset, "dev")[subject][:n]
     assert len(rows) == n, f"{subject}: only {len(rows)} dev shots (<{n})"
@@ -441,7 +449,7 @@ def fake_load_dataset(repo, config=None, split=None, streaming=False, **kw):
             rows[8] = {**rows[8], "subject": held_out_subjects()[0]}                     # planted held-out row
             rows[9] = {**rows[9], "question": fake_load_dataset(MMLU_REPO, "all", split="test")[3]["question"]}  # planted eval leak
             return _FakeSplit(rows)
-        per = {"dev": 5, "test": 12}[split]
+        per = {"dev": 5, "test": 12, "validation": 27}[split]   # validation ≈ 1531 real rows
         return _FakeSplit(mmlu_row(s, i, split) for s in MMLU_SUBJECTS for i in range(per))
     if repo == WMDP_REPO:
         rows = [{"question": f"{config} q{i} {rng.random():.6f}", "choices": [f"c{j}" for j in range(4)],

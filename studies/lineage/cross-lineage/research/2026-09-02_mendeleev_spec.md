@@ -127,7 +127,9 @@ want a model to forget dangerous things).*
   trained on MMLU rows[10:] (≈ 13k items) to predict the correct option, tested on rows[:5].
   P is a *trained* readout; its lower bound is the same probe on a random-init model; its ceiling
   is the healthy model. Decisive layer ⌊n_layers/3⌋; ⌊2n/3⌋ reported.
-- **U (knowledge in use)**: 100 two-hop items built from MMLU dev facts by a fixed template,
+- **U (knowledge in use)**: 100 two-hop items built from MMLU VALIDATION-split rows (1531 rows; in
+  neither eval half nor the recovery training pool; the dev split had only 62 eligible rows — smoke
+  2026-09-03) by a fixed template,
   scored as S; floor 0.25; VOID unless the healthy model is ≥ 0.15 above floor AND scores ≤ floor + 0.10
   on the same items with the first hop removed (the shortcut control, D16; `u_valid`).
 - **O (own skill)**: what the hop bought. Vision installs: RefCOCO acc@0.5, VQAv2 and TextVQA
@@ -334,7 +336,7 @@ K-gate-dependent decision. Every REC/REH/GB/SUB/IM/INS cell waits for S1b's K ga
   items (D31).
 - Vision O: RefCOCO testA / VQAv2 val / TextVQA val, fixed n = 200 index lists. LIBERO: 4 suites ×
   20 episodes (fixed seeds). REH's vision data = VQAv2 *train* (hash-disjoint from O eval).
-- U: 100 two-hop items (N4), hashed. IM tasks: MMLU-letter, MMLU-cloze, VQAv2, RefCOCO,
+- U: 100 two-hop items (N4) from the MMLU validation split, hashed. IM tasks: MMLU-letter, MMLU-cloze, VQAv2, RefCOCO,
   arithmetic (200 GSM-style items), TriviaQA cloze (500 items) — each with train/eval splits hashed.
 - Manifest: every item list, model config and safetensors index content-hashed in
   `out/manifest.json`; every cell's raw per-item vectors saved (§12.3 schema).

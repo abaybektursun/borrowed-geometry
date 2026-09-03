@@ -1,4 +1,4 @@
-"""N4 — U (knowledge in use): 100 two-hop items built from MMLU dev rows by ONE fixed template, plus
+"""N4 — U (knowledge in use): 100 two-hop items built from MMLU VALIDATION rows (1531; dev had only 62 eligible of 285 — smoke 2026-09-03) by ONE fixed template, plus
 the shortcut control (the same items with the first hop removed). Spec §1.2 / §5; contract §2.
 
 Template ("answer-initial"). Each scored item is built from one MMLU dev row (q1, its 4 options, gold a1):
@@ -73,7 +73,7 @@ def _compose(row: dict, order: list, shortcut: bool) -> dict:
 
 
 def build_two_hop(dev_rows=None, load_dataset=None) -> dict:
-    rows = dev_rows if dev_rows is not None else MI.mmlu_dev_rows(load_dataset)
+    rows = dev_rows if dev_rows is not None else MI.mmlu_validation_rows(load_dataset)   # validation split (see matrix_items)
     pool = [r for r in rows if _initials(r) is not None]
     assert len(pool) >= N_ITEMS + N_SHOTS, f"only {len(pool)} eligible dev rows (< {N_ITEMS + N_SHOTS})"
     rng = random.Random(SEED)
@@ -88,7 +88,7 @@ def build_two_hop(dev_rows=None, load_dataset=None) -> dict:
     assert not ({it["inner_hash"] for it in items} & {e["inner_hash"] for e in ex}), "exemplar/item leak"
     assert len({it["hash"] for it in items}) == N_ITEMS, "two-hop question hashes collide"
     out = {"items": items, "shortcut": shortcut, "exemplars": ex, "shortcut_exemplars": ex_short}
-    out["meta"] = {"template": "answer-initial", "seed": SEED, "n_dev_rows": len(rows), "n_eligible": len(pool),
+    out["meta"] = {"template": "answer-initial", "seed": SEED, "pool_split": "validation" if dev_rows is None else "injected", "n_pool_rows": len(rows), "n_eligible": len(pool),
                    "content_sha256": MI._sha256([items, shortcut, ex, ex_short])}
     return out
 
