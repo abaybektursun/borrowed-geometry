@@ -163,9 +163,13 @@ fi
 # cache HIT needs no hub round-trip at all. Restored into the SAME HF_HOME as the weights, where
 # `hub/datasets--*` and `hub/models--*` sit side by side without collision.
 # NOT a gate: this is a cache, so a MISS is legal — anything absent still downloads from the hub
-# in-job exactly as before, and an empty/absent prefix makes the sync a fast no-op. It is
-# unconditional (no per-row include list) because the whole set restores in ~1-2 min at S3 speed,
-# which is noise against any job that needs even one of them.
+# in-job exactly as before, and an empty/absent prefix makes the sync a fast no-op.
+# COST, MEASURED not estimated (i-0e0e7d8859a6e3101, 2026-09-03): a PARTIAL seed (~25 GB, the image
+# sets still landing) restored in 3m45s at ~110 MB/s. So this is not free for a text-only row, which
+# pays those minutes for sets it will not open — against 1.8 h saved on any row that touches vision.
+# It stays unconditional because the alternative is a per-row include list that has to know which
+# columns a pack will read, and a WRONG list silently reinstates the 1.8 h. If the full seed makes
+# the restore materially longer than this, split the prefix (text / vision) rather than guess.
 # --exclude '*blobs/*' is belt-and-braces: the seeder already excludes blobs at UPLOAD (symlinks are
 # dereferenced by `aws s3 sync`, so `snapshots/` alone is complete), and it proves the blob-less copy
 # loads offline before reporting SEED_OK. Nothing here should match; if a future seed uploads blobs,
