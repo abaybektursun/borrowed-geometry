@@ -1,0 +1,12 @@
+[
+ {
+  "name": "1a_beh",
+  "module": "infra.aws_pg.jobs.matrix_behaviour",
+  "args": "--row 1a --cols F1,F2,F3,F4,F5,H,K,K-null,S,S-k,ppl --halves discovery,confirmation"
+ },
+ {
+  "name": "1a_graft",
+  "module": "infra.aws_pg.jobs.matrix_graft",
+  "args": "--row 1a --pass 1 --stride 2 --then-pass2 --then-transplant"
+ }
+]

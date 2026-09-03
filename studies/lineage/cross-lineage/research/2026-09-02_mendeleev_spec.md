@@ -13,12 +13,13 @@ check. Caveats follow the claim they qualify, in their own sentence. If a senten
 restated so a non-expert could check it, it is not a claim. Where a hypothesis' predicted result
 would sound obvious, the sentence that makes it non-obvious is written next to it.
 
-**INSTRUMENT ALARM (2026-09-03).** Every parent claim of the behavioural spine (C1–C5, C14–C16) is tagged
-SUSPECT-instrument in the ledger and MAY NOT BE QUOTED until the native-surface re-measurement lands: the
-blank-image shell reads an answer token neither model ever emits (confound 31; incident
-`studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`). This changes the program's first spend — the
-re-measurement of row 2 on both surfaces comes before any new row — and it changes what §1.3 can decide
-until it lands. C6 (crosscoder, FVU 8.6) is the older, already-VOID member of the same family of defect.
+**INSTRUMENT NOTE (2026-09-03, raised and resolved).** A control found the blank-image letter readout
+scoring an off-format token surface; re-measurement on both surfaces gave identical accuracies (the
+four-way ranking is surface-invariant) and the §12.10 preflight reproduced the banked per-item vectors
+exactly, so no parent claim changed and all tags were lifted. What survives is confound 32, a forward-
+condition effect: the blank-image shell costs the healthy model 0.158 accuracy on the same items, so every
+install row reports the text-only readout beside the shell readout and the healthy shell baseline is never
+described as the model's unconstrained ability. Account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
 
 **Provenance rule.** No number in this document is a result. Prior results are cited by ID from
 `studies/lineage/CLAIMS_LEDGER.md` (C1–C16; committed on this branch) and re-read from their
@@ -521,7 +522,12 @@ the cross-hardware drift before any training, and §6.3 recipe invariance is rea
 it. Full-FT manifests pin Hopper (`compute_cap < 1000`) so the Vast lane is one hardware class. 28. **Row 4
 pool**: on 2026-09-03 the Vast Blackwell pool held two single-B200 offers, both failing the cost filter
 ($9.30/h with $0.62/GB-month storage; $9.99/h with paid bandwidth and 230 GB disk); at the $12 cap that is
-≈ 1.25 h — S9-pre is PARKED-pool until an offer qualifies or the user raises the cap. 29. **Arithmetic IM training data** is
+≈ 1.25 h — S9-pre is PARKED-pool until an offer qualifies or the user raises the cap. 32. **The blank-image shell itself
+costs MMLU accuracy** (measured 2026-09-03): gemma-2-2b scores 0.579 text-only and 0.421 through the shell
+on the same items, on BOTH letter surfaces — about half the above-floor headroom, before any fine-tune is
+considered. The before/after contrast stays clean (both arms run the same forward, verified) but the
+magnitude of an install's damage must be read against the shell baseline, with the text-only number
+reported beside it on every install row. 29. **Arithmetic IM training data** is
 4000 draws from 6 templates (near-duplicate items; eval-hash collisions deduped and counted) — a weak
 training signal, so a null arith→X interference is not evidence of independence; stated on the cell.
 30. **Rows 3b/3c run under transformers 4.57.1** (the model-card pin; Molmo2's remote code does not run

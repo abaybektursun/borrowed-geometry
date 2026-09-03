@@ -11,6 +11,56 @@ measured: a crosscoder that never fit the data, and an MMLU letter readout that 
 answer token neither of them ever emits. Between them they cover every load-bearing behavioural, causal
 and recovery claim we have made.
 
+
+# ✅ RESOLVED, 2026-09-03 (same day) — the mechanism was real, the consequence was not
+
+The re-measurement ran within four hours of the alarm, on the same items, both surfaces, same forward
+(`results/mdl/S1/2_beh/smoke5`, n = 57, 1 item/subject, discovery half):
+
+| readout surface | model, forward | acc | p(surface) | argmax on surface |
+|---|---|---|---|---|
+| space-prefixed `▁A` (what the instrument scores) | gemma-2-2b text-only | 0.579 | 0.9967 | 100 % |
+| space-prefixed `▁A` | same decoder, shell | **0.421** | 1.8e-07 | 0 % |
+| space-prefixed `▁A` | PaliGemma-2, shell | **0.333** | 5.7e-05 | 0 % |
+| no-space `A` (the on-format surface in the shell) | gemma-2-2b text-only | 0.579 | 3.6e-04 | 0 % |
+| no-space `A` | same decoder, shell | **0.421** | 0.976 | 100 % |
+| no-space `A` | PaliGemma-2, shell | **0.316** | 0.765 | 100 % |
+
+**The mechanism is confirmed.** Switching surfaces moves the probability mass by seven orders of magnitude
+in each direction; in the shell the model's top token is a letter on 100 % of items and is literally
+`A`/`B`/`C`/`D` (ids 235280/235305/235288/235299). The instrument was scoring the off-format surface.
+
+**The consequence is refuted.** The accuracy is the same on both surfaces: 0.421 vs 0.421 for the healthy
+model, 0.333 vs 0.316 for the fine-tuned one, and 0.193 vs 0.193 on the confirmation half. Per-item
+disagreement is 4/57 and 1/57. The four-way ranking is surface-invariant: reading the "wrong" tokens
+recovered the same answer, because the relative order of the four letters survives the surface shift.
+**No number in C1, C4, C5, C14–C16 changes because of I1.** They are not retracted and they are not wrong.
+
+**The §12.10 preflight passed exactly**: this pipeline reproduces the banked CARREL per-item vectors with
+agreement 1.000 and |Δacc| 0.000 on all four of S-before, S-after, K-before, K-after. The old numbers
+replicate to the item.
+
+**What survives as a real confound, and it is not about tokens.** The blank-image shell costs the healthy
+model 0.158 accuracy on the same items — 0.579 text-only versus 0.421 in the shell — *on both surfaces*.
+That is the forward condition, not the readout. It matters for interpretation: roughly half of the healthy
+model's above-floor headroom is consumed by putting it in the VLM shell before the fine-tune is even
+considered, so "the install destroyed answer production" must be stated against the shell baseline, which
+is what C1 does. The contrast stays clean (REPRICE R4: both arms run the same forward); the *framing* of
+how much ability there was to lose needs the text-only number beside it. That is now a required column.
+
+**Status changes:** C1, C4, C5 → back to VALID with an I1 note. C2, C3, C14, C15, C16 → tags lifted;
+they were never shown defective and the mechanism that would have made them so does not move accuracies.
+C11, C13 were already cleared. C12's basis is intact. The MATS hold is lifted.
+
+**What I got wrong, on the record.** I raised a maximal alarm ("none of these results are valid") on a
+verified mechanism before measuring its effect, and I reported an n = 57 cloze parity gap as a detected
+effect when it was inside noise. The mechanism deserved the alarm; the conclusion did not. The correct
+order was the one the spec already prescribes — a control fires, you measure what it costs, *then* you
+tag. Kept here rather than deleted, because a program that hides its false alarms cannot be trusted about
+its real ones.
+
+---
+
 ## I1 — the blank-image shell reads an answer surface the model never uses
 
 **Found:** 2026-09-03, in the first end-to-end smoke run of the MENDELEEV behaviour job, by a control

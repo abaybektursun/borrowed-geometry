@@ -1,14 +1,14 @@
 # MAP — the PLENUM lineage map (UNITS × PROBES)
 
-> ## ⚠ 2026-09-03 — INSTRUMENT ALARM. Read this before any number below.
-> The MMLU letter and cloze readouts behind this subtree's behavioural, causal and recovery claims score
-> both models on an answer token **neither of them ever emits**: the PaliGemma processor appends a newline
-> after `Answer:`, and the readout asks for the space-prefixed letter. Read text-only the healthy model
-> puts 0.9967 of its probability on those letters; read through the blank-image shell, 1.79e-07 — and the
-> fine-tuned model puts 320× more on them than the healthy one, so the error does not cancel in a
-> before/after contrast. C1–C5 and C14–C16 are tagged **SUSPECT-instrument** and may not be quoted until
-> the native-surface re-measurement lands. Full account: `2026-09-03_INSTRUMENT_INCIDENT.md`; statuses:
-> `CLAIMS_LEDGER.md`. The sibling defect is C6 (a crosscoder with FVU 8.6 read as "features preserved").
+> ## ✅ 2026-09-03 — instrument alarm raised and RESOLVED the same day. No claim changed.
+> The blank-image MMLU letter readout scores an off-format token surface (the processor appends a newline;
+> the model answers with the no-space letter). Re-measured on both surfaces: identical accuracies, because
+> the four-way ranking is surface-invariant; the pipeline also reproduces the banked per-item vectors
+> exactly. All tags lifted. The real surviving caveat is the forward condition, not the readout — the
+> blank-image shell costs the healthy model 0.158 accuracy on the same items, so install claims carry the
+> text-only number beside the shell number. See `2026-09-03_INSTRUMENT_INCIDENT.md` and `CLAIMS_LEDGER.md`.
+> Unaffected and still standing: C6, the crosscoder with FVU 8.6, is VOID.
+
 
 > Rendered by `scripts/plenum_map_render.py`. Cells carry a **verdict, a scope and an
 > artifact pointer — never a number** (the no-snapshot rule). Recompute every number
