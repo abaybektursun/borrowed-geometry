@@ -68,3 +68,32 @@
 - Roster now 306 cells (23 DONE, 261 NEW, 22 PARKED); est ≈ $243 ex-parked; row 4 ≈ $271 parked.
 - Open: cold-reader second pass (running) → fold → N2–N16 dry-runs → seed job (B1/B3/B4/B5) →
   predictions journaled → freeze tag → S1.
+
+## 2026-09-03 · v2.3 — second-pass cold-reader audit folded; core v3; build agents dispatched; wave-1 ordering deviation
+- Audit (agent, spec + core only, against 2b139d1c): 35 defects, 8 blocking. The blocking ones would have
+  mis-scored the PREDICTED row-2 data: `recipe_invariant` crashed on the C14 pattern (K lost, never
+  recovered); the positive hook test voided head-stage damage as "wiring"; H_distributed counted sweep
+  points against a layer threshold; a format-drifted O read as "consumption" with GB never consulted;
+  H_capacity unreachable for 0.2 < O_lost < 0.5; the §6.13 plan had no code and no numbers; NaN scored as
+  INDETERMINATE; "570 vs 285" contradicted itself. All 35 folded: matrix_core v3 (every verdict asserts
+  finite inputs; `rho_status`; wiring test with the donor's head; stride-weighted layer coverage;
+  `recipe_curve`/`aggregate_recipes`/`sub_contention_frac`; GB wired into H_repurchase; `bh_reject`,
+  `k_shuffle_null`, `permuted_label_void`, `k_shell_parity`, `u_valid`, `transplant_wiring_gate`,
+  `preflight_match`; SUB null = unrelated update; precision vs acc_healthy + 0.15; probe CI band; IM '+0'
+  retired and void cells excluded; task-pattern conjunct; `unlearn_locus`) — dry-run PASS, every new
+  branch reached, four test-case miscounts of mine caught by the dry-run itself. Spec v2.3: 45 edits in
+  lockstep (§13 lessons 28–35).
+- Facts corrected at the artifact: B4 claimed the 10B pair "seeded to S3" — the S3 hub holds only
+  gemma-2-2b, gemma-3-4b pt/it, PaliGemma-2 3B pt/mix, gemma-scope. Every other row downloads from HF
+  in-job; binds move into the first cell of each row (N7 bind stage). Vast credit $37.82 (ceiling $30).
+- Roster v3: 318 cells (24 DONE, 272 NEW, 22 PARKED); est ≈ $286 ex-parked. Added: fair-scratch twins
+  per recovery row (primary recipe unconditional, full/r64 conditional on a stuck run), healthy-trained
+  ceilings on rows 2/3b, S9-pre cap $12; rows 7a/7b moved to the AWS lane (two 8B bf16 copies = 32 GB).
+- Deviation (PM ordering, not an analysis rule): wave 1 = {S1 ∥ S1b ∥ S3-behaviour} instead of the
+  serial S1 → S1b; nothing in wave 1 consumes a K-gate decision; every REC/REH/GB/SUB/IM/INS cell still
+  waits for the K gate. Reason: the deadline; recorded before any launch.
+- Build: `infra/pg/MATRIX_CONTRACT.md` (interfaces) written; six bounded agents dispatched in parallel
+  (READOUTS N2/N4/items; MODELS forward/registry/N3/N7/N13; GRAFT N5/N6/N9; RECOVERY N8; ROW3 N14/N15;
+  INFRA lanes/Vast/harness). No commits or launches by agents; the lead commits by file name.
+- Open: agent reports → integrate → dry-runs → smoke cell (cheapest GPU) → §12.10 preflight → predictions
+  → freeze tag → wave 1.

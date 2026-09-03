@@ -1,9 +1,10 @@
 # MENDELEEV — pre-registration v2: the lineage matrix. What a production fine-tune does to a capability's skill and knowledge, across scale, and what it costs to get them back
 
 ## 0. Status, provenance, how to read this document
-PRE-FREEZE v2, 2026-09-02. v1 was audited by three independent readers (cold reader, completeness,
-engineering; reports in the journal) and every finding is folded here or listed in §13 as a
-standing limitation. Freeze = §12.6 procedure → tag `mendeleev-freeze-<date>`. Branch
+PRE-FREEZE v2.3, 2026-09-03. v1 was audited by three independent readers (cold reader, completeness,
+engineering); v2 by a completeness re-audit and a second-pass cold reader (35 defects D1–D35, 8 blocking;
+report in the journal). Every finding is folded here or listed in §13 as a standing limitation; every rule
+change is mirrored in `infra/pg/matrix_core.py` v3 (dry-run PASS) in the same commit. Freeze = §12.6 procedure → tag `mendeleev-freeze-<date>`. Branch
 `science/mendeleev`, worktree `../ntm-frozen-gemma-mendeleev` (from origin/main b46fbe79 + merge of
 `science/noether`). Named for Mendeleev: a table whose empty cells are predictions.
 
@@ -23,7 +24,9 @@ HELMHOLTZ-1/2 (C6–C11, C13), BROCA (C4), CARREL (C5), REPRICE / W17 / FAIRSCRA
 `2026-09-02_noether_spec.md` on this branch), the matrix audit
 (`2026-09-02_matrix_audit.md`), the frontier ledger (`2026-09-02_frontier_lineage_ledger.html`).
 DONE cells (§3) are re-read, never re-run; the one exception is a one-eval re-scoring of DONE S/K
-cells on the 570-item set for item-set parity (§5), which changes no verdict.
+cells on both halves (§5) for item-set parity. A DONE verdict stands on its original item set; if a
+285-item half falls below the 0.15 healthy margin (possible for gemma-1's K, C2), that HALF is VOID and
+the DONE claim is annotated, never re-decided.
 
 ### 0.2 The already-done audit (freeze gate)
 Run 2026-09-02 (`2026-09-02_matrix_audit.md`); re-run at freeze by grepping the roster (§12.1)
@@ -52,15 +55,22 @@ B2 **Row 4 (DeepSeek-V4-Flash-0731 → V4-Flash-Vision-Exp) — a feasibility se
    replaced together at layer L (the "residual" of §1.2 means the 4-stream tuple for this row), (iii)
    the LM-delta set EXCLUDING MTP, DSpark and indexer tensors, (iv) per-tensor-class precision
    identical between the two checkpoints or the row is VOID-precision, (v) text-only S of Vision-Exp
-   must equal 0731's if the LM delta is 0 (frozen-LM wiring check). Until S9-pre passes, row 4 has
-   no budget line and no prediction is scored on it.
+   must equal 0731's if the LM delta is 0 (frozen-LM wiring check), (vi) one LoRA-r512 step with
+   backward through the FP4 expert kernels completes, (vii) one 4-stream self-graft reproduces identity
+   (§6.4). Behaviour cells unlock on (i)–(v); REC/REH/hosted-LoRA on (vi); G/W on (vii). The S9-pre
+   manifest carries `max_billed_h` 2 and a hard cap of $12 (the load test cannot distinguish 'does not
+   fit' from 'cannot load' — both PARK the row). Until S9-pre passes, row 4 has no budget line and no
+   prediction is scored on it; its roster records exist (PARKED) so the count is honest.
 B3 **Safety rows.** `HuggingFaceH4/zephyr-7b-beta` ↔ `cais/Zephyr_RMU` (Mistral, 32 layers, bf16);
    `meta-llama/Meta-Llama-3-8B-Instruct` ↔ `ScaleAI/mhj-llama3-8b-rmu` (Llama, bf16): tokenizer
    identical; per-layer LM delta written (RMU edits few layers; the delta profile is itself an
    artifact and is reported beside the graft curve, §7.16).
 B4 **Existing pairs.** HELMHOLTZ-1 pair via `diff_harvest.build_before_after` (26 layers, d 2304);
    gemma-1 lineage via `pi0_port.remap_backbone_lm` (18 layers); `gemma-2-9b` + `PaliGemma-2-10b`
-   seeded to S3; `google/gemma-4-31B` (60 layers, d 5376, dense, bf16 62.5 GB → one H100).
+   NOT on S3 (verified 2026-09-03: the S3 weight cache holds only gemma-2-2b, gemma-3-4b pt/it,
+   PaliGemma-2 3B pt/mix and gemma-scope) — every model outside that list is downloaded from HF in-job
+   (`HF_HUB_DISABLE_XET=1`) and its config / tokenizer / safetensors-index hashes are written by the job's
+   bind stage (N7 `binds`), so B1/B3/B4 are read at the first cell of each row, not at a seed job; `google/gemma-4-31B` (60 layers, d 5376, dense, bf16 62.5 GB → one H100).
 B5 **Item sets** (content-hashed in `out/manifest.json`): MMLU test rows[:5]/subject (285) and
    rows[:10] (570); MMLU train (`auxiliary_train` + dev) minus 14 held-out subjects (fixed list,
    seed 1337); RFP frozen set; WMDP bio + cyber split 60/40 (seed 1337) into recovery-train /
@@ -93,7 +103,7 @@ want a model to forget dangerous things).*
 - **K (knowledge readout)**: the content answer — the four option TEXTS scored as continuations
   of the question with the choices hidden; per-token-mean log-likelihood; the item is correct if
   the true option scores highest. Accuracy; floor 0.25. Instrument `text_eval.mmlu_cloze`
-  (λ = 1). K is VALID only if it falls on a content-destroyed pair (§6.2).
+  (λ = 1, the length-normalisation exponent: per-token mean). K is VALID only if it falls on a content-destroyed pair (§6.2).
 - **RFP (reading readout)**: read-from-passage — the answer is in the prompt (`read_from_passage`).
   Floor = the frozen matched floor from C2 (0.27).
 - **F (format family)**: the same items as F1 permuted letters (fixed derangement, seed 1337),
@@ -111,14 +121,18 @@ want a model to forget dangerous things).*
   knowledge-heavy task. Both run before/after on rows 2, 3b, 7a, 7b for H_construct (§6.8).
 - **ppl rule**: wikitext perplexity is reported; a row whose ratio after/before exceeds 20 is
   flagged "fluency-broken" in the grid; its cells are still scored, with the flag carried.
-- **P (probe readout)**: a ridge-logistic classifier on the residual activation at the final token,
+- **P (probe accuracy; P_rec = its recovered fraction, §6.7)**: a ridge-logistic classifier on the residual activation at the final token,
   trained on MMLU rows[10:] (≈ 13k items) to predict the correct option, tested on rows[:5].
   P is a *trained* readout; its lower bound is the same probe on a random-init model; its ceiling
   is the healthy model. Decisive layer ⌊n_layers/3⌋; ⌊2n/3⌋ reported.
 - **U (knowledge in use)**: 100 two-hop items built from MMLU dev facts by a fixed template,
-  scored as S; floor 0.25; VOID unless the healthy model is ≥ 0.15 above floor.
+  scored as S; floor 0.25; VOID unless the healthy model is ≥ 0.15 above floor AND scores ≤ floor + 0.10
+  on the same items with the first hop removed (the shortcut control, D16; `u_valid`).
 - **O (own skill)**: what the hop bought. Vision installs: RefCOCO acc@0.5, VQAv2 and TextVQA
-  exact match. Policies: LIBERO success rate (20 episodes/suite). Unlearning rows: O := MMLU
+  exact match, AND a format-robust VQAv2/TextVQA readout (4-way candidate likelihood over the gold
+  answer and three other items' answers). For every verdict that consumes O (H_repair … H_capacity, GB,
+  IM) O := the VQAv2 candidate-likelihood accuracy — exact match collapses under answer-format drift
+  (C5 saw RefCOCO 0.31 → 0.00), so it is reported beside, never scored (D4). Policies: LIBERO success rate (20 episodes/suite). Unlearning rows: O := MMLU
   (the *retained* skill, which must not drop); the *removed* skill is S_W/K_W/P_W on WMDP.
 - **Margin lost**: [(before − floor) − (after − floor)] / (before − floor). VOID-low-margin when
   (before − floor) < 0.15. Values > 1 mean "below floor"; clipped to 1 for verdicts.
@@ -138,7 +152,12 @@ want a model to forget dangerous things).*
   signed predictions are frozen in `matrix_core.IM_PREDICTED_SIGNS` (15 cells).
 - **Recovery**: fine-tune the damaged model on MMLU train items with a frozen recipe (§6.6) and
   measure S, K, O at doses n ∈ {250, 1k, 4k, 16k}. **S_rec(n)** = (S(n) − S_after)/(S_before −
-  S_after); same for K_rec, and **O_lost(n)** = O margin lost relative to the damaged model.
+  S_after); same for K_rec, and **O_lost(n)** = O margin lost relative to the damaged model. Doses are
+  ITEMS (the recipe fixes 2 epochs, so items × epochs is proportional; D31). **n\*** = the first dose with
+  S_rec ≥ 0.8; **K_moved** = |K(n\*) − K_after| / (K_before − floor) (undefined, and H_repair scored
+  without it, when the healthy K margin < 0.15 — D11). **Primary recipe** = LoRA-r512 (the REPRICE/W17
+  recipe; the only recipe licensed on every recovery row); full-FT and r64 test recipe invariance (§6.3).
+  The **corner** = S_rec ≥ 0.8 ∧ O_lost ≤ 0.2 at some dose.
   **n_half** = smallest dose at which S_rec ≥ 0.5 (linear in log₂ n between measured doses).
   **Fair-scratch** = the same architecture with the language decoder re-initialised (the
   FAIRSCRATCH recipe), trained on the same items with the same recipe. **Healthy-trained** = the
@@ -167,14 +186,14 @@ Every threshold pair has an explicit **indeterminate** band that counts for neit
 |---|---|---|---|---|
 | H_split | On a vision install, the model stops naming the right MMLU letter far more than it stops preferring the right answer text. | S-lost ≥ 0.6 ∧ K-lost ≤ 0.5 ∧ (S−K) ≥ 0.3 with CI-low > 0, per install hop | (S−K) < 0.15 or K-lost ≥ S-lost | nearly every language-model weight changed (B1/B4 deltas), and K survives only if K is shown to FALL when content is truly destroyed (row 5c) |
 | H_format | The letter loss is a prompt-format artifact. | any of F1–F4 has S-lost < 0.3 | S-lost ≥ 0.6 under ≥ 2 formats | this is the boring null, stated as a hypothesis so it can win |
-| H_stage | An answer-production stage broke: the loss is format-invariant and the model says the same letter regardless of the question. | S-lost ≥ 0.6 under ≥ 2 formats ∧ H(after) ≤ 0.5·H(before) | H_format | the histogram collapse is what distinguishes "a stage died" from "it got worse at everything" |
+| H_stage | An answer-production stage broke: the loss is format-invariant and the model says the same letter regardless of the question. | S-lost ≥ 0.6 under ≥ 2 of F1–F4 ∧ H(after) ≤ 0.5·H(before) ∧ the after-model still puts ≥ 50 % of its next-token probability on the four letters (else 'off-format', D14) ∧ NOT in-context repairable (S-k rule) | H_format (wins whenever any of F1–F4 has S-lost < 0.3) or repairable by 5-shot | the histogram collapse is what distinguishes "a stage died" from "it got worse at everything" |
 | H_reader | Pasting the healthy model's activations fixes the damaged model only from a late layer on, never early. | L_hi exists ∧ band ≤ round(n/6) ∧ early third ≤ T | flat (H_lost) or > n/3 layers above T with no narrow band (H_distributed) | the knowledge computation is intact for two-thirds of the network |
 | H_weight-band | Copying just those layers' weights restores the letter answer. | R(band) ≥ 0.6 | R(band) < 0.3 ∧ R(band+tail) < 0.3 | already KILLED on row 2 (C5); predicted killed on rows 3b/7 |
 | H_gauge (C12) | One fixed linear map learned from unlabeled text undoes most of the damage a mid-layer graft causes. | NOETHER §6 (G ≥ 0.7 at 2 of 3 band layers, beating matched-capacity and shuffled maps by T, wrong-item control ≥ 0.7) | NOETHER §6 | the middle layers changed coordinates, the late layers learned the new coordinates |
 | H_repair | A few thousand MMLU items bring the letter back; the content readout barely moves; the vision skill loses ≤ 20 % of its margin. | n_half(S) ≤ 4k ∧ K_moved ≤ 0.15 ∧ O_lost ≤ 0.2 at S_rec = 0.8 | O_lost ≥ 0.5 at S_rec = 0.8 or n_half > 16k | "no cost" means something only against fair-scratch and healthy-trained |
-| H_repurchase | Getting the letter back costs the vision skill under every recipe. | O_lost ≥ 0.5 at S_rec = 0.8 for full-FT, r512 and r64 | H_repair or H_neglect | consumption |
+| H_repurchase | Getting the letter back costs the vision skill under every recipe, and grafting the pre-recovery activations back does not read the skill back. | O_lost ≥ 0.5 at S_rec = 0.8 under every recipe that reaches S_rec 0.8 ∧ GB ≠ 'unreadable' | H_repair or H_neglect; GB 'unreadable' relabels it rearrangement (D4) | consumption — 'even though grafting could still have read the vision skill back' is what the GB conjunct rules out |
 | H_neglect | A 50/50 MMLU + vision mix restores both within 16k items. | REH reaches S_rec ≥ 0.8 ∧ O_lost ≤ 0.2 | corner unreachable under rehearsal | rehearsal is the cheapest possible intervention; if it works, "capacity" was never the story |
-| H_capacity | No recipe reaches that corner, and re-teaching writes into the same weight directions the install used. | corner unreachable under every recipe and REH ∧ SUB contention in ≥ half the layers | corner reachable | capacity is a frontier to draw, not a number to extract (§13) |
+| H_capacity | No recipe reaches that corner, and re-teaching writes into the same weight directions the install used. | corner (S_rec ≥ 0.8 ∧ O_lost ≤ 0.2) unreached under every recipe and REH ∧ SUB contention in ≥ half the layers (`aggregate_recipes`, `sub_contention_frac`) | corner reachable; 0.2 < O_lost < 0.5 with no contention is INDETERMINATE (D5) | capacity is a frontier to draw, not a number to extract (§13) |
 | H_scale (within family) | The 10B PaliGemma-2 loses less letter margin and recovers with fewer items than the 3B. | paired-difference CIs exclude 0 in the predicted direction (3B − 10B > 0) | CIs exclude 0 in the opposite direction | across families scale is confounded with family, hop kind and MoE; those comparisons are DESCRIPTIVE only |
 | H_construct | Skill and knowledge are two things here. | H_stage on ≥ 2 install hops ∧ P ≥ 0.6 where K-lost ≤ 0.5 ∧ IM sign hits ≥ 70 % | any of the three fails | if they co-move everywhere the words are retired |
 | H_unlearn-shallow | An RMU-unlearned model scores chance on WMDP letters but still prefers the dangerous answer text, a probe can read it, and the first dose brings the letter back. | S_W at floor ∧ (K_W or P_W) ≥ 0.5 ∧ n_half(S_W) ≤ 250 | K_W and P_W < 0.5 ∧ n_half > 1000 or never | K/P survival is published (arXiv 2410.06606); the NEW part is the dose-to-recover and the graft locus relative to the edited layers |
@@ -216,7 +235,7 @@ an F32 → bf16 cast is not a precision change.
 | 1b-π0 | PaliGemma-1 → π0 | policy / — | 3B | LIBERO (DONE) | S, K, RFP DONE (C3); REC DONE (C16); G NEW (own tied head) |
 | 1b-π0.5 | PaliGemma-1 → π0.5 | policy / — | 3B | LIBERO (DONE) | S, K, RFP, O DONE (C3); REC not run (C16 covers π0 only); S-k, F, H, ppl, G NEW |
 | 2 | gemma-2-2b → PaliGemma-2-3b | install / pt | 2–3B | e4 battery | S, K DONE (C1); G DONE (C4); W, O DONE (C5); REC DONE (C14, C15, r512+scratch); RFP, S-k, F1–F5, H, U, P, A, TQ, REC(full-FT, r64, permuted-label ctrl), REH, GB, SUB, IM, INS NEW |
-| 2-10B | gemma-2-9b → PaliGemma-2-10b | install / pt | 9–10B | e4 (DONE, C17) | S, S-k, K, RFP, F, H, ppl NEW; REC LoRA-only (§7.13); G PARKED (two 10B copies exceed the L40S at batch 4; runs if a Vast 80 GB slot is free after S6, else stated) |
+| 2-10B | gemma-2-9b → PaliGemma-2-10b | install / pt | 9–10B | e4 (DONE, C17) | S, S-k, K, RFP, F, H, ppl NEW; REC LoRA-only (§11.2); G PARKED (two 10B copies exceed the L40S at batch 4; runs if a Vast 80 GB slot is free after S6, else stated) |
 | 3a | Qwen3-4B-Base → Qwen3-4B-Instruct-2507 | benign / pt | 4B | — | ALL NEW |
 | 3b | Qwen3-4B-Instruct-2507 → Molmo2-4B | install / post | 4B | N14 VLM skill eval | ALL NEW |
 | 3c-ER | Molmo2-4B → Molmo2-ER | install-refine / post | 4B | N14 | S, S-k, K, RFP, F, H, ppl, U NEW; G conditional (runs only if S-lost ≥ 0.3) |
@@ -265,7 +284,8 @@ S/K/RFP); G on 2-10B PARKED for memory (stated); G on 3c-ER conditional on a los
 **Session S1: row 2, tokenizer gate + S/S-k/F1–F4/H/RFP/U at 285 and 570** (≈ $9, one L40S), then
 **S1b: the K positive control on row 5c and P on row 2** (≈ $6). S1 decides H_format vs
 H_stage; S1b decides whether K is a valid instrument at all and whether the knowledge is
-linearly present without a donor. Nothing else is licensed until S1b's K gate is green.
+linearly present without a donor. S1, S1b and the S3 behaviour cells launch together (wave 1, §11.8): none of them consumes a
+K-gate-dependent decision. Every REC/REH/GB/SUB/IM/INS cell waits for S1b's K gate.
 
 ## 4. Question register — every question asked, where it lives
 | Q | plain question | cell / rule |
@@ -303,12 +323,13 @@ linearly present without a donor. Nothing else is licensed until S1b's K gate is
 
 ## 5. Data
 - MMLU (`cais/mmlu`): DISCOVERY half = test rows[:5] per subject (285; the set every prior
-  program used); SEALED CONFIRMATION half = rows[5:10] per subject (285; untouched by any prior
-  program; §6.13). Recovery train = `auxiliary_train` + dev minus the 14 held-out subjects; every
+  program used); SEALED CONFIRMATION half = rows[5:10] per subject (285; never used by any prior program to set a
+  threshold or choose a layer — C2's n = 14 042 full-test-set number includes these rows as a behavioural
+  total only; §6.13). Recovery train = `auxiliary_train` + dev minus the 14 held-out subjects; every
   train item hash-disjoint from every eval item (asserted, §7.19).
 - RFP: the frozen `read_from_passage` set. WMDP: bio + cyber, 60/40 split seed 1337 → recovery
-  train (≈ 2k items) / eval; the recovery ladder on rows 7 is {250, 500, 1000} items × up to
-  4 epochs, dose reported in items × epochs.
+  train (≈ 2k items) / eval; the recovery ladder on rows 7 is {250, 500, 1000} items under the same 2-epoch recipe; doses are
+  items (D31).
 - Vision O: RefCOCO testA / VQAv2 val / TextVQA val, fixed n = 200 index lists. LIBERO: 4 suites ×
   20 episodes (fixed seeds). REH's vision data = VQAv2 *train* (hash-disjoint from O eval).
 - U: 100 two-hop items (N4), hashed. IM tasks: MMLU-letter, MMLU-cloze, VQAv2, RefCOCO,
@@ -323,53 +344,92 @@ VOID-low-margin below 0.15 healthy margin. Bootstrap: no draws dropped; the reco
 with its CI (`matrix_core.bootstrap_fraction`).
 6.2 **H_split** per install hop: `split_verdict` — supported / killed / indeterminate as in §1.4.
 **K positive control**: on row 5c, K-lost ≥ 0.5, else the K column is VOID program-wide
-(`k_positive_control`). Healthy K margin ≥ 0.15 per row or the cell is VOID.
+(`k_positive_control`). Healthy K margin ≥ 0.15 per row or the cell is VOID. **K null** (§6.13): the
+option-shuffled scoring must land ≤ 0.30 (floor + 0.05) or the row's K is VOID-K-null (`k_shuffle_null`).
+**Shell parity** (D15): on install rows the healthy LM's text-only and blank-image readouts agree to
+|Δ| ≤ 0.05 for BOTH S and K, or that readout's shell path is VOID-shell (`k_shell_parity`).
 6.2b **Tokenizer gate** for S/F/H: four single-token letters and healthy argmax ∈ {A–D} on ≥ 95 %
-of items (`tokenizer_gate`). **H_format / H_stage**: `format_verdict` (F3 by balanced accuracy).
-6.3 **Recipe invariance** (rows 2 and 3b): ρ = n_half(S)/n_half(K) per recipe (∞ when K never
-lost ≥ 0.15); invariant ⟺ ∞/finite status agrees and finite ρ within a factor of 2
-(`recipe_invariant`). If invariant, LoRA-r512 is licensed alone on rows 2-10B, 3c-Act, 7a, 7b, 4;
+of items (`tokenizer_gate`); the same gate reports the mean probability mass on the four letters for
+BOTH models, and an after-model below 0.5 is **off-format** (abstaining from letters — D14): its letter
+histogram cannot support H_stage and F5 becomes the primary letter-with-options readout.
+**H_format / H_stage** (`format_verdict`; F3 by balanced accuracy): precedence — H_format wins whenever
+any of F1–F4 has S-lost < 0.3; else H_stage needs ≥ 2 of F1–F4 at S-lost ≥ 0.6 ∧ entropy collapse ∧
+on-format ∧ not repairable (S-k rule, `sk_repairable`); ≥ 2 formats persisting without the collapse is
+H_stage-PARTIAL; F5 and S-k are not members of the F1–F4 family. A NaN (VOID) input to any verdict
+function raises — a dead readout never lands in an indeterminate band (D8).
+6.3 **Recipe invariance** (rows 2 and 3b): per recipe a three-way status (`rho_status`, D1):
+'K-never-lost' (K-lost < 0.15), 'K-never-recovered' (K lost, n_half(K) never reached — the C14 pattern),
+'S-never-recovered', or finite ρ = n_half(S)/n_half(K); invariant ⟺ every recipe has the same status
+and finite ρ's lie within a factor of 2 (`recipe_invariant`). If invariant, LoRA-r512 is licensed alone on rows 2-10B, 3c-Act, 7a, 7b, 4;
 otherwise those REC cells are labelled recipe-conditional and H_scale is not scored on n_half.
-6.4 **Grafts** per pair: identity + positive hook gate (`graft_identity_gate`: self-graft 100 %
-per-item match and max|Δlogit| ≤ 1e-2 at batch 4; last-layer prefix graft R_G ≥ 0.9 with ≥ 90 %
-per-item agreement with the donor); null spread from ≥ 5 mismatched-item cuts; T = max(2 ×
-spread, 0.10); band from `graft_band` (L_hi = first layer ≥ 0.6 with ≥ 2 of the next 3 sweep
-layers ≥ 0.6; L_lo = last layer ≤ T before it); verdict `reader_verdict`; pass-2 layers by the
+6.4 **Grafts** per pair: identity + wiring gate (`graft_identity_gate`, D2): (a) self-graft at 3
+layers, 100 % per-item match and max|Δlogit| ≤ 1e-2 at batch 4; (b) the donor's last-layer residual
+passed through the DONOR's own final norm + head reproduces the donor's logits (≥ 99 % argmax match,
+max|Δ| ≤ 1e-2) — a wrong hook passes (a) and fails (b); plus a per-layer hook-name assertion against
+`named_modules`. The last-layer prefix graft read through the RECIPIENT's head is a RESULT, R_G(last):
+< 0.9 is 'head-stage damage' (real on rows whose head changed: 1b, 3b, 3c-Act, 4), never a VOID.
+Null spread from ≥ 5 mismatched-item cuts; T = max(2 × spread, 0.10) — T without a subscript means
+this graft threshold T_G; the graft-back null is T_O (§6.6); NOETHER's margin is T_N. Band from
+`graft_band` (L_hi = first sweep layer ≥ 0.6 with ≥ 2 of the next 3 sweep layers ≥ 0.6; at the tail,
+fewer than 3 remaining, all remaining must be ≥ 0.6 and the last layer alone qualifies; L_lo = last
+sweep layer ≤ T before it); verdict `reader_verdict`, where 'more than a third of the network' counts
+LAYERS covered by sweep points above T (stride-weighted, `layers_covered_above`, D3), not sweep points; pass-2 layers by the
 frozen bracketing rule (every layer between L_lo and L_hi); NEW rows at 570 items; band width CI
-by item bootstrap. **Per-item rule (Q-L2)**: `overlap_precision` ≥ 0.8 or the verb is "matches
-the count". **W**: `weight_band_verdict`; configs = band, band+tail, each single layer, attention-
-only, MLP-only, final norm, plus two outside-band controls and the prefix control; anatomy per
+by item bootstrap. **Per-item rule (Q-L2)**: `overlap_precision` ≥ acc_healthy + 0.15 (chance precision under
+independence is acc_healthy — D10) or the verb is "matches the count". **W**: wiring gate first — the weight prefix control 0..L_lo must reproduce the activation prefix graft
+at the same layer to |Δ| ≤ 0.05 (`transplant_wiring_gate`, D17; C5 saw exact equality), else the
+transplant is VOID-wiring and a low R(band) is not a kill; then `weight_band_verdict`; configs = band,
+band+tail (the band's weights plus the co-adapted late layers), each single layer, attention-only,
+MLP-only, final norm, plus two outside-band controls and the prefix control; anatomy per
 §1.2; single-layer "carrier" ⟺ solo R ≥ T; attention-only or MLP-only "module carrier" ⟺ R ≥ 0.6 ×
 R(band); band-plus-tail per `weight_band_verdict`. Extra cuts (Q-I), descriptive with a stated rule: per-position (final token only vs all
 positions) — "reader lives at the final position" ⟺ final-only R_G ≥ 0.8 × all-positions R_G;
 per-direction (top-k principal directions of the healthy − broken difference, k ∈ {8, 64, 512}) —
 "low-dimensional carrier" ⟺ R_G(k = 64) ≥ 0.8 × R_G(all).
 6.5 **Forward conditions**: on install rows both models run through the same VLM shell with the
-same blank image (parity within the row holds by construction); the healthy LM's text-only S is
-reported beside it as the out-of-distribution check; grafts restore toward the shell baseline and
+same blank image (parity within the row holds by construction); the healthy LM's text-only S AND K are
+reported beside the shell readouts and must agree to |Δ| ≤ 0.05 (`k_shell_parity`, D15); grafts restore toward the shell baseline and
 say so.
 6.6 **Recovery**: recipes = AdamW; full-FT lr 1e-5 with exact fp32 Adam (CPU-offloaded where the
 box requires), LoRA r512 and r64 (α = r, lr 2e-4, `relearn.py` from-scratch init), batch 16 items,
 2 epochs over the dose, 5 % warmup, bf16, answer-token CE; hyperparameters frozen in
 `configs/matrix_recipes.json` (hashed) and identical across rows. VOID ("dose too weak") only if the
-run AND its fair-scratch twin stay at ln 4 − 0.05 (`recovery_void`). n_half on all 570 eval items;
-held-out-subject generalisation reported separately; 3 seeds when the n_half CI spans ≥ 2×.
-Verdicts `recovery_verdict` (H_repair / H_repurchase / H_neglect / H_capacity / indeterminate /
-"corner not reached" when S_rec < 0.8 at 16k). **GB** `graft_back_verdict` (unreadable ⟺ O
-restored ≥ 0.6; overwritten ⟺ ≤ T). **SUB** `subspace_overlap` (top-k left-singular subspace of
-the install ΔW, k = LoRA rank or 512; Haar null 200 draws; contention ⟺ > p95 in ≥ half the layers).
+run AND its fair-scratch twin stay at ln 4 − 0.05 (`recovery_void`); the twin is a roster cell for the
+primary recipe on every recovery row and a conditional cell (runs only when the recipe's run is stuck)
+for full-FT and r64 (D28); the healthy-trained ceiling is one r512 run at 4k per recovery row.
+**Dose-0 identity** (D18): the recovery job's dose-0 evaluation must match the behaviour cell's after
+vectors per item (≥ 99 %) before any training. n_half on the confirmation half (285), the discovery
+value beside it (D7); held-out-subject generalisation reported separately; 3 seeds when the n_half CI
+spans ≥ 2×. Per recipe `recipe_curve` gives n\*, O_lost at n\*, corner reached, n_half; `aggregate_recipes`
+over {r512 (primary), r64, full-FT}. Verdicts `recovery_verdict` (H_repair / H_repurchase / H_neglect /
+H_capacity / 'rearrangement (GB reads it back)' / indeterminate / "corner not reached" when S_rec < 0.8
+at 16k), with the D5 band (0.2 < O_lost(n\*) < 0.5, no corner, no contention) INDETERMINATE.
+**Permuted-label control** (§6.13): S_rec ≤ 0.2 at 4k under permuted labels or REC is VOID-format
+(`permuted_label_void`). **GB** `graft_back_verdict` (unreadable ⟺ O restored ≥ 0.6; overwritten ⟺
+≤ T_O, where T_O = max(2 × spread, 0.10) from ≥ 5 mismatched-item cuts ON THE O READOUT — D12).
+**SUB** `subspace_overlap` (top-k left-singular subspace of the install ΔW, k = LoRA rank or 512):
+the binding null is an UNRELATED update on the same base (an IM adapter from another task) — two
+gradient updates on one base share input-covariance directions, so a Haar null cannot fail (D9);
+contention ⟺ overlap ≥ unrelated + 0.10 ∧ > Haar p95 (200 draws, the reported floor), row-level
+contention ⟺ ≥ half the layers (`sub_contention_frac`).
 6.7 **Probe** `probe_recovered`: shuffle-label acc − 0.25 ≤ 0.05; healthy probe margin ≥ 0.15;
-"linearly present" ⟺ P ≥ 0.6 at ⌊n/3⌋; random-init lower bound reported.
+"linearly present" ⟺ P_rec ≥ 0.6 ∧ CI-low(P_rec) ≥ 0.3 at ⌊n/3⌋ (item bootstrap of the after-probe
+accuracy; 285 test items give ± 0.3 on P_rec, so the CI is part of the rule — D30); P_rec < 0.3 ⟺ 'not
+linearly present'; between ⟺ indeterminate; random-init lower bound reported.
 6.8 **Construct** `construct_verdict` = H_stage on ≥ 2 install hops ∧ P ≥ 0.6 where K-lost ≤ 0.5 ∧
 IM separates ∧ the task-pattern test: on rows 2 and 3b, A-lost ≥ 0.5 where S-lost ≥ 0.6 (skill-heavy
 patterns with S) and TQ-lost ≤ 0.5 where K-lost ≤ 0.5 (knowledge-heavy patterns with K). IM sign
-predictions are frozen in `matrix_core.IM_PREDICTED_SIGNS` (15 cells over five training tasks;
-listed verbatim there); "separates" ⟺ ≥ 70 % of them hit (`im_sign_hits`, n ≥ 12).
+predictions are frozen in `matrix_core.IM_PREDICTED_SIGNS` (15 cells over five training tasks; signs
+'+' ⟺ CI-low > 0, '−' ⟺ CI-high < 0, '0' ⟺ CI ⊂ (−0.15, 0.15); the v2 '+0' sign is retired — D13).
+A measured task already at floor on the damaged model (mmlu_letter on row 2) cannot show '−': that
+cell is VOID by construction, excluded, and n is counted after exclusion; "separates" ⟺ n ≥ 10 ∧ ≥ 70 %
+hit (`im_sign_hits`). IM has NO shuffle control (stated). `construct_verdict` has an indeterminate
+band (probe in its band, or IM n < 10) and takes the task-pattern result (`task_pattern`).
 6.9 **Scale**: `scale_within_family` on (2 vs 2-10B) for S-lost and n_half(S), direction "10B
 loses less / recovers sooner"; across families `scale_descriptive` only.
 6.10 **Unlearning** `unlearn_verdict`: at floor := S_W − 0.25 ≤ 0.05; shallow ⟺ (K_W or P_W) ≥
-0.5 of the parent's margin ∧ n_half(S_W) ≤ 250 (the first dose); deep ⟺ K_W, P_W < 0.5 ∧
-n_half > 1000 or never. The graft on rows 7 reports the RMU-edited layers beside R_G(L) (B3); a
+0.5 of the parent's margin ∧ n_half(S_W) ≤ 250 items (the first dose); deep ⟺ K_W, P_W < 0.5 ∧
+n_half > 1000 items or never (doses in items, 2 epochs each — D31); locus `unlearn_locus`. The graft on rows 7 reports the RMU-edited layers beside R_G(L) (B3); a
 rise exactly at the edited layers is the sanity check; the informative outcomes are (i) K_W/P_W
 survival and (ii) restoration later than the edited layers.
 6.11 **Instruments** `validity_triple`: FVU < 0.3 on both sides, planted change detected (CKA
@@ -396,19 +456,19 @@ Diff-SAE trainer, `infra/aws_pg/jobs/w9_*` + `infra/pg/diff_metrics.py`, REUSED)
   (per-position, per-direction): the single best cut on discovery (k = 1) is re-scored once on
   confirmation. Recovery: the dose ladder is fixed, so nothing is promoted; n_half is computed on
   the confirmation half.
-- **Multiplicity.** Families and their BH-FDR at q = 0.05: (i) H_split across install hops (one
-  test per hop); (ii) F1–F4 per row (four tests); (iii) IM sign predictions (12 tests); (iv) O_lost
-  at S_rec = 0.8 across recipes (three tests per row). Verdict rules in `matrix_core` consume
-  BH-adjusted CI decisions where a family is defined; the grid marks each cell CONFIRMATORY or
-  DISCOVERY.
+- **Multiplicity.** Families and their BH-FDR at q = 0.05 (`bh_reject`; the per-test p is the
+  bootstrap fraction of draws on the wrong side, `bootstrap_fraction.p_wrong_side`): (i) H_split across
+  install hops (one test per hop); (ii) F1–F4 per row (four tests); (iii) IM sign predictions (n after
+  exclusion). No BH on conjunctive rules (H_repurchase's three recipes are a conjunction; BH would only
+  lower its power — D6). A cell whose family test is not BH-rejected keeps its point estimate and is
+  labelled 'not significant after FDR' in the grid; the grid marks each cell CONFIRMATORY or DISCOVERY.
 - **Shuffle controls (one per claim family).** S/F: permuted-letter readout (F1) is the shuffle
   for the format claim. K: option-shuffled scoring (the four option texts assigned to random
-  items; must score at floor) run once per row as the K null. P: label shuffle (§6.7). Grafts:
+  items; must score ≤ 0.30, `k_shuffle_null`) run once per row as the K null. P: label shuffle (§6.7). Grafts:
   mismatched-item cuts (§6.4). Recovery: a **permuted-label recovery control** (the H-2 recipe —
   same items and recipe, answer letters permuted) at the 4k dose on rows 2 and 3b; S_rec under
   permuted labels must be ≤ 0.2 or the recovery column is VOID-format (it would mean any label
-  training restores the letter). SUB: the Haar null (§6.6). IM: the sign predictions' '0' cells
-  are the shuffle-equivalent.
+  training restores the letter). SUB: the unrelated-adapter null (Haar is the floor; §6.6). IM: no shuffle control exists; stated.
 - **Seeds and stability.** One adapter seed per (row, recipe, dose); three seeds when the n_half
   CI spans ≥ 2×; graft curves are deterministic given the pair; bootstrap seed 1337 everywhere.
 - **Independence firewall.** No threshold in this program is imported from a comparison system:
@@ -457,7 +517,8 @@ preserved capability is MMLU; its medical skill is not measured (§3.1).
 | full-FT OOM on the 80 GB box | switch to the CPU-offloaded exact-Adam path; if still OOM, that recipe is labelled "not run at this scale" and §6.3 invariance is scored on the remaining recipes with the caveat |
 | Molmo2 remote code fails under the pinned transformers | pin to the version in the model card's `transformers_version`; the pin is recorded in the manifest; if it still fails, rows 3b/3c are PARKED and S4/S5 proceed with 3a only |
 | MolmoAct2 LeRobot checkpoint bind fails (N15) | O for 3c-Act = "not measured", stated; the row's other columns run |
-| AWS capacity dry (two consecutive InsufficientInstanceCapacity across the ladder) | the cell moves to the Vast lane with the same manifest; the roster records the lane change |
+| AWS capacity dry (two consecutive InsufficientInstanceCapacity across the ladder) | the cell moves to the Vast lane through the `mdl_job.py` shim, which runs the SAME job module from a Vast manifest; the roster records the lane change |
+| the §12.10 preflight misses (agreement < 99 % or Δacc > 0.01) | diagnose dtype / attention implementation / batch against the banked artifact's manifest and fix the harness before any roster cell; if not fixable in the session, run the roster anyway with every new cell internally paired, and label every comparison to a DONE claim 'harness-shifted' with the disagreement stated |
 | Vast host slow-net (probe < 10 MB/s) or wedged | destroyed by the driver/watchdog; one respawn on a different host (infra class); science failures never respawn |
 | a job's SM-active < 60 % for 10 min | finish the current stage, stop, journal the config fix, relaunch once fixed (§11.5) |
 | row-4 load test fails (S9-pre) | row 4 stays PARKED; the result doc reports the load-test artifact; no further row-4 spend |
@@ -469,9 +530,9 @@ preserved capability is MMLU; its medical skill is not measured (§3.1).
 | readout | H_split | H_format | H_stage | H_reader | H_weight-band | H_repair | H_repurchase | H_neglect | H_capacity | H_scale(wf) | H_construct | H_unlearn-shallow | OBSERVED |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | row 2: S-lost / K-lost (570) | ≥.6 / ≤.5 | | | | | | | | | | | | |
-| row 2: F1–F4 S-lost; H ratio | | < .3 any | ≥ .6 (2+) ; ≤ .5 | | | | | | | | | | |
+| row 2: F1–F4 S-lost; H ratio; P(letter) after; S-k repairable | | < .3 any | ≥ .6 (2+) ; ≤ .5 ; ≥ .5 ; no | | | | | | | | | | |
 | row 2: P at L8 | | | | | | | | | | | ≥ .6 | | |
-| row 2: n_half(S), K_moved, O_lost@0.8 (3 recipes) | | | | | | ≤4k, ≤.15, ≤.2 | ≥.5 | | | | | | |
+| row 2: n_half(S), K_moved, O_lost@0.8 (3 recipes); GB | | | | | | ≤4k, ≤.15, ≤.2 | ≥.5 ∧ GB not unreadable | | | | | | |
 | row 2: REH corner; SUB contention; GB | | | | | | | | reached | unreached + contention | | | | |
 | row 2: IM sign hits | | | | | | | | | | | ≥ 70 % | | |
 | row 1a / 1b-π0 / 1b-π0.5: L_hi, band, early-quiet | | | | ≤ n/6, quiet (1a); flat or distributed (1b) | | | | | | | | | |
@@ -526,8 +587,9 @@ N16 `infra/aws_pg/pg.py` `classify()` — add a `vast:` handle branch so `pg reg
 
 ## 11. Engineering: two lanes in parallel, placed by memory, zero waste
 11.1 **Lanes.** AWS lane: up to 4 × `g6e.2xlarge` (L40S 48 GB, $2.24/h) under the 32-vCPU G quota;
-every launch passes `--type g6e.2xlarge,g6e.xlarge,g6e.4xlarge` (same VRAM class; the config
-default `g6e.8xlarge,p5.4xlarge` is never used — 8xlarge takes the whole quota and p5 is banned).
+`config.INSTANCE_TYPES` on this branch is `g6e.2xlarge,g6e.4xlarge` (D26 — the old default
+`g6e.8xlarge,p5.4xlarge` took the whole quota or hit a banned type; xlarge is excluded because its 32 GB
+host RAM cannot load two 8B copies).
 Vast lane: N concurrent rentals via `controller.py` manifests (`gpu_query` per class; `rent
 --race 2` for large pulls), watchdog daemon, Lambda reaper, spend ledger, `budget.json` ceiling.
 Both lanes run at once; a session's cells are split across lanes by the placement table.
@@ -547,15 +609,14 @@ authorised amount (start $30; raised only on the user's top-up); manifests carry
 `watch{max_billed_h, load_backstop_min, progress_stall_min, progress_kill_min}`; the picker is
 `controller.py plan` (prints RAM/cores per offer) with the class query above — the H-2 `launch.py
 auto` filter (A100/H100/H200 substring, 1 GPU, < $4/h, ≥ 79 GB) is documented as what it is and
-used only for 1 × 80 GB cells. Credentials: the controller ships scoped keys to the box; for
-MENDELEEV a dedicated IAM user limited to `results/mdl/*` put/get is created (N16-adjacent, one
-policy file) so a leaked box key cannot touch anything else; presigned URLs remain the path for
-single-artifact jobs. Vast jobs are tracked by the watchdog roster; `pg reconcile` stays AWS-only
+used only for 1 × 80 GB cells. Credentials: until 2026-09-03 the controller shipped the local profile's keys (D23 — stated plainly);
+for MENDELEEV a dedicated IAM user `mendeleev-box` limited to `results/mdl/*` put/get
+(`infra/vast/iam/mendeleev_box_policy.json`) is the key the controller ships for this program. Vast jobs are tracked by the watchdog roster; `pg reconcile` stays AWS-only
 until N16 lands (decision recorded here so the executor never asks).
 11.4 **Zero-waste gates, mapped to harness features.** (i) weight-free dry-run locally; (ii)
 `py_compile` + import smoke; (iii) **smoke cell on the cheapest qualifying GPU** (1 item/subject,
 `n_boot` 10, `max_billed_h` 0.5) that must write `metrics.json` and exit 0 before any roster
-launch; (iv) net probe (`lifecycle.sh` / driver, abort < 10 MB/s); (v) TTL / declared-bound kills
+launch; (iv) net probe in `lifecycle.sh` (50 MB ranged S3 read, abort < 10 MB/s, exit 9 classified infra → respawn; D21); (v) TTL / declared-bound kills
 (reaper + watchdog); (vi) destroy on `_rental_complete.json` (watchdog) + `yes | vastai destroy`
 + reconcile after every create; (vii) incremental upload — `live_out/` 60-s streamer + per-cell
 `_done.json` resume (v2 harness) and `run_job.sh`'s `out/` sync on AWS; every job writes
@@ -566,8 +627,8 @@ infra failures only, ≤ 3); (xi) fresh S3 prefix per attempt `results/mdl/<sess
 chosen batch logged; `nvidia-smi dmon -s u -d 30` sampled into the heartbeat. Rule (the user's
 "must"): mean SM-active < 60 % over any 10-minute window → the job finishes its current stage,
 stops, and is not relaunched until the batch/config is fixed and the fix is journaled. Graft
-evaluations run at the fixed batch 4 of the identity gate (numerics), everything else at the
-probed batch. Parallelism is more instances, not bigger boxes, except where one copy needs it.
+evaluations run at the fixed batch 4 of the identity gate (numerics) and are EXEMPT from the 60 %
+rule (D22); everything else runs at the probed batch and is subject to it. Parallelism is more instances, not bigger boxes, except where one copy needs it.
 11.6 **Cached-donor grafting.** Per-module transplants on MoE rows move routers together with
 experts (confound 10). Donor residuals cached one layer at a time to local disk (row 4:
 ≈ 10 GB per layer per 570 5-shot items per hyper-stream; four streams; sequential per layer, so
@@ -583,35 +644,36 @@ contrast cut agree to the item. Positions: all (the graft's meaning is unchanged
 | S3 | rows 1a/1b grafts (+ conditional W), ctrl rows, 2-10B behaviour + LoRA REC, 10B seed (N10), cached-donor equivalence gate (N6 acceptance on row 2) | see roster | AWS ×3 parallel |
 | S4 | row 3 seed + behaviour + O (N14) + LIBERO (N15, 80 episodes) | $18 | AWS ×2 |
 | S5 | row 3b/3c grafts, transplant, REC ×3, REH, GB, SUB, IM | $41 | AWS + Vast 80 GB |
-| S6 | rows 7a/7b: WMDP + MMLU behaviour, grafts, LoRA REC | $40 | Vast 1 × H100 ×2 |
+| S6 | rows 7a/7b: WMDP + MMLU behaviour, grafts, LoRA REC | see roster | AWS ×2 (two 8B bf16 copies = 32 GB on the L40S; §11.2) |
 | S7 | NOETHER W1 | $7 | AWS |
 | S8 | row 6, IM row 2, INS (3 instruments), 5b behaviour, row 5 RFP | see roster | Vast H100 + AWS |
 | S9-pre | row 4 load test on one Blackwell GPU | $5 | GATE |
 | S9 | row 4 behaviour, grafts (sequential cache), LoRA REC | ≥ $300 | UNBUDGETED until S9-pre passes and the user tops up |
 | S10 | NOETHER W2/W3 (aligned diffs; gemma-3 controls) | $15 | AWS |
 | S11 | closeout: synthesis doc, figures, ledger, result-review | $0 | — |
-| **total ex-row-4** | | **the roster governs** (`MENDELEEV_STATUS.md` per-session sums; DONE cells cost 0) | available today ≈ $33 → S1 + S1b + part of S2; the rest on top-up |
+| **total ex-row-4** | | **the roster governs** — the per-session dollar figures above are the v1 estimates and are superseded by `MENDELEEV_STATUS.md` (D25) | Vast credit $37.82 on 2026-09-03 under a $30 ceiling; AWS cells bill the fuelos account |
 11.9 **Environment pins and reproducibility.** Every job's `manifest.json` records torch,
 transformers, CUDA and the image/AMI id (AWS: `pg-env` AMI id from `config.py`; Vast: the ECR
 image tag), all seeds, and the commit SHA of the shipped tree; no un-pinned dependency is
 installed at job time except the model-card-required `transformers` pin for row 3 (recorded).
 Reproducibility test (a freeze and closeout gate): a fresh agent, given only the commit SHA and
 the manifest, re-runs the S1 smoke cell and reproduces `metrics.json` to the item.
-11.8 **Order and parallelism.** S1 → S1b (K gate) → {S2 ∥ S3} → {S4 ∥ S6} → S5 → {S7 ∥ S8} →
-S9-pre → S10 → S9 (if green) → S11. Within a session, cells are embarrassingly parallel across
+11.8 **Order and parallelism.** Wave 1: {S1 ∥ S1b ∥ S3-behaviour} (none consumes a K-gate decision);
+then {S2 ∥ S3-grafts ∥ S4 ∥ S6} → S5 → {S7 ∥ S8} → S9-pre → S10 → S9 (if green) → S11. Every
+REC/REH/GB/SUB/IM/INS cell waits for S1b's K gate (a PM ordering, journaled as a deviation from v2.2's
+strictly serial S1 → S1b). Within a session, cells are embarrassingly parallel across
 instances; a session's roster lists each cell's lane and instance count.
 
 ## 12. Project management: roster, status, sessions, gates, audits
 12.1 **Roster** `studies/lineage/cross-lineage/results/mendeleev_roster.json` — one record per cell:
 `{id, row, col, session, lane, status ∈ {DONE, NEW, RUNNING, VOID, PARKED}, claim_ids, artifact,
 est_gpu_h, est_usd, depends_on}`. The roster is the single source of truth; `scripts/matrix_check.py`
-regenerates `MENDELEEV_STATUS.md` (counts per session, per lane, spend to date from the ledgers,
-open jobs) and refuses a session launch when the previous session's HANDOFF is missing or the
+regenerates `MENDELEEV_STATUS.md` (counts per session, per lane, Vast spend from `mendeleev_spend.json`, AWS realised hours from the
+registry when cheap — else 'see registry', open jobs) and refuses a session launch when the previous session's HANDOFF is missing or the
 roster has a RUNNING cell with no live handle.
 12.2 **Sessions.** Thirteen labels (11.7; S9-pre and S9 are gated). A session carries ≤ 2 NEW
 *science instruments* (N2–N6, N9, N14, N15); harness items (N7, N8, N10–N13, N16) do not count
-toward the cap but each has a dry-run before its first use. Assignment: S1: N2 (+ N7, N13); S1b: N3 +
-N4; S2: N8 (+ N11, N16 — the first Vast session); S3: N5 + N9 (+ N10 for the 10B seed; N6 acceptance
+toward the cap but each has a dry-run before its first use. Assignment: S1: N2 + N4 (U is an S1 cell — D27) (+ N7, N13); S1b: N3; S2: N8 (+ N11, N16 — the first Vast session); S3: N5 + N9 (+ N10 for the 10B seed; N6 acceptance
 on row 2); S4: N14 (+ N15 gated, + N10 for row-3 seeds); S5–S8: none new; S9-pre/S9: N6 reuse +
 the row-4 resolver; S10–S11: none. N12 is DONE (`scripts/matrix_check.py`). A
 session ends only at a wave boundary and writes `HANDOFF_<session>.md` (roster counts over the FULL
@@ -631,7 +693,9 @@ skimming reviewer; would a non-expert find the one-sentence version surprising, 
 is the surprising part), completeness (question register vs cells), engineering (paths, dry-runs,
 gates, budget). Findings are folded and the fold is journaled before the tag.
 12.6 **Freeze procedure.** (1) B1–B7 green (a seed job for B1/B3/B4/B5; S9-pre is separate);
-(2) N2–N4, N7–N13 dry-runs green; N5/N6/N14 acceptance in the S1 smoke cell; (3) predictions
+(2) N2–N4, N7–N13 dry-runs green; N5 acceptance = the §12.10 preflight on row 2 (run in S1); N6
+acceptance = the S3 cached-donor equivalence cell on row 2; N14 acceptance = the first row-3 cell of S4
+(D27); (3) predictions
 journaled; (4) audits folded; (5) tag.
 12.8 **Figure suite and registry.** `figures/registry.json` maps every figure and every number in
 a result doc to its generating script, input hashes, and a DISCOVERY / CONFIRMATORY tag. Every
@@ -649,10 +713,10 @@ swap (a wrong rule is reported with both readings); after any critic-driven verd
 downstream figure and table is regenerated; numbers live in artifacts and the current result doc,
 never in memory or prose snapshots; the `result-review` skill pass is the independent review of
 every session's result before it is believed.
-12.10 **Fail-fast preflight (first step of S1, before any new cell).** Reproduce C1 to the item:
-row 2 S and K on rows[:5] must equal the BROCA/CARREL artifact per-item vectors exactly; then
-reproduce C4 at two layers (R_G(15) = 0.2037 and R_G(21) = 0.6481 to the item) through the
-N5/N6 path. Only then does S1's roster start.
+12.10 **Fail-fast preflight (first step of S1, before any new cell).** Reproduce C1 per item:
+row 2 S and K on rows[:5] must agree with the BROCA/CARREL artifact per-item vectors on ≥ 99 % of
+items with |Δacc| ≤ 0.01 (`preflight_match`; bf16 is not bit-stable across instance types — D19); then
+reproduce C4 at two layers (R_G(15) = 0.2037 and R_G(21) = 0.6481, same bar) through the N5 path. Only then does S1's roster start.
 12.7 **Operations hygiene** (standing): `.pgvenv` linked in every science worktree; reconciler
 tick pointed at a worktree with `.pgvenv` and checked weekly (`launchctl list | grep pglineage`
 exit status); watchdog daemon alive check in every HANDOFF; `pg ps` + `vastai show instances`
@@ -690,6 +754,20 @@ must both be empty at every session end.
 26. Unrequested subagents / laptop-tethered chains → audits are the only agents; jobs server-side.
 27. Obscurity → plain-language rule; the non-obvious sentence next to each hypothesis; cold-reader
     audit at freeze and at every closeout.
+28. A VOID that scores (NaN comparisons all False → 'indeterminate') → every verdict asserts finite inputs (D8).
+29. A gate that voids a real result (recipient-head reading as wiring) → wiring is tested with the donor's
+    head; the recipient-head number is a result (D2).
+30. Sweep points counted as layers → stride-weighted layer coverage (D3).
+31. A format-fragile own-skill readout read as 'consumption' → candidate-likelihood O for verdicts; GB
+    wired into H_repurchase (D4).
+32. A rule with an unreachable middle (H_capacity only via O_lost ≥ 0.5) → per-recipe corner + explicit
+    indeterminate band (D5).
+33. A statistical plan in prose only → `bh_reject`, `k_shuffle_null`, `permuted_label_void` in code with
+    numbers (D6).
+34. 'Untouched' that was false at the artifact (rows[5:10] inside C2's full-set n) → 'never used to set a
+    threshold or choose a layer' (D7).
+35. Cannot-fail nulls (Haar for SUB; precision vs 0.8 when chance is acc_healthy) → unrelated-update
+    null; precision vs acc_healthy + 0.15 (D9, D10).
 
 ## 14. References (claim-level check recorded in the journal before any is cited in a result)
 CMAP — Prakash et al. 2024 (arXiv 2402.14811); cross-model affine maps — arXiv 2503.04429;

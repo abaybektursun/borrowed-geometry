@@ -23,8 +23,8 @@ ROWS = {
     "5b": {"beh": "S8", "graft": None, "rec": None, "lane": "aws"},
     "5c": {"beh": "S1b", "graft": "S1b", "rec": None, "lane": "aws"},
     "6": {"beh": "S8", "graft": None, "rec": None, "lane": "vast-h100"},
-    "7a": {"beh": "S6", "graft": "S6", "rec": "S6", "lane": "vast-h100"},
-    "7b": {"beh": "S6", "graft": "S6", "rec": "S6", "lane": "vast-h100"},
+    "7a": {"beh": "S6", "graft": "S6", "rec": "S6", "lane": "aws"},
+    "7b": {"beh": "S6", "graft": "S6", "rec": "S6", "lane": "aws"},
     "ctrl-g2": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
     "ctrl-g1": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
 }
@@ -114,6 +114,16 @@ def build():
         cells.append(cell(row, "K-shuffle-null", r["beh"], r["lane"], "beh", depends=["5c:K-posctrl"]))
     for row in REC3:
         cells.append(cell(row, "REC-permuted-label-ctrl", ROWS[row]["rec"], "aws", "REC-r512", depends=[f"{row}:REC-r512"]))
+    # D28: fair-scratch twins (primary recipe unconditional; full/r64 conditional on a stuck run) + healthy-trained ceilings
+    for row in sorted(REC3 | REC_LORA - {"4"}):
+        st, cl = ("DONE", ["C15"]) if row == "2" else ("NEW", None)
+        cells.append(cell(row, "REC-r512-scratch", ROWS[row]["rec"], "aws", "REC-r512", st, cl, depends=[f"{row}:REC-r512"]))
+    for row in REC3:
+        for rec in ("REC-full", "REC-r64"):
+            c = cell(row, rec + "-scratch", ROWS[row]["rec"], "vast80" if rec == "REC-full" else "aws", rec, depends=[f"{row}:{rec}"])
+            c["conditional_on"] = "the recipe's recovery run is stuck at ln4 - 0.05 (§6.6 recovery_void needs the twin)"; cells.append(c)
+        c = cell(row, "REC-healthy-trained", ROWS[row]["rec"], "aws", "REC-r512", depends=[]); c["est_gpu_h"], c["est_usd"] = 0.7, 1.5
+        c["note"] = "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)"; cells.append(c)
     # gates as pseudo-cells
     cells.append({"id": "5c:K-posctrl", "row": "5c", "col": "K-posctrl", "session": "S1b", "lane": "aws", "status": "NEW",
                   "claim_ids": [], "artifact": None, "est_gpu_h": 0.2, "est_usd": 0.5, "depends_on": []})
@@ -122,7 +132,8 @@ def build():
                   "depends_on": ["2:REC-full", "2:REC-r512", "2:REC-r64"]})
     c = cell("4", "REC-hosted", "S9", "hosted-lora", "REC-r512"); c["status"] = "PARKED"; c["reason"] = "confound 18: hosted LoRA is a separate labelled cell, never merged"; cells.append(c)
     cells.append({"id": "4:S9-pre", "row": "4", "col": "load-test", "session": "S9-pre", "lane": "vast-blackwell",
-                  "status": "NEW", "artifact": None, "claim_ids": [], "est_gpu_h": 0.5, "est_usd": 5.0, "depends_on": []})
+                  "status": "NEW", "artifact": None, "claim_ids": [], "est_gpu_h": 1.5, "est_usd": 12.0, "depends_on": [],
+                  "note": "max_billed_h 2, hard cap $12 (B2 v2.3)"})
     cells.append({"id": "noether:W1", "row": "2", "col": "NOETHER-W1", "session": "S7", "lane": "aws", "status": "NEW",
                   "artifact": None, "claim_ids": ["C12"], "est_gpu_h": 3.0, "est_usd": 7.0, "depends_on": []})
     cells.append({"id": "noether:W2W3", "row": "2,5b,5c", "col": "NOETHER-W2W3", "session": "S10", "lane": "aws", "status": "NEW",
