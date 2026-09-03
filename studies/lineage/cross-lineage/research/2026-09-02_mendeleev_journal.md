@@ -744,8 +744,12 @@ unaffected and stays banked, and each cell gets `superseded_by` its re-run. `ctr
 `ctrl-g2:ppl-rerun` join the four install-row re-runs in the same queue band — after every unrun science
 pack — as ONE instance (`ctrl-g1_ppl+ctrl-g2_ppl`, mirroring their original behaviour pack).
 
-Roster: 322 → 324 cells; run 28 unchanged (DONE 24 → 22, VOID 4 → 6), running 59, unrun 179 → 181,
-parked 56.
+Roster, this change alone: 322 → 324 cells; run 28 unchanged (DONE 24 → 22, VOID 4 → 6); +2 NEW; parked
+56. The committed file reads *running 72, unrun 168* rather than the 59/181 those deltas imply, because a
+background `fill` launched the `3a_beh` pack (13 cells NEW → RUNNING) between the roster edit and the
+`git add`, and its own write rode along in the same commit. Recorded rather than reconciled away: the
+roster is a live file that a timer also writes, so a commit's counts are a snapshot of the fleet, not of
+the edit.
 
 **`("S7", "noether_W1")` was a dead queue entry — coverage on paper, a silent no-op in fact.** The cell
 `noether:W1` has row `2`, col `NOETHER-W1`, so `groups_for` fell through to its `<row>_<col>` default and
