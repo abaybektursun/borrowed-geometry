@@ -320,3 +320,31 @@
   AZs for ~15 minutes (it served four instances an hour ago). A background retry is cycling every 2 min.
   This is why the Vast lane matters: the AWS quota is 4 slots, but the binding constraint today is
   capacity, not quota.
+
+## 2026-09-03 14:30 · an unseeded row bought 34 GPU-minutes of nothing; two policy defects behind it
+- **The cost, from the artifacts.** Vast rental `mdl_S1_2_beh` (instance 49779937, H100 PCIE, $2.556/h) was
+  destroyed after producing zero cells. `live_out/smoke/events.jsonl` holds 69 `dmon` samples spanning
+  18:51:48Z–19:25:49Z (34.0 min), **every one `sm=0, mem=0`** — the GPU was never touched. `progress.json`
+  never left `{"cell":"smoke","state":"start","idx":0}`; `job_live.log` froze at 6904 bytes in a loop of
+  `Error while downloading … RefCOCO/…/val-00000-of-00004.parquet: The read operation timed out / Trying to
+  resume download…`. `mendeleev_spend.json` books it at **$1.454** realized, 0.568 GPU-h. That is the price
+  of launching a row whose weights and eval data are not seeded to S3: the run pays a full hub download per
+  attempt, and a slow hub is indistinguishable from a dead job.
+- **The net probe does not cover this.** The sibling rental `mdl_S1b_5c_beh_5c_graft` (49779952) was rejected
+  correctly by the D21 gate — `net probe: 7.4 MB/s (< 10) — aborting before any billed cell`, exit 9, $0.137.
+  49779937 *passed* the same probe and then stalled anyway, because the probe measures S3 throughput and the
+  stall was on `huggingface.co`. A host can be fast to S3 and useless to the hub. Seeding removes the
+  dependency rather than measuring it.
+- **Policy defect (fixed).** The manifests declared `progress_kill_min: 240` against `max_billed_h: 3`.
+  `policy.py` evaluates the `max_billed_h` kill *before* the progress kill, so with 240 > 180 the progress
+  branch was **unreachable**: a dead job was guaranteed to run to the ceiling and be classified `ceiling`
+  (no respawn). Every `infra/vast/manifests/mdl_*.json` and the generator in `scripts/matrix_vast.py` now
+  declare `progress_stall_min: 20, progress_kill_min: 45`; `infra/vast/test_policy.py` → `OK: 26/26
+  scenarios + invariants`. The invariant to keep: `progress_stall_min < progress_kill_min < max_billed_h*60`.
+- **Capacity defect (fixed).** `matrix_launch.free_slots()` counted *instances* against a fixed 4 while the
+  quota is 32 vCPUs and sizes differ; with 8+8+16 = 32 live it reported "1 free" and every launch died with
+  `VcpuLimitExceeded`, which reads as a dry pool but is not. It now sums vCPUs from `pg ps` and prints the
+  total (`capacity: 3 instances, 32/32 vCPU used, 0 vCPU free`), so the miscount cannot recur silently.
+- **Roster consequence.** Row 2's 17 behaviour cells moved from the Vast lane back to AWS (status RUNNING →
+  NEW, lane vast → aws, stale handle cleared). Row 2's weights are already in the S3 cache, so on AWS the
+  job never contacts the hub — which is the whole argument for seeding the rest.

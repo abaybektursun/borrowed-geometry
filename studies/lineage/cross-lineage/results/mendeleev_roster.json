@@ -707,8 +707,8 @@
    "row": "2",
    "col": "S",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [
     "C1"
    ],
@@ -719,7 +719,7 @@
    "reproduces": [
     "C1"
    ],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -727,14 +727,14 @@
    "row": "2",
    "col": "S-k",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -742,14 +742,14 @@
    "row": "2",
    "col": "F1",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -757,14 +757,14 @@
    "row": "2",
    "col": "F2",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -772,14 +772,14 @@
    "row": "2",
    "col": "F3",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -787,14 +787,14 @@
    "row": "2",
    "col": "F4",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -802,14 +802,14 @@
    "row": "2",
    "col": "F5",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -817,14 +817,14 @@
    "row": "2",
    "col": "H",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -832,8 +832,8 @@
    "row": "2",
    "col": "K",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [
     "C1"
    ],
@@ -846,7 +846,7 @@
    "reproduces": [
     "C1"
    ],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -854,14 +854,14 @@
    "row": "2",
    "col": "RFP",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -869,14 +869,14 @@
    "row": "2",
    "col": "ppl",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -884,14 +884,14 @@
    "row": "2",
    "col": "A",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -899,14 +899,14 @@
    "row": "2",
    "col": "TQ",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -914,14 +914,14 @@
    "row": "2",
    "col": "U",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -929,14 +929,14 @@
    "row": "2",
    "col": "P",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -944,8 +944,8 @@
    "row": "2",
    "col": "O",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [
     "C5"
    ],
@@ -956,7 +956,7 @@
    "reproduces": [
     "C5"
    ],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {
@@ -4150,8 +4150,8 @@
    "row": "2",
    "col": "K-shuffle-null",
    "session": "S1",
-   "lane": "vast",
-   "status": "RUNNING",
+   "lane": "aws",
+   "status": "NEW",
    "claim_ids": [],
    "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
    "est_gpu_h": 0.15,
@@ -4159,7 +4159,7 @@
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "handle": "vast:mdl_S1_2_beh",
+   "handle": null,
    "group": "2_beh"
   },
   {

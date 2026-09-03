@@ -55,8 +55,8 @@ def build_manifest(session: str, pack: str, roster: dict) -> pathlib.Path:
                       "identity check measures any cross-lane drift. Smoke cell first: it must bank "
                       "metrics.json and exit 0 before the real cells run."),
          "cells": cells,
-         "watch": {"max_billed_h": 3, "load_backstop_min": 30, "progress_stall_min": 45,
-                   "progress_kill_min": 240}}
+         "watch": {"max_billed_h": 3, "load_backstop_min": 30, "progress_stall_min": 20,
+                   "progress_kill_min": 45}}
     p = MANIFESTS / f"{name}.json"
     p.write_text(json.dumps(m, indent=2) + "\n")
     return p

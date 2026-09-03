@@ -25,6 +25,6 @@
     "max_billed_h": 2,
     "load_backstop_min": 60,
     "progress_stall_min": 20,
-    "progress_kill_min": 60
+    "progress_kill_min": 45
   }
 }

@@ -30,7 +30,7 @@
   "watch": {
     "max_billed_h": 5,
     "load_backstop_min": 30,
-    "progress_stall_min": 30,
-    "progress_kill_min": 180
+    "progress_stall_min": 20,
+    "progress_kill_min": 45
   }
 }
