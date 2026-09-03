@@ -5,9 +5,10 @@ One `Forward` per (model, shell). EVERY behaviour readout goes through these fou
   next_token_logits(prompts)            -> (B, V) float32 CPU logits at the last real token
                                            (left-pad; `logits_to_keep=1`; the PaliGemma shell calls
                                            the model EXACTLY as text_eval.mmlu_blankimg does).
-  continuation_logprobs(prompts, conts) -> [(sum_logprob, n_tok)] per (prompt, continuation) pair,
-                                           text_eval.mmlu_cloze semantics: full = prompt + " " +
-                                           cont.strip(); continuation located by longest common
+  continuation_logprobs(prompts, conts, sep=" ") -> [(sum_logprob, n_tok)] per (prompt, continuation)
+                                           pair, text_eval.mmlu_cloze semantics: full = prompt + sep +
+                                           cont.strip() (sep="" after Molmo2's "assistant\n" — ROW3);
+                                           continuation located by longest common
                                            prefix/suffix against the bare prompt's real tokens
                                            (prompt-prefix stability ASSERTED); `logits_to_keep=K`
                                            window; float64 sum. Batched across pairs.
@@ -195,8 +196,9 @@ class Forward:
         assert len(set(ids)) == len(ids), f"surface ids collide: {dict(zip(surfaces, ids))}"
         return ids
 
-    def continuation_logprobs(self, prompts, continuations, images=None):
-        """text_eval.mmlu_cloze window scoring, batched across (prompt, continuation) pairs."""
+    def continuation_logprobs(self, prompts, continuations, images=None, sep=" "):
+        """text_eval.mmlu_cloze window scoring, batched across (prompt, continuation) pairs; `sep` joins
+        prompt and continuation (default " " = the C1 convention; "" for chat-template shells)."""
         import torch
         from infra.pg.text_eval import _score_cloze_window
         prompts, images = self._paired(prompts, images)
@@ -212,7 +214,7 @@ class Forward:
         pairs = list(range(len(prompts)))
         out = [None] * len(prompts)
         for chunk in self._chunks(pairs):
-            fulls = [prompts[i] + " " + continuations[i].strip() for i in chunk]
+            fulls = [prompts[i] + sep + continuations[i].strip() for i in chunk]
             imgs = [images[i] for i in chunk]
             enc = self._encode(fulls, imgs if any(x is not None for x in imgs) else None)
             ids, am = enc["input_ids"], enc["attention_mask"]
@@ -552,6 +554,8 @@ def _dryrun():
     cl1 = fwd.continuation_logprobs([ps[0], ps[0], ps[1]], ["Paris", "  Rome ", "two"])
     assert all(abs(a[0] - b[0]) < 1e-4 and a[1] == b[1] for a, b in zip(cl, cl1)), (cl, cl1)
     fwd.batch_size = 4
+    cs = fwd.continuation_logprobs([ps[0]], ["Paris"], sep="")             # no separator: 5 chars, not 6
+    assert cs[0][1] == cl[0][1] - 1 and cs[0][0] != cl[0][0], (cs, cl[0])
     g = fwd.generate(ps, max_new_tokens=3)
     assert len(g) == 2 and all(isinstance(s, str) for s in g)
     res = fwd.final_residuals(ps, [1, 3])

@@ -37,7 +37,8 @@ LETTER_SURFACES = {"S": (CHOICES, True), "S-0": (CHOICES, True), "S-1": (CHOICES
 FLOOR = {"S": 0.25, "S-0": 0.25, "S-1": 0.25, "F1": 0.25, "F2": 0.25, "F3": 0.5, "F4": 0.25, "F5": 0.25,
          "K": 0.25, "K-null": 0.25, "RFP": 0.27, "U": 0.25, "U-shortcut": 0.25, "A": 0.0, "TQ": 0.25}
 PPL_MAX_TOKENS = 120_000
-SMOKE_N = 20
+SMOKE_N = 24                     # ≥ 24 items per half-independent set in --smoke (preflight_match / bootstrap need ≥ 20)
+MODULE = "infra.aws_pg.jobs.matrix_behaviour"
 POLICY_ROWS = ("1b-pi0", "1b-pi05", "3c-Act")
 VQA_PREFIX = "answer en "
 
@@ -227,7 +228,6 @@ def _o_column(member, vision, batch):
     """O for a PaliGemma-shell row: e4_capability battery path (RefCOCO acc@0.5, TextVQA ANLS + EM, VQAv2 EM,
     greedy generate with the model's processor on REAL images) + the VQAv2/TextVQA 4-way candidate
     likelihood (the O every verdict consumes, §1.2). Molmo rows: infra.pg.vlm_skill_eval (ROW3, lazy)."""
-    import hashlib
     import numpy as np
     from datasets import load_dataset
     fwd, model, proc, device = member["fwd"], member["model"], member["proc"], member["fwd"].device
@@ -239,17 +239,17 @@ def _o_column(member, vision, batch):
     from infra.pg import battery_tasks as B
     out = {}
     rows = {}
-    for task, spec in vision.items():
+    for task, spec in vision.items():                  # full arrow load, rows by index (the E4/CARREL path; images needed)
         ds = load_dataset(spec["dataset"], split=spec["split"])
         rows[task] = [ds[int(i)] for i in spec["indices"]]
+        assert len(spec["hashes"]) == len(rows[task]), (task, len(spec["hashes"]), len(rows[task]))
     # RefCOCO acc@0.5 and TextVQA ANLS: the battery's own TaskSpecs, verbatim
     for task, tspec in (("refcoco", B.REFCOCO_TASK), ("textvqa", B.TEXTVQA_TASK)):
         preds = E4._generate(model, proc, tspec, rows[task], device, batch)
         sc = E4._per_item_scores(tspec, rows[task], preds)
         rec = {"col": f"O-{task}", "acc": float(sc.mean()), "n": int(sc.size), "floor": 0.0, "per_item": sc.tolist(),
-               "per_item_hash": [hashlib.sha1(str(r.get("question_id", r.get("question", i))).encode()).hexdigest()[:12]
-                                 for i, r in enumerate(rows[task])],
-               "per_item_scores": None, "pred": preds, "extra": {"metric": tspec.metric_name, "prompt": tspec.prompt_prefix}}
+               "per_item_hash": list(vision[task]["hashes"]), "per_item_scores": None, "pred": preds,
+               "extra": {"metric": tspec.metric_name, "prompt": tspec.prompt_prefix}}
         if task == "textvqa":
             golds = [B._textvqa_majority(r) for r in rows[task]]
             em = [int(_vqa_norm(p) == _vqa_norm(g)) for p, g in zip(preds, golds)]
@@ -522,8 +522,10 @@ def run(a):
     # ---- manifest ----
     env = _env_pins()
     repos = {r: MM.repo_hashes(r, MM.hf_files(r)) for r in MM.row_repos(a.row)}
+    shift = json.loads(os.environ["MDL_HARNESS_SHIFT"]) if os.environ.get("MDL_HARNESS_SHIFT") else None
     job.m["manifest"] = {"row": {k: v for k, v in row.items() if k != "floors"}, "repos": repos,
                          "known": {r: MM.KNOWN[r] for r in MM.row_repos(a.row)}, "env": env, "args": vars(a),
+                         "harness_shift": shift,
                          "seeds": {"items": 1337, "bootstrap": 1337, "probe_shuffle": 1337, "random_init": 0}}
     if a.load_test_only:
         job.stage("manifest")
@@ -642,12 +644,16 @@ def _importable(mod):
 
 
 def main(argv=None):
-    a = parse(sys.argv[1:] if argv is None else argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    a = parse(argv)
     if a.dryrun:
         return _dryrun(a)
     os.environ["HF_HUB_DISABLE_XET"] = "1"
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()                                   # BEFORE any transformers/datasets import
+    from infra.pg.matrix_models import ensure_transformers_pin
+    if ensure_transformers_pin(a.row, MODULE, argv) is not None:     # §8b: the child under the pin venv did the work
+        return
     run(a)
     print(f"[N7 {a.row}] DONE — every requested column present", flush=True)
 
@@ -668,7 +674,7 @@ class _StubForward:
     def next_token_logits(self, prompts, images=None):
         return self._f.next_token_logits(self._salt(prompts))
 
-    def continuation_logprobs(self, prompts, continuations, images=None):
+    def continuation_logprobs(self, prompts, continuations, images=None, sep=" "):
         return self._f.continuation_logprobs(self._salt(prompts), continuations)
 
     def generate(self, prompts, max_new_tokens, images=None, skip_special_tokens=True):
@@ -698,6 +704,8 @@ def _dryrun(a):
     from infra.pg import util_probe as UP
     me = sys.modules[__name__]
     MI._hf = MI.fake_load_dataset                                   # every item builder → synthetic rows
+    MI.vision_index_lists = lambda *a, **k: {t: {"dataset": f"stub/{t}", "split": "val", "indices": list(range(200)),
+                                                 "hashes": [f"{t}{i}" for i in range(200)]} for t in ("refcoco", "vqav2", "textvqa")}
     MM.hf_files = lambda repo, revision=None: "/nonexistent"
     MM.repo_hashes = lambda repo, local: {"repo": repo, "sha": MM.KNOWN[repo]["sha"], "stub": True}
     MM.load_pair = lambda row, device, which, adapter_path=None: {
@@ -708,8 +716,10 @@ def _dryrun(a):
     MM.free = lambda member: None
     PR.reinit_decoder = lambda model, seed=0: 6                     # the stub Forward carries no real decoder
     me._ppl = lambda fwd, max_tokens: {"col": "ppl", "ppl": 20.0 if fwd.which == "before" else 25.0, "n_tokens": 100}
-    me._o_column = lambda member, vision, batch: {k: {"col": f"O-{k}", "acc": 0.5, "n": 20, "floor": 0.25, "per_item": [i % 2 for i in range(20)],
-                                                      "per_item_hash": [f"h{i}" for i in range(20)], "per_item_scores": None, "pred": [0] * 20, "extra": {}}
+    me._o_column = lambda member, vision, batch: {k: {"col": f"O-{k}", "acc": 0.5, "n": len(vision["vqav2"]["indices"]), "floor": 0.25,
+                                                      "per_item": [i % 2 for i in range(len(vision["vqav2"]["indices"]))],
+                                                      "per_item_hash": [f"h{i}" for i in range(len(vision["vqav2"]["indices"]))], "per_item_scores": None,
+                                                      "pred": [0] * len(vision["vqav2"]["indices"]), "extra": {}}
                                                   for k in ("refcoco", "vqav2_em", "textvqa", "textvqa_em", "vqav2_cand", "textvqa_cand")}
     me._has_nvidia_smi = lambda: False
     UP.choose_batch = lambda fwd, prompts, start=4, max_bs=64: {"batch": 4, "prompts_per_s": 1.0, "trace": [], "stop": "stub"}
@@ -731,6 +741,8 @@ def _dryrun(a):
         assert m["gates"]["ppl"]["ratio"] == 1.25 and not m["gates"]["ppl"]["fluency_broken"]
         assert m["controls"]["lost"]["S"]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin")
         assert "vqav2_cand" in m["controls"]["lost"]["O"] and "K" in m["controls"]["lost"]
+        assert m["cols"]["O"]["after"]["all"]["vqav2_cand"]["n"] == 24 and m["cols"]["RFP"]["after"]["all"]["n"] == 24
+        assert m["manifest"]["harness_shift"] is None
         pf = m["controls"]["preflight_c1"]
         assert pf["n_ref"] == 285 and pf["n_compared"] == 57 and set(pf) >= {"S_before", "S_after", "K_before", "K_after", "pass"}
         assert m["binds"]["stub"] and m["stages"]["done"] and m["stages"]["binds"]["frozen_lm"] is False
@@ -749,8 +761,11 @@ def _dryrun(a):
             "repo": MM.ROWS[row][which], "which": which, "shell": "text", "info": {}, "local": None}
         c = parse(["--row", "ctrl-g2", "--cols", "S,S-k,F1,F2,F3,F4,F5,H,K,K-null,U", "--halves", "discovery",
                    "--out", os.path.join(d, "out2"), "--smoke"])
+        os.environ["MDL_HARNESS_SHIFT"] = json.dumps({"transformers": "4.57.1 (model-card pin; base env 5.9.0)"})
         job2 = run(c)
+        del os.environ["MDL_HARNESS_SHIFT"]
         m2 = json.load(open(job2.metrics_path))
+        assert m2["manifest"]["harness_shift"]["transformers"].startswith("4.57.1")
         assert m2["cols"]["S"]["after"]["discovery"]["status"] == "VOID-tokenizer" and m2["cols"]["F2"]["after"]["discovery"]["acc"] is not None
         assert m2["gates"]["tokenizer"]["discovery"]["S_family"] == "VOID-tokenizer" and m2["controls"]["lost"]["S"]["discovery"]["status"] == "VOID-tokenizer"
         assert m2["cols"]["K"]["after"]["discovery"]["acc"] is not None and m2["gates"]["u_valid"]["U"] in ("VALID", "VOID-U")

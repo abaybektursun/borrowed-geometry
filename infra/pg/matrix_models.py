@@ -29,6 +29,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 
 S3_BUCKET = "pg-lineage-769063704696"
 H2_ADAPTER_S3 = f"s3://{S3_BUCKET}/results/h2_ladder_skill/out/skill_r2/adapter.pt"
@@ -90,8 +91,10 @@ def _row(before, after, shell, family, kind, O, params_b, install=False, policy=
             "adapter": adapter, "gated_on": gated_on, "note": note}
 
 
-MOLMO_PIN_NOTE = ("model card pins transformers==4.57.1; the box pins 5.9.0 — the remote code must be verified on "
-                  "5.9.0 before a row-3 cell launches (open, INFRA)")
+MOLMO_PIN = "4.57.1"
+MOLMO_PIN_NOTE = ("model-card pin transformers==4.57.1 (ROW3 verified the remote code does NOT run on 5.9.0: "
+                  "create_causal_mask signature, processor kwargs) — §8b response: ensure_transformers_pin builds "
+                  "/opt/pg/venv-tf4.57.1 and re-runs the job under it; manifest.harness_shift records it")
 ROWS = {
     "1a": _row("google/gemma-2b", "google/paligemma-3b-pt-224", "paligemma", "gemma", "install/pt", "e4 battery (RefCOCO, TextVQA) + VQAv2 cand", 3.0, install=True),
     "1b-pi0": _row("google/paligemma-3b-pt-224", "lerobot/pi0_base", "pi0-pg1", "gemma", "policy", "LIBERO (not this job)", 3.0, policy="pi0"),
@@ -99,9 +102,9 @@ ROWS = {
     "2": _row("google/gemma-2-2b", "google/paligemma2-3b-pt-224", "paligemma", "gemma2", "install/pt", "e4 battery + VQAv2 cand", 3.0, install=True),
     "2-10B": _row("google/gemma-2-9b", "google/paligemma2-10b-pt-224", "paligemma", "gemma2", "install/pt", "e4 battery + VQAv2 cand (DONE C17; behaviour-only row)", 9.7, install=True),
     "3a": _row("Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507", "text", "qwen3", "benign/pt", "—", 4.0, attn="sdpa"),
-    "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.5, install=True, attn="sdpa", remote=True, note=MOLMO_PIN_NOTE),
-    "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.5, attn="sdpa", remote=True, note=MOLMO_PIN_NOTE),
-    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 4.7, attn="sdpa", remote=True, note=MOLMO_PIN_NOTE),
+    "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.5, install=True, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
+    "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.5, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
+    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 4.7, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
     "4": _row("deepseek-ai/DeepSeek-V4-Flash-0731", "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp", "text", "deepseek_v4", "install/post (MoE, hc_mult 4)", "N14 (gated)", 305.0, attn="sdpa", gated_on="S9-pre",
                note="fp8/fp4 released precision: one copy ≥ 180 GB on a Blackwell GPU; --load-test-only only"),
     "5": _row("google/gemma-3-4b-pt", "google/gemma-3-4b-it", "text", "gemma3", "benign/pt", "—", 4.3),
@@ -472,6 +475,48 @@ def binds(snapshot: dict, after_member) -> dict:
     return out
 
 
+# ------------------------------------------------------------------------------------------ §8b: model-card transformers pin
+def transformers_version() -> str:
+    """Installed version WITHOUT importing transformers (the job calls the pin check before any import)."""
+    from importlib.metadata import version
+    return version("transformers")
+
+
+def _build_pin_venv(venv: str, pin: str):
+    """`python -m venv --system-site-packages` + `pip install transformers==<pin>` (pip resolves the compatible
+    tokenizers / huggingface_hub from transformers' own metadata). check=True: a failed install is fatal."""
+    import subprocess
+    subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", venv], check=True)
+    subprocess.run([os.path.join(venv, "bin", "python"), "-m", "pip", "install", f"transformers=={pin}"], check=True)
+
+
+def ensure_transformers_pin(row: str, module: str, argv, running=None, venv_root="/opt/pg", build=None, run=None):
+    """§8b frozen response to a model-card transformers pin that differs from the base env (row 3: 4.57.1 vs
+    5.9.0). Returns None when the running version already matches the row's pin. Otherwise: build
+    `<venv_root>/venv-tf<pin>` once, then run `python -m <module> <argv>` under it as a CHILD process
+    (subprocess + check=True rather than execv, so the Vast cell shim's bookkeeping survives — the parent holds
+    no model) with MDL_HARNESS_SHIFT set; the child records `manifest.harness_shift`. Returns the shift record
+    (the caller must then return without running in-process). Call BEFORE importing transformers.
+    Shared by matrix_behaviour / matrix_graft / matrix_recovery."""
+    import subprocess
+    pin = ROWS[row]["transformers_pin"]
+    running = running or transformers_version()
+    if pin is None or running == pin:
+        return None
+    assert os.environ.get("MDL_TF_REEXEC") != "1", \
+        f"already re-run under the pin venv, but transformers is {running} (pin {pin}) — venv broken"
+    venv = os.path.join(venv_root, f"venv-tf{pin}")
+    py = os.path.join(venv, "bin", "python")
+    if not os.path.exists(py):
+        (build or _build_pin_venv)(venv, pin)
+    assert os.path.exists(py), f"pin venv has no interpreter: {py}"
+    shift = {"transformers": f"{pin} (model-card pin; base env {running})", "venv": venv, "module": module}
+    env = {**os.environ, "MDL_TF_REEXEC": "1", "MDL_HARNESS_SHIFT": json.dumps(shift)}
+    print(f"[pin] transformers {running} → {pin}: re-running {module} under {venv}", flush=True)
+    (run or (lambda cmd, env: subprocess.run(cmd, check=True, env=env)))([py, "-m", module, *argv], env)
+    return shift
+
+
 # ------------------------------------------------------------------------------------------ dry-run
 def _dryrun():
     import tempfile
@@ -548,8 +593,36 @@ def _dryrun():
     assert info["n_merged"] == 4 and info["scale"] == 2.0 and torch.allclose(m5.model.layers[2].lin.weight, exp, atol=1e-6)
     fwd = TextForward(m5, _StubTok(), device="cpu")
     assert fwd.next_token_logits(["Answer:"]).shape == (1, 256)
+
+    # §8b pin response: no-op when matched; build once + child run + shift record when not; loop guard
+    calls = {}
+    def fake_build(venv, pin):
+        os.makedirs(os.path.join(venv, "bin"), exist_ok=True)
+        open(os.path.join(venv, "bin", "python"), "w").close()
+        calls["build"] = calls.get("build", 0) + 1
+    def fake_run(cmd, env):
+        calls["cmd"], calls["env"] = cmd, env
+    with tempfile.TemporaryDirectory() as d:
+        assert ensure_transformers_pin("3a", "m", ["--row", "3a"], running="5.9.0", venv_root=d, build=fake_build, run=fake_run) is None
+        sh = ensure_transformers_pin("3b", "m", ["--row", "3b"], running="5.9.0", venv_root=d, build=fake_build, run=fake_run)
+        py = os.path.join(d, "venv-tf4.57.1", "bin", "python")
+        assert sh["transformers"] == "4.57.1 (model-card pin; base env 5.9.0)" and calls["build"] == 1
+        assert calls["cmd"] == [py, "-m", "m", "--row", "3b"] and json.loads(calls["env"]["MDL_HARNESS_SHIFT"]) == sh
+        assert calls["env"]["MDL_TF_REEXEC"] == "1" and "MDL_TF_REEXEC" not in os.environ
+        ensure_transformers_pin("3c-ER", "m", [], running="5.9.0", venv_root=d, build=fake_build, run=fake_run)
+        assert calls["build"] == 1, "venv must be built once"
+        assert ensure_transformers_pin("3b", "m", [], running="4.57.1", venv_root=d, build=fake_build, run=fake_run) is None
+        os.environ["MDL_TF_REEXEC"] = "1"
+        raised = False
+        try:
+            ensure_transformers_pin("3b", "m", [], running="5.9.0", venv_root=d, build=fake_build, run=fake_run)
+        except AssertionError:
+            raised = True
+        del os.environ["MDL_TF_REEXEC"]
+        assert raised, "a re-run that still sees the wrong version must fail loud"
+    assert {ROWS[r]["transformers_pin"] for r in ("3b", "3c-ER", "3c-Act")} == {"4.57.1"} and ROWS["3a"]["transformers_pin"] == "5.9.0"
     print(f"PASS matrix_models dry-run ({len(ROWS)} rows, {len(KNOWN)} verified repos, 2 blocked by licence; "
-          f"binds frozen/perturbed/shared-prefix; decoder swap; adapter merge)")
+          f"binds frozen/perturbed/shared-prefix; decoder swap; adapter merge; §8b pin re-run)")
 
 
 if __name__ == "__main__":
