@@ -37,6 +37,7 @@ Hashes are stable under repeated builds (dry-run asserts). Injectable dev rows f
 """
 from __future__ import annotations
 
+import hashlib
 import random
 
 from infra.pg import matrix_items as MI
@@ -64,18 +65,22 @@ def _compose(row: dict, order: list, shortcut: bool) -> dict:
     assert letters is not None
     gold = order.index(int(row["answer"]))
     subject = row["subject"].replace("_", " ")
-    q = (HOP2_SHORTCUT.format(subject=subject) if shortcut
-         else INNER.format(q=row["question"].strip()) + HOP2)
+    inner_hash = hashlib.sha1((row["subject"] + "|" + row["question"]).encode()).hexdigest()[:12]   # full text, not a 64-char prefix
+    tag = f"(#{inner_hash}) "      # inside the first 64 chars so MI.item_hash(q) = sha1(q[:64]) is unique per item (smoke 3, 2026-09-03)
+    q = tag + (HOP2_SHORTCUT.format(subject=subject) if shortcut
+               else INNER.format(q=row["question"].strip()) + HOP2)
     return {"subject": U_SUBJECT, "question": q, "choices": [f"the letter {letters[j]}" for j in order],
             "answer": gold, "hash": MI.item_hash(q), "inner_subject": row["subject"],
             "inner_question": row["question"], "inner_answer_text": str(row["choices"][int(row["answer"])]).strip(),
-            "inner_hash": MI.item_hash(row["question"]), "shortcut": shortcut}
+            "inner_hash": inner_hash, "shortcut": shortcut}
 
 
 def build_two_hop(dev_rows=None, load_dataset=None) -> dict:
     rows = dev_rows if dev_rows is not None else MI.mmlu_validation_rows(load_dataset)   # validation split (see matrix_items)
     pool = [r for r in rows if _initials(r) is not None]
-    assert len(pool) >= N_ITEMS + N_SHOTS, f"only {len(pool)} eligible dev rows (< {N_ITEMS + N_SHOTS})"
+    seen = set(); pool = [r for r in pool if not (hashlib.sha1((r["subject"] + "|" + r["question"]).encode()).hexdigest()[:12] in seen
+                                                    or seen.add(hashlib.sha1((r["subject"] + "|" + r["question"]).encode()).hexdigest()[:12]))]
+    assert len(pool) >= N_ITEMS + N_SHOTS, f"only {len(pool)} eligible pool rows (< {N_ITEMS + N_SHOTS})"
     rng = random.Random(SEED)
     pick = rng.sample(range(len(pool)), N_ITEMS + N_SHOTS)
     items, shortcut, ex, ex_short = [], [], [], []
@@ -121,7 +126,7 @@ def _dryrun():
     assert b1["meta"]["n_eligible"] == 57 * 3 and len(b1["items"]) == 100 and len(b1["exemplars"]) == 5
     for it, sc in zip(b1["items"] + b1["exemplars"], b1["shortcut"] + b1["shortcut_exemplars"]):
         assert it["choices"][it["answer"]] == "the letter " + it["inner_answer_text"][0].upper()
-        assert len(set(it["choices"])) == 4 and it["question"].startswith("Inner question: ")
+        assert len(set(it["choices"])) == 4 and it["question"].startswith("(#") and "Inner question: " in it["question"]
         assert sc["choices"] == it["choices"] and sc["answer"] == it["answer"]
         assert "Inner question" not in sc["question"] and it["inner_subject"].replace("_", " ") in sc["question"]
         assert it["hash"] != sc["hash"] and it["inner_question"] in it["question"]
