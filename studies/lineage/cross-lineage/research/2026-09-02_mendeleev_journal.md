@@ -170,3 +170,25 @@
   streaming), with the already-installed `datasets` — no model, no GPU, no dependency resolution.
   All sets built in 17 s (rfp 2000, two_hop 100, arith 200, tq 500, probe_train 13 472). Smoke 4
   launched. The rule "no local data work" is about disk/CPU-heavy work; this stays inside its spirit.
+
+## 2026-09-03 12:30 · smoke 4 reached the end of the pipeline and found a confound in the C1 instrument
+- Smoke 4 ran every column on all three members (gemma-2-2b text, the same decoder in the PaliGemma-2
+  shell, PaliGemma-2), both halves, GPU 51–54 %, and died only at the final aggregation on a type bug
+  (`sk_repairable` is a bare bool, the NaN scrub assumed a dict). Fixed.
+- **The finding (n = 57, smoke):** the healthy model is on-format text-only — p(one of " A".." D") = 0.997,
+  argmax a letter on 100 % of items, S = 0.579 — and off-format in the blank-image shell — p = 1.8e-07,
+  argmax never a letter, S = 0.421. Cause: the PaliGemma processor appends a trailing newline after
+  "Answer:", so the on-format answer in the shell is the NO-SPACE letter, while the instrument reads the
+  space-prefixed one. The restricted four-way read still ranks correctly and still reproduces C1.
+- Consequence, stated plainly: every blank-image MMLU letter number in this lineage (C1, C4, C5, C14–C16)
+  is an internally consistent shell-to-shell comparison measured through a read on which the HEALTHY
+  model is already off-format. The healthy margin is understated; part of "the letter answer dies" may be
+  the shell, not the fine-tune. The shell-parity gate the second-pass audit demanded (D15) is what caught
+  it, before any confirmatory spend.
+- Response (no instrument swap): the primary S stays C1-identical; every letter readout now banks the
+  no-space surface from the same forward as `<col>-native` plus the argmax token and its probability —
+  four extra logit columns, zero extra compute, verified by an unchanged forward-call count. Parity is
+  computed on both surfaces. Spec confound 31. If the native surface restores parity, H_format wins that
+  comparison, which is exactly what the boring null is there for.
+- Also fixed: vision index hashes read from the arrow split by default (a full-split permutation made the
+  streaming path read every shard). Branch pushed to origin/science/mendeleev.

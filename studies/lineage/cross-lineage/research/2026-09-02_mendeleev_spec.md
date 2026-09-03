@@ -521,7 +521,21 @@ training signal, so a null arith→X interference is not evidence of independenc
 on 5.9.0 — `create_causal_mask` signature and processor kwargs): a labelled harness shift recorded in
 `manifest.harness_shift`; row 3a runs on 5.9.0, so the 3b − 3a hop-kind difference (§3.1) crosses
 library versions — the dose-0 and shell-parity gates are the guards; no raw accuracy is compared across
-the two anyway (fractions only).
+the two anyway (fractions only). 31. **The blank-image shell drives the healthy model
+off-format** (measured 2026-09-03, smoke 4, n = 57): gemma-2-2b read text-only puts 99.7 % of its
+next-token probability on the four space-prefixed letters and its argmax is a letter on 100 % of items;
+the SAME decoder read through the PaliGemma-2 shell with a blank image puts 1.8e-7 on them and its argmax
+is never a letter, because the processor appends a trailing newline after "Answer:" and the on-format
+answer there is the NO-SPACE letter. The restricted four-way read still ranks correctly (0.42 in the
+shell vs 0.58 text-only on the same items) and still reproduces C1, so every prior blank-image number
+(C1, C4, C5, C14–C16) is an internally consistent shell-to-shell comparison — but the healthy model's
+letter margin is measured through a degraded read, and part of the "letter answer dies" effect may be
+this artifact rather than the fine-tune. Handling, decided before any confirmatory spend: the primary S
+stays the C1-identical surface (comparability with every DONE claim); every letter readout additionally
+banks the no-space surface from the SAME forward as `<col>-native` (four extra logit columns, zero extra
+compute), plus the argmax token and its probability; §6.5's parity gate is computed on both surfaces. If
+text-vs-shell parity fails on the primary surface and passes on the native one, the shell letter loss is
+a format artifact and H_format wins on that comparison — the boring null the spec exists to let win.
 
 ## 8. Threats-to-validity budget
 | threat | effect | mitigation |
