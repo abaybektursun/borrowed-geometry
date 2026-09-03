@@ -143,6 +143,16 @@ def build():
     # accepting a licence is a user action the executor may not take — the rows are PARKED-access, not skipped.
     BLOCKED_ACCESS = {"7b": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)",
                       "5b": "google/medgemma-4b-pt returns 403 (licence acceptance needed on the HF account)"}
+    # 2026-09-03 (user directive): EVERY cell is produced by this pipeline, with real-inference samples
+    # (spec §12.11) and the corrected two-surface readouts. Inherited DONE cells are re-run rather than
+    # re-read: a cell whose record carries no samples is not quotable under the frozen rule, and re-running
+    # them turns the prior claims (C1-C5, C13-C17) into a replication by an independently rebuilt pipeline
+    # — which, after the I1 episode, is worth more than the GPU-hours it costs.
+    for c in cells:
+        if c["status"] == "DONE":
+            c["status"] = "NEW"; c["reproduces"] = c.get("claim_ids", [])
+            h, usd = EST.get(c["col"], EST["beh"]) if c["col"] in EST else EST["beh"]
+            c["est_gpu_h"], c["est_usd"] = h, usd
     for c in cells:
         if c["row"] in BLOCKED_ACCESS and c["status"] == "NEW":
             c["status"] = "PARKED"; c["reason"] = BLOCKED_ACCESS[c["row"]]

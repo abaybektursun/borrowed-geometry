@@ -158,8 +158,13 @@ def ship(man):
     subprocess.run([*AWS, "s3", "cp", man["_path"],
                     f"{S3_BASE}/{PROGRAM}_{man['rental']}/manifest.json"],
                    check=True, capture_output=True)
+    # MENDELEEV 2026-09-03: the job modules read configs/matrix_recipes.json (the frozen recipes, asserted
+    # at parse) and scripts/ — shipping infra/ alone made them import- or assert-fail on the box. The
+    # preflight tree gate below still covers infra/; the extra paths are data and are hashed in the
+    # manifest each job writes.
+    _extra = [p for p in ("configs", "scripts") if os.path.isdir(os.path.join(root, p))]
     subprocess.run(["git", "-C", root, "archive", "--format=tar.gz",
-                    "-o", f"/tmp/rentcode_{sha}.tar.gz", "HEAD", "infra"],
+                    "-o", f"/tmp/rentcode_{sha}.tar.gz", "HEAD", "infra"] + _extra,
                    check=True)
     subprocess.run([*AWS, "s3", "cp", f"/tmp/rentcode_{sha}.tar.gz",
                     f"{S3_BASE}/{PROGRAM}_{man['rental']}/code.tar.gz"],

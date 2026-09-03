@@ -131,6 +131,11 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
 # respected by ordering: the K positive control (5c) precedes every recovery pack; a row's behaviour cell
 # precedes its recovery pack (which needs the behaviour metrics for the dose-0 identity check).
 QUEUE = [
+    ("S1", "2_beh"),                                   # the MDE + the I1 re-measurement at full n
+    ("S1b", "5c_beh+5c_graft"),                        # K positive control (gates every recovery cell)
+    ("S3", "1a_beh+1a_graft"),                         # gemma-1 lineage: does the band replicate a generation earlier
+    ("S3", "ctrl-g1_beh+ctrl-g2_beh"),                 # the two benign controls
+    ("S2", "2_graft+2_W"),                             # row-2 graft + transplant, re-run with samples
     ("S3", "2-10B_beh"),
     ("S4", "3a_beh"),
     ("S4", "3b_beh"),
