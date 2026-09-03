@@ -131,7 +131,7 @@ def main():
     a = ap.parse_args()
     if a.pull:
         got, empty = pull_all()
-        print(f"pulled {len(got)} sample files from {len(got) and len(set(g.split('/')[0] for g in got))} artifacts")
+        print(f"pulled {len(got)} sample files")
         for p in empty:
             print(f"  NO samples file yet under s3://{BUCKET}/{p}/")
     roster = json.loads(ROSTER.read_text())
