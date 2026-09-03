@@ -135,3 +135,18 @@
   is the cross-hardware guard (confound 27); full-FT manifests pin `compute_cap < 1000`.
 - Standing: `controller rent` requires a preflight stamp covering HEAD's infra/ tree — re-stamp after
   every infra commit, before any rental.
+
+## 2026-09-03 02:20 · all six build agents delivered; first smoke launched (and one killed)
+- Modules on the branch with weight-free dry-runs green: items/readouts/U (N2, N4), forward shells + row
+  registry + probe + throughput probe + behaviour job (N3, N7, N13), resolvers + cached donor + graft job
+  (N5, N6, N9), recovery core + job (N8), Molmo2 skill eval (N14), MolmoAct2 LIBERO job (N15), Vast lane
+  (N11, N16). Row registry: 28 repos verified at the HF API; 5c's permuted-label adapter found on S3.
+- Smoke attempt 1 (i-0fe1a0de3724827e4) killed by me at ~2 min: the code tarball shipped only `infra/`,
+  so the preflight reference and the recipes file would have been missing on the box (a would-be
+  fail-loud at the preflight stage). Packager fixed (configs/, scripts/, the two carrel references).
+  Smoke attempt 2 (i-04a77bc7a315ac65f, g6e.2xlarge) running under a monitor.
+- Facts folded: Molmo2 remote code cannot run on transformers 5.9.0 → rows 3b/3c under the card pin
+  4.57.1 as a labelled harness shift (confound 30); Molmo2 points not boxes (RefCOCO acc@0.5 N/A);
+  N14 acceptance widened to ±6 (±3 was inside sampling noise); 2-10B r512 needs 51 GB → Vast; row-2
+  full-FT fits the L40S (38 GB) → AWS; SUB's unrelated null = the arith IM adapter, so IM runs before
+  SUB in the same pack (roster: row-2 IM moved to S2).

@@ -105,9 +105,9 @@ def build():
         if row in GB:
             cells.append(cell(row, "GB", r["rec"], r["lane"], "GB", depends=[f"{row}:REC-r512"]))
         if row in SUB:
-            cells.append(cell(row, "SUB", r["rec"], r["lane"], "SUB", depends=[f"{row}:REC-r512"]))
+            cells.append(cell(row, "SUB", r["rec"], "aws", "SUB", depends=[f"{row}:REC-r512", f"{row}:IM"]))
         if row in IM:
-            cells.append(cell(row, "IM", "S8" if row == "2" else "S5", r["lane"], "IM"))
+            c = cell(row, "IM", r["rec"], "aws", "IM"); c["note"] = "runs BEFORE SUB in the same pack: the arith IM adapter is SUB's unrelated-update null (§6.6)"; cells.append(c)
         if row in INS:
             cells.append(cell(row, "INS", "S8", r["lane"], "INS"))
     # §6.13 shuffle controls: K option-shuffle null per row with K; permuted-label recovery control on REC3 rows
