@@ -1414,7 +1414,7 @@
    "col": "S",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1422,7 +1422,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:S-k",
@@ -1430,7 +1430,7 @@
    "col": "S-k",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1438,7 +1438,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:F1",
@@ -1446,7 +1446,7 @@
    "col": "F1",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1454,7 +1454,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:F2",
@@ -1462,7 +1462,7 @@
    "col": "F2",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1470,7 +1470,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:F3",
@@ -1478,7 +1478,7 @@
    "col": "F3",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1486,7 +1486,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:F4",
@@ -1494,7 +1494,7 @@
    "col": "F4",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1502,7 +1502,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:F5",
@@ -1510,7 +1510,7 @@
    "col": "F5",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1518,7 +1518,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:H",
@@ -1526,7 +1526,7 @@
    "col": "H",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1534,7 +1534,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:K",
@@ -1542,7 +1542,7 @@
    "col": "K",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1552,7 +1552,7 @@
    ],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:RFP",
@@ -1560,7 +1560,7 @@
    "col": "RFP",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1568,7 +1568,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:ppl",
@@ -1576,7 +1576,7 @@
    "col": "ppl",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -1584,7 +1584,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3a:U",
@@ -1592,7 +1592,7 @@
    "col": "U",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.05,
@@ -1600,7 +1600,7 @@
    "depends_on": [],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3b:S",
@@ -3192,14 +3192,14 @@
    "col": "G",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
    "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member",
-   "artifact": "results/mdl/S1b/5c_graft/fix4/out/5c_graft",
-   "handle": "i-09cea22d5f213a663",
+   "artifact": "results/mdl/S1b/5c_graft/af68/out/5c_graft",
+   "handle": "i-0760321d79327a135",
    "group": "5c_graft"
   },
   {
@@ -3208,7 +3208,7 @@
    "col": "W",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
@@ -3217,8 +3217,8 @@
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
    "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member",
-   "artifact": "results/mdl/S1b/5c_graft/fix4/out/5c_graft",
-   "handle": "i-09cea22d5f213a663",
+   "artifact": "results/mdl/S1b/5c_graft/af68/out/5c_graft",
+   "handle": "i-0760321d79327a135",
    "group": "5c_graft"
   },
   {
@@ -4383,7 +4383,7 @@
    "col": "K-shuffle-null",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "artifact": "results/mdl/S4/3a_beh/ppl1/out/3a_beh",
    "est_gpu_h": 0.15,
@@ -4393,7 +4393,7 @@
    ],
    "handle": "i-080e033c0bc5c78b6",
    "group": "3a_beh",
-   "reason": "requeued 2026-09-03 WITH the ppl column: text_eval.shell_text_perplexity now drops the unscorable first target on a no-start-token (Qwen) shell instead of asserting (c7235839)"
+   "reason": "pipeline step 3a_beh ok (rc=0)"
   },
   {
    "id": "3b:K-shuffle-null",
