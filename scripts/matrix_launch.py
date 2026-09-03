@@ -127,9 +127,69 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
     return prefix, gids, up, run
 
 
+# Wave order: each entry is (session, pack). A pack runs as ONE self-sequencing instance. Dependencies are
+# respected by ordering: the K positive control (5c) precedes every recovery pack; a row's behaviour cell
+# precedes its recovery pack (which needs the behaviour metrics for the dose-0 identity check).
+QUEUE = [
+    ("S3", "2-10B_beh"),
+    ("S4", "3a_beh"),
+    ("S4", "3b_beh"),
+    ("S8", "5_beh+5b_beh"),
+    ("S3", "1b-pi0_beh+1b-pi0_graft"),
+    ("S3", "1b-pi05_beh+1b-pi05_graft"),
+    ("S4", "3c-ER_beh+3c-Act_beh"),
+    ("S6", "7a_beh+7a_graft"),
+    ("S2", "2_IM+2_SUB"),
+    ("S2", "2_rec_r512+2_REH+2_GB"),
+    ("S2", "2_rec_r64+2_REC_permuted_label_ctrl"),
+    ("S5", "3b_graft+3b_W"),
+    ("S7", "noether_W1"),
+]
+MAX_SLOTS = 4        # 32-vCPU G quota / 8 vCPU per g6e.2xlarge
+
+
+def free_slots():
+    q = subprocess.run([str(PG), "ps"], capture_output=True, text=True)
+    live = sum(1 for l in q.stdout.splitlines() if "g6e." in l)
+    return max(0, MAX_SLOTS - live), live
+
+
+def cmd_fill(r, smoke, attempt, dry):
+    """Launch the next queued packs into every free quota slot. Skips a pack whose cells are all already
+    RUNNING/DONE, and stops at the first pack that cannot launch (capacity), so a dry pool does not burn
+    the queue. Idempotent: safe to run on a timer."""
+    free, live = free_slots()
+    print(f"slots: {live} live, {free} free")
+    launched = []
+    for sess, pack in QUEUE:
+        if free <= 0:
+            break
+        g = groups_for(r, sess)
+        gids = [x for x in pack.split("+") if x in g]
+        if not gids:
+            continue                      # already running or done
+        prefix, gids2, up, run = pack_cmd("+".join(gids), g, r, sess, attempt, smoke)
+        print(f"[{sess} {pack}] {sum(len(g[x]['cells']) for x in gids2)} cells -> {prefix}")
+        if dry:
+            continue
+        subprocess.run(up, shell=True, check=True)
+        out = subprocess.run(run, shell=True, capture_output=True, text=True)
+        if out.returncode != 0:
+            print("  capacity/launch failure, stopping the fill:", out.stderr.strip()[-200:]); break
+        j = json.loads([l for l in out.stdout.splitlines() if l.startswith("{")][-1])
+        for gid in gids2:
+            for c in r["cells"]:
+                if c["id"] in g[gid]["cells"]:
+                    c["status"] = "RUNNING"; c["artifact"] = f"{prefix}/out/{gid}"
+                    c["handle"] = j.get("instance_id"); c["group"] = gid
+        save(r); launched.append((pack, j.get("instance_id"))); free -= 1
+    print("launched:", launched or "nothing")
+    return launched
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["plan", "go", "collect", "mark"])
+    ap.add_argument("cmd", choices=["plan", "go", "collect", "mark", "fill"])
     ap.add_argument("--pack", default="", help="comma list of '+'-joined group ids, each pack = one instance")
     ap.add_argument("--session", default="S1")
     ap.add_argument("--groups", default="")
@@ -138,6 +198,9 @@ def main():
     ap.add_argument("--group"); ap.add_argument("--status"); ap.add_argument("--why", default="")
     a = ap.parse_args()
     r = load()
+    if a.cmd == "fill":
+        cmd_fill(r, a.smoke, a.attempt or time.strftime("%m%d%H%M"), dry=False)
+        return
     if a.cmd == "mark":
         for c in r["cells"]:
             if c.get("group") == a.group:
