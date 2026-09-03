@@ -27,8 +27,14 @@ ROSTER = ROOT / "studies/lineage/cross-lineage/results/mendeleev_roster.json"
 PG = ROOT / "infra/aws_pg/pg"
 BUCKET = "pg-lineage-769063704696"
 TYPES = "g6e.2xlarge,g6e.4xlarge"
-BEH_COLS = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-shuffle-null", "RFP", "ppl", "U", "A", "TQ", "P", "O", "K-posctrl"]
-COL_ARG = {"K-shuffle-null": "K-null", "K-posctrl": "K"}
+BEH_COLS = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-shuffle-null", "RFP", "ppl", "U", "A", "TQ", "P", "O", "K-posctrl",
+            "ppl-rerun"]
+COL_ARG = {"K-shuffle-null": "K-null", "K-posctrl": "K", "ppl-rerun": "ppl"}
+# `ppl-rerun` is the §6.5 forward fix re-measuring ONE column on a row whose other columns are unaffected
+# (2026-09-03). It gets its OWN group id (`<row>_ppl`, not `<row>_beh`) for two reasons: the row's real
+# behaviour group must stay matchable in its own queue slot, and a re-run must never take the place of an
+# unrun science pack in the fill order.
+RERUN_COLS = {"ppl-rerun": "ppl"}
 # Every repo in the S3 weight cache, from `aws s3 ls s3://<BUCKET>/weights/hf/hub/` on 2026-09-03 (15
 # repos, 293 GB). Each dir holds exactly ONE snapshot, and its sha equals the pinned
 # matrix_models.KNOWN sha for that repo (verified against the same listing), so a synced dir resolves
@@ -103,7 +109,9 @@ def groups_for(r, session):
         if c["session"] != session or c["status"] != "NEW":
             continue
         row, col = c["row"], c["col"]
-        if col in BEH_COLS:
+        if col in RERUN_COLS:
+            gid, kind = f"{row}_{RERUN_COLS[col]}", "beh"
+        elif col in BEH_COLS:
             gid, kind = f"{row}_beh", "beh"
         elif col in ("G", "W"):
             gid, kind = f"{row}_graft", "graft"
@@ -118,12 +126,18 @@ def groups_for(r, session):
     for gid, e in g.items():
         row = e["row"]
         if e["kind"] == "beh":
-            cols = sorted({COL_ARG.get(x, x) for x in e["cols"]} | {"S", "K"})   # S/K always: preflight + confirmation half + S-k rule
+            want = {COL_ARG.get(x, x) for x in e["cols"]}
+            # S/K always: preflight + confirmation half + S-k rule. The exception is a single-column
+            # re-run, where the letter readouts are already banked from the original job and re-buying
+            # them would cost GPU time for nothing. The C1 preflight and the secondary head are readouts
+            # of THOSE columns, so they come off with them (the preflight asserts S/K are present).
+            rerun = all(x in RERUN_COLS for x in e["cols"])
+            cols = sorted(want if rerun else want | {"S", "K"})
             e["module"] = "infra.aws_pg.jobs.matrix_behaviour"
             e["args"] = f"--row {row} --cols {','.join(cols)} --halves discovery,confirmation"
-            if row == "2":
+            if row == "2" and not rerun:
                 e["args"] += " --preflight-c1 studies/lineage/cross-lineage/results/carrel_metrics.json"
-            if row.startswith("1b"):
+            if row.startswith("1b") and not rerun:
                 e["args"] += " --secondary-head"      # π0 own head primary, PG1 head secondary (§1.2, confound 7)
         elif e["kind"] == "graft":
             e["module"] = "infra.aws_pg.jobs.matrix_graft"
@@ -205,6 +219,15 @@ QUEUE = [
     ("S2", "2_rec_r64+2_REC_permuted_label_ctrl"),
     ("S5", "3b_graft+3b_W"),
     ("S7", "noether_W1"),
+    # ---- §6.5 forward-fix re-runs (2026-09-03), LAST on purpose ------------------------------------
+    # The ppl column of these four rows was banked by jobs that launched before the shell-forward fix
+    # (`7ba3ee34`); their OTHER columns are unaffected and stay banked, so each re-run is ONE column
+    # (`--cols ppl`, group `<row>_ppl`). They sit after every unrun science pack because a
+    # re-measurement of a known-broken instrument must never displace a measurement never yet made.
+    ("S3", "1a_ppl"),
+    ("S1", "2_ppl"),
+    ("S3", "2-10B_ppl"),
+    ("S1b", "5c_ppl"),
 ]
 G_VCPU_QUOTA = 32    # us-east-1 running on-demand G quota, in vCPUs
 VCPU = {"xlarge": 4, "2xlarge": 8, "4xlarge": 16, "8xlarge": 32}

@@ -123,6 +123,33 @@ def k_shell_parity(K_text_only: float, K_shell: float, S_text_only: float, S_she
             "K_shell": "VALID" if abs(K_text_only - K_shell) <= tol else "VOID-shell"}
 
 
+def ppl_forward_gate(ppl_shell: float, ppl_bare: float, factor: float = 20.0) -> dict:
+    """§6.5 ppl forward parity: the SAME (before) model read through the row's shell and read BARE must
+    agree within `factor`, or the row's `ppl` column is VOID-ppl-forward. Two-sided, exactly like
+    `k_shell_parity` above: this compares two measurements of ONE set of weights, so it needs no
+    per-family re-justification — unlike an absolute perplexity threshold, which would be an invented
+    number that means something different on every family.
+
+    Promoted from diagnostic to verdict on 2026-09-03 (§13 lesson 39). The §1.2 fluency rule is
+    ONE-SIDED (after/before > 20), so a defect that INFLATES the before arm deflates the ratio and
+    suppresses the flag; this gate is what sees that direction.
+
+    Why 20, from artifacts, not taste. Re-framing the SAME weights moves perplexity by SINGLE DIGITS on
+    this family: PaliGemma-2's decoder reads 42.79 with no start token and 17.29 with one through the
+    identical call — 2.48x from a one-token framing change (`results/bosgate_ppl/a1/out/metrics.json`,
+    20k tokens); PaliGemma-1 reads 36.8 through a blank-image shell against 22.4 bare, 1.64x
+    (`memory/reference_code_traps.md`). The forward defect this gate exists to catch moved it 2329x
+    (row 2 `before`: 18558.6 through the shell against 7.966 bare). A factor of 20 therefore sits ~8x
+    above the largest framing effect ever measured here and ~100x below the observed break: no healthy
+    re-framing is voided, and nothing of that character can pass. It is a gate on the INSTRUMENT, so a
+    VOID stamp means the row's fluency ratio is not a measurement — not that the model is broken."""
+    _finite(ppl_shell, ppl_bare)
+    assert ppl_shell > 0 and ppl_bare > 0 and factor > 1, f"ppl must be positive and factor > 1: {(ppl_shell, ppl_bare, factor)}"
+    ratio = float(ppl_shell) / float(ppl_bare)
+    ok = (1.0 / factor) <= ratio <= factor
+    return {"ppl_forward": "VALID" if ok else "VOID-ppl-forward", "shell_vs_bare": ratio, "factor": float(factor)}
+
+
 # ---------------------------------------------------------------- §6.2b H_format vs H_stage
 ACC_INVARIANCE_TOL = 0.03
 
@@ -722,6 +749,14 @@ def _dryrun():
     assert k_positive_control(0.9)["K_column"] == "VALID" and k_positive_control(0.2)["K_column"].startswith("VOID")
     assert k_shuffle_null(0.27)["K_null"] == "at floor" and k_shuffle_null(0.36)["K_null"] == "VOID-K-null"
     kp = k_shell_parity(0.44, 0.43, 0.47, 0.40); assert kp["K_shell"] == "VALID" and kp["S_shell"] == "VOID-shell"
+    # ppl forward parity (§6.5, 2026-09-03): both branches, plus the boundary on each side
+    assert ppl_forward_gate(42.789, 17.286)["ppl_forward"] == "VALID"            # measured framing effect, 2.48x
+    br = ppl_forward_gate(18558.6, 7.966); assert br["ppl_forward"] == "VOID-ppl-forward" and abs(br["shell_vs_bare"] - 2329.5) < 1
+    assert ppl_forward_gate(160.0, 8.0)["ppl_forward"] == "VALID"                # exactly 20x: just inside
+    assert ppl_forward_gate(161.0, 8.0)["ppl_forward"] == "VOID-ppl-forward"     # 20.125x: just outside
+    assert ppl_forward_gate(8.0, 160.0)["ppl_forward"] == "VALID"                # two-sided: 1/20 just inside
+    assert ppl_forward_gate(8.0, 161.0)["ppl_forward"] == "VOID-ppl-forward"     # two-sided: just outside
+    assert _raises(ppl_forward_gate, np.nan, 8.0) and _raises(ppl_forward_gate, 8.0, 0.0)
     # format / stage / tokenizer (D14, D29)
     tg = tokenizer_gate([1, 1, 1, 1], 0.99, 0.9, 0.8); assert tg["S_family"] == "VALID" and tg["after_on_format"]
     assert tokenizer_gate([1, 2, 1, 1], 0.99, 0.9, 0.8)["S_family"].startswith("VOID-tokenizer")

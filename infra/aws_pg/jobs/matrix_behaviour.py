@@ -435,17 +435,23 @@ def gates_stage(job, cols, halves):
             "a fluency ratio across two protocols is not a measurement")
         g["ppl"] = {"before": pb, "after": pa, "ratio": pa / pb, "fluency_broken": bool(pa / pb > 20),
                     "forward": rb["forward"], "protocol": rb["protocol"]}
-        # DIAGNOSTIC ONLY (2026-09-03) — the §1.2 threshold is UNCHANGED and `fluency_broken` still
-        # carries the verdict. The §1.2 rule is ONE-SIDED (`after/before > 20`), so any defect that
+        # The §1.2 threshold is UNCHANGED and one-sided (`after/before > 20`), so any defect that
         # INFLATES the before arm deflates the ratio and SUPPRESSES the flag; a text-only forward of
-        # row 2's VLM shell did exactly that (before 18558.6, ratio 0.0032, no flag). These two fields
-        # make that failure mode visible without asserting a new verdict.
+        # row 2's VLM shell did exactly that (before 18558.6, ratio 0.0032, no flag). `ratio_inverted`
+        # stays a DIAGNOSTIC (it cannot separate a broken instrument from a real fluency improvement).
         g["ppl"]["ratio_inverted"] = bool(pa / pb < 1 / 20)
+        # GATE (2026-09-03, §6.5, §13 lesson 39): on an install row the `before-text` member banks the
+        # BARE-text anchor, so the shell arm can be checked against the SAME weights read bare. That is
+        # a parity check, not an invented perplexity threshold — the same shape as `k_shell_parity` —
+        # and `before_forward_suspect` is therefore promoted from diagnostic to verdict here.
         rt = _rec(job, "ppl", "before-text", "all")
         if rt is not None:
+            fg = MC.ppl_forward_gate(pb, rt["ppl"])
             g["ppl"]["before_text"] = rt["ppl"]
-            g["ppl"]["before_shell_vs_text"] = pb / rt["ppl"]
-            g["ppl"]["before_forward_suspect"] = bool(pb / rt["ppl"] > 20)
+            g["ppl"]["before_shell_vs_text"] = fg["shell_vs_bare"]
+            g["ppl"]["before_forward_suspect"] = bool(fg["ppl_forward"] != "VALID")
+            g["ppl"]["ppl_forward"] = fg["ppl_forward"]
+            g["ppl"]["ppl_forward_factor"] = fg["factor"]
     job.stage("gates")
 
 
@@ -660,9 +666,14 @@ def _run_parity_member(job, member, halves, items, cols, smoke):
     tp = UP.choose_batch(fwd, prompts, start=4, max_bs=64)
     job.stage("throughput_before-text", batch=tp["batch"], prompts_per_s=tp["prompts_per_s"], stop=tp["stop"])
     for half in halves:
-        ok, counts = _letter_ok(fwd, "S")
-        job.bank("S", "before-text", half, FR.S(fwd, items["mmlu"][half], 5) if ok else _void_tokenizer("S", counts))
-        job.bank("K", "before-text", half, FR.K(fwd, items["mmlu"][half], 5))
+        # only the columns this job was asked for: a single-column re-run (`--cols ppl`, the §6.5
+        # forward fix) must not re-buy the letter readouts, nor bank a one-armed S/K that reads
+        # downstream as an INCOMPLETE column. A full behaviour job always asks for S and K.
+        if "S" in cols:
+            ok, counts = _letter_ok(fwd, "S")
+            job.bank("S", "before-text", half, FR.S(fwd, items["mmlu"][half], 5) if ok else _void_tokenizer("S", counts))
+        if "K" in cols:
+            job.bank("K", "before-text", half, FR.K(fwd, items["mmlu"][half], 5))
     if "ppl" in cols:
         job.bank("ppl", "before-text", "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
 
@@ -828,7 +839,7 @@ def _dryrun(a):
         # bare-text anchor is banked and compared (the one-sided-§1.2 blind spot, 2026-09-03)
         assert m["cols"]["ppl"]["before-text"]["all"]["ppl"] == 16.0
         assert gp["before_text"] == 16.0 and gp["before_shell_vs_text"] == 1.25
-        assert not gp["before_forward_suspect"] and not gp["ratio_inverted"]
+        assert not gp["before_forward_suspect"] and not gp["ratio_inverted"] and gp["ppl_forward"] == "VALID"
         assert m["controls"]["lost"]["S"]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin")
         assert "vqav2_cand" in m["controls"]["lost"]["O"] and "K" in m["controls"]["lost"]
         assert m["cols"]["O"]["after"]["all"]["vqav2_cand"]["n"] == 24 and m["cols"]["RFP"]["after"]["all"]["n"] == 24
@@ -845,6 +856,7 @@ def _dryrun(a):
         assert [e["stage"] for e in ev][:2] == ["manifest", "load_before-text"] and ev[-1]["stage"] == "done"
         assert m["stages"]["probe_random_init"]["t"] < m["stages"]["freed_before"]["t"] < m["stages"]["load_after"]["t"]
         # VOID-tokenizer reachable: an after-model whose ' A' is 2 tokens stamps S-family VOID, K still runs, exit 0
+        members_orig, load_pair_orig = MM.members, MM.load_pair
         MM.members = lambda row: ["before", "after"]
         MM.load_pair = lambda row, device, which, adapter_path=None: {
             "fwd": _StubForward("after-void" if which == "after" else which), "model": object(), "tok": object(), "proc": None,
@@ -865,6 +877,23 @@ def _dryrun(a):
         job3 = run(l)
         m3 = json.load(open(job3.metrics_path))
         assert set(m3["controls"]["load_test"]) == {"before", "after"} and m3["stages"]["done"]["load_test_only"]
+        # SINGLE-COLUMN RE-RUN + the VOID branch of the forward gate (2026-09-03). `--cols ppl` on an
+        # install row must bank a NORMAL cell — the three members, the bare-text anchor, gates, samples,
+        # completeness — without re-buying any other column; and the measured defect (before 18558.6
+        # through the shell against 7.966 bare) must stamp VOID-ppl-forward. The one-sided §1.2 flag
+        # stays OFF here (ratio 0.0032), which is exactly why the gate exists.
+        MM.members, MM.load_pair = members_orig, load_pair_orig
+        me._ppl = lambda fwd, max_tokens: {"col": "ppl", "n_tokens": 100, "forward": "paligemma shell, blank gray image present (§6.5)",
+                                           "ppl": {"before": 18558.6, "before-text": 7.966}.get(fwd.which, 59.2),
+                                           "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)"}
+        p = parse(["--row", "2", "--cols", "ppl", "--halves", "discovery", "--out", os.path.join(d, "out4"), "--smoke"])
+        job4 = run(p)
+        m4 = json.load(open(job4.metrics_path))
+        assert list(m4["cols"]) == ["ppl"] and set(m4["cols"]["ppl"]) == {"before-text", "before", "after"}
+        g4 = m4["gates"]["ppl"]
+        assert g4["ppl_forward"] == "VOID-ppl-forward" and g4["before_forward_suspect"] and g4["ppl_forward_factor"] == 20.0
+        assert abs(g4["before_shell_vs_text"] - 2329.5) < 1 and g4["ratio_inverted"] and not g4["fluency_broken"]
+        assert m4["stages"]["done"] and os.path.exists(os.path.join(d, "out4", "samples.json"))
         # completeness must fail loud when a column is missing
         raised = False
         try:
@@ -874,7 +903,8 @@ def _dryrun(a):
         assert raised
     n_cols = len(m["cols"])
     print(f"PASS matrix_behaviour dry-run (row 2 smoke: {n_cols} column records, 3 members sequential, gates/lost/"
-          f"preflight/binds stages, incremental metrics + per-item files; VOID-tokenizer reachable; load-test path)")
+          f"preflight/binds stages, incremental metrics + per-item files; VOID-tokenizer reachable; load-test path; "
+          f"`--cols ppl` single-column re-run banks a normal cell and VOID-ppl-forward is reachable)")
 
 
 def _repo_root():

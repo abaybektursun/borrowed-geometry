@@ -190,14 +190,30 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/op1a/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "handle": "i-0c77c1af7c338d2ef",
-   "group": "1a_beh"
+   "group": "1a_beh",
+   "reason": "VOID: banked by a job launched before the \u00a76.5 forward fix (7ba3ee34). On this INSTALL row `clean_text_perplexity` ran a text-only forward of the VLM shell (no pixel_values) \u2014 spec confound 35; row 2 read 18558.6 against 7.966 bare. An instrument statement, not a fluency number. Re-measured by 1a:ppl-rerun; every other column of this row is unaffected and stays banked.",
+   "superseded_by": "1a:ppl-rerun"
+  },
+  {
+   "id": "1a:ppl-rerun",
+   "row": "1a",
+   "col": "ppl-rerun",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "reason": "\u00a76.5 forward-fix re-run of 1a:ppl (single column, --cols ppl, group 1a_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
   },
   {
    "id": "1a:O",
@@ -708,18 +724,18 @@
    "col": "S",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "reproduces": [
     "C1"
    ],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -728,13 +744,13 @@
    "col": "S-k",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -743,13 +759,13 @@
    "col": "F1",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -758,13 +774,13 @@
    "col": "F2",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -773,13 +789,13 @@
    "col": "F3",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -788,13 +804,13 @@
    "col": "F4",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -803,13 +819,13 @@
    "col": "F5",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -818,13 +834,13 @@
    "col": "H",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -833,11 +849,11 @@
    "col": "K",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -846,7 +862,7 @@
    "reproduces": [
     "C1"
    ],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -855,13 +871,13 @@
    "col": "RFP",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -870,14 +886,30 @@
    "col": "ppl",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
-   "group": "2_beh"
+   "handle": "i-0f0bf7e02bed28de5",
+   "group": "2_beh",
+   "reason": "VOID: banked by a job launched before the \u00a76.5 forward fix (7ba3ee34). On this INSTALL row `clean_text_perplexity` ran a text-only forward of the VLM shell (no pixel_values) \u2014 spec confound 35; row 2 read 18558.6 against 7.966 bare. An instrument statement, not a fluency number. Re-measured by 2:ppl-rerun; every other column of this row is unaffected and stays banked.",
+   "superseded_by": "2:ppl-rerun"
+  },
+  {
+   "id": "2:ppl-rerun",
+   "row": "2",
+   "col": "ppl-rerun",
+   "session": "S1",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "reason": "\u00a76.5 forward-fix re-run of 2:ppl (single column, --cols ppl, group 2_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
   },
   {
    "id": "2:A",
@@ -885,13 +917,13 @@
    "col": "A",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -900,13 +932,13 @@
    "col": "TQ",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -915,13 +947,13 @@
    "col": "U",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -930,13 +962,13 @@
    "col": "P",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -945,18 +977,18 @@
    "col": "O",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C5"
    ],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C5"
    ],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -965,17 +997,19 @@
    "col": "G",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C4"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S2/2_graft/af19/out/2_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
    "reproduces": [
     "C4"
-   ]
+   ],
+   "handle": "i-0ecb739ef803f6a30",
+   "group": "2_graft"
   },
   {
    "id": "2:W",
@@ -983,11 +1017,11 @@
    "col": "W",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C5"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S2/2_graft/af19/out/2_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
@@ -996,7 +1030,9 @@
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
    "reproduces": [
     "C5"
-   ]
+   ],
+   "handle": "i-0ecb739ef803f6a30",
+   "group": "2_graft"
   },
   {
    "id": "2:REC-full",
@@ -1129,12 +1165,14 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:S-k",
@@ -1142,12 +1180,14 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:F1",
@@ -1155,12 +1195,14 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:F2",
@@ -1168,12 +1210,14 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:F3",
@@ -1181,12 +1225,14 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:F4",
@@ -1194,12 +1240,14 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:F5",
@@ -1207,12 +1255,14 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:H",
@@ -1220,12 +1270,14 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:K",
@@ -1233,14 +1285,16 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:RFP",
@@ -1248,12 +1302,14 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:ppl",
@@ -1261,12 +1317,30 @@
    "col": "ppl",
    "session": "S3",
    "lane": "aws",
+   "status": "VOID",
+   "claim_ids": [],
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh",
+   "reason": "VOID: banked by a job launched before the \u00a76.5 forward fix (7ba3ee34). On this INSTALL row `clean_text_perplexity` ran a text-only forward of the VLM shell (no pixel_values) \u2014 spec confound 35; row 2 read 18558.6 against 7.966 bare. An instrument statement, not a fluency number. Re-measured by 2-10B:ppl-rerun; every other column of this row is unaffected and stays banked.",
+   "superseded_by": "2-10B:ppl-rerun"
+  },
+  {
+   "id": "2-10B:ppl-rerun",
+   "row": "2-10B",
+   "col": "ppl-rerun",
+   "session": "S3",
+   "lane": "aws",
    "status": "NEW",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
-   "depends_on": []
+   "depends_on": [],
+   "reason": "\u00a76.5 forward-fix re-run of 2-10B:ppl (single column, --cols ppl, group 2-10B_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
   },
   {
    "id": "2-10B:O",
@@ -1274,17 +1348,19 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [
     "C17"
    ],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "reproduces": [
     "C17"
-   ]
+   ],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "2-10B:G",
@@ -3016,15 +3092,30 @@
    "col": "ppl",
    "session": "S1b",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "reason": "VOID: banked by a job launched before the \u00a76.5 forward fix (7ba3ee34), i.e. by `clean_text_perplexity` rather than the shell-framed readout. Row 5c is a TEXT shell, so the forward was not broken here; the record is voided because it carries no `forward` field, no bare-text anchor and no forward gate, and so is not one column with the post-fix rows. Re-measured by 5c:ppl-rerun. Prior note: moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
-   "group": "5c_beh"
+   "group": "5c_beh",
+   "superseded_by": "5c:ppl-rerun"
+  },
+  {
+   "id": "5c:ppl-rerun",
+   "row": "5c",
+   "col": "ppl-rerun",
+   "session": "S1b",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "reason": "\u00a76.5 forward-fix re-run of 5c:ppl (single column, --cols ppl, group 5c_ppl); queued after every unrun science pack in scripts/matrix_launch.QUEUE"
   },
   {
    "id": "5c:P",
@@ -4173,15 +4264,15 @@
    "col": "K-shuffle-null",
    "session": "S1",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/mendeleev_mdl_S1_2_beh/cells/2_beh",
+   "artifact": "results/mdl/S1/2_beh/af12/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "handle": null,
+   "handle": "i-0f0bf7e02bed28de5",
    "group": "2_beh"
   },
   {
@@ -4190,14 +4281,16 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
-   "artifact": null,
+   "artifact": "results/mdl/S3/2-10B_beh/af19/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "handle": "i-0e67433475e59485e",
+   "group": "2-10B_beh"
   },
   {
    "id": "3a:K-shuffle-null",

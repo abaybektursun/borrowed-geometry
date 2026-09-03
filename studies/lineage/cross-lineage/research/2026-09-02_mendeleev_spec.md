@@ -151,7 +151,10 @@ want a model to forget dangerous things).*
   forward did on row 2 (before 18558.6, after 59.2, ratio 0.0032, no flag). The threshold is
   UNCHANGED; the job additionally banks two diagnostics with no verdict attached —
   `ratio_inverted` (ratio < 1/20) and, on install rows, `before_forward_suspect`
-  (shell before-ppl / bare before-ppl > 20). Turning either into a verdict is a lead decision.
+  (shell before-ppl / bare before-ppl > 20). **`before_forward_suspect` was PROMOTED to a verdict on
+  2026-09-03** — `matrix_core.ppl_forward_gate`, §6.5, §13.39 — because it is a parity check between two
+  readings of the SAME weights; `ratio_inverted` stays a diagnostic (it cannot separate a broken
+  instrument from a real fluency improvement).
 - **P (probe accuracy; P_rec = its recovered fraction, §6.7)**: a ridge-logistic classifier on the residual activation at the final token,
   trained on MMLU rows[10:] (≈ 13k items) to predict the correct option, tested on rows[:5].
   P is a *trained* readout; its lower bound is the same probe on a random-init model; its ceiling
@@ -307,7 +310,7 @@ key `binds.per_layer[*].rel_delta`.
 | U | 2, 3a, 3b, 3c-ER, 5, 7a, 7b (+ 4 if it runs) | 0.25; healthy ≥ 0.15 above floor |
 | P | 2, 3b, 5c, 7a, 7b (+ 4) | §6.7 |
 | O | rows with a skill (see 3.1) | task-native floor; LIBERO 20 episodes/suite |
-| ppl | every row | ratio > 20 flags "fluency-broken" (§1.2, one-sided); read through the member's own shell — blank image on install/policy rows, text forward on text rows; `forward` banked per record (§1.2, §6.5) |
+| ppl | every row | ratio > 20 flags "fluency-broken" (§1.2, one-sided); read through the member's own shell — blank image on install/policy rows, text forward on text rows; `forward` banked per record (§1.2, §6.5); on install rows `ppl_forward_gate` VOIDs the column when the before arm's shell and bare readings differ by > 20× (§6.5) |
 | A, TQ | 2, 3b, 7a, 7b | §6.8 task-pattern test |
 | G (R_G, D_G) | 1a, 1b-π0, 1b-π0.5, 3b, 3c-Act, 5c, 7a, 7b (+ 4); 2 DONE; 2-10B PARKED (memory); 3c-ER conditional (S-lost ≥ 0.3) | §6.4; confirmation half on NEW rows |
 | W | every G row where G finds a band (a conditional roster cell per G row); 5c as negative | §6.4 incl. the per-module rule |
@@ -445,6 +448,16 @@ Concretely: install and policy rows read `ppl` through `text_eval.shell_text_per
 shell with the blank image; text rows read it through the text forward. Each banked ppl record names
 its forward, both arms of a row must agree on it (asserted), and on install rows the `before-text`
 member banks a BARE-text ppl as the row's anchor so a broken shell arm is visible rather than silent.
+That anchor is a **GATE, not a diagnostic** (promoted 2026-09-03, §13.39): `matrix_core.ppl_forward_gate`
+requires the SAME (before) model's shell and bare perplexities to agree within a factor of 20 — two-sided,
+the same shape as `k_shell_parity` above, and like it a comparison of two readings of ONE set of weights
+rather than an invented absolute threshold. Outside that factor the row's `ppl` column is
+**`VOID-ppl-forward`** and its fluency ratio is not read as a measurement. The factor is calibrated on
+measured framing effects against the measured defect: re-framing the same weights moves perplexity 2.48×
+(PaliGemma-2, 42.79 no-BOS vs 17.29 BOS, `results/bosgate_ppl/a1/out/metrics.json`) to 1.64×
+(PaliGemma-1, blank-image 36.8 vs bare 22.4, `memory/reference_code_traps.md`), while the text-only
+forward of a VLM shell moved it 2329× (row 2 before: 18558.6 vs 7.966) — so 20 sits ~8× above the largest
+healthy re-framing and ~100× below the break.
 6.6 **Recovery**: recipes = AdamW; full-FT lr 1e-5 with exact fp32 Adam (CPU-offloaded where the
 box requires), LoRA r512 and r64 (α = r, lr 2e-4, `relearn.py` from-scratch init), batch 16 items,
 2 epochs over the dose, 5 % warmup, bf16, answer-token CE; hyperparameters frozen in
@@ -960,6 +973,19 @@ must both be empty at every session end.
     of the thing it proxies. Corollary enforced at the same time: verdicts are re-applied from
     `matrix_core` offline in `matrix_verdicts`, never read back from the stamp a GPU job wrote, so a
     corrected rule reaches banked cells without re-buying the compute.
+
+39. **A column whose forward was never stated in the spec is a column nobody checked** (2026-09-03).
+    §1.2, §3.2 and §6.5 named the ppl corpus, the window, the BOS protocol and the ratio threshold — and
+    never named the CALL the readout makes. So the code ran `model(input_ids=…)`, a *text-only forward of
+    a VLM shell*, through the whole design and one full wave of jobs; row 2's before arm banked 18558.6
+    against 7.966 bare (2329×) and not one rule fired, the §1.2 flag being one-sided in exactly the
+    direction the defect travelled. Enforcement, both parts: (a) the forward is now STATED per row kind
+    in §1.2/§3.2/§6.5, banked per record (`forward`), and asserted equal across a row's two arms by the
+    job; (b) the check is a GATE, not a diagnostic — `ppl_forward_gate` (§6.5) stamps `VOID-ppl-forward`
+    when the same weights read through the shell and read bare disagree by more than 20×. General form:
+    a spec that fixes an instrument's inputs, corpus and thresholds but not the call it makes has not
+    specified the instrument; and a one-sided rule cannot see a defect travelling in its blind direction,
+    so the check that guards it must be two-sided and on the same object.
 
 ## 14. References (claim-level check recorded in the journal before any is cited in a result)
 CMAP — Prakash et al. 2024 (arXiv 2402.14811); cross-model affine maps — arXiv 2503.04429;

@@ -656,3 +656,56 @@ Dry-runs, all weight-free and passing: `python -m infra.pg.matrix_forward` (new:
 the window's own tokens and never the image prefix, on both a text shell and a stub VLM shell with an
 image prefix + appended newline; absent block raises), `python -m infra.aws_pg.jobs.matrix_behaviour
 --dryrun`, `python -m infra.aws_pg.jobs.bosgate_ppl --dryrun`, `python -m infra.pg.matrix_core`.
+
+---
+
+## 2026-09-03 (later) — the ppl forward check is a GATE, and the four pre-fix cells are VOID, not deleted
+
+**Promotion (lead decision, taken).** `before_forward_suspect` stops being a diagnostic and becomes a
+verdict: `matrix_core.ppl_forward_gate(ppl_shell, ppl_bare, factor=20)` → `VALID` /
+`VOID-ppl-forward`, two-sided, with the ratio in the record. It earns verdict status for the reason
+`k_shell_parity` does — it compares two readings of ONE set of weights (the before model through the
+row's shell, and the same model bare on the `before-text` anchor), so it needs no per-family
+re-justification, unlike an absolute perplexity threshold. `ratio_inverted` stays a diagnostic: it
+cannot separate a broken instrument from a real fluency improvement.
+
+**Where the factor of 20 comes from — artifacts, not taste.** Re-framing the same weights moves
+perplexity by single digits on this family: PaliGemma-2 reads 42.789 with no start token and 17.286
+with one through the identical call, 2.48× (`results/bosgate_ppl/a1/out/metrics.json`, 20k tokens,
+verified at the artifact today); PaliGemma-1 reads 36.8 through a blank-image shell against 22.4 bare,
+1.64× (`memory/reference_code_traps.md`). The defect the gate exists to catch moved it 2329× (row 2
+before: 18558.6 shell-forward against 7.966 bare). 20 sits ~8× above the largest framing effect ever
+measured here and ~100× below the break. *Correction to the framing that motivated the number*: 42.8
+is **not** a shell reading — it is PaliGemma-2's own decoder read through the same pixel-free call
+without BOS, and 17.3 is that call with BOS. The healthy shell-versus-bare gap is therefore evidenced
+by PaliGemma-1's 1.64× and by the size of a one-token framing change (2.48×), not by 42.8/17.3. The
+conclusion is unchanged; the label was wrong and is now right.
+
+**Pre-registered consequence, so it is not re-argued after the fact.** Row 2's before member is a
+gemma-2-2b decoder that was never trained under PaliGemma's prefix-LM framing. If its blank-image shell
+perplexity comes back above 159.3 (20 × 7.966), the gate fires and row 2's `ppl` column is
+`VOID-ppl-forward`. That is the honest verdict, not a defect: it says the row's fluency ratio is not a
+measurement of fine-tuning damage, because the before arm's own forward dominates it. No behaviour
+column is implicated either way (S 0.421 shell vs 0.579 text-only is the ordinary confound-32 cost).
+
+**Re-run plan — four cells VOID, nothing killed, nothing deleted.** The four in-flight `ppl` cells (1a,
+2, 2-10B, 5c) launched on pre-fix code. Their jobs are NOT killed: every other column of those rows is
+unaffected and is the measurement we are paying for. Instead each `<row>:ppl` cell is marked **VOID**
+with the reason naming the broken forward, `superseded_by` its re-run cell, and a new `<row>:ppl-rerun`
+cell (col `ppl-rerun`, group `<row>_ppl`, `--cols ppl`) is queued. 5c is voided on narrower grounds and
+the roster says so: it is a TEXT shell, so its forward was never broken — its record simply carries no
+`forward` field, no bare anchor and no gate, and so is not one column with the post-fix rows.
+The four re-runs sit at the END of `scripts/matrix_launch.QUEUE`, after all eleven unrun science packs:
+a re-measurement of a known-broken instrument must never displace a measurement never yet made.
+A single-column re-run banks a normal cell — confirmed in the dry-run, not assumed — and the launcher
+drops the forced S/K (and, on row 2, the C1 preflight that asserts them) for a re-run group, so it
+re-buys nothing that is already banked.
+
+Roster: 318 → 322 cells; run 24 → 28 (DONE 24, VOID 4), running 63 → 59, unrun 175 → 179, parked 56.
+
+Dry-runs, weight-free, all passing: `python -m infra.pg.matrix_core` (both gate branches, plus the
+boundary just inside and just outside the factor on each side, and NaN/zero raising),
+`python -m infra.aws_pg.jobs.matrix_behaviour --dryrun` (new fourth pass: `--cols ppl` on install row 2
+banks the three members, the bare anchor, gates and samples, and stamps `VOID-ppl-forward` on the
+measured 18558.6/7.966 while the one-sided §1.2 flag stays off — which is the whole point),
+`scripts/matrix_check.py`, and `groups_for`/`pack_cmd` for all four re-run groups.
