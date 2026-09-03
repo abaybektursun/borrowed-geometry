@@ -209,15 +209,34 @@ QUEUE = [
 G_VCPU_QUOTA = 32    # us-east-1 running on-demand G quota, in vCPUs
 VCPU = {"xlarge": 4, "2xlarge": 8, "4xlarge": 16, "8xlarge": 32}
 MIN_VCPU = 8         # smallest type we launch (g6e.2xlarge)
+# Every EC2 state that still holds on-demand G-quota vCPUs. An instance sits in `shutting-down` for
+# 1-2 minutes after self-termination and keeps its vCPUs the whole time.
+QUOTA_STATES = ("pending", "running", "shutting-down", "stopping")
 
 
-def free_slots():
-    """Free G capacity in vCPUs, NOT in instances. Sizes differ (g6e.4xlarge = 16 vCPU), so counting
-    instances against a fixed 4 reported "1 free" while 8+8+16 = 32 had already filled the quota and
-    every launch died with VcpuLimitExceeded — read as a dry pool, which it was not."""
-    q = subprocess.run([str(PG), "ps"], capture_output=True, text=True)
-    live = [l.split()[1] for l in q.stdout.splitlines() if "g6e." in l]
-    used = sum(VCPU[t.split(".", 1)[1]] for t in live)
+def free_slots(verbose=True):
+    """Free G capacity in vCPUs, NOT in instances, counted over every quota-holding state.
+
+    Two miscounts have already been paid for here, both of which read a full quota as a dry pool:
+    (1) counting instances against a fixed 4 reported "1 free" while 8+8+16 = 32 had already filled
+    the quota; (2) reading `pg ps`, which lists only pending+running, reported "16 vCPU free" while
+    two instances were still in `shutting-down` and every launch died with VcpuLimitExceeded.
+    So this asks EC2 directly for all of QUOTA_STATES and prints the states it counted."""
+    q = subprocess.run(["aws", "ec2", "describe-instances", "--profile", "fuelos", "--region", "us-east-1",
+                        "--filters", "Name=tag:app,Values=pg-lineage",
+                        "Name=instance-state-name,Values=" + ",".join(QUOTA_STATES),
+                        "--query", "Reservations[].Instances[].[InstanceType,State.Name]",
+                        "--output", "text"], capture_output=True, text=True)
+    assert q.returncode == 0, f"describe-instances failed: {q.stderr.strip()[:300]}"
+    live = [l.split() for l in q.stdout.split("\n") if l.strip()]
+    used = sum(VCPU[t.split(".", 1)[1]] for t, _ in live)
+    if verbose:
+        by_state = {}
+        for t, st in live:
+            by_state.setdefault(st, []).append(t)
+        shown = ", ".join(f"{st}: {len(v)}x ({sum(VCPU[t.split('.', 1)[1]] for t in v)} vCPU)"
+                          for st, v in sorted(by_state.items())) or "none"
+        print(f"  G-quota states counted [{'/'.join(QUOTA_STATES)}] -> {shown}")
     return max(0, G_VCPU_QUOTA - used), used, len(live)
 
 

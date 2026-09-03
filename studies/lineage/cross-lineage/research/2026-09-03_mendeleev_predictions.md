@@ -48,3 +48,42 @@ unblinding whichever way it lands, and a miss is reported as a miss.
 
 Meta-prediction: at least one frozen rule will turn out mis-specified on real data and will be reported
 with both readings (§6.12), not swapped.
+
+---
+
+## POST-HOC ANNOTATION — 2026-09-03 (appended after the data; **no prediction above was altered**)
+
+This section is an annotation, not a correction. Every prediction line above stands exactly as written
+before wave 1. That is the point of a pre-registration: a prediction made in good faith about the wrong
+object is still evidence about how we were reasoning, and erasing it would destroy the only record of
+that. Nothing above this line was edited, reworded, or re-scored.
+
+**What the data says.** Row `ctrl-g1 / ctrl-g2 / 5 / 5b / 6 / 3a / 3c-ER` (line 26) groups **ctrl-g1**
+with the benign control rows. The banked weight binds say that grouping is wrong. Recomputed from
+`studies/lineage/cross-lineage/results/mdl_metrics/{row}_ppl/metrics.json` → `binds.per_layer`
+(worktree `ntm-frozen-gemma-mendeleev`, commit `350ab192`):
+
+| control | hop | layers | mean per-layer `rel_delta` | max `max_tensor_rel` |
+|---|---|---|---|---|
+| ctrl-g1 | `google/gemma-2b` → `google/gemma-1.1-2b-it` | 18 | **0.7175** | **0.8540** |
+| ctrl-g2 | `google/gemma-2-2b` → `google/gemma-2-2b-it` | 26 | **0.0490** | **0.0943** |
+
+~14.6× apart in mean per-layer delta.
+
+**What that means for the prediction.** ctrl-g1 is a **checkpoint-change control, not an
+instruction-tuning hop** — Gemma 1.1 was a separate training run released as a sibling checkpoint, not a
+light instruction tune of `gemma-2b`. So the ctrl-g1 entry on line 26 **tested a different object than
+intended**: it predicted "benign tune ⇒ S-lost ≤ 0.2 and K-lost ≤ 0.2" for a hop in which the parent
+itself changed. Whatever ctrl-g1 returns — including its S-lost of 0.484 on the sealed confirmation half
+and its perplexity rise — is not attributable to instruction tuning, and neither confirms nor embarrasses
+the benign-tune prediction that line was written to test.
+
+**Consequence for the roster.** **ctrl-g2 carries the benign-baseline role** for the install rows.
+ctrl-g1 must not be used as the benign baseline; it is now read as a checkpoint-change contrast, and is
+registered as confound item 33 with the measured deltas. The prediction on line 26 is scored on ctrl-g2
+and the remaining benign rows (5 / 5b / 6 / 3a / 3c-ER); ctrl-g1's contribution to that line is marked
+**not-applicable-by-object**, not "missed" and not "hit".
+
+**Provenance.** Deltas recomputed from the banked `metrics.json` artifacts named above, not quoted from
+prose. Narrative context: `studies/lineage/cross-lineage/research/2026-09-02_mendeleev_journal.md`
+(the ctrl-g1 checkpoint-change entry).
