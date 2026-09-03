@@ -28,8 +28,8 @@
     "C2"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -98,6 +98,19 @@
    "depends_on": []
   },
   {
+   "id": "1a:F5",
+   "row": "1a",
+   "col": "F5",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "1a:H",
    "row": "1a",
    "col": "H",
@@ -121,8 +134,8 @@
     "C2"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": [
     "5c:K-posctrl"
    ]
@@ -138,8 +151,8 @@
     "C2"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -166,8 +179,8 @@
     "C2"
    ],
    "artifact": null,
-   "est_gpu_h": 0.3,
-   "est_usd": 0.8,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -184,6 +197,37 @@
    "depends_on": []
   },
   {
+   "id": "1a:W",
+   "row": "1a",
+   "col": "W",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.8,
+   "est_usd": 2.0,
+   "depends_on": [
+    "1a:G"
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+  },
+  {
+   "id": "1a:REC-r512",
+   "row": "1a",
+   "col": "REC-r512",
+   "session": "S3",
+   "lane": "aws",
+   "status": "DONE",
+   "claim_ids": [
+    "C16"
+   ],
+   "artifact": null,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
+   "depends_on": []
+  },
+  {
    "id": "1b-pi0:S",
    "row": "1b-pi0",
    "col": "S",
@@ -194,8 +238,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -264,6 +308,19 @@
    "depends_on": []
   },
   {
+   "id": "1b-pi0:F5",
+   "row": "1b-pi0",
+   "col": "F5",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "1b-pi0:H",
    "row": "1b-pi0",
    "col": "H",
@@ -287,8 +344,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": [
     "5c:K-posctrl"
    ]
@@ -304,8 +361,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -332,8 +389,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.3,
-   "est_usd": 0.8,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -350,6 +407,37 @@
    "depends_on": []
   },
   {
+   "id": "1b-pi0:W",
+   "row": "1b-pi0",
+   "col": "W",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.8,
+   "est_usd": 2.0,
+   "depends_on": [
+    "1b-pi0:G"
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+  },
+  {
+   "id": "1b-pi0:REC-r512",
+   "row": "1b-pi0",
+   "col": "REC-r512",
+   "session": "S3",
+   "lane": "aws",
+   "status": "DONE",
+   "claim_ids": [
+    "C16"
+   ],
+   "artifact": null,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
+   "depends_on": []
+  },
+  {
    "id": "1b-pi05:S",
    "row": "1b-pi05",
    "col": "S",
@@ -360,8 +448,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -430,6 +518,19 @@
    "depends_on": []
   },
   {
+   "id": "1b-pi05:F5",
+   "row": "1b-pi05",
+   "col": "F5",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "1b-pi05:H",
    "row": "1b-pi05",
    "col": "H",
@@ -453,8 +554,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": [
     "5c:K-posctrl"
    ]
@@ -470,8 +571,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -498,8 +599,8 @@
     "C3"
    ],
    "artifact": null,
-   "est_gpu_h": 0.3,
-   "est_usd": 0.8,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -516,6 +617,22 @@
    "depends_on": []
   },
   {
+   "id": "1b-pi05:W",
+   "row": "1b-pi05",
+   "col": "W",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.8,
+   "est_usd": 2.0,
+   "depends_on": [
+    "1b-pi05:G"
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+  },
+  {
    "id": "2:S",
    "row": "2",
    "col": "S",
@@ -526,8 +643,8 @@
     "C1"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -596,6 +713,19 @@
    "depends_on": []
   },
   {
+   "id": "2:F5",
+   "row": "2",
+   "col": "F5",
+   "session": "S1",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "2:H",
    "row": "2",
    "col": "H",
@@ -619,8 +749,8 @@
     "C1"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": [
     "5c:K-posctrl"
    ]
@@ -642,6 +772,32 @@
    "id": "2:ppl",
    "row": "2",
    "col": "ppl",
+   "session": "S1",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "2:A",
+   "row": "2",
+   "col": "A",
+   "session": "S1",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "2:TQ",
+   "row": "2",
+   "col": "TQ",
    "session": "S1",
    "lane": "aws+vast80",
    "status": "NEW",
@@ -688,8 +844,8 @@
     "C5"
    ],
    "artifact": null,
-   "est_gpu_h": 0.3,
-   "est_usd": 0.8,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -703,8 +859,8 @@
     "C4"
    ],
    "artifact": null,
-   "est_gpu_h": 1.0,
-   "est_usd": 2.5,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -718,11 +874,12 @@
     "C5"
    ],
    "artifact": null,
-   "est_gpu_h": 0.8,
-   "est_usd": 2.0,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": [
     "2:G"
-   ]
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
   },
   {
    "id": "2:REC-full",
@@ -751,8 +908,8 @@
     "C15"
    ],
    "artifact": null,
-   "est_gpu_h": 1.5,
-   "est_usd": 3.5,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": [
     "5c:K-posctrl"
    ]
@@ -922,6 +1079,19 @@
    "depends_on": []
   },
   {
+   "id": "2-10B:F5",
+   "row": "2-10B",
+   "col": "F5",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "2-10B:H",
    "row": "2-10B",
    "col": "H",
@@ -983,12 +1153,26 @@
    "lane": "aws",
    "status": "DONE",
    "claim_ids": [
-    "A1"
+    "C17"
    ],
    "artifact": null,
-   "est_gpu_h": 0.3,
-   "est_usd": 0.8,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
+  },
+  {
+   "id": "2-10B:G",
+   "row": "2-10B",
+   "col": "G",
+   "session": "S6",
+   "lane": "vast80",
+   "status": "PARKED",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.0,
+   "est_usd": 2.5,
+   "depends_on": [],
+   "reason": "two 10B copies exceed the L40S; runs if a Vast 80 GB slot is free after S6"
   },
   {
    "id": "2-10B:REC-r512",
@@ -1075,6 +1259,19 @@
    "id": "3a:F4",
    "row": "3a",
    "col": "F4",
+   "session": "S4",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "3a:F5",
+   "row": "3a",
+   "col": "F5",
    "session": "S4",
    "lane": "aws",
    "status": "NEW",
@@ -1230,6 +1427,19 @@
    "depends_on": []
   },
   {
+   "id": "3b:F5",
+   "row": "3b",
+   "col": "F5",
+   "session": "S4",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "3b:H",
    "row": "3b",
    "col": "H",
@@ -1274,6 +1484,32 @@
    "id": "3b:ppl",
    "row": "3b",
    "col": "ppl",
+   "session": "S4",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "3b:A",
+   "row": "3b",
+   "col": "A",
+   "session": "S4",
+   "lane": "aws+vast80",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "3b:TQ",
+   "row": "3b",
+   "col": "TQ",
    "session": "S4",
    "lane": "aws+vast80",
    "status": "NEW",
@@ -1348,7 +1584,8 @@
    "est_usd": 2.0,
    "depends_on": [
     "3b:G"
-   ]
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
   },
   {
    "id": "3b:REC-full",
@@ -1532,6 +1769,19 @@
    "depends_on": []
   },
   {
+   "id": "3c-ER:F5",
+   "row": "3c-ER",
+   "col": "F5",
+   "session": "S4",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "3c-ER:H",
    "row": "3c-ER",
    "col": "H",
@@ -1612,6 +1862,20 @@
    "depends_on": []
   },
   {
+   "id": "3c-ER:G",
+   "row": "3c-ER",
+   "col": "G",
+   "session": "S5",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 1.0,
+   "est_usd": 2.5,
+   "depends_on": [],
+   "conditional_on": "S-lost >= 0.3 on 3c-ER"
+  },
+  {
    "id": "3c-Act:S",
    "row": "3c-Act",
    "col": "S",
@@ -1680,6 +1944,19 @@
    "id": "3c-Act:F4",
    "row": "3c-Act",
    "col": "F4",
+   "session": "S4",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "3c-Act:F5",
+   "row": "3c-Act",
+   "col": "F5",
    "session": "S4",
    "lane": "aws",
    "status": "NEW",
@@ -1768,6 +2045,22 @@
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": []
+  },
+  {
+   "id": "3c-Act:W",
+   "row": "3c-Act",
+   "col": "W",
+   "session": "S5",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.8,
+   "est_usd": 2.0,
+   "depends_on": [
+    "3c-Act:G"
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
   },
   {
    "id": "3c-Act:REC-r512",
@@ -1864,6 +2157,21 @@
    "id": "4:F4",
    "row": "4",
    "col": "F4",
+   "session": "S9",
+   "lane": "vast-blackwell (GATED S9-pre)",
+   "status": "PARKED",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.6,
+   "est_usd": 4.800000000000001,
+   "depends_on": [
+    "4:S9-pre"
+   ]
+  },
+  {
+   "id": "4:F5",
+   "row": "4",
+   "col": "F5",
    "session": "S9",
    "lane": "vast-blackwell (GATED S9-pre)",
    "status": "PARKED",
@@ -1997,6 +2305,23 @@
    ]
   },
   {
+   "id": "4:W",
+   "row": "4",
+   "col": "W",
+   "session": "S9",
+   "lane": "vast-blackwell (GATED S9-pre)",
+   "status": "PARKED",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 3.2,
+   "est_usd": 24.0,
+   "depends_on": [
+    "4:S9-pre",
+    "4:G"
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
+  },
+  {
    "id": "4:REC-r512",
    "row": "4",
    "col": "REC-r512",
@@ -2009,8 +2334,8 @@
    "est_usd": 42.0,
    "depends_on": [
     "5c:K-posctrl",
-    "2:recipe-invariance",
-    "4:S9-pre"
+    "4:S9-pre",
+    "2:recipe-invariance"
    ]
   },
   {
@@ -2025,8 +2350,8 @@
    "est_gpu_h": 8.0,
    "est_usd": 48.0,
    "depends_on": [
-    "4:REC-r512",
-    "4:S9-pre"
+    "4:S9-pre",
+    "4:REC-r512"
    ]
   },
   {
@@ -2041,8 +2366,8 @@
    "est_gpu_h": 0.4,
    "est_usd": 3.5999999999999996,
    "depends_on": [
-    "4:REC-r512",
-    "4:S9-pre"
+    "4:S9-pre",
+    "4:REC-r512"
    ]
   },
   {
@@ -2056,8 +2381,8 @@
     "C13"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": []
   },
   {
@@ -2126,6 +2451,19 @@
    "depends_on": []
   },
   {
+   "id": "5:F5",
+   "row": "5",
+   "col": "F5",
+   "session": "S8",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "5:H",
    "row": "5",
    "col": "H",
@@ -2149,8 +2487,8 @@
     "C13"
    ],
    "artifact": null,
-   "est_gpu_h": 0.15,
-   "est_usd": 0.4,
+   "est_gpu_h": 0.0,
+   "est_usd": 0.0,
    "depends_on": [
     "5c:K-posctrl"
    ]
@@ -2276,6 +2614,19 @@
    "id": "5b:F4",
    "row": "5b",
    "col": "F4",
+   "session": "S8",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "5b:F5",
+   "row": "5b",
+   "col": "F5",
    "session": "S8",
    "lane": "aws",
    "status": "NEW",
@@ -2431,6 +2782,19 @@
    "depends_on": []
   },
   {
+   "id": "5c:F5",
+   "row": "5c",
+   "col": "F5",
+   "session": "S1b",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "5c:H",
    "row": "5c",
    "col": "H",
@@ -2521,7 +2885,8 @@
    "est_usd": 2.0,
    "depends_on": [
     "5c:G"
-   ]
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
   },
   {
    "id": "5c:INS",
@@ -2605,6 +2970,19 @@
    "id": "6:F4",
    "row": "6",
    "col": "F4",
+   "session": "S8",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "6:F5",
+   "row": "6",
+   "col": "F5",
    "session": "S8",
    "lane": "vast-h100",
    "status": "NEW",
@@ -2747,6 +3125,19 @@
    "depends_on": []
   },
   {
+   "id": "7a:F5",
+   "row": "7a",
+   "col": "F5",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "7a:H",
    "row": "7a",
    "col": "H",
@@ -2791,6 +3182,32 @@
    "id": "7a:ppl",
    "row": "7a",
    "col": "ppl",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "7a:A",
+   "row": "7a",
+   "col": "A",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "7a:TQ",
+   "row": "7a",
+   "col": "TQ",
    "session": "S6",
    "lane": "vast-h100",
    "status": "NEW",
@@ -2865,7 +3282,8 @@
    "est_usd": 2.0,
    "depends_on": [
     "7a:G"
-   ]
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
   },
   {
    "id": "7a:REC-r512",
@@ -2962,6 +3380,19 @@
    "depends_on": []
   },
   {
+   "id": "7b:F5",
+   "row": "7b",
+   "col": "F5",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
    "id": "7b:H",
    "row": "7b",
    "col": "H",
@@ -3006,6 +3437,32 @@
    "id": "7b:ppl",
    "row": "7b",
    "col": "ppl",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "7b:A",
+   "row": "7b",
+   "col": "A",
+   "session": "S6",
+   "lane": "vast-h100",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "7b:TQ",
+   "row": "7b",
+   "col": "TQ",
    "session": "S6",
    "lane": "vast-h100",
    "status": "NEW",
@@ -3080,7 +3537,8 @@
    "est_usd": 2.0,
    "depends_on": [
     "7b:G"
-   ]
+   ],
+   "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless"
   },
   {
    "id": "7b:REC-r512",
@@ -3167,6 +3625,19 @@
    "id": "ctrl-g2:F4",
    "row": "ctrl-g2",
    "col": "F4",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "ctrl-g2:F5",
+   "row": "ctrl-g2",
+   "col": "F5",
    "session": "S3",
    "lane": "aws",
    "status": "NEW",
@@ -3299,6 +3770,19 @@
    "id": "ctrl-g1:F4",
    "row": "ctrl-g1",
    "col": "F4",
+   "session": "S3",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "ctrl-g1:F5",
+   "row": "ctrl-g1",
+   "col": "F5",
    "session": "S3",
    "lane": "aws",
    "status": "NEW",
@@ -3692,6 +4176,22 @@
     "2:REC-r512",
     "2:REC-r64"
    ]
+  },
+  {
+   "id": "4:REC-hosted",
+   "row": "4",
+   "col": "REC-hosted",
+   "session": "S9",
+   "lane": "hosted-lora",
+   "status": "PARKED",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 6.0,
+   "est_usd": 42.0,
+   "depends_on": [
+    "4:S9-pre"
+   ],
+   "reason": "confound 18: hosted LoRA is a separate labelled cell, never merged"
   },
   {
    "id": "4:S9-pre",

@@ -25,6 +25,8 @@ identity-pair floor). Every number here was read at the named artifact on the da
 | C15 | VALID | The recovery needs the pretrained substrate and enough adapter rank; a fair scratch init recovers nothing. | r512 LoRA @16k S = 0.646 (seeds 0.620/0.670/0.646); r8/r64 never leave chance CE; fair-scratch S = 0.016 → ΔS 0.642 [0.596, 0.693]; n_half ≈ 8–10k items | `paligemma2/research/2026-06-10_w17_result.md:55-70`; `…fair_scratch_access_result.md:24-49` | scratch control at matched budget; seed band | 2026-09-02 |
 | C16 | VALID | On the gemma-1 lineage, PaliGemma-1 re-learns MMLU far faster than scratch, and the robot-policy hop erases that re-learnability; no component of the network carries it. | r512 relearn @ n=8000: PG1 S 0.77 [0.70, 0.86], scratch-relative +0.745 [0.64, 0.86]; π0 0.01 [−0.07, 0.09] (= scratch); π0 − PG1 = −0.765 [−0.89, −0.65]; 8-cell component ladder all ≈ random (H_holistic) | `paligemma1-pi0/research/2026-07-03_endow_program_result.md:53-78` (ENDOW-R) | powered n=8000 after an n=1000 seed-noise false start (reported); random-init anchor | 2026-09-02 |
 
+| C17 | VALID-scoped | PaliGemma-2-10b keeps the vision skill its install bought (the A1 battery at 10B). | VQAv2 78.85 [78.62, 79.08]; per-tower swap S_A 0.9167 / S_B 0.1496 | `paligemma2/results/a1_10b/aggregate.json:17-106` (matrix audit 2026-09-02) | battery ceilings/floors from the A1 program | 2026-09-02 (from the audit; not re-read by the primary — re-verify before quoting in a result) |
+
 ## Retired phrasings (do not reuse)
 - "The crosscoder said features were preserved while MMLU broke" → C6 is VOID; the well-fit
   statement is C7 (scoped) and the text-forward version is C8 (untested).

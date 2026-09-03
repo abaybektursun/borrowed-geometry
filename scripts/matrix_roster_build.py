@@ -28,13 +28,14 @@ ROWS = {
     "ctrl-g2": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
     "ctrl-g1": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
 }
-BEH_ALL = ["S", "S-k", "F1", "F2", "F3", "F4", "H", "K", "RFP", "ppl"]
+BEH_ALL = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "RFP", "ppl"]
+AT_ROWS = {"2", "3b", "7a", "7b"}
 DONE = {  # (row, col) -> claim ids   (re-read, never re-run; S/K re-scored at 570 only)
     ("1a", "S"): ["C2"], ("1a", "K"): ["C2"], ("1a", "RFP"): ["C2"], ("1a", "REC"): ["C16"], ("1a", "O"): ["C2"],
     ("1b-pi0", "S"): ["C3"], ("1b-pi0", "K"): ["C3"], ("1b-pi0", "RFP"): ["C3"], ("1b-pi0", "REC"): ["C16"], ("1b-pi0", "O"): ["C3"],
     ("1b-pi05", "S"): ["C3"], ("1b-pi05", "K"): ["C3"], ("1b-pi05", "RFP"): ["C3"], ("1b-pi05", "O"): ["C3"],
     ("2", "S"): ["C1"], ("2", "K"): ["C1"], ("2", "G"): ["C4"], ("2", "W"): ["C5"], ("2", "REC-r512"): ["C14", "C15"], ("2", "O"): ["C5"],
-    ("2-10B", "O"): ["A1"],
+    ("2-10B", "O"): ["C17"],
     ("5", "S"): ["C13"], ("5", "K"): ["C13"],
 }
 U_ROWS = {"2", "3a", "3b", "3c-ER", "5", "7a", "7b", "4"}
@@ -54,6 +55,8 @@ def cell(row, col, session, lane, kind, status="NEW", claims=None, depends=None)
     h, usd = EST[kind]
     if row == "4":
         h, usd = h * 4, usd * 12
+    if status == "DONE":
+        h, usd = 0.0, 0.0
     return {"id": f"{row}:{col}", "row": row, "col": col, "session": session, "lane": lane, "status": status,
             "claim_ids": claims or [], "artifact": None, "est_gpu_h": h, "est_usd": usd, "depends_on": depends or []}
 
@@ -65,6 +68,9 @@ def build():
             st, cl = ("DONE", DONE[(row, col)]) if (row, col) in DONE else ("NEW", None)
             cells.append(cell(row, col, r["beh"], r["lane"], "beh", st, cl,
                               depends=["5c:K-posctrl"] if col == "K" and row != "5c" else []))
+        if row in AT_ROWS:
+            cells.append(cell(row, "A", r["beh"], r["lane"], "beh"))
+            cells.append(cell(row, "TQ", r["beh"], r["lane"], "beh"))
         if row in U_ROWS:
             cells.append(cell(row, "U", r["beh"], r["lane"], "U"))
         if row in P_ROWS:
@@ -75,9 +81,17 @@ def build():
         if row in G_ROWS or (row, "G") in DONE:
             st, cl = ("DONE", DONE[(row, "G")]) if (row, "G") in DONE else ("NEW", None)
             cells.append(cell(row, "G", r["graft"] or "S2", r["lane"], "G", st, cl))
-        if (row, "W") in DONE or row in {"3b", "5c", "7a", "7b"}:
+        if (row, "W") in DONE or row in G_ROWS:
             st, cl = ("DONE", DONE[(row, "W")]) if (row, "W") in DONE else ("NEW", None)
-            cells.append(cell(row, "W", r["graft"] or "S2", r["lane"], "W", st, cl, depends=[f"{row}:G"]))
+            c = cell(row, "W", r["graft"] or "S2", r["lane"], "W", st, cl, depends=[f"{row}:G"])
+            c["conditional_on"] = "G finds a band (§6.4); 5c runs as the negative control regardless"
+            cells.append(c)
+        if row == "2-10B":
+            c = cell(row, "G", "S6", "vast80", "G"); c["status"] = "PARKED"; c["reason"] = "two 10B copies exceed the L40S; runs if a Vast 80 GB slot is free after S6"; cells.append(c)
+        if row == "3c-ER":
+            c = cell(row, "G", "S5", r["lane"], "G"); c["conditional_on"] = "S-lost >= 0.3 on 3c-ER"; cells.append(c)
+        if (row, "REC") in DONE:
+            cells.append(cell(row, "REC-r512", r["rec"] or "S3", r["lane"], "REC-r512", "DONE", DONE[(row, "REC")]))
         if row in REC3:
             for rec in ("REC-full", "REC-r512", "REC-r64"):
                 st, cl = ("DONE", DONE[(row, rec)]) if (row, rec) in DONE else ("NEW", None)
@@ -106,6 +120,7 @@ def build():
     cells.append({"id": "2:recipe-invariance", "row": "2", "col": "recipe-invariance", "session": "S2", "lane": "aws",
                   "status": "NEW", "claim_ids": [], "artifact": None, "est_gpu_h": 0.0, "est_usd": 0.0,
                   "depends_on": ["2:REC-full", "2:REC-r512", "2:REC-r64"]})
+    c = cell("4", "REC-hosted", "S9", "hosted-lora", "REC-r512"); c["status"] = "PARKED"; c["reason"] = "confound 18: hosted LoRA is a separate labelled cell, never merged"; cells.append(c)
     cells.append({"id": "4:S9-pre", "row": "4", "col": "load-test", "session": "S9-pre", "lane": "vast-blackwell",
                   "status": "NEW", "artifact": None, "claim_ids": [], "est_gpu_h": 0.5, "est_usd": 5.0, "depends_on": []})
     cells.append({"id": "noether:W1", "row": "2", "col": "NOETHER-W1", "session": "S7", "lane": "aws", "status": "NEW",

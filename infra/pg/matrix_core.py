@@ -308,7 +308,8 @@ IM_PREDICTED_SIGNS = {  # frozen here (train task → {measured task: sign}); '0
     "mmlu_letter": {"mmlu_cloze": "0", "arith": "+0", "vqav2": "-", "refcoco": "-", "triviaqa_cloze": "0"},
     "vqav2": {"mmlu_letter": "-", "mmlu_cloze": "0", "refcoco": "+0", "triviaqa_cloze": "0"},
     "triviaqa_cloze": {"mmlu_cloze": "+", "mmlu_letter": "0", "vqav2": "0"},
-}
+    "arith": {"mmlu_letter": "+0", "mmlu_cloze": "0", "vqav2": "-"},
+}  # 15 cells, frozen 2026-09-02
 
 
 def im_sign_hits(observed: dict, predicted: dict = IM_PREDICTED_SIGNS, tol: float = 0.15) -> dict:
@@ -323,7 +324,7 @@ def im_sign_hits(observed: dict, predicted: dict = IM_PREDICTED_SIGNS, tol: floa
             ok = {"+": lo > 0, "-": hi < 0, "0": abs(pt) < tol, "+0": not (hi < -tol)}[sign]
             hits += int(ok)
     frac = hits / n if n else np.nan
-    return {"n": n, "hits": hits, "frac": float(frac), "separates": bool(n >= 6 and frac >= 0.7)}
+    return {"n": n, "hits": hits, "frac": float(frac), "separates": bool(n >= 12 and frac >= 0.7)}
 
 
 def construct_verdict(n_stage_hops: int, P_present_where_K_survives: bool, im_separates: bool) -> dict:
@@ -461,8 +462,9 @@ def _dryrun():
                            "refcoco": (-0.5, -0.6, -0.4), "triviaqa_cloze": (0.01, -0.1, 0.1)},
            "vqav2": {"mmlu_letter": (-0.5, -0.6, -0.4), "mmlu_cloze": (0.05, -0.05, 0.15), "refcoco": (0.1, 0.0, 0.2),
                      "triviaqa_cloze": (0.0, -0.1, 0.1)},
-           "triviaqa_cloze": {"mmlu_cloze": (0.2, 0.1, 0.3), "mmlu_letter": (0.05, -0.05, 0.15), "vqav2": (0.0, -0.1, 0.1)}}
-    im = im_sign_hits(obs); assert im["separates"] and im["n"] == 12, im
+           "triviaqa_cloze": {"mmlu_cloze": (0.2, 0.1, 0.3), "mmlu_letter": (0.05, -0.05, 0.15), "vqav2": (0.0, -0.1, 0.1)},
+           "arith": {"mmlu_letter": (0.1, 0.0, 0.2), "mmlu_cloze": (0.02, -0.1, 0.1), "vqav2": (-0.3, -0.4, -0.2)}}
+    im = im_sign_hits(obs); assert im["separates"] and im["n"] == 15, im
     obs_bad = {k: {mm: (0.0, -0.05, 0.05) for mm in v} for k, v in obs.items()}
     assert not im_sign_hits(obs_bad)["separates"]
     assert construct_verdict(2, True, True)["verdict"] == "H_construct"
