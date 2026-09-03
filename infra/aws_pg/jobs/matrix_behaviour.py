@@ -165,7 +165,13 @@ def items_manifest(items):
     if "probe_train" in items:
         man["probe_train"] = {"n": len(items["probe_train"]), "sha256": _sha256(items["probe_train"])}
     if "vision" in items:
-        man["vision"] = {k: {"n": len(v["indices"]), "sha256": _sha256(v)} for k, v in items["vision"].items()}
+        # The identity is the ROWS (indices + content hashes), not the record: `hash_path` says whether the
+        # hashes came from the cached 200-row subset or from materialising the split, and hashing the whole
+        # record would make the same frozen item set manifest differently on the two paths.
+        man["vision"] = {k: {"n": len(v["indices"]), "sha256": _sha256(v["hashes"]),
+                             "indices_sha256": _sha256(v["indices"]), "hash_path": v["hash_path"],
+                             "dataset": v["dataset"], "split": v["split"], "n_split": v["n_split"]}
+                         for k, v in items["vision"].items()}
     return man
 
 
@@ -255,7 +261,6 @@ def _o_column(member, vision, batch):
     greedy generate with the model's processor on REAL images) + the VQAv2/TextVQA 4-way candidate
     likelihood (the O every verdict consumes, §1.2). Molmo rows: infra.pg.vlm_skill_eval (ROW3, lazy)."""
     import numpy as np
-    from datasets import load_dataset
     fwd, model, proc, device = member["fwd"], member["model"], member["proc"], member["fwd"].device
     if member["shell"] == "molmo2":
         from infra.pg import vlm_skill_eval as VS
@@ -265,10 +270,11 @@ def _o_column(member, vision, batch):
     from infra.pg import battery_tasks as B
     out = {}
     rows = {}
-    for task, spec in vision.items():                  # full arrow load, rows by index (the E4/CARREL path; images needed)
-        ds = load_dataset(spec["dataset"], split=spec["split"])
-        rows[task] = [ds[int(i)] for i in spec["indices"]]
+    for task, spec in vision.items():                  # cached 200-row subset if present, else the full split
+        rows[task] = MI.vision_rows(task)[:len(spec["indices"])]
         assert len(spec["hashes"]) == len(rows[task]), (task, len(spec["hashes"]), len(rows[task]))
+        assert [r["_index"] for r in rows[task]] == list(spec["indices"]), \
+            f"O-{task}: the loaded rows are not the index list this run banked"
     # RefCOCO acc@0.5 and TextVQA ANLS: the battery's own TaskSpecs, verbatim
     for task, tspec in (("refcoco", B.REFCOCO_TASK), ("textvqa", B.TEXTVQA_TASK)):
         preds = E4._generate(model, proc, tspec, rows[task], device, batch)
@@ -814,7 +820,9 @@ def _dryrun(a):
     me = sys.modules[__name__]
     MI._hf = MI.fake_load_dataset                                   # every item builder → synthetic rows
     MI.vision_index_lists = lambda *a, **k: {t: {"dataset": f"stub/{t}", "split": "val", "indices": list(range(200)),
-                                                 "hashes": [f"{t}{i}" for i in range(200)]} for t in ("refcoco", "vqav2", "textvqa")}
+                                                 "hashes": [f"{t}{i}" for i in range(200)], "n_split": 1000,
+                                                 "hash_path": "stub"} for t in ("refcoco", "vqav2", "textvqa")}
+    MI.vision_rows = lambda task, load_dataset=None: [{"_index": i} for i in range(200)]
     MM.hf_files = lambda repo, revision=None: "/nonexistent"
     MM.repo_hashes = lambda repo, local: {"repo": repo, "sha": MM.KNOWN[repo]["sha"], "stub": True}
     MM.load_pair = lambda row, device, which, adapter_path=None: _stub_member(which, row)

@@ -51,6 +51,11 @@ Sets:
                              full-split permutation costs the whole split; never the default). Canonical
                              ids `lmms-lab-encoder/*` (legacy `lmms-lab/*` aliases recorded). The record
                              says which path produced its hashes.
+  vision_rows(task)          THE loader for the O column: the 200 scored rows WITH images, in index-list
+                             order, each carrying `_index`. Takes the cached eval subset when it is on
+                             the box (verified row by row first) and falls back to materialising the
+                             split otherwise. Every O-column caller goes through this.
+  build_vision_subset()      SEEDER ONLY: writes that subset once, on a CPU box, from the canonical path.
   vqav2_train(n, seed)       VQAv2 train from a 6-shard prefix (≈ 21k rows ≥ the 16k REH dose; transfer_a1
                              pattern), hash-disjoint from the eval list.
   manifest()                 {name: {n, sha256(json)}} for every set above + the U set (two_hop_items).
@@ -64,6 +69,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import os
 import random
 
 import numpy as np
@@ -431,21 +437,120 @@ def _stream_rows(ld, repo: str, split: str, indices: list, columns) -> list:
     return [rows[i] for i in indices]
 
 
+# ------------------------------------------------------- the 200 scored rows, not the split they came from
+# WHY (2026-09-03, measured): `_select_rows` above materialises the WHOLE split to read 200 rows —
+# 214,354 image-bearing rows for VQAv2 — so two jobs each spent > 1 h pulling vision data from the hub
+# at ~2.8 MB/s before their first GPU stage, and the seeded image cache came to 181.8 GB, which does not
+# fit a 200 GB job volume beside a row's weights and was therefore gated off and unused.
+# THE SUBSET is the 200 rows themselves, images included, written once on a CPU box as a
+# `datasets.save_to_disk` directory (tens of MB per task) and restored by `run_job.sh` into
+# `EVAL_SUBSET_DIR`. It is a CACHE: absent, every path below falls back to materialising the split.
+# IDENTITY IS THE BAR, NOT SPEED. The frozen index (`vision_eval_index.json`, git-tracked, built by
+# `seed_eval_subsets_cpu.sh` from the canonical arrow-select path) holds the indices and the per-row
+# light-column hashes. EVERY load re-derives the permutation from (seed, n_split), checks the subset's
+# `_index` column against it, and re-hashes every row's light columns against the frozen hash. Nothing
+# restored from S3 is trusted; a single mismatch raises rather than scoring a different item set.
+EVAL_SUBSET_DIR = os.environ.get("PG_EVAL_SUBSETS", "/opt/hf-cache/eval_subsets")
+FROZEN_VISION_INDEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vision_eval_index.json")
+
+
+def frozen_vision_index() -> dict:
+    """The git-tracked frozen index lists (indices + per-row hashes). This file is the authority a
+    cached subset is checked against, so it is a hard requirement wherever a subset is used."""
+    with open(FROZEN_VISION_INDEX) as f:
+        return json.load(f)
+
+
+def verify_vision_subset(ds, frozen: dict, task: str) -> list:
+    """Row-by-row identity of a cached subset against the frozen index. Returns the recomputed hashes.
+    Three independent checks, all fatal: the frozen indices ARE the (seed, n_split) permutation; the
+    subset rows are those indices, in that order; every row's light-column hash is the frozen one."""
+    cols = list(frozen["columns"])
+    idx = _perm_indices(frozen["seed"], frozen["n_split"], frozen["n"])
+    assert idx == list(frozen["indices"]), \
+        f"{task}: the frozen indices are not the seed-{frozen['seed']} permutation of {frozen['n_split']} rows"
+    assert len(ds) == frozen["n"], f"{task}: subset holds {len(ds)} rows, the frozen index wants {frozen['n']}"
+    assert [int(i) for i in ds["_index"]] == idx, f"{task}: subset row order is not the index-list order"
+    vals = {c: ds.select_columns(cols)[c] for c in cols}   # light columns only: no image decode
+    got = [_row_hash({c: vals[c][k] for c in cols}) for k in range(len(ds))]
+    bad = [k for k, (a, b) in enumerate(zip(got, frozen["hashes"])) if a != b]
+    assert not bad, (f"{task}: {len(bad)} of {frozen['n']} cached rows do not match the frozen row hash "
+                     f"(first offenders at list positions {bad[:5]}) — refusing to score them")
+    return got
+
+
+def _open_vision_subset(task: str):
+    """The cached subset for `task`, or None when this box has none. Not a try/except: a subset
+    directory that exists but cannot be read or verified must raise, not degrade to a silent refetch."""
+    d = os.path.join(EVAL_SUBSET_DIR, task)
+    if not os.path.isdir(d):
+        return None
+    from datasets import load_from_disk
+    return load_from_disk(d)
+
+
+def vision_rows(task: str, load_dataset=None) -> list:
+    """The 200 scored rows of `task` WITH images, in index-list order, each carrying `_index`.
+    Cached subset first (verified against the frozen index); the full split only as the fallback."""
+    assert task in VISION, task
+    ds = _open_vision_subset(task)
+    if ds is not None:
+        verify_vision_subset(ds, frozen_vision_index()[task], task)
+        return [dict(ds[k]) for k in range(len(ds))]
+    spec = VISION[task]
+    full = (load_dataset or _hf)(spec["dataset"], split=spec["split"])
+    idx = _perm_indices(VISION_SEED, len(full), VISION_N)
+    rows = [dict(full[int(i)]) for i in idx]
+    for r, i in zip(rows, idx):
+        r["_index"] = int(i)
+    return rows
+
+
+def build_vision_subset(task: str, out_dir: str, load_dataset=None, split_rows=None) -> dict:
+    """SEEDER ONLY (`infra/aws_pg/seed_eval_subsets_cpu.sh`, CPU box): materialise the split ONCE, write
+    the 200 scored rows (images included) to `out_dir`, and return the frozen index record for `task`.
+    The hashes are the CANONICAL ones — `_select_rows` on the same split on the same box — and the
+    written subset is reloaded and re-verified against them before this returns."""
+    spec = VISION[task]
+    ld, nrows = load_dataset or _hf, split_rows or _hf_split_rows
+    n_split = nrows(spec["dataset"], spec["split"])
+    idx = _perm_indices(VISION_SEED, n_split, VISION_N)
+    full = ld(spec["dataset"], split=spec["split"])
+    assert len(full) == n_split, f"{task}: split holds {len(full)} rows, `split_rows` says {n_split}"
+    hashes = [_row_hash(r) for r in _select_rows(ld, spec["dataset"], spec["split"], idx, spec["columns"])]
+    assert len(set(hashes)) == len(hashes), f"{task}: duplicate row hashes in the canonical list"
+    sub = full.select(idx).flatten_indices().add_column("_index", [int(i) for i in idx])
+    sub.save_to_disk(out_dir)
+    frozen = {**spec, "columns": list(spec["columns"]), "seed": VISION_SEED, "n": VISION_N,
+              "n_split": n_split, "indices": idx, "hashes": hashes}
+    from datasets import load_from_disk
+    verify_vision_subset(load_from_disk(out_dir), frozen, task)
+    return frozen
+
+
 def vision_index_lists(load_dataset=None, split_rows=None, light=False) -> dict:
-    """Index derivation is free (hub `num_examples`); the 200 row hashes come from the arrow split
-    (`hash_path` "arrow-select") or, with `light=True`, the capped streaming path ("streaming-light")."""
+    """Index derivation is free (hub `num_examples`); the 200 row hashes come from the cached subset
+    (`hash_path` "subset-cached", verified against the frozen index), else the arrow split
+    ("arrow-select"), else with `light=True` the capped streaming path ("streaming-light").
+    `hash_path` names the provenance of the hashes and so enters `manifest()`'s sha256; the identity a
+    reader compares across runs is `indices` + `hashes`, which the three paths agree on by assertion."""
     ld, nrows = load_dataset or _hf, split_rows or _hf_split_rows
     fetch, path = (_stream_rows, "streaming-light") if light else (_select_rows, "arrow-select")
     out = {}
     for task, spec in VISION.items():
-        n_split = nrows(spec["dataset"], spec["split"])
-        idx = _perm_indices(VISION_SEED, n_split, VISION_N)
-        rows = fetch(ld, spec["dataset"], spec["split"], idx, spec["columns"])
-        hashes = [_row_hash(r) for r in rows]
+        ds = None if light else _open_vision_subset(task)
+        if ds is not None:
+            fz = frozen_vision_index()[task]
+            n_split, idx, hashes, hp = fz["n_split"], list(fz["indices"]), verify_vision_subset(ds, fz, task), "subset-cached"
+        else:
+            n_split = nrows(spec["dataset"], spec["split"])
+            idx = _perm_indices(VISION_SEED, n_split, VISION_N)
+            hashes = [_row_hash(r) for r in fetch(ld, spec["dataset"], spec["split"], idx, spec["columns"])]
+            hp = path
         assert len(set(hashes)) == len(hashes), \
             f"vision_index_lists[{task}]: {len(hashes) - len(set(hashes))} duplicate row hashes"
         out[task] = {**spec, "columns": list(spec["columns"]), "seed": VISION_SEED, "n_split": n_split,
-                     "indices": idx, "hashes": hashes, "hash_path": path}
+                     "indices": idx, "hashes": hashes, "hash_path": hp}
     return out
 
 
@@ -511,6 +616,12 @@ class _FakeStream:
             yield {c: r[c] for c in self.columns} if self.columns else dict(r)
 
 
+class _FakeSubset(_FakeSplit):
+    """Enough of a `save_to_disk` subset for `verify_vision_subset`: len, column access, select_columns."""
+    def select_columns(self, columns):
+        return _FakeSubset({c: r[c] for c in columns} for r in self)
+
+
 FAKE_VISION_ROWS = 1000
 
 
@@ -554,6 +665,8 @@ def fake_load_dataset(repo, config=None, split=None, streaming=False, **kw):
 
 
 def _dryrun():
+    global EVAL_SUBSET_DIR
+    EVAL_SUBSET_DIR = "/nonexistent/pg-eval-subsets"    # the synthetic paths must never read a real cache
     ld, sr = fake_load_dataset, fake_split_rows
     disc, conf = mmlu_eval("discovery", ld), mmlu_eval("confirmation", ld)
     assert len(disc) == len(conf) == 285 and disc[0]["subject"] == "abstract_algebra"
@@ -602,6 +715,26 @@ def _dryrun():
     assert vis["vqav2"]["hashes"][0] == _row_hash({"question": f"validation q{i0}", "question_id": f"validation-{i0}"})
     assert vis["refcoco"]["hashes"][0] == _row_hash({"answer": [f"expr {vis['refcoco']['indices'][0]}"],
                                                      "bbox": [vis["refcoco"]["indices"][0]] * 2 + [10, 10]})
+    # the eval-subset cache: the verifier ACCEPTS the canonical rows and REFUSES every tampered one.
+    # This gate is what stands between a 30 MB cache and silently scoring a different frozen item set,
+    # so it is exercised here rather than trusted.
+    fz = {**vis["vqav2"], "n": VISION_N}
+    canon = _select_rows(ld, fz["dataset"], fz["split"], fz["indices"], fz["columns"])
+    good = _FakeSubset([{**r, "_index": i} for r, i in zip(canon, fz["indices"])])
+    assert verify_vision_subset(good, fz, "vqav2") == fz["hashes"]
+    tampered = (("swapped rows", [good[1], good[0]] + list(good[2:])),
+                ("edited content", [{**good[0], "question": "tampered"}] + list(good[1:])),
+                ("short list", list(good[:VISION_N - 1])),
+                ("wrong n_split", None))
+    for name, rows in tampered:
+        f2 = {**fz, "n_split": fz["n_split"] + 1} if rows is None else fz
+        try:
+            verify_vision_subset(good if rows is None else _FakeSubset(rows), f2, "vqav2")
+            raise SystemExit(f"verify_vision_subset accepted a subset with {name}")
+        except AssertionError:
+            pass
+    assert _open_vision_subset("vqav2") is None                       # no cache on this box -> split path
+
     vt = vqav2_train(16000, 0, ld, sr)                                # the 16k REH dose fits the shard prefix
     assert len(vt["indices"]) == 16000 == len(set(vt["indices"])) and not (set(vt["hashes"]) & set(vis["vqav2"]["hashes"]))
     assert len(VQAV2_TRAIN_SHARDS) >= 6

@@ -75,7 +75,7 @@ from infra.pg.battery_tasks import (_anls_one, _decode_loc_box, _iou, _refcoco_e
                                     _textvqa_answers, _textvqa_majority)
 from infra.pg.format_readouts import _record
 from infra.pg.matrix_forward import MOLMO_IMAGE_PLACEHOLDER, Molmo2Forward
-from infra.pg.matrix_items import VISION, VISION_N, VISION_SEED, _hf, _perm_indices, _vqa_hash
+from infra.pg.matrix_items import VISION, VISION_N, VISION_SEED, _perm_indices, _row_hash, vision_rows
 from infra.pg.transfer_a1 import vqa_normalize, vqa_soft_accuracy
 
 TASKS = ("refcoco", "vqav2", "textvqa")
@@ -209,26 +209,24 @@ def box_area_frac(box) -> float:
 
 # ----------------------------------------------------------------------------------------- items
 def load_rows(task: str, load_dataset=None) -> list:
-    """The fixed 200 rows of `task` (materialised dicts, PIL images), in `vision_index_lists` order."""
+    """The fixed 200 rows of `task` (materialised dicts, PIL images), in `vision_index_lists` order.
+    Delegated to `matrix_items.vision_rows`, which takes the cached 200-row eval subset when the box
+    has one (verified row by row against the frozen index) and materialises the split otherwise."""
     assert task in TASKS, task
-    repo, split = VISION[task]
-    ds = (load_dataset or _hf)(repo, split=split)
-    idx = _perm_indices(VISION_SEED, len(ds), VISION_N)
-    rows = [dict(ds[int(i)]) for i in idx]
-    for r, i in zip(rows, idx):
-        r["_index"] = int(i)
-    return rows
+    return vision_rows(task, load_dataset)
 
 
 def item_hashes(task: str, rows: list) -> list:
-    """VQAv2: `matrix_items._vqa_hash(question, question_id)` — identical to the manifest hashes.
-    Others: `_vqa_hash(text, '<split>-<split index>')` (fixed by the index list)."""
-    split = VISION[task][1]
-    if task == "vqav2":
-        return [_vqa_hash(r["question"], r["question_id"]) for r in rows]
-    if task == "textvqa":
-        return [_vqa_hash(r["question"], f"{split}-{r['_index']}") for r in rows]
-    return [_vqa_hash(_refcoco_expr(r), f"{split}-{r['_index']}") for r in rows]
+    """The frozen per-row content hashes: `matrix_items._row_hash` over the task's light columns — the
+    same function over the same columns `vision_index_lists` records, so a record's `per_item_hash` is
+    identical to the manifest's by construction (which is what this function always promised).
+    FIXED 2026-09-03 (SUBSETS agent, on READOUTS' surface): this called `matrix_items._vqa_hash`, a name
+    matrix_items DROPPED in d8a3728c when the row hash became content-based. The stale import made this
+    whole module unimportable — `python -m infra.pg.vlm_skill_eval` died at line 78 — so the Molmo O
+    column could not have run. READOUTS: if a different key was intended, it must still equal the
+    manifest hash for the same row, or the O records cannot be aligned to the frozen item set."""
+    cols = VISION[task]["columns"]
+    return [_row_hash({c: r[c] for c in cols}) for r in rows]
 
 
 def human_answers(task: str, row: dict) -> list:
@@ -462,7 +460,7 @@ class _StubForward:
 
 def _dryrun():
     import math
-    from infra.pg.matrix_items import fake_load_dataset, vision_index_lists
+    from infra.pg.matrix_items import fake_load_dataset, fake_split_rows, vision_index_lists
     P = molmo2_prompts()
     # prompt construction == the chat template's rendering
     assert P["vqav2"]({"question": "How many dogs?"}) == \
@@ -493,8 +491,12 @@ def _dryrun():
     assert _anls_one("coca cola", "coca cola") == 1.0 and _anls_one("pepsi", "coca cola") == 0.0
     # index identity with the READOUTS list
     fake = fake_load_dataset
-    ds = fake(VISION["vqav2"][0], split="validation")
-    assert _perm_indices(VISION_SEED, len(ds), VISION_N) == vision_index_lists(fake)["vqav2"]["indices"]
+    ds = fake(VISION["vqav2"]["dataset"], split="validation")
+    idx = _perm_indices(VISION_SEED, len(ds), VISION_N)
+    assert idx == vision_index_lists(fake, fake_split_rows)["vqav2"]["indices"]
+    # load_rows delegates to matrix_items.vision_rows: same rows, same order, `_index` carried
+    lr = load_rows("vqav2", fake)
+    assert [r["_index"] for r in lr] == idx and len(lr) == VISION_N
 
     # candidate sets: 4 distinct normalised options, gold present
     rows_v = _stub_rows("vqav2")
@@ -535,7 +537,10 @@ def _dryrun():
     assert rv["col"] == "vqav2" and rv["floor"] == 0.0 and rv["per_item"][1] == 0.0 and rv["per_item"][2] == 1.0
     assert rv["extra"]["em_per_item"][1] == 0 and rv["extra"]["em_per_item"][2] == 1 and rv["extra"]["em_acc"] == 7 / 8
     assert all(x in (0.0, 1.0) or 0 < x < 1 for x in rv["per_item"]) and math.isfinite(rv["extra"]["anls_mean"])
-    assert item_hashes("vqav2", rows_v) == [_vqa_hash(r["question"], r["question_id"]) for r in rows_v]
+    # per-item hashes ARE the frozen manifest hashes: same function, same light columns, same values
+    ih = item_hashes("vqav2", rows_v)
+    assert ih == [_row_hash({"question": r["question"], "question_id": r["question_id"]}) for r in rows_v]
+    assert len(set(ih)) == len(ih) and all(len(h) == 12 for h in ih)
 
     rc = vqa_cand("vqav2", fv, rows_v, P["vqav2"], cs)
     assert rc["col"] == "vqav2_cand" and rc["floor"] == FLOOR_CAND and rc["per_item"][1] == 0 and sum(rc["per_item"]) == 7

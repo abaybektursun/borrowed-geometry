@@ -175,10 +175,12 @@ fi
 # at all — it is seeded, and it is not restorable onto this instance shape until either the science
 # call is narrowed or this sync learns to take one split's arrow files. Restore rate measured at
 # ~110 MB/s (25 GB in 3m45s, i-0e0e7d8859a6e3101).
-# PG_DATASETS_VISION=1 exists for a shape with the disk for it; what it replaces is a 1.8 h hub
-# pull. The real fix is upstream, in the science code: `vqav2_train` already restricts itself with
-# `data_files=`, and `_select_rows` doing the same would shrink this cache ~100x and make it a safe
-# default for every row.
+# THAT REAL FIX LANDED, 2026-09-03 (SUBSETS agent). The eval-split half of the image cache is GONE
+# from S3 — the eval subsets below replace it — so PG_DATASETS_VISION=1 no longer restores the
+# RefCOCO testA / TextVQA validation / VQAv2 validation splits: they are not there. What survives
+# under the image includes is the 3.71 GB the REH recovery arm actually needs and can hold, the six
+# VQAv2 `train-*-of-00136` shards plus their arrow build (`matrix_items.vqav2_train`, 19,578 rows) —
+# already narrowed by `data_files=`, which is exactly the pattern `_select_rows` now follows.
 # --exclude '*blobs/*' is belt-and-braces: the seeder already excludes blobs at UPLOAD (symlinks are
 # dereferenced by `aws s3 sync`, so `snapshots/` alone is complete). Nothing here should match; if a
 # future seed uploads blobs, this keeps the job from paying for them twice. NOTE: the seeder's own
@@ -190,9 +192,29 @@ echo "syncing text evaluation datasets from $DATASETS_S3 ..."
 time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*' \
   --include '*mmlu*' --include '*wikitext*' --include '*wmdp*' --include '*trivia_qa*' \
   --exclude '*blobs/*' --exclude 'xet/*' --region us-east-1
+# THE 200 SCORED ROWS, NOT THE SPLIT THEY CAME FROM (2026-09-03). The image sync below is what does
+# not fit; this is its replacement. `seed_eval_subsets_cpu.sh` writes one `save_to_disk` directory per
+# vision task holding exactly the 200 rows the frozen index lists name, images included — tens of MB
+# per task against tens of GB for the split. `matrix_items.vision_rows` reads them from here (default
+# PG_EVAL_SUBSETS=/opt/hf-cache/eval_subsets) and re-verifies every row's content hash against the
+# git-tracked `infra/pg/vision_eval_index.json` before scoring, so a corrupted or stale subset raises
+# instead of scoring a different item set. Absent, the O column falls back to materialising the split.
+# Gated on the seeder's DONE marker, which it writes LAST — after publishing and after its own
+# offline restore probe. A half-published prefix restored mid-seed would be a subset the job cannot
+# verify, and the verifier's job is to raise, so the sync must not start one.
+SUBSETS_S3="${PG_EVAL_SUBSETS_S3:-s3://$B/datasets/eval_subsets/}"
+if aws s3 ls "${SUBSETS_S3}DONE" --region us-east-1 >/dev/null 2>&1; then
+  echo "syncing the vision eval subsets (the 200 scored rows) ..."
+  time aws s3 sync "$SUBSETS_S3" /opt/hf-cache/eval_subsets/ \
+    --exclude 'seed.log' --exclude 'DONE' --region us-east-1
+  du -sh /opt/hf-cache/eval_subsets || true
+else
+  echo "no published vision eval subsets at $SUBSETS_S3 (no DONE marker) — O falls back to the split"
+fi
 if [ "${PG_DATASETS_VISION:-0}" = "1" ]; then
-  echo "PG_DATASETS_VISION=1: syncing the image evaluation datasets (181.8 GB — see the note above; "
-  echo "this does NOT fit a 200 GB root volume beside a row's weights) ..."
+  echo "PG_DATASETS_VISION=1: syncing what is left of the image cache — 3.71 GB, the VQAv2 REH train"
+  echo "shards and their arrow build. The 178.08 GB of eval splits were deleted on 2026-09-03; the"
+  echo "eval subsets above replace them. Set this for a row whose recovery arm is REH or --im."
   time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*' \
     --include '*RefCOCO*' --include '*ref_coco*' --include '*textvqa*' \
     --include '*VQAv2*' --include '*vq_av2*' \
