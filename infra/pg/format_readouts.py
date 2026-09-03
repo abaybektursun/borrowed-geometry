@@ -71,14 +71,23 @@ def _derangement(rng: random.Random, n: int) -> list:
             return p
 
 
-def _letter_read(fwd, prompts: list, ids: list):
+def _letter_read(fwd, prompts: list, ids: list, alt_ids: list = None):
     """Per prompt: logits at `ids` (n, k), argmax-in-ids flag (n,), probability mass on ids (n,).
-    Reduced per batch so the (B, V) logits are never kept."""
+    Reduced per batch so the (B, V) logits are never kept.
+    Also banked from the SAME forward at zero extra cost (smoke 4, 2026-09-03): the argmax token id and
+    its probability per item (`top`), and, when `alt_ids` is given, the same three statistics for a second
+    answer surface. Why: in the blank-image shell the PaliGemma processor appends a trailing newline, so
+    the model answers with the NO-SPACE letter and the space-prefixed surface carries ~1e-7 of the mass —
+    the healthy model reads as 'off-format' while its restricted 4-way ranking still works. Both surfaces
+    are recorded so the format artifact can be separated from the fine-tune's effect."""
     ids = [int(i) for i in ids]
     assert len(ids) == len(set(ids)), f"letter ids collide: {ids}"
+    alt_ids = [int(i) for i in alt_ids] if alt_ids else None
     bs = int(fwd.batch_size)
     assert bs >= 1
     scores, in_ids, p_any = [], [], []
+    top_ids, top_p = [], []
+    alt_scores, alt_in, alt_p = [], [], []
     for s in range(0, len(prompts), bs):
         chunk = prompts[s:s + bs]
         L = _np(fwd.next_token_logits(chunk))
@@ -88,9 +97,22 @@ def _letter_read(fwd, prompts: list, ids: list):
         m = L.max(axis=1, keepdims=True)
         lse = m[:, 0] + np.log(np.exp(L - m).sum(axis=1))
         scores.append(sub)
-        in_ids.append(np.isin(L.argmax(axis=1), ids))
+        am = L.argmax(axis=1)
+        in_ids.append(np.isin(am, ids))
         p_any.append(np.exp(sub - lse[:, None]).sum(axis=1))
-    return np.concatenate(scores), np.concatenate(in_ids), np.concatenate(p_any)
+        top_ids.append(am)
+        top_p.append(np.exp(L[np.arange(L.shape[0]), am] - lse))
+        if alt_ids is not None:
+            asub = L[:, alt_ids]
+            alt_scores.append(asub)
+            alt_in.append(np.isin(am, alt_ids))
+            alt_p.append(np.exp(asub - lse[:, None]).sum(axis=1))
+    out = {"scores": np.concatenate(scores), "in_ids": np.concatenate(in_ids), "p_any": np.concatenate(p_any),
+           "top_ids": np.concatenate(top_ids), "top_p": np.concatenate(top_p)}
+    if alt_ids is not None:
+        out["alt"] = {"ids": alt_ids, "scores": np.concatenate(alt_scores),
+                      "in_ids": np.concatenate(alt_in), "p_any": np.concatenate(alt_p)}
+    return out
 
 
 def _cloze_read(fwd, prompts: list, options: list):
@@ -138,12 +160,31 @@ def _shots(dev_shots, subject, k):
     return rows
 
 
-def _letter_readout(fwd, col, prompts, ids, golds, hashes, extra, floor=FLOOR_LETTER) -> dict:
-    scores, in_ids, p_any = _letter_read(fwd, prompts, ids)
+def _top_summary(top_ids, top_p, k: int = 5) -> list:
+    """The k most frequent argmax tokens with their share of items and mean probability — the diagnostic
+    that names what the model actually wants to say at the read position (smoke 4)."""
+    ids, counts = np.unique(top_ids, return_counts=True)
+    order = np.argsort(-counts)[:k]
+    return [{"id": int(ids[i]), "frac_items": float(counts[i] / len(top_ids)),
+             "mean_p": float(top_p[top_ids == ids[i]].mean())} for i in order]
+
+
+def _letter_readout(fwd, col, prompts, ids, golds, hashes, extra, floor=FLOOR_LETTER, alt_ids=None) -> dict:
+    r = _letter_read(fwd, prompts, ids, alt_ids)
+    scores, in_ids, p_any = r["scores"], r["in_ids"], r["p_any"]
     pred = scores.argmax(axis=1)
     golds = np.asarray(golds, int)
     extra = {**extra, "argmax_in_letters_frac": float(in_ids.mean()), "p_any_letter": float(p_any.mean()),
-             "letter_ids": [int(i) for i in ids], "key": golds.tolist(), "prompt_example": prompts[0]}
+             "letter_ids": [int(i) for i in ids], "key": golds.tolist(), "prompt_example": prompts[0],
+             "top_tokens": _top_summary(r["top_ids"], r["top_p"])}
+    if "alt" in r:
+        a = r["alt"]
+        apred = a["scores"].argmax(axis=1)
+        extra["alt_surface"] = {"letter_ids": a["ids"], "acc": float((apred == golds).mean()),
+                                "per_item": [int(x) for x in (apred == golds)], "pred": [int(p) for p in apred],
+                                "argmax_in_letters_frac": float(a["in_ids"].mean()),
+                                "p_any_letter": float(a["p_any"].mean()),
+                                "per_item_scores": a["scores"].tolist()}
     return _record(col, floor, pred == golds, hashes, scores.tolist(), pred, extra)
 
 
@@ -209,8 +250,11 @@ def _hashes(items):
 def S(fwd, items, shots: int, dev_shots=None) -> dict:
     dev_shots = dev_shots or MI.mmlu_dev_shots
     prompts = [s_prompt(it, _shots(dev_shots, it["subject"], shots)) for it in items]
+    # alt surface = the NO-SPACE letters: in the blank-image shell the processor's trailing newline makes
+    # them the on-format answer (smoke 4). Same forward, four more logit columns, no extra compute.
     return _letter_readout(fwd, "S" if shots == 5 else f"S-{shots}", prompts, fwd.letter_ids(CHOICES, True),
-                           [it["answer"] for it in items], _hashes(items), {"shots": shots})
+                           [it["answer"] for it in items], _hashes(items), {"shots": shots},
+                           alt_ids=fwd.letter_ids(CHOICES, False))
 
 
 def f1_items(items, seed=SEED) -> list:
@@ -253,7 +297,8 @@ def F3(fwd, items, shots=5, dev_shots=None) -> dict:
         for k in range(4):
             prompts.append(prefix + _block_verify(it["question"], it["choices"], it["choices"][k]))
             is_gold.append(k == int(it["answer"]))
-    scores, in_ids, p_any = _letter_read(fwd, prompts, fwd.letter_ids(YESNO, True))
+    _r3 = _letter_read(fwd, prompts, fwd.letter_ids(YESNO, True))
+    scores, in_ids, p_any = _r3["scores"], _r3["in_ids"], _r3["p_any"]
     margin = (scores[:, 0] - scores[:, 1]).reshape(len(items), 4)
     said_yes = margin > 0
     gold = np.asarray(is_gold, bool).reshape(len(items), 4)

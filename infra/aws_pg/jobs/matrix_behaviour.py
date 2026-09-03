@@ -90,6 +90,19 @@ class Job:
 
     def bank(self, col, model, half, rec):
         self.m["cols"].setdefault(col, {}).setdefault(model, {})[half] = rec
+        # smoke 4 (2026-09-03): the letter readout banks a second answer surface from the same forward.
+        # In the blank-image shell the processor appends a newline, so the NO-SPACE letters are the
+        # on-format answer there; `<col>-native` carries them as a full column so the format artifact and
+        # the fine-tune's effect can be separated (spec confound 31). Zero extra compute.
+        alt = rec.get("extra", {}).get("alt_surface") if isinstance(rec, dict) else None
+        if alt:
+            nat = {"col": col + "-native", "acc": alt["acc"], "n": len(alt["per_item"]), "floor": rec["floor"],
+                   "per_item": alt["per_item"], "per_item_hash": rec["per_item_hash"],
+                   "per_item_scores": alt["per_item_scores"], "pred": alt["pred"],
+                   "extra": {"surface": "no-space letters", "letter_ids": alt["letter_ids"],
+                             "argmax_in_letters_frac": alt["argmax_in_letters_frac"],
+                             "p_any_letter": alt["p_any_letter"], "primary_acc": rec["acc"]}}
+            self.m["cols"].setdefault(col + "-native", {}).setdefault(model, {})[half] = nat
         _write_json(os.path.join(self.per_item_dir, f"{col}_{model}_{half}.json"), rec)
         self.write()
         acc = rec.get("acc") if isinstance(rec, dict) else None
@@ -394,6 +407,14 @@ def gates_stage(job, cols, halves):
         if st is not None and kt is not None and "K" in cols:
             g.setdefault("shell_parity", {})[half] = MC.k_shell_parity(kt["acc"], _rec(job, "K", "before", half)["acc"],
                                                                         st["acc"], sb["acc"])
+            # confound 31: the same parity on the shell's NATIVE letter surface. If the primary surface
+            # fails parity and the native one passes, the shell's letter loss is a prompt-format artifact
+            # of the processor's trailing newline, not a property of the model.
+            sn = _rec(job, "S-native", "before", half)
+            if sn is not None:
+                g["shell_parity"][half]["S_shell_native"] = MC.k_shell_parity(
+                    kt["acc"], _rec(job, "K", "before", half)["acc"], st["acc"], sn["acc"])["S_shell"]
+                g["shell_parity"][half]["S_text_vs_native_delta"] = float(st["acc"] - sn["acc"])
     if "U" in cols:
         u, us = _rec(job, "U", "before", "all"), _rec(job, "U-shortcut", "before", "all")
         g["u_valid"] = MC.u_valid(u["acc"], us["acc"]) if u.get("status") != "VOID-tokenizer" else {"U": "VOID-tokenizer"}
