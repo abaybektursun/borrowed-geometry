@@ -432,8 +432,12 @@ def lost_stage(job, cols, halves):
             a, b = lost["S"].get(half, {}), lost["S-0"].get(half, {})
             if a.get("status") in ("ok", "below-floor") and b.get("status") in ("ok", "below-floor"):
                 lost.setdefault("sk_repairable", {})[half] = MC.sk_repairable(a["lost"], b["lost"])
-    job.m["controls"]["lost"] = {c: {h: {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in r.items()}
-                                     for h, r in hs.items()} for c, hs in lost.items()}
+    def _scrub(r):
+        """NaN → None for JSON. A per-half record is a dict; `sk_repairable` is a bare bool (smoke 4)."""
+        if not isinstance(r, dict):
+            return r
+        return {k: (None if isinstance(v, float) and np.isnan(v) else _scrub(v)) for k, v in r.items()}
+    job.m["controls"]["lost"] = {c: {h: _scrub(r) for h, r in hs.items()} for c, hs in lost.items()}
     job.stage("lost")
 
 

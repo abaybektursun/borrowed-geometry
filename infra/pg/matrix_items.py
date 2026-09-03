@@ -26,11 +26,13 @@ Sets:
                              `Dataset.shuffle(seed=1337).select(range(200))` yields, i.e. e4_capability's
                              O eval list (seed 1337; battery_tasks carries no VQAv2 list). n_split comes
                              from the hub metadata (`load_dataset_builder(...).info.splits[split]
-                             .num_examples`, no download) and the 200 rows are fetched through a STREAMING
-                             iterator restricted to light columns — the split is never materialised on
-                             disk (the disk-trap rule). Canonical ids `lmms-lab-encoder/*` (legacy
-                             `lmms-lab/*` aliases recorded). Per-row content hashes let the evaluator
-                             verify each selected row (and catch any streaming-vs-arrow order mismatch).
+                             .num_examples`, no download); the 200 rows' light-column hashes come from the
+                             on-disk arrow split via `.select(sorted)` (default, "arrow-select" — the GPU
+                             box needs the split for images anyway) or, `light=True`, a streaming iterator
+                             capped at the max index ("streaming-light" — reads every shard up to it, so a
+                             full-split permutation costs the whole split; never the default). Canonical
+                             ids `lmms-lab-encoder/*` (legacy `lmms-lab/*` aliases recorded). The record
+                             says which path produced its hashes.
   vqav2_train(n, seed)       VQAv2 train from a 6-shard prefix (≈ 21k rows ≥ the 16k REH dose; transfer_a1
                              pattern), hash-disjoint from the eval list.
   manifest()                 {name: {n, sha256(json)}} for every set above + the U set (two_hop_items).
@@ -339,9 +341,21 @@ def _hf_split_rows(repo: str, split: str) -> int:
     return int(info.splits[split].num_examples)
 
 
+def _select_rows(ld, repo: str, split: str, indices: list, columns) -> list:
+    """The rows at `indices` from the on-disk (arrow) split via `.select(sorted)` — the default: the GPU box
+    holds the split for the images anyway (e4_capability pattern); only `columns` are read."""
+    order = sorted(indices)
+    sub = ld(repo, split=split).select(order)
+    cols = {c: sub[c] for c in columns}
+    by_idx = {i: {c: cols[c][k] for c in columns} for k, i in enumerate(order)}
+    return [by_idx[i] for i in indices]
+
+
 def _stream_rows(ld, repo: str, split: str, indices: list, columns) -> list:
-    """The rows at `indices` (dataset order) through a STREAMING iterator restricted to `columns` — the
-    image column is dropped before decoding and the split is never materialised on disk."""
+    """`light=True` path: the rows at `indices` through a STREAMING iterator restricted to `columns`, stopping
+    at the max index. Nothing lands on disk, but every shard up to that index is read (image bytes
+    included) — with a permutation over a 214k-row split that is the whole split. Use only when the caller
+    wants hashes without the images on disk; never as the default."""
     wanted = set(indices)
     it = ld(repo, split=split, streaming=True).select_columns(list(columns))
     rows = {}
@@ -354,15 +368,18 @@ def _stream_rows(ld, repo: str, split: str, indices: list, columns) -> list:
     return [rows[i] for i in indices]
 
 
-def vision_index_lists(load_dataset=None, split_rows=None) -> dict:
+def vision_index_lists(load_dataset=None, split_rows=None, light=False) -> dict:
+    """Index derivation is free (hub `num_examples`); the 200 row hashes come from the arrow split
+    (`hash_path` "arrow-select") or, with `light=True`, the capped streaming path ("streaming-light")."""
     ld, nrows = load_dataset or _hf, split_rows or _hf_split_rows
+    fetch, path = (_stream_rows, "streaming-light") if light else (_select_rows, "arrow-select")
     out = {}
     for task, spec in VISION.items():
         n_split = nrows(spec["dataset"], spec["split"])
         idx = _perm_indices(VISION_SEED, n_split, VISION_N)
-        rows = _stream_rows(ld, spec["dataset"], spec["split"], idx, spec["columns"])
+        rows = fetch(ld, spec["dataset"], spec["split"], idx, spec["columns"])
         out[task] = {**spec, "columns": list(spec["columns"]), "seed": VISION_SEED, "n_split": n_split,
-                     "indices": idx, "hashes": [_row_hash(r) for r in rows]}
+                     "indices": idx, "hashes": [_row_hash(r) for r in rows], "hash_path": path}
     return out
 
 
@@ -510,6 +527,9 @@ def _dryrun():
 
     vis = vision_index_lists(ld, sr)
     assert set(vis) == set(VISION) and all(len(v["indices"]) == 200 == len(v["hashes"]) for v in vis.values())
+    assert all(v["hash_path"] == "arrow-select" for v in vis.values())
+    lite = vision_index_lists(ld, sr, light=True)                     # both paths agree row for row
+    assert all(lite[t]["hashes"] == vis[t]["hashes"] and lite[t]["hash_path"] == "streaming-light" for t in vis)
     assert vis["refcoco"]["indices"] == np.random.default_rng(1337).permutation(FAKE_VISION_ROWS)[:200].tolist()
     assert all(v["dataset"].startswith("lmms-lab-encoder/") and v["legacy_ids"][0].startswith("lmms-lab/") for v in vis.values())
     i0 = vis["vqav2"]["indices"][0]                                   # streamed rows are the permuted ones
