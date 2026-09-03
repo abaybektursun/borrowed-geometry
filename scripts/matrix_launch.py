@@ -67,6 +67,8 @@ def groups_for(r, session):
             e["args"] = f"--row {row} --cols {','.join(cols)} --halves discovery,confirmation"
             if row == "2":
                 e["args"] += " --preflight-c1 studies/lineage/cross-lineage/results/carrel_metrics.json"
+            if row.startswith("1b"):
+                e["args"] += " --secondary-head"      # π0 own head primary, PG1 head secondary (§1.2, confound 7)
         elif e["kind"] == "graft":
             e["module"] = "infra.aws_pg.jobs.matrix_graft"
             e["args"] = f"--row {row} --pass 1 --stride 2 --then-pass2 --then-transplant"
@@ -184,6 +186,8 @@ def main():
             print(out.stdout.strip()[-400:], out.stderr.strip()[-400:])
             assert out.returncode == 0, f"launch failed for {gid}"
             j = json.loads([l for l in out.stdout.splitlines() if l.startswith("{")][-1])
+            if a.smoke:
+                print("SMOKE launched (roster untouched):", j.get("instance_id"), prefix); continue
             for c in r["cells"]:
                 if c["id"] in e["cells"]:
                     c["status"] = "RUNNING"; c["artifact"] = prefix; c["handle"] = j.get("instance_id"); c["group"] = gid

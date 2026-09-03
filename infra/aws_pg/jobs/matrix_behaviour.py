@@ -1,0 +1,780 @@
+"""N7 — MENDELEEV behaviour job: every behaviour column of ONE row, both models, both halves
+(contract §5; spec §1.2, §3.2, §6.1–6.5, §12.3).
+
+  python -m infra.aws_pg.jobs.matrix_behaviour --row 2 --cols S,S-k,F1,F2,F3,F4,F5,H,K,K-null,RFP,U,ppl,A,TQ,P \
+      --halves discovery,confirmation --out /work/out [--smoke] [--preflight-c1 <carrel_metrics.json>] [--secondary-head]
+  --load-test-only     row 4: load each model, one forward, binds, exit 0 (S9-pre, B2).
+  --dryrun             weight-free: stub Forward + stub loaders, every stage, incremental writes; prints PASS.
+
+Models are loaded SEQUENTIALLY (`before-text` → `before` → `after` [→ `after-pg1`]); never two resident.
+Stages, each appended to out/metrics.json on completion (temp file + os.replace):
+  manifest → (per member: throughput → columns) → binds → gates → lost → preflight → done.
+Layout: metrics["cols"][col][model][half] = the readout record (contract §4 shape; per-item vectors also in
+out/per_item/<col>_<model>_<half>.json), metrics["gates"], metrics["binds"], metrics["controls"],
+out/manifest.json, out/controls.json, out/events.jsonl (stage, t, gpu_util + dmon samples).
+Half-dependent columns (MMLU halves): S, S-0, S-1, F1–F5, H, K, K-null, P. Half-independent (stored under
+"all"): RFP, U (+U-shortcut), A, TQ, ppl, O.
+Exit 0 only when every requested column is present for `before` and `after` on every requested half
+(a VOID-tokenizer stamp is a present record).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import sys
+import time
+
+CHOICES = ("A", "B", "C", "D")
+DIGITS = ("1", "2", "3", "4")
+YESNO = ("Yes", "No")
+ALL_COLS = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-null", "RFP", "U", "ppl", "A", "TQ", "P", "O"]
+DEFAULT_COLS = [c for c in ALL_COLS if c != "O"]
+HALF_COLS = {"S", "S-0", "S-1", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-null", "P"}
+LETTER_SURFACES = {"S": (CHOICES, True), "S-0": (CHOICES, True), "S-1": (CHOICES, True), "F1": (CHOICES, True),
+                   "F2": (DIGITS, True), "F3": (YESNO, True), "F4": (CHOICES, False), "U": (CHOICES, True)}
+FLOOR = {"S": 0.25, "S-0": 0.25, "S-1": 0.25, "F1": 0.25, "F2": 0.25, "F3": 0.5, "F4": 0.25, "F5": 0.25,
+         "K": 0.25, "K-null": 0.25, "RFP": 0.27, "U": 0.25, "U-shortcut": 0.25, "A": 0.0, "TQ": 0.25}
+PPL_MAX_TOKENS = 120_000
+SMOKE_N = 20
+POLICY_ROWS = ("1b-pi0", "1b-pi05", "3c-Act")
+VQA_PREFIX = "answer en "
+
+
+# ------------------------------------------------------------------------------------------ io
+def _write_json(path, obj):
+    tmp = f"{path}.tmp.{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(obj, f, indent=1, default=_json_default)
+    os.replace(tmp, path)
+
+
+def _json_default(o):
+    import numpy as np
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, (np.floating,)):
+        return float(o)
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    if hasattr(o, "tolist"):
+        return o.tolist()
+    return str(o)
+
+
+class Job:
+    def __init__(self, out, row, cols, halves, smoke, n_boot):
+        self.out = out
+        self.per_item_dir = os.path.join(out, "per_item")
+        os.makedirs(self.per_item_dir, exist_ok=True)
+        self.events = os.path.join(out, "events.jsonl")
+        self.metrics_path = os.path.join(out, "metrics.json")
+        self.m = {"kind": "behaviour", "row": row, "cols_requested": cols, "halves": halves, "smoke": smoke,
+                  "n_boot": n_boot, "stages": {}, "cols": {}, "gates": {}, "binds": {}, "controls": {},
+                  "manifest": {}, "members": [], "t0": time.time()}
+        self.sampler = None
+        self.write()
+
+    def write(self):
+        _write_json(self.metrics_path, self.m)
+
+    def stage(self, name, **fields):
+        from infra.pg.util_probe import log_event
+        util = self.sampler.mean_sm_last(10) if self.sampler else None
+        self.m["stages"][name] = {"t": time.time(), "gpu_util_10min": util, **fields}
+        log_event(self.events, stage=name, gpu_util=util, **fields)
+        self.write()
+        print(f"[N7 {self.m['row']}] stage {name} {fields if fields else ''} (util {util})", flush=True)
+
+    def bank(self, col, model, half, rec):
+        self.m["cols"].setdefault(col, {}).setdefault(model, {})[half] = rec
+        _write_json(os.path.join(self.per_item_dir, f"{col}_{model}_{half}.json"), rec)
+        self.write()
+        acc = rec.get("acc") if isinstance(rec, dict) else None
+        print(f"[N7 {self.m['row']}] {col:10s} {model:11s} {half:12s} acc={acc}", flush=True)
+
+
+# ------------------------------------------------------------------------------------------ items
+def _smoke_subset(items, per_subject=1):
+    seen, out, pos = {}, [], []
+    for i, it in enumerate(items):
+        k = seen.get(it["subject"], 0)
+        if k < per_subject:
+            out.append(it); pos.append(i); seen[it["subject"]] = k + 1
+    return out, pos
+
+
+def build_items(halves, smoke, cols):
+    from infra.pg import matrix_items as MI
+    from infra.pg import two_hop_items as TH
+    items = {"mmlu": {}, "mmlu_pos": {}}
+    for h in halves:
+        full = MI.mmlu_eval(h)
+        items["mmlu"][h], items["mmlu_pos"][h] = (_smoke_subset(full) if smoke else (full, list(range(len(full)))))
+    n = SMOKE_N if smoke else None
+    if "RFP" in cols:
+        r = MI.rfp_items()
+        items["rfp"] = {"items": r["items"][:n] if n else r["items"], "exemplars": r["exemplars"], "meta": r["meta"]}
+    if "U" in cols:
+        b = TH.build_two_hop()
+        items["two_hop"] = {**b, "items": b["items"][:n] if n else b["items"], "shortcut": b["shortcut"][:n] if n else b["shortcut"]}
+    if "A" in cols:
+        items["arith"] = {"items": MI.arith_items()[:n] if n else MI.arith_items(), "exemplars": MI.arith_exemplars()}
+    if "TQ" in cols:
+        t = MI.triviaqa_items()
+        items["tq"] = {"items": t["items"][:n] if n else t["items"], "exemplars": t["exemplars"]}
+    if "P" in cols:
+        from infra.pg.probe_readout import mmlu_probe_train_items
+        items["probe_train"] = mmlu_probe_train_items(n_per_subject=2 if smoke else None)
+    if "O" in cols:
+        items["vision"] = MI.vision_index_lists()
+        if smoke:
+            for k in items["vision"]:
+                items["vision"][k] = {**items["vision"][k], "indices": items["vision"][k]["indices"][:n],
+                                      **({"hashes": items["vision"][k]["hashes"][:n]} if "hashes" in items["vision"][k] else {})}
+    return items
+
+
+def items_manifest(items):
+    from infra.pg.matrix_items import _sha256
+    man = {}
+    for h, its in items["mmlu"].items():
+        man[f"mmlu_{h}"] = {"n": len(its), "sha256": _sha256(its), "positions_sha256": _sha256(items["mmlu_pos"][h])}
+    for key in ("rfp", "arith", "tq"):
+        if key in items:
+            man[key] = {"n": len(items[key]["items"]), "sha256": _sha256(items[key]["items"]),
+                        "exemplars_sha256": _sha256(items[key]["exemplars"])}
+    if "two_hop" in items:
+        man["two_hop"] = {"n": len(items["two_hop"]["items"]), "sha256": _sha256(items["two_hop"]["items"]),
+                          "shortcut_sha256": _sha256(items["two_hop"]["shortcut"]), "meta": items["two_hop"]["meta"]}
+    if "probe_train" in items:
+        man["probe_train"] = {"n": len(items["probe_train"]), "sha256": _sha256(items["probe_train"])}
+    if "vision" in items:
+        man["vision"] = {k: {"n": len(v["indices"]), "sha256": _sha256(v)} for k, v in items["vision"].items()}
+    return man
+
+
+# ------------------------------------------------------------------------------------------ column runners
+def _letter_ok(fwd, col):
+    surfaces, space = LETTER_SURFACES[col]
+    counts = [int(c) for c in fwd.letter_token_counts(surfaces, space)]
+    return all(c == 1 for c in counts), counts
+
+
+def _void_tokenizer(col, counts):
+    return {"col": col, "status": "VOID-tokenizer", "letter_token_counts": counts, "acc": None, "n": 0,
+            "per_item": [], "per_item_hash": [], "per_item_scores": None, "pred": [], "extra": {}}
+
+
+def _ppl(fwd, max_tokens):
+    from infra.pg import text_eval as TE
+    r = TE.clean_text_perplexity(fwd.model, fwd.tok, fwd.device, max_tokens=max_tokens)
+    return {"col": "ppl", "ppl": r["ppl"], "mean_nll": r["mean_nll"], "n_tokens": r["n_tokens"], "window": r["window"],
+            "per_window": r["per_window"], "shell": fwd.shell, "note": "text-only forward of the shell's model (no image)"}
+
+
+def _vqa_norm(s):
+    from infra.pg.text_eval import _normalize_answer
+    return _normalize_answer(str(s))
+
+
+def _cand_options(golds, seed=1337):
+    """4 options per item: gold + 3 other items' golds (distinct, case-insensitive), shuffled; fixed seed."""
+    rng = random.Random(seed)
+    out = []
+    for i, g in enumerate(golds):
+        others = []
+        tries = 0
+        while len(others) < 3:
+            j = rng.randrange(len(golds))
+            tries += 1
+            assert tries < 10_000, "cannot draw 3 distinct distractors"
+            o = golds[j]
+            if j != i and o.lower() != g.lower() and o.lower() not in {x.lower() for x in others}:
+                others.append(o)
+        opts = [g] + others
+        rng.shuffle(opts)
+        out.append((opts, opts.index(g)))
+    return out
+
+
+def _cand_record(fwd, col, prompts, images, golds, hashes, batch_note):
+    """4-way candidate likelihood with REAL images through Forward.continuation_logprobs (per-token mean)."""
+    import numpy as np
+    opts = _cand_options(golds)
+    fp, fc, fi = [], [], []
+    for p, im, (o, _) in zip(prompts, images, opts):
+        for c in o:
+            fp.append(p); fc.append(" " + str(c).strip()); fi.append(im)
+    res = []
+    bs = int(fwd.batch_size)
+    for s in range(0, len(fp), bs):
+        res.extend(fwd.continuation_logprobs(fp[s:s + bs], fc[s:s + bs], images=fi[s:s + bs]))
+    sums = np.array([r[0] for r in res]).reshape(len(prompts), 4)
+    ntok = np.array([r[1] for r in res]).reshape(len(prompts), 4)
+    mean = sums / ntok
+    pred = mean.argmax(1)
+    gold_idx = np.array([g for _, g in opts])
+    per_item = (pred == gold_idx).astype(int).tolist()
+    return {"col": col, "acc": float(np.mean(per_item)), "n": len(per_item), "floor": 0.25, "per_item": per_item,
+            "per_item_hash": hashes, "per_item_scores": mean.tolist(), "pred": pred.tolist(),
+            "extra": {"options": [o for o, _ in opts], "gold_idx": gold_idx.tolist(), "cloze_logprobs": sums.tolist(),
+                      "cloze_ntoks": ntok.tolist(), "prompt_example": prompts[0], "note": batch_note}}
+
+
+def _o_column(member, vision, batch):
+    """O for a PaliGemma-shell row: e4_capability battery path (RefCOCO acc@0.5, TextVQA ANLS + EM, VQAv2 EM,
+    greedy generate with the model's processor on REAL images) + the VQAv2/TextVQA 4-way candidate
+    likelihood (the O every verdict consumes, §1.2). Molmo rows: infra.pg.vlm_skill_eval (ROW3, lazy)."""
+    import hashlib
+    import numpy as np
+    from datasets import load_dataset
+    fwd, model, proc, device = member["fwd"], member["model"], member["proc"], member["fwd"].device
+    if member["shell"] == "molmo2":
+        from infra.pg import vlm_skill_eval as VS
+        return {name: getattr(VS, name)(member, vision[name.split("_")[0]])
+                for name in ("refcoco", "vqav2", "textvqa", "vqav2_cand", "textvqa_cand")}
+    from infra.aws_pg.jobs import e4_capability as E4
+    from infra.pg import battery_tasks as B
+    out = {}
+    rows = {}
+    for task, spec in vision.items():
+        ds = load_dataset(spec["dataset"], split=spec["split"])
+        rows[task] = [ds[int(i)] for i in spec["indices"]]
+    # RefCOCO acc@0.5 and TextVQA ANLS: the battery's own TaskSpecs, verbatim
+    for task, tspec in (("refcoco", B.REFCOCO_TASK), ("textvqa", B.TEXTVQA_TASK)):
+        preds = E4._generate(model, proc, tspec, rows[task], device, batch)
+        sc = E4._per_item_scores(tspec, rows[task], preds)
+        rec = {"col": f"O-{task}", "acc": float(sc.mean()), "n": int(sc.size), "floor": 0.0, "per_item": sc.tolist(),
+               "per_item_hash": [hashlib.sha1(str(r.get("question_id", r.get("question", i))).encode()).hexdigest()[:12]
+                                 for i, r in enumerate(rows[task])],
+               "per_item_scores": None, "pred": preds, "extra": {"metric": tspec.metric_name, "prompt": tspec.prompt_prefix}}
+        if task == "textvqa":
+            golds = [B._textvqa_majority(r) for r in rows[task]]
+            em = [int(_vqa_norm(p) == _vqa_norm(g)) for p, g in zip(preds, golds)]
+            rec["extra"].update({"anls_per_item": sc.tolist(), "em_acc": float(np.mean(em)), "em_per_item": em})
+            out["textvqa_em"] = {**rec, "col": "O-textvqa-em", "acc": float(np.mean(em)), "per_item": em}
+        out[task] = rec
+    # VQAv2 EM: PaliGemma's VQA prefix "answer en {question}", greedy 8 tokens, vs the majority answer
+    vq = B.TaskSpec(name="vqav2", dataset=vision["vqav2"]["dataset"], train_split="train", eval_split="validation",
+                    prompt_prefix=VQA_PREFIX, metric_name="exact match vs multiple_choice_answer",
+                    metric_source="VQAv2 (Goyal 2017) majority answer; EM after text_eval._normalize_answer",
+                    prompt_source="big_vision proj/paligemma/transfers/vqav2.py PREFIX='answer en '",
+                    target_fn=lambda r: r["multiple_choice_answer"], prompt_fn=lambda r: VQA_PREFIX + r["question"],
+                    score_fn=lambda p, r: float(_vqa_norm(p) == _vqa_norm(r["multiple_choice_answer"])), max_new_tokens=8)
+    preds = E4._generate(model, proc, vq, rows["vqav2"], device, batch)
+    sc = E4._per_item_scores(vq, rows["vqav2"], preds)
+    out["vqav2_em"] = {"col": "O-vqav2-em", "acc": float(sc.mean()), "n": int(sc.size), "floor": 0.0, "per_item": sc.tolist(),
+                       "per_item_hash": list(vision["vqav2"]["hashes"]), "per_item_scores": None, "pred": preds,
+                       "extra": {"metric": vq.metric_name}}
+    # candidate likelihood (gold + 3 other items' golds) on the same rows through the Forward
+    note = "continuation scored as prompt + ' ' + text before the processor's trailing newline (the C1 K convention)"
+    out["vqav2_cand"] = _cand_record(fwd, "O-vqav2-cand", [VQA_PREFIX + r["question"] for r in rows["vqav2"]],
+                                     [r["image"] for r in rows["vqav2"]], [r["multiple_choice_answer"] for r in rows["vqav2"]],
+                                     list(vision["vqav2"]["hashes"]), note)
+    out["textvqa_cand"] = _cand_record(fwd, "O-textvqa-cand", [B.TEXTVQA_TASK.prompt_fn(r) for r in rows["textvqa"]],
+                                       [B.TEXTVQA_TASK.image_fn(r) for r in rows["textvqa"]],
+                                       [B._textvqa_majority(r) for r in rows["textvqa"]], out["textvqa"]["per_item_hash"], note)
+    return out
+
+
+def run_member(job, member, model_key, cols, halves, items, smoke, probe_state):
+    """Every requested column on ONE resident model. Returns nothing; banks into job.m."""
+    from infra.pg import format_readouts as FR
+    from infra.pg import probe_readout as PR
+    from infra.pg import util_probe as UP
+    fwd = member["fwd"]
+    job.m["members"].append({"which": model_key, "repo": member["repo"], "shell": member["shell"], "info": member["info"]})
+    # throughput probe (N13) on this model's own S prompts
+    h0 = halves[0]
+    probe_prompts = [FR.s_prompt(it, FR._shots(FR.MI.mmlu_dev_shots, it["subject"], 5)) for it in items["mmlu"][h0]]
+    tp = UP.choose_batch(fwd, probe_prompts[:max(len(probe_prompts), 4)], start=4, max_bs=8 if smoke else 64)
+    job.stage(f"throughput_{model_key}", batch=tp["batch"], prompts_per_s=tp["prompts_per_s"], stop=tp["stop"])
+    tok_stats = {}
+    for half in halves:
+        its = items["mmlu"][half]
+        for col in ("S", "S-0", "S-1", "F1", "F2", "F3", "F4"):
+            if col not in cols:
+                continue
+            ok, counts = _letter_ok(fwd, col)
+            if not ok:
+                job.bank(col, model_key, half, _void_tokenizer(col, counts))
+                continue
+            if col in ("S", "S-0", "S-1"):
+                rec = FR.S(fwd, its, {"S": 5, "S-0": 0, "S-1": 1}[col])
+                if col == "S":
+                    tok_stats[half] = FR.tokenizer_gate_stats(fwd, rec)
+            else:
+                rec = getattr(FR, col)(fwd, its, 5)
+            job.bank(col, model_key, half, rec)
+        if "F5" in cols:
+            job.bank("F5", model_key, half, FR.F5(fwd, its, 5))
+        if "K" in cols:
+            job.bank("K", model_key, half, FR.K(fwd, its, 5))
+        if "K-null" in cols:
+            job.bank("K-null", model_key, half, FR.K_shuffle_null(fwd, its, 5))
+        if "H" in cols:
+            hs = {c: FR.H_record(job.m["cols"][c][model_key][half]) for c in ("S", "S-0", "S-1", "F1", "F2", "F4")
+                  if c in job.m["cols"] and half in job.m["cols"][c].get(model_key, {})
+                  and job.m["cols"][c][model_key][half].get("status") != "VOID-tokenizer"}
+            job.bank("H", model_key, half, {"col": "H", "per_format": hs})
+    if tok_stats:
+        job.m["gates"].setdefault("tokenizer_stats", {})[model_key] = tok_stats
+    if "RFP" in cols:
+        job.bank("RFP", model_key, "all", FR.RFP_readout(fwd, items["rfp"]["items"], items["rfp"]["exemplars"]))
+    if "U" in cols:
+        ok, counts = _letter_ok(fwd, "U")
+        if ok:
+            job.bank("U", model_key, "all", FR.U(fwd, items["two_hop"], 5))
+            job.bank("U-shortcut", model_key, "all", FR.U_shortcut(fwd, items["two_hop"], 5))
+        else:
+            job.bank("U", model_key, "all", _void_tokenizer("U", counts))
+            job.bank("U-shortcut", model_key, "all", _void_tokenizer("U-shortcut", counts))
+    if "A" in cols:
+        job.bank("A", model_key, "all", FR.A(fwd, items["arith"]["items"], items["arith"]["exemplars"]))
+    if "TQ" in cols:
+        job.bank("TQ", model_key, "all", FR.TQ(fwd, items["tq"]["items"], items["tq"]["exemplars"]))
+    if "ppl" in cols:
+        job.bank("ppl", model_key, "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
+    if "O" in cols:
+        if job.m["row"] in POLICY_ROWS:
+            job.bank("O", model_key, "all", {"status": "not measured here (LIBERO job)"})
+        else:
+            job.bank("O", model_key, "all", _o_column(member, items["vision"], batch=8 if not smoke else 4))
+    if "P" in cols and model_key in ("before", "after"):
+        layers = PR.probe_layers(fwd.n_layers)
+        feats = PR.probe_features(fwd, items["probe_train"], {h: items["mmlu"][h] for h in halves}, layers, 5)
+        probe_state[model_key] = feats
+        job.stage(f"probe_features_{model_key}", layers=layers, n_train=feats["train"]["n"])
+        if model_key == "after":
+            rec = PR.probe_column(probe_state["before"], feats, n_boot=job.m["n_boot"],
+                                  save_dir=os.path.join(job.out, "probe"))
+            rec = PR.finalize_with_random_init(rec, probe_state["random_init"])
+            for half in halves:
+                job.bank("P", "after", half, {"col": "P", **rec["halves"][half], "layers": layers,
+                                              "decisive_layer": rec["decisive_layer"], "n_train": rec["n_train"]})
+                job.bank("P", "before", half, {"col": "P", "note": "P is one paired record; see cols.P.after", "layers": layers})
+
+
+def _random_init_last(job, member, cols, halves, items, probe_state):
+    """DESTRUCTIVE (re-inits the resident healthy decoder) — the last act on `before`."""
+    from infra.pg import probe_readout as PR
+    if "P" not in cols:
+        return
+    layers = PR.probe_layers(member["fwd"].n_layers)
+    probe_state["random_init"] = PR.random_init_bound(member["fwd"], items["probe_train"],
+                                                      {h: items["mmlu"][h] for h in halves}, layers, 5)
+    job.stage("probe_random_init", n_reinit_modules=probe_state["random_init"]["n_reinit_modules"])
+
+
+# ------------------------------------------------------------------------------------------ gates / lost / preflight
+def _rec(job, col, model, half):
+    return job.m["cols"].get(col, {}).get(model, {}).get(half)
+
+
+def gates_stage(job, cols, halves):
+    from infra.pg import format_readouts as FR
+    from infra.pg import matrix_core as MC
+    g = job.m["gates"]
+    ts = g.get("tokenizer_stats", {})
+    for half in halves:
+        sb, sa = _rec(job, "S", "before", half), _rec(job, "S", "after", half)
+        if sb is None or sa is None:
+            continue
+        if sb.get("status") == "VOID-tokenizer" or sa.get("status") == "VOID-tokenizer":
+            g.setdefault("tokenizer", {})[half] = {"S_family": "VOID-tokenizer",
+                                                   "letter_token_counts": {"before": sb.get("letter_token_counts"), "after": sa.get("letter_token_counts")}}
+        else:
+            g.setdefault("tokenizer", {})[half] = FR.tokenizer_gate(ts["before"][half], ts["after"][half])
+        if "K-null" in cols:
+            g.setdefault("k_null", {})[half] = {m: MC.k_shuffle_null(_rec(job, "K-null", m, half)["acc"]) for m in ("before", "after")}
+        # shell parity (§6.5, D15): healthy LM text-only vs the shell, S and K, on this half
+        st, kt = _rec(job, "S", "before-text", half), _rec(job, "K", "before-text", half)
+        if st is not None and kt is not None and "K" in cols:
+            g.setdefault("shell_parity", {})[half] = MC.k_shell_parity(kt["acc"], _rec(job, "K", "before", half)["acc"],
+                                                                        st["acc"], sb["acc"])
+    if "U" in cols:
+        u, us = _rec(job, "U", "before", "all"), _rec(job, "U-shortcut", "before", "all")
+        g["u_valid"] = MC.u_valid(u["acc"], us["acc"]) if u.get("status") != "VOID-tokenizer" else {"U": "VOID-tokenizer"}
+    if "ppl" in cols:
+        pb, pa = _rec(job, "ppl", "before", "all")["ppl"], _rec(job, "ppl", "after", "all")["ppl"]
+        g["ppl"] = {"before": pb, "after": pa, "ratio": pa / pb, "fluency_broken": bool(pa / pb > 20)}
+    job.stage("gates")
+
+
+def lost_stage(job, cols, halves):
+    import numpy as np
+    from infra.pg import matrix_core as MC
+    lost = {}
+    for col, per_model in job.m["cols"].items():
+        if col in ("H", "P", "ppl", "O"):
+            continue
+        for half, rb in per_model.get("before", {}).items():
+            ra = per_model.get("after", {}).get(half)
+            if ra is None or rb.get("status") == "VOID-tokenizer" or ra.get("status") == "VOID-tokenizer":
+                lost.setdefault(col, {})[half] = {"status": "VOID-tokenizer"} if ra is not None else {"status": "missing after"}
+                continue
+            assert rb["per_item_hash"] == ra["per_item_hash"], f"{col}/{half}: item pairing broke"
+            ml = MC.margin_lost(rb["acc"], ra["acc"], rb["floor"])
+            boot = MC.bootstrap_fraction(rb["per_item"], ra["per_item"], ra["per_item"], n_boot=job.m["n_boot"])
+            lost.setdefault(col, {})[half] = {**ml, "bootstrap": {k: boot[k] for k in ("n_items", "lost_point", "lost_ci")}}
+    if "O" in job.m["cols"]:
+        ob, oa = _rec(job, "O", "before", "all"), _rec(job, "O", "after", "all")
+        if isinstance(ob, dict) and "status" not in ob:
+            for k in ob:
+                if k in oa and "per_item" in ob[k]:
+                    ml = MC.margin_lost(ob[k]["acc"], oa[k]["acc"], ob[k]["floor"])
+                    boot = MC.bootstrap_fraction(ob[k]["per_item"], oa[k]["per_item"], oa[k]["per_item"], n_boot=job.m["n_boot"])
+                    lost.setdefault("O", {})[k] = {**ml, "bootstrap": {kk: boot[kk] for kk in ("n_items", "lost_point", "lost_ci")}}
+    if "S" in lost and "S-0" in lost:
+        for half in halves:
+            a, b = lost["S"].get(half, {}), lost["S-0"].get(half, {})
+            if a.get("status") in ("ok", "below-floor") and b.get("status") in ("ok", "below-floor"):
+                lost.setdefault("sk_repairable", {})[half] = MC.sk_repairable(a["lost"], b["lost"])
+    job.m["controls"]["lost"] = {c: {h: {k: (None if isinstance(v, float) and np.isnan(v) else v) for k, v in r.items()}
+                                     for h, r in hs.items()} for c, hs in lost.items()}
+    job.stage("lost")
+
+
+def preflight_c1(job, path, halves, items):
+    """§12.10 / D19: reproduce C1 per item on row 2, discovery half. S: carrel_metrics.json configs.all (healthy,
+    134/285) vs configs.none (damaged, 80/285); K: carrel_tail_metrics.json cloze.per_item_before/after
+    (126 / 105 of 285). Both banked in text_eval order (sorted subject, rows[:5]) without hashes → positional."""
+    from infra.pg import matrix_core as MC
+    assert job.m["row"] == "2", "the C1 preflight is a row-2 instrument"
+    assert "discovery" in halves
+    ref = json.load(open(path))
+    tail_path = os.path.join(os.path.dirname(path), "carrel_tail_metrics.json")
+    assert os.path.exists(tail_path), f"K reference missing: {tail_path}"
+    tail = json.load(open(tail_path))
+    pos = items["mmlu_pos"]["discovery"]
+    refs = {"S": {"before": ref["configs"]["all"]["per_item"], "after": ref["configs"]["none"]["per_item"]},
+            "K": {"before": tail["cloze"]["per_item_before"], "after": tail["cloze"]["per_item_after"]}}
+    out = {"reference": {"S": path, "K": tail_path}, "n_ref": len(refs["S"]["before"]), "n_compared": len(pos)}
+    for col in ("S", "K"):
+        for model in ("before", "after"):
+            r = _rec(job, col, model, "discovery")
+            assert r is not None and len(r["per_item"]) == len(pos), (col, model)
+            assert len(refs[col][model]) == 285, (col, model, len(refs[col][model]))
+            sub = [refs[col][model][p] for p in pos]
+            out[f"{col}_{model}"] = MC.preflight_match(r["per_item"], sub)
+    out["pass"] = all(out[k]["pass"] for k in ("S_before", "S_after", "K_before", "K_after"))
+    job.m["controls"]["preflight_c1"] = out
+    job.stage("preflight_c1", passed=out["pass"])
+    return out
+
+
+def completeness(job, cols, halves):
+    missing = []
+    for col in cols:
+        names = {"U": ["U", "U-shortcut"]}.get(col, [col])
+        for name in names:
+            for model in ("before", "after"):
+                hs = halves if name in HALF_COLS else ["all"]
+                for h in hs:
+                    if _rec(job, name, model, h) is None:
+                        missing.append((name, model, h))
+    assert not missing, f"columns missing: {missing}"
+    return True
+
+
+# ------------------------------------------------------------------------------------------ main
+def parse(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--row", default=None)
+    ap.add_argument("--cols", default=",".join(DEFAULT_COLS))
+    ap.add_argument("--halves", default="discovery,confirmation")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--n-boot", type=int, default=2000)
+    ap.add_argument("--load-test-only", action="store_true")
+    ap.add_argument("--preflight-c1", default=None, help="path to carrel_metrics.json (row 2)")
+    ap.add_argument("--secondary-head", action="store_true", help="1b rows: also run the PG1-table head (after-pg1)")
+    ap.add_argument("--adapter-uri", default=None, help="row 5c: S3 URI or presigned URL of adapter.pt")
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--dryrun", action="store_true")
+    a = ap.parse_args(argv)
+    assert a.dryrun or (a.row and a.out), "--row and --out are required (except --dryrun)"
+    cols = sorted({c.strip() for c in a.cols.split(",") if c.strip()}, key=ALL_COLS.index)
+    unknown = [c for c in cols if c not in ALL_COLS]
+    assert not unknown, f"unknown columns {unknown}; known {ALL_COLS}"
+    a.cols = [x for c in cols for x in (("S-0", "S-1") if c == "S-k" else (c,))]     # S-k = 0-shot + 1-shot letter
+    a.halves = [h.strip() for h in a.halves.split(",") if h.strip()]
+    assert a.halves and all(h in ("discovery", "confirmation") for h in a.halves), a.halves
+    if a.smoke:
+        a.n_boot = min(a.n_boot, 10)
+    return a
+
+
+def run(a):
+    import subprocess
+    from infra.pg import matrix_models as MM
+    from infra.pg import util_probe as UP
+    from infra.pg.matrix_items import _sha256
+    row = MM.ROWS[a.row]
+    os.makedirs(a.out, exist_ok=True)
+    job = Job(a.out, a.row, a.cols, a.halves, a.smoke, a.n_boot)
+    if a.load_test_only:
+        os.environ["MDL_LOAD_TEST"] = "1"
+    if _has_nvidia_smi():
+        job.sampler = UP.DmonSampler(job.events, interval_s=30).start()
+    # ---- manifest ----
+    env = _env_pins()
+    repos = {r: MM.repo_hashes(r, MM.hf_files(r)) for r in MM.row_repos(a.row)}
+    job.m["manifest"] = {"row": {k: v for k, v in row.items() if k != "floors"}, "repos": repos,
+                         "known": {r: MM.KNOWN[r] for r in MM.row_repos(a.row)}, "env": env, "args": vars(a),
+                         "seeds": {"items": 1337, "bootstrap": 1337, "probe_shuffle": 1337, "random_init": 0}}
+    if a.load_test_only:
+        job.stage("manifest")
+        return load_test(job, a, MM)
+    items = build_items(a.halves, a.smoke, a.cols)
+    job.m["manifest"]["items"] = items_manifest(items)
+    _write_json(os.path.join(a.out, "manifest.json"), job.m["manifest"])
+    job.stage("manifest")
+    # ---- members, sequential ----
+    adapter_path = None
+    if row["adapter"] and a.adapter_uri:
+        adapter_path = os.path.join(a.out, "..", "h2_adapter.pt")
+        MM.fetch_uri(a.adapter_uri, adapter_path)
+    members = MM.members(a.row) + (["after-pg1"] if a.secondary_head and row["policy"] else [])
+    probe_state, snapshot = {}, None
+    for which in members:
+        job.stage(f"load_{which}")
+        member = MM.load_pair(a.row, a.device, which, adapter_path)
+        if which == "before-text":
+            _run_parity_member(job, member, a.halves, items)
+        else:
+            run_member(job, member, which, a.cols, a.halves, items, a.smoke, probe_state)
+            if which == "before":
+                snapshot = MM.snapshot_lm(member, os.path.join(a.out, "..", "lm_snapshot"))
+                job.stage("snapshot_before", n_layers=snapshot["n_layers"])
+                _random_init_last(job, member, a.cols, a.halves, items, probe_state)
+            if which == "after":
+                job.m["binds"] = MM.binds(snapshot, member)
+                job.stage("binds", frozen_lm=job.m["binds"]["frozen_lm"])
+        MM.free(member)
+        job.stage(f"freed_{which}")
+    gates_stage(job, a.cols, a.halves)
+    lost_stage(job, a.cols, a.halves)
+    if a.preflight_c1:
+        preflight_c1(job, a.preflight_c1, a.halves, items)
+    _write_json(os.path.join(a.out, "controls.json"), {"gates": job.m["gates"], **job.m["controls"]})
+    completeness(job, a.cols, a.halves)
+    job.m["elapsed_s"] = time.time() - job.m["t0"]
+    job.stage("done", elapsed_s=job.m["elapsed_s"])
+    if job.sampler:
+        job.sampler.stop()
+    return job
+
+
+def _run_parity_member(job, member, halves, items):
+    """The healthy LM text-only: S (5-shot) and K on every half — the §6.5 parity member."""
+    from infra.pg import format_readouts as FR
+    from infra.pg import util_probe as UP
+    fwd = member["fwd"]
+    job.m["members"].append({"which": "before-text", "repo": member["repo"], "shell": "text", "info": member["info"]})
+    h0 = halves[0]
+    prompts = [FR.s_prompt(it, FR._shots(FR.MI.mmlu_dev_shots, it["subject"], 5)) for it in items["mmlu"][h0]]
+    tp = UP.choose_batch(fwd, prompts, start=4, max_bs=64)
+    job.stage("throughput_before-text", batch=tp["batch"], prompts_per_s=tp["prompts_per_s"], stop=tp["stop"])
+    for half in halves:
+        ok, counts = _letter_ok(fwd, "S")
+        job.bank("S", "before-text", half, FR.S(fwd, items["mmlu"][half], 5) if ok else _void_tokenizer("S", counts))
+        job.bank("K", "before-text", half, FR.K(fwd, items["mmlu"][half], 5))
+
+
+def load_test(job, a, MM):
+    """Row 4 (B2 S9-pre): load each model, one forward, binds; exit 0."""
+    snapshot = None
+    for which in ("before", "after"):
+        job.stage(f"load_{which}")
+        t0 = time.time()
+        member = MM.load_pair(a.row, a.device, which)
+        import numpy as np
+        lg = np.asarray(member["fwd"].next_token_logits(["The capital of France is", "Answer:"]))
+        job.m["controls"].setdefault("load_test", {})[which] = {
+            "load_s": time.time() - t0, "logits_shape": list(lg.shape), "finite": bool(np.isfinite(lg).all()),
+            "n_layers": member["fwd"].n_layers, "family": member["fwd"].family, "repo": member["repo"],
+            "letter_token_counts": member["fwd"].letter_token_counts(CHOICES, True)}
+        job.stage(f"forward_{which}")
+        if which == "before":
+            snapshot = MM.snapshot_lm(member, os.path.join(a.out, "..", "lm_snapshot"))
+        else:
+            job.m["binds"] = MM.binds(snapshot, member)
+            job.stage("binds", frozen_lm=job.m["binds"]["frozen_lm"])
+        MM.free(member)
+    job.stage("done", load_test_only=True)
+    if job.sampler:
+        job.sampler.stop()
+    return job
+
+
+def _has_nvidia_smi():
+    import shutil
+    return shutil.which("nvidia-smi") is not None
+
+
+def _env_pins():
+    import platform
+    import subprocess
+    pins = {"python": platform.python_version(), "hostname": platform.node(),
+            "instance_type": os.environ.get("PG_INSTANCE_TYPE") or os.environ.get("INSTANCE_TYPE"),
+            "vast": bool(os.environ.get("VAST_CONTAINERLABEL") or os.environ.get("CONTAINER_ID")),
+            "hf_hub_disable_xet": os.environ.get("HF_HUB_DISABLE_XET")}
+    for mod in ("torch", "transformers", "numpy", "datasets"):
+        if mod in sys.modules or _importable(mod):
+            m = __import__(mod)
+            pins[mod] = getattr(m, "__version__", None)
+    if "torch" in pins and pins["torch"]:
+        import torch
+        pins["cuda"] = torch.version.cuda
+        pins["gpu"] = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    git = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                         cwd=os.path.dirname(os.path.abspath(__file__)))
+    pins["git_sha"] = git.stdout.strip() if git.returncode == 0 else os.environ.get("PG_GIT_SHA")
+    return pins
+
+
+def _importable(mod):
+    import importlib.util
+    return importlib.util.find_spec(mod) is not None
+
+
+def main(argv=None):
+    a = parse(sys.argv[1:] if argv is None else argv)
+    if a.dryrun:
+        return _dryrun(a)
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()                                   # BEFORE any transformers/datasets import
+    run(a)
+    print(f"[N7 {a.row}] DONE — every requested column present", flush=True)
+
+
+# ------------------------------------------------------------------------------------------ dry-run
+class _StubForward:
+    """format_readouts.FakeForward + the N3 harvest + a stub model/tokenizer, keyed by `which` so before ≠ after."""
+    def __init__(self, which, n_layers=6, d=16):
+        from infra.pg.format_readouts import FakeForward
+        self._f = FakeForward()
+        self.which, self.n_layers, self.family, self.shell, self.batch_size, self.device = which, n_layers, "stub", "text", 3, "cpu"
+        self.d = d
+        self.model, self.tok = object(), object()
+
+    def _salt(self, prompts):
+        return [f"{self.which}|{p}" for p in prompts]
+
+    def next_token_logits(self, prompts, images=None):
+        return self._f.next_token_logits(self._salt(prompts))
+
+    def continuation_logprobs(self, prompts, continuations, images=None):
+        return self._f.continuation_logprobs(self._salt(prompts), continuations)
+
+    def generate(self, prompts, max_new_tokens, images=None, skip_special_tokens=True):
+        return self._f.generate(self._salt(prompts), max_new_tokens)
+
+    def letter_ids(self, letters=CHOICES, space=True):
+        return self._f.letter_ids(letters, space)
+
+    def letter_token_counts(self, letters=CHOICES, space=True):
+        return [2 if (self.which == "after-void" and L == "A" and space) else 1 for L in letters]
+
+    def final_residuals(self, prompts, layers):
+        import numpy as np
+        import torch
+        out = {}
+        for L in layers:
+            rows = [self._f._rng(f"R{L}|{self.which}|{p}").normal(size=self.d) for p in prompts]
+            out[L] = torch.tensor(np.stack(rows), dtype=torch.float16)
+        return out
+
+
+def _dryrun(a):
+    import tempfile
+    from infra.pg import matrix_items as MI
+    from infra.pg import matrix_models as MM
+    from infra.pg import probe_readout as PR
+    from infra.pg import util_probe as UP
+    me = sys.modules[__name__]
+    MI._hf = MI.fake_load_dataset                                   # every item builder → synthetic rows
+    MM.hf_files = lambda repo, revision=None: "/nonexistent"
+    MM.repo_hashes = lambda repo, local: {"repo": repo, "sha": MM.KNOWN[repo]["sha"], "stub": True}
+    MM.load_pair = lambda row, device, which, adapter_path=None: {
+        "fwd": _StubForward(which), "model": object(), "tok": object(), "proc": None, "repo": MM.ROWS[row][which.split("-")[0]],
+        "which": which, "shell": "text", "info": {"stub": True}, "local": None}
+    MM.snapshot_lm = lambda member, d: {"dir": d, "n_layers": 6, "stub": True}
+    MM.binds = lambda snap, member: {"frozen_lm": False, "per_layer": [{"layer": L, "rel_delta": 0.1 * L} for L in range(6)], "stub": True}
+    MM.free = lambda member: None
+    PR.reinit_decoder = lambda model, seed=0: 6                     # the stub Forward carries no real decoder
+    me._ppl = lambda fwd, max_tokens: {"col": "ppl", "ppl": 20.0 if fwd.which == "before" else 25.0, "n_tokens": 100}
+    me._o_column = lambda member, vision, batch: {k: {"col": f"O-{k}", "acc": 0.5, "n": 20, "floor": 0.25, "per_item": [i % 2 for i in range(20)],
+                                                      "per_item_hash": [f"h{i}" for i in range(20)], "per_item_scores": None, "pred": [0] * 20, "extra": {}}
+                                                  for k in ("refcoco", "vqav2_em", "textvqa", "textvqa_em", "vqav2_cand", "textvqa_cand")}
+    me._has_nvidia_smi = lambda: False
+    UP.choose_batch = lambda fwd, prompts, start=4, max_bs=64: {"batch": 4, "prompts_per_s": 1.0, "trace": [], "stop": "stub"}
+    with tempfile.TemporaryDirectory() as d:
+        argv = ["--row", "2", "--cols", ",".join(ALL_COLS), "--halves", "discovery,confirmation", "--out", os.path.join(d, "out"),
+                "--smoke", "--preflight-c1", os.path.join(_repo_root(), "studies/lineage/cross-lineage/results/carrel_metrics.json")]
+        b = parse(argv)
+        job = run(b)
+        m = json.load(open(job.metrics_path))
+        assert m["kind"] == "behaviour" and m["row"] == "2"
+        for col in ("S", "S-0", "S-1", "F1", "F2", "F3", "F4", "F5", "K", "K-null", "H", "P"):
+            for model in ("before", "after"):
+                assert set(m["cols"][col][model]) == {"discovery", "confirmation"}, (col, model)
+        for col in ("RFP", "U", "U-shortcut", "A", "TQ", "ppl", "O"):
+            assert set(m["cols"][col]["before"]) == {"all"} and set(m["cols"][col]["after"]) == {"all"}, col
+        assert set(m["cols"]["S"]["before-text"]) == {"discovery", "confirmation"} and "K" in m["cols"] and "before-text" in m["cols"]["K"]
+        assert m["gates"]["tokenizer"]["discovery"]["S_family"] in ("VALID", "VOID-tokenizer")
+        assert set(m["gates"]["shell_parity"]["discovery"]) == {"S_shell", "K_shell"} and "u_valid" in m["gates"]
+        assert m["gates"]["ppl"]["ratio"] == 1.25 and not m["gates"]["ppl"]["fluency_broken"]
+        assert m["controls"]["lost"]["S"]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin")
+        assert "vqav2_cand" in m["controls"]["lost"]["O"] and "K" in m["controls"]["lost"]
+        pf = m["controls"]["preflight_c1"]
+        assert pf["n_ref"] == 285 and pf["n_compared"] == 57 and set(pf) >= {"S_before", "S_after", "K_before", "K_after", "pass"}
+        assert m["binds"]["stub"] and m["stages"]["done"] and m["stages"]["binds"]["frozen_lm"] is False
+        pa = m["cols"]["P"]["after"]["discovery"]
+        assert pa[str(pa["decisive_layer"])]["verdict"]["verdict"] and pa["decisive_layer"] == 2   # v3 probe_recovered landed
+        per_item = sorted(os.listdir(os.path.join(d, "out", "per_item")))
+        assert "S_before_discovery.json" in per_item and "O_after_all.json" in per_item and "S_before-text_confirmation.json" in per_item
+        assert os.path.exists(os.path.join(d, "out", "manifest.json")) and os.path.exists(os.path.join(d, "out", "controls.json"))
+        ev = [json.loads(l) for l in open(os.path.join(d, "out", "events.jsonl"))]
+        assert [e["stage"] for e in ev][:2] == ["manifest", "load_before-text"] and ev[-1]["stage"] == "done"
+        assert m["stages"]["probe_random_init"]["t"] < m["stages"]["freed_before"]["t"] < m["stages"]["load_after"]["t"]
+        # VOID-tokenizer reachable: an after-model whose ' A' is 2 tokens stamps S-family VOID, K still runs, exit 0
+        MM.members = lambda row: ["before", "after"]
+        MM.load_pair = lambda row, device, which, adapter_path=None: {
+            "fwd": _StubForward("after-void" if which == "after" else which), "model": object(), "tok": object(), "proc": None,
+            "repo": MM.ROWS[row][which], "which": which, "shell": "text", "info": {}, "local": None}
+        c = parse(["--row", "ctrl-g2", "--cols", "S,S-k,F1,F2,F3,F4,F5,H,K,K-null,U", "--halves", "discovery",
+                   "--out", os.path.join(d, "out2"), "--smoke"])
+        job2 = run(c)
+        m2 = json.load(open(job2.metrics_path))
+        assert m2["cols"]["S"]["after"]["discovery"]["status"] == "VOID-tokenizer" and m2["cols"]["F2"]["after"]["discovery"]["acc"] is not None
+        assert m2["gates"]["tokenizer"]["discovery"]["S_family"] == "VOID-tokenizer" and m2["controls"]["lost"]["S"]["discovery"]["status"] == "VOID-tokenizer"
+        assert m2["cols"]["K"]["after"]["discovery"]["acc"] is not None and m2["gates"]["u_valid"]["U"] in ("VALID", "VOID-U")
+        # load-test path (row 4 shape) with stubs
+        MM.ROWS["4"]["gated_on"] = None
+        l = parse(["--row", "4", "--out", os.path.join(d, "out3"), "--load-test-only"])
+        job3 = run(l)
+        m3 = json.load(open(job3.metrics_path))
+        assert set(m3["controls"]["load_test"]) == {"before", "after"} and m3["stages"]["done"]["load_test_only"]
+        # completeness must fail loud when a column is missing
+        raised = False
+        try:
+            completeness(job2, ["S", "RFP"], ["discovery"])
+        except AssertionError:
+            raised = True
+        assert raised
+    n_cols = len(m["cols"])
+    print(f"PASS matrix_behaviour dry-run (row 2 smoke: {n_cols} column records, 3 members sequential, gates/lost/"
+          f"preflight/binds stages, incremental metrics + per-item files; VOID-tokenizer reachable; load-test path)")
+
+
+def _repo_root():
+    return os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+
+
+if __name__ == "__main__":
+    main()

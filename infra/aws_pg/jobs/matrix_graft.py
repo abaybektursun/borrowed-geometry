@@ -3,6 +3,11 @@ Contract: infra/pg/MATRIX_CONTRACT.md §6; spec §1.2 (Graft, Transplant), §6.4
 
   python -m infra.aws_pg.jobs.matrix_graft --row 2 --half discovery --pass 1 --stride 2 --out DIR
   python -m infra.aws_pg.jobs.matrix_graft --row 2 --half confirmation --pass 2 --layers 14,15,16 --out DIR
+      pass 2 scores the stride grid ∪ the bracketed layers, all on the confirmation half (§6.13): the
+      layer CHOICE comes from the discovery band, every number in the curve from confirmation.
+  ... --then-pass2                          pass 1 on discovery, then pass 2 on confirmation on the same
+                                            bank: bracket = the discovery band's interior, cut = the best
+                                            discovery cut at its layer, transplant band = the discovery band
   ... --transplant [--L-lo a --L-hi b]      W configs (co-resident pair only)
   ... --cached-donor [--cache-dir D]        one model resident at a time (spec §11.6)
   ... --equivalence                         §11.6 gate on a co-resident row (cached == co-resident)
@@ -19,7 +24,12 @@ Stages, each appended to out/metrics.json on completion (`kind: "graft"`):
   (--transplant; carrel_core's runbook generalised by the family resolver: none/all sanity, prefix
   0..L_lo, two outside-band controls, band, band+tail, singles, attn-only, MLP-only, final norm;
   restore-after-each exact).
-The job BANKS inputs only. Every verdict (identity gate, T, band, reader_verdict, wiring gate,
+Models come from the contract loader `matrix_models.load_pair(row, device, which=("before","after"))`
+→ {"before": Forward, "after": Forward, "raw", "manifest"}; healthy = before, broken = after (spec
+§1.2 roles); cached mode loads `which=("before",)` / `which=("after",)` one at a time. `controls.
+prefix_control_applicable` (embed + head identical across the pair, fingerprints compared through
+`key_remap`) tells the verdict script when the D17 prefix control is 'not applicable' (rows 1b, 3b,
+3c-Act, 4). The job BANKS inputs only. Every verdict (identity gate, T, band, reader_verdict, wiring gate,
 weight_band_verdict) is computed offline by scripts/matrix_verdicts.py from `controls`, `curves`,
 `transplant`; the job-side T / band written here are labelled `job_side` and used only to pick the
 cut layer, the suggested pass-2 bracket, and the transplant band when --L-lo/--L-hi are not given.
@@ -517,48 +527,81 @@ def job_side_T(null_Rs) -> float:
     return threshold_T(null_spread(null_Rs))
 
 
+def head_fingerprint(model, res) -> dict:
+    """sha256 of every embedding + lm_head tensor (shape, dtype, bytes), keyed by this model's keys —
+    compared across the pair through `key_remap`, so it also works when the two models are never
+    co-resident (cached mode)."""
+    import hashlib
+    import torch
+    from infra.pg import family_resolvers as FRS
+    part = FRS.partition(res)
+    sd = model.state_dict()
+    out = {}
+    for k in part["embed"] + part["lm_head"]:
+        t = sd[k].detach().cpu().contiguous()
+        raw = t.view(getattr(torch, f"int{8 * t.element_size()}")).numpy().tobytes()
+        out[k] = hashlib.sha256(f"{tuple(t.shape)}|{t.dtype}|".encode() + raw).hexdigest()
+    return out
+
+
+def prefix_control_applicable(fp_h: dict, fp_b: dict, res_b) -> bool:
+    """Spec §6.4: True iff embedding AND head are identical across the pair — only then can the weight
+    prefix control 0..L_lo reproduce the activation prefix graft (D17). False on rows whose head
+    changed (1b, 3b, 3c-Act, 4): the verdict script prints 'not applicable'."""
+    if len(fp_h) != len(fp_b):
+        return False
+    return all(fp_b.get(res_b.key_remap(hk)) == v for hk, v in fp_h.items())
+
+
 def run(ctx: Ctx, a, load_side=None) -> dict:
-    """The whole runbook for one invocation. Co-resident: both Forwards attached by the caller.
-    Cached (`a.cached_donor`): `load_side(side) -> Forward` loads one model at a time; the healthy
-    model is cached at every needed layer, released, the broken model evaluated from the cache and
-    itself cached for the converse, released, the healthy model reloaded for D_G."""
+    """The runbook for ONE half. Co-resident: both Forwards attached by `launch`. Cached
+    (`a.cached_donor`): `load_side(side) -> Forward` loads one model at a time; the healthy model is
+    cached at every needed layer, released, the broken model evaluated from the cache and itself
+    cached for the converse, released, the healthy model reloaded for D_G (it stays resident for a
+    following half). Pass 2 scores the stride grid ∪ the bracketed layers on the confirmation half
+    (§6.13) — the layer CHOICE comes from discovery, every number in the curve from confirmation."""
     bank, half = ctx.bank, a.half
-    n = None
-    layers_req = [int(x) for x in a.layers.split(",") if x != ""] if a.layers else None
+    layers_req = None if a.layers is None else [int(x) for x in a.layers.split(",") if x != ""]
 
     def plan(n_layers):
-        if a.pass_ == 2:
-            assert layers_req, "--pass 2 needs --layers a,b,c (the frozen bracket from the pass-1 verdict)"
-            return sorted(set(layers_req))
         stride = max(a.stride, n_layers // 3) if a.smoke else a.stride
-        return sweep_layers(n_layers, stride)
+        grid = sweep_layers(n_layers, stride)
+        if a.pass_ == 2:
+            assert half == "confirmation", "pass 2 scores the confirmation half (§6.13)"
+            assert layers_req is not None, "--pass 2 needs --layers (the bracket from the discovery band; may be empty)"
+            return sorted(set(grid) | set(layers_req))
+        return grid
 
-    if ctx.cached:
+    if ctx.cached and ctx.fwd_h is None:
         assert load_side is not None
         ctx.attach("healthy", load_side("healthy"))
     n = ctx.res_h.n_layers
     layers = plan(n)
-    bank.m.update({"n_layers": n, "half": half, "pass": a.pass_, "sweep_layers": layers,
-                   "family": ctx.res_h.family, "shell": ctx.fwd_h.shell, "batch": BATCH, "shots": ctx.shots})
+    bank.m.update({"n_layers": n, "family": ctx.res_h.family, "shell": ctx.fwd_h.shell, "batch": BATCH, "shots": ctx.shots})
+    bank.m.setdefault("runs", {})[half] = {"pass": a.pass_, "sweep_layers": layers, "layers_given": layers_req, "stride": a.stride}
     selfs = self_layers(n)
-    bank.m["controls"] = {"self_layers": selfs, "null_cuts": null_cuts(n, a.n_null)}
-    bank.stage("manifest", n_layers=n, half=half, pass_=a.pass_, sweep_layers=layers, family=ctx.res_h.family)
+    ctrl = {"half": half, "self_layers": selfs, "null_cuts": null_cuts(n, a.n_null)}
+    bank.m.setdefault("controls_by_half", {})[half] = ctrl
+    bank.m.setdefault("controls", ctrl)                 # the verdict script reads the FIRST half's gates + nulls
+    bank.stage(f"manifest_{half}", n_layers=n, pass_=a.pass_, sweep_layers=layers, family=ctx.res_h.family)
+    fp_h = head_fingerprint(ctx.fwd_h.model, ctx.res_h)
 
     # ---- gates on the healthy side ----
     idh = identity_stage(ctx, "healthy", half, selfs)
-    bank.m["controls"]["selfgraft_healthy"] = idh
-    bank.stage("identity_healthy", **{k: idh[k] for k in ("item_match_frac", "max_abs_dlogit")})
+    ctrl["selfgraft_healthy"] = idh
+    bank.stage(f"identity_healthy_{half}", **{k: idh[k] for k in ("item_match_frac", "max_abs_dlogit")})
     w = wiring_stage(ctx, half)
-    bank.m["controls"].update({"wiring": w, "donorhead_item_match_frac": w["item_match_frac"],
-                               "donorhead_max_abs_dlogit": w["max_abs_dlogit"]})
-    bank.stage("wiring", **{k: w[k] for k in ("item_match_frac", "max_abs_dlogit", "hook_name")})
+    ctrl.update({"wiring": w, "donorhead_item_match_frac": w["item_match_frac"], "donorhead_max_abs_dlogit": w["max_abs_dlogit"]})
+    bank.stage(f"wiring_{half}", **{k: w[k] for k in ("item_match_frac", "max_abs_dlogit", "hook_name")})
     if not (w["item_match_frac"] >= 0.99 and w["max_abs_dlogit"] <= 1e-2):      # §8b: diagnostics saved, then stop
-        bank.stage("EXIT_VOID_WIRING", reason="donor residual through the donor head does not reproduce the donor logits")
+        bank.m["void_wiring"] = half
+        bank.stage(f"EXIT_VOID_WIRING_{half}", reason="donor residual through the donor head does not reproduce the donor logits")
         print("GRAFT_VOID_WIRING " + json.dumps(w), flush=True)
         return bank.m
-    bank.m["controls"]["hook_names_healthy"] = assert_hook_names(ctx.fwd_h.model, ctx.res_h)
-    bank.m["baselines"]["healthy"] = baseline_stage(ctx, "healthy")
-    bank.stage("baselines_healthy", **{h: v["acc"] for h, v in bank.m["baselines"]["healthy"].items()})
+    ctrl["hook_names_healthy"] = assert_hook_names(ctx.fwd_h.model, ctx.res_h)
+    if "healthy" not in bank.m["baselines"]:
+        bank.m["baselines"]["healthy"] = baseline_stage(ctx, "healthy")
+        bank.stage(f"baselines_healthy_{half}", **{h: v["acc"] for h, v in bank.m["baselines"]["healthy"].items()})
 
     if ctx.cached:
         need = sorted(set(layers) | {n - 1} | {L for L, _ in null_cuts(n, a.n_null)})
@@ -566,45 +609,44 @@ def run(ctx: Ctx, a, load_side=None) -> dict:
         prompts = ctx.prompts(half)
         for L in need:
             idx = cache_layer(ctx.fwd_h, ctx.res_h, prompts, L, ctx.cache_path("healthy", L))
-            bank.stage(f"cache_healthy_L{L}", n_batches=len(idx))
+            bank.stage(f"cache_healthy_L{L}_{half}", n_batches=len(idx))
         ctx.fwd_h = ctx.res_h = None                    # the resolver holds the layer modules too
         _release()
         ctx.attach("broken", load_side("broken"))
-        assert ctx.res_b.n_layers == n, (ctx.res_b.n_layers, n)
 
     # ---- gates on the broken side ----
-    idb = identity_stage(ctx, "broken", half, selfs)
-    bank.m["controls"]["selfgraft_broken"] = idb
-    bank.m["controls"]["selfgraft_item_match_frac"] = min(idh["item_match_frac"], idb["item_match_frac"])
-    bank.m["controls"]["selfgraft_max_abs_dlogit"] = max(idh["max_abs_dlogit"], idb["max_abs_dlogit"])
-    bank.stage("identity_broken", **{k: idb[k] for k in ("item_match_frac", "max_abs_dlogit")})
-    bank.m["controls"]["hook_names_broken"] = assert_hook_names(ctx.fwd_b.model, ctx.res_b)
     assert ctx.res_b.n_layers == n, "pair depth differs"
-    bank.m["baselines"]["broken"] = baseline_stage(ctx, "broken")
-    bank.stage("baselines_broken", **{h: v["acc"] for h, v in bank.m["baselines"]["broken"].items()})
-    for h in bank.m["baselines"]["broken"]:
-        _base(ctx, h)
-    bank.m["baselines"]["lost_margin"] = {h: _base(ctx, h)[0] - _base(ctx, h)[1] for h in bank.m["baselines"]["broken"]}
+    idb = identity_stage(ctx, "broken", half, selfs)
+    ctrl["selfgraft_broken"] = idb
+    ctrl["selfgraft_item_match_frac"] = min(idh["item_match_frac"], idb["item_match_frac"])
+    ctrl["selfgraft_max_abs_dlogit"] = max(idh["max_abs_dlogit"], idb["max_abs_dlogit"])
+    bank.stage(f"identity_broken_{half}", **{k: idb[k] for k in ("item_match_frac", "max_abs_dlogit")})
+    ctrl["hook_names_broken"] = assert_hook_names(ctx.fwd_b.model, ctx.res_b)
+    ctrl["prefix_control_applicable"] = prefix_control_applicable(fp_h, head_fingerprint(ctx.fwd_b.model, ctx.res_b), ctx.res_b)
+    if "broken" not in bank.m["baselines"]:
+        bank.m["baselines"]["broken"] = baseline_stage(ctx, "broken")
+        bank.stage(f"baselines_broken_{half}", **{h: v["acc"] for h, v in bank.m["baselines"]["broken"].items()})
+        bank.m["baselines"]["lost_margin"] = {h: _base(ctx, h)[0] - _base(ctx, h)[1] for h in bank.m["baselines"]["broken"]}
+    _base(ctx, half)
 
     # ---- R_G(last) through the RECIPIENT head (a result, never a gate) ----
     last = graft_eval(ctx, "h2b", n - 1, half, f"G_L{n - 1}_{half}")
-    bank.m["controls"]["R_G_last_recipient_head"] = last["R"]
-    bank.m["controls"]["R_G_last"] = last
-    bank.stage("R_G_last", R=last["R"], acc=last["acc"])
+    ctrl["R_G_last_recipient_head"] = last["R"]
+    ctrl["R_G_last"] = last
+    bank.stage(f"R_G_last_{half}", R=last["R"], acc=last["acc"])
 
     # ---- nulls → job-side T ----
     nl = null_stage(ctx, half, a.n_null)
-    bank.m["controls"].update({"nulls": nl["cuts"], "null_Rs": nl["null_Rs"]})
+    ctrl.update({"nulls": nl["cuts"], "null_Rs": nl["null_Rs"]})
     T = job_side_T(nl["null_Rs"])
-    bank.m["controls"]["T_job_side"] = T
-    bank.stage("nulls", null_Rs=nl["null_Rs"], T_job_side=T)
+    ctrl["T_job_side"] = T
+    bank.stage(f"nulls_{half}", null_Rs=nl["null_Rs"], T_job_side=T)
 
     # ---- sweep: R_G then D_G ----
     curve = {"R": {}, "D": {}}
     if ctx.cached:
         for L in layers:
-            if str(L) not in curve["R"]:
-                curve["R"][str(L)] = last if L == n - 1 else graft_eval(ctx, "h2b", L, half, f"G_L{L}_{half}")
+            curve["R"][str(L)] = last if L == n - 1 else graft_eval(ctx, "h2b", L, half, f"G_L{L}_{half}")
             _publish(ctx, half, curve)
             bank.stage(f"R_G_L{L}_{half}", layer=L, R=curve["R"][str(L)]["R"])
     else:
@@ -613,11 +655,11 @@ def run(ctx: Ctx, a, load_side=None) -> dict:
     from infra.pg.matrix_core import graft_band
     if len(cv["layers"]) >= 4:
         gb = graft_band(cv["layers"], cv["R_G"], T)
-        bank.m["job_side_band"] = {**gb, "T": T, "half": half,
-                                   "pass2_suggested": (list(range(gb["L_lo"] + 1, gb["L_hi"])) if gb["band"] else None)}
+        jb = {**gb, "T": T, "pass2_suggested": (list(range(gb["L_lo"] + 1, gb["L_hi"])) if gb["band"] else None)}
     else:
-        bank.m["job_side_band"] = {"L_lo": None, "L_hi": None, "band": None, "note": "< 4 sweep points", "T": T}
-    bank.stage("sweep_R_G_done", **{k: v for k, v in bank.m["job_side_band"].items() if k != "note"})
+        jb = {"L_lo": None, "L_hi": None, "band": None, "note": "< 4 sweep points", "T": T}
+    bank.m.setdefault("job_side_band", {})[half] = jb
+    bank.stage(f"sweep_R_G_done_{half}", **{k: v for k, v in jb.items() if k != "note"})
 
     # ---- cuts at the best layer ----
     names = [] if a.cuts == "none" else (list(CUT_NAMES) if a.cuts == "all" else [x for x in a.cuts.split(",") if x])
@@ -628,9 +670,9 @@ def run(ctx: Ctx, a, load_side=None) -> dict:
         bank.m["cuts"][half] = {"layer": Lc, "rule": rule}
         cuts_stage(ctx, half, Lc, names, ks)
         bank.m["cuts"][half]["rule"] = rule
-        bank.stage("cuts_done", layer=Lc, rule=rule)
+        bank.stage(f"cuts_done_{half}", layer=Lc, rule=rule)
     elif names:
-        bank.stage("cuts_skipped", reason="cuts need both models resident (cached-donor mode)")
+        bank.stage(f"cuts_skipped_{half}", reason="cuts need both models resident (cached-donor mode)")
 
     # ---- converse in cached mode (broken cached, healthy reloaded) ----
     if ctx.cached:
@@ -638,7 +680,7 @@ def run(ctx: Ctx, a, load_side=None) -> dict:
         prompts = ctx.prompts(half)
         for L in layers:
             idx = cache_layer(ctx.fwd_b, ctx.res_b, prompts, L, ctx.cache_path("broken", L))
-            bank.stage(f"cache_broken_L{L}", n_batches=len(idx))
+            bank.stage(f"cache_broken_L{L}_{half}", n_batches=len(idx))
         ctx.fwd_b = ctx.res_b = None
         _release()
         ctx.attach("healthy", load_side("healthy"))
@@ -653,22 +695,71 @@ def run(ctx: Ctx, a, load_side=None) -> dict:
             assert a.L_lo is not None and a.L_hi is not None, "--L-lo and --L-hi go together"
             lo, hi = int(a.L_lo), int(a.L_hi)
         else:
-            jb = bank.m["job_side_band"]
             assert jb.get("band"), f"--transplant without --L-lo/--L-hi needs a job-side band; got {jb}"
             lo, hi = int(jb["L_lo"]), int(jb["L_hi"])
         t = transplant_stage(ctx, half, lo, hi)
-        bank.stage("transplant_done", **{k: t[k] for k in ("R_prefix_Llo", "R_G_Llo", "R_band", "R_band_tail")})
+        assert t["embed_and_head_identical_across_pair"] == ctrl["prefix_control_applicable"]
+        bank.stage(f"transplant_done_{half}", **{k: t[k] for k in ("R_prefix_Llo", "R_G_Llo", "R_band", "R_band_tail")})
 
     if a.equivalence:
         assert not ctx.cached, "--equivalence runs on a co-resident row"
         bank.m["equivalence"] = equivalence_stage(ctx, half)
-        bank.stage("equivalence", **{k: bank.m["equivalence"][k]["max_abs_dlogit"] for k in ("self_graft", "contrast")})
+        bank.stage(f"equivalence_{half}", **{k: bank.m["equivalence"][k]["max_abs_dlogit"] for k in ("self_graft", "contrast")})
 
     bank.m["elapsed_s"] = round(time.time() - bank.t0, 1)
-    bank.stage("done")
-    print("GRAFT_OK " + json.dumps({"row": bank.m.get("row"), "half": half, "pass": a.pass_,
-                                    "R_G_last": last["R"], "T_job_side": T, "band": bank.m["job_side_band"].get("band")}), flush=True)
+    bank.stage(f"done_{half}")
+    print("GRAFT_OK " + json.dumps({"row": bank.m.get("row"), "half": half, "pass": a.pass_, "R_G_last": last["R"],
+                                    "T_job_side": T, "band": jb.get("band"),
+                                    "prefix_control_applicable": ctrl["prefix_control_applicable"]}), flush=True)
     return bank.m
+
+
+SIDE = {"healthy": "before", "broken": "after"}     # spec §1.2 roles ↔ the contract loader's names
+
+
+def launch(ctx: Ctx, a, load_pair, device) -> dict:
+    """Load through the contract loader `load_pair(row, device, which=...)` →
+    {"before": Forward, "after": Forward, "raw", "manifest"} (healthy = before, broken = after), run
+    pass 1, and with --then-pass2 run pass 2 on the confirmation half on the SAME bank: bracket =
+    the discovery band's interior, cut = the single best discovery cut at its layer (§6.13, k = 1),
+    transplant band = the discovery band (W is confirmatory, so it runs on the confirmation pass)."""
+    import copy
+    bank = ctx.bank
+    load_side = None
+    if ctx.cached:
+        def load_side(side):
+            pair = load_pair(a.row, device, which=(SIDE[side],))
+            bank.m.setdefault("pair_manifest", {})[side] = pair.get("manifest")
+            return pair[SIDE[side]]
+    else:
+        pair = load_pair(a.row, device, which=("before", "after"))
+        bank.m["pair_manifest"] = pair.get("manifest")
+        ctx.attach("healthy", pair["before"])
+        ctx.attach("broken", pair["after"])
+    if not a.then_pass2:
+        return run(ctx, a, load_side)
+    assert a.pass_ == 1 and a.half == "discovery", "--then-pass2 starts from pass 1 on the discovery half"
+    a1 = copy.copy(a)
+    a1.transplant = False
+    run(ctx, a1, load_side)
+    if bank.m.get("void_wiring"):
+        return bank.m
+    jb = bank.m["job_side_band"]["discovery"]
+    bracket = list(range(jb["L_lo"] + 1, jb["L_hi"])) if jb.get("band") else []
+    a2 = copy.copy(a)
+    a2.half, a2.pass_, a2.layers, a2.then_pass2, a2.equivalence = "confirmation", 2, ",".join(map(str, bracket)), False, False
+    cuts = bank.m["cuts"].get("discovery", {}).get("cuts", {})
+    if cuts:
+        a2.cuts = max(cuts, key=lambda k: cuts[k]["R"])
+        a2.cut_layer = bank.m["cuts"]["discovery"]["layer"]
+    else:
+        a2.cuts = "none"
+    if a.transplant and a.L_lo is None:
+        assert jb.get("band"), f"--transplant needs a band; discovery found none: {jb}"
+        a2.L_lo, a2.L_hi = jb["L_lo"], jb["L_hi"]
+    bank.m["then_pass2"] = {"bracket": bracket, "cuts": a2.cuts, "cut_layer": a2.cut_layer, "L_lo": a2.L_lo, "L_hi": a2.L_hi,
+                            "chosen_on": "discovery"}
+    return run(ctx, a2, load_side)
 
 
 def _release():
@@ -686,7 +777,9 @@ def parse(argv):
     ap.add_argument("--half", default="discovery", choices=HALVES)
     ap.add_argument("--pass", dest="pass_", type=int, default=1, choices=(1, 2))
     ap.add_argument("--stride", type=int, default=2)
-    ap.add_argument("--layers", default="", help="pass 2: the bracketed layers, comma-separated")
+    ap.add_argument("--layers", default=None, help="pass 2: the bracketed layers (grid ∪ bracket is scored), comma-separated")
+    ap.add_argument("--then-pass2", dest="then_pass2", action="store_true",
+                    help="after pass 1 on discovery, run pass 2 on confirmation with the discovery-chosen bracket/cut/band")
     ap.add_argument("--out", default="")
     ap.add_argument("--cached-donor", dest="cached_donor", action="store_true")
     ap.add_argument("--cache-dir", dest="cache_dir", default="")
@@ -721,7 +814,7 @@ def main(argv=None):
     hf_online_setup()
     import torch
     from infra.pg import matrix_items as MI
-    from infra.pg.matrix_models import load_pair          # MODELS agent's loader (contract §1)
+    from infra.pg.matrix_models import load_pair          # contract §1: load_pair(row, device, which=...)
     assert torch.cuda.is_available(), "the graft job runs on a GPU box"
     device = "cuda"
     items = {h: MI.mmlu_eval(h) for h in HALVES}
@@ -738,35 +831,23 @@ def main(argv=None):
     DmonSampler(bank.out / "events.jsonl").start()
     cache_dir = a.cache_dir or str(pathlib.Path(a.out) / "donor_cache")
     ctx = Ctx(bank, items, MI.mmlu_dev_shots, a.shots, cache_dir, cached=a.cached_donor)
-    if a.cached_donor:
-        def load_side(side):
-            pair = load_pair(a.row, device, only=side)       # one model resident (spec §11.6)
-            bank.m.setdefault("pair_manifest", {})[side] = _field(pair, "manifest", None)
-            return _field(pair, side)
-        run(ctx, a, load_side=load_side)
-    else:
-        pair = load_pair(a.row, device)
-        bank.m["pair_manifest"] = _field(pair, "manifest", None)
-        ctx.attach("healthy", _field(pair, "healthy"))
-        ctx.attach("broken", _field(pair, "broken"))
-        run(ctx, a)
-
-
-def _field(pair, key, *default):
-    """`matrix_models.load_pair` result → its `healthy` / `broken` Forward or `manifest` (dict or
-    attribute access; a missing side is a loud KeyError)."""
-    if isinstance(pair, dict):
-        return pair[key] if not default else pair.get(key, default[0])
-    return getattr(pair, key) if not default else getattr(pair, key, default[0])
+    launch(ctx, a, load_pair, device)
 
 
 # ---------------------------------------------------------------------------------------- dry-run
+_STUB = {}
+
+
 def _stub_pair(n_layers=2, seed=0):
     """Healthy = stub; broken = a copy with the LAST layer's weights sign-flipped. Items: the gold
-    letter is the healthy model's own argmax, so acc_healthy = 1 and the lesion costs items."""
+    letter is the healthy model's own argmax, so acc_healthy = 1 and the lesion costs items. Memoised
+    so the stub loader returns the same objects on every call."""
+    if "pair" in _STUB:
+        return _STUB["pair"]
     import copy
     import torch
     from infra.pg import family_resolvers as FRS
+    from infra.pg.format_readouts import s_prompt
     from infra.pg.text_eval import CHOICES
     healthy = FRS.stub_model("llama", n_layers=n_layers, seed=seed)
     broken = copy.deepcopy(healthy)
@@ -781,89 +862,110 @@ def _stub_pair(n_layers=2, seed=0):
         # StubForward encodes only the LAST 24 characters, so the option texts carry the item identity
         raw = [{"subject": s, "question": f"Q{salt}{i} of {s}: what?", "choices": [f"{s[-1]}{i}{j}{salt}" for j in range(4)],
                 "answer": 0, "hash": f"{s}-{salt}-{i}"} for s in subjects for i in range(3)]
-        from infra.pg.format_readouts import s_prompt
         ids = fwd_h.letter_ids(CHOICES, True)
         lg = fwd_h.next_token_logits([s_prompt(it, []) for it in raw])
         for it, row in zip(raw, lg):
             it["answer"] = int(row[ids].argmax())
         items[half] = raw
-    return fwd_h, fwd_b, items
+    _STUB["pair"] = (fwd_h, fwd_b, items)
+    return _STUB["pair"]
+
+
+def _stub_load_pair(row, device, which=("before", "after")) -> dict:
+    """Mirrors matrix_models.load_pair's contract signature and return shape on the stub pair."""
+    fwd_h, fwd_b, _ = _stub_pair()
+    full = {"before": fwd_h, "after": fwd_b}
+    assert set(which) <= set(full), which
+    return {**{k: full[k] for k in which}, "raw": {}, "manifest": {"row": row, "device": device, "which": list(which)}}
 
 
 def _dryrun():
     import copy
     import dataclasses
     import tempfile
-    import torch
     from infra.pg import matrix_core as MC
     from infra.pg.cached_donor import PatchedLM
     fwd_h, fwd_b, items = _stub_pair()
     dev = lambda subject, k: []
     with tempfile.TemporaryDirectory() as td:
+        # ---- A: pass 1 on discovery, then pass 2 on confirmation on the same bank (co-resident)
         out = pathlib.Path(td) / "out"
-        a = parse(["--row", "stub", "--half", "discovery", "--pass", "1", "--stride", "1", "--out", str(out),
+        a = parse(["--row", "stub", "--half", "discovery", "--pass", "1", "--stride", "1", "--out", str(out), "--then-pass2",
                    "--transplant", "--L-lo", "0", "--L-hi", "1", "--equivalence", "--shots", "0"])
-        bank = Bank(out, {"row": "stub"})
-        ctx = Ctx(bank, items, dev, 0, out / "donor_cache", cached=False)
-        ctx.attach("healthy", fwd_h); ctx.attach("broken", fwd_b)
-        m = run(ctx, a)
+        ctx = Ctx(Bank(out, {"row": "stub"}), items, dev, 0, out / "donor_cache", cached=False)
+        m = launch(ctx, a, _stub_load_pair, "cpu")
+        assert m["pair_manifest"]["which"] == ["before", "after"]
         # --- artifacts + incremental writes
         disk = json.loads((out / "metrics.json").read_text())
-        assert disk["kind"] == "graft" and disk["stages"][-1] == "done" and (out / "controls.json").exists()
+        assert disk["kind"] == "graft" and disk["stages"][-1] == "done_confirmation" and (out / "controls.json").exists()
         ev = [json.loads(l) for l in (out / "events.jsonl").read_text().splitlines()]
         assert [e["stage"] for e in ev] == disk["stages"] and all("t" in e for e in ev)
-        assert (out / "per_item" / "G_L1_discovery.json").exists() and (out / "per_item" / "D_L0_discovery.json").exists()
+        assert (out / "per_item" / "G_L1_discovery.json").exists() and (out / "per_item" / "D_L0_confirmation.json").exists()
         # --- the verdict script's inputs are all present and the frozen rules run on them
         c = disk["controls"]
+        assert c["half"] == "discovery" and set(disk["controls_by_half"]) == {"discovery", "confirmation"}
+        assert c["prefix_control_applicable"] is True and json.loads((out / "controls.json").read_text())["half"] == "discovery"
         g = MC.graft_identity_gate(c["selfgraft_item_match_frac"], c["selfgraft_max_abs_dlogit"],
                                    c["donorhead_item_match_frac"], c["donorhead_max_abs_dlogit"], c["R_G_last_recipient_head"])
         assert g["gate"] == "VALID" and g["identity_ok"] and g["wiring_ok"], g
         assert c["selfgraft_max_abs_dlogit"] == 0.0 and c["donorhead_max_abs_dlogit"] == 0.0
         T = MC.threshold_T(MC.null_spread(c["null_Rs"])); assert len(c["null_Rs"]) == 5 and T >= 0.10
-        cv = disk["curves"]["discovery"]
-        assert cv["layers"] == [0, 1] and abs(cv["R_G"][1] - 1.0) < 1e-9, cv     # last-layer graft restores fully (shared head)
-        assert abs(cv["R_G"][0]) < 1e-9, cv                                          # layer-0 graft: the broken last layer still runs
-        assert cv["D_G_layers"] == [0, 1] and abs(cv["D_G"][1] - 1.0) < 1e-9 and abs(cv["D_G"][0]) < 1e-9, cv
-        assert disk["baselines"]["healthy"]["discovery"]["acc"] == 1.0 > disk["baselines"]["broken"]["discovery"]["acc"]
-        assert "confirmation" in disk["baselines"]["healthy"]
-        assert MC.transplant_wiring_gate(disk["transplant"]["R_prefix_Llo"], disk["transplant"]["R_G_Llo"])["gate"] == "VALID"
-        # --- cuts at the last layer: final-position == full graft; top-k with k ≥ d == full graft (fp32 round trip)
+        for half in ("discovery", "confirmation"):
+            cv = disk["curves"][half]
+            assert cv["layers"] == [0, 1] and abs(cv["R_G"][1] - 1.0) < 1e-9, cv     # last-layer graft restores fully (shared head)
+            assert abs(cv["R_G"][0]) < 1e-9, cv                                          # layer-0 graft: the broken last layer still runs
+            assert cv["D_G_layers"] == [0, 1] and abs(cv["D_G"][1] - 1.0) < 1e-9 and abs(cv["D_G"][0]) < 1e-9, cv
+            assert disk["baselines"]["healthy"][half]["acc"] == 1.0 > disk["baselines"]["broken"][half]["acc"]
+        assert disk["runs"]["discovery"]["pass"] == 1 and disk["runs"]["confirmation"] == {"pass": 2, "sweep_layers": [0, 1], "layers_given": [], "stride": 1}
+        assert disk["then_pass2"]["bracket"] == [] and disk["then_pass2"]["cuts"] in CUT_NAMES and disk["then_pass2"]["chosen_on"] == "discovery"
+        # --- cuts on discovery (all) at the last layer; ONE cut (the best) re-scored on confirmation
         cuts = disk["cuts"]["discovery"]["cuts"]
-        assert abs(cuts["final_position"]["R"] - 1.0) < 1e-9, cuts
+        assert set(cuts) == set(CUT_NAMES) and abs(cuts["final_position"]["R"] - 1.0) < 1e-9, cuts
         assert disk["cuts"]["discovery"]["basis"]["k_effective"] == {"8": 8, "64": 16, "512": 16}
         assert abs(cuts["top64"]["R"] - 1.0) < 1e-9 and abs(cuts["top512"]["R"] - 1.0) < 1e-9, cuts
         assert abs(disk["cuts"]["discovery"]["basis"]["explained_variance_frac"]["64"] - 1.0) < 1e-9
-        # --- transplant: none == broken, all == healthy, band (= the lesioned last layer) restores fully,
-        #     prefix (layer 0, identical across the pair) restores nothing and equals the activation graft
-        tc = disk["transplant"]["configs"]
+        assert list(disk["cuts"]["confirmation"]["cuts"]) == [disk["then_pass2"]["cuts"]] and disk["cuts"]["confirmation"]["rule"] == "--cut-layer"
+        # --- transplant ran on the CONFIRMATION pass: none == broken, all == healthy, band (= the lesioned
+        #     last layer) restores fully, prefix (layer 0, identical across the pair) == the activation graft
+        t = disk["transplant"]; tc = t["configs"]
+        assert t["half"] == "confirmation" and t["embed_and_head_identical_across_pair"] is True
         assert tc["none"]["sanity_equals_broken"] and tc["all"]["sanity_equals_healthy"]
         assert abs(tc["band"]["R"] - 1.0) < 1e-9 and abs(tc["band_tail"]["R"] - 1.0) < 1e-9 and abs(tc["solo_1"]["R"] - 1.0) < 1e-9
-        assert abs(tc["prefix_0_0"]["R"]) < 1e-9 and abs(disk["transplant"]["R_G_Llo"]) < 1e-9
+        assert abs(tc["prefix_0_0"]["R"]) < 1e-9 and abs(t["R_G_Llo"]) < 1e-9
         assert abs(tc["final_norm"]["R"]) < 1e-9 and "ctrl_0_0" in tc and "attn_band" in tc and "mlp_band" in tc
-        assert MC.weight_band_verdict(disk["transplant"]["R_band"], disk["transplant"]["R_band_tail"])["verdict"] == "H_weight-band"
-        assert disk["equivalence"]["pass"] and disk["transplant"]["restored_equals_broken"]
-        # --- pass 2 on the confirmation half with an explicit bracket, cuts off
+        assert MC.transplant_wiring_gate(t["R_prefix_Llo"], t["R_G_Llo"])["gate"] == "VALID"
+        assert MC.weight_band_verdict(t["R_band"], t["R_band_tail"])["verdict"] == "H_weight-band"
+        assert disk["equivalence"]["pass"] and t["restored_equals_broken"]
+        # ---- B: standalone pass 2 = grid ∪ bracket on confirmation; pass 2 without --layers / on discovery fails loud
         out2 = pathlib.Path(td) / "out2"
-        a2 = parse(["--row", "stub", "--half", "confirmation", "--pass", "2", "--layers", "1,0", "--out", str(out2),
+        a2 = parse(["--row", "stub", "--half", "confirmation", "--pass", "2", "--stride", "2", "--layers", "1,0", "--out", str(out2),
                     "--cuts", "none", "--shots", "0"])
         ctx2 = Ctx(Bank(out2, {"row": "stub"}), items, dev, 0, out2 / "donor_cache", cached=False)
-        ctx2.attach("healthy", fwd_h); ctx2.attach("broken", fwd_b)
-        m2 = run(ctx2, a2)
-        assert m2["curves"]["confirmation"]["layers"] == [0, 1] and "cuts_skipped" not in m2["stages"] and m2["pass"] == 2
-        assert "discovery" not in m2["curves"] and abs(m2["curves"]["confirmation"]["R_G"][1] - 1.0) < 1e-9
-        # --- cached-donor mode: one model at a time from the cache reproduces the co-resident curve exactly
+        m2 = launch(ctx2, a2, _stub_load_pair, "cpu")
+        assert m2["curves"]["confirmation"]["layers"] == [0, 1] and m2["runs"]["confirmation"]["pass"] == 2 and m2["controls"]["half"] == "confirmation"
+        assert "discovery" not in m2["curves"] and abs(m2["curves"]["confirmation"]["R_G"][1] - 1.0) < 1e-9 and not m2["cuts"]
+        for bad in (["--row", "stub", "--half", "confirmation", "--pass", "2", "--out", str(out2), "--shots", "0"],
+                    ["--row", "stub", "--half", "discovery", "--pass", "2", "--layers", "1", "--out", str(out2), "--shots", "0"]):
+            ctxb = Ctx(Bank(out2, {"row": "stub"}), items, dev, 0, out2 / "c", cached=False)
+            try:
+                launch(ctxb, parse(bad), _stub_load_pair, "cpu"); raise SystemExit("pass-2 misuse accepted: " + " ".join(bad))
+            except AssertionError:
+                pass
+        # ---- C: cached-donor mode through the contract loader, one side at a time; reproduces the co-resident curve
         out3 = pathlib.Path(td) / "out3"
         a3 = parse(["--row", "stub", "--half", "discovery", "--pass", "1", "--stride", "1", "--out", str(out3),
                     "--cached-donor", "--cuts", "none", "--shots", "0"])
         ctx3 = Ctx(Bank(out3, {"row": "stub"}), items, dev, 0, out3 / "donor_cache", cached=True)
-        loads = []
-        m3 = run(ctx3, a3, load_side=lambda side: (loads.append(side), {"healthy": fwd_h, "broken": fwd_b}[side])[1])
-        assert loads == ["healthy", "broken", "healthy"], loads
+        calls = []
+        m3 = launch(ctx3, a3, lambda row, device, which: (calls.append(tuple(which)), _stub_load_pair(row, device, which))[1], "cpu")
+        assert calls == [("before",), ("after",), ("before",)], calls
+        cv = disk["curves"]["discovery"]
         assert m3["curves"]["discovery"]["R_G"] == cv["R_G"] and m3["curves"]["discovery"]["D_G"] == cv["D_G"]
-        assert m3["controls"]["null_Rs"] == c["null_Rs"] and "cuts_skipped" not in m3["stages"]
+        assert m3["controls"]["null_Rs"] == c["null_Rs"] and m3["controls"]["prefix_control_applicable"] is True
         assert (out3 / "donor_cache" / "healthy" / "L1" / "index.json").exists() and (out3 / "donor_cache" / "broken" / "L0" / "index.json").exists()
-        # --- wiring FAIL: a resolver hooked at the wrong module (the attention sub-module) fails the
-        #     donor-head test and the hook-name assertion, while the self-graft identity passes trivially
+        assert m3["pair_manifest"]["healthy"]["which"] == ["before"] and m3["pair_manifest"]["broken"]["which"] == ["after"]
+        # ---- D: wiring FAIL — a resolver hooked at the wrong module fails the donor-head test and the
+        #      hook-name assertion while the self-graft identity passes trivially; the run banks and stops
         out4 = pathlib.Path(td) / "out4"
         ctx4 = Ctx(Bank(out4, {"row": "stub"}), items, dev, 0, out4 / "c", cached=False)
         ctx4.attach("healthy", copy.copy(fwd_h)); ctx4.attach("broken", fwd_b)
@@ -878,11 +980,19 @@ def _dryrun():
             assert_hook_names(fwd_h.model, bad); raise SystemExit("wrong hook passed the name assertion")
         except AssertionError:
             pass
-        # the full run exits early (banked, no sweep) on the wiring failure
         a4 = parse(["--row", "stub", "--half", "discovery", "--pass", "1", "--stride", "1", "--out", str(out4), "--shots", "0"])
         m4 = run(ctx4, a4)
-        assert m4["stages"][-1] == "EXIT_VOID_WIRING" and "curves" in m4 and not m4["curves"]
-        # --- helpers
+        assert m4["stages"][-1] == "EXIT_VOID_WIRING_discovery" and m4["void_wiring"] == "discovery" and not m4["curves"]
+        # ---- E: prefix_control_applicable goes False when the head differs across the pair
+        fp_h = head_fingerprint(fwd_h.model, ctx.res_h)
+        other = copy.deepcopy(fwd_b.model)
+        import torch
+        with torch.no_grad():
+            other.lm_head.weight[0, 0] += 1.0
+        from infra.pg.family_resolvers import resolve
+        assert prefix_control_applicable(fp_h, head_fingerprint(fwd_b.model, ctx.res_b), ctx.res_b)
+        assert not prefix_control_applicable(fp_h, head_fingerprint(other, resolve(other)), resolve(other))
+        # ---- helpers
         assert null_cuts(26) == [(1, 1), (7, 1), (13, 1), (19, 1), (25, 1)] and null_cuts(2) == [(0, 1), (1, 1), (0, 2), (1, 2), (0, 3)]
         assert self_layers(26) == [6, 12, 19] and self_layers(2) == [0, 1] and self_layers(43) == [10, 21, 32]
         names = [n for n, _ in transplant_configs(26, 15, 22)]
@@ -890,10 +1000,10 @@ def _dryrun():
         assert transplant_configs(26, 15, 22)[5][1]["layers"] == list(range(16, 23))
         assert best_layer([0, 8, 16, 24], [0.0, 0.0, 0.7, 0.9], 0.1, 26) == (16, "L_hi(job-side band)")
         assert best_layer([0, 1], [0.2, 0.9], 0.1, 2) == (1, "argmax R_G (no band)")
-        # PatchedLM through the stub shell: the graft job's model swap leaves the Forward intact
         assert fwd_b.model is ctx.fwd_b.model and isinstance(PatchedLM(fwd_h.model, fwd_b.model, ctx.res_h.layers, ctx.res_b.layers, 1), PatchedLM)
-    print("PASS matrix_graft dry-run (2-layer stub pair: identity, wiring pass+fail, hook assertion, nulls, "
-          "pass-1/2, cuts, transplant sanity, cached-donor equivalence, incremental writes)")
+    print("PASS matrix_graft dry-run (2-layer stub pair via the contract loader: identity, wiring pass+fail, hook assertion, "
+          "nulls, pass-1 → then-pass2 (grid ∪ bracket, best cut, band), standalone pass-2, cuts, transplant sanity, "
+          "cached-donor equivalence, prefix_control_applicable, incremental writes)")
     return True
 
 

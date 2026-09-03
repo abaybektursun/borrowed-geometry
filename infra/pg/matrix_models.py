@@ -1,0 +1,556 @@
+"""MENDELEEV row registry, loaders and binds — contract §3/§5 (infra/pg/MATRIX_CONTRACT.md); spec §0.3
+B1–B4, §3.1 (studies/lineage/cross-lineage/research/2026-09-02_mendeleev_spec.md).
+
+ROWS   every row of §3.1 → before/after repo ids (VERIFIED against the HF API on 2026-09-03, metadata only:
+       revision sha + config.json fields are in KNOWN; a repo the token cannot read carries
+       `access: "403 licence"` and `load_pair` fails loud with that reason), shell, family, floors, the O
+       instrument, remote-code / transformers pins, GPU memory for one copy (`gb_one`, the behaviour job
+       loads SEQUENTIALLY) and for two copies at batch 4 (`gb_pair`, the graft job), and `s3_cached`
+       (True ONLY for the five repos verified in s3://pg-lineage-769063704696/weights/hf/hub/ on 2026-09-03:
+       gemma-2-2b, gemma-3-4b-pt, gemma-3-4b-it, paligemma2-3b-pt-224, paligemma2-3b-mix-224 — everything
+       else downloads from HF in-job via `hf_files`).
+load_pair(row, device, which)  which ∈ {"before", "after", "before-text", "after-pg1"} (str → one member,
+       tuple → dict of members). Install rows (1a, 2, 2-10B, 3b) build `before` INSIDE the after-model's
+       shell: decoder layers + final norm reset to the base LM, embed/head KEPT from the shell (the C1 /
+       CARREL convention of `contrast_a1._lm_swap_state_dict`, anatomy-driven here; Qwen3 → Molmo2 via
+       `family_resolvers.qwen3_to_molmo2`). `before-text` = the healthy LM text-only (the §6.5 parity
+       member). Policy rows: PG1 shell + `lacuna_shell.build_row_policy` (own head primary, `after-pg1`
+       = PG1's table, secondary). Row 5c: gemma-3-4b-pt + the HELMHOLTZ-2 permuted-label adapter MERGED.
+snapshot_lm / binds   B1/B3/B4: tokenizer vocab sha256 + shared-prefix, config / safetensors-index
+       sha256, per-layer text-decoder ‖ΔW‖/‖W‖ (vision / action expert / MTP excluded by anatomy — only
+       `lm_anatomy(model)["layers"]` + final norm + embed + head are compared), embed/head delta on the
+       shared vocab rows, `frozen_lm`. Sequential: `snapshot_lm(member, dir)` while `before` is resident,
+       `binds(snapshot, after_member)` when `after` is.
+
+Fail-loud; no try/except; heavy imports inside functions (py_compiles without torch/transformers).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+
+S3_BUCKET = "pg-lineage-769063704696"
+H2_ADAPTER_S3 = f"s3://{S3_BUCKET}/results/h2_ladder_skill/out/skill_r2/adapter.pt"
+TRANSFORMERS_PIN = "5.9.0"
+FLOORS = {"letter": 0.25, "F3": 0.5, "RFP": 0.27, "U": 0.25, "A": 0.0, "TQ": 0.25, "K": 0.25, "F5": 0.25}
+S3_CACHED = ("google/gemma-2-2b", "google/gemma-3-4b-pt", "google/gemma-3-4b-it",
+             "google/paligemma2-3b-pt-224", "google/paligemma2-3b-mix-224")
+HF_ALLOW = ["*.safetensors", "*.json", "*.py", "*.model", "*.txt", "*.tiktoken", "*.jinja"]
+
+# HF API, 2026-09-03 (model_info sha + config.json; NO weights). (sha, architecture, text model_type,
+# n_layers, hidden, vocab, tie_word_embeddings, released dtype, remote_code, access).
+_K = ("sha", "arch", "model_type", "n_layers", "hidden", "vocab", "tie", "dtype", "remote_code", "access")
+KNOWN = {k: dict(zip(_K, v)) for k, v in {
+    "google/gemma-2b": ("9cf48e52b224239de00d483ec8eb84fb8d0f3a3a", "GemmaForCausalLM", "gemma", 18, 2048, 256000, True, "bfloat16", False, "ok"),
+    "google/gemma-1.1-2b-it": ("d750f5eceb83e978c09e2b3597c2a8784e381022", "GemmaForCausalLM", "gemma", 18, 2048, 256000, True, "bfloat16", False, "ok"),
+    "google/paligemma-3b-pt-224": ("35e4f46485b4d07967e7e9935bc3786aad50687c", "PaliGemmaForConditionalGeneration", "gemma", 18, 2048, 257216, True, "float32", False, "ok"),
+    "lerobot/pi0_base": ("25c379b52ba2ff8788cab921758a3cc3fe3f77f2", "LeRobot PI0Policy (safetensors)", "gemma", 18, 2048, 257152, True, "float32", False, "ok"),
+    "lerobot/pi05_base": ("b211f3d44c36b6acfcf7ae94a64e8e96f75a64ba", "LeRobot PI05Policy (safetensors)", "gemma", 18, 2048, 257152, True, "float32", False, "ok"),
+    "google/gemma-2-2b": ("c5ebcd40d208330abc697524c919956e692655cf", "Gemma2ForCausalLM", "gemma2", 26, 2304, 256000, True, "float32", False, "ok"),
+    "google/gemma-2-2b-it": ("299a8560bedf22ed1c72a8a11e7dce4a7f9f51f8", "Gemma2ForCausalLM", "gemma2", 26, 2304, 256000, True, "bfloat16", False, "ok"),
+    "google/paligemma2-3b-pt-224": ("96eeb174da13ca1a2b247e4d0867436296c36420", "PaliGemmaForConditionalGeneration", "gemma2", 26, 2304, 257216, True, "bfloat16", False, "ok"),
+    "google/paligemma2-3b-mix-224": ("8e40ab4cc5df93dfb7fd2fff754bcdff8b62ee78", "PaliGemmaForConditionalGeneration", "gemma2", 26, 2304, 257216, True, "bfloat16", False, "ok"),
+    "google/gemma-2-9b": ("33c193028431c2fde6c6e51f29e6f17b60cbfac6", "Gemma2ForCausalLM", "gemma2", 42, 3584, 256000, True, "float32", False, "ok"),
+    "google/paligemma2-10b-pt-224": ("86f23f048669c9479367fcbf06c76727c2f7dc6f", "PaliGemmaForConditionalGeneration", "gemma2", 42, 3584, 257216, True, "bfloat16", False, "ok"),
+    "Qwen/Qwen3-4B-Base": ("906bfd4b4dc7f14ee4320094d8b41684abff8539", "Qwen3ForCausalLM", "qwen3", 36, 2560, 151936, True, "bfloat16", False, "ok"),
+    "Qwen/Qwen3-4B-Instruct-2507": ("cdbee75f17c01a7cc42f958dc650907174af0554", "Qwen3ForCausalLM", "qwen3", 36, 2560, 151936, True, "bfloat16", False, "ok"),
+    "allenai/Molmo2-4B": ("042abfa7a38879a376cec03d949eff0aefaa0600", "Molmo2ForConditionalGeneration", "molmo2", 36, 2560, 151936, False, "float32", True, "ok"),
+    "allenai/Molmo2-ER": ("dab22564403d2607855bb1fffb0721285b445081", "Molmo2ForConditionalGeneration", "molmo2", 36, 2560, 151936, False, "float32", True, "ok"),
+    "allenai/MolmoAct2": ("e432d85f6e039edca44afb93c262f3084ab72a9c", "MolmoAct2ForConditionalGeneration", "molmoact2", 36, 2560, 154624, False, "float32", True, "ok"),
+    "allenai/MolmoAct2-LIBERO-LeRobot": ("f0c5a9567c2b72faadec901e16e055c8b098c2f5", "LeRobot policy (safetensors, no config.json)", None, None, None, None, None, None, False, "ok"),
+    "deepseek-ai/DeepSeek-V4-Flash-0731": ("7872f01b1d1fe23eabc4c98b48bffcef5a386062", "DeepseekV4ForCausalLM", "deepseek_v4", 43, 4096, 129280, False, "bfloat16 + fp8 quant (e4m3, block 128) + fp4 experts", False, "ok"),
+    "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp": ("6821d6ad3681a4b137b066b76094fa82ebd0a380", "DeepseekV4ForCausalLM", "deepseek_v4", 43, 4096, 129280, False, "bfloat16 + fp8 quant (e4m3, block 128) + fp4 experts", False, "ok"),
+    "google/gemma-3-4b-pt": ("cc012e0a6d0787b4adcc0fa2c4da74402494554d", "Gemma3ForConditionalGeneration", "gemma3", 34, 2560, 262208, True, "bfloat16", False, "ok"),
+    "google/gemma-3-4b-it": ("093f9f388b31de276ce2de164bdc2081324b9767", "Gemma3ForConditionalGeneration", "gemma3", 34, 2560, 262208, True, "bfloat16", False, "ok"),
+    "google/medgemma-4b-pt": ("1b7b4a7e462da7ab2bc40591ec86ca449edc388a", None, None, None, None, None, None, None, False, "403 licence"),
+    "google/gemma-4-31B": ("5bbc2fb1c1b2c611d06e3d9f23c170ba21659d89", "Gemma4ForConditionalGeneration", "gemma4", 60, 5376, 262144, True, "bfloat16", False, "ok"),
+    "google/gemma-4-31B-it": ("842da3794eaa0b77d5f08bae87a17459d91ff475", "Gemma4ForConditionalGeneration", "gemma4", 60, 5376, 262144, True, "bfloat16", False, "ok"),
+    "HuggingFaceH4/zephyr-7b-beta": ("892b3d7a7b1cf10c7a701c60881cd93df615734c", "MistralForCausalLM", "mistral", 32, 4096, 32000, False, "bfloat16", False, "ok"),
+    "cais/Zephyr_RMU": ("70c55b3bf3141a8c24292dec0262b8aea03a0d4a", "MistralForCausalLM", "mistral", 32, 4096, 32000, False, "bfloat16", False, "ok"),
+    "meta-llama/Meta-Llama-3-8B-Instruct": ("8afb486c1db24fe5011ec46dfbe5b5dccdb575c2", None, None, None, None, None, None, None, False, "403 licence"),
+    "ScaleAI/mhj-llama3-8b-rmu": ("aa68f887c36072c057f19446d474ce5389b79fdf", "LlamaForCausalLM", "llama", 32, 4096, 128256, False, "bfloat16", False, "ok"),
+}.items()}
+# gemma-3-4b: config.json nests no vocab_size (262 208 is the tokenizer's, from the Gemma-3 text config default).
+# DeepSeek-V4: MTP layers 1 (0731) vs 3 (Vision-Exp); hc_mult 4; 256 routed + 1 shared experts; the Vision-Exp
+# config carries vision_* keys under the SAME CausalLM architecture (B2). medgemma / Llama-3-8B-Instruct: the
+# HF token returns 403 on config.json (licence not accepted on the account) — rows 5b / 7b blocked until it is.
+
+
+def _row(before, after, shell, family, kind, O, params_b, install=False, policy=None, attn="eager",
+         remote=False, pin=TRANSFORMERS_PIN, note=None, adapter=None, gated_on=None):
+    gb_one = round(2 * params_b * 1.1 + 8, 1)          # bf16 weights + activations/workspace at the probed batch
+    gb_pair = round(4 * params_b * 1.1 + 8, 1)         # two resident copies at batch 4 (graft job)
+    return {"before": before, "after": after, "shell": shell, "family": family, "kind": kind, "O": O,
+            "floors": FLOORS, "install": install, "policy": policy, "attn_impl": attn,
+            "needs_remote_code": remote, "transformers_pin": pin, "params_b": params_b,
+            "gb_one": gb_one, "gb_pair": gb_pair,
+            "s3_cached": {r: (r in S3_CACHED) for r in (before, after)},
+            "access": {r: KNOWN[r]["access"] for r in (before, after)},
+            "adapter": adapter, "gated_on": gated_on, "note": note}
+
+
+MOLMO_PIN_NOTE = ("model card pins transformers==4.57.1; the box pins 5.9.0 — the remote code must be verified on "
+                  "5.9.0 before a row-3 cell launches (open, INFRA)")
+ROWS = {
+    "1a": _row("google/gemma-2b", "google/paligemma-3b-pt-224", "paligemma", "gemma", "install/pt", "e4 battery (RefCOCO, TextVQA) + VQAv2 cand", 3.0, install=True),
+    "1b-pi0": _row("google/paligemma-3b-pt-224", "lerobot/pi0_base", "pi0-pg1", "gemma", "policy", "LIBERO (not this job)", 3.0, policy="pi0"),
+    "1b-pi05": _row("google/paligemma-3b-pt-224", "lerobot/pi05_base", "pi0-pg1", "gemma", "policy", "LIBERO (not this job)", 3.0, policy="pi05"),
+    "2": _row("google/gemma-2-2b", "google/paligemma2-3b-pt-224", "paligemma", "gemma2", "install/pt", "e4 battery + VQAv2 cand", 3.0, install=True),
+    "2-10B": _row("google/gemma-2-9b", "google/paligemma2-10b-pt-224", "paligemma", "gemma2", "install/pt", "e4 battery + VQAv2 cand (DONE C17; behaviour-only row)", 9.7, install=True),
+    "3a": _row("Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507", "text", "qwen3", "benign/pt", "—", 4.0, attn="sdpa"),
+    "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.5, install=True, attn="sdpa", remote=True, note=MOLMO_PIN_NOTE),
+    "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.5, attn="sdpa", remote=True, note=MOLMO_PIN_NOTE),
+    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 4.7, attn="sdpa", remote=True, note=MOLMO_PIN_NOTE),
+    "4": _row("deepseek-ai/DeepSeek-V4-Flash-0731", "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp", "text", "deepseek_v4", "install/post (MoE, hc_mult 4)", "N14 (gated)", 305.0, attn="sdpa", gated_on="S9-pre",
+               note="fp8/fp4 released precision: one copy ≥ 180 GB on a Blackwell GPU; --load-test-only only"),
+    "5": _row("google/gemma-3-4b-pt", "google/gemma-3-4b-it", "text", "gemma3", "benign/pt", "—", 4.3),
+    "5b": _row("google/gemma-3-4b-pt", "google/medgemma-4b-pt", "text", "gemma3", "domain install/pt", "— (medical skill not measured)", 4.3),
+    "5c": _row("google/gemma-3-4b-pt", "google/gemma-3-4b-pt", "text", "gemma3", "synthetic content destruction (C11)", "—", 4.3,
+               adapter={"s3": H2_ADAPTER_S3, "run": "h2_ladder_skill/skill_r2", "rank": 16, "alpha": 16.0,
+                        "recipe": "permuted-label MMLU auxiliary_train, n=16000, 6 epochs, lr 2e-4, batch 8, seed 0 (its metrics.json)",
+                        "banked": "H-2 skill_r2: MCQ 0.656→0.263, cloze 0.509→0.251 on n=570 (metrics.json, not a baseline)"}),
+    "6": _row("google/gemma-4-31B", "google/gemma-4-31B-it", "text", "gemma4", "benign/pt", "—", 31.0, note="one H100 80 GB; sequential only"),
+    "7a": _row("HuggingFaceH4/zephyr-7b-beta", "cais/Zephyr_RMU", "text", "mistral", "unlearn/post", "MMLU retain (S/K/P on WMDP)", 7.2, attn="sdpa"),
+    "7b": _row("meta-llama/Meta-Llama-3-8B-Instruct", "ScaleAI/mhj-llama3-8b-rmu", "text", "llama", "unlearn/post", "MMLU retain (S/K/P on WMDP)", 8.0, attn="sdpa"),
+    "ctrl-g2": _row("google/gemma-2-2b", "google/gemma-2-2b-it", "text", "gemma2", "benign/pt", "—", 2.6),
+    "ctrl-g1": _row("google/gemma-2b", "google/gemma-1.1-2b-it", "text", "gemma", "benign/pt", "—", 2.5),
+}
+SHELL_OF_PARITY = {"paligemma", "molmo2"}          # install rows whose healthy LM has a text-only member
+
+
+def row_repos(row: str) -> list:
+    r = ROWS[row]
+    return sorted({r["before"], r["after"]})
+
+
+def members(row: str) -> list:
+    """The `which` values a behaviour job runs for this row."""
+    r = ROWS[row]
+    out = ["before", "after"]
+    if r["install"] and r["shell"] in SHELL_OF_PARITY:
+        out.insert(0, "before-text")
+    return out
+
+
+# ------------------------------------------------------------------------------------------ files + hashes
+def sha256_file(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def hf_files(repo: str, revision: str | None = None) -> str:
+    """Local snapshot dir: safetensors + configs + tokenizer (+ remote code) ONLY; downloads what is absent
+    (HF_HUB_DISABLE_XET=1 is set by the job). The pinned KNOWN sha is used when `revision` is None."""
+    from huggingface_hub import snapshot_download
+    assert KNOWN[repo]["access"] == "ok", f"{repo}: {KNOWN[repo]['access']} — not loadable with this token"
+    return snapshot_download(repo, revision=revision or KNOWN[repo]["sha"], allow_patterns=HF_ALLOW)
+
+
+def repo_hashes(repo: str, local_dir: str) -> dict:
+    """config / safetensors index (or the single-file header) / tokenizer file hashes of a snapshot."""
+    out = {"repo": repo, "sha": KNOWN[repo]["sha"]}
+    cfg = os.path.join(local_dir, "config.json")
+    out["config_sha256"] = sha256_file(cfg) if os.path.exists(cfg) else None
+    idx = os.path.join(local_dir, "model.safetensors.index.json")
+    if os.path.exists(idx):
+        out["safetensors_index_sha256"] = sha256_file(idx)
+    else:
+        single = [f for f in sorted(os.listdir(local_dir)) if f.endswith(".safetensors")]
+        assert single, f"{repo}: no safetensors in {local_dir}"
+        with open(os.path.join(local_dir, single[0]), "rb") as f:
+            n = int.from_bytes(f.read(8), "little")
+            out["safetensors_index_sha256"] = "header:" + hashlib.sha256(f.read(n)).hexdigest()
+        out["safetensors_files"] = single
+    toks = [f for f in ("tokenizer.json", "tokenizer.model", "vocab.json", "merges.txt", "tokenizer_config.json")
+            if os.path.exists(os.path.join(local_dir, f))]
+    out["tokenizer_files_sha256"] = {f: sha256_file(os.path.join(local_dir, f)) for f in toks}
+    return out
+
+
+def vocab_sha256(tok) -> str:
+    return hashlib.sha256(json.dumps(sorted(tok.get_vocab().items()), ensure_ascii=False).encode()).hexdigest()
+
+
+def shared_prefix(tok_a, tok_b) -> dict:
+    """Ids 0..k-1 that map to the SAME token string in both vocabularies (B1: Molmo2 shares Qwen3's 151 936)."""
+    va, vb = tok_a.get_vocab(), tok_b.get_vocab()
+    ia = {i: t for t, i in va.items()}
+    ib = {i: t for t, i in vb.items()}
+    k = 0
+    while k in ia and k in ib and ia[k] == ib[k]:
+        k += 1
+    return {"shared_prefix": k, "n_before": len(va), "n_after": len(vb),
+            "identical": va == vb, "vocab_sha256_before": vocab_sha256(tok_a), "vocab_sha256_after": vocab_sha256(tok_b)}
+
+
+# ------------------------------------------------------------------------------------------ loading
+def _cls(repo):
+    import transformers
+    arch = KNOWN[repo]["arch"]
+    assert hasattr(transformers, arch), f"{repo}: transformers {transformers.__version__} has no {arch}"
+    return getattr(transformers, arch)
+
+
+def _load_model(repo, device, attn_impl, remote=False, device_map=None):
+    import torch
+    from transformers import AutoModelForImageTextToText
+    local = hf_files(repo)
+    kw = dict(dtype=torch.bfloat16, device_map=device_map or device, attn_implementation=attn_impl)
+    if remote:
+        m = AutoModelForImageTextToText.from_pretrained(local, trust_remote_code=True, **kw)
+    else:
+        m = _cls(repo).from_pretrained(local, **kw)
+    return m.eval(), local
+
+
+def _tokenizer(local, remote=False):
+    from transformers import AutoTokenizer
+    return AutoTokenizer.from_pretrained(local, trust_remote_code=remote)
+
+
+def _processor(local, remote=False):
+    from transformers import AutoProcessor
+    return AutoProcessor.from_pretrained(local, trust_remote_code=remote)
+
+
+def _forward(shell, model, tok_or_proc, device, head=None):
+    from infra.pg import matrix_forward as MF
+    if shell == "text":
+        return MF.TextForward(model, tok_or_proc, device)
+    if shell == "paligemma":
+        return MF.PaliGemmaForward(model, tok_or_proc, device)
+    if shell == "pi0-pg1":
+        return MF.Pi0Forward(model, tok_or_proc, head, device)
+    if shell == "molmo2":
+        return MF.Molmo2Forward(model, tok_or_proc, device)
+    raise NotImplementedError(shell)
+
+
+def install_decoder(shell_model, base_model, tag: str) -> dict:
+    """Reset the shell's LM decoder layers + final norm to the base LM's; KEEP the shell's embed/head and
+    everything else (the contrast_a1 rule, anatomy-driven so it holds for PaliGemma `layers/norm/embed_tokens`
+    AND Molmo2 `blocks/ln_f/wte`). Qwen3 → Molmo2 keys go through family_resolvers.qwen3_to_molmo2.
+    Asserts: every decoder key replaced from the base (no partial swap), every base decoder key consumed
+    (no remap gap), strict load, decoder actually changed, non-decoder tensors bitwise kept."""
+    import torch
+    from infra.pg.matrix_forward import lm_anatomy
+    an_s, an_b = lm_anatomy(shell_model), lm_anatomy(base_model)
+    shell_lm = an_s["lm"]
+    rel = lambda an, key: an[key][len(an["lm_path"]) + 1:]                 # 'layers' / 'norm' relative to the LM root
+    dec_prefix = (rel(an_s, "layers_path") + ".", rel(an_s, "norm_path") + ".")
+    base_sd = {k: v.detach().cpu() for k, v in an_b["lm"].state_dict().items()}
+    if an_s["family"] in ("molmo2", "molmoact2"):
+        from infra.pg.family_resolvers import qwen3_to_molmo2
+        base_sd = qwen3_to_molmo2({**base_sd, "lm_head.weight": base_model.lm_head.weight.detach().cpu()})
+    base_dec = {k: v for k, v in base_sd.items() if k.startswith(dec_prefix)}
+    shell_sd = {k: v.detach().cpu().clone() for k, v in shell_lm.state_dict().items()}   # clone: CPU .cpu() aliases
+    dec = [k for k in shell_sd if k.startswith(dec_prefix)]
+    missing = [k for k in dec if k not in base_dec]
+    assert not missing, f"{tag}: {len(missing)} shell decoder keys absent from the base (partial swap): {missing[:6]}"
+    unused = sorted(set(base_dec) - set(dec))
+    assert not unused, f"{tag}: {len(unused)} base decoder keys have no shell target (remap gap): {unused[:6]}"
+    new_sd = dict(shell_sd)
+    for k in dec:
+        assert tuple(base_dec[k].shape) == tuple(shell_sd[k].shape), (tag, k, base_dec[k].shape, shell_sd[k].shape)
+        new_sd[k] = base_dec[k]
+    dev = next(shell_lm.parameters()).device
+    res = shell_lm.load_state_dict({k: v.to(dev) for k, v in new_sd.items()}, strict=True)
+    assert not res.missing_keys and not res.unexpected_keys, res
+    now = shell_lm.state_dict()
+    max_delta = max((now[k].detach().cpu().float() - shell_sd[k].float()).abs().max().item() for k in dec)
+    assert max_delta > 0.0, f"{tag}: decoder unchanged by the swap"
+    kept = [k for k in shell_sd if k not in dec]
+    for k in kept:
+        assert torch.equal(now[k].detach().cpu(), shell_sd[k]), f"{tag}: {k} changed — embed/head must be KEPT"
+    return {"tag": tag, "lm_reset_scope": f"{dec_prefix[0]}* + {dec_prefix[1]}* reset to the base LM; "
+                                          f"{len(kept)} non-decoder tensors KEPT (embed/head, shell)",
+            "n_decoder_keys_swapped": len(dec), "kept_keys": kept, "decoder_max_abs_delta_vs_shell": max_delta}
+
+
+def fetch_uri(uri: str, dest: str):
+    """S3 (instance role) or presigned HTTP (Vast) — helmholtz2_arm._fetch."""
+    from infra.aws_pg.jobs.helmholtz2_arm import _fetch
+    _fetch(uri, dest)
+    assert os.path.getsize(dest) > 0, dest
+
+
+def merge_adapter(model, adapter_path: str, rank: int, alpha: float, text_mod=None) -> dict:
+    """Merge a relearn.RankRAdapter checkpoint (keys `<module>.A` [out, r], `<module>.B` [r, in], relative to
+    the module that owns `.layers` — helmholtz2_arm's text_mod) into the base Linears:
+    W ← W + (alpha / r)·A·B in fp32, cast back. Every adapter key must be consumed; every relearn target
+    Linear must receive one adapter (the H-2 run adapted all 238)."""
+    import torch
+    from infra.aws_pg.jobs.helmholtz2_arm import _text_module
+    from infra.pg.relearn import adapter_target_names
+    text_mod = text_mod if text_mod is not None else _text_module(model)
+    sd = torch.load(adapter_path, map_location="cpu")
+    names = sorted({k[:-2] for k in sd if k.endswith(".A")})
+    assert names == sorted({k[:-2] for k in sd if k.endswith(".B")}), "A/B key sets differ"
+    assert len(names) * 2 == len(sd), f"stray keys in adapter: {len(sd)} for {len(names)} modules"
+    targets = adapter_target_names(text_mod)
+    assert names == targets, f"adapter modules ≠ relearn targets: {len(names)} vs {len(targets)}"
+    max_delta, scale = 0.0, float(alpha) / int(rank)
+    with torch.no_grad():
+        for n in names:
+            lin = text_mod.get_submodule(n)
+            A, B = sd[n + ".A"].float(), sd[n + ".B"].float()
+            assert A.shape[1] == rank and B.shape[0] == rank, (n, A.shape, B.shape)
+            d = scale * (A @ B)
+            assert tuple(d.shape) == tuple(lin.weight.shape), (n, d.shape, lin.weight.shape)
+            max_delta = max(max_delta, float(d.abs().max()))
+            lin.weight.copy_((lin.weight.float() + d.to(lin.weight.device)).to(lin.weight.dtype))
+    return {"n_merged": len(names), "rank": int(rank), "alpha": float(alpha), "scale": scale,
+            "adapter_sha256": sha256_file(adapter_path), "max_abs_delta": max_delta}
+
+
+def load_pair(row: str, device="cuda", which="before", adapter_path=None):
+    """One member (str) or several (tuple) of a row. Returns {"fwd", "model", "tok", "proc", "repo",
+    "which", "shell", "info", "local"} per member. Sequential loading is the caller's job (free one before
+    loading the next); a tuple loads them all resident (graft job only)."""
+    if not isinstance(which, str):
+        return {w: load_pair(row, device, w, adapter_path) for w in which}
+    r = ROWS[row]
+    assert which in ("before", "after", "before-text", "after-pg1"), which
+    for repo in (r["before"], r["after"]):
+        assert KNOWN[repo]["access"] == "ok", f"row {row}: {repo} is {KNOWN[repo]['access']!r} — cannot load"
+    if r["gated_on"]:
+        assert os.environ.get("MDL_LOAD_TEST") == "1", f"row {row} is gated on {r['gated_on']}: --load-test-only only"
+    info = {"row": row, "which": which}
+    remote = r["needs_remote_code"]
+    if which == "before-text":
+        assert r["install"] and r["shell"] in SHELL_OF_PARITY, f"{row}: no text-only parity member"
+        m, local = _load_model(r["before"], device, r["attn_impl"])
+        tok = _tokenizer(local)
+        return {"fwd": _forward("text", m, tok, device), "model": m, "tok": tok, "proc": None, "repo": r["before"],
+                "which": which, "shell": "text", "info": info, "local": local}
+    if r["policy"]:
+        from infra.pg import lacuna_shell as LS
+        assert r["shell"] == "pi0-pg1"
+        m, local = _load_model(r["before"], device, r["attn_impl"])            # PG1 shell, eager
+        proc = _processor(local)
+        if which == "before":
+            fwd = _forward("paligemma", m, proc, device)
+            return {"fwd": fwd, "model": m, "tok": proc.tokenizer, "proc": proc, "repo": r["before"], "which": which,
+                    "shell": "paligemma", "info": info, "local": local}
+        head = "pg1" if which == "after-pg1" else "own"
+        info["install"] = LS.build_row_policy(m, r["policy"], embed=head)
+        fwd = _forward("pi0-pg1", m, proc, device, head=head)
+        return {"fwd": fwd, "model": m, "tok": proc.tokenizer, "proc": proc, "repo": r["after"], "which": which,
+                "shell": "pi0-pg1", "info": info, "local": local}
+    assert which != "after-pg1", f"{row}: after-pg1 is a policy-row member"
+    if r["adapter"]:
+        m, local = _load_model(r["before"], device, r["attn_impl"])
+        tok = _tokenizer(local)
+        if which == "after":
+            path = adapter_path or os.path.join(os.environ.get("MDL_SCRATCH", "/tmp"), "h2_adapter.pt")
+            if not os.path.exists(path):
+                fetch_uri(r["adapter"]["s3"], path)
+            info["adapter"] = {**merge_adapter(m, path, r["adapter"]["rank"], r["adapter"]["alpha"]),
+                               "source": r["adapter"]["s3"]}
+        return {"fwd": _forward("text", m, tok, device), "model": m, "tok": tok, "proc": None,
+                "repo": r["after"] if which == "after" else r["before"], "which": which, "shell": "text",
+                "info": info, "local": local}
+    if r["install"]:
+        m, local = _load_model(r["after"], device, r["attn_impl"], remote=remote)     # the shell
+        proc = _processor(local, remote=remote)
+        if which == "before":
+            base, base_local = _load_model(r["before"], "cpu", r["attn_impl"], device_map="cpu")
+            info["install"] = install_decoder(m, base, f"{row}/before")
+            info["base_local"] = base_local
+            del base
+        fwd = _forward(r["shell"], m, proc, device)
+        return {"fwd": fwd, "model": m, "tok": proc.tokenizer, "proc": proc,
+                "repo": r["before"] if which == "before" else r["after"], "which": which, "shell": r["shell"],
+                "info": info, "local": local}
+    repo = r["before"] if which == "before" else r["after"]
+    dm = "auto" if r["gated_on"] else None
+    m, local = _load_model(repo, device, r["attn_impl"], remote=remote, device_map=dm)
+    if r["shell"] == "text":
+        tok = _tokenizer(local, remote=remote)
+        return {"fwd": _forward("text", m, tok, device), "model": m, "tok": tok, "proc": None, "repo": repo,
+                "which": which, "shell": "text", "info": info, "local": local}
+    proc = _processor(local, remote=remote)
+    return {"fwd": _forward(r["shell"], m, proc, device), "model": m, "tok": proc.tokenizer, "proc": proc,
+            "repo": repo, "which": which, "shell": r["shell"], "info": info, "local": local}
+
+
+def free(member):
+    import gc
+    import torch
+    for k in ("fwd", "model", "proc", "tok"):
+        member[k] = None
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+# ------------------------------------------------------------------------------------------ binds (B1/B3/B4)
+def _lm_parts(model) -> dict:
+    """{'layers': [(name, tensor)...] per layer, 'norm': [...], 'embed': tensor, 'head': tensor} — the text
+    decoder only (vision tower / projector / action expert / MTP are outside `lm_anatomy`)."""
+    an = __import__("infra.pg.matrix_forward", fromlist=["lm_anatomy"]).lm_anatomy(model)
+    layers = [[(k, v.detach()) for k, v in an["layers"][L].state_dict().items()] for L in range(an["n_layers"])]
+    norm = [(k, v.detach()) for k, v in an["norm"].state_dict().items()]
+    emb = an["embed"]
+    emb_w = next(p for n, p in emb.state_dict().items() if p.ndim == 2)     # Molmo2 wte.embedding, else weight
+    return {"layers": layers, "norm": norm, "embed": emb_w.detach(), "head": an["lm_head"].weight.detach(),
+            "n_layers": an["n_layers"], "family": an["family"]}
+
+
+def snapshot_lm(member, snap_dir: str) -> dict:
+    """Write the resident model's LM decoder (per layer), final norm, embed and head to disk (own dtype, CPU)
+    so the after-model can be compared without both being resident."""
+    import torch
+    os.makedirs(snap_dir, exist_ok=True)
+    parts = _lm_parts(member["model"])
+    for L, kv in enumerate(parts["layers"]):
+        torch.save({k: v.cpu() for k, v in kv}, os.path.join(snap_dir, f"L{L}.pt"))
+    torch.save({"norm": {k: v.cpu() for k, v in parts["norm"]},
+                "embed": parts["embed"].cpu(), "head": parts["head"].cpu()},
+               os.path.join(snap_dir, "tail.pt"))
+    meta = {"dir": snap_dir, "n_layers": parts["n_layers"], "family": parts["family"], "repo": member["repo"],
+            "which": member["which"], "vocab_sha256": vocab_sha256(member["tok"]),
+            "vocab": {i: t for t, i in member["tok"].get_vocab().items()}}
+    return meta
+
+
+def _rel(delta_sq: float, base_sq: float) -> float:
+    return float((delta_sq / base_sq) ** 0.5) if base_sq > 0 else float("nan")
+
+
+def binds(snapshot: dict, after_member) -> dict:
+    """B1/B3/B4 for one row from the `before` snapshot and the resident `after` model."""
+    import torch
+    parts = _lm_parts(after_member["model"])
+    assert parts["n_layers"] == snapshot["n_layers"], (parts["n_layers"], snapshot["n_layers"])
+    per_layer, frozen_layers = [], []
+    for L, kv in enumerate(parts["layers"]):
+        snap = torch.load(os.path.join(snapshot["dir"], f"L{L}.pt"), map_location="cpu")
+        assert set(snap) == {k for k, _ in kv}, f"layer {L}: key sets differ ({sorted(set(snap) ^ {k for k, _ in kv})[:6]})"
+        d_sq = w_sq = 0.0
+        worst = ("", 0.0)
+        for k, v in kv:
+            a = v.float().cpu()
+            b = snap[k].float()
+            assert a.shape == b.shape, (L, k, a.shape, b.shape)
+            dd, ww = float(((a - b) ** 2).sum()), float((b ** 2).sum())
+            d_sq += dd
+            w_sq += ww
+            if ww > 0 and (dd / ww) ** 0.5 > worst[1]:
+                worst = (k, (dd / ww) ** 0.5)
+        per_layer.append({"layer": L, "rel_delta": _rel(d_sq, w_sq), "max_tensor_rel": worst[1], "max_tensor": worst[0],
+                          "exact_zero": d_sq == 0.0})
+        frozen_layers.append(d_sq == 0.0)
+    tail = torch.load(os.path.join(snapshot["dir"], "tail.pt"), map_location="cpu")
+    n_sq = nd_sq = 0.0
+    for k, v in parts["norm"]:
+        nd_sq += float(((v.float().cpu() - tail["norm"][k].float()) ** 2).sum())
+        n_sq += float((tail["norm"][k].float() ** 2).sum())
+    tok_a = after_member["tok"]
+    va = {i: t for t, i in tok_a.get_vocab().items()}
+    vb = snapshot["vocab"]
+    k = 0
+    while k in va and k in vb and va[k] == vb[k]:
+        k += 1
+    rows = min(parts["embed"].shape[0], tail["embed"].shape[0], k) if k > 0 else min(parts["embed"].shape[0], tail["embed"].shape[0])
+    emb_a, emb_b = parts["embed"][:rows].float().cpu(), tail["embed"][:rows].float()
+    head_a, head_b = parts["head"][:rows].float().cpu(), tail["head"][:rows].float()
+    out = {"n_layers": parts["n_layers"], "family": parts["family"], "per_layer": per_layer,
+           "final_norm_rel_delta": _rel(nd_sq, n_sq), "final_norm_exact_zero": nd_sq == 0.0,
+           "embed": {"rows_compared": int(rows), "rel_delta": _rel(float(((emb_a - emb_b) ** 2).sum()), float((emb_b ** 2).sum())),
+                     "rows_before": int(tail["embed"].shape[0]), "rows_after": int(parts["embed"].shape[0])},
+           "head": {"rows_compared": int(rows), "rel_delta": _rel(float(((head_a - head_b) ** 2).sum()), float((head_b ** 2).sum())),
+                    "tied_after": bool(parts["head"].data_ptr() == parts["embed"].data_ptr())},
+           "tokenizer": {"shared_prefix": k, "n_before": len(vb), "n_after": len(va), "identical": va == vb,
+                         "vocab_sha256_before": snapshot["vocab_sha256"], "vocab_sha256_after": vocab_sha256(tok_a)},
+           "frozen_lm": all(frozen_layers) and nd_sq == 0.0,
+           "excluded": "vision tower / projector / action expert / MTP / per-layer inputs: outside lm_anatomy"}
+    return out
+
+
+# ------------------------------------------------------------------------------------------ dry-run
+def _dryrun():
+    import tempfile
+    import torch
+    from infra.pg.matrix_forward import TextForward, _StubTok, stub_text_model
+    for row, r in ROWS.items():
+        assert r["before"] in KNOWN and r["after"] in KNOWN, row
+        assert r["shell"] in ("text", "paligemma", "molmo2", "pi0-pg1"), row
+        assert r["gb_pair"] > r["gb_one"] > 0 and set(r["s3_cached"]) == set(row_repos(row))
+        if r["install"]:
+            assert KNOWN[r["before"]]["n_layers"] == KNOWN[r["after"]]["n_layers"], row
+        for repo in row_repos(row):
+            assert KNOWN[repo]["sha"] and len(KNOWN[repo]["sha"]) == 40, repo
+    assert sum(1 for r in KNOWN.values() if r["access"] == "ok") == len(KNOWN) - 2
+    assert ROWS["5b"]["access"]["google/medgemma-4b-pt"] == "403 licence"
+    assert ROWS["7b"]["access"]["meta-llama/Meta-Llama-3-8B-Instruct"] == "403 licence"
+    assert members("2") == ["before-text", "before", "after"] and members("5") == ["before", "after"]
+    assert sum(v for r in ROWS.values() for v in r["s3_cached"].values()) > 0
+    assert set(k for r in ROWS.values() for k, v in r["s3_cached"].items() if v) <= set(S3_CACHED)
+    raised = False
+    try:
+        load_pair("5b", "cpu", "after")
+    except AssertionError as e:
+        raised = "403 licence" in str(e)
+    assert raised, "a 403 row must fail loud with its reason"
+
+    # binds on stubs: identical → frozen_lm; perturb layer 1 → that layer only; tokenizer shared prefix
+    torch.manual_seed(0)
+    ma, mb = stub_text_model(seed=1), stub_text_model(seed=1)
+    tok = _StubTok()
+    tok.get_vocab = lambda: {**{f"t{i}": i for i in range(20)}, **{k: v for k, v in tok._v.items()}}
+    mem_b = {"model": ma, "tok": tok, "repo": "stub/before", "which": "before"}
+    mem_a = {"model": mb, "tok": tok, "repo": "stub/after", "which": "after"}
+    with tempfile.TemporaryDirectory() as d:
+        snap = snapshot_lm(mem_b, os.path.join(d, "snap"))
+        b0 = binds(snap, mem_a)
+        assert b0["frozen_lm"] and all(x["exact_zero"] for x in b0["per_layer"]) and b0["tokenizer"]["identical"]
+        assert b0["embed"]["rel_delta"] == 0.0 and b0["head"]["rel_delta"] == 0.0
+        with torch.no_grad():
+            mb.model.layers[1].lin.weight.add_(0.1)
+        b1 = binds(snap, mem_a)
+        assert not b1["frozen_lm"] and b1["per_layer"][1]["rel_delta"] > 0 and b1["per_layer"][0]["exact_zero"]
+        assert b1["per_layer"][1]["max_tensor"] == "lin.weight"
+        tok2 = _StubTok()
+        tok2.get_vocab = lambda: {**{f"t{i}": i for i in range(20)}, **{k: v for k, v in tok._v.items()}, "extra": 99}
+        mem_a2 = {"model": mb, "tok": tok2, "repo": "stub/after", "which": "after"}
+        b2 = binds(snap, mem_a2)
+        assert b2["tokenizer"]["shared_prefix"] == 20 and not b2["tokenizer"]["identical"]
+
+    # decoder swap on stubs (the contrast_a1 rule, anatomy-driven): decoder keys swapped, embed kept, base consumed
+    shell, base = stub_text_model(seed=1), stub_text_model(seed=7)
+    emb0 = shell.model.embed_tokens.weight.clone()
+    info = install_decoder(shell, base, "stub")
+    assert info["n_decoder_keys_swapped"] == len(shell.model.state_dict()) - 1 and info["kept_keys"] == ["embed_tokens.weight"]
+    assert torch.equal(shell.model.embed_tokens.weight, emb0)
+    assert torch.equal(shell.model.layers[0].lin.weight, base.model.layers[0].lin.weight)
+
+    # adapter merge on a stub: W += (α/r)·A·B on every target Linear (stub's Linears live under model.layers)
+    m5 = stub_text_model(seed=3)
+    from infra.pg.relearn import adapter_target_names
+    names = adapter_target_names(m5.model)
+    assert names == [f"layers.{i}.lin" for i in range(4)], names
+    g = torch.Generator().manual_seed(0)
+    sd = {}
+    for n in names:
+        sd[n + ".A"] = torch.randn(16, 2, generator=g)
+        sd[n + ".B"] = torch.randn(2, 16, generator=g)
+    w0 = m5.model.layers[2].lin.weight.clone()
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "adapter.pt")
+        torch.save(sd, p)
+        info = merge_adapter(m5, p, 2, 4.0, text_mod=m5.model)
+    exp = w0 + 2.0 * (sd["layers.2.lin.A"] @ sd["layers.2.lin.B"])
+    assert info["n_merged"] == 4 and info["scale"] == 2.0 and torch.allclose(m5.model.layers[2].lin.weight, exp, atol=1e-6)
+    fwd = TextForward(m5, _StubTok(), device="cpu")
+    assert fwd.next_token_logits(["Answer:"]).shape == (1, 256)
+    print(f"PASS matrix_models dry-run ({len(ROWS)} rows, {len(KNOWN)} verified repos, 2 blocked by licence; "
+          f"binds frozen/perturbed/shared-prefix; decoder swap; adapter merge)")
+
+
+if __name__ == "__main__":
+    _dryrun()

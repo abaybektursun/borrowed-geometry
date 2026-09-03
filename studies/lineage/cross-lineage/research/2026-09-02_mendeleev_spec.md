@@ -741,8 +741,8 @@ artifact: CARREL's `results/carrel_transplant/out/metrics.json` (banked in-repo 
 80 correct) and the healthy model (config `all`, 134 correct) in `text_eval` item order (no hashes;
 order = sorted subject, first 5 test rows). BROCA holds R and accuracy per layer only. The preflight is
 therefore: (i) row 2 S on rows[:5] per item vs the CARREL `all`/`none` vectors — ≥ 99 % agreement and
-|Δacc| ≤ 0.01 (`preflight_match`; bf16 is not bit-stable across instance types — D19); (ii) K within
-0.01 of the C1 cloze accuracies (no per-item reference exists for K — stated); (iii) C4 at two layers,
+|Δacc| ≤ 0.01 (`preflight_match`; bf16 is not bit-stable across instance types — D19); (ii) K per item vs
+`results/carrel_tail_metrics.json` (`cloze.per_item_before/after`, 285 items) at the same bar; (iii) C4 at two layers,
 R_G(15) within 0.05 of 0.2037 and R_G(21) within 0.05 of 0.6481, through the N5 path (accuracy level —
 stated). Every MENDELEEV cell banks per-item vectors with hashes (§12.3), so the per-item bar applies to
 every future reproduction.

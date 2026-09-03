@@ -74,12 +74,14 @@ def render_user_data(code_key, job_module, job_args, s3_prefix, budget_sec, weig
     # reached `terminated` with zero forensic surface. Fail-fast here means the user-data script
     # exits non-zero before run_job.sh starts, so `watch` returns 2 with a clear "no job.log
     # streamed" tail and the EventBridge reaper still backstops teardown.
+    git_sha = _git_sha()
     return f"""#!/usr/bin/env bash
 set -euxo pipefail
 mkdir -p /opt/pg/repo
 aws s3 cp s3://{C.BUCKET}/{code_key} /tmp/pg_code.tgz --region {C.REGION}
 tar -xzf /tmp/pg_code.tgz -C /opt/pg/repo
 export PG_WEIGHTS_INCLUDE="{weights_include}"
+export PG_GIT_SHA="{git_sha}"
 bash /opt/pg/repo/{RUN_JOB_SH} "{job_module}" "{job_args}" "{s3_prefix}" "{budget_sec}" "{weights_s3}"
 """
 
@@ -133,6 +135,14 @@ def _launch(job_module, job_args, s3_prefix, budget_sec, instance_types, attach_
     raise RuntimeError(
         f"none of {list(instance_types)} launchable in any AZ (no capacity / quota / unsupported); "
         f"last={last}")
+
+
+def _git_sha():
+    """HEAD sha of the launching worktree (+ '-dirty' if the tree differs), for manifest.json (§11.9)."""
+    import subprocess as _sp
+    h = _sp.run(["git", "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True).stdout.strip() or "unknown"
+    d = _sp.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.strip()
+    return h + ("-dirty" if d else "")
 
 
 def _arm_deadline(instance_id, budget_sec):
