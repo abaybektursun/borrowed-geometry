@@ -1289,3 +1289,115 @@ stub produced. It does NOT prove a recovery cell runs: `--dryrun` never touches 
 column — which, per the seam above, cannot run at all yet. Twice today a green dry-run preceded a
 dead GPU pack. Necessary, still not sufficient; only a banked `metrics.json` from a real recovery cell
 settles it, and the first one should be a TEXT row (5, 3a, ctrl-g2, 7a), which needs no O column.
+
+## 2026-09-03 — the O column now caches the 200 rows it scores, not the four splits they came from
+
+The bottleneck, measured: with weights restoring at 60–220 MB/s and the text evaluation sets at 3.8 s,
+every row carrying an O column still crawled — two jobs each spent over an hour before their first GPU
+stage pulling vision data from the hub at ~2.8 MB/s. The cause is one line of science code.
+`matrix_items._select_rows` reads 200 rows by calling `load_dataset(repo, split=…).select(idx)`, and
+that call does not materialise the split: it materialises EVERY split of the config. The S3 seed makes
+that countable rather than arguable — arrow build, by split, per repo:
+
+| repo | the split we score | its arrow | splits the same call also built | parquet | total |
+| --- | --- | --- | --- | --- | --- |
+| VQAv2 | validation, 214,354 rows | 33.90 GB | test 70.19 + testdev 16.94 | 31.32 | 155.45 GB |
+| TextVQA | validation, 5,000 rows | 1.44 GB | train 9.76 + test 1.68 | 8.09 | 20.97 GB |
+| RefCOCO | testA, 1,975 rows | 0.34 GB | val 1.55 + test 0.88 + testB 0.32 | 2.27 | 5.36 GB |
+
+181.78 GB, of which 35.68 GB is the three splits the pipeline reads and 146.10 GB is splits nothing in
+MENDELEEV ever opens, to score 600 rows. That is why the image half did not fit a 200 GB job volume
+beside a row's weights, why it sat gated off behind `PG_DATASETS_VISION`, and why it was never once
+restored by a job.
+
+**The fix caches the rows, not the splits.** `infra/aws_pg/seed_eval_subsets_cpu.sh` restored the
+seeded splits ONCE on a 1-vCPU CPU box, cut the 200 rows each frozen index list names — images
+included — and wrote one `datasets.save_to_disk` directory per task to
+`s3://pg-lineage-769063704696/datasets/eval_subsets/`: **RefCOCO 34.4 MB, TextVQA 50.6 MB, VQAv2
+30.1 MB, 115.2 MB in all**, against the 181.78 GB they were cut from — a factor of 1,578.
+`run_job.sh` restores them into `/opt/hf-cache/eval_subsets`, gated on the seeder's DONE marker so a
+half-published prefix is never picked up, and `matrix_items.vision_rows` is now the single loader
+every O caller goes through: `matrix_behaviour._o_column`, `matrix_recovery`'s `o_rows`, and
+`vlm_skill_eval.load_rows`. With no subset on the box all three fall back to materialising the split,
+exactly as before.
+
+**Identity is the bar here, not speed.** This is a frozen pre-registered item set; scoring different
+rows quickly would be far worse than scoring the right rows slowly. So the subset is never trusted:
+
+- the hashes are the CANONICAL ones — `_select_rows` over the materialised split, on the same box,
+  from the same split the subset is cut from — and `n_split` is pinned rather than read from the
+  network, with the materialised split's own row count asserted against the pin;
+- `build_vision_subset` reloads what it just wrote and re-verifies before returning;
+- the verified index is committed as `infra/pg/vision_eval_index.json`, and that file — not S3 — is
+  the authority every later load checks against;
+- `verify_vision_subset` runs on EVERY load with three independent fatal checks: the frozen indices
+  ARE the `(seed=1337, n_split)` permutation; the subset's `_index` column is those indices in that
+  order; every row's light-column hash equals the frozen hash. Nothing repairs, nothing is
+  try/except'd, and `matrix_behaviour`/`matrix_recovery` additionally assert that the rows handed to
+  the readouts carry the index list the run banked;
+- the gate is mutant-checked in the dry-run rather than assumed: a subset with swapped rows, one
+  edited field, one row missing, or a tampered `n_split` each has to raise, and each does.
+
+**Hash verification, per task: 200/200 at build, 200/200 again on restore.** RefCOCO testA
+(n_split 1,975, cols `answer`+`bbox`, first index 1220, first hash `b3ecdd7000ba`), VQAv2 validation
+(214,354, `question`+`question_id`, 137601, `d20daf53af27`), TextVQA validation (5,000, same cols,
+940, `e60aa77b00f7`). No task failed to reproduce; none was left on the old path.
+
+**The seed's own probe finally ran.** The dataset seed could never prove its restore — 182 GB cannot
+be restored beside the 175 GB it was built from on one 300 GB volume — so its layout stood on live
+jobs reading it, not on evidence. This one can be proved, because what it proves is 110 MiB: the
+seeder deleted the splits, synced the published subsets back from S3 onto an empty box with an EMPTY
+HF cache, fully offline, and ran the exact call the O column makes. `vision_index_lists()` returned
+`hash_path: "subset-cached"` for all three tasks, every hash and index equalled the committed frozen
+file, and all 600 images decoded (RefCOCO 281×640…640×640, VQAv2 288×352…640×548, TextVQA
+418×1024…1024×1024). **Restore 1.18 s for 110 MiB; the whole O item load — sync, verify, decode —
+3.1 s**, against the > 1 h hub pull it replaces.
+
+**Storage.** The eval-split half of the seed is deleted: `datasets/hf/` went from 182.23 GB / 983
+objects to **4.15 GB / 359 objects, 178.08 GB recovered**. What survives is the 434 MB text half,
+which works, and 3.71 GB that is NOT waste — the six VQAv2 `train-*-of-00136` shards and their arrow
+build (19,578 rows), which is `matrix_items.vqav2_train`, the REH recovery dose. It is already
+narrowed by `data_files=` — the same pattern `_select_rows` now follows — and it fits a job volume,
+so `PG_DATASETS_VISION=1` now costs 3.71 GB rather than 181.8 GB. **Open item for whoever queues a
+recovery pack: that flag still defaults to 0, so an REH or `--im` cell will re-pull those shards from
+the hub unless it is set.** I left the default alone rather than change a launch default outside the
+brief.
+
+**Two defects found on the way, on another agent's surface — one fixed, one not.**
+`infra/pg/vlm_skill_eval.py` imported `matrix_items._vqa_hash`, a name matrix_items DROPPED in
+d8a3728c when the row hash became content-based, so `python -m infra.pg.vlm_skill_eval` died at line
+78 on ImportError and the entire Molmo O column was unimportable. `item_hashes` now returns
+`_row_hash` over the task's light columns, which is the manifest hash for the same row by
+construction — which is what its docstring always claimed. Its dry-run now PASSES and no longer
+reaches the network for split sizes. The same stale two-tuple unpack of `matrix_items.VISION`
+(`repo, split = VISION[task]`, a KeyError against today's dict-of-dicts) was live in `load_rows`,
+`item_hashes` and `matrix_recovery`'s O binder; all three are gone, replaced by the one loader.
+
+NOT fixed, and it blocks every row-3 O cell: `matrix_behaviour._o_column`'s Molmo branch calls
+`getattr(VS, name)(member, vision[task])` for `name` in `refcoco, vqav2, textvqa, vqav2_cand,
+textvqa_cand`. `vlm_skill_eval` defines none of `vqav2`, `textvqa`, `vqav2_cand`, `textvqa_cand`, and
+its `refcoco(fwd, rows, prompt_fn)` has a different signature — so the branch is an AttributeError the
+first time a Molmo row asks for O. `matrix_recovery` calls `V.readout(...)`, which does not exist
+either. The module DOES have the dispatcher this wants, `VS.evaluate(col, fwd, rows, prompts,
+image_free)`, so the shape of the fix is visible; I did not write it, because choosing the prompt set,
+deciding whether the blank-image `image_free` variants are banked as their own columns, and placing
+the N14 acceptance record are decisions about someone else's column — and guessing at a seam is
+exactly how the graft column got its second wrong shape yesterday. READOUTS or the lead should close
+it before row 3 launches.
+
+One honest caveat on provenance: `hash_path` records where a run's hashes came from and it enters
+`manifest()`'s sha256, so a subset-cached run and a split-materialising run of the SAME frozen item
+set differ in that one field. `items_manifest` therefore now hashes the row identity — `sha256` over
+the hashes, `indices_sha256` over the indices, with `hash_path` beside them as a label — so the
+manifest a reader compares across runs is path-independent. No banked cell carried a vision manifest,
+so nothing was rewritten.
+
+Dry-runs, with the interpreter named: `/opt/homebrew/bin/python3 -m infra.pg.matrix_items`,
+`… -m infra.pg.vlm_skill_eval`, `… -m infra.aws_pg.jobs.matrix_behaviour --dryrun`,
+`… -m infra.aws_pg.jobs.matrix_recovery --dryrun`, `… -m infra.aws_pg.jobs.matrix_graft --dryrun`,
+`… -m infra.pg.matrix_models --dryrun` — all PASS. `py_compile` clean on the four edited modules,
+`bash -n` clean on `run_job.sh` and both new seeder scripts. Seeders: `i-005eb0e5d8a508495` (built and
+published, then died in its own probe on a missing Pillow — the seeder venv installs it now, and the
+script is idempotent so the probe can be re-run) and `i-0af813aa8086812db` (probe only). Both
+m7g.medium on the 1-vCPU Standard quota, both self-terminated, both EventBridge reapers deleted; the
+G quota was never touched and no running job was disturbed.
