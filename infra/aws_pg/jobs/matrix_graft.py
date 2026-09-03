@@ -72,6 +72,7 @@ class Bank:
 
     def write(self):
         self._w(self.out / "metrics.json", self.m)
+        _write_samples(str(self.out), self.m, "graft")      # spec §12.11: every eval carries real data
         if "controls" in self.m:
             self._w(self.out / "controls.json", self.m["controls"])
 
@@ -1007,5 +1008,21 @@ def _dryrun():
     return True
 
 
+def _write_samples(out_dir, metrics, kind):
+    """Spec §12.11: one samples.json per cell, covering every eval this job ran (the readout records it
+    banked already carry `extra.samples`)."""
+    import json as _json, os as _os
+    from infra.pg.format_readouts import collect_samples
+    sm = collect_samples(metrics)
+    tmp = _os.path.join(out_dir, "samples.json.tmp")
+    with open(tmp, "w") as f:
+        _json.dump({"row": metrics.get("row"), "kind": kind, "smoke": metrics.get("smoke"),
+                    "cols": sm}, f, indent=1, default=float)
+    _os.replace(tmp, _os.path.join(out_dir, "samples.json"))
+    return len(sm)
+
+
 if __name__ == "__main__":
     main()
+
+

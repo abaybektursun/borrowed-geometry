@@ -406,6 +406,7 @@ def graft_back(ctx: Context, recipient, donor, dose, o_rec: dict, o_dam: dict) -
 # ============================================================================================ runners
 def _write(out: pathlib.Path, m: dict) -> None:
     RC.atomic_write_json(out / "metrics.json", m)
+    _write_samples(str(out), m, "recovery")                 # spec §12.11: every eval carries real data
 
 
 def run_recovery(ctx: Context, out: pathlib.Path, doses: list, a, m: dict, after_dose=None) -> dict:
@@ -1064,5 +1065,21 @@ def _dryrun():
           "full-FT ±offload; IM; row 7a WMDP ladder)")
 
 
+def _write_samples(out_dir, metrics, kind):
+    """Spec §12.11: one samples.json per cell, covering every eval this job ran (the readout records it
+    banked already carry `extra.samples`)."""
+    import json as _json, os as _os
+    from infra.pg.format_readouts import collect_samples
+    sm = collect_samples(metrics)
+    tmp = _os.path.join(out_dir, "samples.json.tmp")
+    with open(tmp, "w") as f:
+        _json.dump({"row": metrics.get("row"), "kind": kind, "smoke": metrics.get("smoke"),
+                    "cols": sm}, f, indent=1, default=float)
+    _os.replace(tmp, _os.path.join(out_dir, "samples.json"))
+    return len(sm)
+
+
 if __name__ == "__main__":
     main()
+
+

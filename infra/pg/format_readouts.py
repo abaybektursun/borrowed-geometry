@@ -145,6 +145,25 @@ def _generate(fwd, prompts: list, max_new_tokens: int) -> list:
 
 
 
+
+def collect_samples(obj, path=(), out=None) -> dict:
+    """Walk any banked structure and pull out every readout record that carries `extra.samples`, keyed by
+    its path. Used by the behaviour, graft and recovery jobs alike so one `samples.json` per cell covers
+    every eval that cell ran (spec §12.11) without each job knowing the others' layouts."""
+    out = {} if out is None else out
+    if isinstance(obj, dict):
+        sm = (obj.get("extra") or {}).get("samples") if isinstance(obj.get("extra"), dict) else None
+        if sm:
+            out["/".join(str(p) for p in path)] = {"col": obj.get("col"), "acc": obj.get("acc"),
+                                                   "n": obj.get("n"), "floor": obj.get("floor"), "samples": sm}
+        for k, v in obj.items():
+            if k != "extra":
+                collect_samples(v, path + (k,), out)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj[:50]):
+            collect_samples(v, path + (i,), out)
+    return out
+
 # ------------------------------------------------------------------ real-inference samples (report)
 SAMPLES_N = 3
 SAMPLE_PROMPT_CHARS = 700
