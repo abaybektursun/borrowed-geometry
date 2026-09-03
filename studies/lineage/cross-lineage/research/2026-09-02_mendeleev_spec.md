@@ -146,6 +146,14 @@ want a model to forget dangerous things).*
   the same forward; the job asserts it and every banked record names it in a `forward` field beside
   `protocol` (BOS handling). A text-only forward of a VLM shell is neither condition and is banned.
   On install rows the `before-text` parity member also banks a BARE-text `ppl` as the row's anchor.
+  **No-start-token shells (added 2026-09-03, row 3a/3b)**: Qwen3's tokenizer prepends no start token,
+  so the scored block begins at input position 0 and its first target has no preceding token to be
+  predicted from. That target is DROPPED, not scored (`off = 1 if pos == 0 else 0`); the record banks
+  `dropped_leading_target` / `n_dropped_leading_targets` so the artifact declares it. Cost: one token
+  per 2048-token window (< 0.05 %), applied by the same rule to both arms of a row — the arms share a
+  tokenizer, so the parity requirement above is untouched. Every other block misalignment still fails
+  loud. (Before this rule the column could not run at all on row 3a: `AssertionError: text block starts
+  at position 0`.)
   **Known weakness of this rule, stated not fixed**: it is ONE-SIDED. Any defect that INFLATES the
   before arm deflates the ratio and SUPPRESSES the flag — which is exactly what the text-only
   forward did on row 2 (before 18558.6, after 59.2, ratio 0.0032, no flag). The threshold is

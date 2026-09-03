@@ -194,7 +194,11 @@ def _ppl(fwd, max_tokens):
     r = TE.shell_text_perplexity(fwd, max_tokens=max_tokens)
     return {"col": "ppl", "ppl": r["ppl"], "mean_nll": r["mean_nll"], "n_tokens": r["n_tokens"], "window": r["window"],
             "per_window": r["per_window"], "shell": fwd.shell, "protocol": r["protocol"],
-            "forward": r["forward"], "note": r["note"]}
+            "forward": r["forward"], "note": r["note"],
+            # no-start-token shells (Qwen, row 3a/3b) drop one unscorable target per window; the
+            # artifact says so rather than hiding a token-count difference between rows.
+            "dropped_leading_target": r["dropped_leading_target"],
+            "n_dropped_leading_targets": r["n_dropped_leading_targets"]}
 
 
 def _vqa_norm(s):

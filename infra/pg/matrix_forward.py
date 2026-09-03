@@ -578,7 +578,8 @@ def _dryrun():
     assert lm_anatomy(m)["layers_path"] == "model.layers"
     _dryrun_shell_ppl(m)
     print("PASS matrix_forward dry-run (stub llama anatomy; text shell; cloze window == manual gather; "
-          "shell-framed ppl locates the text block under an image prefix)")
+          "shell-framed ppl locates the text block under an image prefix; no-start-token shell drops "
+          "one unscorable target per window)")
 
 
 def _dryrun_shell_ppl(m):
@@ -613,14 +614,21 @@ def _dryrun_shell_ppl(m):
         def _call_kwargs(self, enc):
             return {"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"]}
 
+    class _NoBosTok(_StubTok):
+        """Qwen-shaped tokenizer: prepends NO start token, so the text block sits at position 0."""
+        def _ids(self, text, add_special_tokens):
+            return super()._ids(text, add_special_tokens=False)
+
     corpus = ("Paris is the capital of France. " * 40) + ("Photosynthesis makes glucose. " * 40)
     orig = _ds.load_dataset
     _ds.load_dataset = lambda *a, **k: {"text": [corpus]}
     try:
         tf = TextForward(m, _StubTok(), device="cpu")
         vf = _PrefixForward(m, _StubTok(), "cpu")
+        nf = TextForward(m, _NoBosTok(), device="cpu")
         pt = TE.shell_text_perplexity(tf, window=32, max_tokens=128)
         pv = TE.shell_text_perplexity(vf, window=32, max_tokens=128)
+        pn = TE.shell_text_perplexity(nf, window=32, max_tokens=128)
     finally:
         _ds.load_dataset = orig
     assert pt["forward"] == "text shell" and pv["forward"].startswith("stub-vlm shell, blank gray image"), (pt, pv)
@@ -630,6 +638,14 @@ def _dryrun_shell_ppl(m):
     assert pt["n_tokens"] == 128 and pv["n_tokens"] == 128 + 4, (pt["n_tokens"], pv["n_tokens"])
     assert math.isfinite(pt["ppl"]) and math.isfinite(pv["ppl"]) and pt["ppl"] > 1 and pv["ppl"] > 1
     assert pt["protocol"].startswith("shell-framed windows") and pt["protocol"] == pv["protocol"]
+    # NO-START-TOKEN shell (row 3a/3b, Qwen): the block starts at 0, so the first target of each
+    # window is unscorable and is dropped — one per window, declared in the record. The two
+    # start-token shells drop nothing. This is the case that killed 3a_beh on 2026-09-03.
+    assert pn["n_windows"] == 4 and pn["n_tokens"] == 128 - 4, (pn["n_windows"], pn["n_tokens"])
+    assert pn["dropped_leading_target"] and pn["n_dropped_leading_targets"] == 4, pn["n_dropped_leading_targets"]
+    assert not pt["dropped_leading_target"] and not pv["dropped_leading_target"]
+    assert pt["n_dropped_leading_targets"] == 0 and pv["n_dropped_leading_targets"] == 0
+    assert math.isfinite(pn["ppl"]) and pn["ppl"] > 1
     # a shell whose framing does not contain the window text must FAIL LOUD, never mis-align
     raised = False
     try:

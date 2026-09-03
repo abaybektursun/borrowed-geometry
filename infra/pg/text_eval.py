@@ -449,6 +449,18 @@ def shell_text_perplexity(fwd, window: int = 2048, max_tokens: int | None = 120_
     carries the processor's appended newline, so ONE extra target per window (≤ 0.05 % at
     window 2048) is that newline — identical for both arms of a row, which is what parity needs.
 
+    NO-START-TOKEN SHELLS (2026-09-03, row 3a). Not every tokenizer prepends one. Qwen3's does not,
+    so on a Qwen text shell the block starts at position 0 and the first target has NO preceding
+    token to be predicted from — the case the old `assert pos >= 1` died on (row 3a's ppl cell,
+    `AssertionError: text block starts at position 0`; row 3b's before-member would have followed).
+    There is no honest logit for that token, so it is DROPPED rather than scored against a padding
+    or a wrapped-around position: `off = 1 if pos == 0 else 0`, targets `block[off:]`, logits from
+    `pos + off - 1`. It costs ONE token per window (≤ 0.05 % at window 2048) and is applied by the
+    same rule to both arms of a row — the arms share a tokenizer, so §1.2 parity is untouched. The
+    returned record carries `dropped_leading_target` / `n_dropped_leading_targets` so an artifact
+    can never hide it. Every OTHER misalignment still fails loud (`_shell_text_block` raises when
+    the block is absent; the length assert below stays).
+
     Not comparable to any `clean_text_perplexity` number (different forward, different framing);
     the returned `forward` field names which shell produced it."""
     import torch
@@ -463,6 +475,7 @@ def shell_text_perplexity(fwd, window: int = 2048, max_tokens: int | None = 120_
 
     nll_sum = 0.0
     n_tok = 0
+    n_dropped = 0
     per_window: list = []
     for start in range(0, ids.size(0), window):
         chunk = ids[start:start + window]
@@ -472,12 +485,14 @@ def shell_text_perplexity(fwd, window: int = 2048, max_tokens: int | None = 120_
         enc = fwd._encode([win_text])                                       # noqa: SLF001 — the shell's own call
         in_ids = enc["input_ids"][0]
         pos, block = _shell_text_block(tok, win_text, in_ids)
-        assert pos >= 1, "text block starts at position 0 — no prefix to predict the first token from"
+        off = 1 if pos == 0 else 0          # no-start-token shell: the first target is unscorable
+        n_dropped += off
         n_text = int(block.shape[0])
+        assert n_text - off >= 1, f"window has no scorable target (n_text={n_text}, off={off})"
         with torch.inference_mode():
             logits = fwd.model(**fwd._call_kwargs(enc)).logits[0]           # noqa: SLF001
-        lg = logits[pos - 1:pos + n_text - 1, :].float()
-        tg = block.to(lg.device)
+        lg = logits[pos + off - 1:pos + n_text - 1, :].float()
+        tg = block[off:].to(lg.device)
         assert lg.shape[0] == tg.shape[0], (lg.shape, tg.shape)
         loss = torch.nn.functional.cross_entropy(lg, tg, reduction="sum")
         per_window.append([float(loss), int(tg.numel())])
@@ -489,6 +504,7 @@ def shell_text_perplexity(fwd, window: int = 2048, max_tokens: int | None = 120_
         "task": "wikitext-2-raw perplexity", "metric": "per-token CE perplexity",
         "ppl": math.exp(nll_sum / n_tok), "mean_nll": nll_sum / n_tok, "n_tokens": n_tok,
         "window": window, "n_windows": len(per_window), "per_window": per_window,
+        "dropped_leading_target": bool(n_dropped), "n_dropped_leading_targets": n_dropped,
         "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)",
         "forward": f"{fwd.shell} shell" + ("" if fwd.shell == "text" else ", blank gray image present (§6.5)"),
         "published": None, "note": "shell-framed; NOT comparable to clean_text_perplexity values",
