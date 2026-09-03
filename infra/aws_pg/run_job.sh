@@ -175,13 +175,16 @@ fi
 # at all — it is seeded, and it is not restorable onto this instance shape until either the science
 # call is narrowed or this sync learns to take one split's arrow files. Restore rate measured at
 # ~110 MB/s (25 GB in 3m45s, i-0e0e7d8859a6e3101).
-# PG_DATASETS_VISION=1 exists for a shape with the disk for it; what it replaces is a 1.8 h hub pull. The real fix is upstream, in the science code: `vqav2_train`
-# already restricts itself with `data_files=`, and `_select_rows` doing the same would shrink this
-# cache ~100x and make it a safe default for every row.
+# PG_DATASETS_VISION=1 exists for a shape with the disk for it; what it replaces is a 1.8 h hub
+# pull. The real fix is upstream, in the science code: `vqav2_train` already restricts itself with
+# `data_files=`, and `_select_rows` doing the same would shrink this cache ~100x and make it a safe
+# default for every row.
 # --exclude '*blobs/*' is belt-and-braces: the seeder already excludes blobs at UPLOAD (symlinks are
-# dereferenced by `aws s3 sync`, so `snapshots/` alone is complete), and it proves the blob-less copy
-# loads offline before reporting SEED_OK. Nothing here should match; if a future seed uploads blobs,
-# this keeps the job from paying for them twice.
+# dereferenced by `aws s3 sync`, so `snapshots/` alone is complete). Nothing here should match; if a
+# future seed uploads blobs, this keeps the job from paying for them twice. NOTE: the seeder's own
+# offline-load probe of that blob-less copy did NOT run — 182 GB cannot be restored beside the
+# 175 GB it was built from on one 300 GB volume — so the standing evidence that the blob-less layout
+# loads is the live jobs reading it, not that probe.
 DATASETS_S3="${PG_DATASETS_S3:-s3://$B/datasets/hf/}"
 echo "syncing text evaluation datasets from $DATASETS_S3 ..."
 time aws s3 sync "$DATASETS_S3" /opt/hf-cache/hf/ --exclude '*' \
