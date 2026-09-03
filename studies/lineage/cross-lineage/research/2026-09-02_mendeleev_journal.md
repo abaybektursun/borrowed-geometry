@@ -192,3 +192,18 @@
   comparison, which is exactly what the boring null is there for.
 - Also fixed: vision index hashes read from the arrow split by default (a full-split permutation made the
   streaming path read every shard). Branch pushed to origin/science/mendeleev.
+
+## 2026-09-03 12:45 · ALARM: the behavioural spine is tagged SUSPECT-instrument
+- C1–C5 and C14–C16 tagged **SUSPECT-instrument (I1)**; C11/C13 **VERIFY-forward**; C12 inherits (it rests
+  on C4+C5). Ledger gains the alarm block and per-claim reasons; incident document written; the four MATS
+  application documents carry a HOLD notice at the top; spec §0 and mistake 36 updated. Nothing tagged
+  SUSPECT may be quoted anywhere until the native-surface re-measurement lands.
+- Two facts found while writing it up, both worse than the first reading:
+  1. **The instrument error does not cancel.** Healthy p(scored surface) = 1.79e-07, fine-tuned = 5.73e-05
+     — 320×. The two models are off-format to different degrees, so the before/after contrast is not
+     protected by "same instrument on both sides".
+  2. **The trap was already in memory, twice**, including "never prepend a space to a target — punishes
+     sharply-fitted models hardest (two published claims retracted)". The primary readout does exactly
+     that. A known trap had been recorded as a coding rule and never turned into an instrument gate.
+- Programme consequence: the first confirmatory spend of MENDELEEV is the row-2 re-measurement on both
+  surfaces, ahead of any new row. §1.3's decisions are suspended until it lands.

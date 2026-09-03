@@ -43,6 +43,13 @@ What this does and does not establish:
   text-vs-shell parity gate fails for cloze too (Δ = 0.088 on the discovery half). So *both* arms of the
   split are read off-convention, not just the letter arm.
 - **Not affected:** vision-skill numbers (RefCOCO/VQAv2), CKA, and any text-only readout.
+- **The error does not cancel.** The fine-tuned model puts 5.73e-05 on the scored surface, the healthy one
+  1.79e-07 — a factor of 320. The two models are off-format to *different* degrees, so "same broken
+  instrument on both sides" does not rescue the contrast.
+- **We had already recorded this trap twice.** `memory/reference_code_traps.md` carries both "the processor
+  appends a trailing newline" and "never prepend a space to a target — punishes sharply-fitted models
+  hardest (two published claims retracted)". The primary readout does exactly that and was never audited
+  against the note. The failure was applying a known trap as a coding rule instead of an instrument gate.
 
 **Resolving measurement (already built, running):** every letter readout now banks the no-space surface
 from the same forward as `<col>-native`, plus the argmax token and its probability — four extra logit

@@ -47,6 +47,27 @@ which is the readout behind every blank-image number in this lineage.
 
 **Not affected:** vision-skill numbers (RefCOCO, VQAv2, TextVQA), CKA, and any text-only readout.
 
+**The degradation is not symmetric between the two models, which is the part that bites.** A naive reading
+says "both sides were scored with the same broken instrument, so the contrast survives". The measured mass
+on the scored surface says otherwise: healthy 1.79e-07, fine-tuned 5.73e-05 — the fine-tuned model puts
+**320 times more** probability on the surface we score than the healthy one does. The two models are
+off-format to different degrees, so the instrument's error does not cancel in the before/after difference,
+and its sign is not obvious a priori.
+
+**We had already written this trap down, twice, and one half of it had already cost us two retractions.**
+`memory/reference_code_traps.md`, under "PaliGemma 1/2", records both halves before today:
+
+> "The processor appends a trailing `"\n"`: text tokens are NOT the tail of `input_ids`."
+>
+> "**Never prepend a space to a `suffix=` target** — `" yes"` tokenizes differently from `"yes"` and
+> punishes sharply-fitted models hardest (two published claims retracted)."
+
+The MMLU letter readout does exactly the forbidden thing — it scores space-prefixed targets after that
+trailing newline — and it was never audited against the note. The failure was not ignorance. It was that
+a known trap was recorded as a *coding* rule and never applied as an *instrument-validity* check to the
+program's primary readout. That is the finding about our process, and it is the reason the standing order
+below is a gate rather than a reminder.
+
 **The resolving measurement.** Built the same day, running: every letter readout now banks the no-space
 surface from the same forward pass as a parallel column, together with the model's actual top token and
 its probability. This costs four extra logit lookups on logits already computed — zero extra compute,
