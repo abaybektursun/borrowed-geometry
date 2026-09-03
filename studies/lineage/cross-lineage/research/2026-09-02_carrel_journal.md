@@ -55,3 +55,16 @@
   must reproduce the roster's 81/285, + 3 cloze + 3 vision), roster untouched.
 - Tail job launched as `results/carrel_tail` (budget 60 min). Predictions for it stand as logged in
   S1 (items 10–11); the roster outcome (distributed) does not change them.
+
+## 2026-09-03 · S3 — tail unblinded once; program closed
+- `results/carrel_tail` exit=0 (643 s job time on i-0261123f004a3018d, g6e.2xlarge). Baselines
+  134/80 again; the band_16_22 hybrid re-measured 81/285 = the roster value (jobs bound).
+- Cloze @band_16_22: after 105, before 126, hybrid 116 of 285 → R_cloze = 0.524 [0.000, 1.333]
+  (0.15 % degenerate draws; CI valid under the S2 rule). Prediction 10 (R_cloze < 0.5) missed by one
+  item — recorded, not rationalized. The letter axis (R = 0.019) and the content axis (0.52)
+  dissociate under the same weight edit.
+- RefCOCO acc@0.5 (n = 200): after 0.310 [0.245, 0.380], before 0.000, hybrid 0.000 → retention
+  F = 0.00 [0, 0]; dynamic range 0.31 (valid). Prediction 11 (F < 0.3) landed: the transplant erases
+  the installed skill while restoring none of the deleted one.
+- Verdict unchanged: distributed. Grid filled 1:1 in the result doc; post-hoc seam/gauge reading
+  labelled hypothesis-to-kill and handed to NOETHER. Artifacts copied into the repo; both jobs acked.
