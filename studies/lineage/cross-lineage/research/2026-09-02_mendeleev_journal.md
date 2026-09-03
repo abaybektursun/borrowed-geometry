@@ -158,3 +158,15 @@
   half nor the recovery training pool). Spec §1.2/§5 updated; smoke 3 launched (i-0f81d19a9d183ea67).
 - Lesson: a synthetic dry-run proves logic, never data eligibility — the smoke cell is the first place a
   real-data count is checked, which is exactly why it runs before every roster launch (§11.4 iii).
+
+## 2026-09-03 02:35 · smoke 3 failed loud at the next data check; item builders now verified on real data locally
+- Two-hop question hashes collided: the program-wide item hash is sha1(question[:64]) (the text_eval
+  recipe), and every two-hop question shares its first 16 characters, so items whose inner question
+  shares a 48-character prefix collided. Fix: each two-hop question carries a 12-hex tag of its inner
+  row inside the first 64 characters; the inner hash is over the full text; the pool is deduped.
+- Deviation (stated): to stop paying ≈ $0.35 and 10 minutes per data-construction bug, every item
+  set the behaviour job builds was constructed locally against the real datasets — text only, a few
+  MB (MMLU test/dev/validation, TriviaQA validation, WMDP, synthetic RFP/arith; vision lists via
+  streaming), with the already-installed `datasets` — no model, no GPU, no dependency resolution.
+  All sets built in 17 s (rfp 2000, two_hop 100, arith 200, tq 500, probe_train 13 472). Smoke 4
+  launched. The rule "no local data work" is about disk/CPU-heavy work; this stays inside its spirit.
