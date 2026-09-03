@@ -98,7 +98,23 @@ def cell_outcome(artifact: str):
     never writes: every Vast cell stayed RUNNING for ever.
 
     A marker under `attempts/<n>/` belongs to a SUPERSEDED attempt (watchdog.archive_attempt moves the
-    dead attempt's markers there before a respawn), so it is never read as this attempt's outcome."""
+    dead attempt's markers there before a respawn), so it is never read as this attempt's outcome.
+
+    A PACK instance runs SEVERAL steps behind ONE STATUS, so the pack marker is the pipeline's exit and
+    not any single step's: on 2026-09-03 `5c_beh+5c_graft` banked a complete `5c_beh` (returncode 0,
+    stage `done`, samples present) and then died in `5c_graft` on an argparse error, and the pack STATUS
+    `exit=1` marked all 13 finished behaviour cells FAILED — 82 min of good GPU work queued for a re-run
+    it did not need. `out/pipeline_status.json` carries each step's OWN state and returncode, so it is
+    the per-step authority and is read first; a step still `running`, or one the pipeline aborted before
+    reaching, is absent or unfinished here and falls through to the pack marker as before."""
+    ps = MS.find_up(artifact, "pipeline_status.json")
+    gid = artifact.rstrip("/").rsplit("/", 1)[-1]
+    if ps is not None and "/attempts/" not in ps:
+        mine = [s for s in json.loads(s3_text(ps)).get("steps", []) if s.get("name") == gid]
+        if mine and mine[0].get("state") in ("ok", "failed"):
+            st = mine[0]["state"]
+            return ("DONE" if st == "ok" else "FAILED"), \
+                   f"pipeline step {gid} {st} (rc={mine[0].get('returncode')})"
     key = MS.find_up(artifact, "STATUS")
     if key is not None and "/attempts/" not in key:
         body = s3_text(key)
@@ -208,7 +224,12 @@ def groups_for(r, session):
                 e["args"] += " --secondary-head"      # π0 own head primary, PG1 head secondary (§1.2, confound 7)
         elif e["kind"] == "graft":
             e["module"] = "infra.aws_pg.jobs.matrix_graft"
-            e["args"] = f"--row {row} --pass 1 --stride 2 --then-pass2 --then-transplant"
+            # `--transplant`, NOT `--then-transplant`: matrix_graft's parser has no such flag and argparse
+            # exits rc=2 before a single weight loads. That typo cost two packs on 2026-09-03 — `2_graft`
+            # (whole instance wasted) and `5c_beh+5c_graft` (the K positive control's graft half, after
+            # 82 min of behaviour work had already banked). `--then-pass2 --transplant` is exactly the
+            # pair matrix_graft's own self-test drives (its `--dryrun` block), so a dry-run covers it.
+            e["args"] = f"--row {row} --pass 1 --stride 2 --then-pass2 --transplant"
         elif e["kind"] == "rec":
             col = e["cols"][0]
             recipe = "r512" if "r512" in col else ("r64" if "r64" in col else ("full" if "full" in col else "r512"))
