@@ -13,6 +13,13 @@ check. Caveats follow the claim they qualify, in their own sentence. If a senten
 restated so a non-expert could check it, it is not a claim. Where a hypothesis' predicted result
 would sound obvious, the sentence that makes it non-obvious is written next to it.
 
+**INSTRUMENT ALARM (2026-09-03).** Every parent claim of the behavioural spine (C1–C5, C14–C16) is tagged
+SUSPECT-instrument in the ledger and MAY NOT BE QUOTED until the native-surface re-measurement lands: the
+blank-image shell reads an answer token neither model ever emits (confound 31; incident
+`studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`). This changes the program's first spend — the
+re-measurement of row 2 on both surfaces comes before any new row — and it changes what §1.3 can decide
+until it lands. C6 (crosscoder, FVU 8.6) is the older, already-VOID member of the same family of defect.
+
 **Provenance rule.** No number in this document is a result. Prior results are cited by ID from
 `studies/lineage/CLAIMS_LEDGER.md` (C1–C16; committed on this branch) and re-read from their
 artifacts by the executor before use. Every threshold is a fixed constant here or frozen on
@@ -823,6 +830,13 @@ must both be empty at every session end.
     threshold or choose a layer' (D7).
 35. Cannot-fail nulls (Haar for SUB; precision vs 0.8 when chance is acc_healthy) → unrelated-update
     null; precision vs acc_healthy + 0.15 (D9, D10).
+36. **An instrument whose broken output was never characterised** (the blank-image letter read: both models
+    scored on a token neither emits; found only when a text-vs-shell parity control was finally run, one
+    day after the audit demanded it) → every readout now banks the model's ACTUAL top token and its
+    probability beside the scored surface, so "what does this instrument output when it is broken" is
+    answered in the artifact rather than argued about later. This is the same failure as C6 (a dictionary
+    with FVU 8.6 read as 'features preserved'): an instrument's output taken as a fact about the world
+    without asking what the instrument does when it fails.
 
 ## 14. References (claim-level check recorded in the journal before any is cited in a result)
 CMAP — Prakash et al. 2024 (arXiv 2402.14811); cross-model affine maps — arXiv 2503.04429;

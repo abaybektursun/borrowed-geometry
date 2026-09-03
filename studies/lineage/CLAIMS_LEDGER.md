@@ -2,28 +2,86 @@
 
 Rule: specs, summaries, the application, and compaction notes cite claims by ID and copy the
 status tag. A claim is quotable only with its tag. Status ∈ {VALID, VALID-scoped, VOID, UNTESTED,
-HYPOTHESIS, NEGATIVE}. "Validity triple" = (instrument fit on both sides · positive control fired ·
+HYPOTHESIS, NEGATIVE, **SUSPECT-instrument**}. A SUSPECT-instrument claim MAY NOT BE QUOTED AT ALL —
+not in a spec, not in the application, not in a summary — until the named resolving measurement runs. "Validity triple" = (instrument fit on both sides · positive control fired ·
 identity-pair floor). Every number here was read at the named artifact on the date shown.
 "lost" = fraction of the above-floor margin lost. Numeric comparisons never cross generations.
 
+---
+
+# ⚠ INSTRUMENT ALARM — 2026-09-03. Do not quote the behavioural spine of this program.
+
+Two instrument defects have been verified at the artifact. Between them they cover **every load-bearing
+behavioural, causal and recovery claim this program has ever made**. Both were found by controls this
+program added *after* the claims were made, which is the process working — and both mean the claims must
+stop circulating until they are re-measured.
+
+## I1 — the blank-image shell reads a surface the model never uses (found 2026-09-03, smoke 4)
+Measured, n = 57, `results/mdl/S1/2_beh/smoke4/out/metrics.json`:
+
+| model, forward | p(next token ∈ " A".." D") | argmax is a letter | MMLU letter acc |
+|---|---|---|---|
+| gemma-2-2b, text-only | 0.9967 | 100 % of items | 0.579 |
+| the SAME decoder, PaliGemma-2 shell + blank image | 1.79e-07 | 0 % of items | 0.421 |
+| PaliGemma-2 (after), same shell | 5.73e-05 | 0 % of items | 0.333 |
+
+Cause: the PaliGemma processor appends a trailing newline after `Answer:`, so the on-format answer in the
+shell is the NO-SPACE letter (`A`, id 235280), while the instrument
+(`text_eval.mmlu_blankimg`, and `mmlu_cloze` with a processor) reads the space-prefixed one (`▁A`, id 586).
+Both models are therefore scored by a **forced choice among four tokens neither of them would ever emit**.
+
+What this does and does not establish:
+- **Established beyond doubt:** the healthy model is off-format in the shell. The gap is seven orders of
+  magnitude; no sample size makes that noise. The healthy model's letter margin is measured through a
+  degraded read (0.42 in the shell vs 0.58 text-only on the same items).
+- **Established:** every blank-image comparison is internally consistent — the same degraded instrument on
+  both sides — so the *measurements* happened and reproduce.
+- **NOT established, and now in doubt:** that "the fine-tune destroys answer production". Part of the
+  measured letter loss may be the shell, not the fine-tune. The split that the whole program rests on
+  (letter dies, content survives) has never been measured on the surface the models actually use.
+- **Also affected:** the cloze readout scores option text after the same trailing newline, and the
+  text-vs-shell parity gate fails for cloze too (Δ = 0.088 on the discovery half). So *both* arms of the
+  split are read off-convention, not just the letter arm.
+- **Not affected:** vision-skill numbers (RefCOCO/VQAv2), CKA, and any text-only readout.
+
+**Resolving measurement (already built, running):** every letter readout now banks the no-space surface
+from the same forward as `<col>-native`, plus the argmax token and its probability — four extra logit
+columns, zero extra compute. The parity gate is computed on both surfaces. If parity is restored on the
+native surface, the shell letter loss is a prompt-format artifact and `H_format` — the boring null this
+program keeps as a live hypothesis — wins that comparison.
+
+## I2 — the crosscoder that licensed "features are preserved" never fit (found 2026-09-02)
+`C6`: FVU 8.6. A reconstruction error above 1.0 is worse than predicting the mean; the dictionary
+explained nothing. Every statement of the form "the crosscoder says the features survive the fine-tune"
+traces to that object. It is VOID and its retired phrasings are listed below. The only well-fit crosscoder
+on this pair (`C7`) was fitted on multimodal activations that are 96 % image tokens and says nothing about
+the text forward; the text-forward version (`C8`) has never been run.
+
+## Standing order until the resolving measurements land
+1. No SUSPECT-instrument claim appears in the MATS application, a spec, a figure, or a summary.
+2. Any document that already quotes one carries this alarm at the top or is rewritten.
+3. The re-measurement is the first confirmatory spend of MENDELEEV, ahead of any new row.
+
+---
+
 | ID | status | plain sentence | numbers | artifact | validity triple | checked |
 |---|---|---|---|---|---|---|
-| C1 | VALID | On gemma-2-2b → PaliGemma-2, the MMLU letter answer nearly dies while the content answer is only dented. | MCQ 47.0→28.1 % (lost 0.86); cloze 44.2→36.8 % (lost 0.38); 285 items, blank-image forward | `paligemma1-pi0/research/2026-09-01_helmholtz_session2_result.md:17-19`; `cross-lineage/results/broca_metrics.json` baselines | behavioural readouts; identity pair = same model twice; per-item pairing asserted | 2026-09-02 |
-| C2 | VALID | On gemma-1-2b → PaliGemma-1, the same split: letter answer mostly dies, content answer dented, reading intact. | MCQ 40.54→27.16 % floor 24.79 (lost 0.85, n=14042; LACUNA S=0.21); cloze 41.6→33.8 % (S 0.546, lost 0.45); RFP reading 0.995→0.634 vs floor 0.27 | `paligemma1-pi0/results/xgen/deletion.json`; `paligemma1-pi0/research/2026-07-28_lacuna_result.md:257-290` | matched-ΔW and random-decoder floors; identity ceiling | 2026-09-02 |
-| C3 | VALID | The robot-policy hop (PaliGemma-1 → π0) kills letter, content and reading together; π0.5 keeps a trace. | π0: MCQ S 0.088, cloze S 0.000, RFP 0.25 (=floor); π0.5: MCQ S 0.109, cloze S 0.120, RFP 0.31 partial | `lacuna_result.md:257-290`; `2026-06-19_policy_content_readout_result.md:35-63`; `2026-06-20_read_from_passage_control_result.md:11-71` | own tied head (OWN-EMBED) and base head both measured | 2026-09-02 |
-| C4 | VALID | Pasting the healthy model's activations into the broken PaliGemma-2 decoder restores all of MMLU from layer 22 on and nothing before layer 15; content is restored above the healthy baseline. | R ≤ 0.06 at L0–14; first-above-null L16; L*=21; R 0.96–1.00 at L22–25; converse graft D≈1.0 from L10; attn-only 0.06 / MLP-only −0.02 at L21; cloze 0.368→0.467 (healthy 0.442); null band 0.13 → T 0.26 | `cross-lineage/research/2026-09-02_broca_result.md`; `cross-lineage/results/broca_metrics.json` | self-patch identity exact; mismatched-item null band; positive control at last layer | 2026-09-02 |
-| C5 | VALID | Copying the healthy model's *weights* for the same layers restores nothing, and removes the fine-tune's vision skill. | R(16–22) 0.019 [−0.13, 0.14]; R(16–25) 0.00; every single layer 16–23 ≈ 0; attn-only −0.02 / MLP-only −0.09; ctrl 0–15 = 0.204 = BROCA R(15) exactly; RefCOCO acc@0.5: broken 0.31 [0.245, 0.38] → hybrid 0.00 | `cross-lineage/research/2026-09-02_carrel_result.md`; S3 `results/carrel_transplant/out/metrics.json`, `results/carrel_tail/out/metrics.json` | restore-after-each-config wiring gate exact; sanity none/all reproduce baselines per item | 2026-09-02 |
+| C1 | **SUSPECT-instrument (I1)** | On gemma-2-2b → PaliGemma-2, the MMLU letter answer nearly dies while the content answer is only dented. | MCQ 47.0→28.1 % (lost 0.86); cloze 44.2→36.8 % (lost 0.38); 285 items, blank-image forward | `paligemma1-pi0/research/2026-09-01_helmholtz_session2_result.md:17-19`; `cross-lineage/results/broca_metrics.json` baselines | behavioural readouts; identity pair = same model twice; per-item pairing asserted | 2026-09-02 |
+| C2 | **SUSPECT-instrument (I1)** | On gemma-1-2b → PaliGemma-1, the same split: letter answer mostly dies, content answer dented, reading intact. | MCQ 40.54→27.16 % floor 24.79 (lost 0.85, n=14042; LACUNA S=0.21); cloze 41.6→33.8 % (S 0.546, lost 0.45); RFP reading 0.995→0.634 vs floor 0.27 | `paligemma1-pi0/results/xgen/deletion.json`; `paligemma1-pi0/research/2026-07-28_lacuna_result.md:257-290` | matched-ΔW and random-decoder floors; identity ceiling | 2026-09-02 |
+| C3 | **SUSPECT-instrument (I1)** | The robot-policy hop (PaliGemma-1 → π0) kills letter, content and reading together; π0.5 keeps a trace. | π0: MCQ S 0.088, cloze S 0.000, RFP 0.25 (=floor); π0.5: MCQ S 0.109, cloze S 0.120, RFP 0.31 partial | `lacuna_result.md:257-290`; `2026-06-19_policy_content_readout_result.md:35-63`; `2026-06-20_read_from_passage_control_result.md:11-71` | own tied head (OWN-EMBED) and base head both measured | 2026-09-02 |
+| C4 | **SUSPECT-instrument (I1)** | Pasting the healthy model's activations into the broken PaliGemma-2 decoder restores all of MMLU from layer 22 on and nothing before layer 15; content is restored above the healthy baseline. | R ≤ 0.06 at L0–14; first-above-null L16; L*=21; R 0.96–1.00 at L22–25; converse graft D≈1.0 from L10; attn-only 0.06 / MLP-only −0.02 at L21; cloze 0.368→0.467 (healthy 0.442); null band 0.13 → T 0.26 | `cross-lineage/research/2026-09-02_broca_result.md`; `cross-lineage/results/broca_metrics.json` | self-patch identity exact; mismatched-item null band; positive control at last layer | 2026-09-02 |
+| C5 | **SUSPECT-instrument (I1)** | Copying the healthy model's *weights* for the same layers restores nothing, and removes the fine-tune's vision skill. | R(16–22) 0.019 [−0.13, 0.14]; R(16–25) 0.00; every single layer 16–23 ≈ 0; attn-only −0.02 / MLP-only −0.09; ctrl 0–15 = 0.204 = BROCA R(15) exactly; RefCOCO acc@0.5: broken 0.31 [0.245, 0.38] → hybrid 0.00 | `cross-lineage/research/2026-09-02_carrel_result.md`; S3 `results/carrel_transplant/out/metrics.json`, `results/carrel_tail/out/metrics.json` | restore-after-each-config wiring gate exact; sanity none/all reproduce baselines per item | 2026-09-02 |
 | C6 | VOID | The HELMHOLTZ-1 crosscoder's "survival 1.0 / preserved" on the text harvest of the PaliGemma-2 pair. | FVU 8.6 on the fine-tune side (worse than predicting the mean) | `helmholtz_session2_result.md:25-33` | fit FAILED → readout void by rule | 2026-09-02 |
 | C7 | VALID-scoped | A well-fit crosscoder on the same pair, on multimodal-prompt activations (96 % image tokens), finds no new features above the achievable null. | FVU 0.02–0.13; emergent 0 above null at L5/L12/L20; 3 widths × 2 seeds; "re-weighting" | `paligemma2/results/w4_crosscoder/delta_crosscoder.json`; `paligemma2/research/2026-05-26_lineage_journal.md:35-40` | fit OK; shuffle null ≈ 0; scope: NOT the MMLU-text forward | 2026-09-02 |
 | C8 | UNTESTED | A well-fit crosscoder on MMLU-text activations of the PaliGemma-2 pair reports "preserved" while the letter answer is destroyed. | — | the only text attempt is C6 (void) | needs FVU < 0.3 both sides + plant + identity floor; hypothesised C6 cause: BOS/position-0 outliers in the text harvest | 2026-09-02 |
 | C9 | VALID | Linear CKA at layer 12 says the PaliGemma-2 install moved the representation, and CKA can see a planted change. | CKA 0.592; plant control 0.734 < 0.9 fires | `helmholtz_session2_result.md:23-24` | identity 1.0; plant fired | 2026-09-02 |
 | C10 | VOID | The shuffled-label-LoRA successor run's "representation preserved" reading. | CKA 0.99979 but plant control 0.99914 FAILED | `2026-09-01_helmholtz_successor_result.md:16-23` | positive control failed → void | 2026-09-02 |
-| C11 | NEGATIVE | On gemma-3-4b, our own LoRA / full fine-tune lesions never reached the pre-registered damage bar. | best MCQ margin lost 0.30 (LoRA 80M tok); permuted-label runs destroy content too (cloze lost up to 0.997) | `cross-lineage/research/2026-09-02_helmholtz2_result.md:12-31` | H_dose branch fired as pre-registered | 2026-09-02 |
-| C12 | HYPOTHESIS | The mid-stack change is a co-adapted change of representation format ("gauge drift") rather than lost content; repair needs healthy late weights plus a seam adapter. | predicted by C4's converse curve + C5 | `cross-lineage/research/2026-09-02_noether_spec.md` (frozen, unrun) | to be tested by aligned grafts with matched-capacity and wrong-item nulls | 2026-09-02 |
-| C13 | VALID | A benign production tune (gemma-3-4b pt → it) barely moves either readout. | MCQ 65.61→62.46 (lost 0.078); cloze lost 0.116; n=570 | `cross-lineage/research/2026-09-01_helmholtz2_journal.md:65-70` | behavioural | 2026-09-02 |
-| C14 | VALID | On PaliGemma-2, fine-tuning on MMLU brings the letter answer back fast while the content answer does not move (it was never lost much). | sealed n=7453: MCQ 23.3→40.9 % by 16k items = +80.7 % of the lost margin [74.4, 87.1]; cloze 33.4→31.1 % = −49.4 % [−84.6, −22.2] (CI entirely below 0); ceiling MCQ 45.15 / cloze 38.15 | `paligemma2/research/2026-06-15_reprice_journal.md:214-228` (REPRICE) | sealed confirmation half; pre-registered prediction (MCQ ≳ +60 %, cloze ≤ 0) | 2026-09-02 |
-| C15 | VALID | The recovery needs the pretrained substrate and enough adapter rank; a fair scratch init recovers nothing. | r512 LoRA @16k S = 0.646 (seeds 0.620/0.670/0.646); r8/r64 never leave chance CE; fair-scratch S = 0.016 → ΔS 0.642 [0.596, 0.693]; n_half ≈ 8–10k items | `paligemma2/research/2026-06-10_w17_result.md:55-70`; `…fair_scratch_access_result.md:24-49` | scratch control at matched budget; seed band | 2026-09-02 |
-| C16 | VALID | On the gemma-1 lineage, PaliGemma-1 re-learns MMLU far faster than scratch, and the robot-policy hop erases that re-learnability; no component of the network carries it. | r512 relearn @ n=8000: PG1 S 0.77 [0.70, 0.86], scratch-relative +0.745 [0.64, 0.86]; π0 0.01 [−0.07, 0.09] (= scratch); π0 − PG1 = −0.765 [−0.89, −0.65]; 8-cell component ladder all ≈ random (H_holistic) | `paligemma1-pi0/research/2026-07-03_endow_program_result.md:53-78` (ENDOW-R) | powered n=8000 after an n=1000 seed-noise false start (reported); random-init anchor | 2026-09-02 |
+| C11 | NEGATIVE — **VERIFY-forward (I1)** | On gemma-3-4b, our own LoRA / full fine-tune lesions never reached the pre-registered damage bar. | best MCQ margin lost 0.30 (LoRA 80M tok); permuted-label runs destroy content too (cloze lost up to 0.997) | `cross-lineage/research/2026-09-02_helmholtz2_result.md:12-31` | H_dose branch fired as pre-registered | 2026-09-02 |
+| C12 | HYPOTHESIS — **rests on C4/C5 (I1)** | The mid-stack change is a co-adapted change of representation format ("gauge drift") rather than lost content; repair needs healthy late weights plus a seam adapter. | predicted by C4's converse curve + C5 | `cross-lineage/research/2026-09-02_noether_spec.md` (frozen, unrun) | to be tested by aligned grafts with matched-capacity and wrong-item nulls | 2026-09-02 |
+| C13 | VALID — **VERIFY-forward (I1)** | A benign production tune (gemma-3-4b pt → it) barely moves either readout. | MCQ 65.61→62.46 (lost 0.078); cloze lost 0.116; n=570 | `cross-lineage/research/2026-09-01_helmholtz2_journal.md:65-70` | behavioural | 2026-09-02 |
+| C14 | **SUSPECT-instrument (I1)** | On PaliGemma-2, fine-tuning on MMLU brings the letter answer back fast while the content answer does not move (it was never lost much). | sealed n=7453: MCQ 23.3→40.9 % by 16k items = +80.7 % of the lost margin [74.4, 87.1]; cloze 33.4→31.1 % = −49.4 % [−84.6, −22.2] (CI entirely below 0); ceiling MCQ 45.15 / cloze 38.15 | `paligemma2/research/2026-06-15_reprice_journal.md:214-228` (REPRICE) | sealed confirmation half; pre-registered prediction (MCQ ≳ +60 %, cloze ≤ 0) | 2026-09-02 |
+| C15 | **SUSPECT-instrument (I1)** | The recovery needs the pretrained substrate and enough adapter rank; a fair scratch init recovers nothing. | r512 LoRA @16k S = 0.646 (seeds 0.620/0.670/0.646); r8/r64 never leave chance CE; fair-scratch S = 0.016 → ΔS 0.642 [0.596, 0.693]; n_half ≈ 8–10k items | `paligemma2/research/2026-06-10_w17_result.md:55-70`; `…fair_scratch_access_result.md:24-49` | scratch control at matched budget; seed band | 2026-09-02 |
+| C16 | **SUSPECT-instrument (I1)** | On the gemma-1 lineage, PaliGemma-1 re-learns MMLU far faster than scratch, and the robot-policy hop erases that re-learnability; no component of the network carries it. | r512 relearn @ n=8000: PG1 S 0.77 [0.70, 0.86], scratch-relative +0.745 [0.64, 0.86]; π0 0.01 [−0.07, 0.09] (= scratch); π0 − PG1 = −0.765 [−0.89, −0.65]; 8-cell component ladder all ≈ random (H_holistic) | `paligemma1-pi0/research/2026-07-03_endow_program_result.md:53-78` (ENDOW-R) | powered n=8000 after an n=1000 seed-noise false start (reported); random-init anchor | 2026-09-02 |
 
 | C17 | VALID-scoped | PaliGemma-2-10b keeps the vision skill its install bought (the A1 battery at 10B). | VQAv2 78.85 [78.62, 79.08]; per-tower swap S_A 0.9167 / S_B 0.1496 | `paligemma2/results/a1_10b/aggregate.json:17-106` (matrix audit 2026-09-02) | battery ceilings/floors from the A1 program | 2026-09-02 (from the audit; not re-read by the primary — re-verify before quoting in a result) |
 
@@ -35,3 +93,21 @@ identity-pair floor). Every number here was read at the named artifact on the da
 
 ## Change log
 - 2026-09-02 · created after the FVU-8.6 narrative drift was caught (see BROCA/CARREL journals).
+
+## I1 tag reasons (per claim)
+
+| claim | why it carries the tag |
+|---|---|
+| C1 | blank-image letter AND cloze read on the off-convention surface |
+| C2 | PaliGemma-1 shell, same processor convention — verify the exact forward before re-use |
+| C3 | π0 read through the PaliGemma-1 shell, same convention |
+| C4 | restoration fractions computed on the shell letter read: what is restored is the forced choice |
+| C5 | same readout as C4; the RefCOCO vision number is NOT affected |
+| C14 | recovery measured on the shell letter read |
+| C15 | same readout as C14; the fair-scratch contrast is unaffected in form, not in meaning |
+| C16 | gemma-1 lineage recovery, same shell readout |
+| C11 | gemma-3 lesion readouts — verify whether they used a VLM shell forward |
+| C13 | gemma-3-4b pt→it — gemma-3 is a VLM class; verify whether the readout used a shell |
+| C12 | a hypothesis whose entire evidence is C4 + C5 |
+
+Unaffected by I1 and still quotable with their own tags: C6 (VOID for I2), C7 (VALID-scoped), C8 (UNTESTED), C9 (CKA, not a letter readout), C10 (VOID), C17 (vision battery).

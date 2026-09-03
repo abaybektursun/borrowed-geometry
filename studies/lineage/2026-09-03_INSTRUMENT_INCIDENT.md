@@ -1,0 +1,100 @@
+# Instrument incident, 2026-09-03 — the two defects that cover this program's history
+
+Written the hour the second defect was found, before any confirmatory spend. Status of every claim:
+`studies/lineage/CLAIMS_LEDGER.md`. This document exists so that nobody — including us — quotes a number
+from this lineage without knowing what it was measured with.
+
+## The one-sentence version
+
+Two instruments this program leaned on turn out to measure something other than what we said they
+measured: a crosscoder that never fit the data, and an MMLU letter readout that scores both models on an
+answer token neither of them ever emits. Between them they cover every load-bearing behavioural, causal
+and recovery claim we have made.
+
+## I1 — the blank-image shell reads an answer surface the model never uses
+
+**Found:** 2026-09-03, in the first end-to-end smoke run of the MENDELEEV behaviour job, by a control
+(text-only vs shell parity) that a second-pass audit had demanded a day earlier.
+
+**The measurement** (n = 57 items, one per MMLU subject; artifact
+`s3://pg-lineage-769063704696/results/mdl/S1/2_beh/smoke4/out/metrics.json`):
+
+| model and forward condition | probability on " A".." D" | top token is a letter | letter accuracy |
+|---|---|---|---|
+| gemma-2-2b, text-only | 0.9967 | 100 % of items | 0.579 |
+| the same decoder, PaliGemma-2 shell, blank image | 0.000000179 | 0 % of items | 0.421 |
+| PaliGemma-2, same shell | 0.0000573 | 0 % of items | 0.333 |
+
+**The cause.** The PaliGemma processor appends a trailing newline after the prompt. The prompt therefore
+ends `Answer:\n`, and after a newline the on-format continuation is the no-space letter `A` (token 235280),
+not the space-prefixed `▁A` (token 586) that the instrument reads. Verified against the tokenizer vocabulary
+directly. The instrument is `infra/pg/text_eval.py:mmlu_blankimg` (and `mmlu_cloze` when given a processor),
+which is the readout behind every blank-image number in this lineage.
+
+**What follows, stated as three separate things.**
+
+1. *Certain.* The healthy model is off-format in the shell. Seven orders of magnitude is not a sample-size
+   question. Whatever the shell letter read measures, it is not "what the model answers".
+2. *Certain.* The comparisons are internally consistent. Both sides of every before/after pair were scored
+   with the same degraded instrument, and the smoke reproduces the banked numbers. The measurements
+   happened; they are not fabrications and they replicate.
+3. *In doubt, and this is the part that matters.* The claim the program is built on — that a production
+   vision install destroys answer production while leaving knowledge intact — has never been measured on
+   the surface the models actually use. The healthy model's letter margin is depressed by the shell
+   (0.42 vs 0.58 on the same items), so some unknown share of the measured "letter death" is the
+   forward condition rather than the fine-tune. The cloze arm is read after the same newline and also
+   fails text-vs-shell parity, so *both* arms of the split are off-convention, not just the letter arm.
+
+**Not affected:** vision-skill numbers (RefCOCO, VQAv2, TextVQA), CKA, and any text-only readout.
+
+**The resolving measurement.** Built the same day, running: every letter readout now banks the no-space
+surface from the same forward pass as a parallel column, together with the model's actual top token and
+its probability. This costs four extra logit lookups on logits already computed — zero extra compute,
+confirmed by an unchanged forward-call count. Text-vs-shell parity is computed on both surfaces. Two
+outcomes, both publishable:
+
+- parity is restored on the native surface → the shell letter loss is a prompt-format artifact, `H_format`
+  wins that comparison, and the program's headline is rewritten;
+- the loss survives on the native surface → the split is real, now measured on the surface the models use,
+  and the prior numbers were an understatement of the healthy baseline rather than a wrong conclusion.
+
+## I2 — the crosscoder that licensed "the features are preserved"
+
+**Found:** 2026-09-02, by asking what the fit statistic of our own instrument was.
+
+The HELMHOLTZ-1 crosscoder reported "survival 1.0 / features preserved" on the text harvest of the
+gemma-2-2b → PaliGemma-2 pair with **FVU 8.6**. Fraction of variance unexplained above 1.0 means the
+dictionary reconstructs worse than predicting the mean: it explained nothing. Every statement of the form
+"a crosscoder says the features survive the fine-tune" on this pair traces to that object, and none of them
+has evidence. Tagged VOID (C6), with its phrasings retired in the ledger.
+
+The only well-fit crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal-prompt activations
+that are 96 % image tokens; it is scoped to that forward and says nothing about the text forward. The
+text-forward version (C8) has never been run. The hypothesised cause of the bad fit — BOS and position-0
+outlier norms in the text harvest — is itself untested.
+
+## Why both were found late, and what changed so the next one is found earlier
+
+Both defects were found by controls that did not exist when the claims were made:
+
+| control | added because | what it caught |
+|---|---|---|
+| validity triple (fit on both sides · positive control fired · identity floor) | the C6 retraction | would have caught I2 at the time |
+| text-vs-shell parity on S **and** K | second-pass cold-reader audit, 2026-09-02 (defect D15) | I1, one day later |
+| the model's actual top token banked beside every letter readout | I1 itself | any future off-format readout, at a glance |
+
+The pattern is the same in both cases: an instrument's output was read as a fact about the world without
+anyone asking what the instrument does when it is broken. The program's standing rule now answers that
+question before the contrast is unblinded, for every readout, and the smoke cell — a cheap run on real
+data before any roster spend — is where instrument assumptions meet real data.
+
+## Standing order
+
+1. No claim tagged SUSPECT-instrument appears in the MATS application, a spec, a figure, or a summary.
+2. Every document that already quotes one carries the hold notice at its top (done for the four
+   application documents) or is rewritten.
+3. The re-measurement on the native surface is the first confirmatory spend of MENDELEEV, ahead of any new
+   matrix row.
+4. This incident is reported in full in any write-up of the program, including the part where the
+   conclusion may survive. A caught error is a result about our own process, not an embarrassment to
+   manage.
