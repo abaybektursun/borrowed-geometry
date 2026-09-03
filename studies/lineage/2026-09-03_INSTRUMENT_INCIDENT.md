@@ -45,7 +45,20 @@ which is the readout behind every blank-image number in this lineage.
    forward condition rather than the fine-tune. The cloze arm is read after the same newline and also
    fails text-vs-shell parity, so *both* arms of the split are off-convention, not just the letter arm.
 
-**Not affected:** vision-skill numbers (RefCOCO, VQAv2, TextVQA), CKA, and any text-only readout.
+**Scope, by what has actually been checked (three tiers, not one blanket).**
+
+- *Confirmed defective forward:* C1, C4, C5. `broca_sweep.py` and `carrel_transplant.py` both call
+  `mmlu_blankimg` and `mmlu_cloze(processor=...)`; C1's row already recorded "blank-image forward".
+  C12 is a hypothesis resting entirely on C4 + C5, so it inherits.
+- *Cleared by inspection:* C11 and C13. `helmholtz2_arm.py` calls `mmlu_accuracy` and
+  `mmlu_cloze(processor=None)` — text-only, no shell, no trailing newline. The gemma-3 benign-control
+  result stands untouched.
+- *Untraced, therefore unquotable but not asserted defective:* C2, C3, C14, C15, C16. The producing jobs
+  have not been read yet. `recovery_eval.score_prompts*` takes the answer surface as an argument, so the
+  recovery claims need the surface checked as well as the forward.
+- *Wider than the ledger:* `mmlu_blankimg` is called by about a dozen PaliGemma-2-era jobs beyond these
+  claims. Any number from them carries the same caveat.
+- *Not affected at all:* vision-skill numbers (RefCOCO, VQAv2, TextVQA), CKA, and any text-only readout.
 
 **The degradation is not symmetric between the two models, which is the part that bites.** A naive reading
 says "both sides were scored with the same broken instrument, so the contrast survives". The measured mass
