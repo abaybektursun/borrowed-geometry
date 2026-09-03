@@ -261,3 +261,21 @@
   model IS on-format natively (0.765 mass, argmax a letter on 100 % of items), so H_stage is claimable.
 - History swept: instrument-provenance note on all 109 documents reporting the blank-image readout, VOID
   note on all 55 mentioning the crosscoder, 5 infra docs, 4 application docs, 3 lineage indexes.
+
+## 2026-09-03 13:00 · FROZEN (tag mendeleev-freeze-20260903) and wave 1 launched
+- Freeze gate: spec v2.3, core v3 + tokenizer_gate v4, every N-module dry-run green, smoke 5 PASSED with
+  the §12.10 preflight reproducing the banked CARREL per-item vectors exactly, predictions journaled
+  before any confirmatory spend, all audits folded. Unblind once.
+- Launched: row-2 full behaviour (i-06d1f12172c145f1e, the MDE and the I1 re-measurement at full n) and
+  the row-5c pack (behaviour + graft, i-00e792bf8e71d39f3 — the K positive control and the graft/probe
+  negatives). Two more packs (gemma-1 lineage; the two benign controls) retrying against capacity.
+- **Capacity note:** the g6e L40S pool went dry between the first and second launch (both 2xlarge and
+  4xlarge, all AZs). Two retries cleared it. Not a defect; recorded because it paces wave 1 and the
+  frozen §8b fallback (move the cell to the Vast lane) is the next step if a pack fails four tries.
+- **New observation from smoke 5 that bears on H_stage, recorded before the full run unblinds:** read on
+  the surface the model actually uses, the damaged model emits a letter as its top token on 100 % of items
+  with 0.765 of its mass on the four, and that letter is "A" on **95 %** of items (healthy in the same
+  shell: 61 % A; healthy text-only: a spread, C 32 % / D 25 %). So the fine-tuned model has not stopped
+  producing letters — it produces one letter regardless of the question. That is H_stage's plain sentence,
+  now visible in the genuine output distribution rather than only in a restricted read. n = 57; the frozen
+  rule is scored on the full run.

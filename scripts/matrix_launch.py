@@ -166,7 +166,7 @@ def main():
             if a.cmd == "go":
                 subprocess.run(up, shell=True, check=True)
                 out = subprocess.run(run, shell=True, capture_output=True, text=True)
-                print(out.stdout.strip()[-400:], out.stderr.strip()[-400:])
+                print(out.stdout.strip()[-1500:], out.stderr.strip()[-1500:])
                 assert out.returncode == 0, f"launch failed for pack {pack}"
                 j = json.loads([l for l in out.stdout.splitlines() if l.startswith("{")][-1])
                 for gid in gids:
