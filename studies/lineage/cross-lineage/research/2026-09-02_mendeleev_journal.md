@@ -1045,9 +1045,28 @@ exactly as before, and an absent prefix is a fast no-op. Unconditional (no per-r
 because the whole set restores in a couple of minutes at S3 speed, which is noise against any job
 needing even one of these sets.
 
-Seed instance **i-0d8f0f3593f47ee97**, ~10 min in: 7 of 10 entries banked, **26.8 GB / 214 objects**
-in S3, VQAv2 validation (214,354 rows, each carrying its image) in flight. Nothing has failed to
-cache; if something does, it will be named with its reason rather than forced.
+Seed instance **i-0d8f0f3593f47ee97**. The seed then measured the design wrong, which is the most
+useful thing it did. The text sets are tiny — MMLU + wikitext + WMDP + TriviaQA together are
+**0.4 GB**. The image sets are not 15.8 GB: VQAv2 alone is **167 GB of HF cache** on the seeder and
+**~91 GB in S3** blob-free. The reason is not image size, it is the CALL:
+`load_dataset(repo, split="validation")` materialises EVERY split of the repo — validation 214,354
++ testdev 107,394 + test 447,793 rows, each carrying its image — and `matrix_items._select_rows`
+calls it that way to read **200** rows. The same file's `vqav2_train` already avoids this with
+`data_files=`.
+
+That kills the unconditional restore, and it is better that the seed found it than a job.
+`ROOT_GB` is 200: weights (17–40 GB) + ~91 GB of datasets + a full-FT run's checkpoints does not
+fit, and row 2-10B does not fit at all — an unconditional restore trades a slow job for a dead one.
+So the restore is now text-always (seconds, every row reads them) and images only under
+`PG_DATASETS_VISION=1`, which `pg run` passes from the launching shell. Measured restore rate,
+i-0e0e7d8859a6e3101: 25 GB in 3m45s ≈ 110 MB/s, so the image set is ~15 min where it does fit,
+against the 1.8 h hub pull it replaces.
+
+**The highest-leverage fix is upstream and is the science code's, so it is flagged not taken**:
+`_select_rows` restricting itself with `data_files=` the way `vqav2_train` already does would cut
+this cache ~100x, make the image restore a safe default for every row, and — more than that — stop
+every O-column job from materialising 769k image rows to read 200, which is where the 1.8 h came
+from in the first place. Nothing failed to cache.
 
 **4. A $0.04/h box killed the whole fill loop, and that is on this work.** The CPU seeders must carry
 `app=pg-lineage` — the pg-scheduler-role's reaper condition is keyed on that tag — and `free_slots`
