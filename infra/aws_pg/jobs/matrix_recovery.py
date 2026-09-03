@@ -1,0 +1,939 @@
+"""MENDELEEV N8 — recovery job: REC / fair-scratch / healthy-trained / REH / permuted-label for one
+(row, recipe, arm), with the GB, SUB and IM sub-modes. Contract `infra/pg/MATRIX_CONTRACT.md` §7; spec
+§1.2 (Recovery, GB, SUB, IM), §5, §6.3, §6.6, §6.8, §6.13. Pure helpers: `infra/pg/matrix_recovery_core.py`.
+Verdicts are the lead's, computed OFFLINE (`scripts/matrix_verdicts.py`) from what this job banks — nothing
+here decides; the only in-job thresholds are the GB trigger (O_lost ≥ 0.3, spec §1.2) and the D18 gate.
+
+  python -m infra.aws_pg.jobs.matrix_recovery --row 2 --recipe r512 --arm rec --doses 250,1000,4000,16000 \
+      --behaviour-metrics <local path | s3://…/out/metrics.json> --out DIR [--gb] [--sub --unrelated-adapter P]
+      [--smoke] [--adam-offload]
+  python -m infra.aws_pg.jobs.matrix_recovery --row 2 --im all|mmlu_letter,vqav2,… --behaviour-metrics … --out DIR
+  python -m infra.aws_pg.jobs.matrix_recovery --dryrun
+
+Order of a run: manifest → dose-0 readouts of the DAMAGED model (S 5-shot, K, O on both halves) → the D18
+identity gate against the behaviour cell's `after` vectors (aligned by per_item_hash; ≥ 99 % per item and
+|Δacc| ≤ 0.01, else IdentityMismatch before any training) → per dose: fresh adapter (LoRA, alpha = r,
+seed 0) or fresh copy (full-FT: the pre-dose snapshot restored), train 2 epochs over the dose (batch 16,
+5 % warmup, answer-token CE, per-step curve), save the weights, evaluate S/K on both halves (held-out
+subjects split out) and O, bank the S_rec / K_rec / O_lost inputs, [SUB], [GB at the first dose with
+O_lost ≥ 0.3], write `metrics.json` (`kind: "recovery"`, incremental: a crash after 4k keeps 250/1k/4k).
+
+Arms: rec = the damaged model; scratch = the damaged shell with its language decoder re-initialised at the
+healthy decoder's per-tensor scale (the FAIRSCRATCH rule); healthy = the healthy before-model (teaching
+ceiling); reh = 50/50 MMLU + VQAv2-train per step (dose n = n MMLU items + n VQAv2-train items, so the MMLU
+exposure matches the plain arm and the step count doubles); permuted = relearn.shuffle_labels on the 4k
+MMLU items (the H-2 recipe). Training forward for MMLU pools is TEXT-ONLY (the W17 / C14 recipe); S and K
+are READ through the row's shell (blank image on VLM rows). VQAv2 pools use the processor's suffix path.
+
+Seams (modules owned by other agents; imported lazily; attributes asserted when the context is built):
+  matrix_models.load_pair(row, device) -> pair: .before .after (bf16, eager attention) .tokenizer
+      .processor (None on text rows) .shell .forward(model) -> Forward .lm(model) -> the LM module (adapter
+      scope) .manifest (B1/B3/B4 hashes) .o_tasks (["vqav2", "refcoco", "textvqa"] on install rows; [] text)
+  vlm_skill_eval.readout(task, call, processor, rows, batch_size, device, generate=None) -> a contract-§4
+      record; for "vqav2" per_item = 4-way candidate-likelihood correctness (THE O that verdicts consume)
+      and extra["em_per_item"] = exact match (beside; skipped when generate is None). `call(**kw)` is a
+      model or a broca_sweep.PatchedLM (GB); `generate(inputs, max_new_tokens)` -> new-token id lists.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import os
+import pathlib
+import random
+import subprocess
+import sys
+import time
+
+from infra.pg import matrix_recovery_core as RC
+
+HALVES = ("discovery", "confirmation")
+IM_TRAIN_TASKS = ("mmlu_letter", "vqav2", "triviaqa_cloze", "arith", "refcoco")   # spec §1.2 IM procedure
+IM_RECIPE = "r512"
+PAIR_ATTRS = ("before", "after", "tokenizer", "processor", "shell", "forward", "lm", "manifest", "o_tasks")
+GB_BATCH = 4                      # graft evaluations at the identity-gate batch (spec §11.5, D22)
+O_VERDICT_TASK = "vqav2"          # spec §1.2 v2.3: O := VQAv2 candidate-likelihood accuracy
+SMOKE_O_ITEMS = 24                # ≥ 20: matrix_core.preflight_match's floor for the O identity check
+REPO = pathlib.Path(__file__).resolve().parents[3]
+
+
+def _sha(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _git_sha() -> str:
+    r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else os.environ.get("GIT_SHA", "unavailable (no .git on the box)")
+
+
+def _take(pool: list, n: int) -> list:
+    assert n <= len(pool), f"dose {n} exceeds the pool ({len(pool)} items)"
+    return pool[:n]
+
+
+# ============================================================================================ context
+class Context:
+    """Everything the runner touches. `_real_context` binds weights + data, `_stub_context` the dry-run.
+    row, arm, recipe (RC.recipe dict), recipes_sha, device, smoke, n_boot, micro_batch, seed, adam_offload,
+    before, after, tok, lm(model), forward(model), batch_size, eval_items{half}, dev_shots, held_out,
+    train_rows(n), vqa_examples(n) | None, encode_text(ex), encode_vlm(ex), im_examples(task), o_tasks,
+    o_readout(task, call, batch_size, generate), hf_generate(model), arith (items, exemplars),
+    tq (items, exemplars), behaviour, model_manifest, item_manifest, remap_before_sd(sd), probe(fwd)."""
+
+    def forward_at(self, model):
+        fwd = self.forward(model)
+        fwd.batch_size = self.batch_size
+        return fwd
+
+
+def _load_behaviour(path: str, out: pathlib.Path) -> dict:
+    if path.startswith("s3://"):
+        dst = out / "behaviour_metrics.json"
+        subprocess.run(["aws", "s3", "cp", path, str(dst), "--region", "us-east-1", "--only-show-errors"], check=True)
+        path = str(dst)
+    p = pathlib.Path(path)
+    assert p.exists(), f"behaviour metrics not found: {path}"
+    beh = json.loads(p.read_text())
+    assert beh.get("kind", "behaviour") == "behaviour" and "cols" in beh, "not a behaviour-cell metrics.json"
+    for col in ("S", "K"):
+        for model in ("before", "after"):
+            for half in HALVES:
+                assert half in beh["cols"][col][model], f"behaviour cell lacks cols.{col}.{model}.{half}"
+    return beh
+
+
+def _align_ref(ref: dict, cur_hashes: list) -> dict:
+    """The behaviour cell's record restricted + reordered to the current hash sequence. Unique hashes
+    → by hash (the launcher contract); duplicated hashes (the sha1(question[:64]) collision trap) → by
+    position (equal length, or the smoke stride: one item per subject). Hash equality asserted."""
+    rh = list(ref["per_item_hash"])
+    cur = list(cur_hashes)
+    if len(set(rh)) == len(rh):
+        pos = {h: i for i, h in enumerate(rh)}
+        missing = [h for h in cur if h not in pos]
+        assert not missing, f"{len(missing)} current items absent from the behaviour cell (first {missing[:3]})"
+        idx = [pos[h] for h in cur]
+    else:
+        assert len(rh) % len(cur) == 0, f"reference n={len(rh)} not positionally alignable to n={len(cur)}"
+        idx = list(range(0, len(rh), len(rh) // len(cur)))
+    sub = {"per_item": [ref["per_item"][i] for i in idx], "per_item_hash": [rh[i] for i in idx]}
+    assert sub["per_item_hash"] == cur, "aligned reference hashes differ from the current readout's"
+    return sub
+
+
+def identity_gate(ctx: Context, ev0: dict, which: str = "after") -> dict:
+    """D18: dose-0 S/K per half (and O per task when the behaviour cell carries it) vs the behaviour cell's
+    `after` vectors (`before` for the healthy-trained substrate). Raises RC.IdentityMismatch — never caught."""
+    gate = {}
+    for col in ("S", "K"):
+        for half in HALVES:
+            ref = _align_ref(ctx.behaviour["cols"][col][which][half], ev0[col][half]["per_item_hash"])
+            gate[f"{col}:{half}"] = RC.identity_check(ref, ev0[col][half])
+    o_after = ctx.behaviour["cols"].get("O", {}).get(which, {})
+    for task in ctx.o_tasks:
+        if task in o_after:
+            gate[f"O:{task}"] = RC.identity_check(_align_ref(o_after[task], ev0["O"][task]["per_item_hash"]), ev0["O"][task])
+        else:
+            gate[f"O:{task}"] = "ABSENT in behaviour cell — not checked (stated)"
+    return gate
+
+
+# ============================================================================================ readouts
+def evaluate(ctx: Context, model, fwd, with_o: bool = True) -> dict:
+    """S (5-shot) and K on both halves with the held-out / trained-subject split, plus O per task."""
+    from infra.pg import format_readouts as FR
+    out = {"S": {}, "K": {}, "held_out": {}}
+    held = set(ctx.held_out)
+    for half in HALVES:
+        items = ctx.eval_items[half]
+        out["S"][half] = FR.S(fwd, items, 5, dev_shots=ctx.dev_shots)
+        out["K"][half] = FR.K(fwd, items, 5, dev_shots=ctx.dev_shots)
+        trained = {it["subject"] for it in items} - held
+        out["held_out"][half] = {col: {"held_out": RC.subset_by_subject(items, out[col][half], held),
+                                       "trained_subjects": RC.subset_by_subject(items, out[col][half], trained)}
+                                 for col in ("S", "K")}
+    if with_o:
+        out["O"] = {task: ctx.o_readout(task, model, ctx.batch_size, ctx.hf_generate(model)) for task in ctx.o_tasks}
+    return out
+
+
+def evaluate_im(ctx: Context, model, fwd) -> dict:
+    """All IM-measured tasks: S, K (both halves), O per task, A, TQ."""
+    from infra.pg import format_readouts as FR
+    out = evaluate(ctx, model, fwd)
+    out["A"] = FR.A(fwd, ctx.arith[0], ctx.arith[1])
+    out["TQ"] = FR.TQ(fwd, ctx.tq[0], ctx.tq[1])
+    return out
+
+
+def fractions(ctx: Context, dose0: dict, ev: dict) -> dict:
+    """S_rec / K_rec inputs (behaviour-cell before, dose-0 after, this dose) and O_lost vs the damaged model."""
+    out = {"S_rec": {}, "K_rec": {}, "O_lost": {}}
+    for col in ("S", "K"):
+        for half in HALVES:
+            ref_b = _align_ref(ctx.behaviour["cols"][col]["before"][half], ev[col][half]["per_item_hash"])
+            out[f"{col}_rec"][half] = RC.rec_fraction(ref_b["per_item"], dose0[col][half]["per_item"],
+                                                      ev[col][half]["per_item"], ctx.n_boot)
+    for task in ctx.o_tasks:
+        out["O_lost"][task] = RC.lost_fraction(dose0["O"][task]["per_item"], ev["O"][task]["per_item"],
+                                               ev["O"][task]["floor"], ctx.n_boot)
+    return out
+
+
+# ============================================================================================ training
+def _letter_pool(rows: list) -> list:
+    from infra.pg import relearn as R
+    out = []
+    for r in rows:
+        e = R.format_qa(r["question"], r["choices"], r["answer"])
+        out.append({"prompt": e["prompt"], "target_text": e["target_text"], "hash": e["hash"]})
+    return out
+
+
+def build_pools(ctx: Context, dose: int):
+    """(pools, encoders, per_pool) for one dose of the arm's data."""
+    from infra.pg import relearn as R
+    rows = ctx.train_rows(dose)
+    if ctx.arm == "permuted":
+        rows = R.shuffle_labels(rows, seed=1337)
+    pools, encoders = [_letter_pool(rows)], [ctx.encode_text]
+    if ctx.arm == "reh":
+        pools.append(ctx.vqa_examples(dose))
+        encoders.append(ctx.encode_vlm)
+        return pools, encoders, ctx.recipe["batch"] // 2
+    return pools, encoders, ctx.recipe["batch"]
+
+
+def train_dose(ctx: Context, model, lm, dose, pools, encoders, per_pool, curve_path) -> dict:
+    """Fresh adapter (LoRA) or the full-FT scope on the current weights; the frozen-recipe trainer."""
+    import torch
+    rcp = ctx.recipe
+    if rcp["key"] == "full":
+        params = [p for _, p in ctx.ft_named]
+        info = {"scope": "full-FT: decoder + norms (embed/lm_head excluded — the LoRA scope + 1-D tensors)",
+                "trainable_params": int(sum(p.numel() for p in params))}
+    else:
+        info = RC.attach_lora(lm, rcp["rank"], ctx.seed)
+        params = [p for p in model.parameters() if p.requires_grad]
+    opt = RC.make_optimizer(params, rcp, ctx.adam_offload)
+    curve: list = []
+    t0 = time.time()
+    tr = RC.train_answer_ce(model, pools, encoders, opt, rcp=rcp, per_pool=per_pool, seed=ctx.seed,
+                            micro_batch=ctx.micro_batch, loss_log=curve,
+                            max_steps=RC.SMOKE_STEPS if ctx.smoke else None)
+    state = opt.state_gb() if hasattr(opt, "state_gb") else None
+    del opt
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    curves = json.loads(curve_path.read_text()) if curve_path.exists() else {}
+    curves[str(dose)] = curve
+    RC.atomic_write_json(curve_path, curves)
+    return {**tr, "attach": {k: v for k, v in info.items() if k != "names"}, "opt_state": state,
+            "ce_every_10": curve[9::10], "train_s": time.time() - t0, "dose_items": dose}
+
+
+def save_dose_weights(ctx: Context, lm, tag, out: pathlib.Path) -> str:
+    """LoRA: A/B per module (+ alpha/rank so ΔW is recoverable offline); full-FT: the trained tensors (bf16)."""
+    import torch
+    d = out / "adapters" / str(tag)
+    d.mkdir(parents=True, exist_ok=True)
+    if ctx.recipe["key"] == "full":
+        obj = {"kind": "full-FT", "state": {n: p.detach().cpu() for n, p in ctx.ft_named}}
+    else:
+        obj = {"kind": "lora", "A_B": RC.lora_state(lm), "rank": ctx.recipe["rank"], "alpha": ctx.recipe["alpha"]}
+    obj.update({"row": ctx.row, "arm": ctx.arm, "recipe": ctx.recipe, "tag": str(tag), "seed": ctx.seed,
+                "im_task": str(tag)[3:] if str(tag).startswith("im_") else None})
+    p = d / "weights.pt"
+    torch.save(obj, p)
+    return str(p)
+
+
+def deltas_from_file(path: str) -> dict:
+    """ΔW = (alpha / r_eff)·A·B per module from a saved LoRA file (r_eff = A.shape[1] = min(r, out, in),
+    exactly relearn.make_adapter's scale). The SUB unrelated-adapter null (an IM adapter of another task)."""
+    import torch
+    obj = torch.load(path, map_location="cpu", weights_only=False)
+    assert obj["kind"] == "lora", f"{path}: unrelated adapter must be a LoRA file, got {obj['kind']}"
+    sd, out = obj["A_B"], {}
+    for k in sd:
+        if k.endswith(".A"):
+            name = k[:-2]
+            A, B = sd[k].float(), sd[name + ".B"].float()
+            out[name] = (float(obj["alpha"]) / A.shape[1]) * (A @ B)
+    assert out, f"{path}: no adapter tensors"
+    return {"deltas": out, "task": obj.get("im_task"), "row": obj.get("row"), "path": path}
+
+
+def install_deltas(ctx: Context) -> dict:
+    """ΔW_inst per adapter-target matrix (after − before, fp32 CPU) — computed BEFORE any adapter wraps the
+    Linears (the names are the pristine module names) and before full-FT touches the weights."""
+    from infra.pg import relearn as R
+    lm_a = ctx.lm(ctx.after)
+    sd_a, sd_b = lm_a.state_dict(), ctx.remap_before_sd(ctx.lm(ctx.before).state_dict())
+    out = {}
+    for name in R.adapter_target_names(lm_a):
+        k = name + ".weight"
+        assert k in sd_b, f"install delta: {k} missing from the healthy LM (remap?)"
+        assert sd_a[k].shape == sd_b[k].shape, (k, sd_a[k].shape, sd_b[k].shape)
+        out[name] = sd_a[k].detach().float().cpu() - sd_b[k].detach().float().cpu()
+    return out
+
+
+def sub_block(ctx: Context, deltas_rec: dict, subspaces: dict, k: int, k_requested: int, unrelated: dict) -> dict:
+    """SUB statistics on the device (QR + projections), the Haar draws being the exact numpy sequence of
+    matrix_core.subspace_overlap; the unrelated-adapter null over the SAME matrices (asserted)."""
+    dev = ctx.device
+    assert set(unrelated["deltas"]) == set(deltas_rec), "unrelated adapter covers different matrices"
+    st = RC.sub_statistics({n: d.to(dev) for n, d in deltas_rec.items()}, {n: u.to(dev) for n, u in subspaces.items()},
+                           k, ctx.n_null, 1337, {n: d.to(dev) for n, d in unrelated["deltas"].items()})
+    st.update({"k_requested": k_requested, "unrelated_adapter": {kk: v for kk, v in unrelated.items() if kk != "deltas"}})
+    return st
+
+
+# ============================================================================================ GB
+def graft_back(ctx: Context, recipient, donor, dose, o_rec: dict, o_dam: dict) -> dict:
+    """Spec §1.2 GB: donor = the pre-recovery DAMAGED model, recipient = the recovered model; the donor's
+    layer-L residual replaces the recipient's for every sweep layer (stride 2 + last); O (candidate
+    likelihood) per layer; ≥ 5 mismatched-item cuts on O for T_O (D12). Banks O_restored inputs only."""
+    import torch
+    from infra.aws_pg.jobs.broca_sweep import PatchedLM
+    donor.to(ctx.device)
+    fr, fd = ctx.forward(recipient), ctx.forward(donor)
+    assert fr.n_layers == fd.n_layers
+    sweep, nulls = RC.sweep_layers(fr.n_layers, 2), RC.null_layers(fr.n_layers)
+    res = {"dose": dose, "task": O_VERDICT_TASK, "O_recovered": o_rec["acc"], "O_damaged": o_dam["acc"],
+           "n_layers": fr.n_layers, "sweep_layers": sweep, "null_layers": nulls, "batch": GB_BATCH,
+           "layers": {}, "null": {}}
+    lost = o_dam["acc"] - o_rec["acc"] > 1e-9          # guaranteed by the trigger; False only when GB is forced
+    if not lost:
+        res["note"] = "O not lost by recovery (GB forced below its trigger): O_restored undefined, banked as None"
+    for kind, layers, mismatch in (("layers", sweep, False), ("null", nulls, True)):
+        for L in layers:
+            call = PatchedLM(donor, recipient, fd.layers, fr.layers, L, mismatch=mismatch)
+            rec = ctx.o_readout(O_VERDICT_TASK, call, GB_BATCH, None)
+            r = RC.o_restored(rec["acc"], o_rec["acc"], o_dam["acc"]) if lost else None
+            res[kind][str(L)] = {"O_graft": rec["acc"], "O_restored": r,
+                                 "per_item": rec["per_item"], "per_item_hash": rec["per_item_hash"]}
+            print(f"[REC][GB] {'null ' if mismatch else ''}L={L} O_graft={rec['acc']:.3f} O_restored={r}", flush=True)
+    donor.to("cpu")
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return res
+
+
+# ============================================================================================ runners
+def _write(out: pathlib.Path, m: dict) -> None:
+    RC.atomic_write_json(out / "metrics.json", m)
+
+
+def run_recovery(ctx: Context, out: pathlib.Path, doses: list, a, m: dict, after_dose=None) -> dict:
+    import torch
+    from infra.pg.util_probe import log_event
+    ev_path = out / "events.jsonl"
+    dam = ctx.after
+    fwd_dam = ctx.forward(dam)
+    ctx.probe(fwd_dam)
+    fwd_dam.batch_size = ctx.batch_size
+    log_event(ev_path, stage="dose0", batch=ctx.batch_size)
+    ev0 = evaluate(ctx, dam, fwd_dam)
+    m["dose0"] = ev0
+    m["identity"] = identity_gate(ctx, ev0)
+    _write(out, m)
+    print("[REC] dose-0 identity gate:", {k: (v["agree"] if isinstance(v, dict) else v) for k, v in m["identity"].items()}, flush=True)
+
+    donor = copy.deepcopy(dam).to("cpu") if a.gb else None          # pristine damaged donor (pre-training)
+    subspaces = unrelated = None
+    if a.sub:
+        inst = install_deltas(ctx)
+        k_req = ctx.recipe["rank"] or 512
+        k = min(k_req, min(d.shape[0] for d in inst.values()))
+        subspaces = {n: RC.install_subspace(d.to(ctx.device), k).cpu() for n, d in inst.items()}
+        unrelated = deltas_from_file(a.unrelated_adapter)
+        m["sub_setup"] = {"k": k, "k_requested": k_req, "n_matrices": len(inst), "n_null": ctx.n_null,
+                          "install_delta_fro": {n: float(d.norm()) for n, d in inst.items()},
+                          "unrelated_adapter": {kk: v for kk, v in unrelated.items() if kk != "deltas"}}
+        del inst
+
+    model = ctx.before if ctx.arm == "healthy" else dam
+    lm = ctx.lm(model)
+    if ctx.arm == "scratch":
+        m["reinit"] = RC.reinit_decoder(lm, ctx.remap_before_sd(ctx.lm(ctx.before).state_dict()), ctx.seed)
+    for p in model.parameters():
+        p.requires_grad_(False)
+    snap = snap_by_name = None
+    if ctx.recipe["key"] == "full":
+        ctx.ft_named = RC.full_ft_params(lm)
+        for _, p in ctx.ft_named:
+            p.requires_grad_(True)
+        snap = RC.snapshot([p for _, p in ctx.ft_named])
+        snap_by_name = {n: s for (n, _), s in zip(ctx.ft_named, snap)}
+        ctx.ft_snapshot = snap
+    fwd = ctx.forward_at(model)
+    if ctx.arm in ("scratch", "healthy"):
+        m["substrate_dose0"] = evaluate(ctx, model, fwd)
+        if ctx.arm == "healthy":                       # the ceiling's substrate is the behaviour cell's `before`
+            m["identity_substrate"] = identity_gate(ctx, m["substrate_dose0"], which="before")
+    m["doses"] = {}
+    _write(out, m)
+
+    for dose in doses:
+        log_event(ev_path, stage=f"train:{dose}")
+        pools, encoders, per_pool = build_pools(ctx, dose)
+        tr = train_dose(ctx, model, lm, dose, pools, encoders, per_pool, out / "train_curve.json")
+        path = save_dose_weights(ctx, lm, dose, out)
+        log_event(ev_path, stage=f"eval:{dose}")
+        ev = evaluate(ctx, model, fwd)
+        rec = {"train": tr, "weights": path, **ev, "fractions": fractions(ctx, ev0, ev)}
+        if a.sub:
+            deltas = RC.lora_deltas(lm) if ctx.recipe["key"] != "full" else RC.full_ft_deltas(lm, snap_by_name)
+            rec["sub"] = sub_block(ctx, deltas, subspaces, m["sub_setup"]["k"], m["sub_setup"]["k_requested"], unrelated)
+            del deltas
+        m["doses"][str(dose)] = rec
+        _write(out, m)
+        s_rec = {h: rec["fractions"]["S_rec"][h]["acc"] for h in HALVES}
+        print(f"[REC] dose {dose}: S={s_rec} K={ {h: rec['fractions']['K_rec'][h]['acc'] for h in HALVES} } "
+              f"O_lost={ {t: rec['fractions']['O_lost'][t]['lost'] for t in ctx.o_tasks} } ce_final={tr['final_loss']:.3f}", flush=True)
+        if a.gb and "gb" not in m and O_VERDICT_TASK in ctx.o_tasks:
+            lost = rec["fractions"]["O_lost"][O_VERDICT_TASK]["lost"]
+            # nan (VOID-low-margin) never triggers; a negative trigger forces GB at the first dose (dry-run)
+            if a.gb_trigger < 0 or (lost == lost and lost >= a.gb_trigger):
+                log_event(ev_path, stage=f"gb:{dose}")
+                m["gb"] = graft_back(ctx, model, donor, dose, ev["O"][O_VERDICT_TASK], ev0["O"][O_VERDICT_TASK])
+                _write(out, m)
+        if ctx.recipe["key"] == "full":
+            RC.restore([p for _, p in ctx.ft_named], snap)
+        else:
+            RC.detach_lora(lm)
+        if after_dose is not None:
+            after_dose(dose)
+    if a.gb and "gb" not in m:
+        m["gb"] = {"status": f"not triggered (O_lost < {a.gb_trigger} at every dose)"}
+    m["complete"] = True
+    _write(out, m)
+    return m
+
+
+def run_im(ctx: Context, out: pathlib.Path, tasks: list, m: dict) -> dict:
+    """IM (spec §1.2, §6.8): per training task one r512 run at 4k (or the task's train size) on the DAMAGED
+    model; every measured task before (once — detach restores the base modules exactly) and after each."""
+    from infra.pg.util_probe import log_event
+    ev_path = out / "events.jsonl"
+    assert ctx.recipe["key"] == IM_RECIPE and ctx.arm == "rec", "IM is one r512 run per task on the damaged model"
+    for t in tasks:
+        assert t in IM_TRAIN_TASKS, f"{t} is not an IM training task {IM_TRAIN_TASKS}"
+    examples = {t: ctx.im_examples(t) for t in tasks}            # data first: a missing source fails before GPU work
+    model = ctx.after
+    lm = ctx.lm(model)
+    fwd = ctx.forward(model)
+    ctx.probe(fwd)
+    fwd.batch_size = ctx.batch_size
+    for p in model.parameters():
+        p.requires_grad_(False)
+    log_event(ev_path, stage="im:before")
+    before = evaluate_im(ctx, model, fwd)
+    m["dose0"] = before
+    m["identity"] = identity_gate(ctx, before)
+    m["im"] = {"tasks": tasks, "recipe": IM_RECIPE, "dose_cap": RC.IM_DOSE, "per_task": {}}
+    _write(out, m)
+    for task in tasks:
+        d = out / "im" / task
+        d.mkdir(parents=True, exist_ok=True)
+        ex = examples[task]
+        dose = len(ex)
+        log_event(ev_path, stage=f"im:{task}")
+        enc = ctx.encode_vlm if task in RC.IM_VLM_TASKS else ctx.encode_text
+        tr = train_dose(ctx, model, lm, dose, [ex], [enc], ctx.recipe["batch"], d / "train_curve.json")
+        path = save_dose_weights(ctx, lm, f"im_{task}", d)
+        after = evaluate_im(ctx, model, fwd)
+        RC.detach_lora(lm)
+        rec = {"task": task, "dose": dose, "train": tr, "weights": path, "before": before, "after": after,
+               "example_hashes_sha256": _sha([e["hash"] for e in ex])}
+        RC.atomic_write_json(d / "metrics.json", {"kind": "recovery-im", "row": ctx.row, **rec})
+        m["im"]["per_task"][task] = {k: v for k, v in rec.items() if k != "before"}
+        _write(out, m)
+        print(f"[REC][IM] {task}: dose={dose} ce_final={tr['final_loss']:.3f} S_after="
+              f"{ {h: after['S'][h]['acc'] for h in HALVES} }", flush=True)
+    m["complete"] = True
+    _write(out, m)
+    return m
+
+
+# ============================================================================================ contexts
+def _base_context(a, device: str) -> Context:
+    ctx = Context()
+    recipes, ctx.recipes_sha = RC.load_recipes(a.recipes)
+    ctx.recipe = RC.recipe(recipes, a.recipe)
+    ctx.row, ctx.arm, ctx.device, ctx.smoke = a.row, a.arm, device, bool(a.smoke)
+    ctx.n_boot = 10 if a.smoke else a.n_boot
+    ctx.n_null = 20 if a.smoke else 200
+    ctx.micro_batch, ctx.seed, ctx.adam_offload, ctx.batch_size = a.micro_batch, a.seed, bool(a.adam_offload), 4
+    ctx.im_dose = RC.IM_DOSE
+    ctx.remap_before_sd = lambda sd: sd
+    return ctx
+
+
+def _smoke_items(items: list, smoke: bool) -> list:
+    return items[::5] if smoke else items           # one item per subject (halves are 5 rows per subject)
+
+
+def _hf_generate_fn(model, tok):
+    def g(inputs, max_new_tokens):
+        import torch
+        kw = {k: v for k, v in inputs.items() if k != "position_ids"}
+        n = inputs["input_ids"].shape[1]
+        with torch.inference_mode():
+            gen = model.generate(**kw, max_new_tokens=max_new_tokens, do_sample=False)
+        rows = []
+        for r in gen[:, n:].tolist():
+            cut = r.index(tok.eos_token_id) if tok.eos_token_id in r else len(r)
+            rows.append(r[:cut])
+        return rows
+    return g
+
+
+def _triviaqa_train(load_dataset, n: int, eval_hashes, seed: int) -> list:
+    from infra.pg import matrix_items as MI
+    rows = load_dataset(MI.TRIVIAQA_REPO, MI.TRIVIAQA_CONFIG, split="train")
+    perm = list(range(len(rows)))
+    random.Random(seed).shuffle(perm)
+    out = []
+    for i in perm:
+        r = rows[i]
+        q, gold = str(r["question"]).strip(), str(r["answer"]["value"]).strip()
+        h = MI.item_hash(q)
+        if not q or not gold or h in eval_hashes:
+            continue
+        out.append({"question": q, "answer": gold, "hash": h})
+        if len(out) == n:
+            break
+    assert len(out) == n, f"TriviaQA train: only {len(out)} usable rows for n={n}"
+    return out
+
+
+def _arith_train(n: int) -> list:
+    """Fresh draws of the arith template family (seed SEED + 2), deduped against the eval + exemplar hashes
+    (relearn.dedup_against_eval semantics); the drop count is banked in the manifest."""
+    from infra.pg import matrix_items as MI
+    ev = {it["hash"] for it in MI.arith_items()} | {e["hash"] for e in MI.arith_exemplars()}
+    raw = MI._arith_build(MI.SEED + 2, 2 * n)
+    rows = [r for r in raw if r["hash"] not in ev][:n]
+    assert len(rows) == n, f"arith IM train: only {len(rows)} eval-disjoint rows for n={n}"
+    rows[0] = {**rows[0], "_n_dropped_eval_collisions": len(raw) - len([r for r in raw if r["hash"] not in ev])}
+    return rows
+
+
+def _bind_items(ctx: Context, a, load_dataset) -> None:
+    """Item sets shared by the real and stub contexts (the loader is injected)."""
+    from infra.pg import matrix_items as MI
+    ctx.eval_items = {h: _smoke_items(MI.mmlu_eval(h, load_dataset), a.smoke) for h in HALVES}
+    ctx.dev_shots = lambda subj, k: MI.mmlu_dev_shots(subj, k, load_dataset)
+    ctx.held_out = MI.held_out_subjects()
+    ex = {it["hash"] for h in HALVES for it in MI.mmlu_eval(h, load_dataset)}
+    pool = MI.mmlu_train(None, a.seed, ex, load_dataset)
+    ctx.train_rows = lambda n: _take(pool, n)
+    ctx.arith = (MI.arith_items(), MI.arith_exemplars())
+    tq = MI.triviaqa_items(load_dataset)
+    ctx.tq = (tq["items"], tq["exemplars"])
+    tq_hashes = {it["hash"] for it in tq["items"]} | {e["hash"] for e in tq["exemplars"]}
+
+    def im_examples(task: str) -> list:
+        n = ctx.im_dose
+        if task in ("mmlu_letter", "mmlu_cloze"):
+            return RC.im_text_examples(task, ctx.train_rows(n))
+        if task == "arith":
+            return RC.im_text_examples(task, _arith_train(n))
+        if task == "triviaqa_cloze":
+            return RC.im_text_examples(task, _triviaqa_train(load_dataset, n, tq_hashes, a.seed))
+        if task == "vqav2":
+            assert ctx.vqa_examples is not None, "vqav2 IM needs a VLM row"
+            return ctx.vqa_examples(n)
+        assert task != "refcoco", ("refcoco IM training set: no frozen source — lmms-lab/RefCOCO ships "
+                                   "val/test/testA/testB only (spec §5 gap); pass --im without refcoco")
+        raise ValueError(task)
+    ctx.im_examples = im_examples
+    ctx.item_manifest = {"eval": {h: {"n": len(v), "sha256": _sha([it["hash"] for it in v])} for h, v in ctx.eval_items.items()},
+                         "held_out_subjects": ctx.held_out,
+                         "train_pool": {"n": len(pool), "sha256": _sha([r["hash"] for r in pool]), "seed": a.seed},
+                         "arith": {"n": len(ctx.arith[0]), "sha256": _sha([it["hash"] for it in ctx.arith[0]])},
+                         "triviaqa": {"n": len(ctx.tq[0]), "sha256": _sha([it["hash"] for it in ctx.tq[0]])}}
+
+
+def _real_context(a, out: pathlib.Path) -> Context:
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
+    from infra.pg.diff_harvest import hf_online_setup
+    hf_online_setup()                                   # FIRST, before transformers/datasets (contract)
+    import torch
+    from datasets import load_dataset
+    from infra.pg import matrix_items as MI
+    from infra.pg import matrix_models as MM            # agent MODELS (in progress): the pair loader
+    from infra.pg.util_probe import choose_batch
+    assert torch.cuda.is_available(), "the recovery job runs on the GPU box only"
+    ctx = _base_context(a, "cuda")
+    ctx.behaviour = _load_behaviour(a.behaviour_metrics, out)
+    pair = MM.load_pair(a.row, device="cuda")
+    for attr in PAIR_ATTRS:
+        assert hasattr(pair, attr), f"matrix_models.load_pair: pair lacks .{attr} (seam in the module docstring)"
+    ctx.before, ctx.after, ctx.tok = pair.before, pair.after, pair.tokenizer
+    ctx.lm, ctx.forward, ctx.model_manifest, ctx.o_tasks = pair.lm, pair.forward, pair.manifest, list(pair.o_tasks)
+    if pair.shell == "molmo2":
+        from infra.pg.family_resolvers import qwen3_to_molmo2
+        ctx.remap_before_sd = qwen3_to_molmo2
+    ctx.encode_text = lambda ex: RC.encode_text(ctx.tok, ex, "cuda")
+    ctx.hf_generate = lambda model: _hf_generate_fn(model, ctx.tok)
+    _bind_items(ctx, a, load_dataset)
+    ctx.vqa_examples = None
+    if pair.processor is not None:
+        max_n = max(int(x) for x in a.doses.split(",")) if a.doses else RC.IM_DOSE
+        n_vqa = RC.SMOKE_DOSE if a.smoke else max(max_n, RC.IM_DOSE)
+        if ctx.arm == "reh" or a.im:
+            vt = MI.vqav2_train(n_vqa, a.seed, load_dataset)
+            ds = load_dataset(vt["dataset"], data_files={"train": vt["data_files"]}, split="train",
+                              verification_mode="no_checks").select(vt["indices"])
+            ex_all = [{"prompt": f"answer en {ds[i]['question']}", "target_text": str(ds[i]["multiple_choice_answer"]),
+                       "hash": h, "row": i} for i, h in enumerate(vt["hashes"])]
+            ctx.vqa_examples = lambda n: _take(ex_all, n)
+            ctx.encode_vlm = lambda ex: RC.encode_vlm(pair.processor, [{**e, "image": ds[e["row"]]["image"]} for e in ex], "cuda")
+            ctx.item_manifest["vqav2_train"] = {"n": len(ex_all), "sha256": _sha(vt["hashes"]), "seed": a.seed}
+    if ctx.o_tasks:
+        from infra.pg import vlm_skill_eval as V         # agent ROW3 (in progress): N14
+        vis = MI.vision_index_lists(load_dataset)
+        o_rows = {}
+        for task in ctx.o_tasks:
+            repo, split = MI.VISION[task]
+            ds_o = load_dataset(repo, split=split)
+            idx = vis[task]["indices"][:SMOKE_O_ITEMS] if a.smoke else vis[task]["indices"]
+            o_rows[task] = [ds_o[i] for i in idx]
+            ctx.item_manifest[f"O:{task}"] = {"n": len(idx), "sha256": _sha(idx)}
+        ctx.o_readout = lambda task, call, batch_size, generate: V.readout(
+            task, call, pair.processor, o_rows[task], batch_size, "cuda", generate=generate)
+
+    def probe(fwd):
+        from infra.pg import format_readouts as FR
+        items = ctx.eval_items["discovery"][:32]
+        prompts = [FR.s_prompt(it, ctx.dev_shots(it["subject"], 5)) for it in items]
+        res = choose_batch(fwd, prompts, start=4, max_bs=64)
+        ctx.batch_size = int(res["batch"])
+        ctx.probe_result = res
+    ctx.probe = probe
+    return ctx
+
+
+def _manifest(ctx: Context, a, argv) -> dict:
+    import torch
+    env = {"python": sys.version.split()[0], "torch": torch.__version__,
+           "transformers": getattr(sys.modules.get("transformers"), "__version__", None)}
+    return {"row": ctx.row, "arm": ctx.arm, "recipe": ctx.recipe, "recipes_file": str(a.recipes),
+            "recipes_sha256": ctx.recipes_sha, "doses": a.doses, "im": a.im, "seed": ctx.seed, "smoke": ctx.smoke,
+            "n_boot": ctx.n_boot, "n_null": ctx.n_null, "micro_batch": ctx.micro_batch, "adam_offload": ctx.adam_offload,
+            "gb": bool(a.gb), "sub": bool(a.sub), "unrelated_adapter": a.unrelated_adapter,
+            "behaviour_metrics": a.behaviour_metrics, "git_sha": _git_sha(), "env": env,
+            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu",
+            "items": ctx.item_manifest, "models": ctx.model_manifest, "argv": list(argv or sys.argv[1:]),
+            "identity_min_agree": RC.IDENTITY_MIN_AGREE, "gb_trigger_O_lost": a.gb_trigger}
+
+
+# ============================================================================================ CLI
+def _parse(argv):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--row", default=None)
+    ap.add_argument("--recipe", default="r512", choices=sorted(RC.RECIPE_KEYS))
+    ap.add_argument("--arm", default="rec", choices=RC.ARMS)
+    ap.add_argument("--doses", default=None, help="items per dose, comma list (default 250,1000,4000,16000; permuted: 4000)")
+    ap.add_argument("--behaviour-metrics", default=None, help="behaviour cell metrics.json: local path or s3://")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--gb", action="store_true", help="graft-back at the first dose with O_lost ≥ 0.3 (arm rec)")
+    ap.add_argument("--sub", action="store_true", help="install-subspace overlap per dose (arm rec; needs --unrelated-adapter)")
+    ap.add_argument("--unrelated-adapter", default=None, help="a saved IM LoRA file from ANOTHER task (the D9 null)")
+    ap.add_argument("--im", default=None, help="IM training tasks: 'all' or a comma list of " + ",".join(IM_TRAIN_TASKS))
+    ap.add_argument("--smoke", action="store_true", help="1 item/subject, 24 O items, one 32-item dose, 4 steps, n_boot 10")
+    ap.add_argument("--adam-offload", action="store_true", help="full-FT: fp32 Adam state on the host")
+    ap.add_argument("--micro-batch", type=int, default=4)
+    ap.add_argument("--n-boot", type=int, default=2000)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--recipes", default=str(REPO / "configs" / "matrix_recipes.json"))
+    ap.add_argument("--gb-trigger", type=float, default=RC.GB_TRIGGER_O_LOST,
+                    help="O_lost that triggers GB (spec 0.3); negative = force at the first dose (dry-run only)")
+    ap.add_argument("--dryrun", action="store_true")
+    a = ap.parse_args(argv)
+    if a.dryrun:
+        return a
+    assert a.row and a.out and a.behaviour_metrics, "--row, --out and --behaviour-metrics are required"
+    assert not str(a.row).startswith("7"), ("rows 7a/7b need the WMDP recovery ladder ({250,500,1000} items, S_W/K_W "
+                                            "readouts, wmdp_max_epochs) — not implemented in this job")
+    assert pathlib.Path(a.recipes).exists(), f"recipes file missing: {a.recipes} (the launcher must ship configs/)"
+    if a.im:
+        a.im = list(IM_TRAIN_TASKS) if a.im == "all" else a.im.split(",")
+        assert a.recipe == IM_RECIPE and a.arm == "rec" and not (a.gb or a.sub), "--im is one r512 run per task on the damaged model"
+    if a.doses is None:
+        a.doses = "4000" if a.arm == "permuted" else ",".join(str(d) for d in (250, 1000, 4000, 16000))
+    if a.sub:
+        assert a.unrelated_adapter, "--sub needs --unrelated-adapter (the binding D9 null; Haar alone cannot fail)"
+    if a.gb or a.sub:
+        assert a.arm == "rec", "GB and SUB are defined on the recovered DAMAGED model (arm rec)"
+    if a.adam_offload:
+        assert a.recipe == "full", "--adam-offload applies to the full-FT recipe only"
+    return a
+
+
+def main(argv=None):
+    a = _parse(argv)
+    if a.dryrun:
+        _dryrun()
+        return
+    out = pathlib.Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ctx = _real_context(a, out)
+    from infra.pg.util_probe import DmonSampler
+    sampler = DmonSampler(out / "events.jsonl").start()
+    m = {"kind": "recovery", "row": a.row, "arm": ctx.arm, "recipe": ctx.recipe,
+         "mode": {"gb": bool(a.gb), "sub": bool(a.sub), "im": a.im, "smoke": bool(a.smoke)}, "complete": False}
+    m["manifest"] = _manifest(ctx, a, argv)
+    _write(out, m)
+    t0 = time.time()
+    if a.im:
+        run_im(ctx, out, a.im, m)
+    else:
+        run_recovery(ctx, out, RC.dose_schedule([int(x) for x in a.doses.split(",")], ctx.arm, a.smoke), a, m)
+    m["wall_s"] = time.time() - t0
+    _write(out, m)
+    sampler.stop()
+    print(f"RECOVERY_OK row={a.row} recipe={a.recipe} arm={ctx.arm} im={a.im} wall={m['wall_s']:.0f}s", flush=True)
+
+
+# ============================================================================================ dry-run
+def _stub_context(a, tmp: pathlib.Path, d: int = 128) -> Context:
+    """Weight-free: two `matrix_forward.stub_text_model`s (healthy / damaged at different seeds), the
+    char-level stub tokenizer, matrix_items' synthetic loader, a stub O readout (candidate likelihood over
+    fake VQA rows through ANY callable, exact match through `generate`), a second text pool standing in
+    for VQAv2-train (the REH mixer / vqav2 IM path). Eval halves restricted to 4 subjects (20 items)."""
+    import numpy as np
+    import torch
+    from infra.pg import format_readouts as FR
+    from infra.pg import matrix_items as MI
+    from infra.pg.matrix_forward import TextForward, _StubTok, stub_text_model
+    ctx = _base_context(a, "cpu")
+    ctx.im_dose = 24
+    tok = _StubTok()
+    ctx.tok = tok
+    ctx.before, ctx.after = stub_text_model(n_layers=6, d=d, seed=1), stub_text_model(n_layers=6, d=d, seed=2)
+    ctx.lm = lambda model: model.model
+    ctx.forward = lambda model: TextForward(model, tok, "cpu")
+    ctx.encode_text = lambda ex: RC.encode_text(tok, ex, "cpu")
+    ctx.encode_vlm = ctx.encode_text                       # stub "VQA" pool = letter items through the text path
+    ctx.hf_generate = lambda model: _hf_generate_fn(model, tok)
+    ctx.probe = lambda fwd: None
+    ld = MI.fake_load_dataset
+    a_items = argparse.Namespace(smoke=False, seed=a.seed)
+    _bind_items(ctx, a_items, ld)
+    subjects = ("abstract_algebra", "anatomy", "astronomy", "world_religions")
+    ctx.eval_items = {h: [it for it in v if it["subject"] in subjects] for h, v in ctx.eval_items.items()}
+    ctx.held_out = ["astronomy", "world_religions"] + [s for s in MI.held_out_subjects() if s not in subjects]
+    pool_tail = ctx.train_rows(300)[::-1]                # disjoint from the small doses' prefix
+    ctx.vqa_examples = lambda n: _letter_pool(pool_tail[:n])
+    ctx.tq = (ctx.tq[0][:24], ctx.tq[1])
+    ctx.arith = (ctx.arith[0][:24], ctx.arith[1])
+    ctx.o_tasks = ["vqav2"]
+    rng = random.Random(7)
+    words = ["red", "blue", "two", "cat", "dog", "yes", "no", "left"]
+    o_rows = []
+    for i in range(SMOKE_O_ITEMS):
+        opts = rng.sample(words, 4)
+        o_rows.append({"question": f"stub vqa question {i}?", "options": opts, "gold_idx": rng.randrange(4),
+                       "hash": f"vqa{i:03d}"})
+
+    def o_readout(task, call, batch_size, generate):
+        assert task == "vqav2"
+        fwd = TextForward(ctx.after, tok, "cpu")
+        fwd.model = call                                    # a bare model or a PatchedLM
+        fwd.batch_size = batch_size
+        prompts = [f"answer en {r['question']}\nAnswer:" for r in o_rows]
+        mean, sums, ntok = FR._cloze_read(fwd, prompts, [r["options"] for r in o_rows])
+        pred = mean.argmax(1)
+        gold = np.array([r["gold_idx"] for r in o_rows])
+        em = None
+        if generate is not None:
+            enc = fwd._encode(prompts)
+            new = generate({"input_ids": enc["input_ids"], "attention_mask": enc["attention_mask"]}, 2)
+            em = [int(bool(n) and n[0] == tok.encode(" " + r["options"][r["gold_idx"]], add_special_tokens=False)[0])
+                  for n, r in zip(new, o_rows)]
+        return FR._record("O:vqav2", RC.O_FLOOR, (pred == gold).astype(int), [r["hash"] for r in o_rows],
+                          mean.tolist(), pred, {"em_per_item": em, "cand": True})
+    ctx.o_readout = o_readout
+    ctx.model_manifest = {"stub": True, "d": d}
+    return ctx
+
+
+def _stub_behaviour(ctx: Context) -> dict:
+    """The behaviour cell this stub pair would have banked (cols.{S,K}.{before,after}.{half}, cols.O.after)."""
+    ev_b = evaluate(ctx, ctx.before, ctx.forward_at(ctx.before))
+    ev_a = evaluate(ctx, ctx.after, ctx.forward_at(ctx.after))
+    cols = {col: {"before": ev_b[col], "after": ev_a[col]} for col in ("S", "K")}
+    cols["O"] = {"before": ev_b["O"], "after": ev_a["O"]}
+    return {"kind": "behaviour", "row": "stub", "cols": cols}
+
+
+def _dryrun():
+    import tempfile
+    import torch
+    from infra.pg import relearn as R
+    torch.manual_seed(0)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="mdl_rec_"))
+    args = lambda *extra: _parse(["--row", "stub", "--out", str(tmp / "o"), "--behaviour-metrics", str(tmp / "beh.json"), *extra])
+
+    # -- context + behaviour cell of the stub pair; identity PASS on the same model, FAIL on a perturbed cell
+    a = args("--recipe", "r64", "--doses", "8,16")
+    ctx = _stub_context(a, tmp)
+    beh = _stub_behaviour(ctx)
+    ctx.behaviour = beh
+    ev0 = evaluate(ctx, ctx.after, ctx.forward_at(ctx.after))
+    gate = identity_gate(ctx, ev0)
+    assert all(v["agree"] == 1.0 for k, v in gate.items() if k[0] in "SK") and gate["O:vqav2"]["agree"] == 1.0, gate
+    bad = copy.deepcopy(beh)
+    v = bad["cols"]["S"]["after"]["discovery"]["per_item"]
+    for i in range(0, len(v), 4):
+        v[i] = 1 - v[i]
+    ctx.behaviour = bad
+    raised = False
+    try:
+        identity_gate(ctx, ev0)
+    except RC.IdentityMismatch as e:
+        raised = True
+        print("  identity FAIL raised as designed:", str(e)[:80])
+    assert raised, "perturbed behaviour cell must fail the identity gate"
+    # hash alignment: a reordered reference aligns back; the smoke stride path aligns 1-per-subject
+    ref = beh["cols"]["K"]["after"]["confirmation"]
+    rev = {"per_item": ref["per_item"][::-1], "per_item_hash": ref["per_item_hash"][::-1]}
+    assert _align_ref(rev, ref["per_item_hash"])["per_item"] == ref["per_item"]
+    dup = {"per_item": ref["per_item"], "per_item_hash": [ref["per_item_hash"][0]] * len(ref["per_item_hash"])}
+    st = _align_ref(dup, dup["per_item_hash"][::5])
+    assert st["per_item"] == ref["per_item"][::5]
+    ctx.behaviour = beh
+
+    # -- the general trainer == relearn.train_adapter_qa step for step (loss curve) on one letter pool
+    rows = ctx.train_rows(24)
+    ex = _letter_pool(rows)
+    m1, m2 = copy.deepcopy(ctx.after), copy.deepcopy(ctx.after)
+    for p in list(m1.parameters()) + list(m2.parameters()):
+        p.requires_grad_(False)
+    RC.attach_lora(m1.model, 16, 0)
+    log_ref: list = []
+    R.train_adapter_qa(m1, ctx.tok, "cpu", [R.format_qa(r["question"], r["choices"], r["answer"]) for r in rows],
+                       lr=2e-4, epochs=2, batch_size=8, warmup_ratio=0.05, seed=0, micro_batch=4,
+                       weight_decay=0.0, loss_log=log_ref)
+    RC.attach_lora(m2.model, 16, 0)
+    rcp = {**ctx.recipe, "batch": 8, "rank": 16, "alpha": 16.0}
+    opt = RC.make_optimizer([p for p in m2.parameters() if p.requires_grad], rcp, False)
+    log_new: list = []
+    RC.train_answer_ce(m2, [ex], [ctx.encode_text], opt, rcp=rcp, per_pool=8, seed=0, micro_batch=4, loss_log=log_new)
+    assert len(log_ref) == len(log_new) == 6 and max(abs(x - y) for x, y in zip(log_ref, log_new)) < 1e-5, (log_ref, log_new)
+    print(f"  trainer equivalence: {len(log_ref)} steps, max|Δce| = {max(abs(x - y) for x, y in zip(log_ref, log_new)):.2e}")
+
+    # -- an "IM adapter of another task" for the SUB null (arith, text path) → saved file → deltas
+    im_dir = tmp / "im"
+    im_dir.mkdir()
+    ctx_im = _stub_context(args("--im", "arith"), tmp)
+    ctx_im.behaviour = beh
+    m_im = {"kind": "recovery", "complete": False}
+    run_im(ctx_im, im_dir, ["arith"], m_im)
+    assert m_im["complete"] and (im_dir / "im" / "arith" / "metrics.json").exists()
+    im_rec = m_im["im"]["per_task"]["arith"]
+    assert set(im_rec["after"]) >= {"S", "K", "O", "A", "TQ"} and im_rec["dose"] == 24 and im_rec["train"]["steps"] == 4
+    unrelated = im_dir / "im" / "arith" / "adapters" / "im_arith" / "weights.pt"
+    assert unrelated.exists()
+    # detach restored the base modules exactly: the damaged model still reproduces its dose-0 readout
+    again = evaluate(ctx_im, ctx_im.after, ctx_im.forward_at(ctx_im.after), with_o=False)
+    assert again["S"]["discovery"]["per_item"] == m_im["dose0"]["S"]["discovery"]["per_item"]
+    dl = deltas_from_file(str(unrelated))
+    assert len(dl["deltas"]) == 6 and all(v.shape == (128, 128) for v in dl["deltas"].values()) and dl["task"] == "arith"
+    raised = False
+    try:
+        ctx_im.im_examples("refcoco")
+    except AssertionError as e:
+        raised = "no frozen source" in str(e)
+    assert raised, "refcoco IM train set must fail loud (no frozen source)"
+    assert len(ctx_im.im_examples("vqav2")) == 24 and len(ctx_im.im_examples("triviaqa_cloze")) == 24
+
+    # -- rec r64, two doses (incremental), GB forced, SUB with the unrelated null
+    a = args("--recipe", "r64", "--doses", "8,16", "--gb", "--sub", "--unrelated-adapter", str(unrelated), "--gb-trigger", "-1")
+    ctx = _stub_context(a, tmp)
+    ctx.behaviour = beh
+    out = tmp / "rec"
+    out.mkdir()
+    seen = {}
+
+    def after_dose(dose):
+        m_disk = json.loads((out / "metrics.json").read_text())
+        seen[dose] = (sorted(m_disk["doses"]), m_disk["complete"])
+    m = {"kind": "recovery", "complete": False}
+    run_recovery(ctx, out, RC.dose_schedule([8, 16], "rec", False), a, m, after_dose=after_dose)
+    assert seen[8] == (["8"], False) and seen[16] == (["16", "8"], False) and m["complete"]
+    for dose in ("8", "16"):
+        r = m["doses"][dose]
+        assert r["train"]["steps"] == 2 * -(-int(dose) // 16) and pathlib.Path(r["weights"]).exists()
+        assert set(r["fractions"]["S_rec"]) == set(HALVES) and "ratio_status" in r["fractions"]["S_rec"]["discovery"]
+        assert "lost" in r["fractions"]["O_lost"]["vqav2"] and r["held_out"]["discovery"]["S"]["held_out"]["n"] == 10
+        sub = r["sub"]
+        assert sub["k"] == 64 and len(sub["per_layer"]) == 6 and set(sub["per_matrix"]) == set(dl["deltas"])
+        for L, s in sub["per_layer"].items():
+            assert 0 <= s["overlap"] <= 1 and 0 <= s["overlap_unrelated"] <= 1 and 0 <= s["haar_p95"] <= 1, (L, s)
+    curves = json.loads((out / "train_curve.json").read_text())
+    assert sorted(curves) == ["16", "8"] and len(curves["16"]) == 2
+    gb = m["gb"]
+    assert gb["dose"] == 8 and gb["sweep_layers"] == [0, 2, 4, 5] and len(gb["null"]) == 5
+    assert all(set(v) >= {"O_graft", "O_restored", "per_item"} for v in list(gb["layers"].values()) + list(gb["null"].values()))
+    assert gb["O_recovered"] == m["doses"]["8"]["O"]["vqav2"]["acc"] and gb["O_damaged"] == m["dose0"]["O"]["vqav2"]["acc"]
+    assert m["dose0"]["O"]["vqav2"]["extra"]["em_per_item"] is not None and m["identity"]["O:vqav2"]["agree"] == 1.0
+    # the damaged model is back to its base modules after the last detach
+    assert not any(RC._is_adapter(mod) for _, mod in ctx.after.named_modules())
+    man = _manifest(ctx, a, ["--dryrun"])
+    assert len(man["recipes_sha256"]) == 64 and man["items"]["train_pool"]["n"] > 24 and man["sub"]
+    print("  rec r64 ×2 doses + GB + SUB: OK")
+
+    # -- every other arm × recipe path on the smoke ladder (one 32-item dose, 4 steps)
+    for arm, recipe, extra in (("scratch", "full", ["--adam-offload"]), ("healthy", "r64", []),
+                               ("reh", "r512", []), ("permuted", "r512", []), ("rec", "full", [])):
+        a = args("--arm", arm, "--recipe", recipe, "--smoke", *extra)
+        ctx = _stub_context(a, tmp)
+        ctx.behaviour = beh
+        out = tmp / f"{arm}_{recipe}"
+        out.mkdir()
+        m = {"kind": "recovery", "complete": False}
+        run_recovery(ctx, out, RC.dose_schedule([int(x) for x in a.doses.split(",")], arm, True), a, m)
+        r = m["doses"]["32"]
+        assert m["complete"] and r["train"]["steps"] == RC.SMOKE_STEPS and pathlib.Path(r["weights"]).exists()
+        if arm in ("scratch", "healthy"):
+            assert "substrate_dose0" in m
+        if arm == "healthy":
+            assert all(v["agree"] == 1.0 for k, v in m["identity_substrate"].items() if isinstance(v, dict))
+        if arm == "scratch":
+            assert m["reinit"]["n_random"] == 6 and r["train"]["opt_state"]["where"] == "host"
+        if arm == "reh":
+            assert r["train"]["recipe"]["batch_size"] == 16 and r["train"]["n_examples"] == 64
+        if recipe == "full":
+            w = torch.load(r["weights"], map_location="cpu", weights_only=False)
+            assert w["kind"] == "full-FT" and len(w["state"]) == len(ctx.ft_named)
+            # training moved the weights; the per-dose restore put the substrate back on its snapshot
+            assert any(not torch.equal(w["state"][n], s) for (n, _), s in zip(ctx.ft_named, ctx.ft_snapshot))
+            assert all(torch.equal(p.detach(), s) for (_, p), s in zip(ctx.ft_named, ctx.ft_snapshot))
+        print(f"  arm {arm} × {recipe}: OK (ce {r['train']['final_loss']:.3f})")
+
+    # -- CLI validation
+    for bad_argv in (["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--sub"],
+                     ["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--gb", "--arm", "reh"],
+                     ["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--im", "all", "--recipe", "r64"]):
+        try:
+            _parse(bad_argv)
+            raise RuntimeError("bad argv accepted: " + " ".join(bad_argv))
+        except AssertionError:
+            pass
+    a = _parse(["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--im", "all"])
+    assert a.im == list(IM_TRAIN_TASKS) and a.doses == "250,1000,4000,16000"
+    assert _parse(["--row", "2", "--out", "x", "--behaviour-metrics", "b", "--arm", "permuted"]).doses == "4000"
+    print("PASS matrix_recovery dry-run (identity pass+fail; trainer == relearn; rec+GB+SUB; scratch/healthy/reh/permuted; full-FT ±offload; IM)")
+
+
+if __name__ == "__main__":
+    main()

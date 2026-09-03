@@ -57,9 +57,13 @@ def _now():
 
 # ---- code packaging (handles uncommitted working-tree code) -------------------------------
 def package_code():
-    """tar the working-tree infra/ dir, content-hash it, upload to s3://BUCKET/code/<hash>.tgz."""
+    """tar the working-tree infra/ (+ configs/, scripts/, preflight references), content-hash it, upload to s3://BUCKET/code/<hash>.tgz."""
     tgz = pathlib.Path("/tmp/pg_code.tgz")
-    subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"], check=True)
+    # MENDELEEV (2026-09-03): jobs read configs/matrix_recipes.json, scripts/, and the banked preflight
+    # references; a tarball of infra/ alone made the first smoke fail at the preflight stage.
+    extra = ["configs", "scripts", "studies/lineage/cross-lineage/results/carrel_metrics.json",
+             "studies/lineage/cross-lineage/results/carrel_tail_metrics.json"]
+    subprocess.run(["tar", "czf", str(tgz), "-C", str(REPO), "infra"] + [e for e in extra if (REPO / e).exists()], check=True)
     digest = hashlib.sha256(tgz.read_bytes()).hexdigest()[:12]
     key = f"code/{digest}.tgz"
     s3.upload_file(str(tgz), C.BUCKET, key)
