@@ -762,7 +762,7 @@ def _dryrun(a):
             assert set(m["cols"][col]["before"]) == {"all"} and set(m["cols"][col]["after"]) == {"all"}, col
         assert set(m["cols"]["S"]["before-text"]) == {"discovery", "confirmation"} and "K" in m["cols"] and "before-text" in m["cols"]["K"]
         assert m["gates"]["tokenizer"]["discovery"]["S_family"] in ("VALID", "VOID-tokenizer")
-        assert set(m["gates"]["shell_parity"]["discovery"]) == {"S_shell", "K_shell"} and "u_valid" in m["gates"]
+        assert {"S_shell", "K_shell", "S_shell_native", "S_text_vs_native_delta"} == set(m["gates"]["shell_parity"]["discovery"]) and "u_valid" in m["gates"]
         assert m["gates"]["ppl"]["ratio"] == 1.25 and not m["gates"]["ppl"]["fluency_broken"]
         assert m["controls"]["lost"]["S"]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin")
         assert "vqav2_cand" in m["controls"]["lost"]["O"] and "K" in m["controls"]["lost"]
