@@ -488,3 +488,72 @@ before D-B carry no per-surface accuracy in their stats, so the two accuracies a
    a benign hop passes it untouched — worth knowing when reading any benign row's "fluency intact"), and
    H_split on the discovery half reads `H_split KILLED` (S-lost 0.0744 < K-lost 0.1517, `p_wrong_side`
    0.635), which is the expected reading for a hop that installs no vision tower.
+
+## 2026-09-03 · the perplexity readout was on a VOIDed protocol; ctrl-g1 is not an instruction tune
+
+Three items, all found by auditing the instrument against the house's own prior record rather than by
+running anything. The third is the pattern they share.
+
+**1. `clean_text_perplexity` scored raw windows with no BOS — the protocol this program VOIDed in
+August.** `infra/pg/text_eval.py:clean_text_perplexity` tokenized with `add_special_tokens=False` and fed
+the window straight to the model. It was the only model-forward readout in the harness that did this, and
+it had been unchanged since 2026-05-30. The house had already found and fixed exactly this, in one
+place: `infra/aws_pg/jobs/erlangen_c6b.py:92-109` prefixes every window with BOS and says why in its own
+docstring — scoring raw windows without one "destabilises the forward", and under the no-BOS protocol a
+matched-RANDOM ablation *improved* gemma-2b's perplexity by 4.7, "an instrument statement, not a
+finding". `RESEARCH_INDEX.md:133` carries a `VOID-INSTRUMENT-SUPERSEDED` tag on a whole execution for it
+(no-BOS base ppl 51.8 against a corrected 22.222), and `results/erlangen_c6b2/out/erlangen_c6b.json`
+banks the corrected wikitext-2-raw values, gemma-2b 11.790 and PaliGemma-1 22.222 — the latter matching
+the house anchor of ~22.4. The fix was never propagated to the shared readout. It is now: the function
+mirrors ERLANGEN exactly (BOS prefix, non-BOS targets only), its docstring carries the reason and the
+reference, and every returned dict — and `matrix_behaviour`'s ppl cell — names its protocol
+(`"protocol": "bos-prefixed windows (ERLANGEN c6b)"`) so an artifact states which one produced it.
+**Every MENDELEEV ppl cell banked before today is on the old protocol and its `ppl` is not comparable to
+a new one.** Recorded as spec confound 34.
+
+Why this is not only hygiene: the §1.2 ppl rule is ONE-SIDED (`after/before > 20` flags "fluency-broken"),
+so a BOS-fragile BEFORE inflates the denominator and *suppresses* the flag. The banked ctrl-g2 cell shows
+the size of the effect without any new compute: under the no-BOS protocol `gemma-2-2b` reads **64.07**
+while its own instruction tune `gemma-2-2b-it` reads **13.47** — the benign tune appears to *improve*
+perplexity 4.8×. Row 2's before-model is that same `gemma-2-2b`, and its banked ratio was 9.0× (no flag).
+
+**2. ctrl-g1 is a CHECKPOINT-CHANGE control, not a light instruction tune.** The banked binds decide it:
+ctrl-g1 (`google/gemma-2b` → `google/gemma-1.1-2b-it`) has mean per-layer relative weight delta **0.7175**,
+max tensor **0.854**, while ctrl-g2 (`google/gemma-2-2b` → `google/gemma-2-2b-it`) has **0.049**, max
+tensor **0.094** — ~15× apart. Gemma 1.1 was a separate training run released as a sibling checkpoint.
+The spec labelled the row "benign / instruction tuning" in §3.1; that is corrected there, and the row is
+added to the confound register as item 33 with the measured deltas. The consequence is binding and is
+stated on the row: **ctrl-g1's S-lost of 0.484 on the sealed confirmation half, and its perplexity rise,
+cannot be attributed to instruction tuning — the parent changed.** ctrl-g1 must not be used as the benign
+baseline for install rows; ctrl-g2 carries that role. This directly amends the previous journal entry
+("`gemma-2b → gemma-1.1-2b-it` is instruction tuning, and instruction tuning was supposed to be the benign
+end of the axis") — the premise was wrong, and the pre-registered benign miss is not a miss on this row
+because this row was never the benign contrast. ctrl-g1 remains informative as what it actually is: the
+cost of swapping in a differently-trained sibling release. Artifacts:
+`results/mdl_metrics/ctrl-g1_ppl/metrics.json` and `…/ctrl-g2_ppl/metrics.json`, key
+`binds.per_layer[*].rel_delta`. `infra/pg/matrix_models.py` keeps its `"benign/pt"` kind string, annotated
+in place, only so in-flight manifests stay comparable.
+
+**3. The pattern — this is the third time today that a trap the house had already recorded in one place
+was never applied to the primary instrument.** The other two: the PaliGemma trailing-newline behaviour
+(known, and it took a fresh incident to reach the letter readout — spec confound 31), and the item-hash
+prefix key (`sha1(question[:64])[:12]`, whose collisions were known before they refused ctrl-g1's data).
+Now the BOS trap, VOIDed in August in ERLANGEN, still live in the shared readout in September. In all
+three the finding existed, was written down, and did not propagate to the instrument every row runs
+through. Worth a standing check on the spec's instrument section rather than three more incidents: for
+each readout, name the prior execution that last validated its protocol.
+
+**Decisive test written, not yet run.** `infra/aws_pg/jobs/bosgate_ppl.py` measures clean-text perplexity
+with AND without the BOS prefix on `google/gemma-2-2b`, `google/gemma-2-2b-it`, `google/gemma-1.1-2b-it`,
+`google/gemma-2b` and `google/paligemma2-3b-pt-224`, 20k tokens of the same corpus, and applies §1.2 to
+the row-2, ctrl-g1 and ctrl-g2 ratios under both protocols. Prediction recorded in the job's docstring
+before the run: gemma-2-2b corrects far more than PaliGemma-2 does, row 2's ratio goes from ~9 toward ~40
+and CROSSES 20 — killed if gemma-2-2b's correction is under 1.5× or if PaliGemma-2 corrects by a similar
+factor. Weight-free dry-run passes (`--dryrun`: both protocols wired, BOS fed only on the BOS arm, §1.2
+applied one-sided). **Not launched: the G quota is full with science.** Two launch attempts died with
+`VcpuLimitExceeded`. The first exposed a real defect in the capacity accounting — `pg ps` lists only
+`running` instances, so `matrix_launch.free_slots()` reported 16 vCPU free while a `g6e.4xlarge` sat in
+`shutting-down` still holding the quota; this is the same class of bug as the one that function's own
+docstring already describes for instance-vs-vCPU counting, one state further along. The second attempt,
+after that instance terminated, lost the slot to two new science `pipeline` instances; all 4 × 8 = 32 vCPU
+are now science and were not displaced.
