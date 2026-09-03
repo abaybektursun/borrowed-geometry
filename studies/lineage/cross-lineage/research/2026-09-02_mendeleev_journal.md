@@ -239,3 +239,25 @@
 - **Efficiency warning for the final report:** the throughput probe settled on batch 4 (11.3 prompts/s) and
   the dmon samples run 0–53 % SM-active. §11.5's 60 % rule will likely trip on the real run. To check on
   smoke 5's dmon log before wave 1.
+
+## 2026-09-03 12:55 · smoke 5 PASSED and resolved the alarm the same day — no claim changed
+- Preflight §12.10: reproduces the banked CARREL per-item vectors with agreement **1.000** and |Δacc|
+  **0.000** on all four of S-before, S-after, K-before, K-after. The pipeline is faithful to C1/C5.
+- Two-surface result (n = 57, discovery): accuracy is surface-invariant. Space-prefixed vs no-space —
+  healthy text 0.579/0.579, healthy shell 0.421/0.421, damaged shell 0.333/0.316; confirmation half
+  0.193/0.193; per-item disagreement 4/57 and 1/57. In the shell the model's top token is a letter on
+  100 % of items and is literally A/D/B/C (ids 235280/235299/235305/235288).
+- Therefore: **I1's mechanism is confirmed and its consequence is refuted.** Reading the off-format
+  surface recovered the same ranking. C1/C4/C5/C14–C16 keep their numbers; all tags lifted; the MATS hold
+  lifted. I raised a maximal alarm on a verified mechanism before measuring its cost — the mechanism
+  deserved it, the conclusion did not, and both are on the record.
+- **Surviving real confound (32):** the blank-image shell costs the healthy model 0.158 accuracy on the
+  same items (0.579 text-only → 0.421 in the shell) on BOTH surfaces. About half the above-floor headroom
+  is gone before the fine-tune is considered. Contrast stays clean (both arms same forward); the framing
+  needs the text-only number beside every install row, now required.
+- Rule change with evidence: `tokenizer_gate` v4 — on-format is tested on ANY scored surface plus per-item
+  surface agreement (≥ 0.90), and the after-model's mass is the max over surfaces. v3 would have voided a
+  readout that demonstrably measures the right thing. The D14 concern is resolved on the data: the damaged
+  model IS on-format natively (0.765 mass, argmax a letter on 100 % of items), so H_stage is claimable.
+- History swept: instrument-provenance note on all 109 documents reporting the blank-image readout, VOID
+  note on all 55 mentioning the crosscoder, 5 infra docs, 4 application docs, 3 lineage indexes.

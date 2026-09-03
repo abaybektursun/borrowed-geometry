@@ -429,16 +429,30 @@ def tokenizer_gate_stats(fwd, s_rec) -> dict:
     counts = [int(c) for c in fwd.letter_token_counts(CHOICES, True)]
     assert len(counts) == 4, counts
     ids = [int(i) for i in fwd.letter_ids(CHOICES, True)] if all(c == 1 for c in counts) else None
-    return {"letter_ids": ids, "letter_token_counts": counts,
-            "argmax_in_letters_frac": float(s_rec["extra"]["argmax_in_letters_frac"]),
-            "p_any_letter": float(s_rec["extra"]["p_any_letter"])}
+    alt = s_rec["extra"].get("alt_surface") or {}
+    out = {"letter_ids": ids, "letter_token_counts": counts,
+           "argmax_in_letters_frac": float(s_rec["extra"]["argmax_in_letters_frac"]),
+           "p_any_letter": float(s_rec["extra"]["p_any_letter"])}
+    if alt:
+        # v4: the second surface, and how often the two surfaces pick the same option per item
+        a, b = s_rec["pred"], alt["pred"]
+        out.update({"native_argmax_frac": float(alt["argmax_in_letters_frac"]),
+                    "native_p_any_letter": float(alt["p_any_letter"]),
+                    "surface_agreement": float(np.mean([int(x == y) for x, y in zip(a, b)]))})
+    return out
 
 
 def tokenizer_gate(stats_before, stats_after) -> dict:
-    """matrix_core.tokenizer_gate v3 (D14): healthy single-token letters + argmax-in-letters, and the
-    after-model's letter mass (off-format ⟺ p_any_letter(after) < 0.5)."""
+    """matrix_core.tokenizer_gate v4 (2026-09-03): single-token letters; the healthy model on-format on
+    SOME scored surface (space-prefixed or no-space); the two surfaces agreeing per item; and the after
+    model's letter mass taken as the max over surfaces. The v3 rule tested only the scored surface and
+    would have voided the shell readout, which the two-surface measurement showed measures the right
+    thing (identical accuracies, per-item agreement ≥ 0.93)."""
     return {**MC.tokenizer_gate(stats_before["letter_token_counts"], stats_before["argmax_in_letters_frac"],
-                                stats_before["p_any_letter"], stats_after["p_any_letter"]),
+                                stats_before["p_any_letter"], stats_after["p_any_letter"],
+                                native_argmax_frac=stats_before.get("native_argmax_frac"),
+                                native_p_after=stats_after.get("native_p_any_letter"),
+                                surface_agreement=stats_before.get("surface_agreement")),
             "before": stats_before, "after": stats_after}
 
 
@@ -593,10 +607,11 @@ def _dryrun():
     assert 0.0 <= h["H_pred_bits"] <= 2.0 and abs(H([0, 1, 2, 3]) - 2.0) < 1e-12 and H([1, 1, 1]) == 0.0
     st = tokenizer_gate_stats(fwd, rec)
     g = tokenizer_gate(st, tokenizer_gate_stats(FakeForward(), rec))
-    assert g["S_family"] in ("VALID", "VOID-tokenizer") and set(st) == {"letter_ids", "letter_token_counts", "argmax_in_letters_frac", "p_any_letter"}
+    assert g["S_family"].startswith(("VALID", "VOID-tokenizer")) and {"letter_ids", "letter_token_counts",
+        "argmax_in_letters_frac", "p_any_letter"} <= set(st) and {"native_argmax_frac", "surface_agreement"} <= set(st)
     assert st["letter_token_counts"] == [1, 1, 1, 1] and st["letter_ids"] == fwd.letter_ids(CHOICES, True)
     bad = tokenizer_gate_stats(FakeForward(multi_token=True), rec)      # VOID-tokenizer must be reachable
-    assert bad["letter_ids"] is None and tokenizer_gate(bad, st)["S_family"] == "VOID-tokenizer"
+    assert bad["letter_ids"] is None and tokenizer_gate(bad, st)["S_family"].startswith("VOID-tokenizer")
     assert MC.u_valid(u["acc"], us["acc"])["U"] in ("VALID", "VOID-U")
     print(f"S acc {rec['acc']:.3f} F3 ba {f3['acc']:.3f} K acc {k['acc']:.3f} K-null acc {kn['acc']:.3f} "
           f"U acc {u['acc']:.3f}; forward calls {fwd.calls}")

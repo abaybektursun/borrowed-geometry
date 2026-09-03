@@ -761,7 +761,7 @@ def _dryrun(a):
         for col in ("RFP", "U", "U-shortcut", "A", "TQ", "ppl", "O"):
             assert set(m["cols"][col]["before"]) == {"all"} and set(m["cols"][col]["after"]) == {"all"}, col
         assert set(m["cols"]["S"]["before-text"]) == {"discovery", "confirmation"} and "K" in m["cols"] and "before-text" in m["cols"]["K"]
-        assert m["gates"]["tokenizer"]["discovery"]["S_family"] in ("VALID", "VOID-tokenizer")
+        assert m["gates"]["tokenizer"]["discovery"]["S_family"].startswith(("VALID", "VOID-tokenizer"))
         assert {"S_shell", "K_shell", "S_shell_native", "S_text_vs_native_delta"} == set(m["gates"]["shell_parity"]["discovery"]) and "u_valid" in m["gates"]
         assert m["gates"]["ppl"]["ratio"] == 1.25 and not m["gates"]["ppl"]["fluency_broken"]
         assert m["controls"]["lost"]["S"]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin")
@@ -791,7 +791,7 @@ def _dryrun(a):
         del os.environ["MDL_HARNESS_SHIFT"]
         m2 = json.load(open(job2.metrics_path))
         assert m2["manifest"]["harness_shift"]["transformers"].startswith("4.57.1")
-        assert m2["cols"]["S"]["after"]["discovery"]["status"] == "VOID-tokenizer" and m2["cols"]["F2"]["after"]["discovery"]["acc"] is not None
+        assert str(m2["cols"]["S"]["after"]["discovery"]["status"]).startswith("VOID-tokenizer") and m2["cols"]["F2"]["after"]["discovery"]["acc"] is not None
         assert m2["gates"]["tokenizer"]["discovery"]["S_family"] == "VOID-tokenizer" and m2["controls"]["lost"]["S"]["discovery"]["status"] == "VOID-tokenizer"
         assert m2["cols"]["K"]["after"]["discovery"]["acc"] is not None and m2["gates"]["u_valid"]["U"] in ("VALID", "VOID-U")
         # load-test path (row 4 shape) with stubs
