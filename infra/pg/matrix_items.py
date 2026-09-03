@@ -22,14 +22,22 @@ Sets:
   triviaqa_items()           500 rc.nocontext validation items by a random.Random(1337) permutation; options =
                              gold + 3 other picked items' golds; 5 further items are the cloze exemplars.
   vision_index_lists()       RefCOCO testA / VQAv2 val / TextVQA val, n = 200: the first 200 of
-                             np.random.default_rng(1337).permutation(len(split)) — exactly what HF
+                             np.random.default_rng(1337).permutation(n_split) — exactly what HF
                              `Dataset.shuffle(seed=1337).select(range(200))` yields, i.e. e4_capability's
-                             O eval list (seed 1337; battery_tasks carries no VQAv2 list).
-  vqav2_train(n, seed)       VQAv2 train shard subset (transfer_a1 pattern), hash-disjoint from the eval list.
+                             O eval list (seed 1337; battery_tasks carries no VQAv2 list). n_split comes
+                             from the hub metadata (`load_dataset_builder(...).info.splits[split]
+                             .num_examples`, no download) and the 200 rows are fetched through a STREAMING
+                             iterator restricted to light columns — the split is never materialised on
+                             disk (the disk-trap rule). Canonical ids `lmms-lab-encoder/*` (legacy
+                             `lmms-lab/*` aliases recorded). Per-row content hashes let the evaluator
+                             verify each selected row (and catch any streaming-vs-arrow order mismatch).
+  vqav2_train(n, seed)       VQAv2 train from a 6-shard prefix (≈ 21k rows ≥ the 16k REH dose; transfer_a1
+                             pattern), hash-disjoint from the eval list.
   manifest()                 {name: {n, sha256(json)}} for every set above + the U set (two_hop_items).
 
-`load_dataset` is injectable everywhere (default: `datasets.load_dataset`); `_dryrun()` passes a synthetic
-loader and touches no network. Fail-loud: asserts, no try/except.
+`load_dataset` (and `split_rows` for the vision lists) is injectable everywhere (defaults:
+`datasets.load_dataset`, hub split metadata); `_dryrun()` passes synthetic ones and touches no network.
+Fail-loud: asserts, no try/except.
 """
 from __future__ import annotations
 
@@ -74,11 +82,17 @@ TRIVIAQA_N, TRIVIAQA_N_SHOTS = 500, 5
 
 ARITH_N, ARITH_N_SHOTS = 200, 5
 
-VISION = {"refcoco": ("lmms-lab/RefCOCO", "testA"),
-          "vqav2": ("lmms-lab/VQAv2", "validation"),
-          "textvqa": ("lmms-lab/textvqa", "validation")}
+# Canonical hub ids (the lmms-lab/* ids now 307-redirect to lmms-lab-encoder/*; kept as legacy aliases).
+# `columns` = the light columns hashed per selected row (no image decode) — the ROW3 evaluator verifies
+# each selected row against these hashes, which also catches a streaming-vs-arrow order mismatch.
+VISION = {"refcoco": {"dataset": "lmms-lab-encoder/RefCOCO", "legacy_ids": ["lmms-lab/RefCOCO"],
+                      "split": "testA", "columns": ("answer", "bbox")},
+          "vqav2": {"dataset": "lmms-lab-encoder/VQAv2", "legacy_ids": ["lmms-lab/VQAv2"],
+                    "split": "validation", "columns": ("question", "question_id")},
+          "textvqa": {"dataset": "lmms-lab-encoder/textvqa", "legacy_ids": ["lmms-lab/textvqa"],
+                      "split": "validation", "columns": ("question", "question_id")}}
 VISION_SEED, VISION_N = 1337, 200
-VQAV2_TRAIN_SHARDS = [f"data/train-{i:05d}-of-00136.parquet" for i in range(4)]   # ≈ 3.5k rows/shard
+VQAV2_TRAIN_SHARDS = [f"data/train-{i:05d}-of-00136.parquet" for i in range(6)]   # ≈ 3.5k rows/shard ≥ 16k REH dose
 
 
 def item_hash(question: str) -> str:
@@ -299,8 +313,8 @@ def triviaqa_items(load_dataset=None) -> dict:
 
 
 # ------------------------------------------------------------------------------------------ vision
-def _vqa_hash(question: str, question_id) -> str:
-    return hashlib.sha1(f"{question_id}|{question}".encode()).hexdigest()[:12]
+def _row_hash(cols: dict) -> str:
+    return hashlib.sha1(json.dumps(cols, sort_keys=True, default=str).encode()).hexdigest()[:12]
 
 
 def _perm_indices(seed: int, n_split: int, n: int) -> list:
@@ -309,39 +323,63 @@ def _perm_indices(seed: int, n_split: int, n: int) -> list:
     return np.random.default_rng(seed).permutation(n_split)[:n].tolist()
 
 
-def vision_index_lists(load_dataset=None) -> dict:
-    ld = load_dataset or _hf
+def _hf_split_rows(repo: str, split: str) -> int:
+    """Row count from the hub metadata (README dataset_info) — no data download, nothing on disk."""
+    from datasets import load_dataset_builder
+    info = load_dataset_builder(repo).info
+    assert info.splits and split in info.splits, f"{repo}: no split metadata for {split!r}"
+    return int(info.splits[split].num_examples)
+
+
+def _stream_rows(ld, repo: str, split: str, indices: list, columns) -> list:
+    """The rows at `indices` (dataset order) through a STREAMING iterator restricted to `columns` — the
+    image column is dropped before decoding and the split is never materialised on disk."""
+    wanted = set(indices)
+    it = ld(repo, split=split, streaming=True).select_columns(list(columns))
+    rows = {}
+    for i, row in enumerate(it):
+        if i in wanted:
+            rows[i] = {c: row[c] for c in columns}
+        if i >= max(indices):
+            break
+    assert len(rows) == len(wanted), f"{repo}/{split}: streamed {len(rows)} of {len(wanted)} wanted rows"
+    return [rows[i] for i in indices]
+
+
+def vision_index_lists(load_dataset=None, split_rows=None) -> dict:
+    ld, nrows = load_dataset or _hf, split_rows or _hf_split_rows
     out = {}
-    for task, (repo, split) in VISION.items():
-        ds = ld(repo, split=split)
-        idx = _perm_indices(VISION_SEED, len(ds), VISION_N)
-        rec = {"dataset": repo, "split": split, "seed": VISION_SEED, "n_split": len(ds), "indices": idx}
-        if task == "vqav2":
-            sub = ds.select(idx)
-            rec["hashes"] = [_vqa_hash(q, qid) for q, qid in zip(sub["question"], sub["question_id"])]
-        out[task] = rec
+    for task, spec in VISION.items():
+        n_split = nrows(spec["dataset"], spec["split"])
+        idx = _perm_indices(VISION_SEED, n_split, VISION_N)
+        rows = _stream_rows(ld, spec["dataset"], spec["split"], idx, spec["columns"])
+        out[task] = {**spec, "columns": list(spec["columns"]), "seed": VISION_SEED, "n_split": n_split,
+                     "indices": idx, "hashes": [_row_hash(r) for r in rows]}
     return out
 
 
-def vqav2_train(n: int, seed: int, load_dataset=None) -> dict:
+def vqav2_train(n: int, seed: int, load_dataset=None, split_rows=None) -> dict:
+    """VQAv2 train subset for REH from a fixed shard prefix (transfer_a1 pattern; the REH trainer needs these
+    rows with images on disk anyway). Hash-disjoint from the eval index list, asserted."""
     ld = load_dataset or _hf
-    repo = VISION["vqav2"][0]
-    ds = ld(repo, data_files={"train": VQAV2_TRAIN_SHARDS}, split="train", verification_mode="no_checks")
+    spec = VISION["vqav2"]
+    ds = ld(spec["dataset"], data_files={"train": VQAV2_TRAIN_SHARDS}, split="train", verification_mode="no_checks")
     idx = _perm_indices(seed, len(ds), n)
     sub = ds.select(idx)
-    hashes = [_vqa_hash(q, qid) for q, qid in zip(sub["question"], sub["question_id"])]
-    ev = set(vision_index_lists(load_dataset)["vqav2"]["hashes"])
+    cols = {c: sub[c] for c in spec["columns"]}
+    hashes = [_row_hash({c: cols[c][k] for c in spec["columns"]}) for k in range(n)]
+    ev = set(vision_index_lists(load_dataset, split_rows)["vqav2"]["hashes"])
     assert not (set(hashes) & ev), "VQAv2 train subset overlaps the eval list"
-    return {"dataset": repo, "split": "train", "data_files": VQAV2_TRAIN_SHARDS, "seed": seed, "n": n,
-            "indices": idx, "hashes": hashes}
+    return {"dataset": spec["dataset"], "legacy_ids": spec["legacy_ids"], "split": "train",
+            "data_files": VQAV2_TRAIN_SHARDS, "seed": seed, "n": n, "indices": idx, "hashes": hashes}
 
 
 # ------------------------------------------------------------------------------------------ manifest
-def manifest(load_dataset=None) -> dict:
+def manifest(load_dataset=None, split_rows=None) -> dict:
     from infra.pg.two_hop_items import build_two_hop
     ld = load_dataset
     disc, conf = mmlu_eval("discovery", ld), mmlu_eval("confirmation", ld)
-    rfp, tq, vis = rfp_items(), triviaqa_items(ld), vision_index_lists(ld)
+    rfp, tq, vis = rfp_items(), triviaqa_items(ld), vision_index_lists(ld, split_rows)
     two = build_two_hop(load_dataset=ld)
     sets = {
         "mmlu_discovery": disc, "mmlu_confirmation": conf,
@@ -369,7 +407,27 @@ class _FakeSplit(list):
         return list.__getitem__(self, k)
 
 
-def fake_load_dataset(repo, config=None, split=None, **kw):
+class _FakeStream:
+    """Enough of `datasets.IterableDataset`: select_columns + iteration; no len, no select."""
+    def __init__(self, rows, columns=None):
+        self.rows, self.columns = rows, columns
+
+    def select_columns(self, columns):
+        return _FakeStream(self.rows, list(columns))
+
+    def __iter__(self):
+        for r in self.rows:
+            yield {c: r[c] for c in self.columns} if self.columns else dict(r)
+
+
+FAKE_VISION_ROWS = 1000
+
+
+def fake_split_rows(repo, split) -> int:
+    return FAKE_VISION_ROWS
+
+
+def fake_load_dataset(repo, config=None, split=None, streaming=False, **kw):
     """Synthetic rows with the real schemas; deterministic; one planted eval/train collision."""
     rng = random.Random(f"{repo}|{config}|{split}|{sorted(kw.items())}")
     words = ["pear", "moon", "tiger", "salt", "quartz", "river", "kite", "lamp", "nest", "oak", "vine", "wolf"]
@@ -394,15 +452,18 @@ def fake_load_dataset(repo, config=None, split=None, **kw):
         return _FakeSplit({"question": f"Trivia question {i} {rng.random():.6f}?", "question_id": f"tq{i}",
                            "answer": {"value": f"Answer{i}", "aliases": [f"Answer{i}", f"answer {i}"]}}
                           for i in range(600))
-    if repo in {r for r, _ in VISION.values()}:
-        n = 500 if "data_files" in kw else 1000
+    if repo in {s["dataset"] for s in VISION.values()}:
+        assert not (streaming and "data_files" in kw)
+        n = 3500 * len(kw["data_files"]["train"]) if "data_files" in kw else FAKE_VISION_ROWS
         tag = "train" if "data_files" in kw else split
-        return _FakeSplit({"question": f"{tag} vqa q{i}", "question_id": f"{tag}-{i}"} for i in range(n))
+        rows = [{"question": f"{tag} q{i}", "question_id": f"{tag}-{i}", "answer": [f"expr {i}"],
+                 "bbox": [i, i, 10, 10], "image": object()} for i in range(n)]
+        return _FakeStream(rows) if streaming else _FakeSplit(rows)
     raise KeyError((repo, config, split))
 
 
 def _dryrun():
-    ld = fake_load_dataset
+    ld, sr = fake_load_dataset, fake_split_rows
     disc, conf = mmlu_eval("discovery", ld), mmlu_eval("confirmation", ld)
     assert len(disc) == len(conf) == 285 and disc[0]["subject"] == "abstract_algebra"
     assert not ({i["hash"] for i in disc} & {i["hash"] for i in conf})
@@ -439,13 +500,19 @@ def _dryrun():
     for it in tq["items"]:
         assert it["options"][it["gold_idx"]] == it["answer"] and len({o.lower() for o in it["options"]}) == 4
 
-    vis = vision_index_lists(ld)
-    assert set(vis) == set(VISION) and all(len(v["indices"]) == 200 for v in vis.values())
-    assert vis["refcoco"]["indices"] == np.random.default_rng(1337).permutation(1000)[:200].tolist()
-    vt = vqav2_train(300, 0, ld)
-    assert len(vt["indices"]) == 300 and not (set(vt["hashes"]) & set(vis["vqav2"]["hashes"]))
+    vis = vision_index_lists(ld, sr)
+    assert set(vis) == set(VISION) and all(len(v["indices"]) == 200 == len(v["hashes"]) for v in vis.values())
+    assert vis["refcoco"]["indices"] == np.random.default_rng(1337).permutation(FAKE_VISION_ROWS)[:200].tolist()
+    assert all(v["dataset"].startswith("lmms-lab-encoder/") and v["legacy_ids"][0].startswith("lmms-lab/") for v in vis.values())
+    i0 = vis["vqav2"]["indices"][0]                                   # streamed rows are the permuted ones
+    assert vis["vqav2"]["hashes"][0] == _row_hash({"question": f"validation q{i0}", "question_id": f"validation-{i0}"})
+    assert vis["refcoco"]["hashes"][0] == _row_hash({"answer": [f"expr {vis['refcoco']['indices'][0]}"],
+                                                     "bbox": [vis["refcoco"]["indices"][0]] * 2 + [10, 10]})
+    vt = vqav2_train(16000, 0, ld, sr)                                # the 16k REH dose fits the shard prefix
+    assert len(vt["indices"]) == 16000 == len(set(vt["indices"])) and not (set(vt["hashes"]) & set(vis["vqav2"]["hashes"]))
+    assert len(VQAV2_TRAIN_SHARDS) >= 6
 
-    m1, m2 = manifest(ld), manifest(ld)
+    m1, m2 = manifest(ld, sr), manifest(ld, sr)
     assert m1 == m2 and m1["mmlu_discovery"]["n"] == 285 and m1["two_hop"]["n"] == 100
     print(f"held-out subjects: {held}")
     print(f"manifest sets: {len(m1)}; rfp content_sha1 {rfp['meta']['content_sha1'][:12]}")
