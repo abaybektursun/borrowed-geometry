@@ -2856,12 +2856,15 @@
    "col": "S",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:S-k",
@@ -2869,12 +2872,15 @@
    "col": "S-k",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:F1",
@@ -2882,12 +2888,15 @@
    "col": "F1",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:F2",
@@ -2895,12 +2904,15 @@
    "col": "F2",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:F3",
@@ -2908,12 +2920,15 @@
    "col": "F3",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:F4",
@@ -2921,12 +2936,15 @@
    "col": "F4",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:F5",
@@ -2934,12 +2952,15 @@
    "col": "F5",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:H",
@@ -2947,12 +2968,15 @@
    "col": "H",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:K",
@@ -2960,12 +2984,15 @@
    "col": "K",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:RFP",
@@ -2973,12 +3000,15 @@
    "col": "RFP",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:ppl",
@@ -2986,12 +3016,15 @@
    "col": "ppl",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:P",
@@ -2999,12 +3032,15 @@
    "col": "P",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "5c:G",
@@ -3012,12 +3048,15 @@
    "col": "G",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_graft",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_graft"
   },
   {
    "id": "5c:W",
@@ -3025,7 +3064,7 @@
    "col": "W",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
@@ -3033,7 +3072,10 @@
     "5c:G"
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_graft",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_graft"
   },
   {
    "id": "5c:INS",
@@ -4204,14 +4246,17 @@
    "col": "K-shuffle-null",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "6:K-shuffle-null",
@@ -4513,12 +4558,15 @@
    "col": "K-posctrl",
    "session": "S1b",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.2,
    "est_usd": 0.5,
    "depends_on": [],
-   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed."
+   "reason": "moved off Vast to AWS L40S: gemma-3-4b pair does not need an 80GB card; rental 49780929 destroyed (3rd bad Hopper host in 25 min, stalled image pull). No artifacts existed.",
+   "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
+   "handle": "i-072b6b562077be087",
+   "group": "5c_beh"
   },
   {
    "id": "2:recipe-invariance",
