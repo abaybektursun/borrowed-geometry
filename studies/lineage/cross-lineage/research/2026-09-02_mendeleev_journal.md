@@ -116,3 +116,12 @@
   applies to S after all; K and the C4 layer R's stay at the accuracy level. Spec §12.10 corrected; the
   artifact is banked in-repo as `results/carrel_metrics.json`. Lesson: I wrote "no per-item vectors" from
   the LOCAL broca file before reading the S3 carrel file — the narrative ran one file ahead of the data.
+
+## 2026-09-03 01:50 · operations mistake (mine): duplicate reaper arming terminated the image builder
+- The INFRA agent's updated `launch_builder.sh` already arms an EventBridge reaper on the Vast-image
+  builder. I armed a second one with `pg._arm_deadline`; CreateSchedule raised ConflictException; the
+  helper's cleanup branch (`except Exception: terminate_instances`) killed the builder ~4 min into its
+  build. Cost: cents; the build restarts (one relaunch). Orphan schedule deleted.
+- Lesson (harness): a schedule conflict is not an orphan risk — the helper must not terminate on it.
+  Fix assigned to the INFRA agent alongside its pg.py `--weights` change. Lesson (process): read
+  `get-schedule` before arming anything on an instance I did not launch.
