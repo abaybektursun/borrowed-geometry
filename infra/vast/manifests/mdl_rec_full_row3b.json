@@ -12,19 +12,19 @@
     "HF_ONLINE": "1",
     "HF_HUB_DISABLE_XET": "1"
   },
-  "_comment": "MENDELEEV S5 row 3b full-FT recovery (Qwen3-4B lineage; spec 11.2: exact fp32 Adam 3-4B -> 1x80 GB class). Same shape as mdl_rec_full_row2: download-mode fast-pipe filter, in-job hub download, smoke cell first, no baked weights.",
+  "_comment": "MENDELEEV S5 row 3b full-FT recovery (Qwen3-4B lineage; spec 11.2: exact fp32 Adam 3-4B -> 1x80 GB class). Same shape as mdl_rec_full_row2: download-mode fast-pipe filter, in-job hub download, smoke cell first, no baked weights. {BEH_METRICS_S3} is substituted at rent time with the row's behaviour-cell metrics.json S3 URL (dose-0 identity, spec 6.6); scripts/matrix_launch.py prints the filled manifest path.",
   "cells": [
     {
       "id": "smoke",
       "module": "infra.vast.cells.mdl_job",
       "job": "infra.aws_pg.jobs.matrix_recovery",
-      "args": "--row 3b --recipe full --arm rec --smoke"
+      "args": "--row 3b --recipe full --arm rec --smoke --behaviour-metrics {BEH_METRICS_S3}"
     },
     {
       "id": "rec_full",
       "module": "infra.vast.cells.mdl_job",
       "job": "infra.aws_pg.jobs.matrix_recovery",
-      "args": "--row 3b --recipe full --arm rec"
+      "args": "--row 3b --recipe full --arm rec --behaviour-metrics {BEH_METRICS_S3}"
     }
   ],
   "watch": {
