@@ -244,15 +244,28 @@ cd /opt/pg/repo
 # (CLAUDE.md: "Fail and trace beats fail and hide"), and a box that cannot install them should not run.
 /opt/pg/venv/bin/python - <<'PYDEPS' 
 import importlib, importlib.util, subprocess, sys
-missing = [m for m in ("tiktoken", "google.protobuf", "sentencepiece")
-           if importlib.util.find_spec(m) is None]
+
+
+def have(mod):
+    """`find_spec` RAISES ModuleNotFoundError for a dotted name whose PARENT is absent — it imports the
+    parent to find the child. So `find_spec("google.protobuf")` on a box without protobuf does not
+    return None, it raises "No module named 'google'". With the `|| true` removed (correctly), that
+    crash became fatal and killed the 3b recovery packs on 2026-09-04. Catching it here is not hiding an
+    error: the exception IS the answer to "is this importable", which is the only question asked."""
+    try:
+        return importlib.util.find_spec(mod) is not None
+    except ModuleNotFoundError:
+        return False
+
+
+missing = [m for m in ("tiktoken", "google.protobuf", "sentencepiece") if not have(m)]
 if missing:
     pkgs = ["tiktoken" if m == "tiktoken" else "protobuf" if m == "google.protobuf" else "sentencepiece"
             for m in missing]
     print(f"[deps] AMI is missing {missing}; installing {pkgs}", flush=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", *pkgs], check=True)
     importlib.invalidate_caches()
-    still = [m for m in missing if importlib.util.find_spec(m) is None]
+    still = [m for m in missing if not have(m)]
     assert not still, f"[deps] pip reported success but {still} are STILL not importable"
     print(f"[deps] installed and importable: {pkgs}", flush=True)
 else:
