@@ -849,12 +849,26 @@ def _smoke_items(items: list) -> list:
     return out
 
 
+MODULE = "infra.aws_pg.jobs.matrix_graft"
+
+
 def main(argv=None):
     a = parse(argv)
     if a.dryrun:
         return _dryrun()
     assert a.row and a.out, "--row and --out are required"
     os.environ["HF_HUB_DISABLE_XET"] = "1"
+    # §8b transformers pin. `matrix_behaviour` has always done this; these two jobs never did, so a
+    # Molmo2 row's remote modeling code ran against the AMI's transformers 5.9.0 instead of its declared
+    # 4.57.1. It fails as `KeyError: 'default'` in `ROPE_INIT_FUNCTIONS[self.rope_type]` inside
+    # `modeling_molmo2.py` — an error that names neither transformers nor the pin. The 2026-09-03
+    # confound audit flagged this exact gap as item 30 ("matrix_graft.py / matrix_recovery.py never call
+    # it"); it cost the 3b recovery packs two launches on 2026-09-04 before the prediction was matched to
+    # the traceback. A row with no pin returns None here and falls straight through.
+    from infra.pg.matrix_models import ensure_transformers_pin
+    if ensure_transformers_pin(a.row, MODULE, argv) is not None:
+        return
+
     from infra.pg.diff_harvest import hf_online_setup
     hf_online_setup()
     import torch
