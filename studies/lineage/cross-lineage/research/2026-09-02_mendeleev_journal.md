@@ -3386,3 +3386,70 @@ policy rows (π0, π0.5) are void for an unrelated reason. Total sunk cost on th
 **Registry note:** the audit's escalation stands and keeps printing. It was right that the row is a
 genuine conflict rather than a typo, and the artifact has now closed the only two single-pin options it
 listed.
+
+---
+
+## 2026-09-04 12:45 — the published numbers. Two findings that change what this program can claim.
+
+### 1. Someone already published the effect we are chasing, and someone else published a null on it
+
+**VILA (CVPR 2024, arXiv 2312.07533), Table 3: Llama-2 MMLU 46.0 → 28.8 after image-text pre-training**
+(32.4 with a different data mix), with a whole section on recovering it. That is our phenomenon, in
+print, two years old. Any novelty claim this program makes has to be stated against VILA, and I had not
+looked.
+
+**Molmo2's own appendix runs our exact contrast and finds nothing.** Table 19: base LLM 72.2 MMLU,
+Molmo2-4B 72.2 — vision training cost zero on MMLU, with the damage appearing on MBPP+ (59.5 → 56.2)
+instead. We measure the same hop at **76.1 → 73.0 = −3.1**, i.e. a drop Ai2 did not see. One of us is
+wrong, or the checkpoints differ: their T19 baseline row is labelled "Qwen3-4B" citing vanilla Qwen3-4B,
+while the Molmo2-4B card names **Qwen3-4B-Instruct-2507** as the backbone. If T19's baseline is the
+vanilla model, their 72.2 is not our 76.1 model and the comparison is void on both sides.
+
+### 2. Nobody has ever published MMLU for a PaliGemma checkpoint
+
+Verified at the artifact, not inferred: the PaliGemma paper (2407.07726), the PaliGemma 2 paper
+(2412.03555) and all three `-pt` model cards contain **zero occurrences of the string "MMLU"**. They
+report VQA, captioning and segmentation only. The cards state the `-pt` weights "are not designed to be
+used directly, but to be transferred (by fine-tuning)".
+
+So four of our twelve numbers have **no published counterpart of any kind**. That is simultaneously the
+best and worst news available: it is genuinely unmeasured territory, and there is nothing to check
+ourselves against.
+
+### 3. Our harness reads 2 to 5 points HIGH against every vendor number
+
+| model | ours | published | gap |
+|---|---|---|---|
+| gemma-2b | 44.6 | 42.3 | +2.3 |
+| gemma-2-2b | 56.5 | 51.3 / 52.2 | +5.2 / +4.3 |
+| gemma-2-9b | 73.7 | 71.3 | +2.4 |
+| gemma-3-4b-pt | 64.2 | 59.6 | +4.6 |
+| Qwen3-4B-Base | 78.3 | 72.99 | +5.3 |
+| Molmo2-4B | 73.0 | 72.2 | +0.8 |
+
+Every individual gap sits inside 1–2 standard errors at n = 285 (SE ≈ 2.9 points), so no single one is
+significant. **The direction is.** Six of six positive is what a systematic bias looks like, not noise —
+most likely our equal-per-subject macro-average against their natural weighting, or the specific 5-per-
+subject slice. Registered as a new confound: **our absolute levels are not comparable to anyone's, and
+our own before/after differences are only safe to the extent the bias is constant across the hop.**
+
+Note the one row where protocol genuinely aligns: Molmo2 is scored with OLMES (5-shot, letter log-prob,
+subject macro-average) — the same shape as ours — and it is also our smallest gap, +0.8. That is weak
+evidence the bias is protocol, not implementation.
+
+### 4. ctrl-g1, ctrl-g2 and 5c: re-judged offline, no GPU needed
+
+Their gate records carry `acc_delta: None` — they ran before that field was banked — so I could not
+re-score them from the gate. But the underlying `S` and `S-native` columns ARE banked, so the delta is
+computable directly:
+
+| row | discovery | confirmation | current rule (≤ 0.03) |
+|---|---|---|---|
+| ctrl-g1 | 0.0000 | 0.0070 | **VALID** |
+| ctrl-g2 | 0.0175 | 0.0070 | **VALID** |
+| 5c | 0.0105 | 0.0035 | **VALID** |
+
+**ctrl-g1's VOID stamp was indeed the retired clause, and the consequence is the uncomfortable one the
+audit predicted:** with a valid instrument, Gemma-1 2B → Gemma-1.1 2B-Instruct loses **0.4456 → 0.3509 =
+0.0947** on MCQ. It remains a checkpoint change rather than a pure instruction tune (confound 33), so it
+is not a clean benign control either way — but it is no longer dismissible as an instrument artifact.
