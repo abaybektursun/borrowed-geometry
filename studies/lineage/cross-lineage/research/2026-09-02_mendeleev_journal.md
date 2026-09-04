@@ -2623,3 +2623,49 @@ gate's `os.path.exists`, and now this — and it is the most consequential, beca
 turns banked data into results. Fixed: no `--row` now means every cell with an artifact, and an empty
 selection asserts rather than passing quietly. Verified: `--row NOSUCHROW` now fails loud, naming that 177
 roster cells have an artifact.
+
+---
+
+## 2026-09-04 00:15 — I broke the anchor row by merging a fix proven only on stubs
+
+Row 2 was relaunched at 23:57 on fully-repaired code and **failed at 00:04**, at `load_before`:
+
+```
+File "/opt/pg/repo/infra/pg/matrix_models.py", line 380, in _rel_rows
+    d_sq += float(((x - y) ** 2).sum())
+RuntimeError: The size of tensor a (3264) must match the size of tensor b (2048) at non-singleton dimension 0
+```
+
+This is a regression I introduced. The `vs_base` measurement — added to replace the structurally-zero
+embedding bind, a good fix for a real defect — chunks two embedding tables and clamps the row count to
+`min(rows)`, but slices each chunk to `s + chunk` instead of to `rows`. With a shell vocabulary larger
+than the base's, the final iteration takes a full chunk from the shell and a short one from the base and
+subtracts mismatched blocks. The row got through `before-text` at 26.5 prompts/s and died the moment it
+built the shelled arm.
+
+**Why nothing local caught it.** The agent reported honestly that its paths were "proven on stubs and
+dry-runs, not yet on a GPU cell," and `matrix_models --dryrun` passes both before and after this bug —
+because the stub tables have **equal row counts**. The dry-run proved the logic on a shape that cannot
+occur in production. That is the gap: a weight-free dry-run tests the logic it is given, and a stub whose
+dimensions are all equal cannot exercise a ragged-tail path. **Stubs must carry the asymmetries the real
+objects have** — different vocab sizes, different widths — or the dry-run gate certifies code the first
+real tensor will break.
+
+**The fix**, verified on the exact failing shape: the tail chunk clamps to `rows` with a shape assert,
+and differing hidden *width* now returns `NOT-COMPARABLE: hidden width differs (shell 3264 vs base 2048)`
+instead of crashing — tables of different width are not comparable, so it refuses a number rather than
+inventing one, consistent with how the structural zero is now handled. Ragged vocab 262144 against 256000
+scores 256000 rows; the width mismatch returns the refusal. Row 2 is requeued.
+
+**The process lesson, which is mine and not the agent's.** Four repair agents landed within twenty
+minutes and I merged all four, then relaunched the single most important row onto the result. The agent
+told me its coverage was stubs-only; I merged anyway and spent the anchor row finding out. The rule that
+follows: **a fix that has never touched real weights does not get its first exercise on the critical
+path.** Row 3b was left running on older code for exactly this reason and is still alive at 1.19 h; row 2
+was not given the same protection, and it should have been.
+
+**Fleet note.** The G pool is now genuinely capacity-dry (`InsufficientInstanceCapacity` on both
+g6e.2xlarge and g6e.4xlarge across all AZs), not quota-blocked — only one instance is running and three
+slots are free. That is the documented condition for retrying, and the auto-fill loop is doing so every
+150 s. It is also the exact condition the Vast lane exists for, and the Vast lane cannot launch because
+its code preflight needs an AWS GPU (the 23:30 entry).
