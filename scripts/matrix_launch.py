@@ -3,7 +3,8 @@ the roster updated to RUNNING + a live handle at launch and to DONE/FAILED at co
 
   python scripts/matrix_launch.py plan --session S1                 # print the job table (default: dry)
   python scripts/matrix_launch.py go   --session S1 [--groups 2_beh,5c_beh] [--smoke]
-  python scripts/matrix_launch.py collect --session S1              # read STATUS markers, mark DONE/FAILED, pull metrics
+  python scripts/matrix_launch.py collect                           # read STATUS markers over EVERY session, mark DONE/FAILED
+  python scripts/matrix_launch.py collect --session S4               # ... or restrict it to one
   python scripts/matrix_launch.py mark --group 2_beh --status FAILED --why "..."
 
 A group = every roster cell one job produces. Behaviour: all behaviour columns of a row in ONE job (one model
@@ -635,13 +636,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["plan", "go", "collect", "mark", "fill"])
     ap.add_argument("--pack", default="", help="comma list of '+'-joined group ids, each pack = one instance")
-    # `plan`/`go`/`fill` act on ONE session and keep defaulting to S1. `collect` does NOT: a terminal
+    # `plan`/`go` act on ONE session and keep defaulting to S1 (`fill` reads the session off each QUEUE
+    # entry and never consults this flag at all). `collect` does NOT: a terminal
     # marker is a fact about a finished job, not about a session, and the roster runs S1..S8 at once. With
     # a per-session default `collect` swept only S1 — which has held no RUNNING cell since wave 1 — so it
     # printed `{}` while 128 cells in S2..S8 sat on written STATUS markers for ever, over-reporting work in
     # flight and never folding a finished result. `--session` stays available as an explicit FILTER.
     ap.add_argument("--session", default=None,
-                    help="plan/go/fill: the session to act on (default S1). collect: optional filter; "
+                    help="plan/go: the session to act on (default S1). collect: optional filter; "
                          "the default sweeps EVERY session, because a STATUS marker closes its cells "
                          "whatever session queued them.")
     ap.add_argument("--groups", default="")
