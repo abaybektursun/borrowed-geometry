@@ -568,11 +568,56 @@ def transformers_version() -> str:
 
 
 def _build_pin_venv(venv: str, pin: str):
-    """`python -m venv --system-site-packages` + `pip install transformers==<pin>` (pip resolves the compatible
-    tokenizers / huggingface_hub from transformers' own metadata). check=True: a failed install is fatal."""
+    """`python -m venv --system-site-packages`, a `.pth` back to THIS interpreter's site-packages, then
+    `pip install transformers==<pin>`. check=True: a failed install is fatal.
+
+    The `.pth`, written BEFORE pip runs, is the load-bearing part. `--system-site-packages` inherits the
+    BASE interpreter's site dir and never the parent VENV's, and the AWS jobs run under /opt/pg/venv,
+    where `bake_env.sh` installs torch, datasets, accelerate and Pillow. So the pin venv saw only
+    /usr/lib/python3/dist-packages: no torch, no datasets, no science stack at all. Row 3b
+    (Qwen3-4B-Instruct -> Molmo2-4B) built the venv, re-execed correctly, fetched 22 weight files, and
+    then died 15 minutes in on `ModuleNotFoundError: No module named 'datasets'` in `build_items` --
+    having re-downloaded a numpy/fsspec/safetensors/tqdm set the parent already had. The venv could
+    never have loaded a model; the pin mechanism had never run end to end.
+
+    Pointing back at the parent fixes both halves at once. The runtime resolves, and pip now sees the
+    parent's packages as already installed, so it changes ONLY what the pin genuinely requires instead
+    of shadowing the AMI's pinned scientific stack -- its unbounded fsspec had resolved to 2026.7.0,
+    which `datasets==4.8.5` forbids (`fsspec[http]<=2026.2.0`).
+
+    Precedence is what makes it safe: `site.addsitedir` appends a `.pth` path AFTER the site dir holding
+    it, so the pin venv's own transformers wins over the parent's 5.9.0 and everything it does not carry
+    falls through. The one version the pin forces down is compatible with the AMI by declared contract:
+    transformers 4.57.1 wants huggingface-hub<1.0,>=0.34.0 and datasets 4.8.5 wants
+    huggingface-hub<2.0,>=0.25.0, so the 0.36.x pip lands satisfies both. pip will not uninstall the
+    parent's copies -- they sit outside its environment prefix, the same path `--system-site-packages`
+    already relied on."""
     import subprocess
+    import sysconfig
     subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", venv], check=True)
-    subprocess.run([os.path.join(venv, "bin", "python"), "-m", "pip", "install", f"transformers=={pin}"], check=True)
+    py = os.path.join(venv, "bin", "python")
+    child_site = subprocess.run([py, "-c", "import sysconfig; print(sysconfig.get_paths()['purelib'])"],
+                                check=True, capture_output=True, text=True).stdout.strip()
+    assert os.path.isdir(child_site), f"pin venv has no site-packages: {child_site!r}"
+    # Read the parent's site dirs off its LIVE sys.path, not off a sysconfig scheme name: Debian patches
+    # sysconfig with `posix_local`, so `get_paths()['purelib']` can name /usr/local/... rather than the
+    # venv the packages are actually in. What the parent can import is the thing we are copying.
+    parent_sites = [p for p in sys.path
+                    if p.startswith(sys.prefix) and os.path.basename(p) in ("site-packages", "dist-packages")
+                    and os.path.isdir(p)]
+    if not parent_sites and os.path.isdir(sysconfig.get_paths()["purelib"]):
+        parent_sites = [sysconfig.get_paths()["purelib"]]
+    assert parent_sites, f"cannot locate the running interpreter's site-packages under {sys.prefix!r}"
+    with open(os.path.join(child_site, "_pg_parent_site.pth"), "w") as fh:
+        fh.write("\n".join(parent_sites) + "\n")
+    print(f"[pin] {child_site} falls through to {parent_sites}", flush=True)
+    subprocess.run([py, "-m", "pip", "install", f"transformers=={pin}"], check=True)
+
+
+# The modules the pin venv must import before a job is allowed to spend GPU minutes inside it.
+# `datasets` is on this list because its absence is exactly what killed row 3b, and it is not reached
+# until `build_items`, long after the weights are on disk.
+PIN_VENV_PROBE = ("transformers", "torch", "datasets")
 
 
 def ensure_transformers_pin(row: str, module: str, argv, running=None, venv_root="/opt/pg", build=None, run=None):
@@ -595,6 +640,16 @@ def ensure_transformers_pin(row: str, module: str, argv, running=None, venv_root
     if not os.path.exists(py):
         (build or _build_pin_venv)(venv, pin)
     assert os.path.exists(py), f"pin venv has no interpreter: {py}"
+    # Preflight, fail-loud and seconds long: the pin venv must import the science stack BEFORE the job
+    # is re-run inside it. Without this the first proof the venv is usable is the job itself, and row 3b
+    # spent 15 GPU-minutes fetching Molmo2-4B before reporting that the venv had no `datasets`.
+    probe = subprocess.run(
+        [py, "-c", f"import {', '.join(PIN_VENV_PROBE)}; import transformers as _t; print(_t.__version__)"],
+        capture_output=True, text=True)
+    got = probe.stdout.strip().splitlines()[-1] if probe.stdout.strip() else ""
+    assert probe.returncode == 0 and got == pin, (
+        f"pin venv {venv} cannot run the job: importing {PIN_VENV_PROBE} gave transformers {got!r} "
+        f"(want {pin!r}, rc={probe.returncode})\n{probe.stderr.strip()[-2000:]}")
     shift = {"transformers": f"{pin} (model-card pin; base env {running})", "venv": venv, "module": module}
     env = {**os.environ, "MDL_TF_REEXEC": "1", "MDL_HARNESS_SHIFT": json.dumps(shift)}
     print(f"[pin] transformers {running} → {pin}: re-running {module} under {venv}", flush=True)
@@ -738,9 +793,17 @@ def _dryrun():
 
     # §8b pin response: no-op when matched; build once + child run + shift record when not; loop guard
     calls = {}
-    def fake_build(venv, pin):
+    def _shim(venv, reports):
+        """A fake `bin/python` that answers the preflight probe with `reports` on stdout. Executable, so
+        the REAL preflight subprocess runs against it — an empty file (the old stub) would only have
+        proved that the probe was never reached."""
         os.makedirs(os.path.join(venv, "bin"), exist_ok=True)
-        open(os.path.join(venv, "bin", "python"), "w").close()
+        p = os.path.join(venv, "bin", "python")
+        with open(p, "w") as fh:
+            fh.write(f"#!/bin/sh\necho {reports}\n")
+        os.chmod(p, 0o755)
+    def fake_build(venv, pin):
+        _shim(venv, pin)
         calls["build"] = calls.get("build", 0) + 1
     def fake_run(cmd, env):
         calls["cmd"], calls["env"] = cmd, env
@@ -762,6 +825,21 @@ def _dryrun():
             raised = True
         del os.environ["MDL_TF_REEXEC"]
         assert raised, "a re-run that still sees the wrong version must fail loud"
+    # The preflight's killing observation: a pin venv that cannot import the science stack (or that
+    # carries the wrong transformers) must fail BEFORE the job is re-run in it, never after the weights
+    # are on disk. Row 3b's venv had no torch and no datasets and this was found 15 GPU-minutes in.
+    with tempfile.TemporaryDirectory() as d:
+        for reports, why in ((f"5.9.0\nModuleNotFoundError", "wrong version in the venv"),
+                             ("", "probe produced nothing")):
+            calls.clear()
+            raised = False
+            try:
+                ensure_transformers_pin("3b", "m", [], running="5.9.0", venv_root=os.path.join(d, why),
+                                        build=lambda v, p, _r=reports: _shim(v, _r), run=fake_run)
+            except AssertionError:
+                raised = True
+            assert raised, f"an unusable pin venv must fail loud ({why})"
+            assert "cmd" not in calls, f"the job must NOT be re-run in an unusable pin venv ({why})"
     assert {ROWS[r]["transformers_pin"] for r in ("3b", "3c-ER", "3c-Act")} == {"4.57.1"} and ROWS["3a"]["transformers_pin"] == "5.9.0"
     print(f"PASS matrix_models dry-run ({len(ROWS)} rows, {len(KNOWN)} verified repos, 2 blocked by licence; "
           f"binds frozen/perturbed/shared-prefix; decoder swap; adapter merge; §8b pin re-run)")

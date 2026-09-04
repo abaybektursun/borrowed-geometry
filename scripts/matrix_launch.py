@@ -3,7 +3,8 @@ the roster updated to RUNNING + a live handle at launch and to DONE/FAILED at co
 
   python scripts/matrix_launch.py plan --session S1                 # print the job table (default: dry)
   python scripts/matrix_launch.py go   --session S1 [--groups 2_beh,5c_beh] [--smoke]
-  python scripts/matrix_launch.py collect --session S1              # read STATUS markers, mark DONE/FAILED, pull metrics
+  python scripts/matrix_launch.py collect                           # read STATUS markers over EVERY session, mark DONE/FAILED
+  python scripts/matrix_launch.py collect --session S4               # ... or restrict it to one
   python scripts/matrix_launch.py mark --group 2_beh --status FAILED --why "..."
 
 A group = every roster cell one job produces. Behaviour: all behaviour columns of a row in ONE job (one model
@@ -91,13 +92,41 @@ def s3_text(key: str) -> str:
     return r.stdout.strip()
 
 
+def attempt_root(artifact: str) -> str:
+    """`results/mdl/<session>/<group>/<attempt>` — the deepest prefix that belongs to ONE attempt.
+
+    Both AWS layouts agree on the first five segments, and that is the whole point:
+      pack    results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh -> .../rs1
+      single  results/mdl/S4/3b_beh/pinfix1                             -> itself
+    A Vast artifact (`results/mdl/mendeleev_<rental>/cells/<cid>`) is also five segments, so it maps to
+    itself and the Vast branches below, which must reach the RENTAL root, keep using `find_up`."""
+    return "/".join(artifact.rstrip("/").split("/")[:5])
+
+
+def _this_attempt(artifact: str, name: str):
+    """`name` under THIS attempt's prefix, or None. Never a sibling attempt's copy.
+
+    `MS.find_up` climbs two levels, which is exactly right for the pack layout (`<attempt>/out/<gid>` ->
+    `<attempt>`) and exactly wrong for the single-group one, where the roster artifact IS the attempt
+    prefix — two levels then land on `<session>/<group>`, the sibling-attempt trap `matrix_s3.find_up`
+    documents and forbids. The level bound alone cannot close it, because the same bound has to mean two
+    different depths on the two layouts. Anchoring on the attempt prefix does.
+
+    Caught live on 2026-09-03: a relaunched `3b_beh/pinfix1` was marked FAILED three minutes after launch
+    from the previous attempt's `3b_beh/rs1/STATUS`, with its instance still running and no marker of its
+    own anywhere. Before the session fix above this was invisible, because `collect` never looked."""
+    return MS.find(attempt_root(artifact), name)
+
+
 def cell_outcome(artifact: str):
     """(status, reason) for one artifact prefix; (None, reason) while it is still in flight.
 
     The two lanes signal completion differently, and NEITHER key is built by string surgery on the
     artifact handle — both are resolved by listing (`scripts/matrix_s3`):
-      AWS   `STATUS` at the JOB prefix, whose body ends `exit=<n>`. For the pack lane that prefix is two
-            levels ABOVE the cell artifact (`<attempt>/out/<gid>`), so it needs `find_up`, not `find`.
+      AWS   `STATUS` at the JOB prefix, whose body ends `exit=<n>`. It is resolved under THIS attempt's
+            root (`_this_attempt`), which covers both AWS layouts — the pack lane's cell artifact sits two
+            levels below it, the single-group lane's artifact IS it — and can never reach a sibling
+            attempt's marker, which a level-counting climb does on the single-group lane.
       Vast  NO STATUS is ever written. A cell is done when `cells/<cid>/_done.json` exists (run_cells
             writes it only after re-listing S3 and verifying every artifact's size), and the rental is
             over when `_rental_complete.json` sits at the rental root. A rental that completed without
@@ -115,7 +144,7 @@ def cell_outcome(artifact: str):
     it did not need. `out/pipeline_status.json` carries each step's OWN state and returncode, so it is
     the per-step authority and is read first; a step still `running`, or one the pipeline aborted before
     reaching, is absent or unfinished here and falls through to the pack marker as before."""
-    ps = MS.find_up(artifact, "pipeline_status.json")
+    ps = _this_attempt(artifact, "pipeline_status.json")
     gid = artifact.rstrip("/").rsplit("/", 1)[-1]
     if ps is not None and "/attempts/" not in ps:
         mine = [s for s in json.loads(s3_text(ps)).get("steps", []) if s.get("name") == gid]
@@ -123,7 +152,7 @@ def cell_outcome(artifact: str):
             st = mine[0]["state"]
             return ("DONE" if st == "ok" else "FAILED"), \
                    f"pipeline step {gid} {st} (rc={mine[0].get('returncode')})"
-    key = MS.find_up(artifact, "STATUS")
+    key = _this_attempt(artifact, "STATUS")
     if key is not None and "/attempts/" not in key:
         body = s3_text(key)
         return ("DONE" if body.endswith("exit=0") else "FAILED"), f"STATUS {body}"
@@ -635,7 +664,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["plan", "go", "collect", "mark", "fill"])
     ap.add_argument("--pack", default="", help="comma list of '+'-joined group ids, each pack = one instance")
-    ap.add_argument("--session", default="S1")
+    # `plan`/`go` act on ONE session and keep defaulting to S1 (`fill` reads the session off each QUEUE
+    # entry and never consults this flag at all). `collect` does NOT: a terminal
+    # marker is a fact about a finished job, not about a session, and the roster runs S1..S8 at once. With
+    # a per-session default `collect` swept only S1 — which has held no RUNNING cell since wave 1 — so it
+    # printed `{}` while 128 cells in S2..S8 sat on written STATUS markers for ever, over-reporting work in
+    # flight and never folding a finished result. `--session` stays available as an explicit FILTER.
+    ap.add_argument("--session", default=None,
+                    help="plan/go: the session to act on (default S1). collect: optional filter; "
+                         "the default sweeps EVERY session, because a STATUS marker closes its cells "
+                         "whatever session queued them.")
     ap.add_argument("--groups", default="")
     ap.add_argument("--attempt", default=None)
     ap.add_argument("--smoke", action="store_true")
@@ -655,27 +693,35 @@ def main():
                 c["status"] = a.status; c["reason"] = a.why
         save(r); print("marked", a.group, a.status); return
     if a.cmd == "collect":
-        arts = sorted({c["artifact"] for c in r["cells"]
-                       if c["status"] == "RUNNING" and c["session"] == a.session and c.get("artifact")})
+        def mine(c):
+            return (c["status"] == "RUNNING" and c.get("artifact")
+                    and (a.session is None or c["session"] == a.session))
+        arts = sorted({c["artifact"] for c in r["cells"] if mine(c)})
+        scope = f"session {a.session}" if a.session else f"all sessions ({len(set(c['session'] for c in r['cells'] if mine(c)))})"
+        print(f"collect: {len(arts)} RUNNING artifact prefix(es) over {scope}")
         outcome = {p: cell_outcome(p) for p in arts}          # every S3 read happens BEFORE the roster write
         r = load()          # re-read: a background fill loop may have rewritten the roster while we listed
+        closed = 0
         for c in r["cells"]:
-            if c["status"] == "RUNNING" and c["session"] == a.session and c.get("artifact") in outcome:
+            if mine(c) and c["artifact"] in outcome:
                 st, why = outcome[c["artifact"]]
                 if st is None:
                     continue
                 c["status"], c["reason"] = st, why
+                closed += 1
         save(r)
         print(json.dumps({p: list(v) for p, v in outcome.items()}, indent=1))
         pend = [p for p, (st, _) in outcome.items() if st is None]
+        print(f"closed {closed} cell(s); {len(pend)} prefix(es) still in flight")
         if pend:
             print(f"no completion signal yet, still RUNNING: {pend}")
         return
-    g = groups_for(r, a.session)
+    session = a.session or "S1"          # plan/go act on ONE session; collect above sweeps them all
+    g = groups_for(r, session)
     attempt = a.attempt or time.strftime("%m%d%H%M")
     if a.pack:
         for pack in a.pack.split(","):
-            prefix, gids, up, run = pack_cmd(pack, g, r, a.session, attempt, a.smoke)
+            prefix, gids, up, run = pack_cmd(pack, g, r, session, attempt, a.smoke)
             print(f"\n[PACK {pack}] {sum(len(g[x]['cells']) for x in gids)} cells → {prefix}\n  {up}\n  {run}")
             if a.cmd == "go":
                 subprocess.run(up, shell=True, check=True)
@@ -693,7 +739,7 @@ def main():
         return
     want = [x for x in a.groups.split(",") if x] or list(g)
     for gid in want:
-        e = g[gid]; prefix, cmd = cmd_for(gid, e, a.session, attempt, a.smoke, r=r)
+        e = g[gid]; prefix, cmd = cmd_for(gid, e, session, attempt, a.smoke, r=r)
         print(f"\n[{gid}] lane={e['lane']} cells={len(e['cells'])} → {prefix}\n  {cmd}")
         if a.cmd == "go" and not e["lane"].startswith("vast") and e["kind"] != "other":
             out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
