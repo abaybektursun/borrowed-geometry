@@ -2208,3 +2208,41 @@ outside this session — 42 cells RUNNING→NEW on rows 1a/2/2-10B with the `Nam
 reason. That is a legitimate operator action, not corruption, and the four cells appended here survived
 it; but "one writer" was not true while the audit ran, which is precisely the condition `a62dcdf0`'s own
 Rule 0 exists to end.
+
+---
+
+## 2026-09-03 22:55 — the remaining matrix is a dependency chain, not a scheduling problem
+
+Recorded because it changes how the rest of the program should be resourced, and because the obvious
+reading of the roster ("the Vast lane is idle, launch more work there") is wrong.
+
+Of the 49 unrun cells, **36 cannot start until a behaviour artifact exists** (`needs_beh` on every
+`matrix_recovery` group in S2, S3 and S5). Only three groups are dependency-free right now: `6_beh`
+(12 cells), `ctrl-g1_ppl` and `ctrl-g2_ppl`. So the critical path is not capacity. It is the behaviour
+cells that are running or failed.
+
+That makes today's two failures more expensive than their cell count suggests. `3b_beh` (Qwen3-4B →
+Molmo2, the only 2025-production-VLM install row) gates 12 downstream S5 cells plus 2 for `3c-Act`:
+**one failed pack blocks 14 cells.** `1b-pi0_beh` gates `1b-pi0_rec_r512`.
+
+**Structural note on the Vast lane.** `scripts/matrix_vast.py:89` asserts `"{beh_prefix}" not in args`,
+so the Vast lane refuses every cell that depends on a behaviour artifact — i.e. all 36. The assert is
+conservative rather than necessary: the artifact lives in S3 and both lanes read S3. It costs nothing
+today, because no install row has banked a behaviour artifact for those cells to depend on, so the
+dependency is unsatisfiable on either lane. It becomes a real constraint the moment the first install
+row lands, and should be revisited then, not now.
+
+**Allocation decision, recorded with its reasoning.** Vast currently offers 3 Hopper cards, cheapest
+$4.333/hr, so the 3 h manifest cap prices a rental at ~$13 against $28.40 remaining of the $30 ceiling
+($1.60 realised over 3 rentals). AWS has 2 free slots of 4 and is cheaper per unit work. The only thing
+Vast could buy right now is `6_beh`, a benign control row. That row did gain importance when confound 33
+disqualified ctrl-g1 as the benign baseline — the "benign tune loses ≤ 0.2" prediction now rests on
+ctrl-g2 and rows 5 / 5b / 6 / 3a / 3c-ER — but spending 43 % of the remaining Vast budget on a control
+while the critical path is a broken install row is the wrong order. Vast is held until `3b_beh` banks or
+the AWS slots fill.
+
+**Warning for the final report.** The roster's RUNNING count has twice over-stated work in flight,
+because `collect` did not fold terminal `STATUS` markers (three packs finished and the roster still read
+them as running). Two independent counters exist — the roster and the S3 markers — and nothing
+reconciles them automatically. A reconciliation check belongs in `matrix_check.py` beside the coverage
+test, and until it exists no RUNNING count in this program should be quoted without listing markers.
