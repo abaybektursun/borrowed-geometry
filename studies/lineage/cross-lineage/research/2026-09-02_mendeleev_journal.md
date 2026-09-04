@@ -2516,3 +2516,61 @@ blocked by `controller.ship`, which refuses to ship code whose `infra/` tree has
 **AWS** GPU instance, so with the G quota at 32/32 it cannot run, and therefore Vast cannot launch. The
 lane that exists to add capacity when AWS is full is unusable exactly when AWS is full. Recorded as a
 defect; the workaround tonight is to let AWS take the remaining packs through the auto-fill loop.
+
+---
+
+## 2026-09-03 23:35 — CORRECTION to the 23:25 entry, and what the effect's standing actually is
+
+**The correction.** The 23:25 entry reported the 2-10B tokenizer gate as `S_family VALID` with accuracy
+invariance 0.021 inside a 0.03 tolerance, and quoted the headline from the **confirmation** half. Those
+are different halves. Read again from the artifact:
+
+- discovery: `S_family VALID`, |Δacc| = 0.021 ≤ 0.03
+- confirmation: **`VOID-tokenizer` — the measurement is surface-dependent, |Δacc| = 0.035 > 0.03**
+
+So the sealed half whose numbers carry the headline is the half whose letter readout fails its own
+tokenizer gate. I quoted discovery's gate beside confirmation's numbers. The gate was read correctly and
+attributed to the wrong half.
+
+**What survives the correction, which is most of it.** The letter-versus-content gap does not depend on
+the choice of surface, of baseline, or of half. All eight paired bootstraps (10 000 resamples) exclude
+zero:
+
+| half | surface | vs text-only baseline | vs shelled baseline |
+|---|---|---|---|
+| discovery | scored | +0.478 [+0.321, +0.644] | +0.626 [+0.424, +0.854] |
+| discovery | native | +0.333 [+0.170, +0.496] | +0.479 [+0.283, +0.704] |
+| confirmation | scored | +0.466 [+0.271, +0.661] | +0.691 [+0.444, +0.972] |
+| confirmation | native | +0.346 [+0.157, +0.545] | +0.517 [+0.266, +0.847] |
+
+**What does NOT survive is the formal verdict.** `H_split` additionally requires `S_lost ≥ 0.6`. On the
+native surface — the one the model actually emits, carrying 0.92 of its probability mass — `S_lost` is
+0.514 to 0.594 and misses that conjunct, so the verdict is INDETERMINATE. And the sealed half is
+`VOID-tokenizer` regardless. **The correct statement is therefore: a large, robust, well-controlled gap
+in the data, with no confirmed pre-registered verdict behind it.** Under the discovery/confirmation
+discipline the confirmation half is the headline, and this one is void on the instrument.
+
+## The shell confound does not generalise — it is worse on the record it was found on
+
+The recompute (`2026-09-03_shell_confound_recompute.md`) settles the question the 23:12 entry left open,
+by holding the model constant and changing only the shell:
+
+| row | shell-alone S−K gap (disc / conf) |
+|---|---|
+| row 2 smoke, n=57 | **+0.181 / +0.372** |
+| row 1a, n=285 | −0.050 / VOID |
+| row 2-10B, n=285 | −0.055 / −0.214 |
+
+On both full-scale rows the shell damages **cloze as much as or more than letters**, so it cannot be the
+source of a letter-versus-content split there. The confound is real and severe on the 57-item smoke where
+it was found, and it is not a general generator of the effect. The 23:12 entry's caution was right and
+its worry was local.
+
+**Two further facts from the recompute that change the roster's meaning.**
+1. **Row 2 has no full-scale `after` arm at all.** Both 285-item attempts died at `throughput_before`
+   with only the healthy arm banked. The row the program's C1/C14/C15 claims live on has a 57-item smoke
+   and nothing else, and on that smoke no arm clears the split bar under any contrast. There is no row-2
+   headline here to defend or to lose. It is relaunched as of 23:30.
+2. **Row 1a has never produced a scoreable split verdict.** Through the shell every healthy margin is
+   below `MIN_HEALTHY_MARGIN = 0.15`. Off the shell, discovery clears at 0.381 and confirmation stays
+   VOID because its K margin is 0.1465 — **one item under the bar.**
