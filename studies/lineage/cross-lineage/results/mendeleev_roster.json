@@ -23,7 +23,7 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C2"
    ],
@@ -36,7 +36,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:S-k",
@@ -44,7 +44,7 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -52,7 +52,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:F1",
@@ -60,7 +60,7 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -68,7 +68,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:F2",
@@ -76,7 +76,7 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -84,7 +84,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:F3",
@@ -92,7 +92,7 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -100,7 +100,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:F4",
@@ -108,7 +108,7 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -116,7 +116,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:F5",
@@ -124,7 +124,7 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -132,7 +132,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:H",
@@ -140,7 +140,7 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -148,7 +148,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:K",
@@ -156,7 +156,7 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C2"
    ],
@@ -171,7 +171,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:RFP",
@@ -179,7 +179,7 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C2"
    ],
@@ -192,7 +192,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:ppl",
@@ -217,13 +217,13 @@
    "col": "ppl-rerun",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_ppl/af28/out/1a_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 1a_ppl ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring.",
    "handle": "i-049c093aaca9a22b3",
    "group": "1a_ppl"
   },
@@ -233,7 +233,7 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C2"
    ],
@@ -246,7 +246,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1a:G",
@@ -254,14 +254,14 @@
    "col": "G",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
    "group": "1a_graft",
-   "reason": "STATUS exit=1",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring.",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -270,7 +270,7 @@
    "col": "W",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_graft",
    "est_gpu_h": 0.8,
@@ -280,7 +280,7 @@
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
    "group": "1a_graft",
-   "reason": "STATUS exit=1",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring.",
    "handle": "i-0ca2ffeb71a587e74"
   },
   {
@@ -289,7 +289,7 @@
    "col": "REC-r512",
    "session": "S3",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [
     "C16"
    ],
@@ -302,7 +302,7 @@
    ],
    "handle": "i-09bf690f33445bacd",
    "group": "1a_rec_r512",
-   "reason": "pipeline step 1a_rec_r512 failed (rc=1)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1b-pi0:S",
@@ -826,7 +826,7 @@
    "col": "S",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C1"
    ],
@@ -839,7 +839,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:S-k",
@@ -847,7 +847,7 @@
    "col": "S-k",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -855,7 +855,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:F1",
@@ -863,7 +863,7 @@
    "col": "F1",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -871,7 +871,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:F2",
@@ -879,7 +879,7 @@
    "col": "F2",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -887,7 +887,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:F3",
@@ -895,7 +895,7 @@
    "col": "F3",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -903,7 +903,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:F4",
@@ -911,7 +911,7 @@
    "col": "F4",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -919,7 +919,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:F5",
@@ -927,7 +927,7 @@
    "col": "F5",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -935,7 +935,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:H",
@@ -943,7 +943,7 @@
    "col": "H",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -951,7 +951,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:K",
@@ -959,7 +959,7 @@
    "col": "K",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C1"
    ],
@@ -974,7 +974,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:RFP",
@@ -982,7 +982,7 @@
    "col": "RFP",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -990,7 +990,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:ppl",
@@ -1015,13 +1015,13 @@
    "col": "ppl-rerun",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S1/2_ppl/af28/out/2_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 2_ppl ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'.",
    "handle": "i-06aa6da03a65431fc",
    "group": "2_ppl"
   },
@@ -1031,7 +1031,7 @@
    "col": "A",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -1039,7 +1039,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:TQ",
@@ -1047,7 +1047,7 @@
    "col": "TQ",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -1055,7 +1055,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:U",
@@ -1063,7 +1063,7 @@
    "col": "U",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
@@ -1071,7 +1071,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:P",
@@ -1079,7 +1079,7 @@
    "col": "P",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
@@ -1087,7 +1087,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:O",
@@ -1095,7 +1095,7 @@
    "col": "O",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C5"
    ],
@@ -1108,7 +1108,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:G",
@@ -1116,7 +1116,7 @@
    "col": "G",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C4"
    ],
@@ -1129,7 +1129,7 @@
    ],
    "handle": "i-0ecda36bf91b16313",
    "group": "2_graft",
-   "reason": "pipeline step 2_graft ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:W",
@@ -1137,7 +1137,7 @@
    "col": "W",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C5"
    ],
@@ -1153,7 +1153,7 @@
    ],
    "handle": "i-0ecda36bf91b16313",
    "group": "2_graft",
-   "reason": "pipeline step 2_graft ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:REC-full",
@@ -1161,7 +1161,7 @@
    "col": "REC-full",
    "session": "S2",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
@@ -1173,7 +1173,7 @@
    "launched_sha": "7d760d40",
    "launched_at": "2026-09-04T15:54:19Z",
    "handle": "i-0af1b85eca0fc546d",
-   "reason": "pipeline step 2_rec_full failed (rc=-9)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:REC-r512",
@@ -1181,7 +1181,7 @@
    "col": "REC-r512",
    "session": "S2",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [
     "C14",
     "C15"
@@ -1200,7 +1200,7 @@
    "launched_sha": "2706d394",
    "launched_at": "2026-09-04T14:43:47Z",
    "handle": "i-0a05df9570db00818",
-   "reason": "pipeline step 2_rec_r512 failed (rc=1)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:REC-r64",
@@ -1208,14 +1208,15 @@
    "col": "REC-r64",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "5c:K-posctrl"
-   ]
+   ],
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:REH",
@@ -1223,7 +1224,7 @@
    "col": "REH",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
@@ -1235,7 +1236,7 @@
    "launched_sha": "2706d394",
    "launched_at": "2026-09-04T14:43:47Z",
    "handle": "i-0a05df9570db00818",
-   "reason": "STATUS exit=1"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:GB",
@@ -1243,7 +1244,7 @@
    "col": "GB",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.5,
    "est_usd": 1.2,
@@ -1255,7 +1256,7 @@
    "launched_sha": "2706d394",
    "launched_at": "2026-09-04T14:43:47Z",
    "handle": "i-0a05df9570db00818",
-   "reason": "STATUS exit=1"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:SUB",
@@ -1263,7 +1264,7 @@
    "col": "SUB",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.1,
@@ -1271,7 +1272,8 @@
    "depends_on": [
     "2:REC-r512",
     "2:IM"
-   ]
+   ],
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:IM",
@@ -1279,13 +1281,14 @@
    "col": "IM",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 4.0,
    "est_usd": 9.0,
    "depends_on": [],
-   "note": "runs BEFORE SUB in the same pack: the arith IM adapter is SUB's unrelated-update null (\u00a76.6)"
+   "note": "runs BEFORE SUB in the same pack: the arith IM adapter is SUB's unrelated-update null (\u00a76.6)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:INS",
@@ -1307,14 +1310,14 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1323,14 +1326,14 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1339,14 +1342,14 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1355,14 +1358,14 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1371,14 +1374,14 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1387,14 +1390,14 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1403,14 +1406,14 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1419,14 +1422,14 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1435,7 +1438,7 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
@@ -1444,7 +1447,7 @@
     "5c:K-posctrl"
    ],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1453,14 +1456,14 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1486,13 +1489,13 @@
    "col": "ppl-rerun",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_ppl/af30/out/2-10B_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 2-10B_ppl ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0f9fc41e463ef7fe6",
    "group": "2-10B_ppl"
   },
@@ -1502,7 +1505,7 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C17"
    ],
@@ -1514,7 +1517,7 @@
     "C17"
    ],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -1537,7 +1540,7 @@
    "col": "REC-r512",
    "session": "S3",
    "lane": "vast80",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
@@ -1545,7 +1548,8 @@
    "depends_on": [
     "5c:K-posctrl",
     "2:recipe-invariance"
-   ]
+   ],
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed."
   },
   {
    "id": "3a:S",
@@ -2890,7 +2894,7 @@
    "col": "S",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C13"
    ],
@@ -2903,7 +2907,7 @@
    ],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:S-k",
@@ -2911,7 +2915,7 @@
    "col": "S-k",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -2919,7 +2923,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:F1",
@@ -2927,7 +2931,7 @@
    "col": "F1",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -2935,7 +2939,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:F2",
@@ -2943,7 +2947,7 @@
    "col": "F2",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -2951,7 +2955,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:F3",
@@ -2959,7 +2963,7 @@
    "col": "F3",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -2967,7 +2971,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:F4",
@@ -2975,7 +2979,7 @@
    "col": "F4",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -2983,7 +2987,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:F5",
@@ -2991,7 +2995,7 @@
    "col": "F5",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -2999,7 +3003,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:H",
@@ -3007,7 +3011,7 @@
    "col": "H",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -3015,7 +3019,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:K",
@@ -3023,7 +3027,7 @@
    "col": "K",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [
     "C13"
    ],
@@ -3038,7 +3042,7 @@
    ],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:RFP",
@@ -3046,7 +3050,7 @@
    "col": "RFP",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -3054,7 +3058,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:ppl",
@@ -3062,7 +3066,7 @@
    "col": "ppl",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -3070,7 +3074,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:U",
@@ -3078,7 +3082,7 @@
    "col": "U",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.05,
@@ -3086,7 +3090,7 @@
    "depends_on": [],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5:INS",
@@ -3278,12 +3282,12 @@
    "col": "S",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3294,12 +3298,12 @@
    "col": "S-k",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3310,12 +3314,12 @@
    "col": "F1",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3326,12 +3330,12 @@
    "col": "F2",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3342,12 +3346,12 @@
    "col": "F3",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3358,12 +3362,12 @@
    "col": "F4",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3374,12 +3378,12 @@
    "col": "F5",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3390,12 +3394,12 @@
    "col": "H",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3406,12 +3410,12 @@
    "col": "K",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3422,12 +3426,12 @@
    "col": "RFP",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3455,13 +3459,13 @@
    "col": "ppl-rerun",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S1b/5c_ppl/af33/out/5c_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step 5c_ppl ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "handle": "i-07174e809ca0fa37a",
    "group": "5c_ppl"
   },
@@ -3471,12 +3475,12 @@
    "col": "P",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -3487,12 +3491,12 @@
    "col": "G",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
-   "reason": "pipeline step 5c_graft ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_graft/af68/out/5c_graft",
    "handle": "i-0760321d79327a135",
    "group": "5c_graft"
@@ -3503,7 +3507,7 @@
    "col": "W",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
@@ -3511,7 +3515,7 @@
     "5c:G"
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
-   "reason": "pipeline step 5c_graft ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_graft/af68/out/5c_graft",
    "handle": "i-0760321d79327a135",
    "group": "5c_graft"
@@ -4475,7 +4479,7 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4483,7 +4487,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:S-k",
@@ -4491,7 +4495,7 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4499,7 +4503,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:F1",
@@ -4507,7 +4511,7 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4515,7 +4519,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:F2",
@@ -4523,7 +4527,7 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4531,7 +4535,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:F3",
@@ -4539,7 +4543,7 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4547,7 +4551,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:F4",
@@ -4555,7 +4559,7 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4563,7 +4567,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:F5",
@@ -4571,7 +4575,7 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4579,7 +4583,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:H",
@@ -4587,7 +4591,7 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4595,7 +4599,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:K",
@@ -4603,7 +4607,7 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4613,7 +4617,7 @@
    ],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:RFP",
@@ -4621,7 +4625,7 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4629,7 +4633,7 @@
    "depends_on": [],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "ctrl-g1:ppl",
@@ -4654,13 +4658,13 @@
    "col": "ppl-rerun",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_ppl_ctrl-g2_ppl/af37/out/ctrl-g1_ppl",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "reason": "pipeline step ctrl-g1_ppl ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33).",
    "handle": "i-0a805a806929a54b5",
    "group": "ctrl-g1_ppl"
   },
@@ -4670,7 +4674,7 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -4680,7 +4684,7 @@
    "group": "1a_beh",
    "artifact": "results/mdl/S3/1a_beh/af40/out/1a_beh",
    "handle": "i-09c5e80b5dcdfcfe6",
-   "reason": "pipeline step 1a_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Baseline is the 3-way-different chimera: different embedding table, different output head, blank image. Base reads 0.4456 as plain text vs 0.2912 through that arm \u2014 gap 0.1544, tolerance 0.05. Also VOID-tokenizer under the rule as frozen. Re-run against before-text with surface-agnostic letter scoring."
   },
   {
    "id": "1b-pi0:K-shuffle-null",
@@ -4724,7 +4728,7 @@
    "col": "K-shuffle-null",
    "session": "S1",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -4734,7 +4738,7 @@
    "group": "2_beh",
    "artifact": "results/mdl/S1/2_beh/af71/out/2_beh",
    "handle": "i-0f458e9b84ff53d3e",
-   "reason": "pipeline step 2_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2-10B:K-shuffle-null",
@@ -4742,7 +4746,7 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/2-10B_beh/rs1/out/2-10B_beh",
    "est_gpu_h": 0.15,
@@ -4751,7 +4755,7 @@
     "5c:K-posctrl"
    ],
    "group": "2-10B_beh",
-   "reason": "pipeline step 2-10B_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed.",
    "handle": "i-0656283085033f33c"
   },
   {
@@ -4846,7 +4850,7 @@
    "col": "K-shuffle-null",
    "session": "S8",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S8/5_beh/rs1/out/5_beh",
    "est_gpu_h": 0.15,
@@ -4856,7 +4860,7 @@
    ],
    "handle": "i-01fc739f949e3bffe",
    "group": "5_beh",
-   "reason": "pipeline step 5_beh ok (rc=0)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6,S7). Reads VALID only under the post-freeze tokenizer rule; VOID-tokenizer under the rule as frozen. Declares benign/pt with no banked weight delta, so the kind<->delta band has never fired on it."
   },
   {
    "id": "5b:K-shuffle-null",
@@ -4880,14 +4884,14 @@
    "col": "K-shuffle-null",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -4966,7 +4970,7 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": "results/mdl/S3/ctrl-g1_beh_ctrl-g2_beh/op24/out/ctrl-g1_beh",
    "est_gpu_h": 0.15,
@@ -4976,7 +4980,7 @@
    ],
    "handle": "i-0285dccf16cbc76f8",
    "group": "ctrl-g1_beh",
-   "reason": "STATUS exit=0"
+   "reason": "INVALIDATED 2026-09-04 (TODO S6). Its VOID stamp cites a rule clause retired on 2026-09-03; under the current rule it would pass. Status is genuinely unknown, and if it passes then a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. Also a checkpoint change, not an instruction tune (confound 33)."
   },
   {
    "id": "2:REC-permuted-label-ctrl",
@@ -4984,14 +4988,15 @@
    "col": "REC-permuted-label-ctrl",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "2:REC-r512"
-   ]
+   ],
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "3b:REC-permuted-label-ctrl",
@@ -5014,7 +5019,7 @@
    "col": "REC-r512-scratch",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [
     "C15"
    ],
@@ -5026,7 +5031,8 @@
    ],
    "reproduces": [
     "C15"
-   ]
+   ],
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2-10B:REC-r512-scratch",
@@ -5034,7 +5040,7 @@
    "col": "REC-r512-scratch",
    "session": "S3",
    "lane": "vast80",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
@@ -5042,7 +5048,7 @@
    "depends_on": [
     "2-10B:REC-r512"
    ],
-   "reason": "lane corrected aws -> vast80 2026-09-03: spec \u00a711.2 puts the 10B r512 recovery at ~51 GB, 'it does not fit the L40S', and infra/vast/manifests/mdl_rec_r512_row2-10B.json already carries this fair-scratch twin beside the rec arm in ONE Hopper rental"
+   "reason": "INVALIDATED 2026-09-04 (TODO S2,S3,S6). Letter read two ways differs by 0.0351 (tolerance 0.03); cloze arm fails blank-image parity; chimera baseline. Under the rule as FROZEN this row is VOID on BOTH halves \u2014 the v4->v5 threshold change flipped its discovery half VOID->VALID after the data existed."
   },
   {
    "id": "3b:REC-r512-scratch",
@@ -5114,7 +5120,7 @@
    "col": "REC-full-scratch",
    "session": "S2",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
@@ -5127,7 +5133,7 @@
    "launched_sha": "7d760d40",
    "launched_at": "2026-09-04T15:54:19Z",
    "handle": "i-0af1b85eca0fc546d",
-   "reason": "STATUS exit=1"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:REC-r64-scratch",
@@ -5135,7 +5141,7 @@
    "col": "REC-r64-scratch",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 1.5,
@@ -5143,7 +5149,8 @@
    "depends_on": [
     "2:REC-r64"
    ],
-   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)"
+   "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "2:REC-healthy-trained",
@@ -5151,7 +5158,7 @@
    "col": "REC-healthy-trained",
    "session": "S2",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.7,
    "est_usd": 1.5,
@@ -5162,7 +5169,7 @@
    "launched_sha": "610716cf",
    "launched_at": "2026-09-04T15:38:08Z",
    "handle": "i-004910e412a3feee1",
-   "reason": "pipeline step 2_rec_healthy_trained failed (rc=1)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "3b:REC-full-scratch",
@@ -5221,12 +5228,12 @@
    "col": "K-posctrl",
    "session": "S1b",
    "lane": "aws",
-   "status": "DONE",
+   "status": "VOID",
    "claim_ids": [],
    "est_gpu_h": 0.2,
    "est_usd": 0.5,
    "depends_on": [],
-   "reason": "pipeline step 5c_beh ok (rc=0)",
+   "reason": "INVALIDATED 2026-09-04 (TODO S9). Positive control whose LANGUAGE is also destroyed: after-model perplexity 9.85e9, fluency_broken true. Its floor-level scores are not clean evidence that only knowledge was removed, and grafting healthy residuals restores it to R~1.017, so the content is still readable. Needs a positive control that damages knowledge without breaking fluency.",
    "artifact": "results/mdl/S1b/5c_beh_5c_graft/op23/out/5c_beh",
    "handle": "i-072b6b562077be087",
    "group": "5c_beh"
@@ -5237,7 +5244,7 @@
    "col": "recipe-invariance",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "VOID",
    "claim_ids": [],
    "artifact": null,
    "est_gpu_h": 0.0,
@@ -5246,7 +5253,8 @@
     "2:REC-full",
     "2:REC-r512",
     "2:REC-r64"
-   ]
+   ],
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "4:REC-hosted",
@@ -5284,7 +5292,7 @@
    "col": "NOETHER-W1",
    "session": "S7",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "VOID",
    "artifact": "results/mdl/S7/noether_W1/af27/out/noether_W1",
    "claim_ids": [
     "C12"
@@ -5294,7 +5302,7 @@
    "depends_on": [],
    "handle": "i-040877ffebd945a29",
    "group": "noether_W1",
-   "reason": "pipeline step noether_W1 failed (rc=1)"
+   "reason": "INVALIDATED 2026-09-04 (TODO S1,S2,S3,S4). Chimera baseline (gap 0.0667 > 0.05); preflight_c1 FAILS on cloze-healthy (97.5% agreement vs 99% required, 7 of 285 items); VOID-tokenizer under the rule as frozen. Also must be re-run against paligemma2-3b-MIX to separate 'never taught the format' from 'knowledge destroyed'."
   },
   {
    "id": "noether:W2W3",

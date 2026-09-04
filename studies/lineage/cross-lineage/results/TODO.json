@@ -1,14 +1,14 @@
 {
- "generated": "2026-09-04T17:32Z",
- "commit": "d7448f95",
+ "generated": "2026-09-04T17:40Z",
+ "commit": "fde05cb4",
  "roster": {
-  "total": 328,
-  "done": 144,
-  "void": 36,
+  "void": 141,
+  "new": 24,
+  "parked": 79,
+  "done": 58,
+  "failed": 7,
   "running": 19,
-  "failed": 17,
-  "unrun": 33,
-  "parked": 79
+  "total": 328
  },
  "priority_key": {
   "0": "decides whether any headline number is real",
@@ -17,11 +17,11 @@
   "3": "infrastructure"
  },
  "counts": {
-  "P0": 3,
-  "P1": 10,
-  "P2": 8,
+  "P0": 5,
+  "P1": 12,
+  "P2": 10,
   "P3": 1,
-  "total": 22
+  "total": 28
  },
  "todo": [
   {
@@ -59,6 +59,51 @@
    "cost": "small code change + rerun affected rows",
    "blocked_by": [],
    "status": "NOT_STARTED"
+  },
+  {
+   "id": "X2",
+   "p": 0,
+   "area": "rerun",
+   "title": "Re-run row 2 (Gemma-2 2B -> PaliGemma-2 3B)",
+   "cells": 33,
+   "invalidated_because": [
+    "chimera baseline, gap 0.0667 > 0.05",
+    "preflight_c1 FAIL: 97.5% vs 99% required, 7/285 items",
+    "VOID-tokenizer under the rule as frozen"
+   ],
+   "must_change_before_rerun": [
+    "S2 use before-text as baseline",
+    "S3 surface-agnostic letter scoring",
+    "S1 also run the -mix checkpoint"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.5649 -> 0.2456",
+    "cloze": "0.4632 -> 0.3298"
+   },
+   "status": "BLOCKED_ON:S1,S2,S3"
+  },
+  {
+   "id": "X2B",
+   "p": 0,
+   "area": "rerun",
+   "title": "Re-run row 2-10B (Gemma-2 9B -> PaliGemma-2 10B)",
+   "cells": 15,
+   "invalidated_because": [
+    "letter read two ways differs 0.0351 > 0.03",
+    "cloze fails blank-image parity",
+    "chimera baseline",
+    "VOID on BOTH halves under the rule as frozen"
+   ],
+   "must_change_before_rerun": [
+    "S2",
+    "S3"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.7368 -> 0.3895",
+    "cloze": "0.5333 -> 0.4632"
+   },
+   "note": "This row carried the headline. Nothing replaces it until this re-runs.",
+   "status": "BLOCKED_ON:S2,S3"
   },
   {
    "id": "A1",
@@ -153,6 +198,43 @@
    "status": "OPEN"
   },
   {
+   "id": "X1A",
+   "p": 1,
+   "area": "rerun",
+   "title": "Re-run row 1a (Gemma-1 2B -> PaliGemma-1)",
+   "cells": 16,
+   "invalidated_because": [
+    "chimera baseline, gap 0.1544 = 3x tolerance",
+    "VOID-tokenizer under the rule as frozen"
+   ],
+   "must_change_before_rerun": [
+    "S2",
+    "S3"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.4456 -> 0.2596",
+    "cloze": "0.3965 -> 0.3263 (cloze was never scoreable: base margin 0.1465 < 0.15)"
+   },
+   "status": "BLOCKED_ON:S2,S3"
+  },
+  {
+   "id": "XG1",
+   "p": 1,
+   "area": "rerun",
+   "title": "Re-run ctrl-g1 (Gemma-1 2B -> Gemma-1.1 2B Instruct)",
+   "cells": 12,
+   "invalidated_because": [
+    "VOID stamp cites a rule clause retired 2026-09-03; true status unknown",
+    "checkpoint change, not an instruction tune (confound 33)"
+   ],
+   "why_it_matters": "If it passes the current rule, a plain instruction-tune lost 0.0947 on MCQ with nothing flagging it. That would break the clean/suspect separation.",
+   "old_numbers_now_void": {
+    "mcq": "0.4456 -> 0.3509",
+    "cloze": "0.3965 -> 0.3930"
+   },
+   "status": "READY"
+  },
+  {
    "id": "B6",
    "p": 2,
    "area": "bug",
@@ -211,11 +293,59 @@
    "status": "ACKNOWLEDGED"
   },
   {
+   "id": "S9",
+   "p": 2,
+   "area": "science",
+   "title": "Design a positive control that does not also break fluency",
+   "cells": 16,
+   "question": "Can we prove the instrument detects knowledge removal, without the confound?",
+   "why": "5c is invalidated: its after-model perplexity is 9.85e9 (fluency_broken) so floor scores prove little, and grafting healthy residuals restores it to R~1.017 \u2014 the content is still readable.",
+   "old_numbers_now_void": {
+    "mcq": "0.6421 -> 0.2456",
+    "cloze": "0.4947 -> 0.2421"
+   },
+   "status": "NOT_STARTED"
+  },
+  {
+   "id": "X5",
+   "p": 2,
+   "area": "rerun",
+   "title": "Re-run row 5 (Gemma-3 4B -> Gemma-3 4B Instruct)",
+   "cells": 13,
+   "invalidated_because": [
+    "VALID only under the post-freeze tokenizer rule",
+    "declares benign/pt with no banked weight delta"
+   ],
+   "old_numbers_now_void": {
+    "mcq": "0.6421 -> 0.6140",
+    "cloze": "0.4947 -> 0.4561"
+   },
+   "status": "READY"
+  },
+  {
    "id": "R3",
    "p": 3,
    "area": "run",
    "title": "Vast lane idle; its code preflight needs an AWS GPU, so it cannot launch when AWS is full",
    "status": "OPEN"
   }
- ]
+ ],
+ "invalidated_2026_09_04": {
+  "cells": 105,
+  "rows": [
+   "1a",
+   "2",
+   "2-10B",
+   "5",
+   "5c",
+   "ctrl-g1"
+  ],
+  "surviving_rows_all_gates_clean": [
+   "3a",
+   "3b",
+   "3c-ER",
+   "ctrl-g2"
+  ],
+  "rule": "a row is invalidated if any validity check fails, or if its status depends on a threshold changed after the data existed"
+ }
 }
