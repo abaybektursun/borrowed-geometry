@@ -13,11 +13,11 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/Users/abaybektursun/projects/ntm-frozen-gemma-w15/infra/aws_pg/reconcile_tick.sh</string>
+    <string>/Users/abaybektursun/projects/interp_research-w15/infra/aws_pg/reconcile_tick.sh</string>
   </array>
   <key>StartInterval</key><integer>600</integer>
   <key>RunAtLoad</key><true/>
-  <key>StandardOutPath</key><string>/Users/abaybektursun/projects/ntm-frozen-gemma-w15/.pg_reconcile.launchd.log</string>
-  <key>StandardErrorPath</key><string>/Users/abaybektursun/projects/ntm-frozen-gemma-w15/.pg_reconcile.launchd.log</string>
+  <key>StandardOutPath</key><string>/Users/abaybektursun/projects/interp_research-w15/.pg_reconcile.launchd.log</string>
+  <key>StandardErrorPath</key><string>/Users/abaybektursun/projects/interp_research-w15/.pg_reconcile.launchd.log</string>
 </dict>
 </plist>

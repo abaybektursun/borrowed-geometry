@@ -95,7 +95,7 @@ because it is open. Window: weeks.
 6. A prose summary of an artifact is not the artifact. Never score a running job.
 7. Liveness from counters before any status claim; silence is not evidence.
 8. Order work by which cell decides the question; write the result doc after the adversarial audit.
-9. One writer per file. Every agent that writes code gets its own worktree (`../ntm-frozen-gemma-<name>`).
+9. One writer per file. Every agent that writes code gets its own worktree (`../interp_research-<name>`).
 10. The laptop is a control plane. Never run models, downloads, builds or training locally.
 
 ## 6. Infrastructure that carries (all on `main` as of 2026-09-04)

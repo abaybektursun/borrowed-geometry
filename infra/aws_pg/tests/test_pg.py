@@ -6,7 +6,7 @@ module-level ec2/s3 clients; monkey-patches time.sleep + _now so tests are insta
 deterministic.
 
 Run:
-    cd /Users/abaybektursun/projects/ntm-frozen-gemma-aws
+    cd /Users/abaybektursun/projects/interp_research-aws
     python -m pytest infra/aws_pg/tests/test_pg.py -v
 """
 from __future__ import annotations

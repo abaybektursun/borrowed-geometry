@@ -73,7 +73,7 @@ reported. They are not a gate and not a requirement.
 ## Process
 
 1. One writer per file. Every agent that writes code gets its own worktree
-   (`../ntm-frozen-gemma-<name>`), one branch per worktree. Never work on the shared main worktree.
+   (`../interp_research-<name>`), one branch per worktree. Never work on the shared main worktree.
 2. Order work by which measurement decides the question. Write the result document after the adversarial
    audit, not before.
 3. Report status only from a liveness check — a live instance ID or an artifact timestamp. Silence is not
@@ -82,7 +82,7 @@ reported. They are not a gate and not a requirement.
 5. Estimate in GPU-hours and run counts, never in engineering time.
 6. Science and infrastructure are separate: infrastructure incidents, cost and lifecycle go under
    `infra/**/operations/`, never into a research journal. Readiness is not progress.
-7. Never read `research-evaluation/` or `../ntm-frozen-gemma-audit`.
+7. Never read `research-evaluation/` or `../interp_research-audit`.
 
 ## Communication
 

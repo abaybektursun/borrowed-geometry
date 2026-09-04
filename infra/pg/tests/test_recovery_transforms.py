@@ -5,7 +5,7 @@ rendering (so IDENTITY reproduces the §0 anchor byte-for-byte), the fail-loud p
 control-anchored readout math (§6).
 
 Run:
-    cd /Users/abaybektursun/projects/ntm-frozen-gemma-w14r
+    cd /Users/abaybektursun/projects/interp_research-w14r
     python -m pytest infra/pg/tests/test_recovery_transforms.py -v
 """
 from __future__ import annotations
