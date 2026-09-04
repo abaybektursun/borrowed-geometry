@@ -277,7 +277,9 @@ def main():
         ok, why = handoff_ok(a.launch)
         orphans = running_without_handle(r)
         print(f"launch gate {a.launch}: handoff {'OK' if ok else 'FAIL'} ({why}); running-without-handle: {orphans or 'none'}")
-        rc = 0 if (ok and not orphans) else 1
+        # `rc =` OVERWROTE the coverage result (2026-09-03 audit), so `--coverage --launch S2` exited 0
+        # on a COVERAGE INCOMPLETE roster whenever the handoff gate happened to pass. Gates accumulate.
+        rc = rc or (0 if (ok and not orphans) else 1)
     if a.lint:
         bad = lint(a.lint)
         print(f"lint {a.lint}: {len(bad)} line(s) with a bare number and no claim ID / artifact path")

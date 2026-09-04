@@ -298,8 +298,10 @@ def _with_vision(run: str, args_list) -> str:
     return ("PG_DATASETS_VISION=1 " + run) if needs_vision_train(args_list) else run
 
 
-def cmd_for(gid, e, session, attempt, smoke):
+def cmd_for(gid, e, session, attempt, smoke, r=None):
     prefix = f"results/mdl/{session}/{gid}/{attempt}"
+    if r is not None:                      # the single-group launch path gets the same dependency gate
+        assert_deps(r, e["cells"], f"group {gid}", in_pack=set(e["cells"]))
     args = e["args"] + (" --smoke" if smoke else "")
     if e["lane"].startswith("vast"):
         return prefix, f"# VAST lane: manifest infra/vast/manifests/mdl_{gid}.json → python3 infra/vast/controller.py plan/rent ; cell args: {e['module']} {args}"
@@ -314,6 +316,9 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
     laptop never chains arms). steps.json is uploaded to the pack's prefix; each step writes out/<gid>/."""
     gids = pack.split("+")
     prefix = f"results/mdl/{session}/{pack.replace('+', '_')}/{attempt}"
+    # A dependency the roster declares is a GATE, not a note: refuse the pack, naming what is unmet.
+    cells = pack_cells(g, gids)
+    assert_deps(r, cells, f"pack {pack}", in_pack=set(cells))
     steps, weights, budget = [], set(), 0
     for gid in gids:
         e = g[gid]
@@ -369,6 +374,53 @@ def pack_cmd(pack, g, r, session, attempt, smoke):
                        f"--s3-prefix {prefix} --budget-min {min(budget, 1380)} --json --detach",
                        [st["args"] for st in steps])
     return prefix, gids, up, run
+
+
+def unmet_deps(r, cell_ids, in_pack=()):
+    """[(cell_id, dep_id, dep_status)] for every `depends_on` target of `cell_ids` that is not DONE.
+    A dependency riding in the SAME pack (`in_pack`) is sequenced ahead by the pipeline and is exempt.
+
+    DEFECT (2026-09-03 adversarial audit). `depends_on` (and `conditional_on`) are written onto 93 cells
+    by `matrix_roster_build` and were read by NOTHING — so "the knowledge-readout gate (5c:K-posctrl)
+    licenses every recovery cell" and "W is conditional on G finding a band" were prose in a JSON file,
+    not gates. A dependency that cannot refuse a launch is a comment.
+
+    DONE is the bar, exactly as written. A dep that is VOID or FAILED does not silently pass as
+    "finished": it is named with its status so an operator decides, which is the fail-loud behaviour —
+    a VOID K positive control means every K cell downstream of it is VOID, not licensed. An unknown dep
+    id is reported too; a roster that names a cell that does not exist must not launch quietly."""
+    by_id = {c["id"]: c for c in r["cells"]}
+    out = []
+    for cid in cell_ids:
+        for dep in (by_id.get(cid, {}).get("depends_on") or []):
+            if dep in in_pack:
+                continue
+            st = by_id[dep]["status"] if dep in by_id else "NO SUCH CELL IN THE ROSTER"
+            if st != "DONE":
+                out.append((cid, dep, st))
+    return out
+
+
+def assert_deps(r, cell_ids, what, in_pack=()):
+    """Refuse to build a launch command for a cell whose dependencies are unmet. Every launch path
+    (`fill`, `go --pack`, `go --groups`) goes through `pack_cmd` or `cmd_for`, and both call this."""
+    bad = unmet_deps(r, cell_ids, in_pack)
+    assert not bad, (
+        f"{what}: REFUSING to launch — unmet `depends_on` (the bar is DONE):\n" +
+        "\n".join(f"    {cid} depends on {dep}, which is {st}" for cid, dep, st in bad) +
+        "\n  Run the dependency first (`fill` defers such a pack by itself), or, if it is VOID/FAILED, "
+        "decide explicitly: a dependency that did not finish does not license the cell that needs it.")
+
+
+def pack_cells(g, gids):
+    return [cid for gid in gids for cid in g[gid]["cells"]]
+
+
+def dep_pending(r, g, gids):
+    """The `fill`-loop form of the same gate: DEFER a pack with unmet dependencies instead of aborting
+    the whole fill, so the rest of the queue keeps launching (the `beh_pending` pattern)."""
+    cells = pack_cells(g, gids)
+    return unmet_deps(r, cells, in_pack=set(cells))
 
 
 def beh_pending(r, g, gids):
@@ -540,6 +592,13 @@ def cmd_fill(r, smoke, attempt, dry):
             print(f"  defer [{sess} {pack}]: " + "; ".join(
                 f"{gid} needs row {row}'s behaviour metrics, which is {st}" for gid, row, st in pending))
             continue
+        deps = dep_pending(r, g, gids)
+        if deps:
+            # The roster's own `depends_on`, ENFORCED (2026-09-03 audit). `pack_cmd` asserts on this,
+            # which would take the whole fill down; here it defers, so the rest of the queue keeps going.
+            print(f"  defer [{sess} {pack}]: unmet depends_on — " + "; ".join(
+                f"{cid} needs {dep}, which is {st}" for cid, dep, st in deps))
+            continue
         prefix, gids2, up, run = pack_cmd("+".join(gids), g, r, sess, attempt, smoke)
         print(f"[{sess} {pack}] {sum(len(g[x]['cells']) for x in gids2)} cells -> {prefix}")
         if dry:
@@ -626,7 +685,7 @@ def main():
         return
     want = [x for x in a.groups.split(",") if x] or list(g)
     for gid in want:
-        e = g[gid]; prefix, cmd = cmd_for(gid, e, a.session, attempt, a.smoke)
+        e = g[gid]; prefix, cmd = cmd_for(gid, e, a.session, attempt, a.smoke, r=r)
         print(f"\n[{gid}] lane={e['lane']} cells={len(e['cells'])} → {prefix}\n  {cmd}")
         if a.cmd == "go" and not e["lane"].startswith("vast") and e["kind"] != "other":
             out = subprocess.run(cmd, shell=True, capture_output=True, text=True)

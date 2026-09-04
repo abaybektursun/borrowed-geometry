@@ -670,6 +670,10 @@ def run(ctx: Ctx, a, load_side=None) -> dict:
     cv = bank.m["curves"][half]
     from infra.pg.matrix_core import graft_band
     if len(cv["layers"]) >= 4:
+        # The curve's LAST point is R_G(last) (set from `last` above / `sweep_stage(reuse_last=…)`) — the
+        # full-prefix graft, i.e. the wiring control, 1.0 by construction on an intact recipient head.
+        # It stays IN the banked curve so the figure and the head-stage diagnostic keep it, and
+        # `graft_band` excludes it from band-finding and max_R by default (2026-09-03 audit).
         gb = graft_band(cv["layers"], cv["R_G"], T)
         jb = {**gb, "T": T, "pass2_suggested": (list(range(gb["L_lo"] + 1, gb["L_hi"])) if gb["band"] else None)}
     else:
