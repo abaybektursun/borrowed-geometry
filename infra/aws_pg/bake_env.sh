@@ -28,7 +28,15 @@ python3 -m venv /opt/pg/venv
 /opt/pg/venv/bin/pip install \
   "transformers>=4.47,<6" "accelerate>=1.10,<2" "safetensors>=0.5,<1" numpy Pillow \
   huggingface_hub==1.16.1 nnsight==0.7.0 datasets==4.8.5 \
-  scikit-learn==1.8.0 scipy==1.17.1 einops==0.8.2 peft==0.19.1 matplotlib wandb
+  scikit-learn==1.8.0 scipy==1.17.1 einops==0.8.2 peft==0.19.1 matplotlib wandb \
+  tiktoken protobuf sentencepiece
+
+# tiktoken / protobuf / sentencepiece: transformers imports these ONLY when a repo ships a tiktoken or
+# sentencepiece vocabulary, so their absence is invisible until such a row runs. On 2026-09-04 that cost
+# 32 cells across two rows — 7a (zephyr-7b-beta -> Zephyr_RMU) on `ModuleNotFoundError: tiktoken` and
+# 3c-Act (MolmoAct2) on the protobuf equivalent — each after the job had already loaded weights.
+# `run_job.sh` installs them at job start for AMIs baked before this line; once this AMI ships, that
+# check finds them present and does nothing.
 
 # BatchTopK crosscoder fork — --no-deps (its nnsight pin conflicts with 0.7), same as Modal.
 /opt/pg/venv/bin/pip install --no-deps git+https://github.com/jkminder/dictionary_learning.git

@@ -231,5 +231,24 @@ export HF_HOME=/opt/hf-cache/hf HF_HUB_CACHE=/opt/hf-cache/hf/hub HF_HUB_OFFLINE
        PYTHONUNBUFFERED=1 PYTHONPATH=/opt/pg/repo TORCHINDUCTOR_CACHE_DIR=/work/jit \
        PG_S3_PREFIX="$S3PREFIX"
 cd /opt/pg/repo
+# Tokenizer-conversion dependencies the AMI does not carry. `bake_env.sh` pins none of these, and
+# transformers imports them only when a repo ships a sentencepiece or tiktoken vocabulary — so they are
+# invisible until a row with such a tokenizer runs. Row 7a (zephyr-7b-beta -> Zephyr_RMU) died on
+# `ModuleNotFoundError: tiktoken` after 8 MB of log and took 19 cells; row 3c-Act (MolmoAct2) died on the
+# protobuf equivalent and took 13. Installed here rather than baked because a rebake costs an AMI cycle
+# mid-run; add them to `bake_env.sh` at the next bake and this becomes a no-op.
+# Idempotent and offline-safe: the import check skips the install entirely once the AMI carries them.
+/opt/pg/venv/bin/python - <<'PYDEPS' || true
+import importlib.util, subprocess, sys
+missing = [m for m in ("tiktoken", "google.protobuf", "sentencepiece")
+           if importlib.util.find_spec(m) is None]
+if missing:
+    pkgs = ["tiktoken" if m == "tiktoken" else "protobuf" if m == "google.protobuf" else "sentencepiece"
+            for m in missing]
+    print(f"[deps] AMI is missing {missing}; installing {pkgs}", flush=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", *pkgs], check=True)
+else:
+    print("[deps] tokenizer deps present in the AMI", flush=True)
+PYDEPS
 # fail-loud: no try/except around the science; a crash exits non-zero and the trap tears down.
 timeout --signal=KILL "${BUDGET}s" /opt/pg/venv/bin/python -m "$JOB_MODULE" $JOB_ARGS --out "$OUT"
