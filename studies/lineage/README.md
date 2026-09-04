@@ -1,29 +1,14 @@
 # Lineage — what is preserved and what changes when an expensively pretrained model is fine-tuned
 
-> ⚠ **SUPERSEDED IN PART — read `studies/lineage/STATE_2026-09-04.md` first.** Four audits on
-> 2026-09-04 found: the band is DEFINED as least-displacement (so "untouched" is circular); the
-> 23.8×/44.4× load-bearing headline INVERTS under an energy-matched null (+49.14 vs +260.1,
-> `INVERSION-HOLDS` 98/98 windows); z≈−3428 measures the null's 0.2% variance, not a 10³ effect
-> (honest ratio ≈5×); 63% of the Adam suppression is the update rule; and the object itself is
-> published (arXiv 2605.16600) while the name "gradient sink" is taken (arXiv 2603.17771).
-
-> **Crosscoder note (added 2026-09-03).** Any statement in this document of the form "a crosscoder shows
-> the features are preserved / survival ≈ 1.0" on the gemma-2-2b → PaliGemma-2 pair traces to the
-> HELMHOLTZ-1 crosscoder, which had **FVU 8.6** — a reconstruction worse than predicting the mean. That
-> object explained nothing and the claim never had evidence: it is **VOID** (C6). The only well-fit
-> crosscoder on this pair (C7, FVU 0.02–0.13) was fitted on multimodal activations that are 96 % image
-> tokens and says nothing about the text forward; the text-forward version (C8) has never been run.
-> Statuses: `studies/lineage/CLAIMS_LEDGER.md`; account: `studies/lineage/2026-09-03_INSTRUMENT_INCIDENT.md`.
-
-> ## ✅ 2026-09-03 — instrument alarm raised and RESOLVED the same day. No claim changed.
-> The blank-image MMLU letter readout scores an off-format token surface (the processor appends a newline;
-> the model answers with the no-space letter). Re-measured on both surfaces: identical accuracies, because
-> the four-way ranking is surface-invariant; the pipeline also reproduces the banked per-item vectors
-> exactly. All tags lifted. The real surviving caveat is the forward condition, not the readout — the
-> blank-image shell costs the healthy model 0.158 accuracy on the same items, so install claims carry the
-> text-only number beside the shell number. See `2026-09-03_INSTRUMENT_INCIDENT.md` and `CLAIMS_LEDGER.md`.
-> Unaffected and still standing: C6, the crosscoder with FVU 8.6, is VOID.
-
+> ## ARCHIVED 2026-09-04 — historical. Do not start work here.
+> Every question this program asked was answered, mostly by published papers, and four value audits on
+> 2026-09-04 found **no surviving claim** across ~60 items. Read exactly two documents before citing anything
+> below: [`2026-09-04_DIRECTION_CLOSEOUT.md`](2026-09-04_DIRECTION_CLOSEOUT.md) (what closed, the killing
+> citation for each, the ledger corrections, §9 the audit) and [`STATE_2026-09-04.md`](STATE_2026-09-04.md)
+> (the Adam/subspace closure). Claims are quotable only with their `CLAIMS_LEDGER.md` tag; C15/C16 were
+> re-scoped and C7 marked method-suspect on 2026-09-04. Banked numeric artifacts live in the S3 bucket
+> (`results/…`, versioned, deny-delete) and in the `../ntm-frozen-gemma-mendeleev` worktree.
+> **The live work is [`../vla-trace/`](../vla-trace/README.md).**
 
 This subtree holds a focused research thread: **given a model X that someone else paid heavily
 to pretrain, and a fine-tune Y of X for a downstream task, what is preserved, what is rewritten,

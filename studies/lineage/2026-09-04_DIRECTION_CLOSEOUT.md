@@ -401,3 +401,25 @@ stages in its own §3.1.
 sibling control (Molmo2-4B vs Molmo2-ER: same parent, no robot data) as the trace floor; text/image/action position
 control; killing observation = no trace above the sibling floor at any stage. Engineering: `anthropics/jacobian-lens`
 targets HF decoders — Molmo2's custom architecture needs an adapter; budget a day before the first GPU-hour.
+
+---
+
+## 9. Value audit before archive — 2026-09-04 evening, four clusters, ~60 items
+
+Four read-only agents re-checked every VALID / open / "transferable" item against its artifact and against the
+literature (arXiv API + Semantic Scholar; full text where stated). **No item survives as a claim.** The full
+tables are in the session record; the verdicts that change the written record are:
+
+| cluster | outcome | corrections applied |
+|---|---|---|
+| weight-space / optimizer (23 items) | all DEAD — closed by our audits, corollaries of Adam's published non-equivariance ([2608.05136](https://arxiv.org/abs/2608.05136), [2410.19964](https://arxiv.org/abs/2410.19964), [2410.17174](https://arxiv.org/abs/2410.17174)), or massive activations under the least-displacement definition | — |
+| capability / recovery (16 items) | all DEAD; **the ledger contradicted its own artifacts** | C16 retagged VALID-scoped (SHARP-2 refutes "erases re-learnability"); C15 rank clause struck (SHARP-1); C7 marked method-suspect ([2504.02922](https://arxiv.org/abs/2504.02922)). LACUNA's swap replaces input AND reader (table tied to `lm_head`) — a format lesion; its "0.000 control" is the floor by definition; ranking survives the same swap at 1.0×. QUORUM n\* is removal rank, not examples, and Spearman 0.989 with its own random arm. CTRLIFACE/INHERIT sit within ±40% of the k/d floor |
+| geometry / dictionaries (18 items) | all DEAD; closeout §3 was too lenient on transplant typing (DOA as an instrument too: [2505.12716](https://arxiv.org/abs/2505.12716) + ERLANGEN's n=5); CURIOSITY 4.10's "five caught degeneracies" are enumerated nowhere; bet B3's ratio was reported "not computed" by GESTALT's own critic | — |
+| infra / instruments / process | carried forward into the new wave — see `studies/vla-trace/README.md` | reconciler unloaded; worktrees pruned; branches merged |
+
+**Residual cheap tests, none with a favourable prior (recorded so nobody re-derives them):**
+1. BISPEC A9 — is token-permuted quantization error worse because of the rounding *function*, or because global-Δ RTN is magnitude-thresholding + multiplicative rescale while the permuted arm is additive noise (and `randperm(T)` mixes 256 image rows with ~10 text rows)? Text-only Gemma, matched support, within-norm-decile permutation + matched multiplicative rescale; 1–2 GPU-h. Expected: gap closes to ~1×.
+2. LACUNA forced-choice VQA under the same swap; <1 GPU-h. Expected: ranking survives, LACUNA collapses into the published format story.
+3. Per-coordinate Adam ρ = |m̂|/√v̂ at massive-activation coordinates vs matched-typical, one fine-tune with optimizer-state logging. Expected: ρ depressed (SNR), i.e. the mundane answer.
+4. Count-AND-energy-matched random-subspace null as a methods note against the field's rank-matched standard. Methods only.
+5. M-A3's banked ppl/task readouts, never analysed. Prior (Adam-mini parity): no retention win.

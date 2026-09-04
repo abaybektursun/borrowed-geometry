@@ -1,9 +1,25 @@
 # ntm-frozen-gemma
 
 > **The repo name is historical.** This repo began as the *borrowed-geometry / NTM-on-frozen-Gemma*
-> thesis (now in [`ntm/`](ntm/)). The **live work** is the **lineage** program below.
+> thesis (now in [`ntm/`](ntm/)), then became the **lineage** program (May–Sept 2026, now archived in
+> [`studies/lineage/`](studies/lineage/)). The **live work** is [`studies/vla-trace/`](studies/vla-trace/).
 
-## Live — `studies/lineage/`: what fine-tuning preserves vs rewrites
+## Live — `studies/vla-trace/`: what robot fine-tuning writes into the language tower
+
+One question, one open lineage, two cheap instruments. Does fine-tuning a vision-language model into a robot
+policy leave readable traces in the language tower on plain-text prompts, and does the constant-format
+robot data produce the strongest such trace (a test of the published overfitting mechanism)? Lineage:
+Qwen3-4B-Instruct → Molmo2-ER → MolmoAct2 → per-embodiment policies, all Apache-2.0, all cached.
+Instruments: Activation Difference Lens ([2510.13900](https://arxiv.org/abs/2510.13900)) and the Jacobian
+lens ([2607.15495](https://arxiv.org/abs/2607.15495)). Brief, nulls, killing observation and rules:
+[`studies/vla-trace/README.md`](studies/vla-trace/README.md).
+
+## Historical — `studies/lineage/`: what fine-tuning preserves vs rewrites (archived 2026-09-04)
+
+> Archived with no surviving claim; read
+> [`studies/lineage/2026-09-04_DIRECTION_CLOSEOUT.md`](studies/lineage/2026-09-04_DIRECTION_CLOSEOUT.md)
+> first. The description below is kept as it stood.
+
 
 For an expensively pretrained model X and a fine-tune Y of X: **what is preserved, what is rewritten,
 what is genuinely new** — in service of principled *reuse* of pretrained weights and the *mechanism* of

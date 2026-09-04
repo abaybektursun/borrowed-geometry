@@ -1,3 +1,10 @@
+> ## ⚠ 2026-09-04 — the drafts here are STALE. The project they describe (MCQ-vs-cloze / BROCA / matrix) is
+> archived: the decomposition and its repair divergence are published (Feng et al. 2506.00688; SEFE 2505.02486),
+> see `studies/lineage/2026-09-04_DIRECTION_CLOSEOUT.md` §1. Reusable: `FORM.md` (the nine questions) and
+> `NEEL_INTERESTS.md` (lanes; the new wave sits in "narrow-finetuning traces", "model diffing", "J-Lens
+> variants/limits"). Stale: `DRAFT_FORM_ANSWERS.md`, `GOOGLE_DOC.md`, `MATRIX_PROGRAM.md`. The form allows an
+> extension to Sept 11; the new wave's answers are written after its first result, in `studies/vla-trace/`.
+
 # MATS application (Neel Nanda stream) — index and checklist
 > ## ✅ 2026-09-03 — instrument alarm raised and resolved the same day; no number in this document changed.
 > A control found that the blank-image MMLU letter readout scores an off-format token surface (the image
