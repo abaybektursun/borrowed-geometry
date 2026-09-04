@@ -793,7 +793,14 @@ def _build_pin_venv(venv: str, pin: str):
     with open(os.path.join(child_site, "_pg_parent_site.pth"), "w") as fh:
         fh.write("\n".join(parent_sites) + "\n")
     print(f"[pin] {child_site} falls through to {parent_sites}", flush=True)
-    subprocess.run([py, "-m", "pip", "install", f"transformers=={pin}"], check=True)
+    # `protobuf` and `sentencepiece` ride along because transformers needs them to build a tokenizer
+    # from a sentencepiece model, and NEITHER is in the AMI (`bake_env.sh` pins neither), so the `.pth`
+    # back to the parent cannot supply them. Row 3c-Act (MolmoAct2) died on exactly this:
+    # `ImportError` from `tokenization_utils_base.import_protobuf_decode_error`, 13 cells lost. Rows 3b
+    # and 3c-ER survive without them because their tokenizers need no conversion — which is why this
+    # surfaced on the third Molmo row rather than the first.
+    subprocess.run([py, "-m", "pip", "install", f"transformers=={pin}", "protobuf", "sentencepiece"],
+                   check=True)
 
 
 # The modules the pin venv must import before a job is allowed to spend GPU minutes inside it.
