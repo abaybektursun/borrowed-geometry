@@ -3196,3 +3196,59 @@ the dirty flag but nothing refuses on it.
 **Additivity holds** — verified independently, flag-off metrics identical after stripping the new keys,
 and `behaviour_verdicts` folds byte-identically. One caveat: `manifest.args.after_text: false` now appears
 in every run, so a flag-off run today is not byte-identical to a pre-2026-09-04 one.
+
+---
+
+## 2026-09-04 10:40 — TWO CORRECTIONS TO MY OWN RECORD, both found by the regression audit
+
+### A. My verification of the gate-wiring repair was false
+
+At 23:40 I recorded, and reported, that wiring the 17 dead gates changed **"0 leaf values, 1497 added, 0
+removed"** across the banked cells. That is wrong. Re-derived by scoring 189 banked cells under
+`dfc63b2f^` and `dfc63b2f`: **112 verdict strings changed and 106 leaves were removed.**
+
+Why I got it wrong: the check sampled **9 artifacts**, and rows **2 and 2-10B — the only rows that move —
+were not among them.** 2-10B's metrics had been cached since 23:02 and were available. I sampled what was
+convenient and reported the sample as the population.
+
+**The boundary itself held.** Every one of the 112 changes is one-directional (`verdict → VOID-inherited`,
+zero VOID→verdict) and every one names a gate that was *already failing*. So no rule re-decided on a
+passing gate, which was the promise. The promise was kept; my evidence for it was not.
+
+### B. A frozen threshold WAS changed after the freeze, in the permissive direction, and I under-reported it by 10x
+
+`d8bb95d5` (deviation D-B) replaced the tokenizer gate's frozen clause — per-item surface agreement
+≥ 0.90 — with accuracy invariance |acc_scored − acc_native| ≤ 0.03. The journal entry reported the effect
+as "all 12 ctrl-g1 cells". Measured across every banked row:
+
+| row | half | agreement | \|Δacc\| | under the FROZEN rule | under the replacement |
+|---|---|---|---|---|---|
+| 1a | both | 0.828 / 0.814 | 0.014 | VOID | **VALID** |
+| 2 | both | 0.832 / 0.818 | 0.021 / 0.004 | VOID | **VALID** |
+| **2-10B** | **discovery** | **0.835** | **0.021** | **VOID** | **VALID** |
+| 2-10B | confirmation | 0.853 | 0.035 | VOID | VOID |
+| 5 | both | 0.881 / 0.891 | 0.025 / 0.014 | VOID | **VALID** |
+| 3a, 3b, 3c-ER | both | ≥ 0.90 | ≤ 0.025 | VALID | VALID |
+
+**Seven row/halves flip. All seven flip VOID → VALID. None flips the other way.** At cell granularity
+that is ~122 cells, not 12.
+
+**Why this matters more than the arithmetic.** The replacement was calibrated on ctrl-g1 — *the row the
+old rule had voided* — and applied program-wide without measuring where else it landed. And one of the
+places it landed is **2-10B discovery, the half of the row carrying the program's headline**. Under the
+rule as frozen, 2-10B was VOID on **both** halves; the entry that quotes its discovery numbers does so
+under a threshold changed after the data existed.
+
+**Both readings, because this is a genuine deviation and not a bug.**
+- *For the change:* accuracy invariance is the right estimand. The question is "does the surface choice
+  move the measurement", not "do the surfaces agree on which wrong option to pick". ctrl-g1 had agreement
+  0.74 with **identical** accuracy (0.4386 vs 0.4386) — the old clause voided demonstrably valid data, and
+  the 0.90 bar had been calibrated on the blank-image shell, a sample of one regime.
+- *Against the change:* it is post-hoc, strictly permissive, tuned on the row it rescued, and its
+  program-wide effect was neither measured nor disclosed. A reader is entitled to score every affected
+  row under the ORIGINAL frozen rule and treat the rest as re-analysis.
+
+**Standing.** Every install-row number must from now on be reported under **both** rules, and where they
+disagree, the frozen one governs the headline. Under the frozen rule 2-10B is VOID on both halves, so
+the §2.1 "one-row finding" has no valid half at all. That is a further weakening of an already-retracted
+section, and it is recorded here before anyone quotes the row again.
