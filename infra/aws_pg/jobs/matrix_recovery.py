@@ -147,17 +147,42 @@ def o_task_of(col: str) -> str:
     return col[:-len(O_COL_SUFFIX)]
 
 
+# Spec §12.11: "a record without real-inference samples is incomplete and its numbers are not quotable."
+# NO O producer banks `extra.samples` (2026-09-03 audit) — not `matrix_behaviour._cand_record`, not the
+# three generation records of `matrix_behaviour._o_column`, not `vlm_skill_eval.{refcoco,vqa,vqa_cand}` —
+# so every O number in the program, the own-skill loss four recovery hypotheses consume included, is
+# currently unquotable. The fix is one line inside each of those builders (each already holds the prompts,
+# the per-item predictions, the candidates and their scores, the golds and the per-item correctness that
+# `format_readouts._samples` wants); none of them is this job's to edit. Until they do it, every O record
+# this job banks carries the stamp below, so the gap travels WITH the number instead of being invisible,
+# and `scripts/matrix_verdicts.py` refuses to present such a number as quotable.
+O_SAMPLES_MISSING = ("NOT QUOTABLE (spec §12.11): this readout's producer banks no `extra.samples`, so no "
+                     "real-inference sample stands behind the number. Fix at the producer — "
+                     "matrix_behaviour._cand_record / _o_column, vlm_skill_eval.{refcoco,vqa,vqa_cand} — "
+                     "with format_readouts._samples(prompts, per_item, pred, golds, scores, options=…, "
+                     "decoded=… on the generation readouts).")
+
+
 def o_record(shell: str, fwd, col: str, rows: list, hashes=None) -> dict:
     """ONE O record for `col` through the SAME code the behaviour cell used for this shell (D18 pairs
     the two per item at dose 0 — see the module docstring). `fwd` is the shell's Forward with `.model`
-    already pointing at the model or PatchedLM being scored."""
+    already pointing at the model or PatchedLM being scored.
+
+    The §12.11 stamp is attached HERE and nowhere else in this job: this is the one place an O record is
+    built, and the stamp is a statement about the record, not a second implementation of the readout. It
+    disappears by itself the day a producer banks samples."""
     task = o_task_of(col)
     if shell == "molmo2":
         from infra.pg import vlm_skill_eval as V
-        return V.evaluate(col, fwd, rows, V.molmo2_prompts())
-    assert shell == "paligemma", f"no O readout for shell {shell!r} (rows with an O column are PaliGemma or Molmo2)"
-    from infra.aws_pg.jobs import matrix_behaviour as MB
-    return MB.cand_column(fwd, task, rows, hashes)
+        rec = V.evaluate(col, fwd, rows, V.molmo2_prompts())
+    else:
+        assert shell == "paligemma", f"no O readout for shell {shell!r} (rows with an O column are PaliGemma or Molmo2)"
+        from infra.aws_pg.jobs import matrix_behaviour as MB
+        rec = MB.cand_column(fwd, task, rows, hashes)
+    extra = rec.setdefault("extra", {})
+    if not extra.get("samples"):
+        extra["samples_missing_12_11"] = O_SAMPLES_MISSING
+    return rec
 
 
 def _load_behaviour(path: str, out: pathlib.Path) -> dict:
@@ -1222,6 +1247,11 @@ def _dryrun():
     assert o0["col"] == O_VERDICT_TASK and o0["floor"] == 0.25 and o0["n"] == SMOKE_O_ITEMS
     assert all(len(x) == 4 for x in o0["per_item_scores"]) and len(o0["extra"]["options"][0]) == 4
     assert o0["extra"]["prompt_example"].startswith("<|image|><|im_start|>user\nvqa2: ")
+    # §12.11, one branch or the other and never silence: the producer banks real samples, or this job
+    # stamps the record NOT QUOTABLE. Today it is the second; the assert flips to the first for free.
+    assert bool(o0["extra"].get("samples")) != bool(o0["extra"].get("samples_missing_12_11")), sorted(o0["extra"])
+    print("  O §12.11:", "real inference samples banked by the producer" if o0["extra"].get("samples") else
+          "NO producer samples — every O record stamped `samples_missing_12_11`, so no O number is quotable")
     # the damaged model is back to its base modules after the last detach
     assert not any(RC._is_adapter(mod) for _, mod in ctx.after.named_modules())
     man = _manifest(ctx, a, ["--dryrun"])

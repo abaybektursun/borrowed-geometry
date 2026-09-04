@@ -23681,6 +23681,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -23967,6 +24002,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -24068,6 +24138,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -24317,6 +24390,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -24603,6 +24711,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -24704,6 +24847,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -24953,6 +25099,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -25239,6 +25420,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -25340,6 +25556,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -25589,6 +25808,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -25875,6 +26129,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -25976,6 +26265,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -26225,6 +26517,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -26511,6 +26838,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -26612,6 +26974,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -26861,6 +27226,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -27147,6 +27547,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -27248,6 +27683,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -27497,6 +27935,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -27783,6 +28256,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -27884,6 +28392,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -28133,6 +28644,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -28419,6 +28965,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -28520,6 +29101,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -28769,6 +29353,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -29055,6 +29674,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -29156,6 +29810,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -29405,6 +30062,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -29691,6 +30383,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -29792,6 +30519,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -30041,6 +30771,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -30327,6 +31092,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -30428,6 +31228,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -30677,6 +31480,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -30963,6 +31801,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -31064,6 +31937,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -31355,6 +32231,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -31641,6 +32552,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -31742,6 +32688,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"
@@ -31991,6 +32940,41 @@
       "acc_shuffled": 0.2631578947368421
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.06267029972752046,
+       "P_ci_lo": -0.07901907356948228,
+       "void": false,
+       "lower_bound": 0.3219298245614035,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 0.9609856262833676,
@@ -32277,6 +33261,41 @@
       "acc_shuffled": 0.21754385964912282
      }
     },
+    "probe": {
+     "decisive_layer": 11,
+     "per_layer": {
+      "11": {
+       "P_recovered": NaN,
+       "void": true,
+       "verdict": "VOID-probe",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "VOID-probe",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      },
+      "22": {
+       "P_recovered": 0.008547008547008574,
+       "P_ci_lo": -0.15099715099715103,
+       "void": false,
+       "lower_bound": 0.3078947368421052,
+       "linearly_present": false,
+       "verdict": "not linearly present",
+       "source": "recomputed offline from the banked probe statistics",
+       "job_stamp": "not linearly present",
+       "agrees_with_stamp": true,
+       "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+      }
+     },
+     "decisive": {
+      "P_recovered": NaN,
+      "void": true,
+      "verdict": "VOID-probe",
+      "source": "recomputed offline from the banked probe statistics",
+      "job_stamp": "VOID-probe",
+      "agrees_with_stamp": true,
+      "lower_bound_degenerate": "the random-init probe is PER-ITEM IDENTICAL to the healthy before-probe: the re-init did not change the model, so `lower_bound` is the healthy probe re-reported, not a floor (reported-only input; no verdict here consumes it)"
+     }
+    },
     "H_split": {
      "verdict": "H_split KILLED",
      "S_lost": 1.0,
@@ -32378,6 +33397,9 @@
        "acc_shuffled": 0.21754385964912282
       }
      }
+    },
+    "probe": {
+     "status": "N/A: no P column banked on half 'all'"
     },
     "H_split": {
      "status": "N/A: none of S, K is banked on half 'all' \u2014 this rule does not run here"

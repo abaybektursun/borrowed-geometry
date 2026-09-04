@@ -1857,3 +1857,126 @@ all PASS; `/opt/homebrew/bin/python3 -m infra.pg.matrix_models --dryrun` PASS.
 columns, banked nowhere yet), every install-row rule, and F2 on every row banked so far
 (`letter_token_counts` [2,2,2,2] — VOID-tokenizer), so the H_stage quorum of "≥ 2 of F1–F4" still draws
 from a pool of three at best and of one on ctrl-g1.
+
+## 2026-09-03 — the recovery and safety half of the program had no way to reach data at all
+
+Three defects of one shape: a frozen rule with no path from a banked artifact to the rule.
+
+### Seven rules with no offline caller
+
+`scripts/matrix_verdicts.py` scored cells of kind `behaviour` and `graft` and nothing else. Every
+recovery, interference-matrix and unlearning cell fell through its dispatch to `{"raw": true}`. So
+`recipe_curve`, `aggregate_recipes`, `recovery_verdict`, `graft_back_verdict`, `sub_contention_frac`,
+`im_sign_hits` and `unlearn_verdict` — the whole of §6.6, §6.8 and §6.10, which is to say the recovery
+and safety half of the matrix — could not be computed from a banked artifact by any code we had. The
+absence was indistinguishable from "that cell has not run yet", which is why it survived: a rule that is
+never called never complains.
+
+`recovery_verdicts()` now reads the shape `matrix_recovery` writes (`dose0`, `identity`,
+`doses.<n>.{S,K,O,fractions[,sub]}`, `gb`, `im.per_task`, and `S_W`/`K_W`/`P_W` on rows 7) and calls each
+rule; `recovery_row_verdict()` and `unlearn_row_verdict()` compose the two rules that span cells
+(`aggregate_recipes`/`recovery_verdict` need the r512, r64, full, REH, SUB and GB cells, which are six
+separate roster entries). Where an input is absent the record says `INPUTS-MISSING: <what>`, and where a
+conjunct had to be resolved it says in which direction — `corner_reached_reh` and `sub_contention` are
+taken as False, which can only *prevent* an H_neglect or H_capacity claim, never manufacture one.
+
+Three things this exposed that are worth more than the plumbing:
+
+1. **`sub_contention_frac` has no reachable input.** The rule wants one boolean per layer. The boolean is
+   `matrix_core.subspace_overlap`'s, and that rule decides it from the raw ΔW — which the job does not
+   bank. `sub_statistics` banks the three statistics the decision reads and no boolean. The decision line
+   is therefore restated in `matrix_verdicts` over the banked statistics, with the margin read from the
+   frozen rule's signature rather than retyped, and every SUB record carries the stamp saying so. This is
+   the only place in that file where a frozen decision is re-expressed instead of called. The fix belongs
+   upstream: bank `contention` per layer, or give `subspace_overlap` a statistics-only entry point.
+2. **The IM matrix can never observe 2 of its 15 predicted cells.** Both `refcoco` cells. The recovery
+   ladder re-measures the candidate columns only — generation readouts stay behaviour-cell columns — so
+   `refcoco` is not in any `evaluate_im` block. `im_sign_hits` skips a measured task it cannot find, so
+   n ≤ 13 rather than 15, silently. It is now stated per cell. n ≥ 10 is still reachable.
+3. **The IM sign convention was never written down.** §6.8 says "Δ in margin-lost units", which does not
+   fix the sign, and the sign decides every hit. D13 does fix it: a measured task already at floor on the
+   damaged model is excluded because "a '−' is unobservable by construction", and a task at floor can
+   still *improve* — so '−' must mean *worse*, and Δ must be positive when the task improves. Δ is
+   therefore the negated margin-lost fraction against the damaged model. The unnegated
+   `lost_fraction` record is banked beside every cell so the convention is auditable without a re-run.
+   **Lead: confirm.** If the intended convention is the opposite, every hit in the table flips.
+
+### `probe_recovered` was read from the job's stamp, never applied offline
+
+The P column's verdict was computed inside `matrix_behaviour` by
+`probe_readout.finalize_with_random_init` and nothing offline ever called the rule. Same defect as the
+tokenizer gate this afternoon and the same consequence: a corrected rule could not reach data already
+bought. Every input is banked — `cols.P.after.<half>.<layer>.inputs` plus `.random_init.acc` — so the
+recomputation is exact. Across the 60 (cell, half, layer) probe records banked so far it is recomputed
+offline on all 60 and **agrees with the job's stamp on all 60**: this is a reachability fix, not a
+correction. Each record says which path produced it; the stamp is used only where the statistics are
+absent, and then it says so.
+
+**And the recomputation found something the stamp hid.** On all 60 records the random-init "lower bound"
+is *per-item identical* to the healthy before-probe — same predictions, item for item, at every layer and
+both halves — while `stages.probe_random_init` reports 580 modules passed to `_init_weights`. The
+re-initialisation does not change the model (newer `transformers` skips modules already marked
+initialised), so `lower_bound` is the healthy probe re-reported, not a floor. It is a cannot-fail control.
+No verdict consumes it (`probe_recovered` reports it and never scores it), so nothing changes; but the
+lower bound must not be quoted, and every affected record now carries `lower_bound_degenerate`. Fix in
+`infra/pg/probe_readout.py::reinit_decoder`.
+
+### No O number is quotable, and the fix is in three files none of which is the verdict script
+
+Spec §12.11: a record without real-inference samples is incomplete and its numbers are not quotable. No O
+producer banks `extra.samples` — not `matrix_behaviour._cand_record`, not the three generation records of
+`matrix_behaviour._o_column`, not `vlm_skill_eval.{refcoco,vqa,vqa_cand}`. Every O number in the program
+is therefore currently unusable, the own-skill loss that H_repair, H_repurchase, H_neglect and H_capacity
+all consume included. Each fix is one line, and each builder already holds everything
+`format_readouts._samples` wants (prompts, per-item predictions and correctness, candidates with their
+scores, golds; `decoded=` for the generation readouts).
+
+Until they do it, the gap travels with the number instead of being invisible: `matrix_recovery.o_record`
+stamps every O record it banks `samples_missing_12_11 = NOT QUOTABLE …`, its dry-run prints which of the
+two branches is live, and `matrix_verdicts.o_verdicts` stamps every O entry `samples_before` /
+`samples_after` so an unquotable number cannot be mistaken for a quotable one. Nothing here can be tested
+against banked data yet: no cached artifact carries an O column (row 1a's O cell is still in flight), so
+the O stamp is proven only against the self-test.
+
+### The unlearning row's dose-0 identity check cannot fire — confirmed, and it is worse than that
+
+Confirmed at the code and the roster. No producer banks `S_W`/`K_W`: `matrix_behaviour.ALL_COLS` is
+`[S, S-k, F1–F5, H, K, K-null, RFP, U, ppl, A, TQ, P, O]` and no `job.bank("S_W"…)` exists anywhere; row
+7a's roster holds 21 cells and none of them is one. So `matrix_recovery.identity_gate`'s `S_W:eval` and
+`K_W:eval` take the `"ABSENT in behaviour cell"` branch on every real run — the dry-run only passes
+because `_stub_behaviour` fabricates the columns, which is exactly the shape of defect the O identity gate
+had. The consequence reaches further than the gate: `fractions()` returns the literal string
+`"ABSENT (parent record not in the behaviour cell)"` for `S_W_rec`/`K_W_rec`, so **the whole §6.10 verdict
+is unreachable** — `unlearn_verdict` needs `K_or_P_fraction`, "K_W or P_W as a fraction of the *parent's*
+margin", and the parent's WMDP readouts are measured by nothing in the roster.
+
+What would have to exist, either of:
+- `matrix_behaviour` gains S_W/K_W columns and row 7a a cell for them — this closes the identity gate,
+  the rec fractions and the verdict together; or
+- a **`7a:REC-healthy-trained` cell**. The `healthy` arm is already legal on rows 7 and its
+  `substrate_dose0` evaluates the *parent* through the same `evaluate`, which on an unlearning row adds
+  S_W/K_W/P_W. That closes the verdict (`unlearn_row_verdict` reads it and fires the moment it exists) but
+  not the dose-0 identity gate, which reads the behaviour cell.
+
+Row 7a currently has neither, so the verdict records `INPUTS-MISSING: K_or_P_fraction …` naming the cell
+that would close it. `unlearn_verdict` is never called with a default.
+
+### Verification, interpreters named — and what it does not prove
+
+`/opt/homebrew/bin/python3 -m infra.aws_pg.jobs.matrix_recovery --dryrun` PASS (and now prints the §12.11
+branch); `… matrix_behaviour --dryrun`, `… matrix_graft --dryrun`, `-m infra.pg.matrix_models --dryrun`,
+`-m infra.pg.matrix_core` all PASS. `.pgvenv/bin/python scripts/matrix_verdicts.py --selftest` PASS — a
+new gate that builds synthetic artifacts in the exact banked shape and asserts each of the seven rules
+both *reaches a verdict* and *reports INPUTS-MISSING when an input is removed*; it exists because the
+dry-run's stub weights are random, so every one of its curves is legitimately INPUTS-MISSING and the
+dry-run can only ever prove the guards, never the rules. All 67 cached artifacts re-scored with no error;
+`.pgvenv/bin/python scripts/matrix_verdicts.py --row {1a,3a,5c,ctrl-g1,ctrl-g2}` re-folded offline.
+
+**What this does not prove.** No recovery, IM or unlearning cell has banked anything yet — the roster's 38
+recovery-family cells (REC/REH/SUB/GB/IM) are 32 NEW and 6 PARKED — so every recovery path here has met stub weights and synthetic
+shapes only, never a real model. The first real recovery artifact is the test that matters.
+
+**Still unreachable**, and now enumerable: of the frozen rules, `bh_reject`, `overlap_precision`,
+`recovery_void`, `permuted_label_void`, `tradeoff_curve`, `rho_status`, `recipe_invariant`,
+`construct_verdict`, `scale_within_family`, `scale_descriptive`, `unlearn_locus` and `validity_triple`
+are still called by nothing but `matrix_core`'s own dry-run.
