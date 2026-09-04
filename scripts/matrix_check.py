@@ -268,12 +268,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--launch", help="session about to launch; exit 1 if gates fail")
     ap.add_argument("--lint", help="result doc to lint for bare numbers")
+    # Printing the headline used to REWRITE the tracked MENDELEEV_STATUS.md. The one command every
+    # agent is told to run first — and to quote as the first line of every report — was therefore a
+    # writer, which under Rule 0 makes "read-only status" false: three agents on 2026-09-03/04 had to
+    # revert a file they never meant to touch, and one nearly swept it into an unrelated commit.
+    # Regenerating the file is now an explicit request.
+    ap.add_argument("--write-status", action="store_true",
+                    help="regenerate the tracked MENDELEEV_STATUS.md (off by default: printing must not write)")
     ap.add_argument("--coverage", action="store_true",
                     help="list every NEW cell the launch QUEUE does not name, by row; exit 1 if any is launchable")
     a = ap.parse_args()
     r = load()
     print(headline(r))
-    write_status(r)
+    if a.write_status:
+        write_status(r)
     rc = 0
     # Always printed, so "the queue covers the roster" is a verified line in every report and not an
     # assumption. Only `--coverage` prints the per-row detail and only `--coverage` can exit non-zero:

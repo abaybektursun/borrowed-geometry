@@ -94,7 +94,8 @@ any create — a create that reports failure can still leave a billing ghost. Th
 ## The roster is the single source of truth
 `studies/lineage/cross-lineage/results/mendeleev_roster.json` — one record per cell.
 ```
-python scripts/matrix_check.py            # FIRST LINE of every report: run/unrun/parked over all 318 cells
+python scripts/matrix_check.py            # FIRST LINE of every report: run/unrun/parked over all 328 cells
+python scripts/matrix_check.py --write-status   # ONLY this regenerates the tracked MENDELEEV_STATUS.md
 python scripts/matrix_check.py --launch S2   # refuses if the previous session has no HANDOFF
 ```
 Statuses: NEW, RUNNING, DONE, FAILED, VOID, PARKED. 56 cells are parked: row 4 (no qualifying Blackwell
