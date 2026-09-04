@@ -211,7 +211,17 @@ def reinit_decoder(model, seed: int = RANDOM_INIT_SEED) -> dict:
                     rec["n_kept"] += 1
                     continue
                 old = p.detach().clone()
-                std = p.detach().float().std().clamp_min(1e-8)
+                # `.cpu()` is load-bearing, not decoration. `g` is a CPU generator (the house rule
+                # above), so `torch.randn(..., generator=g)` lands on CPU; without `.cpu()` here `std`
+                # is a CUDA 0-dim tensor and the multiply crosses devices. That killed row 3b — the
+                # Molmo install row, the program's only non-Google modern VLM — 73 minutes in on
+                # 2026-09-04, after it had banked every column of BOTH healthy arms, with
+                # "Expected all tensors to be on the same device, but found cuda:0 and cpu".
+                # The two sibling implementations this function's docstring calls identical
+                # (`matrix_recovery_core.reinit_decoder`, `diff_harvest.build_random_after`) both do
+                # `v.detach().cpu().float()`; this one omitted the `.cpu()` and so was never actually
+                # identical. It had only ever run on CPU stubs.
+                std = p.detach().cpu().float().std().clamp_min(1e-8)
                 p.copy_((torch.randn(p.shape, generator=g) * std).to(dtype=p.dtype, device=p.device))
                 assert not torch.equal(old, p.detach()), f"re-init left {path}.{name} bit-identical"
                 rec["n_random"] += 1
