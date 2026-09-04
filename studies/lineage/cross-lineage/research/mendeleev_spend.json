@@ -10,16 +10,16 @@
     "auto_respawn": false,
     "created_utc": "2026-09-03T18:46:45Z",
     "status": "open",
-    "realized_usd": 0.87,
+    "realized_usd": 1.454,
     "load_min": 4.6,
     "billing": {
       "gpu": {
-        "usd": 0.861,
-        "hours": 0.34
+        "usd": 1.44,
+        "hours": 0.568
       },
       "storage": {
-        "usd": 0.009,
-        "hours": 0.419
+        "usd": 0.014,
+        "hours": 0.647
       }
     },
     "unbilled_loading_hours": 0.079
@@ -60,13 +60,13 @@
     "auto_respawn": true,
     "created_utc": "2026-09-03T18:57:41Z",
     "status": "open",
-    "realized_usd": 0.008,
+    "realized_usd": 0.01,
     "billing": {
       "storage": {
-        "usd": 0.008,
-        "hours": 0.237
+        "usd": 0.01,
+        "hours": 0.306
       }
     },
-    "unbilled_loading_hours": 0.237
+    "unbilled_loading_hours": 0.306
   }
 ]
