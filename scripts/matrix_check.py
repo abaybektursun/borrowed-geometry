@@ -305,22 +305,40 @@ def stale_failures(r) -> str:
                            capture_output=True, text=True)
         return t.stdout.strip() if t.returncode == 0 else None
 
-    head_tree = code_tree("HEAD")
-    same_code = {}                      # sha -> does its infra/ match HEAD's
+    # Compare against the WORKING TREE, not HEAD. A job ships `package_code()`'s tar of the working
+    # tree, so with uncommitted changes under infra/ the running code is not HEAD's code — and several
+    # runs tonight carry a `-dirty` git_sha. When infra/ is dirty there is no committed tree to compare
+    # against, so every classification becomes untrustworthy and says so rather than guessing.
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "infra"], cwd=ROOT,
+                           capture_output=True, text=True).stdout.strip() != ""
+    head_tree = None if dirty else code_tree("HEAD")
+    same_code = {}                      # sha -> True same / False differs / None unresolvable
 
     def unchanged(sha):
+        """True same code, False different code, None UNKNOWN.
+
+        The first version returned False for an unresolvable sha, so a cell launched from a commit this
+        worktree cannot resolve — an agent's branch, a rebased history — was reported as "OLDER code
+        (stale — requeue)". That is the dangerous direction: a real recurrence reads as "just requeue
+        it", and requeueing buys the same failure again. Unknown is now its own bucket."""
         if sha not in same_code:
             t = code_tree(sha)
-            same_code[sha] = (t is not None and head_tree is not None and t == head_tree)
+            same_code[sha] = None if (t is None or head_tree is None) else (t == head_tree)
         return same_code[sha]
 
-    at_head = [c for c in failed if c.get("launched_sha") and unchanged(c["launched_sha"])]
-    stale = [c for c in failed if c.get("launched_sha") and not unchanged(c["launched_sha"])]
+    stamped = [c for c in failed if c.get("launched_sha")]
+    at_head = [c for c in stamped if unchanged(c["launched_sha"]) is True]
+    stale = [c for c in stamped if unchanged(c["launched_sha"]) is False]
+    unresolvable = [c for c in stamped if unchanged(c["launched_sha"]) is None]
     unstamped = [c for c in failed if not c.get("launched_sha")]
     return (f"FAILED provenance vs HEAD {head} (infra/ tree): {len(at_head)} on CURRENT job code "
             f"(a real recurrence — "
             f"fix before requeueing), {len(stale)} on OLDER code (stale — requeue), "
-            f"{len(unstamped)} unstamped (launched before provenance existed)")
+            f"{len(unstamped)} unstamped (launched before provenance existed)"
+            + (f", {len(unresolvable)} UNRESOLVABLE (sha not in this worktree — classify by hand, do "
+               "NOT assume stale)" if unresolvable else "")
+            + ("  [infra/ is DIRTY — the running code is the working tree, not HEAD; every "
+               "classification above is unreliable until it is committed]" if dirty else ""))
 
 
 def main():
