@@ -52,5 +52,7 @@ Live copies are in `~/.claude/skills/` (outside git); `aws-pg` is in this repo.
   training run locally.
 - **Frozen.** `infra/vast/` (the Vast.ai lane), `infra/modal_*` (no credits), `infra/experiments_tier1/`
   (NTM era).
-- **Memory hygiene.** `~/.claude/hooks/memory_gate.py` gates every write to the auto-memory; the index
-  stays under 250 words and holds pointers only.
+- **Context gate.** `~/.claude/hooks/context_gate.py` makes standing context — every `CLAUDE.md`, `.claude/`
+  directories, skills, hooks, auto-memory — read-only for agents: a write is staged in
+  `~/.claude/context-staging/` and blocked; a human review promotes proposals (`context_gate.py list|unlock|lock`).
+  Memory proposals carry a quality verdict; the index stays under 250 words and holds pointers only.
