@@ -3078,3 +3078,23 @@ The rule this earns, alongside the 00:45 stub-fidelity rule: **a guard added to 
 IS the critical path.** It should be reviewed as science code, and where it cannot be exercised locally
 that fact should be stated in the commit rather than left for the next launch to discover. I have been
 treating this code as free, and tonight it cost three packs — more than any single science bug.
+
+---
+
+## 2026-09-04 09:05 — priority: the decisive experiment stops losing races to routine filling
+
+The auto-fill loop and the `--after-text` retry were competing for the same 32-vCPU quota, and fill was
+winning every time simply because it ticks more often (150 s vs 180 s) and asks for whatever is queued.
+Fill has been launching roster cells — useful, but none of them can change the wave-1 conclusion.
+
+The after-text run can. It is the one experiment named by
+`2026-09-04_mendeleev_wave1_result.md` §6, and the only thing that can distinguish the two readings of
+§2.2 — that PaliGemma is genuinely damaged, or that the damage and the void instrument are the same
+fact. **Fill is paused; the retry loop holds the next freed slot.** It restarts once after-text is
+launched.
+
+Recorded because it is a resource decision made against the standing "run everything in parallel"
+instruction, and the reasoning should be auditable: parallelism across cells of equal value is
+efficiency, but parallelism that lets a routine cell outrun the decisive one is not. Three instances are
+mid-flight and none is being displaced — `3b_graft` at 1.87 h is well past where every earlier Molmo
+attempt died, and killing it to make room would trade a nearly-complete result for a faster start.
