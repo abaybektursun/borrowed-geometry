@@ -28,7 +28,15 @@ PG = ROOT / "infra/aws_pg/pg"
 BUCKET = "pg-lineage-769063704696"
 TYPES = "g6e.2xlarge,g6e.4xlarge"
 BEH_COLS = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "K-shuffle-null", "RFP", "ppl", "U", "A", "TQ", "P", "O", "K-posctrl",
-            "ppl-rerun"]
+            "ppl-rerun",
+            # §6.10 unlearning readouts on the WMDP eval split. `matrix_behaviour.ALL_COLS` has produced
+            # them since 2026-09-03 and `matrix_roster_build` emits the row-7 cells, but this list did
+            # not name them, so `gid_kind` fell through to the `<row>_<col>` default of kind `other` —
+            # NO-JOB, a pack `pack_cmd` asserts against, and two cells that could NEVER have launched.
+            # They are off `matrix_behaviour.DEFAULT_COLS`, so only an explicit `--cols` buys them, and
+            # only the row-7 behaviour cell loads the parent whose S_W/K_W margin the recovery job's
+            # dose-0 identity gate and its S_W_rec/K_W_rec fractions read.
+            "S_W", "K_W"]
 COL_ARG = {"K-shuffle-null": "K-null", "K-posctrl": "K", "ppl-rerun": "ppl"}
 # `ppl-rerun` is the §6.5 forward fix re-measuring ONE column on a row whose other columns are unaffected
 # (2026-09-03). It gets its OWN group id (`<row>_ppl`, not `<row>_beh`) for two reasons: the row's real

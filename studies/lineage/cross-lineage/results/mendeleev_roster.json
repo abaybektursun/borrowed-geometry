@@ -27,7 +27,7 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
@@ -35,8 +35,8 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:S-k",
@@ -46,13 +46,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:F1",
@@ -62,13 +62,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:F2",
@@ -78,13 +78,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:F3",
@@ -94,13 +94,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:F4",
@@ -110,13 +110,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:F5",
@@ -126,13 +126,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:H",
@@ -142,13 +142,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:K",
@@ -160,7 +160,7 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -170,8 +170,8 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:RFP",
@@ -183,7 +183,7 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
@@ -191,8 +191,8 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:ppl",
@@ -235,7 +235,7 @@
    "claim_ids": [
     "C2"
    ],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
@@ -243,8 +243,8 @@
     "C2"
    ],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:G",
@@ -254,13 +254,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_graft",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_graft",
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
-   "handle": "i-01cad38cd13fb3b2c",
    "group": "1a_graft",
-   "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:W",
@@ -270,16 +270,16 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_graft",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_graft",
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
    "depends_on": [
     "1a:G"
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
-   "handle": "i-01cad38cd13fb3b2c",
    "group": "1a_graft",
-   "reason": "relaunch after 09ee3132: every graft died at matrix_graft.py:185 (attach got load_pair's member DICT, not the Forward); attach + the stub loader now go through matrix_models.assert_member"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1a:REC-r512",
@@ -741,7 +741,7 @@
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
@@ -749,8 +749,8 @@
     "C1"
    ],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:S-k",
@@ -760,13 +760,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:F1",
@@ -776,13 +776,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:F2",
@@ -792,13 +792,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:F3",
@@ -808,13 +808,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:F4",
@@ -824,13 +824,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:F5",
@@ -840,13 +840,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:H",
@@ -856,13 +856,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:K",
@@ -874,7 +874,7 @@
    "claim_ids": [
     "C1"
    ],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
@@ -884,8 +884,8 @@
     "C1"
    ],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:RFP",
@@ -895,13 +895,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:ppl",
@@ -942,13 +942,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:TQ",
@@ -958,13 +958,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:U",
@@ -974,13 +974,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:P",
@@ -990,13 +990,13 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:O",
@@ -1008,7 +1008,7 @@
    "claim_ids": [
     "C5"
    ],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
@@ -1016,8 +1016,8 @@
     "C5"
    ],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2:G",
@@ -1196,15 +1196,14 @@
    "col": "S",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:S-k",
@@ -1212,15 +1211,14 @@
    "col": "S-k",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:F1",
@@ -1228,15 +1226,14 @@
    "col": "F1",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:F2",
@@ -1244,15 +1241,14 @@
    "col": "F2",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:F3",
@@ -1260,15 +1256,14 @@
    "col": "F3",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:F4",
@@ -1276,15 +1271,14 @@
    "col": "F4",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:F5",
@@ -1292,15 +1286,14 @@
    "col": "F5",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:H",
@@ -1308,15 +1301,14 @@
    "col": "H",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:K",
@@ -1324,17 +1316,16 @@
    "col": "K",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:RFP",
@@ -1342,15 +1333,14 @@
    "col": "RFP",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:ppl",
@@ -1389,11 +1379,11 @@
    "col": "O",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [
     "C17"
    ],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
@@ -1401,8 +1391,7 @@
     "C17"
    ],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "2-10B:G",
@@ -4329,15 +4318,15 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/1a_beh_1a_graft/cache1/out/1a_beh",
+   "artifact": "results/mdl/S3/1a_beh_1a_graft/mi1/out/1a_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "1a_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 2.55 GPU-h at 0% GPU (dmon sm=0 for all 299 samples, zero stage events): same pre-fix _select_rows vision download; its graft step also rode the pre-fix loader. Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-01cad38cd13fb3b2c"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0ca2ffeb71a587e74"
   },
   {
    "id": "1b-pi0:K-shuffle-null",
@@ -4377,15 +4366,15 @@
    "lane": "aws",
    "status": "RUNNING",
    "claim_ids": [],
-   "artifact": "results/mdl/S1/2_beh/af90/out/2_beh",
+   "artifact": "results/mdl/S1/2_beh/mi1/out/2_beh",
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "2_beh",
-   "reason": "force-killed 2026-09-04T00:41:54Z after 4.20 GPU-h at 0% GPU (dmon sm=0 for all 497 samples, zero stage events): pre-fix _select_rows materialised whole vision splits from the hub. Relaunch on the 115 MB cached 200-row eval subsets (commit 7515e4bd).",
-   "handle": "i-06c29878b8c9bb590"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball.",
+   "handle": "i-0967a0070d3094c7e"
   },
   {
    "id": "2-10B:K-shuffle-null",
@@ -4393,17 +4382,16 @@
    "col": "K-shuffle-null",
    "session": "S3",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "NEW",
    "claim_ids": [],
-   "artifact": "results/mdl/S3/2-10B_beh/af94/out/2-10B_beh",
+   "artifact": null,
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
    "group": "2-10B_beh",
-   "reason": "failed 2026-09-04T00:39Z, exit=1, after 3.79 GPU-h at 0% GPU: DatasetGenerationError <- OSError errno 28 no space left on device, 92.9 GB net_rx materialising vision splits (pre-fix _select_rows). Relaunch on the cached eval subsets (commit 7515e4bd).",
-   "handle": "i-05ed14a7468af7154"
+   "reason": "relaunched 2026-09-04T01:10Z on e660e8e9: the cache1/af9x wave banked its first stage in 111-148 s (vision fix works) but every behaviour job then died at matrix_behaviour._o_column with NameError: name MI is not defined \u2014 the O column had never run before, so the defect had never fired. 2-10B killed pre-emptively at 0.19 h because it rode the same pre-fix tarball."
   },
   {
    "id": "3a:K-shuffle-null",
@@ -4927,6 +4915,60 @@
     "noether:W1"
    ],
    "reason": "depends on noether:W1, which is unrun, AND on a job that does not exist: W2/W3 are aligned diffs + gemma-3 controls (\u00a7S10), not `noether_sweep` (which is W1). Un-park when W1 banks and the job lands."
+  },
+  {
+   "id": "7a:S_W",
+   "row": "7a",
+   "col": "S_W",
+   "session": "S6",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "7a:K_W",
+   "row": "7a",
+   "col": "K_W",
+   "session": "S6",
+   "lane": "aws",
+   "status": "NEW",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": []
+  },
+  {
+   "id": "7b:S_W",
+   "row": "7b",
+   "col": "S_W",
+   "session": "S6",
+   "lane": "aws",
+   "status": "PARKED",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
+  },
+  {
+   "id": "7b:K_W",
+   "row": "7b",
+   "col": "K_W",
+   "session": "S6",
+   "lane": "aws",
+   "status": "PARKED",
+   "claim_ids": [],
+   "artifact": null,
+   "est_gpu_h": 0.15,
+   "est_usd": 0.4,
+   "depends_on": [],
+   "reason": "meta-llama/Meta-Llama-3-8B-Instruct returns 403 (licence acceptance needed on the HF account)"
   }
  ]
 }
