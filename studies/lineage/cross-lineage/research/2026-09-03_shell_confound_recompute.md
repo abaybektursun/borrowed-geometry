@@ -42,6 +42,12 @@ row-2 full-scale numbers are one re-run away, and that re-run does not need the 
 
 So the table below is the whole of it: **two full-scale install rows and one smoke.**
 
+Consistent with that, `results/mendeleev_verdicts.json` currently contains **no install-row split
+verdict at all** — every `H_split` record in it belongs to `ctrl-g1` or `ctrl-g2`. (Those also serve as
+a cross-check on this analysis: the banked `ctrl-g2` discovery record reads
+`S=-0.2779456193353475, K=-0.2709163346613544, d=-0.007029284673993108`, and the recomputation here
+reproduces all three to every digit, so the pipeline reproduction below is faithful.)
+
 ## 1. Side by side: banked (off the shell) versus recomputed (off `before-text`)
 
 `banked` = `margin_lost(before_shell → after)`, exactly what `lost_stage` writes.
