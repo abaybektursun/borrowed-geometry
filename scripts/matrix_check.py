@@ -264,6 +264,29 @@ def write_status(r):
     STATUS.write_text("\n".join(lines) + "\n")
 
 
+def stale_failures(r) -> str:
+    """Split FAILED cells by whether they were launched with the CODE WE ARE RUNNING NOW.
+
+    A failure on old code and a failure on current code demand opposite actions — requeue and ignore
+    versus stop and fix — and until `launched_sha` was stamped there was no way to tell them apart
+    except hand-comparing a launch tag to a commit time. That was done three times on 2026-09-03/04,
+    each time under the impression a fix had not worked when it simply had not shipped yet.
+    Cells launched before the stamp existed report as `unstamped`, which is honest: unknown, not stale.
+    """
+    import subprocess
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+                          capture_output=True, text=True).stdout.strip()
+    failed = [c for c in r["cells"] if c["status"] == "FAILED"]
+    if not failed:
+        return ""
+    at_head = [c for c in failed if c.get("launched_sha") == head]
+    stale = [c for c in failed if c.get("launched_sha") and c.get("launched_sha") != head]
+    unstamped = [c for c in failed if not c.get("launched_sha")]
+    return (f"FAILED provenance vs HEAD {head}: {len(at_head)} on CURRENT code (a real recurrence — "
+            f"fix before requeueing), {len(stale)} on OLDER code (stale — requeue), "
+            f"{len(unstamped)} unstamped (launched before provenance existed)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--launch", help="session about to launch; exit 1 if gates fail")
@@ -280,6 +303,9 @@ def main():
     a = ap.parse_args()
     r = load()
     print(headline(r))
+    sf = stale_failures(r)
+    if sf:
+        print(sf)
     if a.write_status:
         write_status(r)
     rc = 0

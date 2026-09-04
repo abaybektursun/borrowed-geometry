@@ -230,6 +230,23 @@ def queue_defects(r):
             for sess, pack in QUEUE for gid in pack.split("+") if sess not in known.get(gid, {})]
 
 
+def _launch_stamp() -> dict:
+    """What code this cell was launched with, and when.
+
+    The roster records status and artifact but nothing about PROVENANCE, so a FAILED cell is
+    indistinguishable from a cell that failed on code we have since fixed. That cost real time three
+    times on 2026-09-03/04 — a stale STATUS marker closing a live job, a mid-run partial artifact scored
+    as a result, and a pre-fix traceback read as a recurrence — and each was resolved by hand-comparing
+    a launch tag against a commit time. With this stamped, `sha` older than the fix means "stale, requeue
+    and ignore", and `sha` at HEAD means "the fix did not work", which are opposite actions.
+    """
+    import datetime
+    sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+                         capture_output=True, text=True)
+    return {"launched_sha": sha.stdout.strip() or "unknown",
+            "launched_at": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
 def groups_for(r, session):
     """Return {group_id: {"kind", "row", "lane", "cells": [...], "module", "args"}} for NEW cells of a session."""
     g = {}
@@ -648,7 +665,7 @@ def cmd_fill(r, smoke, attempt, dry):
         for gid in gids2:
             for c in r["cells"]:
                 if c["id"] in g[gid]["cells"]:
-                    c["status"] = "RUNNING"; c["artifact"] = f"{prefix}/out/{gid}"
+                    c["status"] = "RUNNING"; c["artifact"] = f"{prefix}/out/{gid}"; c.update(_launch_stamp())
                     c["handle"] = j.get("instance_id"); c["group"] = gid
         save(r); launched.append((pack, j.get("instance_id")))
         free, used, live = free_slots()      # re-read: --type is a list, so the size launched is not known here
@@ -732,7 +749,7 @@ def main():
                 for gid in gids:
                     for c in r["cells"]:
                         if c["id"] in g[gid]["cells"]:
-                            c["status"] = "RUNNING"; c["artifact"] = f"{prefix}/out/{gid}"; c["handle"] = j.get("instance_id"); c["group"] = gid
+                            c["status"] = "RUNNING"; c["artifact"] = f"{prefix}/out/{gid}"; c["handle"] = j.get("instance_id"); c["group"] = gid; c.update(_launch_stamp())
                 save(r)
         if a.cmd == "go":
             print("\nroster updated; the launchd reconciler ticks every 10 min; `pg reconcile` shows fleet state")
@@ -750,7 +767,7 @@ def main():
                 print("SMOKE launched (roster untouched):", j.get("instance_id"), prefix); continue
             for c in r["cells"]:
                 if c["id"] in e["cells"]:
-                    c["status"] = "RUNNING"; c["artifact"] = prefix; c["handle"] = j.get("instance_id"); c["group"] = gid
+                    c["status"] = "RUNNING"; c["artifact"] = prefix; c["handle"] = j.get("instance_id"); c["group"] = gid; c.update(_launch_stamp())
             save(r)
     if a.cmd == "go":
         print("\nroster updated; watch with: ./infra/aws_pg/pg reconcile   (launchd reconciler ticks every 10 min)")
