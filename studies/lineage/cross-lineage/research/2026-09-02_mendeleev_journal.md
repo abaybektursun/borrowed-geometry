@@ -2305,3 +2305,67 @@ stamp sitting in a JSON artifact. **The question that finds this class is not "i
 "construct the input that makes it fail, run it, and show me the failure."** The audit that found these
 17 was the first to be asked in that form, and it found them in six minutes. That is now the required
 form for a gate review in this program.
+
+---
+
+## 2026-09-03 23:12 — the shell differential: what is fact, and what an agent overstated
+
+Two audits landed on the same object from different directions. One of them overstated it, and the
+correction is the point of this entry.
+
+**The agent's claim.** The readout audit reported that on install rows the blank-image shell alone
+manufactures the headline effect: same weights, text arm versus shell arm, S_lost 0.480 / 0.451 against
+K_lost 0.299 / 0.078, "a manufactured S−K gap of 0.181 / 0.372" against a split bar of 0.30.
+
+**What the artifact actually supports.** Those are ratio-amplified numbers from
+`mdl_metrics/2_beh_smoke/metrics.json`, **n = 57, a smoke cell**. Recomputed as a paired bootstrap on the
+raw per-item accuracies (10 000 resamples, seed 0):
+
+| half | shell cost on S | shell cost on K | differential (S−K) | 95 % CI | P(≤0) |
+|---|---|---|---|---|---|
+| discovery | +0.1579 | +0.0877 | **+0.0702** | [−0.1228, +0.2632] | 0.265 |
+| confirmation | +0.1404 | +0.0175 | **+0.1228** | [−0.0526, +0.2982] | 0.102 |
+
+**Both intervals contain zero.** The differential shell cost is *directionally consistent* — the shell
+costs the letter readout more than the cloze readout on both halves — and it is *not established* at this
+n. The `margin_lost` ratio makes 0.070 look like 0.181 because it divides by a healthy S margin the shell
+has already shrunk to 0.171, which is a real second defect but not independent evidence of the first.
+
+This is the third time today an n = 57 smoke artifact has been read as a detected effect, and the second
+time by me if I had passed the agent's numbers through. The rule that catches it is boring and absolute:
+**no differential is a finding until it is a paired interval, and a ratio is never the thing you test.**
+
+**What IS fact, and needs no interval.** The confound audit established, by reading code rather than
+estimating: `k_shell_parity` stamps `S_shell: VOID-shell` on **both** halves of row 2, `S_shell_native`
+VOID-shell too, `K_shell` VOID-shell on discovery — and `_split` reads none of them. So H_split, the
+program's headline verdict on every install row, is currently computed from an S column that the
+program's own frozen rule declares void. That is not a magnitude question. It is the gate-wiring defect
+of the 23:05 entry, landing exactly on the headline.
+
+**Standing.** The install-row S−K contrast is **SUSPECT, not refuted.** The mechanism is real and
+registered (confound 32); its magnitude is unmeasured at useful n. The real cells carry n = 285 per half,
+five times the smoke, and an agent is recomputing every banked install row against the `before-text` arm.
+No install-row S−K number is quotable until that lands and the shell-parity gate is enforced.
+
+## Four more confounds, none previously registered
+
+1. **Row 3a is ctrl-g1 again.** Qwen3-4B-Base → Qwen3-4B-Instruct-2507 measures mean per-layer
+   `rel_delta` 0.1586 (embed/head 0.2041) against benign reference ctrl-g2 at 0.0490 / 0.0326 — 3.2x and
+   6.3x — while still carrying `kind="benign/pt"`. Row 3a is the Qwen-family no-damage control, so the
+   `3b − 3a` contrast, our ONLY test of whether the effect reproduces on a 2025 production VLM, is scored
+   against a control that moved. The `rel_delta` measurement that catches this class has no consumer
+   anywhere in the repo; ctrl-g1's version of this defect was "fixed" by writing a comment.
+2. **`binds.embed` / `binds.head` are structurally zero on every install row.** The `before` member keeps
+   the fine-tuned embedding and head and swaps only the decoder, so the snapshot compares the shell's
+   table to itself. "The install left the embedding alone" is unfalsifiable on precisely the rows whose
+   fine-tune trained it.
+3. **Batch composition can move scores.** The VLM shells pass no `position_ids`, so pad width sets
+   absolute positions; batch size is probed per member rather than pinned. `matrix_graft.py` pins BATCH=4
+   for this reason and the behaviour job does not. Latent only because `--smoke` caps the probe at 8.
+4. **Row 3b's text anchor gets no chat template while its shell arm does**, so the row-3b "shell cost"
+   mixes shell, template and instruct-format effects.
+
+Also recorded: confound 31's resolution ("both surfaces banked, accuracies surface-invariant") does not
+rescue anything here — **both** surfaces fail shell parity. And `ensure_transformers_pin` is called only
+in the behaviour job, so any 3b or 3c graft/recovery cell would run Molmo2 remote code on transformers
+5.9.0 against its 4.57.1 pin.
