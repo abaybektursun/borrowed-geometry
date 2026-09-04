@@ -1,0 +1,263 @@
+### tests/test_copernicus_a1.py
+   infra.aws_pg.jobs.copernicus_a1.is_article_marker  x6
+   infra.aws_pg.jobs.copernicus_a1.build_corpus  x4
+   infra.aws_pg.jobs.copernicus_a1.split_dc  x4
+   infra.aws_pg.jobs.copernicus_a1.act_energy  x2
+### tests/test_copernicus_a1r.py
+   infra.pg.copernicus_core.coordinate_permutation_twin  x1
+### tests/test_copernicus_a2.py
+   infra.aws_pg.jobs.copernicus_a2.vhat_statistics  x6
+   infra.aws_pg.jobs.copernicus_a2.parse_arms  x4
+   infra.aws_pg.jobs.copernicus_a1_banks.load_manifest  x3
+### tests/test_copernicus_a2_score.py
+   infra.aws_pg.jobs.copernicus_a2_score.assess  x9
+   infra.aws_pg.jobs.copernicus_a2_score.merge_extension  x4
+   infra.aws_pg.jobs.copernicus_a2_score.by_arm  x3
+   infra.aws_pg.jobs.copernicus_a2_score.depth_gate  x3
+   infra.aws_pg.jobs.copernicus_a2_score.admissibility  x2
+   infra.aws_pg.jobs.copernicus_a2_score.seed_band  x2
+### tests/test_copernicus_b1.py
+   infra.aws_pg.jobs.copernicus_b1.agreement  x5
+   infra.aws_pg.jobs.copernicus_b1.bottom_subspace  x1
+### tests/test_copernicus_b1_score.py
+   infra.aws_pg.jobs.copernicus_b1_score.instrument_i  x8
+   infra.aws_pg.jobs.copernicus_b1_score.instrument_iii  x6
+   infra.aws_pg.jobs.copernicus_b1_score.compose  x5
+### tests/test_copernicus_b2b4.py
+   infra.aws_pg.jobs.copernicus_b2b4.bottom_right_singular  x3
+   infra.pg.copernicus_core.mean_cos2  x3
+   infra.aws_pg.jobs.copernicus_b2b4.rotation_twin_band  x1
+### tests/test_copernicus_b6.py
+   infra.aws_pg.jobs.copernicus_b6.self_band  x2
+   infra.pg.copernicus_core.band  x1
+   infra.aws_pg.jobs.copernicus_b6.bottom_right_singular  x1
+   infra.pg.copernicus_core.mean_cos2  x1
+### tests/test_copernicus_core.py
+   infra.pg.copernicus_core.a1_verdict  x14
+   infra.pg.copernicus_core.paired_log_ratio_ci  x7
+   infra.pg.copernicus_core.a2_verdict  x7
+   infra.pg.copernicus_core.measurement_valid  x6
+   infra.pg.copernicus_core.release_signature  x5
+   infra.pg.copernicus_core.orthonormal_or_die  x4
+   infra.pg.copernicus_core.linear_prediction_interval  x4
+   infra.pg.copernicus_core.twin_battery_gate  x4
+   infra.pg.copernicus_core.bank_hash  x4
+   infra.pg.copernicus_core.load_thresholds  x4
+   infra.pg.copernicus_core.margins  x3
+   infra.pg.copernicus_core.topenergy_bank  x3
+   infra.pg.copernicus_core.set_difference_bank  x3
+   infra.pg.copernicus_core.write_thresholds  x3
+   infra.pg.copernicus_core.mean_cos2  x3
+   infra.pg.copernicus_core.band  x2
+   infra.pg.copernicus_core.nested_random_subspaces  x2
+   infra.pg.copernicus_core.exact_permutation_p  x2
+   infra.pg.copernicus_core.Expectations  x2
+   infra.pg.copernicus_core.Atlas  x2
+   infra.pg.copernicus_core.ci_separated  x2
+   infra.pg.copernicus_core.tost_within  x2
+   infra.pg.copernicus_core.whole_battery_rose  x2
+   infra.pg.copernicus_core.bh_adjust  x1
+   infra.pg.copernicus_core.coordinate_permutation_twin  x1
+   infra.pg.copernicus_core.log_ppl  x1
+   infra.pg.copernicus_core.ppl  x1
+   infra.pg.copernicus_core.provenance  x1
+### tests/test_copernicus_f1.py
+   infra.aws_pg.jobs.copernicus_f1.load_m8  x3
+   infra.pg.mercator_predict.score_prediction  x2
+   infra.pg.mercator_predict.predict_address  x2
+   infra.pg.mercator_predict.measured_address  x1
+### tests/test_copernicus_f10.py
+   infra.aws_pg.jobs.copernicus_f10.chance_verticality  x4
+   infra.aws_pg.jobs.copernicus_f10.spike_coords  x2
+   infra.aws_pg.jobs.copernicus_f10.verticality  x2
+### tests/test_copernicus_f4.py
+   infra.aws_pg.jobs.copernicus_f4.direction_profile  x3
+   infra.aws_pg.jobs.copernicus_f4.coord_agreement  x3
+   infra.aws_pg.jobs.copernicus_f4.bank_leverage  x1
+   infra.aws_pg.jobs.copernicus_f4.bank  x1
+### tests/test_copernicus_f5.py
+   infra.aws_pg.jobs.copernicus_f5.spearman  x5
+   infra.aws_pg.jobs.copernicus_f5.verdict  x3
+   infra.aws_pg.jobs.copernicus_f5.shuffle_band  x3
+   infra.aws_pg.jobs.copernicus_f5.bootstrap_ci  x3
+   infra.aws_pg.jobs.copernicus_f5.load_atlas  x1
+### tests/test_copernicus_f6.py
+   infra.aws_pg.jobs.copernicus_f6.loo_ridge_by_unit  x5
+   infra.aws_pg.jobs.copernicus_f6.verdict  x4
+   infra.aws_pg.jobs.copernicus_f6.delta_mae  x3
+   infra.aws_pg.jobs.copernicus_f6.unit_of  x3
+   infra.aws_pg.jobs.copernicus_f6.survival_targets  x2
+### tests/test_copernicus_f7.py
+   infra.aws_pg.jobs.copernicus_f7.rank_row  x5
+   infra.aws_pg.jobs.copernicus_f7.denominators  x4
+   infra.aws_pg.jobs.copernicus_f7.assess  x2
+### tests/test_copernicus_f8.py
+   infra.aws_pg.jobs.copernicus_f8.cell_record  x5
+   infra.aws_pg.jobs.copernicus_f8.leverage  x1
+### tests/test_copernicus_f9.py
+   infra.aws_pg.jobs.copernicus_f9.declared_class  x11
+### tests/test_copernicus_m4.py
+   infra.aws_pg.jobs.copernicus_m4.diffusivity  x7
+   infra.aws_pg.jobs.copernicus_m4.paired_diffusivity_contrast  x3
+   infra.aws_pg.jobs.copernicus_m4.diffusivity_ci  x1
+### tests/test_copernicus_x2.py
+   infra.aws_pg.jobs.copernicus_x2.n_draws  x6
+   infra.aws_pg.jobs.copernicus_x2.avoidance  x5
+   infra.aws_pg.jobs.copernicus_x2.read_b1_types  x3
+   infra.aws_pg.jobs.copernicus_x2.avoidance_gpu  x2
+   infra.aws_pg.jobs.copernicus_x2.spearman_by_type  x1
+   infra.pg.mercator_rowgram.row_avoidance  x1
+   infra.aws_pg.jobs.copernicus_x2.stage_paths  x1
+### tests/test_copernicus_x2_manifest.py
+   infra.aws_pg.jobs.copernicus_x2_manifest.manifest_hash  x2
+### tests/test_mendel_bures.py
+   infra.pg.mendel_bures.band_statistics  x6
+   infra.pg.mendel_bures.heavy_tail_stream  x6
+   infra.pg.mendel_bures.perturb  x4
+   infra.pg.mendel_bures.cost_matrix_variant  x4
+   infra.pg.mendel_bures.component_scale  x3
+   infra.pg.mendel_critic.spearman  x2
+   infra.pg.gestalt_corr.hungarian  x1
+   infra.pg.gestalt_corr.shuffle_chance_costs  x1
+   infra.pg.mendel_bures.whiten  x1
+   infra.pg.mendel_bures.assignment_is_unchanged  x1
+### tests/test_mendel_core.py
+   infra.pg.mendel_core.permutation_pvalue  x6
+   infra.pg.mendel_core.paired_delta_ci  x5
+   infra.pg.mendel_core.Manifest  x5
+   infra.pg.mendel_core.permutation_pvalue_multi  x5
+   infra.pg.mendel_core.energy_matched_control  x4
+   infra.pg.mendel_core.bh_fdr  x3
+   infra.pg.mendel_core.load_activation_eigenbank  x3
+   infra.pg.mendel_program.check_verdict  x3
+   infra.pg.mendel_core.clears_at_k_hops  x2
+   infra.pg.mendel_core.exceeds_band  x2
+   infra.pg.mendel_core.provenance  x2
+   infra.pg.mendel_core.energy_matched_control_gram  x2
+   infra.pg.mendel_core.sink_energy_share  x2
+   infra.pg.mendel_program.arm  x1
+   infra.pg.mendel_core.Atlas  x1
+   infra.pg.mendel_core.energy_match_report  x1
+   infra.pg.mendel_core.sha256_file  x1
+   infra.pg.mendel_core.commit_sha  x1
+### tests/test_mendel_critic.py
+   infra.pg.mendel_critic.spearman  x5
+   infra.pg.mendel_sinkform.consistency_floor  x3
+   infra.pg.mendel_sinkform.membership_at_horizon  x3
+   infra.pg.mendel_critic.average_rank  x2
+   infra.pg.mendel_critic.spearman_exact_p  x2
+   infra.pg.mendel_critic.ratio_bootstrap  x2
+   infra.pg.mendel_critic.threshold_fragility  x2
+   infra.pg.mendel_critic.slope_window_sweep  x2
+   infra.pg.mendel_critic.perplexity_from_window_nll  x2
+   infra.pg.mendel_critic.reproduction_verdict  x2
+   infra.pg.mendel_critic.corpus_perplexity  x2
+   infra.pg.mendel_sinkform.r_from_consistency  x2
+   infra.pg.mendel_critic.paired_bootstrap  x1
+   infra.pg.mendel_sinkform.t_star_map  x1
+   infra.pg.mendel_critic.loglog_slope  x1
+### tests/test_mendel_ft_family.py
+   infra.aws_pg.jobs.mendel_ft_family.plenum_survival  x2
+   infra.aws_pg.jobs.mendel_ft_family.energy_matched  x1
+### tests/test_mendel_g3_job.py
+   infra.aws_pg.jobs.mendel_g3_plenum._rescore  x3
+   infra.aws_pg.jobs.mendel_g3_plenum._cell_state  x3
+### tests/test_mendel_mn11_job.py
+   infra.aws_pg.jobs.mendel_mn11_flowfield.rel_difference  x4
+   infra.aws_pg.jobs.mendel_mn11_flowfield.load_v  x2
+   infra.aws_pg.jobs.mendel_mn11_flowfield.argmax_profile  x1
+### tests/test_mendel_mn12_job.py
+   infra.aws_pg.jobs.mendel_mn12_kernel.redraw_stability  x3
+   infra.aws_pg.jobs.mendel_mn12_kernel.consensus_kernel  x3
+   infra.pg.darwin_w0.jaccard  x1
+### tests/test_mendel_mn13_job.py
+   infra.aws_pg.jobs.mendel_mn13_arrangement.cell_controls  x9
+   infra.aws_pg.jobs.mendel_mn13_arrangement.aggregate  x5
+   infra.aws_pg.jobs.mendel_mn13_arrangement.stiff_projector  x3
+   infra.aws_pg.jobs.mendel_mn13_arrangement.hop_cell  x2
+   infra.pg.mendel_core.energy_matched_control  x1
+   infra.pg.mendel_transport.colocation_cell  x1
+   infra.pg.mendel_core.energy_match_report  x1
+### tests/test_mendel_mn16_job.py
+   infra.aws_pg.jobs.mendel_mn16_vseed.horizon_law  x7
+   infra.aws_pg.jobs.mendel_mn16_vseed.horizon_mutant  x3
+   infra.aws_pg.jobs.mendel_mn16_vseed.simulate_horizon  x1
+   infra.aws_pg.jobs.mendel_mn16_vseed.crossover_is_invariant  x1
+### tests/test_mendel_mn16b_job.py
+   infra.aws_pg.jobs.mendel_mn16b_horizon.predicted_horizon  x6
+   infra.aws_pg.jobs.mendel_mn16b_horizon.realized_horizon  x5
+   infra.aws_pg.jobs.mendel_mn16b_horizon.predicted_rho  x3
+   infra.pg.mendel_program.arm  x1
+### tests/test_mendel_mn17_job.py
+   infra.aws_pg.jobs.mendel_mn17_referee.motion  x6
+   infra.aws_pg.jobs.mendel_mn17_referee.per_item  x1
+### tests/test_mendel_mn1_job.py
+   infra.aws_pg.jobs.mendel_mn1_transport._score_hop  x11
+   infra.aws_pg.jobs.mendel_mn1_transport._gemma2b_traffic  x3
+   infra.pg.mendel_transport.score_address  x2
+   infra.pg.mendel_transport.mn1_verdict  x2
+   infra.pg.mendel_program.arm  x1
+   infra.pg.mendel_core.Atlas  x1
+### tests/test_mendel_mn3_job.py
+   infra.aws_pg.jobs.mendel_mn3_probe_transfer.token_targets  x4
+   infra.pg.inherit_core.ridge_r2  x4
+### tests/test_mendel_mn4_job.py
+   infra.aws_pg.jobs.mendel_mn4_tstar.refined_address  x5
+   infra.pg.darwin_w0.top_k_coords  x2
+   infra.pg.darwin_w0.jaccard  x2
+### tests/test_mendel_mn5_job.py
+   infra.aws_pg.jobs.mendel_mn5_ladder.threshold_rule  x6
+   infra.aws_pg.jobs.mendel_mn5_ladder.unit_split  x5
+   infra.aws_pg.jobs.mendel_mn5_ladder.majority_rule  x3
+   infra.aws_pg.jobs.mendel_mn5_ladder.apply_threshold  x2
+### tests/test_mendel_mn6_job.py
+   infra.aws_pg.jobs.mendel_mn6_lora.census  x2
+   infra.aws_pg.jobs.mendel_mn6_lora.energy_matched  x2
+   infra.pg.mendel_transport.planted_colocation  x2
+   infra.pg.mendel_transport.colocation_cell  x2
+### tests/test_mendel_mn7_job.py
+   infra.aws_pg.jobs.mendel_mn7_span.span_row  x7
+   infra.pg.mendel_core.Atlas  x2
+### tests/test_mendel_mn8_job.py
+   infra.aws_pg.jobs.mendel_mn8_magnitude.pairwise_spearman  x5
+### tests/test_mendel_mn9_job.py
+   infra.aws_pg.jobs.mendel_mn9_l9.direction_properties  x5
+   infra.aws_pg.jobs.mendel_mn9_l9.tail_null  x2
+   infra.aws_pg.jobs.mendel_mn9_l9.band  x2
+### tests/test_mendel_report.py
+   scripts.mendel_energy_match_recompute.sign_test_p  x9
+   scripts.mendel_report.audit  x5
+   scripts.mendel_report.read_ledger  x2
+### tests/test_mendel_transport.py
+   infra.pg.mendel_transport.transport_cell  x8
+   infra.pg.mendel_transport.mn1_verdict  x6
+   infra.pg.mendel_transport.mn2_verdict  x5
+   infra.pg.mendel_transport.haar_address  x4
+   infra.pg.mendel_transport.shuffle_transport  x4
+   infra.pg.mendel_transport.jaccard  x4
+   infra.pg.mendel_transport.split_half_stability  x3
+   infra.pg.mendel_transport.planted_colocation  x3
+   infra.pg.mendel_transport.colocation_cell  x3
+   infra.pg.mendel_transport.hop_sink_address  x3
+   infra.pg.mendel_transport.instrument_is_void  x3
+   infra.pg.mendel_transport.column_write_energy  x2
+   infra.pg.mendel_transport.bank_address  x2
+   infra.pg.mendel_program.check_verdict  x2
+   infra.pg.mendel_transport.score_address  x1
+   infra.pg.mendel_core.paired_delta_ci  x1
+### tests/test_savb.py
+   infra.pg.savb.topk_right_basis  x4
+   infra.pg.savb.subspace_overlap  x4
+   infra.pg.savb.wiki_prompts  x2
+   infra.pg.savb.delta_loo_perm  x2
+   infra.pg.savb.l2_to_base  x2
+   infra.pg.savb.lmc_barrier  x2
+   infra.pg.savb.spearman  x2
+   infra.pg.savb.midpoint_decoder  x1
+   infra.pg.savb.boot_spearman  x1
+   infra.pg.savb.loo_r2  x1
+### tests/test_sharpen.py
+   infra.pg.sharpen.pi0_verdict  x5
+   infra.pg.sharpen.gate_bracket  x4
+   infra.pg.sharpen.s_vs_threshold  x3
+   infra.pg.sharpen.paired_diff_s  x2

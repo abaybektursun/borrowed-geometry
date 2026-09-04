@@ -98,3 +98,9 @@ studies/lineage/paligemma1-pi0/research/2026-08-18_shackleton_closeout_review.md
 studies/lineage/paligemma1-pi0/research/copernicus_arms.tsv
 studies/lineage/paligemma1-pi0/research/copernicus_board.md
 .mendel_cache/
+
+# never committed: browser session artefacts, the firewalled evaluation dirs, a stray screenshot
+.playwright-mcp/
+research-evaluation/
+research-evaluation-fable/
+ledger_look.png

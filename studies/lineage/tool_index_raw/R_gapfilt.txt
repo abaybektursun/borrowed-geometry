@@ -1,0 +1,201 @@
+infra/pg/atlas_bingham.py (4/7 public untested-sci):
+   energy_of_theta:187, fit_theta_for_energy:198, bingham_moments_smalld_quadrature:262, bingham_moments_importance:277
+infra/pg/atlas_core.py (21/34 public untested-sci):
+   gemma_rmsnorm:48, rmsnorm_jacobian:58, radial_fraction:133, dirichlet_retention:185, measured_retention:194, delta_const:233, delta_postrope_coherent:242, delta_multihead:254, make_gate_clamp_hook:334, calibrate_d_eff:394, adjudicate_rt1:417, adjudicate_rt2:444, adjudicate_rt3:468, adjudicate_rt4_legA:491, make_hook_subband_noise:520, make_hook_subband_deletion:573, subband_pool:608, channel_delta_fn:621, conjugated_removal_delta:707, band_aggregate:810, adjudicate_rb2:819
+infra/pg/atlas_fit.py (17/27 public untested-sci):
+   subband_slices:57, subband_projector:83, subband_fractions_of_vector:88, pava_fit:129, pava_predict:160, fit_model:193, predict_model:234, kendall_tau_b:308, perm_p_spearman:348, bh_pass:357, pair_bootstrap_drho:371, enumerate_grammar:398, grammar_cell_descriptor:498, adjudicate_rb1:553, adjudicate_rw:582, adjudicate_rn:597, adjudicate_rm:620
+infra/pg/battery_tasks.py (2/5 public untested-sci):
+   bootstrap_S_ci:61, probe_battery_datasets:529
+infra/pg/bispec_core.py (28/43 public untested-sci):
+   eig_bands:107, band_projector:138, band_purity:144, make_hook_quant_permuted:307, pertoken_subspace_pool:338, make_hook_subspace_removal:357, make_hook_band_noise:400, make_hook_band_deletion:453, removed_energy_fraction:549, reachable_energy_range:641, max_removable_energy:723, haar_frames:738, removed_energy_operator:767, energy_alignment:777, energy_dispersion:796, n_eff_from_attention:822, fit_cancellation_law:839, band_profile:886, random_write_reference:903, adjudicate_write_structure:921, form_alignment:952, support_overlap:969, saturation_guard:1013, adjudicate_coherence:1036, adjudicate_alignment:1076, adjudicate_asymmetry:1105, adjudicate_levelset:1159, adjudicate_write:1173
+infra/pg/calibration_e1.py (4/14 public untested-sci):
+   g_recon:43, g_adversarial:149, g_forced_floor:219, g_power:266
+infra/pg/carry_core.py (18/31 public untested-sci):
+   random_eigsplit:92, gain_frac:156, dcarry_bootstrap:163, shuffle_null_rho:207, adjudicate_rc:224, sink_frac:283, adjudicate_rp:288, lipschitz_tail_chat:329, adjudicate_rn_b:358, adjudicate_rn_c:373, adjudicate_rn_d:401, adjudicate_re:424, adjudicate_rw2_meansub:469, adjudicate_rw2_rotation:484, entry_shuffle_null:514, adjudicate_rd2:528, expected_cos:563, fold_gemma_norm:581
+infra/pg/cleave_core.py (3/23 public untested-sci):
+   policy_bases_by_layer:528, attach_grad_projection:543, project_iterate_off:564
+infra/pg/comwrite_core.py (2/16 public untested-sci):
+   eig_profile:95, topk_trace_share:102
+infra/pg/conflux_core.py (14/19 public untested-sci):
+   ft_left_subspace:40, mean_projector:49, ubb_basis:61, overlap:81, usus_basis:88, within_stiff_null:95, energy_null:104, haar_floor:119, overlap_ladder:228, adjudicate_conflux:260, per_layer_overlap:297, residual_characterisation:325, predictive_arm:344, sink_quotient_overlap:372
+infra/pg/conserved_core_probes.py (2/18 public untested-sci):
+   r2_metric:168, f1_metric:173
+infra/pg/contrast_a1.py (1/3 public untested-sci):
+   probe_swap_structure:82
+infra/pg/contrast_a1_10b.py (1/3 public untested-sci):
+   probe_swap_structure_10b:76
+infra/pg/copernicus_core.py (1/29 public untested-sci):
+   thresholds_hash:157
+infra/pg/ctrliface_lerobot.py (2/9 public untested-sci):
+   build_delta_timestamps:66, loss_fn_factory:162
+infra/pg/ctrliface_pi05_hook.py (5/14 public untested-sci):
+   make_mean_replace_at_transform:112, capture_gram:165, ablate_residual:214, mean_replace_all:228, mean_replace_at:240
+infra/pg/ctrliface_rollout_lerobot.py (1/4 public untested-sci):
+   dataset_stats:25
+infra/pg/darwin_census.py (1/14 public untested-sci):
+   census_grams:396
+infra/pg/darwin_ceq.py (2/16 public untested-sci):
+   leak_norm:148, quantize_activations:235
+infra/pg/darwin_core.py (1/22 public untested-sci):
+   ci_halfwidth:383
+infra/pg/darwin_program.py (1/5 public untested-sci):
+   set_status:277
+infra/pg/darwin_train.py (1/5 public untested-sci):
+   motion_fraction:199
+infra/pg/darwin_w0.py (1/14 public untested-sci):
+   sign_align:168
+infra/pg/decoder_alignment.py (8/14 public untested-sci):
+   l2_normalize_rows:64, mutual_knn_overlaps:129, procrustes_aligned_cosine:190, procrustes_aligned_cosine_boot:233, rbf_cka:307, manifold_separation:359, permutation_p_greater:430, bootstrap_paired_diff_ci:438
+infra/pg/delta_crosscoder.py (3/10 public untested-sci):
+   decoder_norms:104, method_seed_survival:218, emergent_fraction_minus_null:243
+infra/pg/diff_harvest.py (1/10 public untested-sci):
+   harvest_paired_layer:353
+infra/pg/diff_metrics.py (10/15 public untested-sci):
+   before_pca_basis:25, out_of_span_energy:52, max_cosine_to_base:61, n3_floor_pct95:86, mean_kl:117, r_kl:128, r_kl_bootstrap_ci:137, make_shuffled_delta:160, recovered_planted_cosine:190, recovered_planted_subspace:202
+infra/pg/diff_sae.py (3/4 public untested-sci):
+   train_diff_sae:28, diff_sae_quality:72, encode_delta:106
+infra/pg/endow_atlas.py (1/7 public untested-sci):
+   pairwise_overlap_mean:59
+infra/pg/endow_transplant.py (2/13 public untested-sci):
+   layer_of:58, is_attn:65
+infra/pg/endow_writefrac.py (1/5 public untested-sci):
+   per_layer_fractions:43
+infra/pg/erlangen_algebra.py (2/10 public untested-sci):
+   basis_from:56, subspace_shift:89
+infra/pg/erlangen_annotation.py (1/2 public untested-sci):
+   similarity_matrix:69
+infra/pg/erlangen_core.py (5/36 public untested-sci):
+   fingerprint_noise_floor:78, ward_tree:101, cut_tree:138, ari_permutation_p:194, binom_tail_p:434
+infra/pg/erlangen_probe.py (1/18 public untested-sci):
+   score_pack:207
+infra/pg/flens.py (5/10 public untested-sci):
+   feature_patch_delta:121, full_patch_delta:138, shuffle_deltas:172, svd_patch_delta:185, bootstrap_rf_difference:213
+infra/pg/fulcrum_core.py (8/13 public untested-sci):
+   path_floor:99, e_curv_at_matched_gain:172, paired_e_curv_ci:187, monotone_dose_response:203, inject_energy_capability:245, inject_curvature_capability:277, footprint_census:317, curvature_penalty:350
+infra/pg/gain_routing.py (4/10 public untested-sci):
+   matched_decoder_weight_matrices:43, matched_random_delta:156, spectra:266, reconstruct:286
+infra/pg/gauge_fix.py (2/23 public untested-sci):
+   mlp_permute:80, attn_forward:161
+infra/pg/gauge_rmt.py (2/16 public untested-sci):
+   mp_density:62, outlier_subspaces:221
+infra/pg/gemma_scope.py (5/6 public untested-sci):
+   list_residual_saes:59, pick_mid_residual_sae:78, resolve_gemma2_layers:165, explained_variance:220, mean_l0:224
+infra/pg/gestalt_corr.py (5/10 public untested-sci):
+   cost_matrix:67, hungarian:80, shuffle_chance_costs:90, selfhalf_band:111, survival_norm:164
+infra/pg/gestalt_field.py (4/14 public untested-sci):
+   probe_noise:47, probe_points:54, fit_ridge:224, pca_fit:244
+infra/pg/gestalt_splat.py (9/16 public untested-sci):
+   stream_moments:55, fit_subsample:103, fit_mppca:239, reconstruct:303, make_circle:371, make_two_cluster:382, circle_stat:414, cluster_purity:438, manifold_dist_stat:451
+infra/pg/grain_bsf.py (1/24 public untested-sci):
+   adjudicate_grain:393
+infra/pg/handle_core.py (1/22 public untested-sci):
+   core_basis:87
+infra/pg/head_patching.py (1/2 public untested-sci):
+   resolve_head_geometry:45
+infra/pg/humboldt_act.py (1/6 public untested-sci):
+   alignment_hash:85
+infra/pg/humboldt_core.py (1/24 public untested-sci):
+   haar_angle_band:148
+infra/pg/humboldt_smoke.py (4/7 public untested-sci):
+   smoke_a2_band:52, smoke_a3_haar:80, smoke_b1_projector:103, smoke_a4_projection:146
+infra/pg/humboldt_weights.py (2/10 public untested-sci):
+   stream_consensus_grams:41, eig_ascending:116
+infra/pg/inherit_core.py (1/25 public untested-sci):
+   principal_overlap:397
+infra/pg/inherit_pg1.py (2/11 public untested-sci):
+   decoder_layers:47, ablate_at:59
+infra/pg/lacuna_core.py (14/21 public untested-sci):
+   parity_split:30, boot_S_paired:68, boot_mean_ci:105, boot_diff_ci:116, delta_perception:137, theta_null:149, power_gate:188, bh_reject:276, p_above_band:299, boot_S_draws:307, srank_random_band:340, overlap_vs_rotation_null:361, band_label_P:388, savings_ci:413
+infra/pg/lacuna_shell.py (2/18 public untested-sci):
+   build_row_matched_dw:314, textonly_scores:378
+infra/pg/latablate.py (10/13 public untested-sci):
+   estimate_disabling_subspace:72, mean_difference_direction:91, energy_subspace:103, is_monotone_nondecreasing:112, random_subspace:121, shuffle_subspace:133, project_out:152, is_orthonormal:163, singular_spectrum:171, bootstrap_rf:190
+infra/pg/latloc.py (9/15 public untested-sci):
+   delta_rf_point:76, bootstrap_delta_rf:83, bootstrap_delta_rf_profile:109, one_sided_p_delta_rf:136, step_statistic:161, stable_onset_depth:188, selected_vs_selected_null:236, random_layer_sets:256, donor_permutation:265
+infra/pg/latmech.py (1/13 public untested-sci):
+   rf_diff_contrast:159
+infra/pg/lm_feature_drift.py (6/12 public untested-sci):
+   new_position_mass:143, update_position_mass:153, cofiring_clusters:175, summarize_clusters:374, image_concentration_summary:426, latent_class_concentration:479
+infra/pg/lm_patching.py (1/4 public untested-sci):
+   first_answer_token_ids:120
+infra/pg/lm_steering.py (2/5 public untested-sci):
+   spearman_rho:303, bootstrap_mean_ci:315
+infra/pg/mendel_sinkform.py (4/14 public untested-sci):
+   adam_drift_simulation:39, integrated_autocorr_time:77, drift_limit:101, drift_limit_mutant:106
+infra/pg/mercator_arch.py (4/14 public untested-sci):
+   residual_spec:267, unrotate_state:336, equivariance_residual:351, rope_commutation_check:370
+infra/pg/mercator_assemble.py (2/11 public untested-sci):
+   sink_leak:37, rank_correlation:207
+infra/pg/mercator_core.py (3/23 public untested-sci):
+   check_dual_basis:331, check_controls_per_statistic:480, retry_transport:713
+infra/pg/mercator_format.py (1/9 public untested-sci):
+   union_stable_block:30
+infra/pg/mercator_gauge.py (1/11 public untested-sci):
+   constant_scale_gauge:251
+infra/pg/mercator_induction.py (2/10 public untested-sci):
+   repeated_random_tokens:40, head_battery:130
+infra/pg/mercator_predict.py (1/12 public untested-sci):
+   accumulate_grad_stats:196
+infra/pg/mercator_rowgram.py (1/12 public untested-sci):
+   stream_row_grams:85
+infra/pg/n5c_aggregate.py (1/4 public untested-sci):
+   task_distance:33
+infra/pg/p2_verdict.py (2/3 public untested-sci):
+   spearman_rho_tiecorrect:52, p2_verdict:130
+infra/pg/pi0_port.py (1/4 public untested-sci):
+   kv_convention_probe:57
+infra/pg/plenum_core.py (9/15 public untested-sci):
+   score_item_fc:84, loo_r2_grouped:236, delta_loo_grouped:258, boot_delta_loo:301, onset_statistic:397, sae_gates:441, emergent_frac:475, score_predictions:492, predictor_matrix:520
+infra/pg/plenum_map.py (2/9 public untested-sci):
+   probes:152, state_of:270
+infra/pg/plenum_units.py (1/5 public untested-sci):
+   ft_state_dict:57
+infra/pg/pragnanz_core.py (8/10 public untested-sci):
+   permute_assignments:73, transport_shift:86, random_transport_shift:95, project_out_grad:108, haar_basis:122, project_into_grad:130, random_bases_like:160, mean_cancel_ratio:213
+infra/pg/projector_ablation.py (5/10 public untested-sci):
+   get_projector:74, svd_U:89, random_basis:96, make_ablation_hook:134, make_n4_shuffle_hook:145
+infra/pg/q1_verdict.py (1/2 public untested-sci):
+   battery_verdict:21
+infra/pg/ration_core.py (9/17 public untested-sci):
+   quantize_in_basis:99, basis_stats:124, sink_eigendirections:159, policy_basis:204, oracle_band_edges:229, band_bits:235, loss_ci:280, adjudicate_ration:295, make_residual_substitutor:348
+infra/pg/read_from_passage.py (1/5 public untested-sci):
+   passage_choice_logits:246
+infra/pg/recovery_eval.py (2/3 public untested-sci):
+   score_prompts:132, score_prompts_blankimg:161
+infra/pg/referee_hook.py (4/5 public untested-sci):
+   project_in:18, calibrate_eta:31, power_one_sided:54, divergence_verdict:67
+infra/pg/regrain_core.py (5/40 public untested-sci):
+   make_pre_hook_quantize:489, effective_rank:772, rank_triplet:782, shuffled_null_rows:794, hungarian_seed_canonicity:808
+infra/pg/relaw.py (1/12 public untested-sci):
+   overlap_at_rank:58
+infra/pg/reprice_stats.py (1/11 public untested-sci):
+   bootstrap_recovery_fraction:93
+infra/pg/reuse_estimators.py (5/12 public untested-sci):
+   forced_overlap_floor:34, signed_a_from_svd:54, reuse_stats:72, haar_null:153, haar_null_for:242
+infra/pg/rmask.py (6/11 public untested-sci):
+   shuffled_labels:46, ceiling_gap:74, bootstrap_acc:83, bootstrap_gap:98, saturation_index:119, probe_accuracy_np:163
+infra/pg/specter_core.py (25/40 public untested-sci):
+   fisher_logits_product:55, fisher_quad_from_tangent:84, make_residual_injector:109, make_weight_injector:146, eigengap_clusters:360, match_cluster_overlaps:375, stable_spikes:393, spectral_completion_quadform:426, band_bulk_from_traces:449, fit_link:465, predict_link:475, project_pertoken_energy:515, project_coherent:521, adjudicate_ro1:551, adjudicate_ro2_key:565, adjudicate_ro2_radial:580, adjudicate_rc1:595, adjudicate_rc2:619, adjudicate_rc3:635, adjudicate_rc4:649, adjudicate_rk1:661, adjudicate_rs1:678, adjudicate_rh1:694, adjudicate_rm1:714, adjudicate_rb1_collapse:738
+infra/pg/stencil_core.py (3/19 public untested-sci):
+   basis_id:116, layer_of:168, component_forgetting:225
+infra/pg/tenant_core.py (4/6 public untested-sci):
+   leverage_profile:19, leverage_matched_basis:31, confinement_frac:65, lag_autocorr:102
+infra/pg/tessera_core.py (9/13 public untested-sci):
+   top_right_subspace:30, spectrum_normsq:58, principal_cosines:76, haar_overlap_null:102, overlap_verdict:130, footprint_null:177, core_verdict:210, fraction_verdict:234, boot_ci:256
+infra/pg/tessera_crosscoder.py (2/4 public untested-sci):
+   code_stats:95, pair_fractions:150
+infra/pg/text_eval.py (4/9 public untested-sci):
+   mmlu_choice_logits:253, clean_text_perplexity:344, tokenizer_parity:388, wmdp_choice_logits:410
+infra/pg/transfer_a1.py (2/4 public untested-sci):
+   vqa_normalize:155, build_ceiling_model:210
+infra/pg/w13_decomp.py (7/13 public untested-sci):
+   recon_identity:35, lowrank_n:43, active_atoms:138, row_sparsity:145, plant_lowrank:159, atom_recovery:186, shuffle_entries:199
+infra/pg/w15_carrier.py (2/25 public untested-sci):
+   to_basis:189, overlap:253
+infra/pg/w5_verdict.py (1/4 public untested-sci):
+   steer_verdict:58
+infra/pg/w8_weight_activation.py (7/8 public untested-sci):
+   random_subspace_overlap_floor:83, empirical_random_subspace_overlap:94, delta_spectrum:166, delta_vs_base_subspace_overlap:224, delta_energy_in_base_subspace:300, activation_subspace_overlap:418, activation_norm_stats:495
+infra/pg/weight_diff.py (1/1 public untested-sci):
+   compute_weight_diff:67
+TOTAL 424

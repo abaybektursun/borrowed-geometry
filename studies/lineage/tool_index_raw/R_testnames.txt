@@ -1,0 +1,2566 @@
+=== infra/aws_pg/tests/__init__.py
+=== infra/aws_pg/tests/test_conserved_core.py
+28:def test_is_confirmation_deterministic_and_balanced():
+34:def test_position_probe_recovers_planted_signal_and_shuffle_collapses():
+47:def test_corr_score_bounded_shift_invariant():
+57:def test_induction_probe_separates_planted_and_shuffle_collapses():
+70:def test_induction_labels():
+74:def test_position_labels():
+87:def test_probe_contrast_block_ci_brackets_planted_positive():
+92:def test_probe_contrast_block_ci_straddles_zero_when_exchangeable():
+97:def test_probe_contrast_block_ci_fails_loud_on_empty():
+105:def test_energy_matched_subspace_hits_target_energy():
+121:def test_synth_contrast_bootstrap():
+134:def test_bh_adjust():
+139:def test_copy_corpus_gold_is_induction_target():
+145:def test_position_corpus_gold_at_queried_position():
+151:def test_sided_projector_hook_removes_band_on_chosen_side():
+176:def test_ppl_from_pw():
+180:def test_monotone():
+228:def test_verdict_h_pos_single_dominant():
+234:def test_verdict_h_indu_single_dominant():
+240:def test_verdict_h_sink_two_sided():
+248:def test_verdict_h_compound():
+254:def test_verdict_single_dominant_margin_collapses_compound():
+260:def test_verdict_h_generic_none_beats_em_but_core_live():
+266:def test_verdict_h_other_core_not_live():
+272:def test_verdict_instrument_broken():
+278:def test_verdict_synthetic_gate_blocks_pos():
+285:def test_verdict_monotone_gate_blocks_pos():
+291:def test_verdict_theta_gate_blocks_pos():
+298:def test_verdict_construct_invalid_blocks_pos():
+305:def test_verdict_synthetic_waived_when_no_range_names_pos():
+315:def test_verdict_sink_floor_blocks_sink():
+323:def test_verdict_bh_gate_blocks_pos():
+=== infra/aws_pg/tests/test_forgetting_locus.py
+35:def test_surgery_identity_and_removal_fraction():
+56:def test_snapshot_restore_roundtrip():
+70:def test_set_qk_to_base():
+81:def test_planted_core_locus_removal():
+=== infra/aws_pg/tests/test_invariant_core_func.py
+26:def test_bottom_eigvecs_recovers_planted_band():
+53:def test_act_energy_ratio_live_vs_inert():
+67:def test_projector_idempotent_and_removes_band():
+79:def test_input_project_hook_end_to_end():
+111:def test_sigma_ends_select_largest_smallest():
+133:def test_paired_contrast_ci_brackets_planted_truth():
+151:def test_paired_contrast_ci_null_case_straddles_zero():
+164:def test_paired_contrast_ci_fails_loud_on_mismatched_tokens():
+174:def test_avg_per_window_averages_nll_keeps_ntok():
+186:def test_bh_adjust_matches_hand_computation():
+194:def test_locate_text_block_finds_block_past_trailing_newline():
+206:def test_locate_text_block_rightmost_when_duplicated():
+212:def test_random_subspace_orthonormal_deterministic():
+=== infra/aws_pg/tests/test_liveness.py
+20:def test_downloading_with_a_frozen_log():
+28:def test_computing_with_a_frozen_log():
+35:def test_cpu_wins_over_network():
+41:def test_io_only():
+46:def test_genuinely_stuck():
+52:def test_one_sample_is_not_a_verdict():
+59:def test_a_frozen_log_alone_never_means_stalled():
+72:def test_unresolved_pid_is_unknown_not_stuck():
+86:def test_compute_bound_with_no_network_is_not_stuck():
+=== infra/aws_pg/tests/test_pg.py
+81:class TestLaunchFallback:
+90:    def test_first_type_first_az_wins(self, stubs, monkeypatch):
+97:    def test_falls_to_second_type_when_first_dry(self, stubs, monkeypatch):
+108:    def test_quota_full_falls_through_no_wait(self, stubs, monkeypatch):
+118:    def test_all_exhausted_raises(self, stubs, monkeypatch):
+126:    def test_non_transient_error_fails_loud(self, stubs, monkeypatch):
+137:class TestWatch:
+140:    def test_status_present_exits_0(self, stubs):
+149:    def test_terminated_without_status_exits_2(self, stubs):
+160:    def test_stopped_exits_3(self, stubs):
+167:    def test_deadline_passed_exits_4(self, stubs, monkeypatch):
+186:    def test_invalid_instance_id_exits_5(self, stubs):
+195:    def test_past_deadline_at_parse_is_warned_not_errored(self, stubs, capsys):
+224:class TestResolveByPrefix:
+225:    def test_resolves_single_match(self, stubs):
+236:    def test_no_match_raises(self, stubs):
+242:    def test_ambiguous_raises(self, stubs):
+252:class TestAudit:
+253:    def test_clean(self, stubs, capsys):
+265:    def test_orphan_reaper(self, stubs, capsys):
+275:    def test_reaper_less_instance(self, stubs, capsys):
+=== infra/aws_pg/tests/test_savc.py
+31:def test_new_unit_row_extracts_savb_schema():
+39:def test_new_unit_row_fails_loud_off_cloud():
+44:def test_new_unit_row_fails_loud_bad_overlap():
+72:def test_analyze_within_family_masks_and_detects():
+83:def test_analyze_within_family_null_when_flat():
+112:def test_verdict_instrument_broken_few_units():
+117:def test_verdict_no_gauge_when_full_pool_fails():
+122:def test_verdict_saturated_when_gap_not_filled():
+128:def test_verdict_within_resolution():
+133:def test_verdict_between_regime_only():
+=== infra/aws_pg/tests/test_sink_order.py
+26:def test_bos_bias_hits_only_bos_col_for_text_rows():
+39:def test_matched_mass_null_picks_visible_text_cols_never_bos_or_image():
+53:def test_matched_mass_null_deterministic_by_seed():
+61:def test_suppress_bias_is_negative_on_bos():
+68:def test_geometry_asserts_fail_loud():
+78:def test_additive_bias_raises_mass_monotone():
+92:def test_closest_level():
+113:def test_pos_excess_positive_when_sink_degrades_more():
+124:def test_pos_excess_brackets_zero_when_equal():
+146:def test_verdict_instrument_broken():
+157:def test_verdict_sink_primary():
+164:def test_verdict_compound_when_sink_specific_but_small_mediation():
+171:def test_verdict_addressing_primary():
+179:def test_verdict_generic_when_null_also_degrades():
+187:def test_monotone_helper():
+=== infra/aws_pg/tests/test_subject_structure.py
+10:def test_is_spatial_frozen_proxy():
+21:def test_per_subject_accuracy():
+27:def test_spearman_monotone_and_anti():
+34:def test_gap_proxy_spearman_structured_vs_uniform():
+=== infra/pg/tests/__init__.py
+=== infra/pg/tests/test_cleave_core.py
+70:def test_build_decoder_residual_is_delta_off():
+85:def test_identity_cell_is_byte_exact_base():
+93:def test_ft_cell_reproduces_the_natural_update():
+102:def test_non_target_keys_untouched():
+113:def test_off_projection_removes_exactly_the_inspan_energy():
+130:def test_rank_d_projection_leaves_nothing():
+144:def test_protect_ladder_reaches_d():
+149:def test_grad_projection_partition_identity():
+162:def test_off_bases_covers_the_full_grid():
+180:def test_certify_resolution_certifies_stable_bases():
+191:def test_certify_resolution_refuses_unstable_bases():
+202:def test_certify_resolution_independence_guard_fails_loud():
+215:def test_certify_resolution_requires_min_repeats():
+225:def test_resolved_ladder_uses_the_certified_SET_not_a_ceiling():
+235:def test_certification_refuses_the_vacuous_rank_r_equals_d():
+252:def test_knee_rank_finds_the_bend():
+260:def test_knee_rank_flat_curve_returns_widest():
+265:def test_rho_star_from_null_reads_the_null_curve():
+276:def test_rho_reachable_true_and_false():
+287:def test_interp_forget_at_retention():
+295:def test_retention_raises_on_zero_natural_gain():
+304:def test_protective_frontier_pools_cells():
+319:def test_rho_star_jointly_reachable_is_the_common_floor():
+334:def test_mechanism_census_detects_where_the_mass_lives():
+349:def test_mechanism_census_random_matrix_sits_at_the_floor():
+374:def test_adjudicate_halt_miswired_precedes_everything():
+380:def test_adjudicate_void_no_range():
+386:def test_adjudicate_saturation_guard_beats_a_map_win():
+391:def test_adjudicate_diagnostic_only():
+396:def test_adjudicate_targeting_overturns_stencil():
+401:def test_adjudicate_protective_is_the_practical_gate():
+406:def test_adjudicate_protective_requires_every_leg():
+414:def test_restricted_support_projects_only_certified_layers():
+444:def test_restricted_support_raises_without_support():
+454:def test_target_grid_excludes_the_siglip_vision_tower():
+481:def test_trained_set_is_exactly_what_the_surgery_can_rebuild():
+508:def test_paired_boot_small_n_and_sign():
+520:def test_paired_boot_insufficient_is_not_a_null():
+526:def test_clears_floor_handles_none():
+533:def test_adjudicate_refuses_to_verdict_an_unestimated_primary():
+547:def test_adjudicate_insufficient_does_not_mask_the_earlier_guards():
+558:def test_adjudicate_measured_null_still_lands_diagnostic():
+567:def test_pick_r_star_by_support_takes_max_coverage():
+584:def test_combine_alpha_endpoints_and_monotone_removal():
+=== infra/pg/tests/test_comwrite_adjudicate.py
+32:def test_capped_log10_ppl_caps_at_the_dead_model_reference():
+39:def test_d_ppl_is_capped_log_difference():
+44:def test_interaction_term():
+51:def test_h_inert_reachable():
+56:def test_h_entangled_reachable():
+62:def test_h_damage_carrier_reachable():
+68:def test_h_damage_entangled_reachable():
+74:def test_h_shared_skill_reachable_needs_two_tasks():
+81:def test_h_interface_reachable_via_nll_texture_without_score_gains():
+87:def test_h_mixed_reachable():
+92:def test_one_cross_gain_is_a_mixture_not_interface():
+99:def test_damage_carried_needs_the_ft_to_carry_damage():
+114:def test_damage_precedes_shared_skill():
+121:def test_entangled_precedes_inert_when_both_hold():
+126:def test_inert_requires_energy_majority():
+131:def test_label_is_single_valued_over_a_flag_sweep():
+145:def test_confirm_stands_only_on_sealed_reproduction():
+154:def test_family_label_needs_two_agreeing_donors():
+=== infra/pg/tests/test_comwrite_b_analysis.py
+61:def test_donor_verdict_damage_carrier_on_a_clean_separable_pattern():
+69:def test_donor_verdict_inert_when_nothing_moves():
+76:def test_bh_pass_keeps_the_sealed_label():
+85:def test_bh_fail_drops_the_confirmation_without_rule_swap():
+103:def test_band_from_draws_is_an_envelope_not_a_best_draw():
+=== infra/pg/tests/test_comwrite_core.py
+41:def test_residual_side_map_is_the_frozen_convention():
+50:def test_residual_dim_picks_the_2048_analog_side():
+58:def test_gram_term_unit_trace_and_input_side_matches_invariant_core_form():
+68:def test_gram_term_output_side_variant_for_o_down():
+76:def test_consensus_gram_trace_is_n_and_zero_dW_raises():
+84:def test_u_wr_recovers_the_planted_direction_input_side():
+90:def test_u_wr_recovers_the_planted_direction_output_side():
+96:def test_u_wr_is_the_top_mirror_not_the_bottom():
+108:def test_loo_exclusion_actually_excludes():
+129:def test_energy_fraction_exact_on_planted_spans():
+142:def test_chance_floor_is_k_over_d():
+146:def test_ladder_and_k_star_on_planted_rank2_structure():
+162:def test_k_star_frozen_selector_on_a_synthetic_ladder():
+170:def test_mean_direction_matches_u_wr_on_a_rank1_star():
+181:def test_subspace_overlap_bounds():
+191:def test_project_grad_residual_partitions_exactly_input_side():
+203:def test_project_grad_residual_output_side_for_down():
+214:def test_project_grad_residual_bf16_grad_partitions_in_fp32():
+235:def test_project_grad_residual_rejects_unknown_mode():
+=== infra/pg/tests/test_comwrite_surgery.py
+64:def test_project_delta_idempotent_both_sides():
+71:def test_project_delta_side_convention():
+85:def test_identity_cell_is_base_exactly():
+91:def test_ft_cell_rebuilds_the_ft():
+98:def test_shared_plus_residual_is_additive_to_ft():
+106:def test_shared_injection_lives_in_span_and_residual_off_span():
+117:def test_em_random_matches_captured_energy_and_random_does_not():
+129:def test_shuffle_uses_the_rolled_layer_basis():
+139:def test_shuffle_support_matches_shared_under_exclusions():
+156:def test_excluded_pair_carries_no_commons():
+170:def test_key_shape_dtype_preserved_and_non_targets_bitwise_base():
+183:def test_incomplete_basis_grid_fails_loud():
+192:def test_incomplete_18x7_decoder_fails_loud():
+198:def test_unknown_cell_fails_loud():
+=== infra/pg/tests/test_ctrliface_core.py
+32:def test_gram_topk_recovers_planted_subspace():
+52:def test_gram_update_is_additive_and_psd():
+68:def test_mean_ablation_removes_span_to_hbar():
+82:def test_removed_energy_matches_projection():
+92:def test_energy_matched_rank_roundtrip():
+102:def test_energy_matched_random_removes_matched_energy():
+118:def test_overlap_rails():
+131:def test_matched_random_overlap_centres_on_analytic():
+142:def test_layer_hook_tuple_and_prefix_mask():
+160:def test_mean_replace_hook():
+171:def test_install_ablation_kinds():
+215:def test_layer_hook_all_positions_when_no_prefix():
+228:def test_rf_control_and_dynamic_range_guard():
+237:def test_rf_cluster_bootstrap_rails():
+249:def test_gap_cluster_bootstrap_decisive():
+262:def test_interface_verdict_rule():
+273:def test_pi05_ablate_transform():
+285:def test_pi05_capture_and_meanreplace_transforms():
+296:def test_pi05_pre_hook_ablate_and_replace():
+308:def test_pi05_mean_accum_transform():
+318:def test_disjoint_verdict_rule():
+341:def test_accumulate_gram_matches_autograd_on_frozen_net():
+364:def test_accumulate_gram_multi_matches_per_layer():
+388:def test_harvest_multi_matches_single():
+399:def test_accumulate_gram_prefix_mask():
+412:def test_harvest_hbar_trace_matches_manual():
+423:def test_proxy_deviation_positive_for_relevant_direction():
+=== infra/pg/tests/test_darwin_census.py
+22:def test_base_geometry_unwraps_text_config():
+32:def test_base_geometry_fails_loud_on_an_unreadable_config():
+40:def test_prefilter_accepts_a_matching_derivative_and_rejects_a_foreign_one():
+54:def test_prefilter_rejects_quantised_checkpoints():
+61:def test_loadable_entrypoint_rejects_compiled_exports():
+88:def test_matrix_key_routes_attention_and_mlp():
+94:def test_spikiness_separates_a_spiky_bank_from_a_haar_one():
+109:def test_min_for_census_is_the_spec_threshold():
+113:def test_highway_basis_takes_the_LARGEST_eigenvalue_columns():
+145:def test_resolve_key_matches_by_suffix_across_prefix_conventions():
+154:def test_resolve_key_fails_loud_on_zero_or_ambiguous_matches():
+173:def test_quantization_marker_catches_mlx_as_well_as_transformers():
+189:def test_recipe_class_matches_whole_tokens_not_substrings():
+=== infra/pg/tests/test_darwin_ceq.py
+25:def test_vault_split_annihilates_the_core_exactly():
+33:def test_core_action_is_exact_under_brutal_bulk_quantization():
+45:def test_routing_projection_is_load_bearing():
+58:def test_rotated_block_agrees_with_projector_routing():
+71:def test_end_to_end_lane_purity_is_NOT_claimed_and_is_only_first_order():
+96:def test_leak_law_is_exact_and_scales_linearly_over_decades():
+107:def test_perfect_avoidance_makes_vault_reuse_exact():
+119:def test_union_basis_rank_is_shared_plus_private():
+133:def test_routed_activations_are_blind_to_spiky_core_content():
+150:def test_matched_budget_gives_the_column_list_arm_a_wider_list():
+159:def test_storage_accounting_charges_the_vault_for_its_basis():
+175:def test_quantizer_preserves_exact_zeros():
+186:def test_fp16_column_arm_keeps_those_columns_bit_exact_in_fp16():
+198:def test_ceq_graduation_clause_all_paths():
+=== infra/pg/tests/test_darwin_core.py
+22:def test_expectation_id_is_content_addressed_and_immutable():
+40:def test_expectation_supersession_keeps_the_original_row():
+61:def test_require_refuses_an_arm_that_never_pre_logged():
+71:def test_expectations_reload_from_disk():
+88:def test_atlas_row_carries_all_seven_darwin_columns():
+107:def test_atlas_rejects_bad_register_wave_and_foreign_expected_ref():
+119:def test_atlas_value_xor_vector_and_nan_refusal():
+136:def test_atlas_parquet_roundtrip_preserves_column_order():
+151:def test_vector_ref_collision_fails_loud():
+166:def test_dose_grid_requires_four_log_spaced_points():
+181:def test_controls_require_the_structured_alternative_not_haar_alone():
+201:def test_effect_beats_ties_and_neither():
+215:def test_effect_respects_lower_is_better():
+225:def test_underpowered_dominates_not_graduated():
+240:def test_graduate_requires_all_three_criteria():
+263:def test_stage2_margins_use_the_floor_when_the_pilot_is_precise():
+286:def test_gate_g0_both_branches():
+295:def test_power_floor_scales_with_designed_n():
+307:def test_surprise_is_relative_to_the_arms_own_control_spread():
+315:def test_surprise_log_writes_parquet():
+327:def test_bank_battery_includes_topsigma_for_every_type():
+336:def test_forbidden_instance_families_are_refused():
+347:def test_approximate_adam_is_prohibited_on_optimizer_mechanics_arms():
+=== infra/pg/tests/test_darwin_figures.py
+41:def test_sweep_draws_every_bank_and_writes_a_file():
+52:def test_missing_control_curves_fail_loud():
+65:def test_sweep_without_ci_columns_still_renders():
+74:def test_bars_orders_treatment_first_and_plots_all_points():
+82:def test_heatmap_counts_filled_cells():
+94:def test_empty_frames_fail_loud_rather_than_producing_a_blank_figure():
+106:def test_provenance_footer_carries_runs_and_sha():
+117:def test_every_style_key_is_a_known_bank_id():
+126:def test_manifest_round_trips():
+132:def test_non_bank_series_get_distinct_stable_colours():
+=== infra/pg/tests/test_darwin_train.py
+26:def test_exact_adam_matches_torch_adamw_in_fp32():
+49:def test_exact_adam_keeps_fp32_state_behind_a_bf16_parameter():
+64:def test_exact_adam_is_not_an_approximate_optimizer_by_policy():
+74:def test_subspace_projector_confines_the_update_to_the_basis():
+94:def test_subspace_projector_leaves_unlisted_cells_alone():
+106:def test_ewc_lite_penalises_weight_drift_and_is_zero_at_the_start():
+128:def test_ewc_lite_scales_linearly_with_lambda():
+144:def test_core_activation_anchor_is_zero_against_its_own_reference():
+169:def test_anchor_and_ewc_are_different_objects():
+200:def test_lam_ladder_is_four_log_spaced_doses():
+206:def test_trainable_scope_is_stated_and_symmetric():
+218:def test_core_energy_gauge_is_a_readout_not_a_side_effect():
+232:def test_lora_starts_as_an_exact_noop():
+249:def test_lora_scale_is_alpha_over_rank():
+260:def test_lora_gradients_reach_only_the_adapter():
+=== infra/pg/tests/test_darwin_w0.py
+21:def test_threshold_uses_median_so_a_heavy_tail_cannot_hide_itself():
+33:def test_top_k_is_deterministic_under_ties():
+39:def test_jaccard_endpoints():
+46:def test_log_hypergeom_matches_brute_force_enumeration():
+59:def test_log_hypergeom_survives_the_deep_tail():
+65:def test_overlap_stats_enrichment_is_one_for_independent_lists():
+80:def test_shared_fraction_is_normalised_by_the_smaller_list():
+87:def test_subspace_agreement_endpoints():
+99:def test_w1r_routing_has_both_branches():
+109:def test_bank_identity_tolerates_sign_but_reports_a_real_difference():
+121:def test_bank_identity_passes_the_subspace_gate_under_within_subspace_rotation():
+135:def test_subspace_angle_tolerance_is_above_the_arccos_noise_floor():
+147:def test_bank_identity_bit_identical_on_an_exact_copy():
+155:def test_band_deviation_is_zero_inside_and_distance_outside():
+160:def test_roc_auc_endpoints_and_tie_handling():
+176:def test_energy_captured_endpoints():
+189:def test_rank_ladder_is_the_spec_ladder():
+=== infra/pg/tests/test_darwin_w0_job.py
+106:def test_w0_1a_emits_a_schema_valid_atlas_with_a_complete_control_battery():
+132:def test_w0_1a_refuses_an_incomplete_control_battery():
+155:def test_w0_2_emits_pairs_and_a_routing_decision():
+174:def test_expectation_is_logged_before_any_row_exists():
+188:def test_every_spec_arm_has_a_refuter_and_a_runner():
+196:def test_frozen_rules_are_the_spec_rules():
+=== infra/pg/tests/test_darwin_w1_icl.py
+18:def test_paired_acc_ci_is_paired():
+34:def test_paired_acc_ci_rejects_unpaired_lengths():
+43:def test_probe_bits_recovers_a_clean_channel():
+56:def test_probe_bits_on_pure_noise_is_near_zero():
+65:def test_probe_bits_requires_held_out_tokens():
+75:def test_pick_frames_keeps_ends_and_spreads():
+84:def test_pick_frames_rejects_a_degenerate_suite():
+93:def test_step_regex_parses_the_real_branch_shapes():
+101:def test_window_banks_shapes_and_count():
+118:def test_confined_bias_parameter_count_matches_the_spec_incumbent():
+130:def test_freecoords_are_layer_specific_but_reproducible():
+137:def test_prompt_builder_is_monotone_in_shots():
+150:def test_joint_least_squares_edit_is_exact_and_the_sequential_sum_is_not():
+171:def test_edit_magnitude_is_bank_independent():
+186:def test_edit_keys_must_be_independent():
+199:def test_spec_expectations_cover_every_arm_the_module_runs():
+205:def test_dose_ladders_satisfy_the_section_3_grid():
+=== infra/pg/tests/test_endow_atlas.py
+23:def test_effect_curve():
+28:def test_k90_compact_label():
+33:def test_k90_distributed_when_rising_at_grid_max():
+38:def test_canonicity_identical_vs_random():
+46:def test_normalized_canonicity_endpoints():
+51:def test_participation_ratio():
+56:def test_two_kinds_law_holds():
+63:def test_two_kinds_law_counterexample():
+72:def test_distributed_read_is_consistent_but_distributed_primitive_violates():
+=== infra/pg/tests/test_endow_o.py
+31:def test_procrustes_recovers_planted_rotation():
+41:def test_procrustes_identity_on_matched_streams():
+49:def test_transport_basis_maps_span_to_the_right_frame():
+66:def test_frob_rel_identity_grows_with_rotation():
+73:def test_transported_overlap_identity_is_one():
+79:def test_kv_branch_ablate_obeys_projector_contract():
+93:def test_procrustes_rejects_unpaired():
+99:def test_procrustes_underdetermined_still_orthogonal():
+=== infra/pg/tests/test_endow_transplant.py
+52:def test_base_cell_is_verbatim_and_asserts():
+59:def test_rand_anchor_randomizes_matrices_keeps_norms_and_base_embed():
+71:def test_rand_anchor_embed_toggle_to_design_a():
+78:def test_emb_cell_only_base_embeddings():
+87:def test_attn_and_mlp_copy_their_family_only():
+103:def test_layer_band_copies_complete_blocks_and_nothing_else():
+119:def test_spec_matrix_preserves_spectrum_rotates_factors():
+126:def test_spec_cell_matches_spectrum_everywhere():
+135:def test_unt_hybrid_projector_property():
+150:def test_unt_cell_hybridizes_qk_only():
+164:def test_assert_rejects_incomplete_cell():
+=== infra/pg/tests/test_endow_writefrac.py
+25:def test_write_fraction_bounds():
+36:def test_write_fraction_rejects_zero_and_mismatch():
+44:def test_matched_random_null_in_range():
+50:def test_layer_bootstrap():
+60:def test_specialness_strict_vs_overlap():
+=== infra/pg/tests/test_enforce_split.py
+14:def test_normal_split_indices_and_counts():
+23:def test_stratum_is_anded_with_held():
+30:def test_empty_confirmation_half_fails_loud():
+35:def test_empty_discovery_half_fails_loud():
+40:def test_misshaped_stratum_fails_loud():
+46:def test_accepts_torch_bool_tensor():
+=== infra/pg/tests/test_erlangen_core.py
+40:def test_p1_recovers_planted_types():
+51:def test_p1_fails_on_structureless_fingerprints():
+62:def test_p1_voids_on_unmeasurable_component():
+74:def test_magnitude_only_structure_is_caught_by_the_normalized_statistic():
+93:def test_ward_and_ari_are_sane():
+101:def test_select_k_finds_the_planted_k():
+108:def test_construct_validity_gate_both_directions():
+119:def test_algebra_positive_and_null():
+127:def test_algebra_voids_when_reharvest_saturates():
+135:def test_algebra_fails_without_order_structure():
+141:def test_absorption_and_dependency_graph():
+156:def test_commutator_is_zero_for_identical_behaviour():
+171:def test_triangle_test_clean_metric_has_no_violations():
+182:def test_triangle_test_detects_a_planted_violation():
+193:def test_symmetry_test_detects_a_planted_asymmetry():
+207:def test_metric_closure_is_the_triangle_projection():
+218:def test_axiom_bootstrap_detects_and_rejects_and_reports_power():
+232:def test_axiom_bootstrap_voids_when_underpowered():
+241:def test_delta_min_suppresses_a_negligible_violation():
+258:def test_noise_swamps_the_violation_when_sigma_is_large():
+268:def test_censored_triples_are_excluded_in_both_directions():
+282:def test_pooled_seed_sd_voids_when_underpowered():
+307:def test_metric_verdict_three_ways_and_void():
+333:def test_metric_verdict_voids_a_powerless_geometric_reading():
+345:def test_boundary_verdict_three_branches():
+361:def test_mantel_detects_and_rejects():
+375:def test_self_transplant_gate():
+384:def test_ddmin_recovers_a_planted_witness():
+399:def test_ddmin_reports_truncation_instead_of_a_false_minimum():
+410:def test_witness_family_reports_non_uniqueness():
+422:def test_ddmin_precondition_raises_when_nothing_restores():
+434:def test_grammar_compresses_a_planted_lowrank_plus_interface_edit():
+444:def test_grammar_does_not_compress_a_dense_edit():
+450:def test_sparse_dl_charges_for_the_index():
+454:def test_program_dl_rejects_an_unknown_term():
+=== infra/pg/tests/test_fulcrum_core.py
+81:def test_theta_family_theta1_orthogonal_and_theta0_identity():
+91:def test_theta_family_equals_combine_alpha_identity():
+108:def test_necessary_rank_monotone_nested_basis():
+121:def test_interp_exact_on_linear_curve():
+129:def test_gstar_is_the_binding_floor_and_unreachable_excluded():
+153:def test_energy_only_synthetic_e_curv_zero():
+164:def test_curvature_only_synthetic_e_curv_strongly_negative():
+176:def test_footprint_moves_with_theta():
+204:def test_adjudicate_void_on_leak():
+209:def test_adjudicate_void_on_blind():
+214:def test_adjudicate_void_on_no_reach():
+219:def test_adjudicate_insufficient():
+225:def test_adjudicate_h_lever():
+230:def test_adjudicate_h_bystander():
+237:def test_adjudicate_h_bystander_effect_within_band():
+244:def test_adjudicate_h_lever_weak():
+251:def test_adjudicate_h_anti_lever():
+=== infra/pg/tests/test_gauge_common.py
+19:def test_matrix_type_and_layer_index():
+26:def test_matrix_type_unknown_raises():
+31:def test_layer_index_missing_raises():
+36:def test_assert_gemma1_accepts_18_rejects_26():
+51:def test_sha1_split_is_12_12_disjoint_covering():
+60:def test_sha1_split_is_deterministic_and_id_only():
+68:def test_sha1_split_duplicate_raises():
+75:def test_sha1_split_too_small_raises():
+83:def test_gini_uniform_is_zero():
+87:def test_gini_one_hot_approaches_one():
+93:def test_gini_monotone_in_concentration():
+100:def test_gini_zero_vector_is_zero():
+104:def test_gini_negative_raises():
+109:def test_participation_ratio_bounds():
+117:def test_participation_ratio_and_gini_disagree_on_direction():
+=== infra/pg/tests/test_gauge_cs.py
+34:def test_concentration_dwsvd_is_maximally_concentrated():
+47:def test_null_band_is_basis_independent():
+58:def test_random_k_class_sits_in_the_null_band():
+72:def test_hidden_basis_reads_excess_over_null():
+88:def test_entry_permutation_kills_basis_structure_keeps_marginal():
+105:def test_consensus_bases_orthonormal_and_shaped():
+114:def test_consensus_bases_empty_raises():
+122:def test_median_excess_ci_positive_signal():
+127:def test_discovery_clear_and_trivial_gate():
+136:def test_bootstrap_p_le():
+144:def test_detection_predicate():
+154:def test_l1_recovers_sparse_below_energy_truncation():
+169:def test_null_band_pooled_matches_single_spectrum():
+183:def test_null_band_pooled_wrong_length_raises():
+188:def test_precomputed_bases_match_on_the_fly():
+204:def test_base_svd_without_basis_or_wbase_raises():
+210:def test_energy_truncation_error_bounds():
+=== infra/pg/tests/test_gauge_dist.py
+63:def test_frozen_grid_spans_decades_ascending():
+71:def test_mask_from_ranges_and_bounds():
+78:def test_random_direction_is_unit_on_support():
+89:def test_bisection_finds_analytic_eps_star():
+112:def test_bisection_floored_and_saturated_flags():
+129:def test_adversarial_direction_maximizes_curvature():
+147:def test_adversarial_confined_to_support():
+163:def test_premium_ratio_and_count_matched_band():
+193:def test_analytic_count_overlay():
+203:def test_calibrate_delta_fun_is_mean_plus_k_std():
+214:def test_budget_doubling_gate():
+221:def test_seed_consistency():
+229:def test_detection_premium_truth_table():
+=== infra/pg/tests/test_gauge_fix.py
+35:def test_catalogue_dry_run_all_function_preserving():
+42:def test_mlp_permutation_is_exact_identity_of_function():
+46:def test_attn_head_permutation_preserves_function_with_and_without_rope():
+52:def test_norm_scale_transfer_preserves_function():
+56:def test_residual_channel_perm_preserves_function():
+60:def test_attn_head_perm_indices_keep_query_with_kv_partner():
+75:def test_mlp_align_recovers_planted_permutation_gamma_one():
+84:def test_mlp_align_partial_gauge_with_noise_between_zero_and_one():
+93:def test_attn_align_recovers_planted_head_permutation():
+107:def test_attn_align_mqa_single_group():
+119:def test_identity_check_gamma_zero():
+126:def test_norm_align_recovers_planted_scale():
+141:def test_gauge_fraction_bounded_zero_one_on_random_ft():
+150:def test_overfit_null_gamma_is_small():
+164:def test_spectrum_matched_null_preserves_spectrum():
+173:def test_planted_beats_overfit_null_band():
+189:def test_median_excess_ci_positive_signal():
+194:def test_discovery_clear_and_detection_predicates():
+202:def test_delta_gf_needs_three_draws():
+=== infra/pg/tests/test_gauge_fun.py
+30:def test_sym_kl_identical_is_zero():
+36:def test_sym_kl_symmetric_and_nonneg():
+46:def test_sym_kl_monotone_in_divergence():
+56:def test_d_rep_self_is_zero():
+62:def test_linear_cka_orthogonal_and_scale_invariant():
+72:def test_linear_cka_independent_below_one():
+83:def test_fisher_distance_unit_fisher_is_l2():
+89:def test_fisher_distance_zero_delta_and_monotone():
+97:def test_fisher_diag_is_mean_square():
+102:def test_fisher_distance_fail_loud():
+112:def test_d_ntk_same_grads_is_zero():
+117:def test_d_ntk_orthogonal_subspaces_near_one():
+127:def test_d_ntk_monotone_in_rotation():
+136:def test_d_ntk_rank_out_of_range_raises():
+141:def test_frozen_ntk_rank_is_grid_midpoint():
+149:def test_range_gate_flat_family_fires():
+157:def test_range_gate_spread_family_does_not_fire():
+164:def test_range_gate_zero_noise_raises():
+186:def test_run_menu_recovers_planted_metric():
+197:def test_run_menu_null_pool_deflation_deepens():
+212:def test_run_menu_range_bound_short_circuits():
+226:def test_run_menu_rejects_off_menu_metric():
+=== infra/pg/tests/test_gauge_rmt.py
+39:def test_mp_edges_formula():
+44:def test_sigma2_fit_recovers_noise_scale():
+54:def test_gamma_is_aspect_ratio():
+62:def test_ks_small_for_mp_bulk_large_for_heavy_tail():
+81:def test_planted_spike_detected_above_buffered_edge():
+95:def test_pure_bulk_has_negligible_outlier_energy():
+106:def test_shared_subspace_reads_high_overlap():
+120:def test_independent_subspaces_sit_at_haar_floor():
+132:def test_subspace_overlap_identity_and_bounds():
+144:def test_band_halfwidth():
+149:def test_discovery_clear_and_detection_predicates():
+158:def test_mp_fit_gate_abort_to_descriptive():
+=== infra/pg/tests/test_gauge_tree.py
+28:def test_gram_to_distance_identities():
+40:def test_gram_to_distance_orthogonal_is_sqrt2_and_parallel_is_zero():
+48:def test_gram_to_distance_zero_norm_raises():
+56:def test_cophenetic_is_ultrametric_fixed_point_and_ccc_one():
+66:def test_ccc_below_one_for_generic_cloud():
+73:def test_cophenetic_matches_hand_computed_upgma():
+84:def test_triple_statistic_zero_on_ultrametric():
+90:def test_triple_statistic_positive_off_tree():
+99:def test_matched_cloud_dim_recovers_scale():
+109:def test_matched_cloud_null_shape_and_bounds():
+119:def test_label_permutation_null_below_real_tree():
+131:def test_ccc_with_nulls_record_keys_and_flags():
+141:def test_delta_um_is_95th_percentile():
+146:def test_detection_requires_both_nulls_and_within_cluster():
+159:def test_largest_cluster_testable_and_untestable():
+167:def test_largest_cluster_empty_raises():
+175:def test_chordal_distance_identities():
+186:def test_chordal_distance_matrix_symmetric_zero_diag():
+=== infra/pg/tests/test_grain_bsf.py
+32:def test_m1_init_identical_to_house():
+45:def test_m1_encode_decode_identical_to_house():
+66:def test_m1_trainer_equivalence_short_strict():
+87:def test_m1_trainer_equivalence_through_threshold():
+117:def test_block_norm_selection_differs_from_value_topk():
+130:def test_threshold_mode_selects_blocks_by_norm():
+145:def test_planted_recovery_beats_haar_and_m1_fragments():
+184:def test_union_q_orthonormal_and_spanning():
+197:def test_block_alignment_identity_case():
+209:def test_support_spread():
+216:def test_block_stable_rank():
+242:def test_adjudicate_grain_all_labels_reachable():
+256:def test_adjudicate_s2_labels():
+268:def test_jaccard():
+292:def test_passthrough_hook_bitwise_noop():
+305:def test_splice_and_steer_hooks_match_direct_math():
+347:def test_bank_roundtrip(tmp_path):
+=== infra/pg/tests/test_handle_core.py
+27:def test_ladder_ks():
+33:def test_nesting_ok_and_negative():
+54:def test_band_basis():
+68:def test_k_half():
+78:def test_median_ci_void():
+102:def test_rh_compact():
+109:def test_rh_ordered_broad():
+116:def test_rh_set_property():
+124:def test_rh_carry_fails():
+131:def test_rh_void_range():
+137:def test_rh_partial():
+146:def test_select_kstar():
+158:def test_diag_dominance_and_binom():
+167:def test_rt_modules():
+175:def test_rt_shared_substrate():
+185:def test_rt_neither():
+193:def test_rt_void():
+207:def test_rq_dependence_mechanism():
+221:def test_rq_none_ranks():
+232:def test_rq_void_no_range():
+242:def test_delta_mix_marginal_matching():
+257:def test_rna():
+267:def test_rnb():
+277:def test_rb():
+286:def test_rx():
+298:def test_all_tied_corner():
+303:def test_replay_carry_rule_shape():
+=== infra/pg/tests/test_humboldt_core.py
+18:def test_principal_angles_identity_and_orthogonal():
+25:def test_leverage_sums_to_k_and_pr_bounds():
+36:def test_reconstruction_residual_can_fail():
+49:def test_sigma_subspaces_economy_on_rank_deficient():
+61:def test_build_banks_battery_complete_and_orthonormal():
+79:def test_rope_coupling_normalises_and_localises():
+88:def test_rope_bands_accepts_default_rope_and_rejects_rescaled():
+135:def test_energy_fraction_bounds_and_chance():
+145:def test_autocorr_and_spectral_peaks_find_a_planted_period():
+153:def test_mean_ci_regimes_agree():
+167:def test_atlas_schema_and_roundtrip():
+186:def test_vector_ref_resolves_relative_to_the_out_dir():
+204:def test_atlas_rejects_bad_rows():
+222:def test_cache_dir_is_outside_the_synced_tree():
+233:def test_type_flags_carry_the_caveats():
+242:def test_all_offline_smokes_pass():
+=== infra/pg/tests/test_humboldt_figures.py
+164:def test_assembly_end_to_end():
+=== infra/pg/tests/test_inherit_core.py
+41:def test_validate_bank_roundtrip_and_rejects():
+55:def test_slice_k_orthonormal_and_bounds():
+64:def test_transported_projector_uses_host_hbar():
+92:def test_pg1_pre_hook_ablate_positional_and_kwarg():
+103:def test_pg1_pre_hook_replace_and_capture():
+127:def test_mass_matched_tail_minimal_and_infeasible():
+137:def test_mass_matched_mid_contains_center_and_matches():
+151:def test_linear_cka_rails():
+161:def test_alignment_bound_gate():
+171:def test_overlap_null_band_and_beyond():
+185:def test_sha1_split_content_stable_and_nonempty():
+199:def test_rf_item_bootstrap_point_and_ci():
+209:def test_gap_item_bootstrap_detects_planted_gap():
+220:def test_boot_p_and_bh_adjust():
+230:def test_choose_n_items_power_rule():
+242:def test_consensus_gram_bottom_recovers_untouched():
+257:def test_rmsnorm_pullback_recovers_source_span():
+273:def test_ridge_r2_signal_vs_noise():
+289:def test_promote_layers_ctrliface_shape():
+313:def test_accumulate_gram_pre_matches_autograd():
+340:def test_harvest_matches_manual():
+=== infra/pg/tests/test_latmech.py
+32:def test_removed_energy_equals_frobenius_change():
+42:def test_project_out_energy_identity():
+52:def test_project_out_all_directions_gives_zero():
+60:def test_project_out_empty_idx_is_identity():
+70:def test_carrier_picks_the_content_loaded_direction():
+85:def test_energy_matched_random_hits_target_within_one_quantum():
+94:def test_energy_matched_random_is_deterministic_and_seed_sensitive():
+104:def test_energy_matched_random_excludes_carrier():
+114:def test_shrink_perturb_identity_and_determinism():
+122:def test_shrink_perturb_magnitude_monotone_in_sigma():
+141:def test_mde_point_equals_rf_difference():
+149:def test_mde_hstore_signal_ci_above_zero():
+155:def test_mde_null_brackets_zero():
+161:def test_mde_bootstrap_is_deterministic():
+171:def test_select_carrier_k_smallest_passing():
+178:def test_select_carrier_k_none_when_emrand_also_drops():
+183:def test_select_carrier_k_none_when_content_too_weak():
+190:def test_position_tripwire_passes_on_identical():
+195:def test_position_tripwire_raises_on_reorder():
+200:def test_position_tripwire_raises_on_length_mismatch():
+208:def test_cloze_lambda_flip():
+225:def test_verdict_h_store():
+229:def test_verdict_h_store_rejected_when_seeds_flip():
+234:def test_verdict_h_basin():
+238:def test_verdict_h_data():
+242:def test_verdict_h_mixed_when_fdr_fails():
+250:def test_interpolate_weights_endpoints():
+=== infra/pg/tests/test_mercator_core.py
+36:def test_schema_is_darwin_plus_queue_item():
+41:def test_every_row_carries_the_queue_item():
+52:def test_empty_queue_item_is_refused():
+61:def test_stage2_register_and_darwin_only_wave_are_refused():
+72:def test_foreign_expected_ref_is_refused():
+87:def test_dual_basis_requires_both_bases():
+100:def test_dual_basis_treats_a_never_written_statistic_as_a_violation():
+112:def test_unknown_basis_tag_is_refused():
+122:def test_random_reference_basis_is_orthogonal_and_seed_stable():
+134:def test_readout_validity_fires_when_the_ft_does_not_beat_its_base():
+154:def test_approximate_adam_is_refused_on_every_optimizer_mechanics_arm():
+170:def test_amendment_a1_widened_the_set_and_never_narrowed_it():
+179:def test_forbidden_instance_families_are_refused():
+201:def test_graduation_formula_is_the_reused_one_and_g0_is_not_exported():
+208:def test_underpowered_dominates_not_graduated():
+219:def test_f1_the_void_branch_is_reachable_and_mde_cannot_be_fabricated():
+239:def test_f1_the_tie_at_a_tenth_cost_path_is_reachable():
+252:def test_f1_a_hand_built_effect_dict_cannot_reach_graduate():
+262:def test_f14_a_global_interaction_term_cannot_be_borrowed_by_every_arm():
+283:def test_f7_the_battery_is_checked_per_statistic_not_on_the_arm_union():
+305:def test_f10_a_readout_without_its_corpus_is_refused():
+319:def test_outcome_literals_are_distinct_and_complete():
+328:def test_provenance_refuses_a_foreign_stamp():
+345:def test_controls_battery_is_inherited_intact():
+=== infra/pg/tests/test_mercator_instruments.py
+32:def test_rowgram_planted_null_recovers_signal_and_stays_at_chance_on_noise():
+39:def test_rowgram_memory_budget_refuses_an_impossible_partition():
+49:def test_row_banks_are_the_full_battery_and_orthonormal():
+62:def test_eig_extremes_matches_the_full_decomposition_it_replaces():
+89:def test_krylov_extremes_agree_with_the_dense_decomposition():
+110:def test_row_avoidance_is_one_at_chance_and_below_one_when_suppressed():
+133:def test_consistency_is_bounded_and_catches_mismatched_accumulators():
+142:def test_zero_gradient_columns_are_counted_not_crashed_on_or_hidden():
+158:def test_suppression_score_ranks_large_and_cancelling_first():
+166:def test_predictor_beats_the_baseline_when_the_mechanism_holds_and_not_otherwise():
+190:def test_heldout_family_cell_refuses_a_family_outside_the_roster():
+200:def test_sparsity_row_refuses_an_impossible_address_size():
+213:def test_prefix_matching_scores_a_planted_induction_head_and_not_a_uniform_one():
+227:def test_prefix_matching_accepts_a_wrapped_sequence_but_refuses_a_short_one():
+243:def test_head_slice_refuses_an_index_the_matrix_cannot_have():
+253:def test_head_read_energy_sits_at_k_over_n_for_a_random_bank():
+262:def test_two_clock_overlay_reports_separation_with_its_grid_resolution():
+280:def test_sweep_shape_is_enforced():
+289:def test_stamp_lives_inside_the_subspace_and_has_the_requested_norm():
+298:def test_retained_fraction_is_signed_and_unclipped():
+307:def test_decay_fit_refuses_to_silently_drop_a_fully_eroded_point():
+317:def test_traffic_fit_finds_a_planted_power_law_and_reports_monotonicity():
+327:def test_amplitude_ladder_is_log_spaced_and_brackets_the_edit_scale():
+334:def test_matched_motion_partner_refuses_an_unmatched_control():
+347:def test_format_roundtrip_is_exact_on_the_stable_block_and_improves_with_rank():
+360:def test_roundtrip_gate_fails_when_the_format_does_not_reconstruct():
+373:def test_bytes_breakdown_charges_the_family_parts_once():
+390:def test_compression_arms_are_at_matched_bandwidth_and_exclusions_are_disjoint():
+402:def test_error_feedback_conserves_what_was_not_sent():
+411:def test_sink_energy_share_is_measured_not_assumed():
+420:def test_convergence_readout_requires_every_arm():
+434:def test_damage_forecast_has_no_default_law_parameters():
+443:def test_recipe_class_separates_low_rank_from_full_rank_deltas():
+452:def test_leave_one_out_reports_the_no_model_baseline_in_the_same_table():
+467:def test_merge_pre_check_requires_ten_pairs_and_ships_its_incumbent():
+484:def test_grid_inventory_refuses_an_incomplete_or_unbounded_declaration():
+502:def test_arch_config_refuses_a_non_composable_switch_pair():
+516:def test_adoption_angles_separate_an_adopted_block_from_the_haar_band():
+527:def test_leverage_in_out_is_one_at_chance():
+533:def test_equal_val_loss_match_refuses_non_overlapping_curves():
+544:def test_max_abs_activation_reports_inside_and_outside_separately():
+555:def test_fold_sets_the_gain_to_one_and_preserves_the_function():
+571:def test_fold_handles_negative_and_zero_gains_which_pg1_actually_has():
+592:def test_fold_plan_refuses_an_undeclared_norm_and_names_the_unfoldable_case():
+606:def test_rotation_is_a_gauge_on_a_reader_writer_pair():
+620:def test_permutation_gauge_is_orthogonal_and_commutes_with_elementwise_ops():
+636:def test_align_rotation_puts_the_sink_on_the_first_k_axes():
+646:def test_function_preservation_gate_can_fail():
+657:def test_noise_floor_gate_is_relative_but_still_fails_on_a_broken_gauge():
+683:def test_settling_ratio_separates_agreeing_from_cancelling_gradients():
+722:def test_epsilon_position_reports_where_sqrt_v_sits():
+735:def test_gain_ladder_continues_w1s_and_meets_the_dose_rule():
+747:def test_damage_onset_returns_a_bracket_and_admits_no_onset():
+757:def test_breathe_valve_at_gain_one_is_an_exact_no_op():
+765:def test_power_law_pickup_needs_its_scale_and_scores_the_prediction():
+777:def test_damage_onset_separates_a_crossing_from_a_sustained_onset():
+794:def test_valve_saturation_scores_full_delivery_and_full_absorption():
+808:def test_block_adam_ends_of_the_ladder_are_the_two_known_rules():
+837:def test_adoption_angle_reports_the_independent_level_not_just_the_overlap():
+851:def test_consensus_from_snapshots_uses_the_same_normalisation_as_the_census():
+869:def test_format_incumbent_is_byte_matched_and_two_sided():
+914:def test_format_refuses_an_unmeasured_incumbent():
+=== infra/pg/tests/test_mercator_program.py
+17:def test_every_queue_item_has_a_disposition():
+24:def test_the_five_standing_items_are_all_present_including_w0_5():
+33:def test_every_arm_maps_to_a_queue_item():
+39:def test_item_nine_is_covered_by_two_arms_and_that_is_recorded():
+45:def test_non_arm_dispositions_are_named_not_silent():
+53:def test_removing_a_disposition_breaks_the_table():
+65:def test_every_arm_has_a_refuter_or_says_why_not():
+76:def test_wave_cap_audit_reports_the_oversubscription_rather_than_hiding_it():
+85:def test_total_cap_matches_the_spec():
+90:def test_cap_group_is_shared_not_per_arm():
+98:def test_budget_refuses_a_launch_that_does_not_fit():
+112:def test_budget_refuses_an_arm_over_its_own_cap():
+123:def test_curiosity_hours_do_not_consume_the_wave_budget():
+132:def test_curiosity_reserve_cannot_rescue_a_grad_arm_or_overrun():
+148:def test_budget_survives_a_session_boundary():
+158:def test_wave_one_runs_m12_first():
+168:def test_named_dependency_edges_are_enforced():
+177:def test_render_coverage_md_contains_every_item():
+=== infra/pg/tests/test_quorum_core.py
+41:def test_necessary_rank_rank1_cliff():
+53:def test_necessary_rank_flat_curve_censors_to_d():
+62:def test_necessary_rank_isotonic_robust_to_wiggle():
+74:def test_rho_break_reads_the_null_knee():
+86:def test_injected_rank1_annihilated_by_energy_top1():
+109:def test_rank_sweep_removed_energy_monotone():
+127:def test_census_energy_fraction_and_floor_exact():
+142:def test_bimodality_fires_on_two_clusters():
+150:def test_bimodality_quiet_on_one_cluster():
+159:def test_delta_and_paired_ci():
+183:def test_adjudicate_void_on_blind_instrument():
+190:def test_adjudicate_insufficient_not_a_verdict_of_absence():
+195:def test_adjudicate_capability_dependent():
+200:def test_adjudicate_compact():
+206:def test_adjudicate_redundant_is_the_hypothesis_to_kill():
+212:def test_adjudicate_borderline_when_nstar_near_search_rank():
+=== infra/pg/tests/test_recovery_integration.py
+50:def test_load_mmlu_alignment(data):
+65:def test_text_tokenizer_prepends_bos(gemma_tok, data):
+78:def test_all_answer_surfaces_single_token(gemma_tok):
+90:def test_all_transforms_render(data):
+101:def test_identity_byte_exact_w11(data):
+110:def test_translation_surface(data):
+=== infra/pg/tests/test_recovery_transforms.py
+50:def test_transform_set_shape():
+85:def test_f1_table_and_identity_matches_w11():
+109:def test_translate_reads_i18n_and_fails_loud():
+127:def test_shot_counts_and_varied():
+146:def test_hash_and_candidates():
+157:def test_r_recover():
+171:def test_max_stat_bootstrap():
+192:def test_verdict_labels():
+=== infra/pg/tests/test_reexpress_g0.py
+44:def test_normalize_answer_squad_style():
+51:def test_match_to_option_exact_and_contained():
+60:def test_match_to_option_unmatched_policy():
+70:def test_match_to_option_tie_and_longest_wins():
+79:def test_free_gen_em_and_freegen():
+87:def test_freegen_misalignment_raises():
+92:def test_match_keystone_is_directional_not_recognition():
+102:def test_q_block_cloze_format():
+109:def test_score_cloze_window_mixed_lengths():
+120:def test_score_cloze_window_trailing_separator():
+130:def test_score_cloze_window_rejects_overlong():
+136:def test_degenerate_cloze_filter_empty_and_duplicate():
+151:def test_recovery_cost_reached_unreached_and_ascending():
+162:def test_recovery_fraction_planted():
+170:def test_concordance_basic_and_empty():
+179:def test_paired_bootstrap_deterministic_and_paired():
+192:def test_cost_ratio_lockstep_one_and_plateau_undefined():
+220:def test_lobotomy_scope_determinism_and_inplace():
+240:def test_lobotomy_missing_layer_raises():
+248:def test_qa_item_hash_is_the_one_recipe():
+255:def test_reorder_is_detectable_by_hash_sequence():
+262:def test_split_partition_disjoint_and_grid_subset_of_discovery():
+273:def test_ladder_subset_is_nested():
+=== infra/pg/tests/test_regrain_core.py
+43:def test_signed_parity_on_nonnegative_cone():
+53:def test_signed_differs_from_rectified_in_general():
+67:def test_signed_flag_defaults_false_and_v1_behaviour_unchanged():
+85:def test_block_quality_counts_negative_only_signed_latents_as_alive():
+109:def test_grassmann_charts_orthonormal_at_init_and_after_retraction():
+129:def test_batched_orthonormalize_chunking_is_exact():
+139:def test_grassmann_decode_is_gamma_times_sum_of_projections():
+157:def test_grassmann_gamma_is_positive_and_log_parameterised():
+165:def test_grassmann_ignores_the_threshold_at_inference():
+183:def test_grassmann_trainer_leaves_a_positive_threshold_sentinel():
+191:def test_grassmann_selection_is_per_sample_not_batch_flattened():
+213:def test_planted_circle_signed_holds_rectified_shatters_at_a_pinned_apex():
+234:def test_learned_b_dec_defeats_the_cone_restriction_for_one_manifold():
+250:def test_freeze_b_dec_actually_pins_the_parameter():
+266:def test_rate_bits_closed_forms_smooth_and_clipped():
+278:def test_rate_bits_monotone_decreasing_in_delta():
+284:def test_log2_binom():
+291:def test_dictionary_param_counts_match_the_paper():
+306:def test_mdl_matches_eq6_term_by_term():
+321:def test_mdl_total_decreases_with_looser_distortion():
+327:def test_mdl_residual_is_transmitted_not_a_budget():
+335:def test_mdl_spectra_matches_a_dense_reference():
+362:def test_mdl_spectra_feeds_mdl_bits_per_token():
+376:def test_unit_decoder_hoist_does_not_change_top_aligned_atoms():
+385:def test_mdl_wider_blocks_trade_support_against_code():
+399:def test_haar_rotation_is_orthogonal_and_seeded():
+406:def test_rotate_error_preserves_per_row_error_norm_exactly():
+418:def test_rotate_error_alpha_scales_the_error_norm():
+431:def test_x_scale_default_reproduces_the_v1_recipe_bitwise():
+440:def test_x_scale_changes_training_and_is_banked():
+450:def test_mdl_spectra_x_scale_rescales_var_ref_quadratically():
+461:def test_save_bank_any_raises_on_x_scale_mismatch(tmp_path):
+473:def test_r2_of_matches_definition():
+481:def test_quantize_step_matches_the_paper_and_bounds_error_by_half_a_step():
+498:def test_usage_strata_partitions_active_atoms():
+509:def test_usage_matched_union_matches_stratum_and_excludes_bstar():
+521:def test_usage_matched_union_fails_loud_on_exhausted_stratum():
+529:def test_usage_matched_union_rejects_inactive_bstar_atom():
+535:def test_uniform_random_union_size_and_exclusion():
+546:def test_surrogate_hits_target_canonicity_and_matches_closed_form():
+560:def test_surrogate_canonicity_is_monotone_in_target():
+568:def test_surrogate_rejects_impossible_target():
+575:def test_canonicity_matched_jaccard_null_is_monotone_in_canonicity():
+595:def test_canonicity_matched_jaccard_null_is_exactly_one_at_zero_tilt():
+606:def test_top_aligned_atoms_agrees_with_block_alignment_at_m1():
+626:def test_adjudicate_atom_handle_all_labels_reachable():
+643:def test_adjudicate_atom_handle_requires_both_nulls():
+649:def test_adjudicate_atom_handle_guard_raises_without_dynamic_range():
+654:def test_adjudicate_draws_all_labels_reachable():
+664:def test_adjudicate_draws_guard_raises_on_inverted_nulls():
+669:def test_adjudicate_draws_boundary_is_strict():
+675:def test_adjudicate_sign_all_labels_reachable():
+685:def test_adjudicate_stream_all_labels_reachable():
+695:def test_adjudicate_stream_a7_better_reconstruction_is_prior_mismatch_not_stream_null():
+714:def test_stable_rank_known_cases():
+723:def test_stable_rank_haar_band_is_near_n_cols_and_not_degenerate():
+732:def test_sqrt_d_scale_normalizes_mean_norm():
+740:def test_scaled_ae_is_transparent_in_original_units():
+756:def test_bank_roundtrip_blocktopk_signed_and_scaled(tmp_path):
+775:def test_bank_roundtrip_grassmann(tmp_path):
+790:def test_grain_bsf_load_dict_bank_rejects_grassmann(tmp_path):
+804:def test_train_block_sae_rectified_unchanged_by_the_signed_refactor():
+=== infra/pg/tests/test_regrain_job_invariants.py
+44:def test_green_is_the_last_thing_a_job_does(path):
+73:def test_no_try_except_in_job_science(path):
+=== infra/pg/tests/test_relaw.py
+37:def test_principal_survival_identical_is_one():
+42:def test_principal_survival_scale_invariant():
+49:def test_principal_survival_full_rank_is_one():
+57:def test_principal_survival_nonsquare_full_min_rank_below_one():
+65:def test_principal_survival_bounded_and_chance_for_independent():
+74:def test_principal_survival_monotone_in_perturbation():
+84:def test_pooled_principal_survival_means_over_matrices():
+94:def test_pooled_principal_survival_shape_mismatch_raises():
+104:def test_project_grad_orthogonal_energy_split():
+117:def test_project_grad_off_carries_no_in_block_energy():
+128:def test_project_grad_into_reproduces_in_block_gradient():
+139:def test_project_grad_bad_mode_raises():
+146:def test_insulated_update_anti_is_magnitude_matched_to_off():
+163:def test_insulated_update_bad_mode_raises():
+173:def test_select_predictor_r_argmax_ties_to_smaller():
+178:def test_bh_fdr_cases():
+186:def test_law_verdict_truth_table():
+206:def test_law_fit_recovers_planted_predictor():
+217:def test_law_fit_null_adds_no_power():
+232:def test_law_fit_collapses_under_permutation():
+243:def test_n_decoder_layers_counts_distinct_indices():
+254:def test_n_decoder_layers_raises_without_layers():
+=== infra/pg/tests/test_relearn.py
+39:def test_format_matches_eval_qblock():
+47:def test_format_rejects_bad_inputs():
+54:def test_hash_recipe_identical_to_eval():
+62:def test_ladder_dedup_counts():
+69:def test_ladder_deterministic_and_nested():
+82:def test_ladder_salt_changes_order():
+87:def test_shuffle_preserves_marginals_and_changes_rows():
+108:def test_adapter_scope_excludes_embed_lmhead():
+113:def test_adapter_zero_delta_at_init_and_trainability():
+128:def test_adapter_nonzero_after_B_update_and_param_count():
+140:def test_adapter_seeds_deterministic_per_module():
+151:def test_adapter_rank_clamped():
+157:def test_adapter_bf16_model_forward_and_train_step():
+=== infra/pg/tests/test_reprice.py
+36:def test_score_cloze_window_mixed_lengths():
+50:def test_score_cloze_window_rejects_overlong():
+56:def test_score_cloze_window_trailing_separator():
+70:def test_q_block_cloze_format():
+81:def test_degenerate_filter_empty_and_duplicate():
+98:def test_length_norm_flips_prediction():
+107:def test_cloze_predict_rejects_bad_ntok():
+115:def test_recovery_cost_reached_and_unreached():
+123:def test_recovery_cost_requires_ascending():
+128:def test_recovery_score_mask():
+137:def test_concordance_basic_and_empty():
+147:def test_bootstrap_deterministic_and_paired():
+160:def test_bootstrap_zero_width_on_constant():
+182:def test_cost_ratio_lockstep_is_one():
+193:def test_cost_ratio_cloze_plateau_is_undefined():
+207:def test_bootstrap_concordance_minus_null():
+227:def test_lobotomy_scope_and_determinism():
+244:def test_lobotomy_missing_layer_raises():
+267:def test_unblind_H_know():
+284:def test_unblind_H_head_cloze_plateau():
+301:def test_unblind_graded_J_above_null_but_cloze_flat():
+309:def test_unblind_halts_on_sequence_drift():
+=== infra/pg/tests/test_sav_verdict.py
+40:def test_auc_log2n_constant_is_identity():
+45:def test_conserved_branch():
+51:def test_consumed_branch():
+66:def test_collapsed_with_consumed_qualifier_precedence():
+72:def test_collapsed_plain_when_pg1_also_flat():
+78:def test_indeterminate_when_nonmonotone():
+83:def test_instability_per_test_voiding():
+95:def test_seed_resampling_widens_with_seed_noise():
+107:def test_auc_weight_l2_value():
+112:def test_family_must_match():
+117:def test_t5_reported_regardless():
+=== infra/pg/tests/test_stencil_core.py
+25:def test_zero_delta_init_is_identity():
+36:def test_scale_is_alpha_over_r():
+43:def test_delta_confined_to_policy_span():
+89:def test_attach_scope_and_trainability():
+110:def test_policy_bases_orthonormal_and_semantic():
+126:def test_random_arm_reproducible_and_distinct():
+135:def test_degenerate_basis_fallback():
+152:def test_grad_projection_partition():
+170:def test_composite_forgetting_polarity():
+184:def test_iso_gain_interpolation():
+197:def test_common_tau_is_min_of_maxes():
+206:def test_natural_write_census_captures_planted_subspace():
+217:def test_contrast_range_reads_overlap():
+233:def test_adjudicate_void_no_range():
+241:def test_adjudicate_subspace_agnostic():
+249:def test_adjudicate_free_dominates():
+257:def test_adjudicate_prescriptive_needs_all_three():
+271:def test_adjudicate_energy_suffices_when_tie():
+282:def test_free_lora_scope_and_trainability():
+293:def test_full_ft_unfreezes_decoder_blocks_only():
+304:def test_attach_arm_dispatch():
+=== infra/pg/tests/test_trainscaffold.py
+30:def test_grad_fraction_one_when_g_is_in_removed_dyads():
+39:def test_grad_fraction_zero_when_g_outside_removed_dyads():
+46:def test_grad_fraction_empty_idx_is_zero_and_bounded():
+66:def test_rf_novel_point_equals_anchored_fraction():
+74:def test_rf_novel_floor_is_zero_ceiling_is_one():
+80:def test_rf_novel_degenerate_no_dynamic_range_raises():
+95:def test_generalizes_requires_ci_above_half_and_beats_shuffle():
+101:def test_at_floor_tost_band():
+106:def test_cell_state_three_way():
+112:def test_go_nogo_pinned():
+118:def test_reachability_verdict():
+135:def test_verdict_instrument_null_when_R_learns():
+141:def test_verdict_abort_when_B_fails():
+146:def test_verdict_h_capability_gated_on_severance():
+152:def test_verdict_h_readout():
+156:def test_verdict_plasticity_vs_total_by_collateral():
+161:def test_verdict_matched_null_blocks_lobotomy():
+166:def test_verdict_unresolved_and_non_result():
+=== infra/pg/tests/test_w14_localize.py
+20:def test_decoder_key_counts():
+33:def test_n_layers_firewall():
+39:def test_decoder_keys_match_jobs_layer():
+47:def test_norm_keys_excludes_matrices_and_embed():
+73:def test_reset_overrides_subset_and_shapes():
+83:def test_reset_overrides_fail_loud_on_missing_and_shape():
+93:def test_matched_numel_null_is_gqa_asymmetric():
+108:def test_shuffled_reset_preserves_frobenius_but_destroys_structure():
+134:def test_topk_init_reproduces_rankk_edit():
+147:def test_inspan_lies_in_span_and_matched_norm():
+161:def test_oospan_lies_in_complement_and_matched_norm():
+173:def test_oospan_audit_rejects_an_inspan_construction():
+195:def test_oospan_constructable_on_wide_low_rank_dW():
+213:def test_subspace_feasible_oospan_infeasible_at_out_d():
+228:def test_subspace_feasible_inspan_infeasible_above_R_eff():
+240:def test_inspan_columns_project_onto_TRUE_energy_span_no_leak():
+261:def test_restore_full_rank_returns_base():
+270:def test_restore_rankk_is_monotone_and_eckart_young():
+=== infra/pg/tests/test_w15_carrier.py
+32:def test_decoder_keys_182_and_firewall():
+44:def test_direction_scores_recover_planted_carrier():
+67:def test_graft_energy_is_rankk():
+80:def test_selection_graft_adds_to_W_before():
+92:def test_random_rotation_graft_matched_norm():
+105:def test_base_after_rank_corr_bounds():
+117:def test_recon_round_trip(shape):
+126:def test_edge_saliency_is_weighted_movement():
+133:def test_energy_topk_count_and_mask():
+144:def test_plant_identical_is_O1():
+149:def test_plant_disjoint_is_O0():
+154:def test_permuted_null_is_kN():
+166:def test_pooled_nulls_match_analytic():
+177:def test_pooled_overlap_sums_intersections():
+186:def test_f_perp_in_span_zero_out_of_span_one():
+204:def test_install_verdict_rank_tail_kill():
+212:def test_install_verdict_orderable():
+219:def test_install_verdict_murky_when_leverage_ties_wholeloss():
+226:def test_retention_verdict_separable_coincident_anti_instrumentnull():
+=== infra/pg/tests/test_w16_probes.py
+50:def test_quant_error_below_half_step_per_row():
+59:def test_quant_idempotent_fp32():
+67:def test_quant_row_scale_equivariant():
+78:def test_quant_int4_coarser_than_int8():
+85:def test_quant_zero_rows_pass_through():
+92:def test_quant_grid_levels_bounded():
+103:def test_scope_is_exactly_2d_non_embed():
+109:def test_quantize_decoder_touches_scope_only():
+120:def test_restore_is_bitwise():
+131:def test_restore_rejects_scope_mismatch():
+142:def test_noise_deterministic_in_seed():
+150:def test_noise_seeds_differ():
+157:def test_noise_realized_scale_tracks_sigma():
+167:def test_noise_scope_excludes_embed_and_1d():
+179:def test_readout_margin_known_values():
+186:def test_readout_brier_uniform_and_perfect():
+195:def test_readout_auc_extremes_and_chance():
+204:def test_readout_margin_shift_invariance():
+214:def test_readout_misaligned_shapes_raise():
+230:def test_rule_delta_s_known_values():
+240:def test_rule_grid_points_argmax():
+246:def test_rule_null_band_centered_and_null_safe():
+263:def test_rule_shared_index_pairing():
+275:def test_rule_den_le_zero_draws_dropped_and_counted():
+286:def test_rule_seed_mean_matches_manual():
+292:def test_rule_arm_a_paired_diff_null_and_signal():
+309:def test_rule_bh_fdr_truth_table():
+322:def test_split_predicates_partition_and_grid_subset():
+337:def test_split_predicates_deterministic():
+347:def test_split_partition_and_determinism():
+=== infra/pg/tests/test_w17_trainer.py
+70:def test_letter_ids_distinct_and_single():
+74:def test_letter_ids_mistral_fallback():
+98:def test_batches_partition():
+105:def test_trainer_fits_constant_target_and_is_deterministic():
+123:def test_trainer_max_steps_cap_and_padding_side_restored():
+131:def test_trainer_requires_trainable_params():
+139:def test_trainer_micro_batch_math_equivalent():
+152:def test_retain_token_matching():
+=== infra/pg/tests/test_w17_verdict.py
+46:def test_diff_s_point_and_p_directions():
+55:def test_savings_supported_any_of():
+67:def test_no_savings_qualified_when_all_null_and_tight():
+75:def test_indeterminate_when_ns_but_wide():
+83:def test_instability_overrides_to_non_result():
+96:def test_family_must_match_exactly():
+101:def test_delta_eq_monotone_in_noise():
+109:def test_seed_mean_and_per_seed_s():
+=== infra/pg/tests/test_w18_verdict.py
+71:def test_supported_both_axes(tmp_path, monkeypatch):
+78:def test_partial_data_axis_only(tmp_path, monkeypatch):
+83:def test_reversal_branch_not_halt(tmp_path, monkeypatch):
+91:def test_floor_band_halts(tmp_path, monkeypatch):
+97:def test_probe_test_joins_family(tmp_path, monkeypatch):
+103:def test_identity_drift_halts(tmp_path, monkeypatch):
+=== infra/pg/tests/test_xgen_swapback.py
+50:def test_swapback_keeps_embed_and_swaps_decoder():
+70:def test_swapback_identity_when_target_is_base():
+80:def test_swapback_failloud_missing_target_key():
+87:def test_swapback_failloud_shape_mismatch():
+98:def test_random_decoder_floor_structure_and_scale():
+117:def test_random_decoder_floor_deterministic():
+131:def test_row_shuffle_collapses_fperp_toward_null():
+153:def test_square_full_rank_fperp_is_zero():
+164:def test_decompose_recon_identity_fp64():
+174:def test_null_band_analytic_fperp_matches_dimension_counting():
+186:def test_s_text_arithmetic_planted():
+196:def test_boot_s_text_ci_brackets_point():
+206:def test_boot_s_text_failloud_misaligned():
+211:def test_boot_s_text_failloud_empty_when_before_le_floor():
+217:def test_theta_forget_positive_and_bounded():
+228:def test_theta_forget_zero_noise_floor():
+233:def test_hash_split_partition_disjoint_and_covers():
+245:def test_hash_split_aligned_across_arms():
+256:def test_hash_split_failloud_length_mismatch():
+=== infra/vast/parallax/tests/__init__.py
+=== infra/vast/parallax/tests/fixtures/pg1_deterministic_fake_aws.py
+=== infra/vast/parallax/tests/fixtures/pg1_deterministic_fake_vast.py
+=== infra/vast/parallax/tests/test_audit_pi0_text_discovery_manifest.py
+92:def test_independent_recomputation_is_exact(tmp_path: Path):
+109:def test_audit_detects_tampered_item_and_broad_freeze(tmp_path: Path):
+128:def test_audit_detects_confirmation_split_and_source_hash_drift(tmp_path: Path):
+143:def test_auditor_does_not_import_the_producer():
+=== infra/vast/parallax/tests/test_audit_pi0_text_image_stage_result.py
+65:def test_independent_metadata_audit_preserves_registered_red_and_durable_candidate(
+95:def test_audit_refuses_to_rewrite_the_observed_mismatch_pattern(
+111:def test_audit_rejects_wrong_exact_version_metadata(
+120:def test_audit_rejects_delete_markers_or_incomplete_state(
+129:def test_audit_rejects_nonzero_firewall_counter(
+142:def test_audit_refuses_overwrite_before_any_AWS_call(
+157:def test_auditor_is_independent_and_uses_literal_AWS_control_plane() -> None:
+=== infra/vast/parallax/tests/test_audit_primary_interface_independent.py
+124:def test_independent_green_recomputation_and_terminal_audit() -> None:
+134:def test_independent_critic_exposes_bad_codebook_and_bad_semantic() -> None:
+161:def test_independent_critic_rejects_token_prior_and_structural_voids() -> None:
+187:def test_terminal_firewalls_and_producer_disagreement_fail_closed() -> None:
+206:def test_critic_has_no_import_of_producer_metric() -> None:
+=== infra/vast/parallax/tests/test_aws_full_science_builder.py
+9:def test_full_science_builder_is_syntax_valid_and_immutable():
+23:def test_full_science_builder_gates_push_on_all_cpu_checks():
+=== infra/vast/parallax/tests/test_aws_full_science_resolver.py
+9:def test_full_science_resolver_executes_disposable_container_before_inspection():
+18:def test_full_science_resolver_is_shell_syntax_valid_and_lock_bound():
+=== infra/vast/parallax/tests/test_cache_audit.py
+34:def test_exact_cache_audit_is_green_without_loading_model_or_network(tmp_path: Path):
+45:def test_cache_audit_fails_closed_on_hash_mismatch(tmp_path: Path):
+53:def test_cache_audit_rejects_escape_and_disagreed_total(tmp_path: Path):
+68:def test_gateway_only_market_selection_never_queries_for_worker():
+91:def test_frozen_pg1_audit_manifest_matches_source_cache_manifest():
+=== infra/vast/parallax/tests/test_ephemeral_guardian.py
+45:def test_validate_guardian_contract(tmp_path: Path):
+49:def test_guardian_destroys_loading_worker_then_itself(tmp_path: Path, monkeypatch):
+76:def test_guardian_hard_stops_running_worker_but_does_not_delete_scratch(tmp_path: Path, monkeypatch):
+96:def test_guardian_self_destroys_when_worker_disappears(tmp_path: Path, monkeypatch):
+123:def test_one_transient_absence_does_not_make_guardian_leave_worker(tmp_path: Path, monkeypatch):
+152:def test_exact_worker_assignment_survives_unobservable_label_until_bounded_destroy(
+190:def test_worker_assignment_is_exact_and_refuses_identity_drift(tmp_path: Path):
+=== infra/vast/parallax/tests/test_ephemeral_interface_control_job.py
+130:def test_job_contract_accepts_exact_pg2_s3_only_processor_first_path() -> None:
+146:def test_job_refuses_storage_weight_gate_firewall_or_overlay_drift(mutation) -> None:
+153:def test_tokenizer_red_cannot_reach_weights_or_science(
+203:def test_artifact_manifest_requires_exact_three_by_six_checkpoints(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_ephemeral_interface_control_launch.py
+44:def test_launch_spec_is_exact_pg2_first_s3_only_and_nonpromotion() -> None:
+56:def test_consumed_v2_refuses_fresh_v3_implementation() -> None:
+71:def test_launch_spec_refuses_storage_lineage_or_lifecycle_drift(
+82:def test_launcher_builds_exact_processor_first_job_and_phase_aware_worker() -> None:
+122:def test_exact_guardian_ack_precedes_h100_ssh_and_job_release() -> None:
+133:def test_worker_create_arguments_contain_no_persistent_storage(monkeypatch) -> None:
+141:def test_exact_initial_interface_state_passes_incremental_recorder(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_ephemeral_interface_control_worker.py
+72:def test_worker_contract_is_exact_s3_only_and_phase_aware() -> None:
+136:def test_archive_durable_uploads_terminal_then_destroys(
+150:def test_exact_preflight_red_uploads_terminal_then_destroys(
+169:def test_unknown_pre_science_failure_has_nothing_to_recover_and_destroys(
+184:def test_post_science_failure_stops_and_preserves_disposable_scratch(
+198:def test_terminal_upload_failure_always_stops(
+=== infra/vast/parallax/tests/test_ephemeral_optimizer_scale.py
+113:def test_optimizer_job_contract_accepts_exact_s3_only_inputs() -> None:
+127:def test_optimizer_job_contract_rejects_storage_identity_or_firewall_drift(mutation) -> None:
+134:def test_optimizer_job_url_rejects_wrong_immutable_version() -> None:
+142:def test_tar_inventory_accepts_receipt_and_rejects_traversal() -> None:
+156:def test_discovery_images_are_physically_removed_before_model_load(tmp_path: Path) -> None:
+171:def test_job_fails_source_first_before_large_model_hydration(monkeypatch, tmp_path: Path) -> None:
+216:def test_consumed_pg1_optimizer_v3_refuses_post_incident_implementation_drift() -> None:
+221:def test_frozen_optimizer_launch_mode_reaches_exact_worker_argument_builder(monkeypatch) -> None:
+236:def test_paid_execution_requires_a_separate_exact_freeze(tmp_path: Path) -> None:
+244:def test_paid_freeze_rejects_any_nonzero_no_create_mutation() -> None:
+261:def test_paid_freeze_rejects_non_green_planted_tests() -> None:
+272:def test_no_create_rehearsal_redacts_login_and_refuses_volume_arguments() -> None:
+331:def test_h100_selector_is_literal_cheapest_after_exact_suitability_and_machine_exclusion(monkeypatch) -> None:
+348:def test_h100_selector_refuses_market_above_frozen_ceiling(monkeypatch) -> None:
+360:def test_mode_specific_registry_excludes_active_but_allows_rehabilitated_host(monkeypatch) -> None:
+388:def test_machine_registry_is_required_and_content_hash_bound() -> None:
+403:def test_h100_ssh_wait_stops_at_frozen_post_running_deadline(monkeypatch) -> None:
+431:def test_h100_ssh_wait_accepts_success_before_post_running_deadline(monkeypatch) -> None:
+459:def test_result_key_absence_check_does_not_treat_other_prefix_keys_as_collision(monkeypatch) -> None:
+=== infra/vast/parallax/tests/test_ephemeral_optimizer_scale_pg2.py
+131:def test_pg2_source_contract_and_config_are_exact_and_separate() -> None:
+142:def test_pg2_overlay_stage_validates_only_six_tiny_exact_local_sources() -> None:
+150:def test_pg2_overlay_stage_refuses_duplicate_versions(monkeypatch) -> None:
+173:def test_pg2_config_refuses_lineage_revision_or_selected_lr_transfer(mutation) -> None:
+180:def test_pg2_job_contract_accepts_exact_s3_only_inputs_and_overlays() -> None:
+185:def test_pg2_launcher_builds_the_exact_worker_job_contract() -> None:
+207:def test_pg2_launcher_builds_exact_guardian_assignment() -> None:
+226:def test_pg2_incremental_launch_state_persists_only_sanitized_audit_fields(
+256:def test_pg2_launch_state_path_is_derived_from_receipt_directory() -> None:
+261:def test_pg2_launcher_heads_all_sixteen_inputs(monkeypatch) -> None:
+285:def test_consumed_pg2_v1_refuses_post_incident_implementation_drift() -> None:
+290:def test_consumed_pg2_v2_refuses_post_stage_retry_implementation_drift() -> None:
+295:def test_consumed_pg2_v3_refuses_current_program_spec_drift_but_keeps_incident_bindings() -> None:
+325:def test_pg2_launch_spec_refuses_scope_retry_storage_input_or_lineage_drift(
+336:def test_pg2_paid_execution_requires_a_separate_freeze(tmp_path: Path) -> None:
+344:def test_pg2_no_create_receipt_accepts_explicit_empty_id_lists_and_refuses_hidden_ids() -> None:
+374:def test_pg2_job_refuses_storage_lineage_object_overlay_or_firewall_drift(mutation) -> None:
+381:def test_pg2_source_and_prior_dynamic_gate_verify_against_raw_artifacts() -> None:
+391:def test_pg2_job_proves_all_small_sources_before_model_hydration(monkeypatch, tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_ephemeral_pilot_job.py
+175:def test_pilot_job_accepts_exact_selected_scale_s3_contract() -> None:
+180:def test_pilot_job_accepts_exact_pg2_seed17_s3_contract() -> None:
+185:def test_pilot_job_accepts_exact_pg2_seed17_v2_fresh_identity() -> None:
+199:def test_pg2_job_refuses_blanket_scratch_lineage_model_or_overlay_drift(mutation) -> None:
+206:def test_pg2_registered_replacements_are_exact_and_atomic(monkeypatch, tmp_path: Path) -> None:
+249:def test_pilot_job_refuses_storage_firewall_overlay_or_source_drift(mutation) -> None:
+256:def test_artifact_archive_is_exact_six_checkpoints_and_fixed_metadata(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_ephemeral_pilot_launch.py
+29:def test_consumed_selected_pilot_refuses_post_incident_implementation_drift() -> None:
+34:def test_consumed_pg2_range_v1_refuses_fresh_v2_identity() -> None:
+39:def test_pg2_range_contract_is_s3_only_exact_scratch_and_nonpromotion() -> None:
+52:def test_pg2_range_launch_spec_passes_exact_local_validation() -> None:
+65:def test_pg2_range_launch_refuses_blanket_scratch_or_lineage_drift(
+76:def test_exact_id_ack_precedes_h100_ssh_and_repeated_cleanup_is_terminal() -> None:
+84:def test_current_storage_policy_has_no_blanket_or_persistent_vast_storage() -> None:
+110:def test_pilot_launch_requires_a_separate_exact_execution_freeze(tmp_path: Path) -> None:
+118:def test_pilot_worker_mode_reaches_the_proven_create_argument_builder(monkeypatch) -> None:
+132:def test_no_create_sanitizer_redacts_login_and_refuses_volume() -> None:
+=== infra/vast/parallax/tests/test_ephemeral_pilot_worker.py
+73:def test_worker_contract_is_exact_and_fail_safe() -> None:
+78:def test_worker_accepts_exact_pg2_supporting_range_profile() -> None:
+83:def test_worker_accepts_exact_pg2_v2_fresh_identity() -> None:
+88:def test_worker_accepts_only_exact_archive_proof() -> None:
+105:def test_worker_rejects_timeout_data_loss_or_retry_drift(field: str, value: object) -> None:
+=== infra/vast/parallax/tests/test_ephemeral_s3_launch.py
+37:def test_offer_selection_filters_h100_and_takes_literal_cheapest_non_h100():
+49:def test_offer_selection_fails_closed_above_price_ceiling():
+58:def test_worker_offer_excludes_the_guardian_machine():
+71:def test_worker_create_arguments_have_no_volume_and_arm_provider_destroy():
+93:def test_stock_transport_worker_has_no_registry_or_managed_template():
+112:def test_controller_fails_worker_bootstrap_if_guardian_disappears():
+121:def test_controller_tolerates_one_transient_empty_guardian_listing():
+130:def test_controller_does_not_wait_for_s3_after_guardian_stops_worker():
+139:def test_worker_start_creates_runtime_directory_before_shell_redirection():
+145:def test_released_nondurable_worker_is_stopped_and_never_destroyed():
+155:def test_pre_release_or_durable_worker_is_destroyed():
+166:def test_best_effort_destroy_is_not_suppressed_by_an_empty_listing():
+177:def test_atomic_assignment_stage_never_exposes_a_partial_final_path():
+195:def test_small_remote_stage_retries_one_transient_ssh_failure_idempotently():
+207:def test_small_remote_stage_fails_after_three_bounded_attempts():
+217:def test_controller_requires_guardian_process_ack_not_its_own_assignment_file():
+227:def test_controller_refuses_guardian_ack_identity_drift():
+236:def test_cleanup_reissues_destroy_after_transient_false_absence():
+256:def test_released_nondurable_cleanup_reissues_stop_until_nonbillable():
+275:def test_finalizer_proves_pre_release_worker_and_guardian_absent():
+297:def test_whole_account_zero_needs_three_consecutive_observations():
+=== infra/vast/parallax/tests/test_ephemeral_s3_worker.py
+60:def test_validate_result_url_rejects_a_different_key():
+65:def test_contract_rejects_artifacts_outside_runtime_root(tmp_path: Path):
+72:def test_green_job_uploads_before_destroy(tmp_path: Path):
+95:def test_upload_failure_stops_and_preserves_terminal(tmp_path: Path):
+=== infra/vast/parallax/tests/test_input_staging_rehearsal.py
+73:def test_staging_job_contract_is_exact_and_rejects_confirmation_or_unsafe_paths():
+81:def test_prepare_task_subset_physically_excludes_confirmation(tmp_path: Path):
+=== infra/vast/parallax/tests/test_interface_control_s3_transport.py
+31:def test_interface_policy_supports_exact_18_checkpoint_envelope() -> None:
+40:def test_interface_policy_rejects_blanket_archive_allowance() -> None:
+45:def test_interface_stream_supplies_worker_checksum(monkeypatch: pytest.MonkeyPatch) -> None:
+=== infra/vast/parallax/tests/test_interface_control_source_and_overlay.py
+17:def test_source_gate_binds_pg2_first_s3_only_no_confirmation() -> None:
+30:def test_overlay_inventory_is_seven_tiny_text_objects() -> None:
+38:def test_source_closure_plants_missing_and_mismatched_artifacts() -> None:
+=== infra/vast/parallax/tests/test_lifecycle.py
+79:def test_persistent_vast_volume_controller_is_hard_retired():
+103:def test_ephemeral_ecr_login_uses_only_fuelos_and_never_persists_secret():
+117:def test_ecr_auth_rejects_any_non_fuelos_profile():
+124:def test_gateway_only_budget_ignores_uncreated_worker_price():
+133:def test_official_template_worker_create_preserves_template_launch_mode():
+148:def test_managed_template_can_override_only_the_exact_worker_image():
+164:def test_private_create_failure_never_discloses_registry_secret():
+173:def test_private_create_timeout_never_discloses_registry_secret():
+182:def test_lifecycle_plants_all_green(tmp_path: Path):
+189:def test_ttl_onstart_regenerates_only_the_documented_per_instance_key():
+206:def test_bootstrap_orphan_guards_are_provider_side_and_shell_valid():
+221:def test_paid_worker_has_nonrenewable_prearm_deadline():
+229:def test_scoped_deadman_reads_secret_from_mode600_file_at_execution_time():
+243:def test_bootstrap_lease_reports_renewal_failure():
+258:def test_idempotent_arm_marker_retries_transient_ssh_only_within_bound():
+269:def test_worker_image_capability_gate_fails_before_release():
+281:def test_runtime_image_probe_job_is_no_gpu_no_model_no_data_and_atomic():
+315:def test_non_h100_runtime_probe_allows_only_exact_bounded_gpu_capability_smoke(tmp_path: Path):
+358:def test_paid_job_refuses_mismatched_authorization_run_and_claim_path(tmp_path: Path):
+384:def test_runtime_renderer_distinguishes_python_braces_from_frozen_placeholders():
+405:def test_v3_exact_runtime_contract_reproduces_execution_site_red():
+430:def test_v4_shared_builder_produces_complete_valid_runtime_contract():
+459:def test_bootstrap_ssh_and_scp_share_one_control_socket(tmp_path: Path):
+471:def test_ssh_endpoint_prefers_proven_direct_mapping_over_proxy():
+482:def test_ssh_endpoint_falls_back_to_proxy_without_direct_mapping():
+486:def test_control_socket_path_is_short_even_when_host_tempdir_is_too_long():
+503:def test_execution_release_gate_never_starts_on_timeout(tmp_path: Path):
+520:def test_cleanup_parser_tolerates_vast_non_json_output():
+525:def test_legacy_storage_rehearsal_cannot_bypass_guarded_launcher(tmp_path: Path):
+538:def test_bootstrap_key_is_existing_registered_key_and_never_mutates_account(tmp_path: Path):
+553:def test_dedicated_relay_key_must_match_exact_registered_id(tmp_path: Path):
+567:def test_scoped_lifecycle_key_is_registered_and_mode_0600(tmp_path: Path):
+587:def test_paid_authorization_claim_is_atomic_and_one_shot(tmp_path: Path):
+604:def test_documented_instance_key_is_regenerated_without_putting_secret_in_argv():
+615:def test_documented_shell_regeneration_matches_two_md5_concatenation(tmp_path: Path):
+633:def test_documented_key_regeneration_rejects_bad_length_or_label_failure():
+642:def test_provider_stop_observer_never_issues_a_mutating_action():
+657:def test_minimal_lifecycle_archive_imports_without_full_control_plane(tmp_path: Path):
+675:def test_detached_local_reaper_arms_and_hands_off_without_provider_mutation(tmp_path: Path):
+690:def test_bootstrap_detects_instance_disappearing_after_provider_guard():
+699:def test_runtime_policy_rejects_slow_mirroring_and_path_escape():
+772:def test_watchdog_stops_h100_when_supervisor_never_heartbeats(tmp_path: Path):
+802:def test_watchdog_exits_without_api_call_after_supervisor_completion(tmp_path: Path):
+829:def test_vast_instance_action_uses_per_instance_bearer_and_correct_methods():
+848:def test_redundant_stop_treats_already_absent_worker_as_terminal():
+860:def test_green_teardown_stops_compute_before_destroy(tmp_path: Path):
+884:def test_gateway_probes_relay_ssh_before_supervisor_can_arm(tmp_path: Path):
+901:def test_concrete_gateway_mirror_is_stable_atomic_and_manifested(tmp_path: Path):
+1008:def test_final_mirror_copies_atomic_output_on_first_post_exit_observation(tmp_path: Path):
+1050:def test_job_contract_must_license_fast_final_atomic_copy(tmp_path: Path):
+1076:def test_expected_manifest_comparison_rejects_missing_extra_or_changed_bytes(tmp_path: Path):
+1094:def test_content_addressed_dynamic_result_is_allowed_only_when_explicit(tmp_path: Path):
+1115:def test_local_artifact_plan_prioritizes_required_and_leaves_large_bytes_on_volume(tmp_path: Path):
+1138:def test_local_artifact_plan_rejects_unsafe_required_paths(tmp_path: Path, path: str):
+1152:def test_local_artifact_retrieval_is_atomic_and_hash_verified(tmp_path: Path):
+1202:def test_semantic_readiness_requires_matching_fresh_run_state(tmp_path: Path):
+1220:def test_consumed_v35_detects_post_launch_implementation_change():
+1226:def test_consumed_v36_detects_shared_contract_builder_change():
+1232:def test_v39_inspection_binds_small_exact_gateway_and_larger_bounded_disk():
+1241:def test_v27_baseline_revokes_every_paid_mode_after_v12_red():
+1254:def test_v26_paid_packet_cannot_replay_after_exact_image_gate_lands():
+1260:def test_v28_historically_authorized_one_exact_stock_image_v13_plant():
+1269:def test_current_post_probe_red_spec_revokes_paid_paths_and_preserves_confound_bounds():
+1284:def test_paid_worker_refuses_mutable_or_unbound_image_reference(tmp_path: Path):
+1295:def test_future_h100_scope_refuses_without_exact_green_lifecycle_packet(tmp_path: Path):
+1325:def test_runtime_probe_paid_spec_refuses_without_cuda13_host_floor(tmp_path: Path):
+1335:def test_paid_worker_admission_requires_exact_green_live_control_receipt(tmp_path: Path):
+1373:def test_lifecycle_big_run_packet_requires_every_live_control(tmp_path: Path):
+1397:def test_launcher_itself_selects_cheapest_distinct_live_offers():
+1422:def test_nonresearch_worker_uses_same_direct_connectivity_gate_as_h100():
+1447:def test_h100_infrastructure_probe_filters_driver_and_downlink_before_cost_sorting():
+1474:def test_runtime_image_probe_filters_host_driver_before_cost_sorting():
+1510:def test_research_market_selection_is_h100_only_and_cost_sorted():
+1530:def test_live_failed_worker_machine_is_excluded_before_cost_sorting():
+1619:def test_bootstrap_failure_destroys_every_created_instance_without_account_key_mutation(tmp_path: Path):
+1674:def test_fully_mocked_happy_path_arms_without_account_key_mutation_or_local_cleanup(tmp_path: Path):
+1786:def test_worker_image_command_gate_failure_is_durable_red_and_account_zero(tmp_path: Path):
+1861:def test_gateway_control_probe_proves_relay_and_exact_stop_then_account_cleanup(tmp_path: Path):
+1933:def test_gateway_control_probe_fails_closed_if_account_is_not_zero(tmp_path: Path):
+1983:def test_volume_inspection_persists_and_enforces_account_zero_after_gateway_cleanup(
+=== infra/vast/parallax/tests/test_lifecycle_assignment_rehearsal.py
+32:def test_cheap_live_roles_are_non_h100_ephemeral_and_provider_bounded() -> None:
+43:def test_consumed_cheap_live_spec_refuses_post_stage_retry_transport_drift() -> None:
+48:def test_cheap_live_frozen_contract_was_exact_and_aws_only() -> None:
+65:def test_frozen_cheap_live_spec_refuses_retry_h100_storage_or_deadman_drift(
+76:def test_cheap_live_create_construction_contains_no_persistent_storage() -> None:
+88:def test_fresh_s3_key_requires_zero_versions_and_zero_delete_markers(monkeypatch) -> None:
+100:def test_small_terminal_publish_requires_exact_versioned_s3_readback(
+148:def test_small_terminal_publish_refuses_missing_version_id(monkeypatch, tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_lifecycle_guardian.py
+48:def test_guardian_stops_discovered_worker_if_supervisor_never_arms(tmp_path: Path):
+75:def test_guardian_stops_on_stale_supervisor_heartbeat(tmp_path: Path):
+94:def test_guardian_stops_after_arm_when_supervisor_heartbeat_never_appears(tmp_path: Path):
+112:def test_guardian_races_supervisor_on_durable_normal_stop_intent(tmp_path: Path):
+137:def test_guardian_does_not_spend_billable_prearm_during_provider_loading(tmp_path: Path):
+166:def test_guardian_bounds_unbilled_provider_loading_separately(tmp_path: Path):
+186:def test_guardian_retries_transient_429_before_discovery(tmp_path: Path):
+209:def test_guardian_assumes_billable_after_provider_outage_post_discovery(tmp_path: Path):
+234:def test_guardian_recovered_loading_pauses_but_does_not_erase_uncertain_exposure(tmp_path: Path):
+263:def test_guardian_rejects_duplicate_run_labels(tmp_path: Path):
+=== infra/vast/parallax/tests/test_local_bootstrap_reaper.py
+31:def test_local_reaper_hands_off_without_any_provider_action(tmp_path: Path):
+43:def test_local_reaper_can_handoff_to_injected_scoped_deadman(tmp_path: Path):
+55:def test_stale_launcher_reaps_only_exact_gateway_label_stop_first(tmp_path: Path):
+75:def test_local_reaper_contract_rejects_cross_run_label(tmp_path: Path):
+=== infra/vast/parallax/tests/test_pg1_execution_capsule.py
+384:def test_arbitrary_attempts_traverse_exactly_seven_native_owners(
+408:def test_preflight_graph_opens_no_protected_model_data_or_archive_body(
+429:def test_legacy_hash_bound_modules_remain_exact_8bba643_bytes() -> None:
+440:def test_declared_normal_argv_is_complete_and_controller_traverses_execution() -> None:
+495:def test_production_functions_offer_no_substitutable_callbacks_or_science_inputs() -> None:
+513:def test_canonical_launch_authority_is_remote_exact_and_not_a_launch_argument(
+573:def test_start_commit_classifier_has_released_absent_and_unknown_outcomes(
+630:def test_deadman_restart_accepts_only_canonical_descendant_state(
+663:def test_deadman_restart_rejects_remote_ancestor_of_locally_committed_state(
+682:def test_deadman_bound_ack_replay_is_stable_after_post_bound_restart(
+740:def test_production_deployment_accepts_exact_v3_bound_ack_and_rejects_v1(
+816:def test_production_clis_have_no_test_only_root_or_probe_options() -> None:
+848:def test_production_invocation_argv_is_fully_resolved_and_placeholder_free() -> None:
+869:def test_gateway_cas_ambiguity_requires_the_complete_attempted_canonical_body(
+917:def test_deadman_terminal_receipt_precedes_state_reference_and_restart_converges(
+999:def test_deadman_ambiguous_put_rejects_nonexact_storage_replay(
+1027:def test_deadman_ambiguous_put_accepts_only_exact_raw_storage_replay(
+1051:def test_deadman_terminal_receipt_rejects_open_or_nonexact_storage(
+1102:def test_mechanical_dispatch_is_derived_from_exact_copied_source_locations(
+1183:def test_copied_deployment_rejects_production_or_mismatched_entry_contract(
+1207:def test_canonical_entry_rejects_mechanical_contract_selection(
+1220:def test_stale_pre_science_destroy_request_can_only_stop_released_state(
+1255:def test_gateway_pre_science_request_advances_deadman_to_destroy_only_when_exact(
+1335:def test_pre_science_cleanup_crash_is_adopted_only_by_running_deadman(
+1443:def test_deadman_cleanup_adoption_rejects_open_or_nonexact_receipt(
+1494:def test_concurrent_deadman_recovery_entries_adopt_one_destroying_cas(
+1574:def test_launch_gateway_production_and_mechanical_authority_consumers_are_disjoint(
+1617:def test_mechanical_authority_cli_never_calls_production_issuer(
+1655:def test_gateway_rejects_parsed_state_with_corrupt_raw_storage_identity(
+1670:def test_gateway_unknown_release_cleanup_never_publishes_destroy_request(
+1712:def test_normal_execution_argv_has_no_bound_input_override(forbidden: str) -> None:
+1753:def test_every_bound_science_input_and_path_tamper_fails(field: str, value: str) -> None:
+1764:def test_production_authority_commands_are_fixed_conditional_s3_operations(tmp_path: Path) -> None:
+1811:def test_production_backend_commands_are_fixed_s3_stop_and_destroy(tmp_path: Path) -> None:
+1848:def test_production_runtime_and_stopper_commands_are_fully_pinned(tmp_path: Path) -> None:
+1881:def test_tracked_vast_list_nested_rows_and_state_fields_are_accepted() -> None:
+1898:def test_tracked_vast_wrong_direct_row_and_malformed_rows_are_rejected() -> None:
+1909:def test_destroy_terminal_proof_requires_three_tracked_absences(
+1924:def test_show_instance_and_guardian_marker_bind_full_current_instance() -> None:
+1953:def test_artifact_inventory_and_bootstrap_are_authoritative_production_contracts() -> None:
+1987:def test_deterministic_authorization_rejects_second_consume(tmp_path: Path) -> None:
+1998:def test_deterministic_authorization_atomic_race_has_exactly_one_winner(tmp_path: Path) -> None:
+2028:def test_forged_or_unbound_authorization_is_rejected(
+2043:def test_production_validator_rejects_mechanical_authority_and_arbitrary_keys(
+2093:def test_declared_mechanical_argv_runs_end_to_end_without_cloud_or_ml(
+2161:def test_each_lifecycle_failure_stops_and_preserves_without_destroy(
+2190:def test_success_order_is_terminal_and_scratch_then_critic_audit_then_destroy(tmp_path: Path) -> None:
+2211:def test_production_owners_validate_authority_before_science_and_worker_is_stop_wrapped() -> None:
+2223:def test_wrong_capsule_and_wrong_runtime_bytes_fail() -> None:
+2238:def test_scientific_ast_and_fixed_native_call_trace_match_8bba643() -> None:
+2251:def test_native_modules_have_no_callback_or_legacy_patch_architecture() -> None:
+2262:def test_phase_order_requires_scratch_and_verified_audit_before_destroy() -> None:
+2270:def test_python_sources_parse_and_production_execute_never_imports_rehearsal() -> None:
+2276:def test_tracked_vast_adapter_and_deployment_are_hash_bound_runtime_sources() -> None:
+2298:def test_vast_mutation_uses_exit_code_only_before_show_polling(
+2311:def test_vast_key_provenance_failure_still_publishes_fixed_aws_marker(
+2348:def test_guardian_marker_conditional_race_exact_readback_is_replay_safe(
+2424:def test_guardian_transient_key_failure_recovers_without_real_sleep(
+2467:def test_guardian_repeated_absence_never_manufactures_destroy_terminal(
+2493:def test_guardian_three_failed_stops_never_bypass_backend_destroy_gate(
+2536:def test_guardian_deadline_requires_restart_without_unverified_terminal(
+2562:def test_failed_stop_cannot_destroy_without_complete_durability_gate() -> None:
+2577:def test_local_failure_lifecycle_triggers_stop_during_s3_marker_outage(
+2619:def test_local_lifecycle_is_monotonic_and_guardian_ignores_nonfailure_states(
+2674:def test_gateway_requires_deadman_ack_before_constructing_or_running_worker_create(
+2799:def test_exact_copied_compiler_gateway_idle_and_production_chain_fake_provider(
+3018:def test_gateway_post_create_failure_matrix_never_releases_science_or_orphans(
+3154:def test_gateway_cleanup_retries_stop_to_three_terminal_observations(
+3186:def test_gateway_failure_after_start_release_can_only_stop_and_preserve_scratch(
+3221:def test_idle_bootstrap_validates_bound_materialization_and_fails_before_science(
+3373:def test_external_control_deadman_resets_three_observations_and_uses_no_worker_runtime(
+3423:def test_external_control_deadman_stops_stale_science_worker_start_failure(
+3456:def test_external_control_deadman_gated_destroy_survives_error_and_proves_absence(
+3574:def test_lifecycle_multiprocess_lost_update_replay_and_terminal_absorption(
+3637:def test_s3_conditions_conflict_reconcile_retry_and_terminal_no_regression(
+3747:def test_backend_emits_only_durable_external_destroy_request(
+3844:def test_external_deadman_cli_failures_add_rest_and_never_exit_unverified(
+3899:def test_bootstrap_has_no_project_import_before_pointer_and_import_failure_is_supervised(
+3981:def test_bootstrap_guardian_spawn_and_argv_failures_transition_to_stop(
+4045:def test_production_provisioner_has_fixed_layout_and_no_mechanical_selector() -> None:
+4081:def test_mechanical_transient_and_import_plants_recover_through_guardian(
+4098:def test_mechanical_guardian_deadline_and_repeated_absence_plants(
+=== infra/vast/parallax/tests/test_pg1_model_smoke.py
+20:def test_model_smoke_is_one_synthetic_offline_forward_only():
+25:def test_model_smoke_rejects_scope_expansion(field,value):
+=== infra/vast/parallax/tests/test_pg2_model_stage_launch.py
+17:def test_pg2_stage_spec_is_exact_cpu_only_and_s3_durable() -> None:
+30:def test_pg2_stage_user_data_is_syntax_green_bounded_and_token_free() -> None:
+44:def test_pg2_stage_refuses_compute_or_file_drift(tmp_path: Path) -> None:
+59:def test_rendered_user_data_contains_parameter_name_but_never_token() -> None:
+68:def test_no_create_records_zero_mutation(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+109:def test_create_arguments_are_cpu_spot_ephemeral_and_secret_free(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+132:def test_final_keys_are_content_addressed() -> None:
+140:def test_ssm_secret_uses_mode_0600_file_not_process_argument(monkeypatch: pytest.MonkeyPatch) -> None:
+=== infra/vast/parallax/tests/test_pg2_range_overlay_stage.py
+11:def test_pg2_overlay_stage_exact_set_without_cloud_mutation(monkeypatch, tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_pg2_range_source_gate.py
+25:def test_pg2_seed17_range_is_exact_scientific_parity_with_independent_scale() -> None:
+48:def test_pg2_seed17_range_refuses_scientific_parity_drift(mutation) -> None:
+55:def test_pg2_seed17_range_refuses_imported_optimizer_or_primary_role() -> None:
+66:def test_pg2_exact_s3_hydration_manifest_normalizes_to_repository() -> None:
+=== infra/vast/parallax/tests/test_pi0_endpoint_artifact_launch.py
+27:def test_spec_binds_exact_compute_durability_and_historical_amendment() -> None:
+37:def test_temporary_lifecycle_profile_restores_historical_launcher_globals() -> None:
+53:def test_no_create_is_dry_and_restores_profile(
+87:def test_version_pinned_readback_requires_s3_checksum(
+127:def test_launch_orders_reaper_before_release_then_terminates_and_proves_zero(
+200:def test_freeze_cannot_authorize_gpu_model_install_or_retry(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_pi0_endpoint_artifact_probe.py
+140:def test_frozen_spec_is_exact_and_inert() -> None:
+160:def test_initial_url_gate_rejects_every_nonfrozen_surface(url: str) -> None:
+166:def test_redirect_gate_allows_only_content_network_for_control() -> None:
+175:def test_fetcher_requires_exact_size_and_git_blob_identity() -> None:
+209:def test_fetcher_rejects_declared_or_actual_size_drift_without_partial_success() -> None:
+234:def test_wheel_inspection_proves_record_and_literal_task_order(monkeypatch: pytest.MonkeyPatch) -> None:
+251:def test_wheel_rejects_zip_slip_symlink_record_drift_and_zip_bomb(
+271:def test_safetensors_parser_returns_exact_values_and_rejects_bad_layout() -> None:
+288:def test_safetensors_parser_rejects_duplicate_header_keys_and_nonfinite_values() -> None:
+299:def test_strict_json_rejects_nonfinite_constants_and_unsafe_double_slash_path() -> None:
+306:def test_spec_mutations_cannot_authorize_model_gpu_install_or_retry() -> None:
+=== infra/vast/parallax/tests/test_pi0_endpoint_metadata_launch.py
+17:def test_spec_and_s3_candidate_graph_are_exact() -> None:
+29:def test_spec_mutation_cannot_expand_compute(tmp_path: Path) -> None:
+38:def test_rendered_user_data_is_small_inert_and_syntax_green(tmp_path: Path) -> None:
+55:def test_aws_wrapper_always_appends_literal_fuelos_profile_and_region(monkeypatch: pytest.MonkeyPatch) -> None:
+67:def test_instance_arguments_are_spot_cpu_ephemeral_and_imdsv2(tmp_path: Path) -> None:
+82:def test_no_create_is_zero_mutation_and_head_only(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+124:def test_head_candidate_absence_is_recorded_not_promoted(monkeypatch: pytest.MonkeyPatch) -> None:
+147:def test_head_candidate_mismatch_is_fatal(monkeypatch: pytest.MonkeyPatch) -> None:
+169:def test_release_packet_is_exact_and_only_after_external_reaper(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+185:def test_instance_role_prefix_gate_rejects_the_v1_namespace(monkeypatch: pytest.MonkeyPatch) -> None:
+210:def test_instance_role_prefix_gate_accepts_exact_existing_policy_without_mutation(
+237:def test_launch_orders_reaper_before_release_and_always_returns_account_zero(
+310:def test_freeze_cannot_authorize_gpu_or_retry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+=== infra/vast/parallax/tests/test_pi0_endpoint_metadata_probe.py
+199:def test_url_gate_rejects_nonmetadata_surfaces(url: str) -> None:
+204:def test_allowed_url_surface_accepts_only_exact_metadata() -> None:
+209:def test_redirect_to_forbidden_host_is_rejected_before_second_request() -> None:
+232:def test_allowed_alias_redirect_remains_bounded() -> None:
+254:def test_content_length_overrun_is_rejected_without_body_read() -> None:
+271:def test_actual_body_overrun_is_rejected_when_length_is_absent() -> None:
+287:def test_cumulative_budget_is_enforced() -> None:
+303:def test_hf_parser_freezes_canonical_revision_and_manifest() -> None:
+316:def test_hf_parser_rejects_moving_or_foreign_identity() -> None:
+325:def test_pypi_parser_uses_frozen_highest_compatible_rule() -> None:
+335:def test_full_probe_captures_metadata_without_blob_or_package_fetches() -> None:
+357:def test_source_evidence_failure_is_explicit_not_smoothed_over() -> None:
+368:def test_spec_mutation_cannot_authorize_paid_or_model_work() -> None:
+379:def test_malformed_json_is_void_not_partial_output() -> None:
+=== infra/vast/parallax/tests/test_pi0_model_stage_launch.py
+73:def test_spec_is_exact_public_cpu_only_and_s3_durable() -> None:
+102:def test_spec_refuses_source_compute_cost_or_authority_drift(
+113:def test_user_data_is_small_syntax_green_sequential_and_self_terminating() -> None:
+135:def test_user_data_stage_rows_equal_the_frozen_inventory_exactly() -> None:
+167:def test_regular_git_source_head_follows_only_exact_cache_and_checks_etag(
+197:def test_lfs_source_head_closes_from_linked_size_and_sha_without_body(
+222:def test_source_head_rejects_revision_integrity_size_and_authority_drift(
+256:def test_all_thirteen_durable_keys_are_run_scoped_and_collision_free() -> None:
+263:def test_worker_gate_requires_every_source_identity_and_full_version_readback() -> None:
+286:def test_exact_head_accepts_full_small_and_composite_large_service_checksums(
+315:def test_durable_verification_binds_every_exact_run_key_and_version_without_copy(
+343:def test_no_create_records_zero_mutation_and_no_model_body_read(
+375:def test_spot_price_gate_rejects_even_small_cpu_price_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+386:def test_instance_construction_is_cpu_spot_ephemeral_and_30gb(
+410:def test_launch_arms_reaper_before_release_and_cleans_up_on_worker_failure(
+447:def test_bad_or_unbound_freeze_cannot_authorize_paid_action(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_pi0_text_discovery_freeze.py
+50:def test_selects_lowest_item_per_label_and_deranges_within_task():
+71:def test_manifest_is_deterministic_and_declares_zero_forbidden_access():
+100:def test_selection_fails_closed_on_underfill_or_contract_drift(mutator):
+106:def test_donor_rejects_same_pixels_or_changed_prompt():
+121:def test_physical_manifest_hash_and_confirmation_firewalls(tmp_path: Path):
+135:def test_execution_freeze_is_narrow_and_one_shot(tmp_path: Path):
+165:def test_source_has_no_heavy_or_model_imports():
+=== infra/vast/parallax/tests/test_pi0_text_image_pixel_audit_launch.py
+79:def test_spec_binds_nonproducing_exact_thirteen_version_pixel_audit() -> None:
+105:def test_spec_refuses_input_contract_compute_cost_authority_or_firewall_drift(
+116:def test_source_receipt_drift_cannot_enter_control_payload(
+142:def test_control_payload_contains_only_exact_preexisting_versions_and_hashes() -> None:
+155:def test_user_data_is_small_syntax_green_exact_version_only_nonproducing_and_self_terminating() -> None:
+190:def test_exact_input_head_requires_version_size_checksum_encryption_and_metadata(
+217:def test_all_thirteen_input_heads_are_body_free_and_aggregate_exact(
+233:def test_worker_green_requires_every_semantic_raw_and_decoded_comparison() -> None:
+273:def test_worker_rejects_incomplete_or_firewall_positive_aggregate(field: str, value) -> None:
+281:def test_result_head_and_download_are_exact_version_bounded(
+311:def test_no_create_records_zero_mutation_and_zero_input_body_reads(
+345:def test_spot_price_gate_rejects_small_cpu_price_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+356:def test_instance_construction_is_cpu_spot_ephemeral_and_8gb(
+380:def test_launch_arms_reaper_then_releases_then_terminates_before_result_download(
+455:def test_launch_failure_before_status_still_terminates_and_cleans_control(
+492:def test_bad_or_unbound_freeze_cannot_authorize_paid_action(tmp_path: Path) -> None:
+502:def test_launcher_does_not_import_producer_or_first_controller_and_has_literal_control_plane() -> None:
+=== infra/vast/parallax/tests/test_pi0_text_image_pixel_audit_v2_launch.py
+19:def test_v2_is_fresh_paid_off_identity_bound_to_the_predecessor_mechanical_void() -> None:
+39:def test_v2_changes_no_semantic_raw_decoded_or_estimand_input() -> None:
+61:def test_v2_rendered_control_uses_named_fields_and_decodes_all_thirteen_rows() -> None:
+83:def test_v2_profile_restores_v1_globals_after_success_and_failure() -> None:
+96:def test_v2_no_create_delegation_is_profiled_and_cannot_create(
+126:def test_v2_paid_launch_without_separate_freeze_is_impossible(tmp_path: Path) -> None:
+134:def test_worker_remains_cpu_only_nonproducing_and_independent_of_producer() -> None:
+=== infra/vast/parallax/tests/test_pi0_text_image_stage_launch.py
+90:def test_spec_binds_exact_dependencies_transform_and_ten_frozen_images() -> None:
+127:def test_spec_refuses_dependency_selection_transform_compute_cost_authority_or_safety_drift(
+138:def test_selected_payload_contains_only_preoutput_identity_target_and_source_index() -> None:
+151:def test_user_data_is_syntax_green_small_exact_cloud_only_and_self_terminating() -> None:
+184:def test_source_head_is_body_free_direct_and_requires_frozen_transport_etag(
+210:def test_source_head_rejects_unfrozen_authority() -> None:
+216:def test_all_thirteen_durable_keys_are_run_scoped_and_collision_free() -> None:
+224:def test_worker_gate_requires_every_exact_body_readback_and_byte_exact_image() -> None:
+256:def test_worker_gate_rejects_confirmation_model_simulator_gpu_or_retry_counters() -> None:
+273:def test_exact_head_requires_version_size_checksum_encryption_and_all_metadata(
+298:def test_durable_verification_heads_all_thirteen_exact_versions_without_body_download(
+317:def test_no_create_records_zero_mutation_and_no_dependency_or_image_body_read(
+350:def test_spot_price_gate_rejects_even_small_cpu_price_drift(monkeypatch: pytest.MonkeyPatch) -> None:
+361:def test_instance_construction_is_cpu_spot_ephemeral_and_8gb(
+385:def test_launch_arms_reaper_before_release_and_terminates_at_status_before_download(
+439:def test_launch_failure_before_status_still_terminates_and_cleans_control(
+470:def test_bad_or_unbound_freeze_cannot_authorize_paid_action(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_pi_endpoint_instrument.py
+89:def test_internal_vlm_contract_resolves_only_exact_pinned_path():
+102:def test_internal_vlm_contract_voids_missing_path():
+108:def test_internal_vlm_contract_voids_shape_drift_and_action_alias():
+115:def test_text_route_trace_requires_vlm_and_forbids_action_modules():
+138:def test_logit_route_identity_accepts_roundoff_and_voids_disagreement():
+150:def test_candidate_suffix_scorer_uses_causal_alignment_and_sum():
+165:def test_candidate_suffix_scorer_is_invariant_to_additive_logit_shift():
+174:def test_paired_action_contrast_preserves_shape_and_reports_instruction_shift():
+185:def test_wilson_interval_handles_boundary_success_counts():
+197:def test_adjudicator_requires_both_independent_endpoint_instruments_green():
+258:def test_adjudicator_exercises_void_red_and_pending_worlds(
+=== infra/vast/parallax/tests/test_pilot_selected_scale_gate.py
+14:def test_consumed_selected_scale_gate_refuses_shared_range_code_drift() -> None:
+19:def test_config_diff_gate_detects_an_extra_scientific_mutation() -> None:
+30:def test_source_contract_hash_drift_is_fail_closed(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_primary_interface_control_current_gate.py
+27:def test_market_observer_preserves_frozen_policy_but_applies_ceiling_after_observation(
+56:def test_current_gate_binds_exact_pre_result_critic_commit_and_requires_post_result_audit() -> None:
+64:def test_current_gate_no_go_runs_source_and_head_checks_without_mutation(
+122:def test_current_gate_refuses_overwrite(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_primary_interface_control_job.py
+162:def test_primary_contract_accepts_exact_pg1_s3_only_independent_path() -> None:
+169:def test_primary_source_contract_has_one_exact_legacy_config_alias() -> None:
+197:def test_primary_legacy_config_alias_refuses_missing_ambiguous_or_drifted_source(
+206:def test_primary_legacy_config_alias_materializes_outside_frozen_source(
+241:def test_primary_contract_refuses_storage_confirmation_gate_or_overlay_drift(
+252:def test_external_processor_gate_is_replayed_without_processor_calls(tmp_path: Path) -> None:
+270:def test_job_adapter_restores_legacy_bindings_after_failure(
+296:def test_primary_control_rejects_lineage_boundary_escape(
+=== infra/vast/parallax/tests/test_primary_interface_control_launch.py
+78:def test_primary_contract_is_pg1_only_s3_only_and_nonpromotion() -> None:
+92:def test_fresh_identity_preserves_every_predecessor_science_field() -> None:
+121:def test_consumed_or_superseded_packets_refuse_the_current_implementation(
+141:def test_primary_launch_refuses_fresh_identity_or_preservation_drift(
+153:def test_primary_launcher_builds_exact_external_gate_job_and_worker() -> None:
+166:def test_primary_adapter_stages_both_primary_entrypoints_and_restores(
+214:def test_paid_transport_order_and_no_create_module_have_exact_mutation_boundary() -> None:
+232:def test_worker_create_arguments_use_only_80gb_disposable_scratch(
+246:def test_local_attempt_paths_must_all_be_absent(tmp_path: Path) -> None:
+256:def test_fatal_provider_runtime_signature_aborts_without_waiting(
+=== infra/vast/parallax/tests/test_primary_interface_control_source_gate.py
+25:def test_primary_source_gate_is_cwd_independent_and_s3_only(
+43:def test_primary_source_closure_rejects_missing_extra_or_drifted_overlay() -> None:
+83:def test_primary_overlay_inventory_is_small_unique_and_s3_content_addressed() -> None:
+=== infra/vast/parallax/tests/test_primary_interface_control_worker.py
+45:def test_primary_worker_contract_is_exact_and_restores_legacy() -> None:
+52:def test_primary_worker_restores_legacy_after_failure(
+=== infra/vast/parallax/tests/test_primary_interface_market_gate.py
+18:def test_v5_market_gate_refuses_spend_and_leaves_the_account_empty() -> None:
+44:def test_v119_keeps_the_valid_v5_packet_unlicensed() -> None:
+62:def test_coverage_audit_keeps_the_two_lineages_and_missing_primary_fact_honest() -> None:
+=== infra/vast/parallax/tests/test_primary_interface_processor_preflight.py
+24:def test_launch_spec_is_processor_only_s3_durable_and_h100_false() -> None:
+38:def test_execution_freeze_authorizes_only_one_cheap_non_h100_control() -> None:
+48:def test_execution_freeze_refuses_h100_authority_drift(tmp_path: Path) -> None:
+70:def test_launch_spec_refuses_h100_weight_gpu_storage_or_retry_drift(
+81:def test_exact_job_contract_contains_only_processor_objects() -> None:
+103:def test_job_contract_rejects_weight_even_when_count_is_preserved() -> None:
+123:def test_selector_uses_literal_cheapest_eligible_non_h100(monkeypatch) -> None:
+142:def test_create_arguments_have_disposable_disk_and_no_volume(monkeypatch) -> None:
+151:def test_paid_preflight_executable_has_one_create_and_no_h100_selector() -> None:
+159:def test_no_create_rehearsal_builds_exact_contracts_without_mutation(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_primary_interface_provider_void.py
+21:def test_provider_void_is_pre_science_cleaned_and_all_paid_off() -> None:
+61:def test_failed_provider_machine_is_in_the_exact_active_quarantine() -> None:
+79:def test_second_provider_void_is_pre_science_immediately_cleaned_and_paid_off() -> None:
+112:def test_both_primary_provider_machines_are_in_the_current_quarantine() -> None:
+130:def test_provider_void_teaching_artifact_is_exact() -> None:
+137:def test_two_provider_voids_teaching_artifact_is_exact() -> None:
+=== infra/vast/parallax/tests/test_program_control_plane.py
+19:def test_frozen_historical_control_files_remain_byte_identical() -> None:
+34:def test_effective_policy_is_s3_only_ephemeral_and_unpaid() -> None:
+53:def test_effective_policy_rejects_hash_rewriting_of_frozen_history() -> None:
+62:def test_effective_policy_rejects_paid_or_persistent_storage_regression() -> None:
+76:def test_effective_policy_rejects_retired_gateway_lifecycle() -> None:
+=== infra/vast/parallax/tests/test_s3_cache_hydration.py
+51:def test_hydration_binds_exact_full_pg1_snapshot():
+59:def test_hydration_rejects_scope_expansion(field: str, value: object):
+66:def test_remote_hydration_atomically_publishes_only_after_all_hashes_match(tmp_path):
+=== infra/vast/parallax/tests/test_s3_cache_mirror.py
+62:def test_rehearsal_binds_upload_reuse_and_zero_science():
+76:def test_rehearsal_rejects_scope_expansion(field: str, value: object):
+82:def test_rejects_wrong_content_address_and_unversioned_reuse():
+91:def test_url_set_is_object_exact():
+105:def test_entrypoint_is_standalone_and_has_no_package_dependency():
+114:def test_secret_shape_is_json_object_not_persisted_manifest():
+=== infra/vast/parallax/tests/test_s3_download_probe.py
+42:def test_download_probe_binds_three_streams_exact_bytes_and_five_minute_bar():
+58:def test_download_probe_rejects_scope_or_cost_expansion(field: str, value: object):
+64:def test_download_url_must_bind_exact_object_version_and_expiry():
+=== infra/vast/parallax/tests/test_s3_object_mirror.py
+52:def test_mirror_spec_binds_real_cache_content_address_and_zero_science():
+67:def test_mirror_spec_rejects_scope_expansion(path: tuple[str, ...], value: object):
+77:def test_upload_url_is_exact_and_signature_bearing():
+91:def test_uploader_is_a_standalone_direct_entrypoint_without_package_imports():
+=== infra/vast/parallax/tests/test_s3_post_upload.py
+32:def test_post_policy_fixes_key_encryption_size_and_checksum_algorithm() -> None:
+42:def test_post_policy_rejects_a_different_result_key() -> None:
+57:def test_worker_rejects_an_unexpected_post_field() -> None:
+64:def test_streaming_post_supplies_worker_computed_checksum(monkeypatch: pytest.MonkeyPatch) -> None:
+125:def test_stream_refuses_a_payload_outside_the_frozen_size_range() -> None:
+=== infra/vast/parallax/tests/test_s3_presign_put.py
+33:def test_presigned_put_is_frozen_to_bucket_prefix_region_and_signed_headers():
+59:def test_presigned_put_rejects_scope_expansion(field: str, value: object):
+64:def test_presigned_put_signature_binds_checksum_and_object_key():
+75:def test_presigned_get_binds_the_immutable_version_id():
+105:def test_result_put_binds_exact_key_and_encryption_without_preknown_payload_hash():
+126:def test_result_put_rejects_scope_expansion(field: str, value: object):
+131:def test_result_put_signature_changes_with_terminal_key():
+=== infra/vast/parallax/tests/test_scoped_key_setup.py
+14:def test_scoped_key_secret_is_mode_0600_and_never_enters_receipt(tmp_path: Path):
+44:def test_scoped_key_parses_vast_prose_without_printing_secret(tmp_path: Path):
+68:def test_scoped_key_refuses_broader_permissions_before_vast_mutation(tmp_path: Path):
+84:def test_scoped_key_rolls_back_if_redacted_receipt_cannot_be_written(tmp_path: Path):
+=== infra/vast/parallax/tests/test_scoped_permission_probe.py
+11:def test_permission_probe_stops_at_first_authorized_candidate_and_revokes(tmp_path: Path):
+=== infra/vast/parallax/tests/test_task_cache_job.py
+99:def test_existing_exact_task_cache_is_reused_without_network_or_commands(tmp_path: Path):
+111:def test_existing_task_cache_hash_drift_fails_closed(tmp_path: Path):
+118:def test_task_cache_spec_rejects_escape_and_wrong_cardinality(tmp_path: Path):
+129:def test_task_cache_spec_accepts_only_exact_frozen_encoder_overlay(tmp_path: Path):
+142:def test_semantic_items_hash_excludes_only_serialized_image_properties(tmp_path: Path):
+151:def test_task_gateway_label_matches_exact_local_reaper_identity():
+160:def test_v2_data_overlay_changes_only_runtime_repository_resolution():
+=== infra/vast/parallax/tests/test_training_common.py
+83:def test_masked_suffix_loss_refuses_all_masked_and_bad_shapes():
+91:def test_zero_delta_identity_and_trainable_allowlist():
+109:def test_learnable_plant_moves_objective_and_preserves_frozen_bytes():
+130:def test_shuffled_labels_do_not_fake_true_heldout_gain():
+147:def test_interrupted_resume_matches_uninterrupted_exactly(tmp_path: Path):
+183:def test_schedule_is_replayable_and_seed_sensitive():
+202:def test_every_mechanical_adjudicator_branch(overrides, expected):
+218:def test_checkpoint_rejects_wrong_schedule(tmp_path: Path):
+234:def test_banked_planted_gate_packet_is_green(tmp_path: Path):
+=== infra/vast/parallax/tests/test_training_interface_control.py
+34:def test_three_codebooks_are_a_complete_latin_square() -> None:
+41:def test_row_remap_changes_only_the_output_interface() -> None:
+53:def test_row_remap_refuses_source_prompt_or_candidate_drift() -> None:
+60:def test_per_example_loss_removes_suffix_length_weighting() -> None:
+73:def test_per_example_loss_refuses_an_unlabeled_example() -> None:
+80:def test_example_balanced_update_changes_trainable_parameters() -> None:
+104:def test_equal_suffix_audit_proves_sum_mean_ranking_identity() -> None:
+130:def test_semantic_summary_does_not_confuse_code_with_class() -> None:
+=== infra/vast/parallax/tests/test_training_interface_control_cell.py
+62:def test_aggregate_gate_requires_mapping_robust_class_uniform_range() -> None:
+=== infra/vast/parallax/tests/test_training_interface_control_primary_cell.py
+77:def test_primary_config_is_independent_nonpromotional_and_paid_off() -> None:
+85:def test_primary_config_rejects_a_hidden_pg2_dependency_or_paid_authority(tmp_path: Path) -> None:
+100:def test_primary_interaction_is_the_verdict_and_probability_is_diagnostic() -> None:
+110:def test_primary_positive_average_cannot_hide_a_bad_codebook() -> None:
+116:def test_primary_packet_refuses_confirmation_or_missing_endpoints() -> None:
+128:def test_primary_adapter_restores_historical_allowed_contract(monkeypatch, tmp_path: Path) -> None:
+159:def test_primary_adapter_restores_historical_contract_on_failure(monkeypatch, tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_training_interface_interaction.py
+69:def test_double_center_exactly_removes_additive_row_and_column_shifts() -> None:
+85:def test_true_mapped_interaction_is_green() -> None:
+93:def test_pure_token_prior_shift_cannot_create_a_gain() -> None:
+107:def test_pure_class_difficulty_shift_cannot_create_a_gain() -> None:
+120:def test_one_bad_codebook_is_not_hidden_by_positive_average() -> None:
+133:def test_one_bad_semantic_is_not_hidden_by_positive_average() -> None:
+147:def test_unequal_suffix_counts_void_before_scoring() -> None:
+154:def test_missing_candidate_and_item_drift_void() -> None:
+168:def test_nonfinite_and_codebook_drift_void() -> None:
+178:def test_compare_snapshots_is_invariant_to_combined_additive_shifts() -> None:
+194:def test_banked_terminal_schema_reads_run_id_from_artifact_manifest() -> None:
+=== infra/vast/parallax/tests/test_training_interface_tokenizer_preflight.py
+65:def test_processor_gate_exercises_every_codebook_candidate_and_semantic(tmp_path: Path) -> None:
+76:def test_processor_gate_fails_before_model_load_on_unequal_suffixes(tmp_path: Path) -> None:
+=== infra/vast/parallax/tests/test_training_model.py
+28:def test_real_gate_config_is_small_frozen_and_two_lineage():
+46:def test_real_gate_panel_is_deterministic_and_confirmation_free():
+65:def test_stratified_selection_fails_closed():
+77:def test_discovery_bank_rejects_a_physically_mixed_manifest(tmp_path: Path):
+85:def test_new_training_surface_has_no_legacy_provider_imports():
+110:def test_transfer_bundle_excludes_confirmation_payload(tmp_path: Path):
+135:def test_restore_rehearsal_bundle_imports_outside_worktree(tmp_path: Path):
+163:def test_resource_probe_bundle_imports_outside_worktree(tmp_path: Path):
+186:def test_pilot_schedule_and_figure_stub_are_frozen_and_deterministic(tmp_path: Path):
+232:def test_consumed_pilot_bundle_contract_refuses_shared_range_code_drift(tmp_path: Path):
+240:def test_optimizer_scale_adjudication_selects_lowest_bounded_pass():
+271:def test_optimizer_scale_adjudication_red_when_no_arm_passes():
+291:def test_consumed_optimizer_bundle_contract_refuses_shared_range_code_drift(tmp_path: Path):
+=== infra/vast/parallax/tests/test_training_range_label_length_audit.py
+27:def test_equal_token_lengths_make_sum_and_mean_ranking_identical() -> None:
+41:def test_unequal_token_lengths_can_reverse_the_answer() -> None:
+52:def test_banked_pilots_fail_closed_for_shared_range_promotion() -> None:
+76:def test_teaching_figure_refuses_unfrozen_input_and_renders_audit(tmp_path: Path) -> None:
+=== infra/vast/tests/test_parallax_behavioral.py
+28:def test_target_panel_selection_is_order_invariant_and_stratified() -> None:
+35:def test_all_fields_have_exact_matched_per_token_energy(construction: str) -> None:
+54:def test_rotated_and_white_fields_are_orthogonal_to_sensitive_direction() -> None:
+72:def test_amplitude_rule_selects_smallest_readable_unsaturated_value() -> None:
+83:def test_lineage_specific_mde_is_never_below_fixed_numerical_floor() -> None:
+88:def test_range_requires_sensitive_to_beat_both_nulls() -> None:
+108:def test_field_contract_refuses_negative_amplitude() -> None:
+122:def test_site_hook_zero_add_is_exact_and_nonzero_add_is_local() -> None:
+136:def test_suffix_metrics_use_only_shifted_labeled_positions() -> None:
+145:def test_intervention_mask_excludes_teacher_forced_suffix_and_padding() -> None:
+155:def test_bfloat16_injection_energy_is_audited_after_cast() -> None:
+174:def test_gateway_rehearsal_cannot_read_scientific_task_bank() -> None:
+186:def test_calibration_runner_does_not_parse_confirmation_for_integrity_audit() -> None:
+196:def test_confirmation_freeze_cannot_read_item_manifest() -> None:
+207:def test_confirmation_runner_has_only_sealed_task_access() -> None:
+=== infra/vast/tests/test_parallax_control.py
+68:def test_template_refuses_launch() -> None:
+73:def test_manifest_detects_corruption(tmp_path: Path) -> None:
+87:def test_banked_h100_packet_matches_its_durable_manifest() -> None:
+97:def test_truth_sprint_is_contiguous_and_refuses_hour_six_without_packet(tmp_path: Path) -> None:
+108:def test_execution_v2_frontloads_decisions_without_relaxing_gates() -> None:
+128:def test_cheapest_suitable_offer_uses_measured_scratch_not_fixed_three_tb() -> None:
+163:def test_valid_packet_hash_round_trip(tmp_path: Path) -> None:
+170:def test_parallax_stack_does_not_import_old_mlops() -> None:
+181:def test_shell_comparison_ignores_only_registered_vocab_expansion() -> None:
+196:def test_inaccessible_volume_can_never_win() -> None:
+208:def test_environment_lock_is_exact_and_parallax_only() -> None:
+218:def test_pi_lock_parser_accepts_only_pinned_index_git_and_cuda_build() -> None:
+225:def test_storage_rehearsal_requires_exact_go_phrase() -> None:
+229:def test_vast_mutation_parser_handles_documented_cli_forms() -> None:
+244:def test_volume_contract_id_parses_vast_volume_name() -> None:
+248:def test_ssh_endpoint_uses_vast_ssh_url_not_show_instance_proxy() -> None:
+256:def test_public_key_matching_ignores_comment_only() -> None:
+262:def test_runtime_activation_refuses_wrong_hash(tmp_path: Path) -> None:
+269:def test_pi_sidecar_is_pinned_and_firewalled_from_core() -> None:
+290:def test_frozen_entities_include_both_parent_fusion_jumps_and_later_models() -> None:
+302:def test_confirmation_bank_is_unreadable_without_bound_arm_freeze(tmp_path: Path) -> None:
+319:def test_planted_operator_identities() -> None:
+332:def test_tower_replacement_never_crosses_fixed_interface() -> None:
+343:def test_all_planted_adjudicator_branches() -> None:
+354:def test_preflight_is_no_science_and_hard_capped() -> None:
+364:def test_download_inventory_excludes_duplicate_weight_formats() -> None:
+371:def test_model_cache_population_requires_gateway_acknowledgement(tmp_path: Path) -> None:
+377:def test_h100_hydration_refuses_after_cache_gate(tmp_path: Path) -> None:
+390:def test_h100_hydration_verifies_durable_hash_contract(tmp_path: Path) -> None:
+424:def test_remote_receipts_bind_h100_scope_and_separate_cache_origin() -> None:
+457:def test_inbound_transfer_receipt_detects_corruption(tmp_path: Path) -> None:
+485:def test_weight_genealogy_key_maps_are_frozen_before_value_reads() -> None:
+504:def test_weight_genealogy_storage_cast_is_narrow_and_planted() -> None:
+515:def test_weight_genealogy_displacement_fixture() -> None:
+525:def test_shared_parent_displacement_fixture() -> None:
+=== infra/vast/tests/test_parallax_g1.py
+94:def test_g1_freeze_binds_anchor_bytes() -> None:
+102:def test_g1_v2_makes_paligemma_image_marker_explicit_only_on_processor_path() -> None:
+111:def test_tensor_fingerprint_is_deterministic_and_finite() -> None:
+117:def test_identity_hook_fires_and_is_bit_exact() -> None:
+127:def test_identity_hook_refuses_non_firing_target() -> None:
+134:def test_cross_gemma_firewall_licenses_only_registered_shared_objects() -> None:
+141:def test_pi05_prompt_is_state_conditioned_not_pi0_newline_grammar() -> None:
+148:def test_pi_runner_uses_native_discriminated_config_dispatch() -> None:
+154:def test_pi_identity_hook_targets_an_actually_invoked_language_submodule() -> None:
+176:def test_all_planted_paired_g1_checks_green() -> None:
+184:def test_paired_g1_adjudicator_stops_on_processor_confound() -> None:
+195:def test_runtime_firewall_exposes_exactly_one_site(tmp_path: Path) -> None:
+206:def test_runtime_firewall_refuses_same_site(tmp_path: Path) -> None:
+=== infra/vast/tests/test_parallax_graft.py
+34:def test_panel_selection_is_frozen_within_target_strata() -> None:
+45:def test_panel_selection_refuses_underfilled_stratum() -> None:
+50:def test_wrong_image_control_is_a_pixel_derangement() -> None:
+57:def test_candidate_expansion_requires_registered_target() -> None:
+65:def test_frozen_graft_runner_makes_paligemma_image_marker_explicit() -> None:
+73:def test_suffix_likelihood_uses_only_processor_labels() -> None:
+85:def test_item_score_is_candidate_softmax_not_cross_lineage_logit_comparison() -> None:
+102:def test_discovery_range_requires_both_null_controls() -> None:
+119:def test_vision_state_contract_refuses_even_one_extra_key() -> None:
+126:def test_shuffled_feature_control_reverses_only_patch_axis_and_counts_calls() -> None:
+135:def test_gateway_rehearsal_cannot_read_scientific_task_bank() -> None:
+=== infra/vast/tests/test_parallax_localization.py
+26:def test_location_masks_exactly_partition_prefix_and_exclude_suffix_padding() -> None:
+38:def test_location_fields_match_full_prefix_total_energy_after_bfloat16_cast() -> None:
+79:def test_localization_adjudicator_exercises_decisive_and_void_worlds() -> None:
+87:def test_full_prefix_replication_must_beat_both_registered_nulls() -> None:
+97:def test_localization_amplitude_requires_full_readability_and_all_location_safety() -> None:
+125:def test_missing_unsafe_location_cell_marks_rung_ineligible_without_aborting_ladder() -> None:
+154:def test_new_localization_panel_is_balanced_disjoint_and_content_hashed(tmp_path: Path) -> None:
+166:def test_localization_calibration_and_freeze_cannot_access_confirmation_items() -> None:
+179:def test_localization_confirmation_is_bound_to_all_scientific_sources() -> None:
+204:def test_localization_gateway_rehearsal_has_no_scientific_panel_access() -> None:
+216:def test_localization_preflight_is_pg2_only_no_science_and_instance_bound() -> None:
+228:def test_localization_source_and_cache_contracts_are_exact() -> None:
+259:def test_localization_rescue_is_fixed_one_shot_and_conservative() -> None:
+276:def test_localization_rescue_prerequisites_are_content_addressed() -> None:
+291:def test_localization_rescue_panel_is_fresh_relative_to_v1(tmp_path: Path) -> None:
+331:def test_localization_rescue_freezer_has_no_item_level_access() -> None:
+344:def test_localization_rescue_confirmation_binds_every_scientific_source() -> None:
+363:def test_localization_rescue_rehearsal_is_fixed_0001_and_has_no_panel_access() -> None:
+375:def test_localization_rescue_preflight_is_zero_science_and_rejects_overlap() -> None:
+385:def test_localization_rescue_source_contract_is_exact() -> None:
+=== infra/vast/tests/test_parallax_scalar_operator.py
+24:def test_categorical_fisher_matches_linear_softmax_kl_curvature() -> None:
+46:def test_registered_directions_are_deterministic_and_orthonormal() -> None:
+88:def test_scalar_adjudicator_exercises_green_and_redesign_worlds() -> None:
+131:def test_scalar_operator_panel_is_balanced_and_fresh(tmp_path: Path) -> None:
+156:def test_scalar_scope_forbids_spectrum_and_cross_lineage_claims() -> None:
+166:def test_scalar_freezer_has_no_item_level_access_and_confirmation_is_sealed() -> None:
+187:def test_scalar_gateway_rehearsal_has_no_scientific_panel_access() -> None:
+199:def test_scalar_h100_preflight_is_stage_specific_zero_science_and_instance_bound() -> None:
+215:def test_scalar_result_independent_recompute_matches_registered_verdict() -> None:
+=== tests/__init__.py
+=== tests/test_backbones.py
+20:class TestLSTMBackbone:
+21:    def test_shape(self):
+27:    def test_all_trainable(self):
+32:class TestIdentityBackbone:
+33:    def test_shape_with_ln(self):
+39:    def test_shape_without_ln(self):
+47:class TestInputStatsMatcher:
+48:    def test_shape(self):
+56:    def test_identity_at_init(self):
+66:class TestMiniTransformerBackbone:
+67:    def test_shape(self):
+73:    def test_all_trainable(self):
+77:    def test_hidden_dim_mismatch_raises(self):
+84:class TestFrozenRandomTransformer:
+85:    def test_shape(self):
+91:    def test_all_frozen(self):
+95:    def test_deterministic_from_seed(self):
+101:    def test_different_seed_different_weights(self):
+108:    def test_residual_scaling(self):
+116:    def test_hidden_dim_mismatch_raises(self):
+=== tests/test_copernicus_a1.py
+59:def test_corpus_finds_blocks_and_assigns_windows(patched):
+69:def test_marker_matches_articles_and_rejects_section_headings():
+84:def test_dc_split_never_shares_a_block(patched):
+93:def test_dc_split_is_deterministic_and_salt_sensitive(patched):
+101:def test_corpus_join_is_the_anchor_construction(patched):
+112:def test_energy_fraction_endpoints():
+=== tests/test_copernicus_a1r.py
+20:def test_twin_and_reference_seed_schemes_have_zero_collisions():
+30:def test_a1r_source_uses_non_colliding_twin_spacings():
+36:def test_permutation_twin_support_is_uniform():
+50:def test_a1r_inherits_rather_than_recalibrates():
+=== tests/test_copernicus_a2.py
+17:def test_parse_arms_orders_and_validates():
+39:def test_vhat_dispersion_is_elementwise_not_column_summed():
+54:def test_vhat_spearman_detects_a_reordered_denominator():
+68:def test_vhat_leverage_share_is_bounded_and_tracks_the_bank():
+82:def test_delta_manifest_is_24_pinned_repos_and_hash_enforced():
+92:def test_delta_manifest_detects_a_tampered_roster(tmp_path):
+104:def test_calibration_mode_guards_exist_in_source():
+116:def test_noise_ladder_extrapolation_target_is_above_the_v07_points():
+=== tests/test_copernicus_a2_score.py
+64:def test_planted_mechanism_clean():
+77:def test_planted_degradation_driven():
+86:def test_void_when_the_validity_gate_cannot_fail():
+94:def test_coverage_impossible_when_no_ladder_brackets():
+111:def test_anchor_failure_voids_before_anything_else():
+117:def test_ladder_entries_expose_the_keys_the_verdict_reads():
+127:def test_void_for_confound_removes_a_whole_battery_riser():
+139:def test_depth_gate_planted_and_null():
+156:def test_by_arm_groups_rows():
+175:def test_extension_adds_only_the_new_arm_and_never_pools_replicates():
+188:def test_extension_refuses_a_different_recipe():
+196:def test_extension_that_adds_nothing_fails_loud():
+202:def test_extension_can_turn_a_non_bracketing_ladder_into_a_bracketing_one():
+222:def test_admissibility_record_does_not_collide_with_the_gate_api():
+240:def test_seed_band_contains_its_own_calibration_seeds():
+253:def test_seed_band_falls_back_when_raw_values_are_absent():
+259:def test_reference_arm_is_admissible_under_the_corrected_band():
+=== tests/test_copernicus_b1.py
+15:def test_agreement_endpoints():
+31:def test_agreement_is_far_above_haar_for_a_shared_block():
+45:def test_bottom_subspace_recovers_a_planted_low_energy_block():
+56:def test_jackknife_constant_is_the_frozen_four():
+=== tests/test_copernicus_b1_score.py
+26:def test_positive_control_gates_instrument_i():
+36:def test_shortfall_factor_quantifies_how_far_short_the_detector_is():
+43:def test_a_real_carrier_still_fires_contamination():
+52:def test_carriers_are_rederived_and_checked_against_the_record():
+60:def test_half_split_is_scored_against_the_haar_band():
+69:def test_composite_refuses_to_rest_on_an_invalidated_instrument():
+81:def test_ambiguous_when_the_half_split_does_not_separate():
+87:def test_no_partial_subsample_curve_is_recovered_from_the_log():
+92:def test_the_measurement_job_composes_through_the_same_rule():
+103:def test_both_paths_agree_on_the_banked_case():
+=== tests/test_copernicus_b2b4.py
+9:def test_bottom_right_singular_finds_the_insensitive_directions():
+21:def test_gamma_fold_changes_the_map():
+32:def test_rotation_twin_preserves_spectrum_and_destroys_orientation():
+43:def test_merged_writer_bank_is_a_consensus_not_a_concatenation(tmp_path):
+57:def test_two_nulls_are_both_required():
+=== tests/test_copernicus_b6.py
+9:def test_self_band_is_a_ceiling_below_one():
+20:def test_three_way_read_covers_its_middle():
+32:def test_identical_maps_land_inside_their_own_self_band():
+=== tests/test_copernicus_core.py
+36:def test_log_ppl_is_token_weighted():
+42:def test_delta_nll_telescopes():
+56:def test_paired_ci_planted_effect_and_null():
+68:def test_paired_ci_refuses_unpaired_arms():
+75:def test_paired_ci_refuses_ragged_shapes():
+83:def test_band_needs_draws_and_reports_width():
+91:def test_margins_take_the_larger_scale():
+102:def test_margins_refuse_nonpositive_scale():
+107:def test_ci_separated_and_tost():
+115:def test_bh_adjust_monotone_and_bounded():
+125:def test_nested_random_subspaces_are_nested_and_orthonormal():
+139:def test_topenergy_bank_picks_top_diagonal():
+147:def test_topenergy_gamma_correction_can_relocate_the_bank():
+157:def test_set_difference_planted_and_null():
+172:def test_set_difference_refuses_full_absorption():
+178:def test_mean_cos2_endpoints():
+186:def test_permutation_twin_preserves_width_not_address():
+194:def test_bank_hash_is_content_addressed():
+204:def test_release_signature_is_core_against_the_battery():
+216:def test_release_signature_refuses_a_degenerate_battery():
+223:def test_whole_battery_rose_detects_global_motion():
+229:def test_prediction_interval_planted_and_null():
+242:def test_prediction_interval_refuses_degenerate_ladders():
+249:def test_exact_permutation_floor_is_reachable_and_is_the_floor():
+265:def test_a2_mechanism_clean_needs_both_ladders_and_the_permutation():
+273:def test_a2_coverage_impossible_outranks_the_substantive_branches():
+282:def test_a2_split_is_checked_before_clean_or_degradation():
+288:def test_a2_degradation_and_ambiguous():
+300:def test_a2_void_on_anchor_failure():
+308:def test_thresholds_roundtrip_and_tamper_detection(tmp_path):
+320:def test_thresholds_refuse_overwrite(tmp_path):
+327:def test_thresholds_missing_file_fails_loud(tmp_path):
+335:def test_expectations_log_once_and_require(tmp_path, monkeypatch):
+351:def test_atlas_binds_wave_queue_item_and_expectation(tmp_path, monkeypatch):
+397:def test_a1_void_when_instrument_or_saturation_fails():
+402:def test_a1_sink_specific_fires_on_the_planted_positive():
+407:def test_a1_sink_specific_needs_every_conjunct():
+418:def test_a1_artifact_outranks_traffic():
+431:def test_a1_traffic_alone():
+438:def test_a1_traffic_refuses_an_underpowered_cell():
+448:def test_a1_extremes_and_compound():
+461:def test_a1_sink_specific_with_extremes_stays_sink_specific():
+469:def test_a1_ambiguous_when_nothing_fires():
+476:def test_a1_non_adjudicating_fallback_replaces_only_the_topenergy_leg():
+488:def test_a1_anti_non_adjudicating_waives_only_the_anti_leg():
+493:def test_provenance_rejects_foreign_stamp(tmp_path, monkeypatch):
+504:def test_measurement_valid_both_clauses_bite():
+516:def test_measurement_valid_reproduces_the_v07_c_half_verdict_on_k128():
+524:def test_twin_battery_passes_on_exchangeable_populations():
+534:def test_twin_battery_survives_a_single_hot_draw():
+544:def test_twin_battery_still_fires_on_a_displaced_population():
+552:def test_twin_battery_refuses_too_few_draws():
+=== tests/test_copernicus_f1.py
+20:def test_load_m8_groups_by_scorer_and_demands_all_four(tmp_path):
+32:def test_load_m8_rejects_an_anchor_with_no_jaccard_rows(tmp_path):
+39:def test_site_map_excludes_o_proj_and_covers_the_normed_readers():
+48:def test_gamma_convention_is_one_plus_weight():
+57:def test_gamma_squared_predicts_a_planted_address():
+=== tests/test_copernicus_f10.py
+12:def test_statistics_are_imported_from_m9a_not_reimplemented():
+19:def test_bank_names_parse_into_base_type_layer_bank():
+27:def test_unlock_is_verified_by_recomputation_not_by_presence():
+35:def test_a_disagreeing_index_set_fails_loudly():
+40:def test_published_outlier_cell_is_carried_not_invented():
+48:def test_spike_coords_finds_a_planted_leverage_spike():
+62:def test_verticality_needs_two_layers_and_reports_undefined_pairs():
+69:def test_single_layer_bases_are_skipped_not_crashed():
+73:def test_chance_level_scales_with_spike_count():
+85:def test_chance_ignores_the_same_pairs_verticality_calls_undefined():
+92:def test_chance_is_none_when_no_pair_is_defined():
+96:def test_enrichment_is_reported_beside_the_raw_statistic():
+=== tests/test_copernicus_f4.py
+12:def test_f4_is_a_charter_row_and_emits_no_verdict():
+19:def test_prose_figures_are_declared_unreproduced_rather_than_quoted():
+26:def test_every_statistic_is_computed_at_three_depths():
+32:def test_direction_profile_separates_a_spike_from_a_spread():
+44:def test_direction_profile_normalises_its_input():
+53:def test_bank_leverage_sums_to_k_and_finds_the_pinned_coordinate():
+64:def test_coord_agreement_reports_its_own_chance_level():
+74:def test_bank_loader_rejects_a_non_orthonormal_frame(monkeypatch):
+84:def test_convergence_record_marks_which_instruments_this_job_recomputes():
+93:def test_coord_agreement_refuses_frames_from_different_spaces():
+104:def test_write_side_uses_the_row_banks():
+109:def test_chance_level_follows_the_actual_ambient_dimension():
+=== tests/test_copernicus_f5.py
+10:def test_spearman_matches_a_known_case_and_handles_ties():
+19:def test_spearman_refuses_a_constant_series():
+26:def test_void_branch_fires_when_the_drop_series_is_degenerate():
+35:def test_monotone_fires_only_on_a_real_association():
+43:def test_refuter_fires_on_an_unpaired_association():
+51:def test_shuffle_null_is_centred_at_zero_and_brackets_the_unpaired_case():
+58:def test_bootstrap_resamples_pairs_not_margins():
+66:def test_the_outlier_binding_is_the_massive_activation_set():
+81:def test_only_genuine_finetunes_of_the_base_are_correlated():
+88:def test_atlas_loader_rejects_a_duplicated_cell():
+=== tests/test_copernicus_f6.py
+13:def test_feature_definitions_are_imported_from_mc1_not_reimplemented():
+20:def test_unit_key_maps_manifest_repos_to_plenum_units():
+27:def test_targets_are_the_continuous_survival_score_not_the_label():
+40:def test_duplicate_plenum_cells_are_refused():
+61:def test_folds_hold_out_whole_units():
+73:def test_loo_refuses_an_underdetermined_roster():
+79:def test_beats_fires_on_real_signal_and_not_on_noise():
+88:def test_worse_than_mean_is_its_own_outcome():
+96:def test_bootstrap_resamples_units_not_rows():
+106:def test_disjoint_roster_is_recorded_in_the_artifact():
+110:def test_delta_conversion_matches_m_c1s():
+=== tests/test_copernicus_f7.py
+20:def test_f7_is_a_charter_row_and_carries_m6s_void_forward():
+28:def test_denominator_reports_its_own_sign_stability():
+38:def test_relative_gap_excludes_finetunes_whose_denominator_flips_sign():
+46:def test_relative_gap_is_none_when_no_denominator_is_usable():
+55:def test_absolute_overshoot_is_reported_beside_every_relative_one():
+64:def test_account_A_is_killed_only_by_its_named_killer():
+78:def test_both_accounts_are_named_with_their_killers_in_source():
+=== tests/test_copernicus_f8.py
+12:def test_f8_is_a_charter_row_and_emits_no_verdict():
+19:def test_only_residual_space_frames_are_admitted():
+28:def test_excluded_cells_are_recorded_with_their_dimension():
+33:def test_cell_record_ranks_the_subject_against_the_frame():
+46:def test_ranks_are_deterministic_under_ties():
+57:def test_cell_record_refuses_a_coordinate_outside_the_frame():
+65:def test_cell_record_reports_a_low_rank_when_the_subject_is_absent():
+76:def test_leverage_sums_to_k():
+82:def test_the_rank1_leaderboard_control_exists():
+91:def test_subject_is_a_parameter_not_a_hardcode():
+=== tests/test_copernicus_f9.py
+9:def test_specific_markers_beat_generic_ones():
+18:def test_undeclared_is_its_own_class():
+25:def test_tags_are_read_not_just_names():
+29:def test_bases_are_item_39s_five():
+36:def test_thresholds_come_from_w010s_manifest_not_from_here():
+42:def test_charter_row_emits_no_verdict_literal():
+48:def test_census_is_lineage_scoped_and_exhaustive():
+60:def test_non_finetune_relations_are_excluded_but_recorded():
+69:def test_lineage_tags_do_not_classify_as_a_recipe():
+80:def test_modern_rl_markers_are_a_disclosed_sensitivity_not_the_statistic():
+=== tests/test_copernicus_job_attrs.py
+22:def test_module_attributes_referenced_by_a_job_exist(path):
+41:def test_manifest_hash_is_required_never_defaulted(path):
+54:def test_jobs_never_name_the_laptop_aws_profile(path):
+=== tests/test_copernicus_m4.py
+11:def test_diffusivity_endpoints():
+25:def test_diffusivity_is_scale_free():
+33:def test_diffusivity_refuses_degenerate_input():
+40:def test_marginal_block_bootstrap_carries_the_documented_upward_bias():
+53:def test_paired_contrast_is_unbiased_under_the_null():
+64:def test_paired_contrast_fires_on_a_planted_diffusive_core():
+75:def test_paired_contrast_refuses_mismatched_step_counts():
+=== tests/test_copernicus_x1a.py
+7:def test_x1a_is_a_charter_row_not_a_verdict():
+15:def test_adapter_contamination_is_checked_before_shapes():
+24:def test_no_weights_are_downloaded():
+31:def test_shapes_are_actually_compared_not_just_key_names():
+42:def test_single_shard_repos_are_supported():
+51:def test_reject_reasons_are_recorded_per_repo():
+=== tests/test_copernicus_x2.py
+14:def test_same_object_statistic_is_read_at_run_time_with_its_sha():
+27:def test_threshold_disagreement_across_types_is_refused(tmp_path):
+35:def test_draw_count_scales_with_width_and_is_never_zero():
+44:def test_n2_keeps_the_real_input_gram():
+52:def test_nulls_are_built_from_spectra_not_materialised_matrices():
+60:def test_types_never_pool_and_ambient_dimension_rides_on_every_row():
+67:def test_per_type_rho_needs_four_cells():
+75:def test_avoidance_uses_the_extremes_path():
+88:def test_layer_sample_supports_a_per_type_rho():
+94:def test_verdict_language_is_directional_never_a_bare_rho():
+100:def test_legacy_rule_voids_when_the_null_band_reaches_the_threshold():
+108:def test_shipped_threshold_table_is_byte_identical_to_its_origin():
+118:def test_run_time_input_is_reachable_from_the_shipped_tree():
+123:def test_matrices_load_through_the_single_tower_reader():
+132:def test_rank_degenerate_cells_are_flagged_not_scored():
+143:def test_degenerate_cells_are_excluded_from_the_rank_correlation():
+151:def test_gpu_avoidance_agrees_with_the_cpu_path():
+169:def test_null_pass_does_not_round_trip_through_numpy():
+174:def test_stage_split_exists_and_names_one_file_per_cell():
+187:def test_stream_stage_does_not_require_cuda():
+193:def test_score_stage_refuses_a_stage_from_another_cloud_or_an_unfinished_one():
+201:def test_stage_handover_preserves_the_estimand():
+207:def test_a_zero_delta_drops_the_cell_not_the_run():
+218:def test_n_terms_is_counted_per_cell():
+227:def test_zero_deltas_are_recorded_rather_than_swallowed():
+233:def test_score_stage_checks_the_term_count_against_the_spectra_it_carries():
+237:def test_a_degenerate_null_band_voids_the_cell():
+248:def test_band_width_and_distinct_count_ride_on_every_verdict_row():
+254:def test_arm_level_summary_says_whether_anything_was_adjudicated():
+262:def test_score_stage_never_pins_every_gram_to_the_device():
+273:def test_n2_real_input_grams_live_for_one_type_at_a_time():
+280:def test_layers_are_overridable_because_the_default_is_what_voided_the_arm():
+288:def test_arm_level_verdict_is_about_coverage_never_an_average_of_types():
+296:def test_grams_are_read_lazily_so_memory_does_not_scale_with_layers():
+304:def test_n2_input_grams_are_hoisted_out_of_the_draw_loop():
+312:def test_null_loop_takes_shapes_from_the_cell_rows_not_from_a_disk_read():
+=== tests/test_copernicus_x2_manifest.py
+12:def test_it_is_a_charter_artifact_not_a_verdict():
+19:def test_hash_matches_the_loader_the_consuming_arm_uses():
+33:def test_frozen_manifest_round_trips_through_the_real_loader(tmp_path):
+47:def test_selection_rule_is_deterministic_and_declared_up_front():
+55:def test_enumeration_is_lineage_scoped_not_a_name_search():
+63:def test_shape_validation_rejects_before_acceptance():
+72:def test_short_roster_fails_loudly_rather_than_freezing_a_thin_cloud():
+77:def test_index_file_is_not_consulted():
+82:def test_owner_cap_exists_and_is_enforced_after_selection():
+94:def test_owner_cap_precedes_the_expensive_checks():
+=== tests/test_distill.py
+13:def test_cka_identity():
+20:def test_cka_orthogonal_invariance():
+29:def test_cka_random_small():
+37:def test_procrustes_identity():
+43:def test_procrustes_orthogonal_solved():
+52:def test_mse_projection_zero_when_aligned():
+63:def test_gradient_flow():
+72:def test_layer_norm_rows():
+80:def test_student_model_forward_and_hints():
+95:def test_student_5M_param_budget():
+=== tests/test_distill_embed.py
+12:def test_student_param_budget():
+20:def test_student_forward_shapes_and_grad():
+40:def test_infonce_identity_and_random():
+59:def test_infonce_no_negatives():
+67:def test_contrastive_collate(tmp_path):
+101:def test_mask_weighted_pool():
+=== tests/test_mendel_bures.py
+27:def test_the_heavy_tail_generator_actually_produces_a_heavy_tail():
+37:def test_the_original_cost_has_an_unusable_band_on_a_heavy_tail_stream():
+45:def test_log1p_repairs_the_band_tail():
+51:def test_a_monotone_transform_does_NOT_preserve_the_hungarian_assignment():
+63:def test_whitening_removes_the_scale_heterogeneity_it_targets():
+70:def test_log1p_preserves_the_cost_ORDERING_and_whitening_does_not():
+89:def test_the_gate_refuses_a_variant_that_collapses_every_cost():
+97:def test_the_gate_passes_a_healthy_well_separated_band():
+107:def test_relative_variant_uses_a_median_multiple_not_a_tail_quantile():
+117:def test_band_statistics_refuse_degenerate_pools():
+=== tests/test_mendel_core.py
+25:def test_roster_is_the_23_rows_the_charter_counts():
+30:def test_every_arm_names_a_wave_a_queue_item_a_kill_and_its_verdicts():
+39:def test_every_gate_an_arm_names_exists_in_the_roster():
+45:def test_verdict_outside_the_frozen_set_fails_loud():
+55:def test_paired_delta_ci_recovers_a_planted_offset_and_clears_zero():
+64:def test_paired_delta_ci_on_a_constant_difference_is_a_degenerate_interval():
+75:def test_paired_delta_ci_does_not_clear_zero_on_a_null_pair():
+81:def test_paired_delta_ci_refuses_a_mis_zipped_pair():
+86:def test_paired_delta_ci_refuses_non_finite():
+94:def test_permutation_is_exact_when_the_enumeration_is_small():
+100:def test_permutation_detects_a_planted_group_difference():
+107:def test_permutation_p_on_an_exchangeable_sample_is_not_small():
+114:def test_permutation_p_can_never_be_zero_and_counts_both_tails():
+127:def test_permutation_refuses_more_than_two_groups():
+139:def test_clears_at_k_hops_counts_hops_not_cells():
+146:def test_exceeds_band_requires_above_the_band_not_above_the_mean():
+152:def test_bh_fdr_rejects_in_input_order():
+159:def test_bh_fdr_rejects_nothing_when_everything_is_null():
+164:def test_bh_fdr_refuses_a_value_outside_the_unit_interval():
+177:def test_atlas_rows_carry_the_four_mendel_columns(tmp_path):
+187:def test_atlas_refuses_an_unknown_control_id(tmp_path):
+194:def test_control_trinity_fails_loud_when_the_structured_control_is_missing(tmp_path):
+204:def test_control_trinity_fails_loud_on_a_statistic_that_was_never_written(tmp_path):
+214:def test_control_trinity_passes_with_all_four_and_reports_them(tmp_path):
+223:def test_atlas_parquet_round_trips_the_schema(tmp_path):
+234:def test_atlas_add_ci_records_the_interval_and_the_method(tmp_path):
+243:def test_atlas_refuses_a_nan_value(tmp_path):
+253:def test_manifest_hashes_what_it_read_and_refuses_a_key_collision(tmp_path):
+263:def test_manifest_write_emits_entries_and_provenance(tmp_path):
+274:def test_manifest_hashes_a_prefix_by_contents_and_names(tmp_path):
+288:def test_manifest_refuses_a_missing_path(tmp_path):
+297:def test_provenance_refuses_another_programs_stamp(tmp_path, monkeypatch):
+309:def test_provenance_accepts_its_own_stamp(tmp_path, monkeypatch):
+316:def test_stamp_script_writes_a_stamp_the_guard_accepts(tmp_path, monkeypatch):
+344:def test_energy_matched_control_reports_the_match_contract_honestly():
+357:def test_the_underlying_routine_often_MISSES_its_stated_tolerance():
+374:def test_energy_matched_control_flags_an_UNREACHABLE_target_instead_of_hiding_it():
+387:def test_energy_match_report_pools_the_quality():
+396:def test_gram_basis_control_matches_the_diagonal_one_when_the_basis_IS_the_diagonal():
+411:def test_gram_basis_control_refuses_an_ascending_spectrum():
+420:def test_sink_energy_share_is_the_trace_ratio_and_hits_known_values():
+432:def test_multi_group_permutation_detects_a_real_group_difference():
+443:def test_multi_group_permutation_finds_nothing_when_labels_are_meaningless():
+450:def test_multi_group_p_can_never_be_zero_and_never_exceed_one():
+457:def test_multi_group_statistic_is_zero_when_every_group_has_the_same_mean():
+463:def test_multi_group_refuses_a_single_group_or_an_empty_one():
+478:def test_the_eigenbank_loader_aligns_g4bs_truncated_vectors_with_its_full_spectrum(tmp_path):
+491:def test_the_eigenbank_loader_refuses_an_ascending_spectrum(tmp_path):
+497:def test_the_eigenbank_loader_refuses_fewer_values_than_vectors(tmp_path):
+503:def test_no_mendel_job_loads_the_eigenbank_by_hand_any_more():
+=== tests/test_mendel_critic.py
+18:def test_average_rank_averages_ties():
+22:def test_average_rank_on_the_am3_covariate_reproduces_the_tie_structure():
+30:def test_spearman_is_one_on_a_monotone_relation_and_minus_one_reversed():
+36:def test_spearman_is_zero_on_a_symmetric_U():
+42:def test_ignoring_ties_gives_a_different_and_wrong_rho():
+61:def test_spearman_refuses_a_constant_variable():
+69:def test_exact_p_enumerates_all_permutations_and_is_never_zero():
+76:def test_exact_p_refuses_an_enumeration_it_should_not_attempt():
+85:def test_paired_bootstrap_brackets_a_known_mean():
+91:def test_ratio_bootstrap_recovers_a_planted_ratio():
+99:def test_ratio_bootstrap_refuses_unpaired_vectors():
+107:def test_threshold_fragility_is_near_zero_for_a_comfortable_margin():
+112:def test_threshold_fragility_is_large_for_a_hairline_crossing():
+126:def test_loglog_slope_recovers_a_power_law():
+131:def test_slope_window_sweep_exposes_window_sensitivity():
+142:def test_slope_window_sweep_skips_windows_longer_than_the_series():
+149:def test_per_window_and_corpus_perplexity_are_different_objects():
+161:def test_perplexity_refuses_a_zero_token_window():
+166:def test_reproduction_verdict_reports_the_gap_it_judged():
+176:def test_consistency_floor_is_one_over_sqrt_T():
+183:def test_r_inversion_recovers_planted_consistency_where_the_naive_one_fails(n_steps):
+201:def test_t_star_map_censors_rather_than_inventing_a_finite_horizon():
+210:def test_membership_ranking_is_horizon_free_even_though_the_set_is_not():
+220:def test_r_inversion_refuses_consistency_outside_the_unit_interval():
+=== tests/test_mendel_ft_family.py
+8:def test_plenum_survival_keeps_only_labelled_ft_cells():
+25:def test_survival_rate_is_a_fraction_over_the_faculties_that_were_adjudicated():
+33:def test_energy_matched_control_reports_its_match_quality_and_is_orthonormal():
+46:def test_the_incumbent_this_arm_must_beat_is_named_not_invented():
+52:def test_labelled_faculties_exclude_grounding():
+=== tests/test_mendel_g3_job.py
+12:def test_cell_state_reads_both_record_shapes():
+17:def test_cell_state_refuses_a_shape_it_does_not_know():
+24:def test_rescore_recomputes_from_rows_and_reports_the_banked_value():
+34:def test_rescore_surfaces_a_summary_that_drifted_from_its_rows():
+43:def test_rescore_refuses_a_predictor_with_nothing_adjudicated():
+=== tests/test_mendel_mn11_job.py
+12:def test_load_v_keeps_only_the_valid_action_dimensions(tmp_path):
+25:def test_load_v_refuses_an_out_of_range_valid_count(tmp_path):
+32:def test_rel_difference_is_zero_for_identical_fields():
+39:def test_rel_difference_is_scale_free():
+49:def test_rel_difference_localises_a_planted_axis():
+60:def test_argmax_profile_reports_the_dynamic_range():
+=== tests/test_mendel_mn12_job.py
+26:def test_consensus_kernel_finds_the_shared_quiet_set():
+32:def test_redraw_agreement_is_one_when_every_fine_tune_agrees():
+39:def test_redraw_agreement_collapses_when_the_cloud_disagrees():
+50:def test_redraw_uses_two_independent_draws_not_draw_versus_full_cloud():
+65:def test_core8_is_the_first_eight_columns_of_core32():
+=== tests/test_mendel_mn13_job.py
+23:def test_stiff_projector_takes_the_TOP_eigenvalues_whatever_order_they_are_banked_in():
+41:def test_stiff_projector_is_an_idempotent_rank_k_projector():
+51:def test_a_planted_in_sink_arrangement_change_reads_as_in_sink():
+67:def test_controls_do_not_depend_on_the_hop():
+82:def test_o_proj_is_excluded_because_its_input_is_not_the_residual_stream():
+91:def test_the_blocked_legs_are_named_in_the_job_and_not_silently_dropped():
+100:def test_k_ladder_keeps_the_primary_at_core32s_width():
+104:def test_the_frozen_rule_is_ONE_SIDED_in_both_mirrored_arms():
+119:def test_cell_controls_takes_an_ALIGNED_eigenbank_and_refuses_anything_else():
+134:def test_controls_do_not_depend_on_the_hop():
+149:def test_o_proj_is_excluded_because_its_input_is_not_the_residual_stream():
+158:def test_the_blocked_legs_are_named_in_the_job_and_not_silently_dropped():
+167:def test_k_ladder_keeps_the_primary_at_core32s_width():
+171:def test_the_frozen_rule_is_ONE_SIDED_in_both_mirrored_arms():
+186:def test_cell_controls_takes_an_ALIGNED_eigenbank_and_refuses_anything_else():
+202:def test_the_shuffle_member_uses_the_k_GROUP_permutation_test():
+212:def test_three_hops_really_are_three_groups():
+250:def test_the_aggregation_path_RUNS_end_to_end_on_synthetic_cells():
+270:def test_aggregation_returns_ENERGY_ONLY_when_the_sink_is_below_the_band():
+280:def test_aggregation_returns_SINK_COUPLED_only_when_the_sink_is_ABOVE():
+287:def test_every_match_report_key_a_job_reads_is_one_the_producer_actually_returns():
+300:def test_the_ladder_rung_survives_the_row_spread():
+319:def test_aggregate_REFUSES_a_collapsed_ladder():
+330:def test_aggregate_banks_every_rung_of_the_ladder():
+=== tests/test_mendel_mn16_job.py
+11:def test_the_horizon_law_matches_direct_simulation(beta2, dose):
+17:def test_the_horizon_grows_logarithmically_not_linearly():
+28:def test_the_crossover_is_invariant_under_a_uniform_seed():
+38:def test_the_mutant_agrees_at_its_anchor_and_diverges_away_from_it():
+48:def test_horizon_law_refuses_a_dose_that_is_not_a_seed():
+=== tests/test_mendel_mn16b_job.py
+13:def test_the_predicted_horizon_is_exactly_where_the_suppression_reaches_one_over_root_two():
+22:def test_the_law_reproduces_the_offline_halfs_banked_horizons():
+30:def test_a_dose_of_one_has_no_horizon():
+35:def test_realized_horizon_recovers_the_predicted_one_from_a_clean_curve():
+45:def test_the_mutant_it_must_reject_a_curve_that_never_recovers():
+54:def test_the_readout_is_not_fooled_by_a_LINEAR_recovery_that_crosses_at_the_same_place():
+65:def test_no_verdict_token_is_claimable_and_none_is_claimed():
+=== tests/test_mendel_mn17_job.py
+14:def test_motion_sums_in_quadrature_not_linearly():
+23:def test_motion_reports_all_three_channels():
+29:def test_the_in_core_and_total_channels_can_disagree_in_DIRECTION():
+39:def test_motion_records_an_absent_channel_as_absent_not_as_zero():
+49:def test_motion_fails_loud_without_a_total_channel():
+54:def test_per_item_refuses_a_too_small_eval():
+59:def test_gains_are_paired_by_item_so_the_seed_difficulty_draw_cancels():
+70:def test_referee_banked_gains_are_pointers_not_quoted_values():
+=== tests/test_mendel_mn1_job.py
+65:def test_score_hop_detects_transport_the_traffic_null_cannot_explain(tmp_path):
+76:def test_score_hop_reports_no_effect_when_the_sink_is_only_traffic(tmp_path):
+88:def test_score_hop_can_go_negative_when_traffic_beats_the_parent_sink(tmp_path):
+99:def test_unstable_cells_are_excluded_and_counted_not_silently_dropped(tmp_path):
+121:def test_the_A7_gate_keeps_every_structured_cell(tmp_path):
+131:def test_a_hop_that_loses_more_than_half_its_cells_is_void_instrument(tmp_path):
+143:def test_excluded_cells_still_get_their_atlas_rows(tmp_path):
+160:def test_the_job_writes_all_three_controls_under_one_statistic(tmp_path):
+169:def test_a_void_hop_does_not_silently_satisfy_the_trinity(tmp_path):
+186:def test_two_planted_hops_reach_inherited_and_two_inert_hops_reach_traffic_only(tmp_path):
+205:def test_gemma2b_traffic_reads_summed_squares_and_preserves_the_ranking():
+213:def test_gemma2b_traffic_fails_loud_on_a_missing_layer():
+218:def test_gemma2b_traffic_refuses_an_all_zero_profile():
+=== tests/test_mendel_mn3_job.py
+9:def test_token_targets_are_model_independent_one_hots():
+20:def test_token_targets_left_pads_for_the_image_prefix_and_masks_it():
+30:def test_token_targets_refuse_a_target_that_barely_appears():
+36:def test_token_targets_refuse_more_ids_than_rows():
+41:def test_a_frozen_probe_transfers_perfectly_to_an_identical_representation():
+54:def test_a_frozen_probe_degrades_on_a_rotated_representation():
+69:def test_the_kill_control_is_the_structured_one():
+=== tests/test_mendel_mn4_job.py
+17:def test_refined_degenerates_to_activation_when_r_is_uninformative():
+27:def test_refined_beats_activation_when_r_carries_the_signal():
+44:def test_refined_cannot_reach_outside_the_activation_pool():
+55:def test_refined_refuses_mismatched_vectors():
+60:def test_refined_returns_exactly_k_distinct_coordinates():
+=== tests/test_mendel_mn5_job.py
+16:def test_split_is_deterministic_and_content_addressed():
+25:def test_split_puts_every_cell_of_a_unit_on_one_side():
+34:def test_split_is_roughly_balanced_over_the_real_roster():
+47:def test_majority_rule_picks_the_train_majority():
+52:def test_majority_rule_refuses_an_empty_training_set():
+60:def test_threshold_rule_finds_a_separable_feature():
+68:def test_threshold_rule_learns_nothing_from_an_uninformative_feature():
+77:def test_threshold_rule_survives_a_single_class_training_half():
+85:def test_threshold_rule_is_deterministic_under_ties():
+91:def test_threshold_rule_refuses_a_degenerate_training_size():
+=== tests/test_mendel_mn6_job.py
+29:def test_owner_dedup_keeps_one_per_owner_and_records_the_rest():
+39:def test_owner_cap_is_configurable_and_reported():
+48:def test_energy_matched_control_reports_whether_it_hit_its_energy_target():
+58:def test_energy_matched_control_differs_from_a_plain_haar_subspace():
+70:def test_a_delta_planted_in_the_sink_reads_above_the_energy_control():
+81:def test_a_delta_avoiding_the_sink_reads_below_it():
+=== tests/test_mendel_mn7_job.py
+29:def test_a_delta_built_inside_the_span_reads_as_fully_in_span():
+38:def test_a_delta_orthogonal_to_the_span_reads_as_fully_out():
+47:def test_the_matched_random_band_sits_at_the_analytic_value():
+57:def test_the_instrument_SEPARATES_a_simulated_sgd_delta_from_a_simulated_adam_one():
+81:def test_the_mutant_it_must_reject_an_sgd_delta_whose_activations_are_isotropic():
+93:def test_out_of_span_is_the_pythagorean_complement_of_in_span():
+99:def test_only_the_attention_projections_are_trained_and_the_scope_is_stated():
+106:def test_both_training_jobs_go_online_before_touching_the_hub():
+122:def test_mn7s_control_assignment_satisfies_the_section_5_trinity(tmp_path):
+141:def test_filing_both_optimizers_as_treatment_would_FAIL_the_trinity(tmp_path):
+=== tests/test_mendel_mn8_job.py
+8:def test_pairwise_spearman_is_one_for_a_shared_ordering():
+16:def test_pairwise_spearman_takes_absolute_value_so_a_sign_flip_is_still_one_anatomy():
+23:def test_pairwise_spearman_is_near_zero_for_independent_orderings():
+29:def test_a_permutation_destroys_the_agreement():
+40:def test_the_frozen_bars_are_ordered_and_leave_an_ambiguous_band():
+=== tests/test_mendel_mn9_job.py
+15:def test_properties_of_a_spike_direction_are_extreme_and_of_a_flat_one_are_not():
+29:def test_activation_energy_share_is_the_fraction_the_direction_carries():
+40:def test_properties_refuse_a_mismatched_axis():
+45:def test_tail_null_excludes_the_target_direction_itself():
+59:def test_band_brackets_its_own_sample():
+64:def test_a_spike_direction_sits_outside_a_haar_tail_band():
+=== tests/test_mendel_report.py
+14:def test_the_real_ledger_has_the_charter_roster():
+20:def test_audit_catches_a_banked_arm_with_no_artifact(monkeypatch):
+28:def test_audit_catches_a_ledger_verdict_that_disagrees_with_its_artifact(monkeypatch):
+38:def test_audit_catches_a_verdict_outside_the_frozen_set(monkeypatch):
+46:def test_audit_is_clean_on_a_consistent_row(monkeypatch):
+53:def test_the_live_tree_passes_its_own_audit():
+61:def test_sign_test_p_is_the_exact_two_sided_binomial():
+74:def test_sign_test_p_refuses_impossible_counts():
+=== tests/test_mendel_transport.py
+32:def test_bank_address_reads_the_planted_coordinates():
+36:def test_score_address_is_top_k_by_score():
+42:def test_haar_address_is_a_uniform_k_subset_and_is_seed_reproducible():
+49:def test_haar_address_refuses_k_above_the_space():
+65:def test_column_write_energy_is_a_normalised_profile():
+70:def test_hop_sink_address_finds_the_coordinates_the_hop_left_alone():
+75:def test_column_energy_beats_the_eigenbasis_on_MQA_and_ties_it_elsewhere():
+108:def test_split_half_stability_is_high_on_a_real_profile_and_at_chance_on_noise():
+117:def test_split_half_uses_parity_not_a_contiguous_block():
+129:def test_perfect_transport_with_a_traffic_null_that_knows_nothing():
+144:def test_a_sink_that_is_only_traffic_gives_delta_zero():
+158:def test_traffic_can_beat_the_parent_sink_and_delta_goes_negative():
+168:def test_haar_band_sits_at_the_chance_floor():
+178:def test_transport_cell_reports_its_own_stability():
+186:def test_transport_cell_refuses_axes_that_disagree():
+192:def test_transport_cell_refuses_traffic_of_the_wrong_length():
+198:def test_a_hop_that_wrote_nothing_fails_loud():
+206:def test_shuffle_destroys_a_perfectly_transported_signal():
+219:def test_shuffle_is_a_derangement_not_merely_a_shuffle():
+230:def test_shuffle_refuses_mixed_coordinate_spaces():
+237:def test_shuffle_refuses_a_single_cell():
+246:def test_planted_control_recovers_sqrt_of_the_planted_energy(strength):
+252:def test_colocation_cell_separates_a_planted_span_from_haar():
+263:def test_colocation_cell_refuses_a_subspace_on_the_wrong_axis():
+270:def test_colocation_cell_refuses_an_empty_haar_band():
+276:def test_instrument_is_void_fires_when_the_plant_is_not_recovered():
+289:def test_mn1_verdict_needs_two_hops_not_one():
+296:def test_mn1_verdict_tokens_are_all_in_the_frozen_set():
+307:def test_mn2_verdict_needs_two_faculties_AND_two_hops():
+323:def test_mn2_verdict_tokens_are_all_in_the_frozen_set():
+332:def test_planted_transport_flows_through_cells_ci_and_verdict():
+=== tests/test_model.py
+13:class TestModelForward:
+18:    def test_lstm_forward(self):
+26:    def test_mini_transformer_forward(self):
+32:    def test_freeze_flags_thread_to_ntm(self):
+40:    def test_collect_traces(self):
+=== tests/test_ntm.py
+10:class TestNTMController:
+11:    def test_init_state_shapes(self):
+19:    def test_step_shapes(self):
+29:    def test_step_with_internals(self):
+38:    def test_freeze_read_head(self):
+45:    def test_freeze_write_head(self):
+50:    def test_freeze_both_heads(self):
+56:    def test_default_no_freeze(self):
+=== tests/test_savb.py
+9:def test_wiki_prompts_filter_and_hash():
+17:def test_subspace_overlap_identity_and_orthogonal():
+30:def test_overlap_detects_shared_low_rank_structure():
+42:def test_l2_and_midpoint():
+54:def test_lmc_barrier_sign():
+59:def test_spearman_basics():
+68:def test_loo_truth_table_signal_vs_noise():
+84:def test_loo_r2_fails_loud_on_tiny_n():
+=== tests/test_sharpen.py
+13:def test_s_vs_threshold_truth_table():
+24:def test_paired_diff_truth_table():
+36:def test_gate_bracket_map():
+43:def test_pi0_verdict_map():
+51:def test_degenerate_denominator_halts():

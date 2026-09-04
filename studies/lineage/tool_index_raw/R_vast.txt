@@ -1,0 +1,406 @@
+### infra/vast/parallax/tests/fixtures/pg1_deterministic_fake_aws.py
+   fcntl.flock  x1
+### infra/vast/parallax/tests/fixtures/pg1_deterministic_fake_vast.py
+   fcntl.flock  x1
+### infra/vast/parallax/tests/test_audit_pi0_text_image_stage_result.py
+   infra.aws_parallax.audit_pi0_text_image_stage_result.audit  x6
+### infra/vast/parallax/tests/test_audit_primary_interface_independent.py
+   infra.vast.parallax.audit_primary_interface_independent.recompute  x7
+   infra.vast.parallax.audit_primary_interface_independent.build_audit  x1
+### infra/vast/parallax/tests/test_ephemeral_interface_control_job.py
+   infra.vast.parallax.ephemeral_interface_control_job.validate_contract  x2
+   infra.vast.parallax.ephemeral_interface_control_job.run  x1
+   infra.vast.parallax.ephemeral_interface_control_job._build_archive  x1
+   infra.vast.parallax.ephemeral_interface_control_job.InterfaceJobError  x1
+### infra/vast/parallax/tests/test_ephemeral_interface_control_launch.py
+   infra.vast.parallax.ephemeral_interface_control_launch.validate_spec  x3
+   infra.vast.parallax.ephemeral_interface_control_launch._job_contract  x1
+   infra.vast.parallax.ephemeral_interface_control_launch._worker_contract  x1
+   infra.vast.parallax.ephemeral_s3_launch._create_arguments  x1
+   infra.vast.parallax.ephemeral_interface_control_launch._record_launch_state  x1
+   infra.vast.parallax.ephemeral_interface_control_job.validate_contract  x1
+   infra.vast.parallax.ephemeral_interface_control_launch.validate_worker_contract  x1
+### infra/vast/parallax/tests/test_ephemeral_interface_control_worker.py
+   infra.vast.parallax.ephemeral_interface_control_worker.validate_contract  x2
+   infra.vast.parallax.ephemeral_interface_control_worker.run  x2
+### infra/vast/parallax/tests/test_ephemeral_optimizer_scale.py
+   infra.vast.parallax.ephemeral_optimizer_scale_launch.select_cheapest_h100_offer  x3
+   infra.vast.parallax.ephemeral_optimizer_scale_launch.require_machine_quarantine  x3
+   infra.vast.parallax.ephemeral_optimizer_scale_job.validate_contract  x3
+   infra.vast.parallax.ephemeral_optimizer_scale_job.validate_tar_members  x2
+   tarfile.TarInfo  x2
+   infra.vast.parallax.optimizer_scale_no_create_rehearsal._sanitized_create_arguments  x2
+   infra.vast.parallax.ephemeral_optimizer_scale_launch.wait_h100_ssh  x2
+   infra.vast.parallax.ephemeral_optimizer_scale_launch._require_result_absent  x2
+   infra.vast.parallax.ephemeral_optimizer_scale_job._remove_discovery_images  x1
+   infra.vast.parallax.ephemeral_optimizer_scale_job.run  x1
+   infra.vast.parallax.ephemeral_s3_launch._create_arguments  x1
+   infra.vast.parallax.ephemeral_optimizer_scale_launch.validate_spec  x1
+   infra.vast.parallax.ephemeral_optimizer_scale_launch.validate_execution_freeze  x1
+   infra.vast.parallax.ephemeral_optimizer_scale_launch._require_green_no_create_receipt  x1
+   infra.vast.parallax.ephemeral_optimizer_scale_launch._require_green_planted_tests  x1
+   infra.vast.parallax.ephemeral_optimizer_scale_launch.sha256_file  x1
+### infra/vast/parallax/tests/test_ephemeral_optimizer_scale_pg2.py
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch.validate_spec  x4
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_job.validate_contract  x3
+   infra.vast.parallax.ephemeral_optimizer_scale_job.sha256_file  x3
+   infra.vast.parallax.training_optimizer_scale_gate_pg2.validate_pg2_config  x2
+   infra.vast.parallax.pg2_optimizer_overlay_stage.validate_local  x2
+   yaml.safe_load  x2
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch._worker_assignment  x2
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch._record_launch_state  x2
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch._require_green_no_create_receipt  x2
+   infra.vast.parallax.training_optimizer_scale_gate_pg2._verify_contract  x1
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch._job_contract  x1
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch._require_input_heads  x1
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_job.verify_source_and_prerequisite  x1
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_job.run  x1
+   infra.vast.parallax.pg2_optimizer_overlay_stage._stage_one  x1
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch._worker_assignment_ack  x1
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch._launch_state_path  x1
+   infra.vast.parallax.ephemeral_pg2_optimizer_scale_launch.validate_execution_freeze  x1
+### infra/vast/parallax/tests/test_ephemeral_pilot_job.py
+   infra.vast.parallax.ephemeral_pilot_job.validate_contract  x5
+   infra.vast.parallax.ephemeral_pilot_job._download_overlays  x1
+   infra.vast.parallax.ephemeral_pilot_job._build_archive  x1
+   tarfile.open  x1
+### infra/vast/parallax/tests/test_ephemeral_pilot_launch.py
+   infra.vast.parallax.ephemeral_pilot_launch.validate_spec  x4
+   infra.vast.parallax.pilot_no_create_rehearsal._sanitized_construction  x2
+   infra.vast.parallax.ephemeral_s3_launch._create_arguments  x1
+   infra.vast.parallax.ephemeral_pilot_launch.validate_execution_freeze  x1
+### infra/vast/parallax/tests/test_ephemeral_pilot_worker.py
+   infra.vast.parallax.ephemeral_pilot_worker.validate_contract  x4
+   infra.vast.parallax.ephemeral_pilot_worker._archive_proof  x4
+### infra/vast/parallax/tests/test_interface_control_s3_transport.py
+   infra.vast.parallax.interface_control_s3_presign_post.presign_artifact_post  x1
+   infra.vast.parallax.interface_control_s3_post_upload.validate_contract  x1
+   infra.vast.parallax.interface_control_s3_post_upload.post_stream  x1
+### infra/vast/parallax/tests/test_interface_control_source_and_overlay.py
+   infra.vast.parallax.interface_control_source_gate.validate_closure  x3
+   infra.vast.parallax.interface_control_source_gate.validate_local  x2
+   infra.vast.parallax.interface_control_overlay_stage._object  x1
+### infra/vast/parallax/tests/test_lifecycle.py
+   shlex.split  x2
+   tarfile.open  x1
+   infra.vast.parallax.lifecycle_supervisor.LifecyclePolicy.from_contract  x1
+### infra/vast/parallax/tests/test_lifecycle_assignment_rehearsal.py
+   infra.vast.parallax.lifecycle_assignment_rehearsal._role_contract  x4
+   infra.vast.parallax.lifecycle_assignment_rehearsal._construction  x2
+   infra.vast.parallax.lifecycle_assignment_rehearsal._result_absent  x2
+   infra.vast.parallax.lifecycle_assignment_rehearsal._publish_terminal  x2
+   infra.vast.parallax.lifecycle_assignment_rehearsal.validate_spec  x2
+### infra/vast/parallax/tests/test_local_bootstrap_reaper.py
+   infra.vast.parallax.local_bootstrap_reaper.ReaperPolicy.from_contract  x1
+### infra/vast/parallax/tests/test_pg1_execution_capsule.py
+   infra.vast.parallax.pg1_native_launch_state.transition  x43
+   infra.vast.parallax.pg1_native_launch_state.initial  x19
+   infra.vast.parallax.pg1_execution_capsule.canonical_bytes  x16
+   infra.vast.parallax.pg1_native_lifecycle.transition  x16
+   infra.vast.parallax.pg1_native_launch_state.canonical_bytes  x8
+   infra.vast.parallax.pg1_native_launch_gateway.LaunchGatewayError  x8
+   infra.vast.parallax.pg1_native_deployment._transition_lifecycle  x7
+   infra.vast.parallax.pg1_execution_capsule.content_sha256  x6
+   infra.vast.parallax.pg1_native_launch_gateway.validate_launch_authorization  x6
+   infra.vast.parallax.pg1_native_control_deadman._action_required  x6
+   infra.vast.parallax.pg1_native_launch_gateway._cleanup  x5
+   infra.vast.parallax.pg1_native_launch_state.state_key  x5
+   infra.vast.parallax.pg1_native_provider.validate_vast_show  x5
+   infra.vast.parallax.pg1_native_control_deadman._state_metadata  x5
+   infra.vast.parallax.pg1_native_launch_gateway._state_metadata  x5
+   infra.vast.parallax.pg1_native_control_deadman._bind_ack  x4
+   infra.vast.parallax.pg1_native_authority.ProductionAuthorizationStore.build_authorization  x4
+   infra.vast.parallax.pg1_native_guardian._act  x4
+   infra.vast.parallax.pg1_native_mechanical_rebase.canonical_bytes  x4
+   infra.vast.parallax.pg1_native_launch_authority.metadata  x4
+   infra.vast.parallax.pg1_native_guardian._synthetic_marker  x4
+   infra.vast.parallax.pg1_native_launch_state.digest  x3
+   infra.vast.parallax.pg1_native_launch_state.terminal_receipt_key  x3
+   infra.vast.parallax.pg1_native_control_deadman._recover_cleanup_intent  x3
+   infra.vast.parallax.pg1_native_backend.ProductionStopper  x3
+   infra.vast.parallax.pg1_native_launch_gateway.launch  x3
+   infra.vast.parallax.pg1_native_launch_gateway.production_entry_contract  x3
+   infra.vast.parallax.pg1_native_deployment._verify_external_deadman_arm  x3
+   infra.vast.parallax.pg1_native_bootstrap.main  x3
+   infra.vast.parallax.pg1_execution_capsule.validate_execution_authorization  x3
+   infra.vast.parallax.pg1_execution_capsule.sha256_file  x3
+   infra.vast.parallax.pg1_native_guardian._probe_local_pointer  x3
+   infra.vast.parallax.pg1_native_deployment._reconcile_lease_conflict  x3
+   stat.S_IMODE  x3
+   infra.vast.parallax.pg1_native_control_deadman.canonical_bytes  x3
+   infra.vast.parallax.pg1_execution_capsule.addressed  x2
+   infra.vast.parallax.pg1_native_launch_authority.build_authorization  x2
+   infra.vast.parallax.pg1_native_launch_gateway._publish_state  x2
+   infra.vast.parallax.pg1_native_control_deadman._validate_terminal_state_reread  x2
+   infra.vast.parallax.pg1_native_control_deadman._put  x2
+   infra.vast.parallax.pg1_native_backend.ProductionBackend  x2
+   infra.vast.parallax.pg1_native_idle_bootstrap.validate_and_command  x2
+   infra.vast.parallax.pg1_native_control_deadman.supervise_action  x2
+   infra.vast.parallax.pg1_native_lifecycle.read  x2
+   infra.vast.parallax.pg1_native_deployment.bootstrap_command  x2
+   infra.vast.parallax.pg1_native_control_deadman._load_state  x2
+   infra.vast.parallax.pg1_native_launch_gateway.validate_bound_ack  x2
+   infra.vast.parallax.pg1_native_deployment._mechanical_entry_from_source  x2
+   infra.vast.parallax.pg1_native_launch_gateway._cleanup_metadata  x2
+   infra.vast.parallax.pg1_native_controller.capsule_preflight  x2
+   infra.vast.parallax.pg1_native_guardian.validate_marker  x2
+   infra.vast.parallax.pg1_native_control_deadman.digest  x2
+   infra.vast.parallax.pg1_native_lifecycle.reconcile  x2
+   infra.vast.parallax.pg1_native_lifecycle.s3_put_cas_flags  x2
+   infra.vast.parallax.pg1_native_control_deadman.ControlDeadmanError  x2
+   infra.vast.parallax.pg1_native_launch_packet.compile_packet  x1
+   infra.vast.parallax.pg1_native_overlay_stage.expected_receipt  x1
+   infra.vast.parallax.pg1_native_controller.capsule_preflight_graph  x1
+   infra.vast.parallax.pg1_native_launch_authority.canonical_bytes  x1
+   infra.vast.parallax.pg1_native_launch_gateway.consume_launch_authorization  x1
+   infra.vast.parallax.pg1_native_launch_authority.digest  x1
+   infra.vast.parallax.pg1_native_launch_gateway.start_commit_body  x1
+   infra.vast.parallax.pg1_native_launch_gateway.classify_start_commit  x1
+   infra.vast.parallax.pg1_native_control_deadman.arm  x1
+   infra.vast.parallax.pg1_native_control_installer.production_invocation_argv  x1
+   infra.vast.parallax.pg1_native_control_deadman._terminal_receipt  x1
+   infra.vast.parallax.pg1_native_control_deadman._converge_terminal_orphan  x1
+   infra.vast.parallax.pg1_native_control_installer.configure_from_source_location  x1
+   infra.vast.parallax.pg1_native_launch_gateway._cleanup_key  x1
+   multiprocessing.Lock  x1
+   infra.vast.parallax.pg1_native_launch_state.proves_direct_transition  x1
+   infra.vast.parallax.pg1_native_launch_authority.build_mechanical_authorization  x1
+   infra.vast.parallax.pg1_native_authority.ProductionAuthorizationStore.issue_command  x1
+   infra.vast.parallax.pg1_native_authority.ProductionAuthorizationStore.consume_command  x1
+   infra.vast.parallax.pg1_native_authority.ProductionAuthorizationStore.load_command  x1
+   infra.vast.parallax.pg1_native_authority.ProductionAuthorizationStore.owner_consume_command  x1
+   infra.vast.parallax.pg1_native_authority.ProductionAuthorizationStore.verify_consume_command  x1
+   infra.vast.parallax.pg1_native_provider.wait_vast_terminal  x1
+   infra.vast.parallax.pg1_execution_capsule.production_consumption_marker  x1
+   infra.vast.parallax.pg1_science_ast_guard.verify  x1
+   infra.vast.parallax.pg1_native_guardian.guard  x1
+   multiprocessing.get_context  x1
+   infra.vast.parallax.pg1_native_deployment._publish_lease  x1
+   infra.vast.parallax.pg1_native_deadman.run_deadman  x1
+   infra.vast.parallax.pg1_execution_capsule.compile_contract  x1
+   infra.vast.parallax.pg1_native_provider.stop_context_key  x1
+   infra.vast.parallax.pg1_execution_capsule.deadman_argv  x1
+   infra.vast.parallax.pg1_execution_capsule.launch_gateway_argv  x1
+   infra.vast.parallax.pg1_execution_capsule.bootstrap_argv  x1
+   infra.vast.parallax.pg1_native_launcher.dispatch_command  x1
+   infra.vast.parallax.pg1_native_launch_authority.consumption_key  x1
+   infra.vast.parallax.pg1_native_launch_gateway.fetch_launch_authorization  x1
+   infra.vast.parallax.pg1_native_control_deadman._terminal_metadata  x1
+   infra.vast.parallax.pg1_native_control_deadman._validate_terminal_observation  x1
+   infra.vast.parallax.pg1_native_deployment.main  x1
+   infra.vast.parallax.pg1_native_bootstrap._mechanical_entry_from_source  x1
+   infra.vast.parallax.pg1_native_worker._mechanical_entry_from_source  x1
+   infra.vast.parallax.pg1_native_launch_invoker._installer  x1
+   infra.vast.parallax.pg1_native_launch_authority.main  x1
+   infra.vast.parallax.pg1_native_launch_gateway._verify_stored_state_observation  x1
+   infra.vast.parallax.pg1_native_authority.ProductionAuthorizationStore.consumed_key  x1
+   infra.vast.parallax.pg1_execution_capsule.production_authorization_id  x1
+   infra.vast.parallax.pg1_execution_capsule.production_issued_key  x1
+   infra.vast.parallax.pg1_native_launcher.aws_version_command  x1
+   infra.vast.parallax.pg1_execution_capsule.validate_authorization_receipt  x1
+   infra.vast.parallax.pg1_native_source_gate.capsule_preflight  x1
+   infra.vast.parallax.pg1_native_provider.run_vast_mutation  x1
+   infra.vast.parallax.pg1_native_backend.validate_destroy_evidence  x1
+   tarfile.open  x1
+   infra.vast.parallax.pg1_native_launch_packet.canonical_bytes  x1
+   infra.vast.parallax.pg1_native_launch_packet.validate_packet  x1
+   infra.vast.parallax.pg1_native_launch_state.start_commit_key  x1
+   infra.vast.parallax.pg1_native_control_deadman._validate_destroy_request  x1
+   infra.vast.parallax.pg1_native_bootstrap.guardian_command  x1
+   infra.vast.parallax.pg1_native_mechanical_rebase.load  x1
+   tarfile.TarInfo  x1
+   infra.vast.parallax.pg1_native_launch_gateway.prebound_mount_inventory_digest  x1
+### infra/vast/parallax/tests/test_pg2_model_stage_launch.py
+   infra.aws_parallax.pg2_model_stage_launch.validate_spec  x7
+   infra.aws_parallax.pg2_model_stage_launch._render_user_data  x2
+   infra.aws_parallax.pg2_model_stage_launch.no_create  x1
+   infra.aws_parallax.pg2_model_stage_launch._put_parameter  x1
+   infra.aws_parallax.pg2_model_stage_launch._create_instance  x1
+   infra.aws_parallax.pg2_model_stage_launch._final_key  x1
+### infra/vast/parallax/tests/test_pg2_range_overlay_stage.py
+   infra.vast.parallax.pg2_range_overlay_stage.run  x1
+### infra/vast/parallax/tests/test_pg2_range_source_gate.py
+   infra.vast.parallax.pg2_range_source_gate.validate_config_pair  x3
+   yaml.safe_load  x2
+   infra.vast.parallax.pg2_range_source_gate.validate_local  x1
+### infra/vast/parallax/tests/test_pi0_endpoint_artifact_launch.py
+   infra.aws_parallax.pi0_endpoint_artifact_launch._download_versioned_small  x2
+   infra.aws_parallax.pi0_endpoint_artifact_launch.validate_spec  x1
+   infra.aws_parallax.pi0_endpoint_artifact_launch.no_create  x1
+   infra.aws_parallax.pi0_endpoint_artifact_launch.launch  x1
+   infra.aws_parallax.pi0_endpoint_artifact_launch._lifecycle_profile  x1
+   infra.aws_parallax.pi0_endpoint_artifact_launch._validate_freeze  x1
+   infra.aws_parallax.pi0_endpoint_artifact_launch._sha256  x1
+### infra/vast/parallax/tests/test_pi0_endpoint_artifact_probe.py
+   infra.aws_parallax.pi0_endpoint_artifact_probe.inspect_safetensors  x4
+   infra.aws_parallax.pi0_endpoint_artifact_probe.validate_spec  x3
+   infra.aws_parallax.pi0_endpoint_artifact_probe.SafeFetcher  x3
+   infra.aws_parallax.pi0_endpoint_artifact_probe.inspect_wheel  x3
+   infra.aws_parallax.pi0_endpoint_artifact_probe.validate_redirect_url  x2
+   infra.aws_parallax.pi0_endpoint_artifact_probe.validate_initial_url  x1
+   infra.aws_parallax.pi0_endpoint_artifact_probe._git_blob_sha1  x1
+   infra.aws_parallax.pi0_endpoint_artifact_probe._strict_json_bytes  x1
+   infra.aws_parallax.pi0_endpoint_artifact_probe._safe_member_name  x1
+### infra/vast/parallax/tests/test_pi0_endpoint_metadata_launch.py
+   infra.aws_parallax.pi0_endpoint_metadata_launch.validate_spec  x3
+   infra.aws_parallax.pi0_endpoint_metadata_launch._head_candidate  x2
+   infra.aws_parallax.pi0_endpoint_metadata_launch._require_instance_role_prefix  x2
+   infra.aws_parallax.pi0_endpoint_metadata_launch._render_user_data  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch._aws  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch._instance_arguments  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch.no_create  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch._put_release  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch.launch  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch._validate_freeze  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch._sha256  x1
+   infra.aws_parallax.pi0_endpoint_metadata_launch._candidate_key  x1
+### infra/vast/parallax/tests/test_pi0_endpoint_metadata_probe.py
+   infra.aws_parallax.pi0_endpoint_metadata_probe.SafeFetcher  x5
+   infra.aws_parallax.pi0_endpoint_metadata_probe.parse_hf_control  x3
+   infra.aws_parallax.pi0_endpoint_metadata_probe.run_probe  x2
+   infra.aws_parallax.pi0_endpoint_metadata_probe.validate_fetch_url  x2
+   infra.aws_parallax.pi0_endpoint_metadata_probe.validate_spec  x2
+   infra.aws_parallax.pi0_endpoint_metadata_probe.parse_pypi  x1
+   infra.aws_parallax.pi0_endpoint_metadata_probe.FetchResult  x1
+   infra.aws_parallax.pi0_endpoint_metadata_probe._json  x1
+### infra/vast/parallax/tests/test_pi0_model_stage_launch.py
+   infra.aws_parallax.pi0_model_stage_launch.validate_spec  x12
+   infra.aws_parallax.pi0_model_stage_launch._source_map  x5
+   infra.aws_parallax.pi0_model_stage_launch._validate_worker  x5
+   infra.aws_parallax.pi0_model_stage_launch._head_source  x4
+   infra.aws_parallax.pi0_model_stage_launch._head_exact  x3
+   infra.aws_parallax.pi0_model_stage_launch._temporary_key  x2
+   infra.aws_parallax.pi0_model_stage_launch._render_user_data  x2
+   infra.aws_parallax.pi0_model_stage_launch._verify_durable_files  x1
+   infra.aws_parallax.pi0_model_stage_launch.no_create  x1
+   shlex.split  x1
+   infra.aws_parallax.pi0_model_stage_launch._spot_price  x1
+   infra.aws_parallax.pi0_model_stage_launch._lifecycle_profile  x1
+   infra.aws_parallax.pi0_model_stage_launch.launch  x1
+   infra.aws_parallax.pi0_model_stage_launch._validate_freeze  x1
+   infra.aws_parallax.pi0_model_stage_launch.StageError  x1
+### infra/vast/parallax/tests/test_pi0_text_image_pixel_audit_launch.py
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._validate_worker  x5
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch.validate_spec  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._load_inputs  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._render_user_data  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._head_exact_input  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._download_exact_small  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._control_payload  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._metadata  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch.StageError  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch.launch  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._head_all_inputs  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch.no_create  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._spot_price  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._lifecycle_profile  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._validate_freeze  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._head_result  x1
+### infra/vast/parallax/tests/test_pi0_text_image_pixel_audit_v2_launch.py
+   infra.aws_parallax.pi0_text_image_pixel_audit_v2_launch._v2_profile  x3
+   infra.aws_parallax.pi0_text_image_pixel_audit_v2_launch.validate_spec  x2
+   infra.aws_parallax.pi0_text_image_pixel_audit_v2_launch.render_user_data  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_v2_launch.no_create  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch.validate_spec  x1
+   infra.aws_parallax.pi0_text_image_pixel_audit_launch._validate_freeze  x1
+### infra/vast/parallax/tests/test_pi0_text_image_stage_launch.py
+   infra.aws_parallax.pi0_text_image_stage_launch.validate_spec  x12
+   infra.aws_parallax.pi0_text_image_stage_launch._validate_worker  x7
+   infra.aws_parallax.pi0_text_image_stage_launch._head_source  x3
+   infra.aws_parallax.pi0_text_image_stage_launch._render_user_data  x2
+   infra.aws_parallax.pi0_text_image_stage_launch._dependency_key  x2
+   infra.aws_parallax.pi0_text_image_stage_launch._head_exact  x2
+   infra.aws_parallax.pi0_text_image_stage_launch.StageError  x2
+   infra.aws_parallax.pi0_text_image_stage_launch.launch  x2
+   infra.aws_parallax.pi0_text_image_stage_launch._image_key  x2
+   infra.aws_parallax.pi0_text_image_stage_launch._verify_durable  x1
+   infra.aws_parallax.pi0_text_image_stage_launch.no_create  x1
+   infra.aws_parallax.pi0_text_image_stage_launch._selected_payload  x1
+   infra.aws_parallax.pi0_text_image_stage_launch._spot_price  x1
+   infra.aws_parallax.pi0_text_image_stage_launch._lifecycle_profile  x1
+   infra.aws_parallax.pi0_text_image_stage_launch._validate_freeze  x1
+### infra/vast/parallax/tests/test_pilot_selected_scale_gate.py
+   infra.vast.parallax.pilot_selected_scale_gate.validate_local  x2
+   infra.vast.parallax.pilot_selected_scale_gate._leaf_diffs  x1
+### infra/vast/parallax/tests/test_primary_interface_control_current_gate.py
+   infra.vast.parallax.primary_interface_control_current_gate.run  x2
+   infra.vast.parallax.primary_interface_control_current_gate._observe_worker_market  x1
+   infra.vast.parallax.primary_interface_control_current_gate._critic_binding  x1
+### infra/vast/parallax/tests/test_primary_interface_control_job.py
+   infra.vast.parallax.primary_interface_control_job.legacy_compatible_source_contract  x2
+   infra.vast.parallax.primary_interface_control_job.materialize_legacy_source_contract  x2
+   infra.vast.parallax.primary_interface_control_job.validate_contract  x2
+   infra.vast.parallax.primary_interface_control_source_gate.expected_overlay_identities  x1
+   infra.vast.parallax.primary_interface_control_job._external_processor_preflight  x1
+   infra.vast.parallax.primary_interface_control_job.run  x1
+   infra.vast.parallax.primary_interface_control_job._run_primary_control  x1
+### infra/vast/parallax/tests/test_primary_interface_control_launch.py
+   infra.vast.parallax.primary_interface_control_launch.validate_spec  x6
+   infra.vast.parallax.primary_interface_control_launch.require_local_outputs_absent  x2
+   infra.vast.parallax.primary_interface_control_launch._job_contract  x1
+   infra.vast.parallax.primary_interface_control_launch._worker_contract  x1
+   infra.vast.parallax.primary_interface_control_job.validate_contract  x1
+   infra.vast.parallax.primary_interface_control_launch.validate_worker_contract  x1
+   infra.vast.parallax.primary_interface_control_launch.wait_primary_h100_ssh  x1
+   infra.vast.parallax.primary_interface_control_launch._model_rows  x1
+   infra.vast.parallax.primary_interface_control_launch._overlay_rows  x1
+   infra.vast.parallax.primary_interface_control_launch._patched_legacy  x1
+### infra/vast/parallax/tests/test_primary_interface_control_source_gate.py
+   infra.vast.parallax.primary_interface_control_source_gate.validate_closure  x4
+   infra.vast.parallax.primary_interface_control_source_gate.expected_overlay_identities  x2
+   infra.vast.parallax.primary_interface_control_source_gate.validate_local  x1
+   infra.vast.parallax.primary_interface_control_source_gate.sha256_file  x1
+   infra.vast.parallax.primary_interface_control_overlay_stage._object  x1
+### infra/vast/parallax/tests/test_primary_interface_control_worker.py
+   infra.vast.parallax.primary_interface_control_worker.validate_contract  x1
+   infra.vast.parallax.primary_interface_control_worker.run  x1
+### infra/vast/parallax/tests/test_primary_interface_processor_preflight.py
+   infra.vast.parallax.primary_interface_processor_preflight_launch.validate_spec  x4
+   infra.vast.parallax.primary_interface_processor_preflight_no_create._get_url  x4
+   infra.vast.parallax.primary_interface_processor_preflight_launch.validate_execution_freeze  x2
+   infra.vast.parallax.primary_interface_processor_preflight_launch._processor_rows  x2
+   infra.vast.parallax.primary_interface_processor_preflight_launch._bundle  x2
+   infra.vast.parallax.primary_interface_processor_preflight_launch._overlay_rows  x2
+   infra.vast.parallax.primary_interface_processor_preflight_launch._job_contract  x2
+   infra.vast.parallax.primary_interface_processor_preflight_job.validate_contract  x2
+   infra.vast.parallax.primary_interface_processor_preflight_launch.select_cheapest_cpu_preflight_offer  x1
+   infra.vast.parallax.ephemeral_s3_launch._create_arguments  x1
+   infra.vast.parallax.primary_interface_processor_preflight_no_create.run  x1
+### infra/vast/parallax/tests/test_program_control_plane.py
+   infra.vast.parallax.program_control.validate_policy_data  x4
+   yaml.safe_load  x1
+   infra.vast.parallax.program_control.validate_local  x1
+   infra.vast.parallax.program_control.sha256_file  x1
+### infra/vast/parallax/tests/test_s3_post_upload.py
+   infra.vast.parallax.s3_presign_post.presign_artifact_post  x2
+   infra.vast.parallax.s3_post_upload.validate_contract  x2
+   infra.vast.parallax.s3_post_upload.post_bytes  x2
+### infra/vast/parallax/tests/test_task_cache_job.py
+   yaml.safe_load  x2
+### infra/vast/parallax/tests/test_training_interface_control.py
+   infra.vast.parallax.training_interface_control.CODEBOOKS.values  x1
+### infra/vast/parallax/tests/test_training_interface_control_cell.py
+   yaml.safe_load  x1
+### infra/vast/parallax/tests/test_training_interface_control_primary_cell.py
+   infra.vast.parallax.training_interface_control_primary_cell._validate_primary_config  x3
+   infra.vast.parallax.training_interface_control_primary_cell.run  x2
+   yaml.safe_dump  x2
+   infra.vast.parallax.training_interface_control.CODEBOOKS.items  x1
+   infra.vast.parallax.training_interface_control_primary_cell.adjudicate_primary_packet  x1
+   yaml.safe_load  x1
+### infra/vast/parallax/tests/test_training_interface_interaction.py
+   infra.vast.parallax.training_interface_control.CODEBOOKS.items  x4
+### infra/vast/parallax/tests/test_training_interface_tokenizer_preflight.py
+   PIL.Image.new  x1
+### infra/vast/parallax/tests/test_training_model.py
+   tarfile.open  x3
+   yaml.safe_load  x2
+### infra/vast/tests/test_parallax_control.py
+   infra.vast.parallax.artifacts.ArtifactManifest.verify  x3
+   yaml.safe_load  x2
+### infra/vast/tests/test_parallax_g1.py
+   yaml.safe_load  x1
+### infra/vast/tests/test_parallax_localization.py
+   yaml.safe_load  x2
+### infra/vast/tests/test_parallax_scalar_operator.py
+   yaml.safe_load  x2

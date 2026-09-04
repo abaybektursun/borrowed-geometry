@@ -1,0 +1,376 @@
+<title>MCQ vs Cloze After Vision Fine-Tuning</title>
+<style>
+:root{--bg:#FAFAF9;--panel:#fff;--ink:#17181B;--dim:#61646B;--line:#E2E2DF;
+--bad:#B3261E;--badbg:#FDECEA;--ok:#1F6F4A;--drop:#B3261E;--flat:#61646B;--up:#1F6F4A;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131416;--panel:#1B1D20;--ink:#ECECEA;--dim:#9B9EA5;--line:#2C2F34;--badbg:#2A1614;--bad:#F2837B;--ok:#6BC49A;--drop:#F2837B;--flat:#9B9EA5;--up:#6BC49A;}}
+:root[data-theme="dark"]{--bg:#131416;--panel:#1B1D20;--ink:#ECECEA;--dim:#9B9EA5;--line:#2C2F34;--badbg:#2A1614;--bad:#F2837B;--ok:#6BC49A;--drop:#F2837B;--flat:#9B9EA5;--up:#6BC49A;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;
+font:16px/1.55 "IBM Plex Sans",system-ui,-apple-system,sans-serif;}
+main{max-width:1000px;margin:0 auto;padding:40px 22px 80px}
+h1{font:600 30px/1.2 "IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--dim);margin:0 0 34px;max-width:64ch}
+h2{font:600 21px/1.25 "IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;margin:44px 0 12px}
+.bugs{background:var(--badbg);border:1px solid var(--bad);border-radius:4px;padding:18px 20px;margin:0 0 30px}
+.bugs h2{margin:0 0 10px;color:var(--bad);font-size:17px;letter-spacing:.04em;text-transform:uppercase}
+.bugs ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.bugs li{display:flex;flex-direction:column;gap:2px}
+.bugs b{font-weight:600} .bugs span{color:var(--ink);opacity:.85;font-size:14.5px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+caption{text-align:left;padding:14px 16px 10px;font:600 16px "IBM Plex Sans Condensed",sans-serif}
+th,td{padding:9px 14px;border-top:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-weight:600;color:var(--dim);font-size:12.5px;letter-spacing:.05em;text-transform:uppercase}
+.num{text-align:right;font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.famrow td{background:var(--bg);font-weight:600;font-size:13px;color:var(--dim);letter-spacing:.03em}
+.drop{color:var(--drop);font-weight:600} .up{color:var(--up)} .flat{color:var(--flat)} .na{color:var(--dim)}
+.bad{color:var(--bad);font-weight:600;font-size:12.5px;letter-spacing:.04em}
+.ok{color:var(--ok);font-size:12.5px;letter-spacing:.04em}
+.sample{border:1px solid var(--line);border-left:3px solid var(--flat);border-radius:4px;background:var(--panel);padding:16px 18px;margin:0 0 14px}
+.sample.correct{border-left-color:var(--ok)} .sample.wrong{border-left-color:var(--bad)}
+.sample h4{margin:0 0 6px;font:600 15px "IBM Plex Sans Condensed",sans-serif}
+.meta{color:var(--dim);font-size:13.5px;margin:6px 0}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:12px;overflow-x:auto;
+font:12.5px/1.5 "IBM Plex Mono",ui-monospace,monospace;white-space:pre-wrap;margin:8px 0}
+table.cand{margin-top:8px;font-size:13px;border:1px solid var(--line)}
+table.cand td,table.cand th{white-space:normal}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<main>
+<h1>MCQ vs Cloze After Vision Fine-Tuning</h1>
+<p class="lede">285 MMLU questions, asked two ways, before and after each fine-tune.
+<b>MCQ</b>: the model must output a letter A–D. <b>Cloze</b>: the options are hidden and we score which
+answer text the model finds most likely. Random guessing scores 0.25 on both.</p>
+
+<div class="bugs"><h2>Instrument problems — read before the numbers</h2><ul>
+<li><b>Gemma-1 2B → PaliGemma-1 3B</b><span>Suspect. The base model scores 0.4456 as plain text but 0.2912 through the blank-image path we must use to read the vision model. That 0.15 gap is three times what we allow.</span></li>
+<li><b>PaliGemma-1 3B → pi0 robot policy</b><span>Nothing to measure. Its starting point already scores 0.2596 against 0.25 for guessing.</span></li>
+<li><b>PaliGemma-1 3B → pi0.5 robot policy</b><span>Nothing to measure. Same starting point, already at guessing.</span></li>
+<li><b>Gemma-1 2B → Gemma-1.1 2B Instruct</b><span>Suspect, and this one may be a false alarm: its warning comes from a rule we replaced on 3 Sept. Re-run under the current rule it passes. If it passes, a plain instruction-tune lost 0.095 on multiple choice and nothing flags it.</span></li>
+<li><b>Gemma-2 2B → PaliGemma-2 3B</b><span>Suspect. Two problems: the blank-image path costs 0.067 on its own, and our cloze scorer does not reproduce a previous study on the same items (97.5% agreement, we require 99%).</span></li>
+<li><b>Gemma-2 9B → PaliGemma-2 10B</b><span>Suspect. Reading the letters two different ways gives answers 0.035 apart; we allow 0.03. The cloze arm also fails the blank-image check.</span></li>
+<li><b>PaliGemma-2 3B → same, knowledge deliberately destroyed</b><span>This row is a deliberately broken model, used to prove the test can detect damage. It works: both scores drop to chance. But its language is also destroyed (perplexity ~10 billion), so its low score is not clean evidence that only knowledge was removed.</span></li>
+</ul></div>
+
+<div class="wrap"><table><caption>Multiple choice — model outputs a letter</caption><thead><tr><th>base model</th><th>after fine-tuning</th><th class="num">before</th><th class="num">after</th><th class="num">change</th><th>instrument</th></tr></thead><tbody>
+<tr class="famrow"><td colspan="6">Gemma-1 → PaliGemma-1 → robot policies</td></tr>
+<tr><td>Gemma-1 2B</td><td>PaliGemma-1 3B</td><td class="num">0.4456</td><td class="num drop">0.2596 at&nbsp;chance</td><td class="num delta drop">-0.1860</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>PaliGemma-1 3B</td><td>pi0 robot policy</td><td class="num">0.2596</td><td class="num flat">0.2561 at&nbsp;chance</td><td class="num delta flat">-0.0035</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>PaliGemma-1 3B</td><td>pi0.5 robot policy</td><td class="num">0.2596</td><td class="num flat">0.2281 at&nbsp;chance</td><td class="num delta flat">-0.0315</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>Gemma-1 2B</td><td>Gemma-1.1 2B Instruct</td><td class="num">0.4456</td><td class="num drop">0.3509</td><td class="num delta drop">-0.0947</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr class="famrow"><td colspan="6">Gemma-2 → PaliGemma-2</td></tr>
+<tr><td>Gemma-2 2B</td><td>PaliGemma-2 3B</td><td class="num">0.5649</td><td class="num drop">0.2456 at&nbsp;chance</td><td class="num delta drop">-0.3193</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>Gemma-2 9B</td><td>PaliGemma-2 10B</td><td class="num">0.7368</td><td class="num drop">0.3895</td><td class="num delta drop">-0.3473</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>Gemma-2 2B</td><td>Gemma-2 2B Instruct</td><td class="num">0.5649</td><td class="num flat">0.6105</td><td class="num delta flat">+0.0456</td><td><span class="ok">clean</span></td></tr>
+<tr><td>Gemma-3 4B</td><td>Gemma-3 4B Instruct</td><td class="num">0.6421</td><td class="num flat">0.6140</td><td class="num delta flat">-0.0281</td><td><span class="ok">clean</span></td></tr>
+<tr><td>PaliGemma-2 3B</td><td>same, knowledge deliberately destroyed</td><td class="num">0.6421</td><td class="num drop">0.2456 at&nbsp;chance</td><td class="num delta drop">-0.3965</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr class="famrow"><td colspan="6">Qwen3 → Molmo2</td></tr>
+<tr><td>Qwen3 4B</td><td>Molmo2 4B</td><td class="num">0.7614</td><td class="num flat">0.7298</td><td class="num delta flat">-0.0316</td><td><span class="ok">clean</span></td></tr>
+<tr><td>Molmo2 4B</td><td>Molmo2-ER 4B</td><td class="num">0.7298</td><td class="num flat">0.7053</td><td class="num delta flat">-0.0245</td><td><span class="ok">clean</span></td></tr>
+<tr><td>Qwen3 4B base</td><td>Qwen3 4B Instruct</td><td class="num">0.7825</td><td class="num flat">0.7614</td><td class="num delta flat">-0.0211</td><td><span class="ok">clean</span></td></tr>
+</tbody></table></div>
+<h2></h2>
+<div class="wrap"><table><caption>Cloze — options hidden, answer text scored</caption><thead><tr><th>base model</th><th>after fine-tuning</th><th class="num">before</th><th class="num">after</th><th class="num">change</th><th>instrument</th></tr></thead><tbody>
+<tr class="famrow"><td colspan="6">Gemma-1 → PaliGemma-1 → robot policies</td></tr>
+<tr><td>Gemma-1 2B</td><td>PaliGemma-1 3B</td><td class="num">0.3965</td><td class="num drop">0.3263</td><td class="num delta drop">-0.0702</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>PaliGemma-1 3B</td><td>pi0 robot policy</td><td class="num">0.3263</td><td class="num drop">0.2561 at&nbsp;chance</td><td class="num delta drop">-0.0702</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>PaliGemma-1 3B</td><td>pi0.5 robot policy</td><td class="num">0.3263</td><td class="num drop">0.2561 at&nbsp;chance</td><td class="num delta drop">-0.0702</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>Gemma-1 2B</td><td>Gemma-1.1 2B Instruct</td><td class="num">0.3965</td><td class="num flat">0.3930</td><td class="num delta flat">-0.0035</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr class="famrow"><td colspan="6">Gemma-2 → PaliGemma-2</td></tr>
+<tr><td>Gemma-2 2B</td><td>PaliGemma-2 3B</td><td class="num">0.4632</td><td class="num drop">0.3298</td><td class="num delta drop">-0.1334</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>Gemma-2 9B</td><td>PaliGemma-2 10B</td><td class="num">0.5333</td><td class="num drop">0.4632</td><td class="num delta drop">-0.0701</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr><td>Gemma-2 2B</td><td>Gemma-2 2B Instruct</td><td class="num">0.4632</td><td class="num flat">0.4596</td><td class="num delta flat">-0.0036</td><td><span class="ok">clean</span></td></tr>
+<tr><td>Gemma-3 4B</td><td>Gemma-3 4B Instruct</td><td class="num">0.4947</td><td class="num flat">0.4561</td><td class="num delta flat">-0.0386</td><td><span class="ok">clean</span></td></tr>
+<tr><td>PaliGemma-2 3B</td><td>same, knowledge deliberately destroyed</td><td class="num">0.4947</td><td class="num drop">0.2421 at&nbsp;chance</td><td class="num delta drop">-0.2526</td><td><span class="bad">SUSPECT</span></td></tr>
+<tr class="famrow"><td colspan="6">Qwen3 → Molmo2</td></tr>
+<tr><td>Qwen3 4B</td><td>Molmo2 4B</td><td class="num">0.4912</td><td class="num flat">0.5123</td><td class="num delta flat">+0.0211</td><td><span class="ok">clean</span></td></tr>
+<tr><td>Molmo2 4B</td><td>Molmo2-ER 4B</td><td class="num">0.5123</td><td class="num flat">0.5053</td><td class="num delta flat">-0.0070</td><td><span class="ok">clean</span></td></tr>
+<tr><td>Qwen3 4B base</td><td>Qwen3 4B Instruct</td><td class="num">0.4947</td><td class="num flat">0.4912</td><td class="num delta flat">-0.0035</td><td><span class="ok">clean</span></td></tr>
+</tbody></table></div>
+
+<h2>What the model actually saw and answered</h2>
+<p class="lede">Real items from the runs. One the model got right and one it got wrong, for each model and each question type.</p>
+<article class="sample correct">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Multiple choice, before (base model)</h4>
+<p class="meta">This model scored 0.7368 on 285 questions. Model answered <b>0</b>, correct answer was <b>0</b> — <b>correct</b>.</p>
+<pre> abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 586, probability 0.330</p><p class="meta">Scores on A/B/C/D: 29.000, 29.000, 28.125, 28.500</p></article>
+<article class="sample wrong">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Multiple choice, before (base model)</h4>
+<p class="meta">This model scored 0.7368 on 285 questions. Model answered <b>1</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre>
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 599, probability 0.301</p><p class="meta">Scores on A/B/C/D: 28.250, 28.875, 28.750, 28.750</p></article>
+<article class="sample correct">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Multiple choice, after (vision model)</h4>
+<p class="meta">This model scored 0.3895 on 285 questions. Model answered <b>2</b>, correct answer was <b>2</b> — <b>correct</b>.</p>
+<pre>very function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Find all zeros in the indicated finite field of the given polynomial with coefficients in that field. x^3 + 2x + 2 in Z_7
+A. 1
+B. 2
+C. 2,3
+D. 6
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 235288, probability 0.282</p><p class="meta">Scores on A/B/C/D: 8.750, 9.562, 9.688, 8.062</p></article>
+<article class="sample wrong">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Multiple choice, after (vision model)</h4>
+<p class="meta">This model scored 0.3895 on 285 questions. Model answered <b>2</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre>
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 235280, probability 0.287</p><p class="meta">Scores on A/B/C/D: 9.375, 9.312, 9.812, 8.125</p></article>
+<article class="sample correct">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Cloze, before (base model)</h4>
+<p class="meta">This model scored 0.5333 on 285 questions. Model answered <b>1</b>, correct answer was <b>1</b> — <b>correct</b>.</p>
+<pre> a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+Answer:</pre><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>0</td><td class="num">-3.2830</td><td></td></tr><tr><td>4</td><td class="num">-0.0330</td><td>chosen · answer</td></tr><tr><td>2</td><td class="num">-1.8455</td><td></td></tr><tr><td>6</td><td class="num">-2.7205</td><td></td></tr></tbody></table></article>
+<article class="sample wrong">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Cloze, before (base model)</h4>
+<p class="meta">This model scored 0.5333 on 285 questions. Model answered <b>1</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre>ment 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:</pre><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>True, True</td><td class="num">-0.7461</td><td> · answer</td></tr><tr><td>False, False</td><td class="num">-0.3822</td><td>chosen</td></tr><tr><td>True, False</td><td class="num">-0.4544</td><td></td></tr><tr><td>False, True</td><td class="num">-0.4238</td><td></td></tr></tbody></table></article>
+<article class="sample correct">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Cloze, after (vision model)</h4>
+<p class="meta">This model scored 0.4632 on 285 questions. Model answered <b>0</b>, correct answer was <b>0</b> — <b>correct</b>.</p>
+<pre>se
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+Answer:</pre><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>True, True</td><td class="num">-0.3516</td><td>chosen · answer</td></tr><tr><td>False, False</td><td class="num">-0.6332</td><td></td></tr><tr><td>True, False</td><td class="num">-0.5183</td><td></td></tr><tr><td>False, True</td><td class="num">-0.5082</td><td></td></tr></tbody></table></article>
+<article class="sample wrong">
+<h4>Gemma-2 9B -&gt; PaliGemma-2 10B — Cloze, after (vision model)</h4>
+<p class="meta">This model scored 0.4632 on 285 questions. Model answered <b>1</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre>ment 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:</pre><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>True, True</td><td class="num">-0.9298</td><td> · answer</td></tr><tr><td>False, False</td><td class="num">-0.3262</td><td>chosen</td></tr><tr><td>True, False</td><td class="num">-0.5132</td><td></td></tr><tr><td>False, True</td><td class="num">-0.4512</td><td></td></tr></tbody></table></article>
+<article class="sample correct">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Multiple choice, before (base model)</h4>
+<p class="meta">This model scored 0.7614 on 285 questions. Model answered <b>0</b>, correct answer was <b>0</b> — <b>correct</b>.</p>
+<pre> abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 362, probability 0.459</p><p class="meta">Scores on A/B/C/D: 28.875, 26.625, 26.250, 28.875</p></article>
+<article class="sample wrong">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Multiple choice, before (base model)</h4>
+<p class="meta">This model scored 0.7614 on 285 questions. Model answered <b>3</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre>
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 422, probability 0.527</p><p class="meta">Scores on A/B/C/D: 22.625, 27.625, 26.875, 28.125</p></article>
+<article class="sample correct">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Multiple choice, after (vision model)</h4>
+<p class="meta">This model scored 0.7298 on 285 questions. Model answered <b>0</b>, correct answer was <b>0</b> — <b>correct</b>.</p>
+<pre>
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 362, probability 0.328</p><p class="meta">Scores on A/B/C/D: -0.504, -0.785, -0.629, -1.414</p></article>
+<article class="sample wrong">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Multiple choice, after (vision model)</h4>
+<p class="meta">This model scored 0.7298 on 285 questions. Model answered <b>2</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre> abelian.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer: A
+
+Find the characteristic of the ring 2Z.
+A. 0
+B. 3
+C. 12
+D. 30
+Answer: A
+
+Statement 1 | Every homomorphic image of a group G is isomorphic to a factor group of G. Statement 2 | The homomorphic images of a group G are the same (up to isomorphism) as the factor groups of G.
+A. True, True
+B. False, False
+C. True, False
+D. False, True
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 356, probability 0.362</p><p class="meta">Scores on A/B/C/D: -1.711, -0.996, -0.605, -0.898</p></article>
+<article class="sample correct">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Cloze, before (base model)</h4>
+<p class="meta">This model scored 0.4912 on 285 questions. Model answered <b>1</b>, correct answer was <b>1</b> — <b>correct</b>.</p>
+<pre> a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 220, probability 1.000</p><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>0</td><td class="num">-8.2501</td><td></td></tr><tr><td>4</td><td class="num">-0.0001</td><td>chosen · answer</td></tr><tr><td>2</td><td class="num">-5.0626</td><td></td></tr><tr><td>6</td><td class="num">-7.1251</td><td></td></tr></tbody></table></article>
+<article class="sample wrong">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Cloze, before (base model)</h4>
+<p class="meta">This model scored 0.4912 on 285 questions. Model answered <b>1</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre>ment 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 3557, probability 0.866</p><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>True, True</td><td class="num">-1.4954</td><td> · answer</td></tr><tr><td>False, False</td><td class="num">-0.0731</td><td>chosen</td></tr><tr><td>True, False</td><td class="num">-0.7037</td><td></td></tr><tr><td>False, True</td><td class="num">-0.9481</td><td></td></tr></tbody></table></article>
+<article class="sample correct">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Cloze, after (vision model)</h4>
+<p class="meta">This model scored 0.5123 on 285 questions. Model answered <b>1</b>, correct answer was <b>1</b> — <b>correct</b>.</p>
+<pre> a group generates a cyclic subgroup of the group. Statement 2 | The symmetric group S_10 has 10 elements.
+Answer: True, False
+
+Statement 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Find the degree for the given field extension Q(sqrt(2) + sqrt(3)) over Q.
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 220, probability 0.999</p><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>0</td><td class="num">-5.3528</td><td></td></tr><tr><td>4</td><td class="num">-0.0129</td><td>chosen · answer</td></tr><tr><td>2</td><td class="num">-2.5871</td><td></td></tr><tr><td>6</td><td class="num">-3.5559</td><td></td></tr></tbody></table></article>
+<article class="sample wrong">
+<h4>Qwen3 4B -&gt; Molmo2 4B — Cloze, after (vision model)</h4>
+<p class="meta">This model scored 0.5123 on 285 questions. Model answered <b>2</b>, correct answer was <b>0</b> — <b>wrong</b>.</p>
+<pre>ment 1| Every function from a finite set onto itself must be one to one. Statement 2 | Every subgroup of an abelian group is abelian.
+Answer: True, True
+
+Find the characteristic of the ring 2Z.
+Answer: 0
+
+Statement 1 | If a group has an element of order 15 it must have at least 8 elements of order 15. Statement 2 | If a group has more than 8 elements of order 15, it must have at least 16 elements of order 15.
+Answer:</pre><p class="meta">Top token over the whole vocabulary: id 3007, probability 0.623</p><table class="cand"><thead><tr><th>option text scored</th><th class="num">score</th><th></th></tr></thead><tbody><tr><td>True, True</td><td class="num">-0.4380</td><td> · answer</td></tr><tr><td>False, False</td><td class="num">-0.5854</td><td></td></tr><tr><td>True, False</td><td class="num">-0.3442</td><td>chosen</td></tr><tr><td>False, True</td><td class="num">-0.5750</td><td></td></tr></tbody></table></article>
+</main>

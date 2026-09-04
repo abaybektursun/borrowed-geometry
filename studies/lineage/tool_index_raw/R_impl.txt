@@ -1,0 +1,1155 @@
+@@ infra.aws_pg.jobs.comwrite_b_analysis
+  apply_bh_and_confirm -> comwrite_b_analysis.py:117 | T infra/pg/tests/test_comwrite_b_analysis.py:85
+  band_from_draws -> comwrite_b_analysis.py:39 | T infra/pg/tests/test_comwrite_b_analysis.py:103
+  donor_verdict -> comwrite_b_analysis.py:46 | T infra/pg/tests/test_comwrite_b_analysis.py:85
+@@ infra.aws_pg.jobs.conserved_core
+  _InputProjectSided -> conserved_core.py:83 | T infra/aws_pg/tests/test_conserved_core.py:151
+  _monotone -> conserved_core.py:574 | T infra/aws_pg/tests/test_conserved_core.py:180
+  _ppl_from_pw -> conserved_core.py:186 | T infra/aws_pg/tests/test_conserved_core.py:176
+  _verdict -> conserved_core.py:581 | T infra/aws_pg/tests/test_conserved_core.py:323
+@@ infra.aws_pg.jobs.copernicus_a1
+  act_energy -> copernicus_a1.py:313 | T tests/test_copernicus_a1.py:112
+  build_corpus -> copernicus_a1.py:81 | T tests/test_copernicus_a1.py:59
+  is_article_marker -> copernicus_a1.py:60 | T tests/test_copernicus_a1.py:69
+  split_dc -> copernicus_a1.py:124 | T tests/test_copernicus_a1.py:93
+@@ infra.aws_pg.jobs.copernicus_a1_banks
+  load_manifest -> copernicus_a1_banks.py:52 | T tests/test_copernicus_a2.py:92
+@@ infra.aws_pg.jobs.copernicus_a2
+  parse_arms -> copernicus_a2.py:69 | T tests/test_copernicus_a2.py:17
+  vhat_statistics -> copernicus_a2.py:86 | T tests/test_copernicus_a2.py:39
+@@ infra.aws_pg.jobs.copernicus_a2_score
+  admissibility -> copernicus_a2_score.py:74 | T tests/test_copernicus_a2_score.py:222
+  assess -> copernicus_a2_score.py:224 | T tests/test_copernicus_a2_score.py:111
+  by_arm -> copernicus_a2_score.py:37 | T tests/test_copernicus_a2_score.py:222
+  depth_gate -> copernicus_a2_score.py:166 | T tests/test_copernicus_a2_score.py:139
+  merge_extension -> copernicus_a2_score.py:196 | T tests/test_copernicus_a2_score.py:175
+  seed_band -> copernicus_a2_score.py:44 | T tests/test_copernicus_a2_score.py:240
+@@ infra.aws_pg.jobs.copernicus_b1
+  agreement -> copernicus_b1.py:56 | T tests/test_copernicus_b1.py:15
+  bottom_subspace -> copernicus_b1.py:71 | T tests/test_copernicus_b1.py:45
+@@ infra.aws_pg.jobs.copernicus_b1_score
+  compose -> copernicus_b1_score.py:87 | T tests/test_copernicus_b1_score.py:43
+  instrument_i -> copernicus_b1_score.py:46 | T tests/test_copernicus_b1_score.py:43
+  instrument_iii -> copernicus_b1_score.py:71 | T tests/test_copernicus_b1_score.py:43
+@@ infra.aws_pg.jobs.copernicus_b2b4
+  bottom_right_singular -> copernicus_b2b4.py:51 | T tests/test_copernicus_b2b4.py:9
+  rotation_twin_band -> copernicus_b2b4.py:82 | T tests/test_copernicus_b2b4.py:32
+@@ infra.aws_pg.jobs.copernicus_b6
+  bottom_right_singular -> copernicus_b6.py:? | T tests/test_copernicus_b6.py:32
+  self_band -> copernicus_b6.py:56 | T tests/test_copernicus_b6.py:32
+@@ infra.aws_pg.jobs.copernicus_f1
+  load_m8 -> copernicus_f1.py:55 | T tests/test_copernicus_f1.py:20
+@@ infra.aws_pg.jobs.copernicus_f10
+  chance_verticality -> copernicus_f10.py:66 | T tests/test_copernicus_f10.py:85
+  spike_coords -> copernicus_f10.py:? | T tests/test_copernicus_f10.py:48
+  verticality -> copernicus_f10.py:? | T tests/test_copernicus_f10.py:62
+@@ infra.aws_pg.jobs.copernicus_f4
+  bank -> copernicus_f4.py:62 | T tests/test_copernicus_f4.py:74
+  bank_leverage -> copernicus_f4.py:95 | T tests/test_copernicus_f4.py:53
+  coord_agreement -> copernicus_f4.py:105 | T tests/test_copernicus_f4.py:109
+  direction_profile -> copernicus_f4.py:77 | T tests/test_copernicus_f4.py:44
+@@ infra.aws_pg.jobs.copernicus_f5
+  bootstrap_ci -> copernicus_f5.py:86 | T tests/test_copernicus_f5.py:58
+  load_atlas -> copernicus_f5.py:113 | T tests/test_copernicus_f5.py:88
+  shuffle_band -> copernicus_f5.py:102 | T tests/test_copernicus_f5.py:35
+  spearman -> copernicus_f5.py:68 | T tests/test_copernicus_f5.py:10
+  verdict -> copernicus_f5.py:129 | T tests/test_copernicus_f5.py:35
+@@ infra.aws_pg.jobs.copernicus_f6
+  delta_mae -> copernicus_f6.py:121 | T tests/test_copernicus_f6.py:79
+  loo_ridge_by_unit -> copernicus_f6.py:89 | T tests/test_copernicus_f6.py:79
+  survival_targets -> copernicus_f6.py:75 | T tests/test_copernicus_f6.py:40
+  unit_of -> copernicus_f6.py:68 | T tests/test_copernicus_f6.py:20
+  verdict -> copernicus_f6.py:140 | T tests/test_copernicus_f6.py:79
+@@ infra.aws_pg.jobs.copernicus_f7
+  assess -> copernicus_f7.py:94 | T tests/test_copernicus_f7.py:64
+  denominators -> copernicus_f7.py:58 | T tests/test_copernicus_f7.py:64
+  rank_row -> copernicus_f7.py:72 | T tests/test_copernicus_f7.py:55
+@@ infra.aws_pg.jobs.copernicus_f8
+  cell_record -> copernicus_f8.py:65 | T tests/test_copernicus_f8.py:33
+  leverage -> copernicus_f8.py:60 | T tests/test_copernicus_f8.py:76
+@@ infra.aws_pg.jobs.copernicus_f9
+  declared_class -> copernicus_f9.py:53 | T tests/test_copernicus_f9.py:69
+@@ infra.aws_pg.jobs.copernicus_m4
+  diffusivity -> copernicus_m4.py:46 | T tests/test_copernicus_m4.py:11
+  diffusivity_ci -> copernicus_m4.py:81 | T tests/test_copernicus_m4.py:40
+  paired_diffusivity_contrast -> copernicus_m4.py:109 | T tests/test_copernicus_m4.py:64
+@@ infra.aws_pg.jobs.copernicus_x2
+  avoidance -> copernicus_x2.py:156 | T tests/test_copernicus_x2.py:75
+  avoidance_gpu -> copernicus_x2.py:120 | T tests/test_copernicus_x2.py:151
+  n_draws -> copernicus_x2.py:110 | T tests/test_copernicus_x2.py:35
+  read_b1_types -> copernicus_x2.py:143 | T tests/test_copernicus_x2.py:14
+  spearman_by_type -> copernicus_x2.py:174 | T tests/test_copernicus_x2.py:67
+  stage_paths -> copernicus_x2.py:220 | T tests/test_copernicus_x2.py:174
+@@ infra.aws_pg.jobs.copernicus_x2_manifest
+  manifest_hash -> copernicus_x2_manifest.py:79 | T tests/test_copernicus_x2_manifest.py:33
+@@ infra.aws_pg.jobs.darwin_w0
+  _log_expectation -> darwin_w0.py:52 | T infra/pg/tests/test_darwin_w0_job.py:174
+  run_w0_1a -> darwin_w0.py:121 | T infra/pg/tests/test_darwin_w0_job.py:132
+@@ infra.aws_pg.jobs.darwin_w0_ext
+  pick_frames -> darwin_w0_ext.py:98 | T infra/pg/tests/test_darwin_w1_icl.py:75
+  window_banks -> darwin_w0_ext.py:145 | T infra/pg/tests/test_darwin_w1_icl.py:101
+@@ infra.aws_pg.jobs.darwin_w0_misc
+  recipe_class -> darwin_w0_misc.py:71 | T infra/pg/tests/test_darwin_census.py:189
+@@ infra.aws_pg.jobs.darwin_w1_edit
+  edit_batch -> darwin_w1_edit.py:93 | T infra/pg/tests/test_darwin_w1_icl.py:186
+  edit_recovery -> darwin_w1_edit.py:128 | T infra/pg/tests/test_darwin_w1_icl.py:150
+@@ infra.aws_pg.jobs.darwin_w1_icl
+  freecoords_by_layer -> darwin_w1_icl.py:358 | T infra/pg/tests/test_darwin_w1_icl.py:118
+  paired_acc_ci -> darwin_w1_icl.py:367 | T infra/pg/tests/test_darwin_w1_icl.py:18
+  probe_bits -> darwin_w1_icl.py:764 | T infra/pg/tests/test_darwin_w1_icl.py:56
+  prompt_for -> darwin_w1_icl.py:157 | T infra/pg/tests/test_darwin_w1_icl.py:137
+@@ infra.aws_pg.jobs.darwin_w1_surgery
+  highway_basis -> darwin_w1_surgery.py:182 | T infra/pg/tests/test_darwin_census.py:113
+@@ infra.aws_pg.jobs.e4_compress_curve
+  _decoder_keys -> e4_compress_curve.py:61 | T infra/pg/tests/test_w14_localize.py:39
+@@ infra.aws_pg.jobs.forgetting_locus
+  _restore_qk -> forgetting_locus.py:81 | T infra/aws_pg/tests/test_forgetting_locus.py:56
+  _set_qk_to_base -> forgetting_locus.py:90 | T infra/aws_pg/tests/test_forgetting_locus.py:70
+  _snapshot_qk -> forgetting_locus.py:71 | T infra/aws_pg/tests/test_forgetting_locus.py:56
+  _surgery -> forgetting_locus.py:100 | T infra/aws_pg/tests/test_forgetting_locus.py:81
+@@ infra.aws_pg.jobs.invariant_core_func
+  _InputProject -> invariant_core_func.py:206 | T infra/aws_pg/tests/test_invariant_core_func.py:79
+  _avg_per_window -> invariant_core_func.py:359 | T infra/aws_pg/tests/test_invariant_core_func.py:174
+  _base_bottom_sigma -> invariant_core_func.py:113 | T infra/aws_pg/tests/test_invariant_core_func.py:111
+  _base_top_sigma -> invariant_core_func.py:125 | T infra/aws_pg/tests/test_invariant_core_func.py:111
+  _bh_adjust -> invariant_core_func.py:403 | T infra/aws_pg/tests/test_invariant_core_func.py:186
+  _bottom_eigvecs -> invariant_core_func.py:105 | T infra/aws_pg/tests/test_invariant_core_func.py:26
+  _locate_text_block -> invariant_core_func.py:281 | T infra/aws_pg/tests/test_invariant_core_func.py:194
+  _paired_contrast_ci -> invariant_core_func.py:372 | T infra/aws_pg/tests/test_invariant_core_func.py:133
+  _random_subspace -> invariant_core_func.py:138 | T infra/aws_pg/tests/test_invariant_core_func.py:212
+@@ infra.aws_pg.jobs.mendel_ft_family
+  energy_matched -> mendel_ft_family.py:58 | T tests/test_mendel_ft_family.py:33
+  plenum_survival -> mendel_ft_family.py:74 | T tests/test_mendel_ft_family.py:8
+@@ infra.aws_pg.jobs.mendel_g3_plenum
+  _cell_state -> mendel_g3_plenum.py:46 | T tests/test_mendel_g3_job.py:12
+  _rescore -> mendel_g3_plenum.py:61 | T tests/test_mendel_g3_job.py:24
+@@ infra.aws_pg.jobs.mendel_mn11_flowfield
+  argmax_profile -> mendel_mn11_flowfield.py:84 | T tests/test_mendel_mn11_job.py:60
+  load_v -> mendel_mn11_flowfield.py:51 | T tests/test_mendel_mn11_job.py:12
+  rel_difference -> mendel_mn11_flowfield.py:65 | T tests/test_mendel_mn11_job.py:39
+@@ infra.aws_pg.jobs.mendel_mn12_kernel
+  consensus_kernel -> mendel_mn12_kernel.py:62 | T tests/test_mendel_mn12_job.py:26
+  redraw_stability -> mendel_mn12_kernel.py:73 | T tests/test_mendel_mn12_job.py:39
+@@ infra.aws_pg.jobs.mendel_mn13_arrangement
+  aggregate -> mendel_mn13_arrangement.py:142 | T tests/test_mendel_mn13_job.py:319
+  cell_controls -> mendel_mn13_arrangement.py:98 | T tests/test_mendel_mn13_job.py:51
+  hop_cell -> mendel_mn13_arrangement.py:130 | T tests/test_mendel_mn13_job.py:51
+  stiff_projector -> mendel_mn13_arrangement.py:85 | T tests/test_mendel_mn13_job.py:41
+@@ infra.aws_pg.jobs.mendel_mn16_vseed
+  crossover_is_invariant -> mendel_mn16_vseed.py:101 | T tests/test_mendel_mn16_job.py:28
+  horizon_law -> mendel_mn16_vseed.py:70 | T tests/test_mendel_mn16_job.py:48
+  horizon_mutant -> mendel_mn16_vseed.py:80 | T tests/test_mendel_mn16_job.py:38
+  simulate_horizon -> mendel_mn16_vseed.py:91 | T tests/test_mendel_mn16_job.py:11
+@@ infra.aws_pg.jobs.mendel_mn16b_horizon
+  predicted_horizon -> mendel_mn16b_horizon.py:66 | T tests/test_mendel_mn16b_job.py:30
+  predicted_rho -> mendel_mn16b_horizon.py:73 | T tests/test_mendel_mn16b_job.py:35
+  realized_horizon -> mendel_mn16b_horizon.py:78 | T tests/test_mendel_mn16b_job.py:35
+@@ infra.aws_pg.jobs.mendel_mn17_referee
+  motion -> mendel_mn17_referee.py:64 | T tests/test_mendel_mn17_job.py:49
+  per_item -> mendel_mn17_referee.py:84 | T tests/test_mendel_mn17_job.py:54
+@@ infra.aws_pg.jobs.mendel_mn1_transport
+  _gemma2b_traffic -> mendel_mn1_transport.py:140 | T tests/test_mendel_mn1_job.py:213
+  _score_hop -> mendel_mn1_transport.py:184 | T tests/test_mendel_mn1_job.py:131
+@@ infra.aws_pg.jobs.mendel_mn3_probe_transfer
+  token_targets -> mendel_mn3_probe_transfer.py:129 | T tests/test_mendel_mn3_job.py:9
+@@ infra.aws_pg.jobs.mendel_mn4_tstar
+  refined_address -> mendel_mn4_tstar.py:59 | T tests/test_mendel_mn4_job.py:27
+@@ infra.aws_pg.jobs.mendel_mn5_ladder
+  apply_threshold -> mendel_mn5_ladder.py:112 | T tests/test_mendel_mn5_job.py:60
+  majority_rule -> mendel_mn5_ladder.py:76 | T tests/test_mendel_mn5_job.py:47
+  threshold_rule -> mendel_mn5_ladder.py:83 | T tests/test_mendel_mn5_job.py:60
+  unit_split -> mendel_mn5_ladder.py:65 | T tests/test_mendel_mn5_job.py:16
+@@ infra.aws_pg.jobs.mendel_mn6_lora
+  census -> mendel_mn6_lora.py:58 | T tests/test_mendel_mn6_job.py:39
+  energy_matched -> mendel_mn6_lora.py:117 | T tests/test_mendel_mn6_job.py:58
+@@ infra.aws_pg.jobs.mendel_mn7_span
+  span_row -> mendel_mn7_span.py:149 | T tests/test_mendel_mn7_job.py:29
+@@ infra.aws_pg.jobs.mendel_mn8_magnitude
+  pairwise_spearman -> mendel_mn8_magnitude.py:97 | T tests/test_mendel_mn8_job.py:29
+@@ infra.aws_pg.jobs.mendel_mn9_l9
+  band -> mendel_mn9_l9.py:92 | T tests/test_mendel_mn9_job.py:64
+  direction_properties -> mendel_mn9_l9.py:53 | T tests/test_mendel_mn9_job.py:64
+  tail_null -> mendel_mn9_l9.py:75 | T tests/test_mendel_mn9_job.py:64
+@@ infra.aws_pg.jobs.mercator_a3
+  epsilon_position -> mercator_a3.py:116 | T infra/pg/tests/test_mercator_instruments.py:722
+  per_coordinate -> mercator_a3.py:81 | T infra/pg/tests/test_mercator_instruments.py:683
+  settling_ratio -> mercator_a3.py:60 | T infra/pg/tests/test_mercator_instruments.py:683
+  subspace_mean -> mercator_a3.py:100 | T infra/pg/tests/test_mercator_instruments.py:683
+@@ infra.aws_pg.jobs.reprice_unblind
+  _verdict -> reprice_unblind.py:95 | T infra/pg/tests/test_reprice.py:301
+  aggregate -> reprice_unblind.py:26 | T infra/pg/tests/test_reprice.py:284
+@@ infra.aws_pg.jobs.savc_analyze
+  _analyze -> savc_analyze.py:44 | T infra/aws_pg/tests/test_savc.py:72
+  _new_unit_row -> savc_analyze.py:27 | T infra/aws_pg/tests/test_savc.py:31
+  _verdict -> savc_analyze.py:69 | T infra/aws_pg/tests/test_savc.py:133
+@@ infra.aws_pg.jobs.sink_order
+  _monotone -> sink_order.py:347 | T infra/aws_pg/tests/test_sink_order.py:187
+  _pos_excess -> sink_order.py:231 | T infra/aws_pg/tests/test_sink_order.py:124
+  _verdict -> sink_order.py:298 | T infra/aws_pg/tests/test_sink_order.py:171
+@@ infra.aws_pg.jobs.w18_unblind
+  main -> w18_unblind.py:36 | T infra/pg/tests/test_w18_verdict.py:103
+@@ infra.pg.carry_core
+  kendall0 -> carry_core.py:199 | T infra/pg/tests/test_handle_core.py:298
+  spearman0 -> carry_core.py:191 | T infra/pg/tests/test_handle_core.py:298
+@@ infra.pg.cleave_core
+  _target_grid -> cleave_core.py:475 | T infra/pg/tests/test_cleave_core.py:454
+  adjudicate_cleave -> cleave_core.py:594 | T infra/pg/tests/test_cleave_core.py:391
+  census_contrast -> cleave_core.py:462 | T infra/pg/tests/test_cleave_core.py:334
+  certified_layers -> cleave_core.py:177 | T infra/pg/tests/test_cleave_core.py:414
+  certify_resolution -> cleave_core.py:53 | T infra/pg/tests/test_cleave_core.py:235
+  clears_floor -> cleave_core.py:384 | T infra/pg/tests/test_cleave_core.py:526
+  combine_alpha -> cleave_core.py:258 | T infra/pg/tests/test_cleave_core.py:584
+  interp_forget_at_retention -> cleave_core.py:293 | T infra/pg/tests/test_cleave_core.py:287
+  knee_rank -> cleave_core.py:305 | T infra/pg/tests/test_cleave_core.py:252
+  mechanism_census -> cleave_core.py:442 | T infra/pg/tests/test_cleave_core.py:334
+  off_bases -> cleave_core.py:143 | T infra/pg/tests/test_cleave_core.py:70
+  off_bases_restricted -> cleave_core.py:184 | T infra/pg/tests/test_cleave_core.py:414
+  paired_boot -> cleave_core.py:359 | T infra/pg/tests/test_cleave_core.py:520
+  pick_r_star_by_support -> cleave_core.py:234 | T infra/pg/tests/test_cleave_core.py:567
+  protective_frontier -> cleave_core.py:393 | T infra/pg/tests/test_cleave_core.py:304
+  resolved_ladder -> cleave_core.py:117 | T infra/pg/tests/test_cleave_core.py:225
+  retention -> cleave_core.py:280 | T infra/pg/tests/test_cleave_core.py:295
+  rho_reachable -> cleave_core.py:339 | T infra/pg/tests/test_cleave_core.py:276
+  rho_star_from_null -> cleave_core.py:328 | T infra/pg/tests/test_cleave_core.py:265
+  rho_star_jointly_reachable -> cleave_core.py:416 | T infra/pg/tests/test_cleave_core.py:319
+@@ infra.pg.comwrite_adjudicate
+  adjudicate -> comwrite_adjudicate.py:156 | T infra/pg/tests/test_comwrite_adjudicate.py:145
+  capped_log10_ppl -> comwrite_adjudicate.py:41 | T infra/pg/tests/test_comwrite_adjudicate.py:32
+  confirm -> comwrite_adjudicate.py:162 | T infra/pg/tests/test_comwrite_adjudicate.py:145
+  d_ppl -> comwrite_adjudicate.py:50 | T infra/pg/tests/test_comwrite_adjudicate.py:39
+  family_label -> comwrite_adjudicate.py:173 | T infra/pg/tests/test_comwrite_adjudicate.py:154
+  interaction -> comwrite_adjudicate.py:70 | T infra/pg/tests/test_comwrite_adjudicate.py:44
+  label -> comwrite_adjudicate.py:135 | T infra/pg/tests/test_comwrite_adjudicate.py:131
+@@ infra.pg.comwrite_core
+  abs_cos -> comwrite_core.py:190 | T infra/pg/tests/test_comwrite_core.py:108
+  chance_floor -> comwrite_core.py:134 | T infra/pg/tests/test_comwrite_core.py:142
+  concentration_ladder -> comwrite_core.py:140 | T infra/pg/tests/test_comwrite_core.py:146
+  consensus_gram -> comwrite_core.py:57 | T infra/pg/tests/test_comwrite_core.py:76
+  energy_fraction -> comwrite_core.py:116 | T infra/pg/tests/test_cleave_core.py:113
+  gram_minus -> comwrite_core.py:71 | T infra/pg/tests/test_comwrite_core.py:108
+  gram_term -> comwrite_core.py:43 | T infra/pg/tests/test_comwrite_core.py:76
+  k_star -> comwrite_core.py:156 | T infra/pg/tests/test_comwrite_core.py:162
+  mean_direction -> comwrite_core.py:172 | T infra/pg/tests/test_comwrite_core.py:170
+  project_grad_residual -> comwrite_core.py:217 | T infra/pg/tests/test_cleave_core.py:149
+  residual_dim -> comwrite_core.py:33 | T infra/pg/tests/test_comwrite_core.py:50
+  residual_side -> comwrite_core.py:27 | T infra/pg/tests/test_comwrite_core.py:41
+  subspace_overlap -> comwrite_core.py:200 | T infra/pg/tests/test_comwrite_core.py:181
+  u_wr -> comwrite_core.py:81 | T infra/pg/tests/test_comwrite_core.py:146
+@@ infra.pg.comwrite_surgery
+  build_decoder -> comwrite_surgery.py:108 | T infra/pg/tests/test_cleave_core.py:70
+  grid_of -> comwrite_surgery.py:44 | T infra/pg/tests/test_comwrite_surgery.py:98
+  project_delta -> comwrite_surgery.py:64 | T infra/pg/tests/test_cleave_core.py:70
+  shuffle_source -> comwrite_surgery.py:89 | T infra/pg/tests/test_comwrite_surgery.py:139
+@@ infra.pg.conserved_core_probes
+  bh_adjust -> conserved_core_probes.py:288 | T infra/aws_pg/tests/test_conserved_core.py:134
+  copy_corpus -> conserved_core_probes.py:188 | T infra/aws_pg/tests/test_conserved_core.py:139
+  corr_score -> conserved_core_probes.py:70 | T infra/aws_pg/tests/test_conserved_core.py:47
+  energy_matched_subspace -> conserved_core_probes.py:237 | T infra/aws_pg/tests/test_conserved_core.py:105
+  f1_at_zero -> conserved_core_probes.py:94 | T infra/aws_pg/tests/test_conserved_core.py:57
+  induction_labels -> conserved_core_probes.py:114 | T infra/aws_pg/tests/test_conserved_core.py:70
+  is_confirmation -> conserved_core_probes.py:29 | T infra/aws_pg/tests/test_conserved_core.py:28
+  linear_predict -> conserved_core_probes.py:56 | T infra/aws_pg/tests/test_conserved_core.py:57
+  lsclf_fit -> conserved_core_probes.py:85 | T infra/aws_pg/tests/test_conserved_core.py:57
+  position_corpus -> conserved_core_probes.py:203 | T infra/aws_pg/tests/test_conserved_core.py:145
+  position_labels -> conserved_core_probes.py:128 | T infra/aws_pg/tests/test_conserved_core.py:74
+  probe_contrast_block_ci -> conserved_core_probes.py:139 | T infra/aws_pg/tests/test_conserved_core.py:87
+  r2_score -> conserved_core_probes.py:60 | T infra/aws_pg/tests/test_conserved_core.py:34
+  ridge_fit -> conserved_core_probes.py:45 | T infra/aws_pg/tests/test_conserved_core.py:34
+  shuffle_labels -> conserved_core_probes.py:222 | T infra/aws_pg/tests/test_conserved_core.py:57
+  synth_contrast_bootstrap -> conserved_core_probes.py:268 | T infra/aws_pg/tests/test_conserved_core.py:121
+@@ infra.pg.copernicus_core
+  Atlas -> copernicus_core.py:114 | T tests/test_copernicus_core.py:351
+  Expectations -> copernicus_core.py:188 | T tests/test_copernicus_core.py:335
+  a1_verdict -> copernicus_core.py:364 | T tests/test_copernicus_core.py:469
+  a2_verdict -> copernicus_core.py:520 | T tests/test_copernicus_core.py:273
+  band -> copernicus_core.py:277 | T tests/test_copernicus_b6.py:32
+  bank_hash -> copernicus_core.py:632 | T tests/test_copernicus_core.py:194
+  bh_adjust -> copernicus_core.py:431 | T tests/test_copernicus_core.py:115
+  ci_separated -> copernicus_core.py:301 | T tests/test_copernicus_core.py:107
+  coordinate_permutation_twin -> copernicus_core.py:617 | T tests/test_copernicus_a1r.py:36
+  exact_permutation_p -> copernicus_core.py:496 | T tests/test_copernicus_core.py:249
+  linear_prediction_interval -> copernicus_core.py:468 | T tests/test_copernicus_core.py:229
+  load_thresholds -> copernicus_core.py:174 | T tests/test_copernicus_core.py:327
+  log_ppl -> copernicus_core.py:233 | T tests/test_copernicus_core.py:36
+  margins -> copernicus_core.py:289 | T tests/test_copernicus_core.py:102
+  mean_cos2 -> copernicus_core.py:608 | T tests/test_copernicus_b2b4.py:9
+  measurement_valid -> copernicus_core.py:321 | T tests/test_copernicus_core.py:504
+  nested_random_subspaces -> copernicus_core.py:557 | T tests/test_copernicus_core.py:125
+  orthonormal_or_die -> copernicus_core.py:626 | T tests/test_copernicus_core.py:125
+  paired_log_ratio_ci -> copernicus_core.py:243 | T tests/test_copernicus_core.py:42
+  ppl -> copernicus_core.py:239 | T tests/test_copernicus_core.py:36
+  provenance -> copernicus_core.py:91 | T tests/test_copernicus_core.py:493
+  release_signature -> copernicus_core.py:448 | T tests/test_copernicus_core.py:204
+  set_difference_bank -> copernicus_core.py:591 | T tests/test_copernicus_core.py:157
+  topenergy_bank -> copernicus_core.py:570 | T tests/test_copernicus_core.py:139
+  tost_within -> copernicus_core.py:307 | T tests/test_copernicus_core.py:107
+  twin_battery_gate -> copernicus_core.py:339 | T tests/test_copernicus_core.py:524
+  whole_battery_rose -> copernicus_core.py:462 | T tests/test_copernicus_core.py:223
+  write_thresholds -> copernicus_core.py:161 | T tests/test_copernicus_core.py:320
+@@ infra.pg.ctrliface_core
+  apply_mean_ablation -> ctrliface_core.py:73 | T infra/pg/tests/test_ctrliface_core.py:68
+  disjoint_verdict -> ctrliface_core.py:299 | T infra/pg/tests/test_ctrliface_core.py:318
+  energy_matched_random -> ctrliface_core.py:203 | T infra/pg/tests/test_ctrliface_core.py:102
+  energy_matched_rank -> ctrliface_core.py:194 | T infra/pg/tests/test_ctrliface_core.py:92
+  gap_cluster_bootstrap -> ctrliface_core.py:259 | T infra/pg/tests/test_ctrliface_core.py:249
+  gram_update -> ctrliface_core.py:40 | T infra/pg/tests/test_ctrliface_core.py:32
+  interface_verdict -> ctrliface_core.py:288 | T infra/pg/tests/test_ctrliface_core.py:262
+  make_layer_ablation_hook -> ctrliface_core.py:101 | T infra/pg/tests/test_ctrliface_core.py:215
+  make_mean_replace_hook -> ctrliface_core.py:127 | T infra/pg/tests/test_ctrliface_core.py:160
+  matched_random_overlap -> ctrliface_core.py:176 | T infra/pg/tests/test_ctrliface_core.py:131
+  orthonormalize -> ctrliface_core.py:150 | T infra/pg/tests/test_ctrliface_core.py:32
+  principal_angle_overlap -> ctrliface_core.py:161 | T infra/pg/tests/test_ctrliface_core.py:32
+  removed_energy -> ctrliface_core.py:89 | T infra/pg/tests/test_ctrliface_core.py:102
+  rf_cluster_bootstrap -> ctrliface_core.py:234 | T infra/pg/tests/test_ctrliface_core.py:237
+  rf_control -> ctrliface_core.py:216 | T infra/pg/tests/test_ctrliface_core.py:228
+  topk_eigvecs -> ctrliface_core.py:55 | T infra/pg/tests/test_ctrliface_core.py:32
+@@ infra.pg.ctrliface_pi05_hook
+  make_ablate_transform -> ctrliface_pi05_hook.py:52 | T infra/pg/tests/test_ctrliface_core.py:273
+  make_capture_transform -> ctrliface_pi05_hook.py:27 | T infra/pg/tests/test_ctrliface_core.py:285
+  make_mean_accum_transform -> ctrliface_pi05_hook.py:38 | T infra/pg/tests/test_ctrliface_core.py:308
+  make_mean_replace_transform -> ctrliface_pi05_hook.py:68 | T infra/pg/tests/test_ctrliface_core.py:285
+  make_pre_hook_ablate -> ctrliface_pi05_hook.py:82 | T infra/pg/tests/test_ctrliface_core.py:296
+  make_pre_hook_replace -> ctrliface_pi05_hook.py:98 | T infra/pg/tests/test_ctrliface_core.py:296
+@@ infra.pg.ctrliface_rollout
+  install_ablation -> ctrliface_rollout.py:51 | T infra/pg/tests/test_ctrliface_core.py:171
+@@ infra.pg.ctrliface_run
+  accumulate_gram -> ctrliface_run.py:46 | T infra/pg/tests/test_ctrliface_core.py:341
+  accumulate_gram_multi -> ctrliface_run.py:77 | T infra/pg/tests/test_ctrliface_core.py:364
+  harvest_hbar_trace -> ctrliface_run.py:111 | T infra/pg/tests/test_ctrliface_core.py:412
+  harvest_hbar_trace_multi -> ctrliface_run.py:138 | T infra/pg/tests/test_ctrliface_core.py:388
+  proxy_deviation -> ctrliface_run.py:172 | T infra/pg/tests/test_ctrliface_core.py:423
+@@ infra.pg.darwin_census
+  base_geometry -> darwin_census.py:35 | T infra/pg/tests/test_darwin_census.py:32
+  cfg_prefilter -> darwin_census.py:113 | T infra/pg/tests/test_darwin_census.py:40
+  legacy_bin_only -> darwin_census.py:85 | T infra/pg/tests/test_darwin_census.py:61
+  loadable_entrypoint -> darwin_census.py:69 | T infra/pg/tests/test_darwin_census.py:61
+  matrix_key -> darwin_census.py:201 | T infra/pg/tests/test_darwin_census.py:88
+  quantization_marker -> darwin_census.py:99 | T infra/pg/tests/test_darwin_census.py:173
+  resolve_key -> darwin_census.py:333 | T infra/pg/tests/test_darwin_census.py:154
+  spikiness -> darwin_census.py:473 | T infra/pg/tests/test_darwin_census.py:94
+@@ infra.pg.darwin_ceq
+  ceq_apply -> darwin_ceq.py:118 | T infra/pg/tests/test_darwin_ceq.py:71
+  ceq_graduates -> darwin_ceq.py:273 | T infra/pg/tests/test_darwin_ceq.py:198
+  core_action_error -> darwin_ceq.py:131 | T infra/pg/tests/test_darwin_ceq.py:33
+  fp16_parameter_count -> darwin_ceq.py:76 | T infra/pg/tests/test_darwin_ceq.py:150
+  leak_law_check -> darwin_ceq.py:165 | T infra/pg/tests/test_darwin_ceq.py:96
+  matched_k_for_vault -> darwin_ceq.py:92 | T infra/pg/tests/test_darwin_ceq.py:150
+  quantize_uniform -> darwin_ceq.py:43 | T infra/pg/tests/test_darwin_ceq.py:33
+  quantize_with_fp16_columns -> darwin_ceq.py:63 | T infra/pg/tests/test_darwin_ceq.py:186
+  rotated_block_quantize -> darwin_ceq.py:211 | T infra/pg/tests/test_darwin_ceq.py:58
+  routed_activation_error -> darwin_ceq.py:253 | T infra/pg/tests/test_darwin_ceq.py:133
+  storage_bits -> darwin_ceq.py:295 | T infra/pg/tests/test_darwin_ceq.py:159
+  union_basis -> darwin_ceq.py:185 | T infra/pg/tests/test_darwin_ceq.py:119
+  vault_split -> darwin_ceq.py:105 | T infra/pg/tests/test_darwin_ceq.py:33
+@@ infra.pg.darwin_core
+  Atlas -> darwin_core.py:237 | T infra/pg/tests/test_darwin_w0_job.py:132
+  Expectations -> darwin_core.py:164 | T infra/pg/tests/test_darwin_core.py:22
+  SurpriseLog -> darwin_core.py:531 | T infra/pg/tests/test_darwin_core.py:315
+  bank_ids_for -> darwin_core.py:115 | T infra/pg/tests/test_darwin_core.py:327
+  check_controls -> darwin_core.py:359 | T infra/pg/tests/test_darwin_core.py:181
+  check_dose_grid -> darwin_core.py:340 | T infra/pg/tests/test_darwin_core.py:166
+  check_instance_types -> darwin_core.py:69 | T infra/pg/tests/test_darwin_core.py:336
+  check_optimizer -> darwin_core.py:90 | T infra/pg/tests/test_darwin_core.py:347
+  effect_criterion -> darwin_core.py:409 | T infra/pg/tests/test_darwin_core.py:201
+  gate_g0 -> darwin_core.py:495 | T infra/pg/tests/test_darwin_core.py:286
+  graduate -> darwin_core.py:438 | T infra/pg/tests/test_darwin_core.py:240
+  power_floor -> darwin_core.py:388 | T infra/pg/tests/test_darwin_core.py:295
+  stage2_margins -> darwin_core.py:478 | T infra/pg/tests/test_darwin_core.py:263
+  surprise -> darwin_core.py:514 | T infra/pg/tests/test_darwin_core.py:307
+@@ infra.pg.darwin_figures
+  assert_controls_drawn -> darwin_figures.py:222 | T infra/pg/tests/test_darwin_figures.py:74
+  bank_bars -> darwin_figures.py:144 | T infra/pg/tests/test_darwin_figures.py:74
+  bank_sweep -> darwin_figures.py:91 | T infra/pg/tests/test_darwin_figures.py:52
+  layer_type_heatmap -> darwin_figures.py:188 | T infra/pg/tests/test_darwin_figures.py:82
+  manifest -> darwin_figures.py:235 | T infra/pg/tests/test_darwin_figures.py:126
+  provenance_footer -> darwin_figures.py:57 | T infra/pg/tests/test_darwin_figures.py:106
+  style_map -> darwin_figures.py:66 | T infra/pg/tests/test_darwin_figures.py:132
+@@ infra.pg.darwin_train
+  CoreActivationAnchor -> darwin_train.py:297 | T infra/pg/tests/test_darwin_train.py:169
+  EwcLiteCore -> darwin_train.py:365 | T infra/pg/tests/test_darwin_train.py:169
+  ExactAdam -> darwin_train.py:39 | T infra/pg/tests/test_darwin_train.py:49
+  LoRAAdapter -> darwin_train.py:214 | T infra/pg/tests/test_darwin_train.py:260
+  SubspaceProjector -> darwin_train.py:272 | T infra/pg/tests/test_darwin_train.py:74
+  core_energy_gauge -> darwin_train.py:395 | T infra/pg/tests/test_darwin_train.py:218
+  lam_ladder -> darwin_train.py:413 | T infra/pg/tests/test_darwin_train.py:200
+  trainable_modules -> darwin_train.py:27 | T infra/pg/tests/test_darwin_train.py:206
+@@ infra.pg.darwin_w0
+  band_deviation -> darwin_w0.py:210 | T infra/pg/tests/test_darwin_w0.py:155
+  bank_identity -> darwin_w0.py:184 | T infra/pg/tests/test_darwin_w0.py:147
+  energy_captured -> darwin_w0.py:254 | T infra/pg/tests/test_darwin_w0.py:176
+  jaccard -> darwin_w0.py:70 | T infra/pg/tests/test_darwin_w0.py:39
+  log_hypergeom_sf -> darwin_w0.py:77 | T infra/pg/tests/test_darwin_w0.py:46
+  overlap_stats -> darwin_w0.py:106 | T infra/pg/tests/test_darwin_w0.py:65
+  rank_ladder -> darwin_w0.py:264 | T infra/pg/tests/test_darwin_w0.py:189
+  roc_auc -> darwin_w0.py:222 | T infra/pg/tests/test_darwin_w0.py:160
+  shared_coordinate_fraction -> darwin_w0.py:124 | T infra/pg/tests/test_darwin_w0.py:80
+  subspace_agreement -> darwin_w0.py:137 | T infra/pg/tests/test_darwin_w0.py:87
+  threshold_coords -> darwin_w0.py:42 | T infra/pg/tests/test_darwin_w0.py:21
+  top_k_coords -> darwin_w0.py:61 | T infra/pg/tests/test_darwin_w0.py:33
+  w1r_routing -> darwin_w0.py:152 | T infra/pg/tests/test_darwin_w0.py:99
+@@ infra.pg.diff_metrics
+  enforce_split -> diff_metrics.py:242 | T infra/pg/tests/test_enforce_split.py:46
+@@ infra.pg.endow_atlas
+  canonicity -> endow_atlas.py:81 | T infra/pg/tests/test_endow_atlas.py:38
+  effect_curve -> endow_atlas.py:31 | T infra/pg/tests/test_endow_atlas.py:23
+  k90 -> endow_atlas.py:37 | T infra/pg/tests/test_endow_atlas.py:28
+  normalized_canonicity -> endow_atlas.py:73 | T infra/pg/tests/test_endow_atlas.py:46
+  participation_ratio -> endow_atlas.py:90 | T infra/pg/tests/test_endow_atlas.py:51
+  two_kinds_law -> endow_atlas.py:107 | T infra/pg/tests/test_endow_atlas.py:72
+@@ infra.pg.endow_o
+  frob_rel_identity -> endow_o.py:63 | T infra/pg/tests/test_endow_o.py:66
+  is_orthogonal -> endow_o.py:72 | T infra/pg/tests/test_endow_o.py:31
+  kv_branch_ablate -> endow_o.py:91 | T infra/pg/tests/test_endow_o.py:79
+  orthogonal_procrustes -> endow_o.py:33 | T infra/pg/tests/test_endow_o.py:41
+  transport_basis -> endow_o.py:51 | T infra/pg/tests/test_endow_o.py:49
+  transported_overlap -> endow_o.py:99 | T infra/pg/tests/test_endow_o.py:73
+@@ infra.pg.endow_transplant
+  assert_ladder_cell -> endow_transplant.py:211 | T infra/pg/tests/test_endow_transplant.py:164
+  build_cell -> endow_transplant.py:138 | T infra/pg/tests/test_endow_transplant.py:164
+  projector_from_basis -> endow_transplant.py:128 | T infra/pg/tests/test_endow_transplant.py:135
+  spec_matrix -> endow_transplant.py:96 | T infra/pg/tests/test_endow_transplant.py:119
+  unt_hybrid -> endow_transplant.py:115 | T infra/pg/tests/test_endow_transplant.py:135
+@@ infra.pg.endow_writefrac
+  layer_bootstrap -> endow_writefrac.py:48 | T infra/pg/tests/test_endow_writefrac.py:50
+  matched_random_fractions -> endow_writefrac.py:33 | T infra/pg/tests/test_endow_writefrac.py:44
+  specialness -> endow_writefrac.py:61 | T infra/pg/tests/test_endow_writefrac.py:60
+  write_fraction -> endow_writefrac.py:19 | T infra/pg/tests/test_endow_writefrac.py:25
+@@ infra.pg.erlangen_core
+  absorption -> erlangen_core.py:314 | T infra/pg/tests/test_erlangen_core.py:141
+  adjusted_rand -> erlangen_core.py:169 | T infra/pg/tests/test_erlangen_core.py:74
+  algebra_verdict -> erlangen_core.py:353 | T infra/pg/tests/test_erlangen_core.py:135
+  axiom_bootstrap -> erlangen_core.py:458 | T infra/pg/tests/test_erlangen_core.py:218
+  boundary_verdict -> erlangen_core.py:641 | T infra/pg/tests/test_erlangen_core.py:345
+  cell_sigma -> erlangen_core.py:402 | T infra/pg/tests/test_erlangen_core.py:282
+  cluster -> erlangen_core.py:164 | T infra/pg/tests/test_erlangen_core.py:74
+  column_scale -> erlangen_core.py:35 | T infra/pg/tests/test_erlangen_core.py:74
+  commutator -> erlangen_core.py:305 | T infra/pg/tests/test_erlangen_core.py:156
+  compression_ratio -> erlangen_core.py:856 | T infra/pg/tests/test_erlangen_core.py:434
+  construct_validity_rho -> erlangen_core.py:274 | T infra/pg/tests/test_erlangen_core.py:108
+  ddmin -> erlangen_core.py:737 | T infra/pg/tests/test_erlangen_core.py:422
+  dependency_graph -> erlangen_core.py:328 | T infra/pg/tests/test_erlangen_core.py:141
+  dl_dense -> erlangen_core.py:843 | T infra/pg/tests/test_erlangen_core.py:434
+  dl_rank -> erlangen_core.py:830 | T infra/pg/tests/test_erlangen_core.py:434
+  dl_sparse -> erlangen_core.py:834 | T infra/pg/tests/test_erlangen_core.py:450
+  mantel -> erlangen_core.py:684 | T infra/pg/tests/test_erlangen_core.py:361
+  metric_closure -> erlangen_core.py:444 | T infra/pg/tests/test_erlangen_core.py:207
+  metric_verdict -> erlangen_core.py:591 | T infra/pg/tests/test_erlangen_core.py:307
+  p1_verdict -> erlangen_core.py:248 | T infra/pg/tests/test_erlangen_core.py:51
+  pooled_seed_sd -> erlangen_core.py:384 | T infra/pg/tests/test_erlangen_core.py:282
+  preprocess -> erlangen_core.py:54 | T infra/pg/tests/test_erlangen_core.py:74
+  preprocess_raw -> erlangen_core.py:71 | T infra/pg/tests/test_erlangen_core.py:74
+  program_dl -> erlangen_core.py:847 | T infra/pg/tests/test_erlangen_core.py:434
+  select_k -> erlangen_core.py:234 | T infra/pg/tests/test_erlangen_core.py:101
+  self_transplant_gate -> erlangen_core.py:724 | T infra/pg/tests/test_erlangen_core.py:375
+  symmetry_test -> erlangen_core.py:407 | T infra/pg/tests/test_erlangen_core.py:193
+  triangle_test -> erlangen_core.py:545 | T infra/pg/tests/test_erlangen_core.py:268
+  witness_family -> erlangen_core.py:812 | T infra/pg/tests/test_erlangen_core.py:410
+@@ infra.pg.fulcrum_core
+  adjudicate_fulcrum -> fulcrum_core.py:382 | T infra/pg/tests/test_fulcrum_core.py:251
+  g_star_jointly_reachable -> fulcrum_core.py:117 | T infra/pg/tests/test_fulcrum_core.py:129
+  interp_nstar_at_gstar -> fulcrum_core.py:150 | T infra/pg/tests/test_fulcrum_core.py:129
+  residual_orthogonality -> fulcrum_core.py:73 | T infra/pg/tests/test_fulcrum_core.py:81
+  theta_family -> fulcrum_core.py:56 | T infra/pg/tests/test_fulcrum_core.py:176
+@@ infra.pg.gain_routing
+  decompose -> gain_routing.py:67 | T infra/pg/tests/test_xgen_swapback.py:164
+  null_band -> gain_routing.py:196 | T infra/pg/tests/test_xgen_swapback.py:174
+@@ infra.pg.gauge_common
+  assert_gemma1 -> gauge_common.py:53 | T infra/pg/tests/test_gauge_common.py:36
+  gini -> gauge_common.py:86 | T infra/pg/tests/test_gauge_common.py:93
+  layer_index -> gauge_common.py:45 | T infra/pg/tests/test_gauge_common.py:31
+  matrix_type -> gauge_common.py:36 | T infra/pg/tests/test_gauge_common.py:19
+  participation_ratio -> gauge_common.py:105 | T infra/pg/tests/test_gauge_common.py:117
+  sha1_split -> gauge_common.py:64 | T infra/pg/tests/test_gauge_common.py:68
+@@ infra.pg.gauge_cs
+  bootstrap_p_le -> gauge_cs.py:256 | T infra/pg/tests/test_gauge_cs.py:136
+  coeffs -> gauge_cs.py:50 | T infra/pg/tests/test_gauge_cs.py:88
+  concentration -> gauge_cs.py:38 | T infra/pg/tests/test_gauge_cs.py:88
+  concentration_in_class -> gauge_cs.py:104 | T infra/pg/tests/test_gauge_cs.py:204
+  consensus_bases -> gauge_cs.py:79 | T infra/pg/tests/test_gauge_cs.py:114
+  detection -> gauge_cs.py:275 | T infra/pg/tests/test_gauge_cs.py:144
+  discovery_clear -> gauge_cs.py:268 | T infra/pg/tests/test_gauge_cs.py:127
+  energy_truncation_error -> gauge_cs.py:285 | T infra/pg/tests/test_gauge_cs.py:210
+  l1_recover -> gauge_cs.py:298 | T infra/pg/tests/test_gauge_cs.py:154
+  median_excess_ci -> gauge_cs.py:243 | T infra/pg/tests/test_gauge_cs.py:122
+  null_band_pooled -> gauge_cs.py:191 | T infra/pg/tests/test_gauge_cs.py:169
+  null_concentration_band -> gauge_cs.py:157 | T infra/pg/tests/test_gauge_cs.py:72
+  permute_entries -> gauge_cs.py:222 | T infra/pg/tests/test_gauge_cs.py:88
+  random_ortho -> gauge_cs.py:68 | T infra/pg/tests/test_gauge_cs.py:188
+  svd_bases -> gauge_cs.py:58 | T infra/pg/tests/test_gauge_cs.py:188
+@@ infra.pg.gauge_dist
+  adversarial_support_direction -> gauge_dist.py:82 | T infra/pg/tests/test_gauge_dist.py:147
+  analytic_count_overlay -> gauge_dist.py:223 | T infra/pg/tests/test_gauge_dist.py:193
+  bisect_threshold -> gauge_dist.py:131 | T infra/pg/tests/test_gauge_dist.py:112
+  budget_doubling_ok -> gauge_dist.py:236 | T infra/pg/tests/test_gauge_dist.py:214
+  calibrate_delta_fun -> gauge_dist.py:185 | T infra/pg/tests/test_gauge_dist.py:203
+  detection_premium -> gauge_dist.py:256 | T infra/pg/tests/test_gauge_dist.py:229
+  eps_star_for_direction -> gauge_dist.py:174 | T infra/pg/tests/test_gauge_dist.py:89
+  frozen_norm_grid -> gauge_dist.py:56 | T infra/pg/tests/test_gauge_dist.py:89
+  mask_from_ranges -> gauge_dist.py:43 | T infra/pg/tests/test_gauge_dist.py:147
+  premium_ratio -> gauge_dist.py:199 | T infra/pg/tests/test_gauge_dist.py:163
+  random_ratio_band -> gauge_dist.py:207 | T infra/pg/tests/test_gauge_dist.py:163
+  random_support_direction -> gauge_dist.py:68 | T infra/pg/tests/test_gauge_dist.py:129
+  readout_at_norm -> gauge_dist.py:114 | T infra/pg/tests/test_gauge_dist.py:89
+  seed_consistent -> gauge_dist.py:244 | T infra/pg/tests/test_gauge_dist.py:221
+@@ infra.pg.gauge_fix
+  attn_align -> gauge_fix.py:335 | T infra/pg/tests/test_gauge_fix.py:107
+  attn_head_perm_indices -> gauge_fix.py:117 | T infra/pg/tests/test_gauge_fix.py:93
+  attn_permute -> gauge_fix.py:137 | T infra/pg/tests/test_gauge_fix.py:107
+  catalogue_dry_run -> gauge_fix.py:274 | T infra/pg/tests/test_gauge_fix.py:35
+  check_attn_perm_equivariant -> gauge_fix.py:186 | T infra/pg/tests/test_gauge_fix.py:46
+  check_mlp_perm_equivariant -> gauge_fix.py:99 | T infra/pg/tests/test_gauge_fix.py:42
+  check_norm_transfer_equivariant -> gauge_fix.py:236 | T infra/pg/tests/test_gauge_fix.py:52
+  check_residual_perm_equivariant -> gauge_fix.py:254 | T infra/pg/tests/test_gauge_fix.py:56
+  delta_gf -> gauge_fix.py:433 | T infra/pg/tests/test_gauge_fix.py:202
+  detection -> gauge_fix.py:459 | T infra/pg/tests/test_gauge_fix.py:194
+  discovery_clear -> gauge_fix.py:454 | T infra/pg/tests/test_gauge_fix.py:194
+  gauge_fraction -> gauge_fix.py:391 | T infra/pg/tests/test_gauge_fix.py:107
+  median_excess_ci -> gauge_fix.py:442 | T infra/pg/tests/test_gauge_fix.py:189
+  mlp_align -> gauge_fix.py:315 | T infra/pg/tests/test_gauge_fix.py:141
+  norm_align -> gauge_fix.py:368 | T infra/pg/tests/test_gauge_fix.py:126
+  norm_scale_transfer -> gauge_fix.py:213 | T infra/pg/tests/test_gauge_fix.py:126
+  planted_gauge_mlp -> gauge_fix.py:417 | T infra/pg/tests/test_gauge_fix.py:84
+  rmsnorm -> gauge_fix.py:228 | T infra/pg/tests/test_mercator_instruments.py:571
+  spectrum_matched_null -> gauge_fix.py:399 | T infra/pg/tests/test_gauge_fix.py:150
+@@ infra.pg.gauge_fun
+  d_rep -> gauge_fun.py:94 | T infra/pg/tests/test_gauge_fun.py:56
+  fisher_diag -> gauge_fun.py:104 | T infra/pg/tests/test_gauge_fun.py:97
+  fisher_weighted_distance -> gauge_fun.py:115 | T infra/pg/tests/test_gauge_fun.py:102
+  frozen_ntk_rank -> gauge_fun.py:161 | T infra/pg/tests/test_gauge_fun.py:141
+  linear_cka -> gauge_fun.py:75 | T infra/pg/tests/test_gauge_fun.py:56
+  principal_angle_distance -> gauge_fun.py:147 | T infra/pg/tests/test_gauge_fun.py:127
+  range_gate -> gauge_fun.py:181 | T infra/pg/tests/test_gauge_fun.py:149
+  run_menu -> gauge_fun.py:211 | T infra/pg/tests/test_gauge_fun.py:197
+  sym_kl -> gauge_fun.py:42 | T infra/pg/tests/test_gauge_fun.py:30
+@@ infra.pg.gauge_rmt
+  analyze_matrix -> gauge_rmt.py:157 | T infra/pg/tests/test_gauge_rmt.py:81
+  band_halfwidth -> gauge_rmt.py:280 | T infra/pg/tests/test_gauge_rmt.py:144
+  detection_rmt -> gauge_rmt.py:295 | T infra/pg/tests/test_gauge_rmt.py:149
+  discovery_clear_rmt -> gauge_rmt.py:289 | T infra/pg/tests/test_gauge_rmt.py:149
+  eigenvalues -> gauge_rmt.py:136 | T infra/pg/tests/test_gauge_rmt.py:54
+  fit_sigma2 -> gauge_rmt.py:98 | T infra/pg/tests/test_gauge_rmt.py:62
+  haar_overlap_floor -> gauge_rmt.py:258 | T infra/pg/tests/test_gauge_rmt.py:120
+  mean_pairwise_overlap -> gauge_rmt.py:242 | T infra/pg/tests/test_gauge_rmt.py:120
+  mp_edges -> gauge_rmt.py:56 | T infra/pg/tests/test_gauge_rmt.py:62
+  mp_fit_gate -> gauge_rmt.py:303 | T infra/pg/tests/test_gauge_rmt.py:158
+  mp_ks -> gauge_rmt.py:110 | T infra/pg/tests/test_gauge_rmt.py:62
+  overlap_beats_floor -> gauge_rmt.py:271 | T infra/pg/tests/test_gauge_rmt.py:120
+  spectrum -> gauge_rmt.py:128 | T infra/pg/tests/test_gauge_rmt.py:62
+  subspace_overlap -> gauge_rmt.py:231 | T infra/pg/tests/test_gauge_rmt.py:132
+@@ infra.pg.gauge_tree
+  beats_both -> gauge_tree.py:252 | T infra/pg/tests/test_gauge_tree.py:146
+  ccc -> gauge_tree.py:136 | T infra/pg/tests/test_gauge_tree.py:66
+  ccc_with_nulls -> gauge_tree.py:237 | T infra/pg/tests/test_gauge_tree.py:131
+  chordal_distance -> gauge_tree.py:282 | T infra/pg/tests/test_gauge_tree.py:175
+  chordal_distance_matrix -> gauge_tree.py:295 | T infra/pg/tests/test_gauge_tree.py:186
+  cophenetic_matrix -> gauge_tree.py:92 | T infra/pg/tests/test_gauge_tree.py:56
+  delta_um -> gauge_tree.py:231 | T infra/pg/tests/test_gauge_tree.py:141
+  detection -> gauge_tree.py:257 | T infra/pg/tests/test_gauge_tree.py:146
+  gram_to_distance -> gauge_tree.py:47 | T infra/pg/tests/test_gauge_tree.py:66
+  label_permutation_null -> gauge_tree.py:199 | T infra/pg/tests/test_gauge_tree.py:119
+  largest_cluster -> gauge_tree.py:265 | T infra/pg/tests/test_gauge_tree.py:167
+  matched_cloud_dim -> gauge_tree.py:164 | T infra/pg/tests/test_gauge_tree.py:99
+  matched_cloud_null -> gauge_tree.py:181 | T infra/pg/tests/test_gauge_tree.py:109
+  triple_statistic -> gauge_tree.py:143 | T infra/pg/tests/test_gauge_tree.py:90
+@@ infra.pg.grain_bsf
+  BlockTopKSAE -> grain_bsf.py:59 | T infra/pg/tests/test_grain_bsf.py:347
+  adjudicate_s2 -> grain_bsf.py:423 | T infra/pg/tests/test_grain_bsf.py:256
+  best_block_overlap -> grain_bsf.py:482 | T infra/pg/tests/test_grain_bsf.py:145
+  block_alignment -> grain_bsf.py:310 | T infra/pg/tests/test_grain_bsf.py:197
+  block_cols -> grain_bsf.py:289 | T infra/pg/tests/test_grain_bsf.py:184
+  block_quality -> grain_bsf.py:253 | T infra/pg/tests/test_grain_bsf.py:145
+  block_stable_rank -> grain_bsf.py:350 | T infra/pg/tests/test_grain_bsf.py:216
+  block_subspace -> grain_bsf.py:297 | T infra/pg/tests/test_regrain_core.py:213
+  gen_planted -> grain_bsf.py:465 | T infra/pg/tests/test_grain_bsf.py:145
+  jaccard -> grain_bsf.py:436 | T infra/pg/tests/test_grain_bsf.py:268
+  jaccard_null -> grain_bsf.py:450 | T infra/pg/tests/test_grain_bsf.py:268
+  load_dict_bank -> grain_bsf.py:574 | T infra/pg/tests/test_grain_bsf.py:347
+  make_pg1_pre_hook_passthrough -> grain_bsf.py:521 | T infra/pg/tests/test_grain_bsf.py:292
+  make_pg1_pre_hook_splice -> grain_bsf.py:509 | T infra/pg/tests/test_grain_bsf.py:305
+  make_pg1_pre_hook_steer -> grain_bsf.py:530 | T infra/pg/tests/test_grain_bsf.py:305
+  matched_span_capture -> grain_bsf.py:495 | T infra/pg/tests/test_grain_bsf.py:145
+  orthonormalize -> grain_bsf.py:? | T infra/pg/tests/test_grain_bsf.py:197
+  pairwise_jaccard -> grain_bsf.py:442 | T infra/pg/tests/test_grain_bsf.py:268
+  save_dict_bank -> grain_bsf.py:566 | T infra/pg/tests/test_grain_bsf.py:347
+  support_spread -> grain_bsf.py:372 | T infra/pg/tests/test_grain_bsf.py:209
+  train_block_sae -> grain_bsf.py:162 | T infra/pg/tests/test_grain_bsf.py:66
+  union_Q -> grain_bsf.py:302 | T infra/pg/tests/test_grain_bsf.py:184
+@@ infra.pg.handle_core
+  adjudicate_rb -> handle_core.py:534 | T infra/pg/tests/test_handle_core.py:277
+  adjudicate_rh -> handle_core.py:216 | T infra/pg/tests/test_handle_core.py:303
+  adjudicate_rna -> handle_core.py:482 | T infra/pg/tests/test_handle_core.py:257
+  adjudicate_rnb -> handle_core.py:504 | T infra/pg/tests/test_handle_core.py:267
+  adjudicate_rq -> handle_core.py:433 | T infra/pg/tests/test_handle_core.py:207
+  adjudicate_rt -> handle_core.py:321 | T infra/pg/tests/test_handle_core.py:167
+  adjudicate_rx -> handle_core.py:563 | T infra/pg/tests/test_handle_core.py:286
+  assert_nesting -> handle_core.py:113 | T infra/pg/tests/test_handle_core.py:33
+  band_basis -> handle_core.py:95 | T infra/pg/tests/test_handle_core.py:54
+  binom_p_ge -> handle_core.py:298 | T infra/pg/tests/test_handle_core.py:158
+  delta_mix -> handle_core.py:388 | T infra/pg/tests/test_handle_core.py:242
+  diag_dominance_count -> handle_core.py:306 | T infra/pg/tests/test_handle_core.py:158
+  k_half -> handle_core.py:142 | T infra/pg/tests/test_handle_core.py:68
+  ladder_ks -> handle_core.py:78 | T infra/pg/tests/test_handle_core.py:27
+  median_ci -> handle_core.py:166 | T infra/pg/tests/test_handle_core.py:78
+  monotone_negative -> handle_core.py:417 | T infra/pg/tests/test_handle_core.py:207
+  rotate_offtoken -> handle_core.py:405 | T infra/pg/tests/test_handle_core.py:242
+  select_kstar -> handle_core.py:280 | T infra/pg/tests/test_handle_core.py:146
+@@ infra.pg.humboldt_core
+  Atlas -> humboldt_core.py:486 | T infra/pg/tests/test_humboldt_core.py:204
+  Gates -> humboldt_core.py:591 | T infra/pg/tests/test_darwin_w0_job.py:132
+  autocorr -> humboldt_core.py:388 | T infra/pg/tests/test_humboldt_core.py:145
+  bank_energy_fraction -> humboldt_core.py:301 | T infra/pg/tests/test_mercator_instruments.py:289
+  build_banks -> humboldt_core.py:249 | T infra/pg/tests/test_humboldt_core.py:61
+  cache_dir -> humboldt_core.py:630 | T infra/pg/tests/test_humboldt_core.py:222
+  complement_subspace -> humboldt_core.py:191 | T infra/pg/tests/test_darwin_w0.py:87
+  energy_fraction -> humboldt_core.py:376 | T infra/pg/tests/test_humboldt_core.py:135
+  haar_subspace -> humboldt_core.py:183 | T infra/pg/tests/test_darwin_census.py:94
+  leverage -> humboldt_core.py:165 | T infra/pg/tests/test_humboldt_core.py:25
+  mean_ci -> humboldt_core.py:89 | T infra/pg/tests/test_humboldt_core.py:153
+  orthonormal_check -> humboldt_core.py:129 | T infra/pg/tests/test_humboldt_core.py:61
+  participation_ratio -> humboldt_core.py:173 | T infra/pg/tests/test_humboldt_core.py:25
+  principal_angles -> humboldt_core.py:139 | T infra/pg/tests/test_humboldt_core.py:61
+  reconstruction_residual -> humboldt_core.py:280 | T infra/pg/tests/test_humboldt_core.py:36
+  rope_bands -> humboldt_core.py:312 | T infra/pg/tests/test_humboldt_core.py:88
+  rope_coupling -> humboldt_core.py:357 | T infra/pg/tests/test_humboldt_core.py:79
+  sigma_subspaces -> humboldt_core.py:234 | T infra/pg/tests/test_humboldt_core.py:49
+  spectral_peaks -> humboldt_core.py:403 | T infra/pg/tests/test_humboldt_core.py:145
+  type_flags -> humboldt_core.py:69 | T infra/pg/tests/test_humboldt_core.py:233
+@@ infra.pg.humboldt_smoke
+  run_all_offline -> humboldt_smoke.py:181 | T infra/pg/tests/test_humboldt_core.py:242
+@@ infra.pg.humboldt_weights
+  bank_name -> humboldt_weights.py:127 | T infra/pg/tests/test_darwin_census.py:113
+@@ infra.pg.inherit_core
+  alignment_bound -> inherit_core.py:192 | T infra/pg/tests/test_inherit_core.py:161
+  beyond_band -> inherit_core.py:215 | T infra/pg/tests/test_inherit_core.py:171
+  bh_adjust -> inherit_core.py:289 | T infra/pg/tests/test_inherit_core.py:220
+  boot_p_gt -> inherit_core.py:280 | T infra/pg/tests/test_inherit_core.py:220
+  bottom_eigvecs -> inherit_core.py:333 | T infra/pg/tests/test_inherit_core.py:242
+  choose_n_items -> inherit_core.py:304 | T infra/pg/tests/test_inherit_core.py:230
+  consensus_gram -> inherit_core.py:317 | T infra/pg/tests/test_inherit_core.py:242
+  finalize_capture -> inherit_core.py:118 | T infra/pg/tests/test_inherit_core.py:103
+  gap_item_bootstrap -> inherit_core.py:260 | T infra/pg/tests/test_inherit_core.py:209
+  linear_cka -> inherit_core.py:177 | T infra/pg/tests/test_inherit_core.py:151
+  make_pg1_pre_hook_ablate -> inherit_core.py:81 | T infra/pg/tests/test_inherit_core.py:92
+  make_pg1_pre_hook_capture -> inherit_core.py:103 | T infra/pg/tests/test_inherit_core.py:103
+  make_pg1_pre_hook_replace -> inherit_core.py:93 | T infra/pg/tests/test_inherit_core.py:103
+  mass_matched_mid -> inherit_core.py:155 | T infra/pg/tests/test_inherit_core.py:137
+  mass_matched_tail -> inherit_core.py:140 | T infra/pg/tests/test_inherit_core.py:127
+  overlap_null_band -> inherit_core.py:204 | T infra/pg/tests/test_inherit_core.py:171
+  promote_layers -> inherit_core.py:385 | T infra/pg/tests/test_inherit_core.py:289
+  rf_item_bootstrap -> inherit_core.py:242 | T infra/pg/tests/test_inherit_core.py:199
+  ridge_r2 -> inherit_core.py:359 | T infra/pg/tests/test_inherit_core.py:273
+  rmsnorm_pullback -> inherit_core.py:342 | T infra/pg/tests/test_inherit_core.py:257
+  sha1_split -> inherit_core.py:223 | T infra/pg/tests/test_inherit_core.py:185
+  slice_k -> inherit_core.py:61 | T infra/pg/tests/test_inherit_core.py:55
+  validate_bank -> inherit_core.py:39 | T infra/pg/tests/test_inherit_core.py:41
+@@ infra.pg.inherit_pg1
+  accumulate_gram_pre -> inherit_pg1.py:90 | T infra/pg/tests/test_inherit_core.py:313
+  harvest -> inherit_pg1.py:74 | T infra/pg/tests/test_inherit_core.py:340
+@@ infra.pg.latmech
+  carrier_direction_idx -> latmech.py:47 | T infra/pg/tests/test_latmech.py:70
+  delta_frob -> latmech.py:147 | T infra/pg/tests/test_latmech.py:122
+  energy_matched_random_idx -> latmech.py:86 | T infra/pg/tests/test_latmech.py:104
+  interpolate_weights -> latmech.py:131 | T infra/pg/tests/test_latmech.py:250
+  mde_contrast -> latmech.py:184 | T infra/pg/tests/test_latmech.py:161
+  mde_verdict -> latmech.py:205 | T infra/pg/tests/test_latmech.py:234
+  position_align_tripwire -> latmech.py:235 | T infra/pg/tests/test_latmech.py:190
+  project_out_subspace -> latmech.py:57 | T infra/pg/tests/test_latmech.py:52
+  removed_energy -> latmech.py:75 | T infra/pg/tests/test_latmech.py:85
+  select_carrier_k -> latmech.py:192 | T infra/pg/tests/test_latmech.py:183
+  shrink_perturb -> latmech.py:118 | T infra/pg/tests/test_latmech.py:114
+@@ infra.pg.mendel_bures
+  assignment_is_unchanged -> mendel_bures.py:148 | T tests/test_mendel_bures.py:51
+  band_statistics -> mendel_bures.py:110 | T tests/test_mendel_bures.py:117
+  component_scale -> mendel_bures.py:64 | T tests/test_mendel_bures.py:27
+  cost_matrix_variant -> mendel_bures.py:96 | T tests/test_mendel_bures.py:70
+  heavy_tail_stream -> mendel_bures.py:161 | T tests/test_mendel_bures.py:70
+  perturb -> mendel_bures.py:177 | T tests/test_mendel_bures.py:70
+  whiten -> mendel_bures.py:79 | T tests/test_mendel_bures.py:63
+@@ infra.pg.mendel_core
+  Atlas -> mendel_core.py:186 | T tests/test_mendel_mn7_job.py:141
+  Manifest -> mendel_core.py:126 | T tests/test_mendel_core.py:274
+  bh_fdr -> mendel_core.py:436 | T tests/test_mendel_core.py:164
+  clears_at_k_hops -> mendel_core.py:411 | T tests/test_mendel_core.py:139
+  commit_sha -> mendel_core.py:88 | T tests/test_mendel_core.py:309
+  energy_match_report -> mendel_core.py:564 | T tests/test_mendel_core.py:387
+  energy_matched_control -> mendel_core.py:464 | T tests/test_mendel_core.py:374
+  energy_matched_control_gram -> mendel_core.py:490 | T tests/test_mendel_core.py:396
+  exceeds_band -> mendel_core.py:423 | T tests/test_mendel_core.py:146
+  load_activation_eigenbank -> mendel_core.py:516 | T tests/test_mendel_core.py:478
+  paired_delta_ci -> mendel_core.py:291 | T tests/test_mendel_core.py:75
+  permutation_pvalue -> mendel_core.py:365 | T tests/test_mendel_core.py:100
+  permutation_pvalue_multi -> mendel_core.py:315 | T tests/test_mendel_core.py:450
+  provenance -> mendel_core.py:57 | T tests/test_mendel_core.py:297
+  sha256_file -> mendel_core.py:95 | T tests/test_mendel_core.py:253
+  sink_energy_share -> mendel_core.py:548 | T tests/test_mendel_core.py:420
+@@ infra.pg.mendel_critic
+  average_rank -> mendel_critic.py:19 | T tests/test_mendel_critic.py:18
+  corpus_perplexity -> mendel_critic.py:155 | T tests/test_mendel_critic.py:149
+  loglog_slope -> mendel_critic.py:118 | T tests/test_mendel_critic.py:126
+  paired_bootstrap -> mendel_critic.py:70 | T tests/test_mendel_critic.py:85
+  perplexity_from_window_nll -> mendel_critic.py:139 | T tests/test_mendel_critic.py:149
+  ratio_bootstrap -> mendel_critic.py:81 | T tests/test_mendel_critic.py:91
+  reproduction_verdict -> mendel_critic.py:162 | T tests/test_mendel_critic.py:166
+  slope_window_sweep -> mendel_critic.py:127 | T tests/test_mendel_critic.py:131
+  spearman -> mendel_critic.py:43 | T tests/test_mendel_bures.py:70
+  spearman_exact_p -> mendel_critic.py:53 | T tests/test_mendel_critic.py:69
+  threshold_fragility -> mendel_critic.py:96 | T tests/test_mendel_critic.py:112
+@@ infra.pg.mendel_program
+  arm -> mendel_program.py:136 | T tests/test_mendel_mn16b_job.py:65
+  check_verdict -> mendel_program.py:141 | T tests/test_mendel_core.py:45
+@@ infra.pg.mendel_sinkform
+  consistency_floor -> mendel_sinkform.py:209 | T tests/test_mendel_critic.py:176
+  membership_at_horizon -> mendel_sinkform.py:259 | T tests/test_mendel_critic.py:210
+  r_from_consistency -> mendel_sinkform.py:221 | T tests/test_mendel_critic.py:183
+  t_star_map -> mendel_sinkform.py:246 | T tests/test_mendel_critic.py:201
+@@ infra.pg.mendel_transport
+  bank_address -> mendel_transport.py:36 | T tests/test_mendel_transport.py:32
+  colocation_cell -> mendel_transport.py:199 | T tests/test_mendel_mn13_job.py:300
+  column_write_energy -> mendel_transport.py:63 | T tests/test_mendel_transport.py:198
+  haar_address -> mendel_transport.py:47 | T tests/test_mendel_transport.py:42
+  hop_sink_address -> mendel_transport.py:96 | T tests/test_mendel_transport.py:75
+  instrument_is_void -> mendel_transport.py:301 | T tests/test_mendel_transport.py:276
+  jaccard -> mendel_transport.py:? | T tests/test_mendel_transport.py:75
+  mn1_verdict -> mendel_transport.py:257 | T tests/test_mendel_mn1_job.py:186
+  mn2_verdict -> mendel_transport.py:276 | T tests/test_mendel_transport.py:307
+  planted_colocation -> mendel_transport.py:228 | T tests/test_mendel_mn6_job.py:81
+  score_address -> mendel_transport.py:42 | T tests/test_mendel_mn1_job.py:205
+  shuffle_transport -> mendel_transport.py:171 | T tests/test_mendel_transport.py:206
+  split_half_stability -> mendel_transport.py:109 | T tests/test_mendel_transport.py:108
+  transport_cell -> mendel_transport.py:130 | T tests/test_mendel_transport.py:144
+@@ infra.pg.mercator_arch
+  ArchConfig -> mercator_arch.py:74 | T infra/pg/tests/test_mercator_instruments.py:502
+  adoption_angles -> mercator_arch.py:493 | T infra/pg/tests/test_mercator_instruments.py:516
+  audit_inventory -> mercator_arch.py:41 | T infra/pg/tests/test_mercator_instruments.py:484
+  equal_val_loss_match -> mercator_arch.py:550 | T infra/pg/tests/test_mercator_instruments.py:533
+  leverage_in_out -> mercator_arch.py:519 | T infra/pg/tests/test_mercator_instruments.py:527
+  max_abs_activation -> mercator_arch.py:534 | T infra/pg/tests/test_mercator_instruments.py:544
+@@ infra.pg.mercator_assemble
+  damage_forecast -> mercator_assemble.py:46 | T infra/pg/tests/test_mercator_instruments.py:434
+  leave_one_out -> mercator_assemble.py:119 | T infra/pg/tests/test_mercator_instruments.py:452
+  merge_prediction_table -> mercator_assemble.py:194 | T infra/pg/tests/test_mercator_instruments.py:467
+  recipe_class -> mercator_assemble.py:61 | T infra/pg/tests/test_mercator_instruments.py:443
+  within_factor -> mercator_assemble.py:148 | T infra/pg/tests/test_mercator_instruments.py:452
+@@ infra.pg.mercator_compress
+  compress -> mercator_compress.py:64 | T infra/pg/tests/test_mercator_instruments.py:390
+  convergence_readout -> mercator_compress.py:122 | T infra/pg/tests/test_mercator_instruments.py:420
+  excluded_columns -> mercator_compress.py:41 | T infra/pg/tests/test_mercator_instruments.py:390
+  matched_bandwidth_check -> mercator_compress.py:94 | T infra/pg/tests/test_mercator_instruments.py:390
+  sink_energy_share -> mercator_compress.py:103 | T infra/pg/tests/test_mercator_instruments.py:411
+@@ infra.pg.mercator_core
+  Atlas -> mercator_core.py:198 | T infra/pg/tests/test_mercator_core.py:72
+  Expectations -> mercator_core.py:? | T infra/pg/tests/test_mercator_core.py:72
+  check_controls -> mercator_core.py:? | T infra/pg/tests/test_mercator_core.py:345
+  check_dose_grid -> mercator_core.py:? | T infra/pg/tests/test_mercator_instruments.py:327
+  check_instance_types -> mercator_core.py:? | T infra/pg/tests/test_mercator_core.py:179
+  check_optimizer -> mercator_core.py:91 | T infra/pg/tests/test_mercator_core.py:170
+  graduate -> mercator_core.py:451 | T infra/pg/tests/test_mercator_core.py:262
+  provenance -> mercator_core.py:128 | T infra/pg/tests/test_mercator_core.py:328
+  random_reference_basis -> mercator_core.py:350 | T infra/pg/tests/test_mercator_core.py:122
+  readout_validity -> mercator_core.py:368 | T infra/pg/tests/test_mercator_core.py:134
+@@ infra.pg.mercator_erosion
+  amplitude_ladder -> mercator_erosion.py:173 | T infra/pg/tests/test_mercator_instruments.py:327
+  check_sweep -> mercator_erosion.py:36 | T infra/pg/tests/test_mercator_instruments.py:280
+  decay_constant -> mercator_erosion.py:96 | T infra/pg/tests/test_mercator_instruments.py:307
+  fit_decay_vs_traffic -> mercator_erosion.py:125 | T infra/pg/tests/test_mercator_instruments.py:317
+  matched_motion_partner -> mercator_erosion.py:187 | T infra/pg/tests/test_mercator_instruments.py:334
+  retained_fraction -> mercator_erosion.py:72 | T infra/pg/tests/test_mercator_instruments.py:298
+  stamp -> mercator_erosion.py:46 | T infra/pg/tests/test_mercator_instruments.py:298
+@@ infra.pg.mercator_format
+  affordable_incumbent_rank -> mercator_format.py:163 | T infra/pg/tests/test_mercator_instruments.py:869
+  assert_roundtrip -> mercator_format.py:99 | T infra/pg/tests/test_mercator_instruments.py:360
+  bytes_breakdown -> mercator_format.py:111 | T infra/pg/tests/test_mercator_instruments.py:373
+  capability_vs_bytes -> mercator_format.py:192 | T infra/pg/tests/test_mercator_instruments.py:869
+  pareto_wins -> mercator_format.py:242 | T infra/pg/tests/test_mercator_instruments.py:869
+  roundtrip -> mercator_format.py:76 | T infra/pg/tests/test_mercator_instruments.py:347
+@@ infra.pg.mercator_gauge
+  align_rotation -> mercator_gauge.py:179 | T infra/pg/tests/test_mercator_instruments.py:636
+  assert_function_preserved -> mercator_gauge.py:265 | T infra/pg/tests/test_mercator_instruments.py:646
+  fold_gain_into -> mercator_gauge.py:80 | T infra/pg/tests/test_mercator_instruments.py:571
+  function_preservation -> mercator_gauge.py:208 | T infra/pg/tests/test_mercator_instruments.py:646
+  gemma_effective_gain -> mercator_gauge.py:44 | T infra/pg/tests/test_mercator_instruments.py:571
+  hadamard_rotation -> mercator_gauge.py:138 | T infra/pg/tests/test_mercator_instruments.py:620
+  orthogonality_error -> mercator_gauge.py:132 | T infra/pg/tests/test_mercator_instruments.py:636
+  permutation_rotation -> mercator_gauge.py:156 | T infra/pg/tests/test_mercator_instruments.py:620
+  plan_fold -> mercator_gauge.py:50 | T infra/pg/tests/test_mercator_instruments.py:592
+  rotate_pair -> mercator_gauge.py:118 | T infra/pg/tests/test_mercator_instruments.py:606
+@@ infra.pg.mercator_induction
+  head_read_energy -> mercator_induction.py:119 | T infra/pg/tests/test_mercator_instruments.py:253
+  head_slice -> mercator_induction.py:104 | T infra/pg/tests/test_mercator_instruments.py:243
+  induction_heads -> mercator_induction.py:85 | T infra/pg/tests/test_mercator_instruments.py:213
+  onset_step -> mercator_induction.py:139 | T infra/pg/tests/test_mercator_instruments.py:262
+  prefix_matching_score -> mercator_induction.py:60 | T infra/pg/tests/test_mercator_instruments.py:227
+  two_clock_overlay -> mercator_induction.py:169 | T infra/pg/tests/test_mercator_instruments.py:262
+@@ infra.pg.mercator_predict
+  compare_to_baselines -> mercator_predict.py:132 | T infra/pg/tests/test_mercator_instruments.py:166
+  consistency -> mercator_predict.py:47 | T infra/pg/tests/test_mercator_instruments.py:133
+  heldout_family_cell -> mercator_predict.py:163 | T infra/pg/tests/test_mercator_instruments.py:190
+  measured_address -> mercator_predict.py:112 | T tests/test_copernicus_f1.py:57
+  predict_address -> mercator_predict.py:106 | T infra/pg/tests/test_mercator_instruments.py:158
+  score_prediction -> mercator_predict.py:122 | T tests/test_copernicus_f1.py:57
+  sparsity_scaling_row -> mercator_predict.py:177 | T infra/pg/tests/test_mercator_instruments.py:200
+  suppression_score -> mercator_predict.py:80 | T infra/pg/tests/test_mercator_instruments.py:166
+@@ infra.pg.mercator_pretrain
+  BlockAdam -> mercator_pretrain.py:42 | T infra/pg/tests/test_mercator_instruments.py:808
+  adoption_angle -> mercator_pretrain.py:162 | T infra/pg/tests/test_mercator_instruments.py:837
+  consensus_from_snapshots -> mercator_pretrain.py:134 | T infra/pg/tests/test_mercator_instruments.py:851
+  haar_adoption_band -> mercator_pretrain.py:183 | T infra/pg/tests/test_mercator_instruments.py:837
+  sanctioned_block -> mercator_pretrain.py:115 | T infra/pg/tests/test_mercator_instruments.py:837
+@@ infra.pg.mercator_program
+  WaveBudget -> mercator_program.py:418 | T infra/pg/tests/test_mercator_program.py:98
+  arm_cap -> mercator_program.py:379 | T infra/pg/tests/test_mercator_program.py:90
+  arms_for -> mercator_program.py:323 | T infra/pg/tests/test_mercator_program.py:39
+  check_deps -> mercator_program.py:487 | T infra/pg/tests/test_mercator_program.py:168
+  coverage_table -> mercator_program.py:335 | T infra/pg/tests/test_mercator_program.py:17
+  render_coverage_md -> mercator_program.py:567 | T infra/pg/tests/test_mercator_program.py:177
+  uncovered -> mercator_program.py:364 | T infra/pg/tests/test_mercator_program.py:17
+  wave_cap_audit -> mercator_program.py:387 | T infra/pg/tests/test_mercator_program.py:90
+@@ infra.pg.mercator_rowgram
+  _eig_ascending -> mercator_rowgram.py:268 | T infra/pg/tests/test_mercator_instruments.py:62
+  assert_fits -> mercator_rowgram.py:154 | T infra/pg/tests/test_mercator_instruments.py:39
+  build_row_banks -> mercator_rowgram.py:192 | T infra/pg/tests/test_mercator_instruments.py:62
+  build_row_banks_from_extremes -> mercator_rowgram.py:165 | T infra/pg/tests/test_mercator_instruments.py:62
+  eig_extremes -> mercator_rowgram.py:299 | T infra/pg/tests/test_mercator_instruments.py:62
+  planted_rowspace_null -> mercator_rowgram.py:369 | T infra/pg/tests/test_mercator_instruments.py:32
+  row_avoidance -> mercator_rowgram.py:250 | T infra/pg/tests/test_mercator_instruments.py:62
+  row_avoidance_from_extremes -> mercator_rowgram.py:353 | T infra/pg/tests/test_mercator_instruments.py:62
+@@ infra.pg.mercator_train
+  damage_onset -> mercator_train.py:73 | T infra/pg/tests/test_mercator_instruments.py:747
+  gain_ladder -> mercator_train.py:63 | T infra/pg/tests/test_mercator_instruments.py:735
+  power_law_pickup -> mercator_train.py:144 | T infra/pg/tests/test_mercator_instruments.py:765
+  valve_saturation -> mercator_train.py:117 | T infra/pg/tests/test_mercator_instruments.py:794
+@@ infra.pg.quorum_core
+  adjudicate_quorum -> quorum_core.py:246 | T infra/pg/tests/test_quorum_core.py:212
+  bimodality_test -> quorum_core.py:179 | T infra/pg/tests/test_quorum_core.py:142
+  delta_nstar -> quorum_core.py:213 | T infra/pg/tests/test_quorum_core.py:159
+  inject_rank1_delta -> quorum_core.py:131 | T infra/pg/tests/test_quorum_core.py:86
+  necessary_rank -> quorum_core.py:74 | T infra/pg/tests/test_fulcrum_core.py:108
+  paired_delta_ci -> quorum_core.py:226 | T infra/pg/tests/test_quorum_core.py:159
+  redundancy_ratio -> quorum_core.py:220 | T infra/pg/tests/test_quorum_core.py:159
+  rho_break_from_null -> quorum_core.py:106 | T infra/pg/tests/test_quorum_core.py:74
+@@ infra.pg.recovery_transforms
+  answer_candidates -> recovery_transforms.py:123 | T infra/pg/tests/test_recovery_integration.py:78
+  answer_label -> recovery_transforms.py:117 | T infra/pg/tests/test_recovery_transforms.py:109
+  apply_transform -> recovery_transforms.py:146 | T infra/pg/tests/test_recovery_integration.py:90
+  content_hash -> recovery_transforms.py:195 | T infra/pg/tests/test_recovery_transforms.py:146
+  delta_rec -> recovery_transforms.py:214 | T infra/pg/tests/test_recovery_transforms.py:157
+  max_stat_bootstrap -> recovery_transforms.py:231 | T infra/pg/tests/test_recovery_transforms.py:171
+  r_recover -> recovery_transforms.py:205 | T infra/pg/tests/test_recovery_transforms.py:157
+  transform_set -> recovery_transforms.py:76 | T infra/pg/tests/test_recovery_integration.py:78
+  verdict -> recovery_transforms.py:280 | T infra/pg/tests/test_recovery_transforms.py:192
+@@ infra.pg.regrain_core
+  GrassmannBSF -> regrain_core.py:69 | T infra/pg/tests/test_regrain_core.py:109
+  ScaledAE -> regrain_core.py:220 | T infra/pg/tests/test_regrain_core.py:740
+  _batched_orthonormalize_ -> regrain_core.py:47 | T infra/pg/tests/test_regrain_core.py:129
+  adjudicate_atom_handle -> regrain_core.py:642 | T infra/pg/tests/test_regrain_core.py:626
+  adjudicate_draws -> regrain_core.py:673 | T infra/pg/tests/test_regrain_core.py:654
+  adjudicate_sign -> regrain_core.py:694 | T infra/pg/tests/test_regrain_core.py:675
+  adjudicate_stream -> regrain_core.py:711 | T infra/pg/tests/test_regrain_core.py:695
+  b_dec_offset_ratio -> regrain_core.py:870 | T infra/pg/tests/test_regrain_core.py:234
+  blocks_covering_usage -> regrain_core.py:849 | T infra/pg/tests/test_regrain_core.py:234
+  canonicity_matched_jaccard_null -> regrain_core.py:617 | T infra/pg/tests/test_regrain_core.py:575
+  decoder_matrix -> regrain_core.py:268 | T infra/pg/tests/test_regrain_core.py:775
+  free_decoder_params -> regrain_core.py:396 | T infra/pg/tests/test_regrain_core.py:291
+  gen_planted_circle -> regrain_core.py:835 | T infra/pg/tests/test_regrain_core.py:234
+  grassmann_free_params -> regrain_core.py:391 | T infra/pg/tests/test_regrain_core.py:291
+  haar_rotation -> regrain_core.py:437 | T infra/pg/tests/test_regrain_core.py:399
+  load_bank_any -> regrain_core.py:292 | T infra/pg/tests/test_regrain_core.py:756
+  log2_binom -> regrain_core.py:334 | T infra/pg/tests/test_regrain_core.py:284
+  mdl_bits_per_token -> regrain_core.py:401 | T infra/pg/tests/test_regrain_core.py:306
+  mdl_spectra -> regrain_core.py:342 | T infra/pg/tests/test_regrain_core.py:362
+  quantize_step -> regrain_core.py:466 | T infra/pg/tests/test_regrain_core.py:481
+  r2_of -> regrain_core.py:455 | T infra/pg/tests/test_regrain_core.py:481
+  rate_bits -> regrain_core.py:317 | T infra/pg/tests/test_regrain_core.py:266
+  rotate_error -> regrain_core.py:447 | T infra/pg/tests/test_regrain_core.py:418
+  save_bank_any -> regrain_core.py:277 | T infra/pg/tests/test_regrain_core.py:756
+  sqrt_d_scale -> regrain_core.py:210 | T infra/pg/tests/test_regrain_core.py:732
+  stable_rank -> regrain_core.py:740 | T infra/pg/tests/test_regrain_core.py:714
+  stable_rank_haar_band -> regrain_core.py:748 | T infra/pg/tests/test_regrain_core.py:723
+  surrogate_at_canonicity -> regrain_core.py:563 | T infra/pg/tests/test_regrain_core.py:595
+  top_aligned_atoms -> regrain_core.py:607 | T infra/pg/tests/test_regrain_core.py:595
+  train_grassmann_bsf -> regrain_core.py:151 | T infra/pg/tests/test_regrain_core.py:775
+  uniform_random_union -> regrain_core.py:551 | T infra/pg/tests/test_regrain_core.py:535
+  unit_decoder -> regrain_core.py:600 | T infra/pg/tests/test_regrain_core.py:376
+  usage_matched_union -> regrain_core.py:533 | T infra/pg/tests/test_regrain_core.py:521
+  usage_strata -> regrain_core.py:518 | T infra/pg/tests/test_regrain_core.py:509
+@@ infra.pg.relaw
+  bh_fdr -> relaw.py:213 | T infra/pg/tests/test_relaw.py:178
+  insulated_update -> relaw.py:143 | T infra/pg/tests/test_relaw.py:146
+  law_verdict -> relaw.py:229 | T infra/pg/tests/test_relaw.py:217
+  loo_sign_stable -> relaw.py:193 | T infra/pg/tests/test_relaw.py:206
+  n_decoder_layers -> relaw.py:249 | T infra/pg/tests/test_relaw.py:243
+  pooled_principal_survival -> relaw.py:91 | T infra/pg/tests/test_relaw.py:84
+  principal_survival -> relaw.py:73 | T infra/pg/tests/test_relaw.py:65
+  project_grad -> relaw.py:121 | T infra/pg/tests/test_relaw.py:139
+  select_predictor_r -> relaw.py:181 | T infra/pg/tests/test_relaw.py:173
+  topk_subspace -> relaw.py:111 | T infra/pg/tests/test_relaw.py:146
+@@ infra.pg.relearn
+  adapter_target_names -> relearn.py:92 | T infra/pg/tests/test_relearn.py:108
+  attach_adapters -> relearn.py:286 | T infra/pg/tests/test_relearn.py:157
+  dedup_against_eval -> relearn.py:55 | T infra/pg/tests/test_relearn.py:62
+  format_qa -> relearn.py:38 | T infra/pg/tests/test_relearn.py:39
+  ladder_subset -> relearn.py:64 | T infra/pg/tests/test_reexpress_g0.py:273
+  letter_token_ids -> relearn.py:139 | T infra/pg/tests/test_w17_trainer.py:70
+  qa_item_hash -> relearn.py:33 | T infra/pg/tests/test_reexpress_g0.py:136
+  qa_train_step_batches -> relearn.py:160 | T infra/pg/tests/test_w17_trainer.py:98
+  retain_token_matched_slice -> relearn.py:267 | T infra/pg/tests/test_w17_trainer.py:152
+  shuffle_labels -> relearn.py:76 | T infra/pg/tests/test_relearn.py:87
+  train_adapter_qa -> relearn.py:169 | T infra/pg/tests/test_w17_trainer.py:105
+@@ infra.pg.reprice_stats
+  bootstrap_concordance -> reprice_stats.py:201 | T infra/pg/tests/test_reprice.py:207
+  bootstrap_cost_ratio -> reprice_stats.py:176 | T infra/pg/tests/test_reexpress_g0.py:192
+  cloze_correct -> reprice_stats.py:59 | T infra/pg/tests/test_reprice.py:98
+  cloze_predict -> reprice_stats.py:47 | T infra/pg/tests/test_latmech.py:208
+  concordance -> reprice_stats.py:135 | T infra/pg/tests/test_reexpress_g0.py:170
+  degenerate_cloze_filter -> reprice_stats.py:24 | T infra/pg/tests/test_reexpress_g0.py:136
+  paired_cluster_bootstrap -> reprice_stats.py:151 | T infra/pg/tests/test_reexpress_g0.py:179
+  recovery_cost -> reprice_stats.py:116 | T infra/pg/tests/test_reexpress_g0.py:151
+  recovery_fraction -> reprice_stats.py:80 | T infra/pg/tests/test_reexpress_g0.py:162
+  recovery_score -> reprice_stats.py:69 | T infra/pg/tests/test_reprice.py:128
+@@ infra.pg.sav_verdict
+  _auc_log2n -> sav_verdict.py:16 | T infra/pg/tests/test_sav_verdict.py:40
+  auc_weight_l2 -> sav_verdict.py:119 | T infra/pg/tests/test_sav_verdict.py:107
+  family_tests -> sav_verdict.py:91 | T infra/pg/tests/test_sav_verdict.py:51
+  sav_verdicts -> sav_verdict.py:133 | T infra/pg/tests/test_sav_verdict.py:51
+  savings_draws -> sav_verdict.py:28 | T infra/pg/tests/test_sav_verdict.py:51
+@@ infra.pg.savb
+  boot_spearman -> savb.py:89 | T tests/test_savb.py:59
+  delta_loo_perm -> savb.py:134 | T infra/pg/tests/test_relaw.py:217
+  l2_to_base -> savb.py:52 | T tests/test_savb.py:42
+  lmc_barrier -> savb.py:72 | T tests/test_savb.py:54
+  loo_r2 -> savb.py:126 | T infra/pg/tests/test_relaw.py:232
+  midpoint_decoder -> savb.py:65 | T tests/test_savb.py:42
+  spearman -> savb.py:78 | T tests/test_savb.py:59
+  subspace_overlap -> savb.py:45 | T tests/test_savb.py:30
+  topk_right_basis -> savb.py:37 | T tests/test_savb.py:30
+  wiki_prompts -> savb.py:28 | T tests/test_savb.py:9
+@@ infra.pg.sharpen
+  gate_bracket -> sharpen.py:71 | T tests/test_sharpen.py:36
+  paired_diff_s -> sharpen.py:42 | T tests/test_sharpen.py:24
+  pi0_verdict -> sharpen.py:84 | T tests/test_sharpen.py:43
+  s_vs_threshold -> sharpen.py:14 | T tests/test_sharpen.py:51
+@@ infra.pg.sink_clamp
+  bos_bias -> sink_clamp.py:38 | T infra/aws_pg/tests/test_sink_order.py:26
+  closest_level -> sink_clamp.py:79 | T infra/aws_pg/tests/test_sink_order.py:92
+  matched_mass_bias -> sink_clamp.py:50 | T infra/aws_pg/tests/test_sink_order.py:53
+  softmax_mass_after_bias -> sink_clamp.py:88 | T infra/aws_pg/tests/test_sink_order.py:78
+  suppress_bias -> sink_clamp.py:66 | T infra/aws_pg/tests/test_sink_order.py:61
+@@ infra.pg.stencil_core
+  adjudicate_stencil -> stencil_core.py:339 | T infra/pg/tests/test_stencil_core.py:271
+  attach_arm -> stencil_core.py:455 | T infra/pg/tests/test_stencil_core.py:304
+  attach_fixed_adapters -> stencil_core.py:176 | T infra/pg/tests/test_stencil_core.py:89
+  attach_free_lora -> stencil_core.py:400 | T infra/pg/tests/test_stencil_core.py:282
+  build_policy_basis -> stencil_core.py:69 | T infra/pg/tests/test_stencil_core.py:110
+  common_tau -> stencil_core.py:287 | T infra/pg/tests/test_stencil_core.py:197
+  composite_forgetting -> stencil_core.py:236 | T infra/pg/tests/test_stencil_core.py:170
+  contrast_range -> stencil_core.py:324 | T infra/pg/tests/test_stencil_core.py:217
+  interp_forget_at_gain -> stencil_core.py:260 | T infra/pg/tests/test_stencil_core.py:184
+  make_fixed_adapter -> stencil_core.py:124 | T infra/pg/tests/test_stencil_core.py:43
+  mark_full_ft_trainable -> stencil_core.py:421 | T infra/pg/tests/test_stencil_core.py:293
+  natural_write_census -> stencil_core.py:305 | T infra/pg/tests/test_stencil_core.py:206
+  random_orthonormal -> stencil_core.py:60 | T infra/pg/tests/test_stencil_core.py:126
+@@ infra.pg.subject_structure
+  gap_proxy_spearman -> subject_structure.py:68 | T infra/aws_pg/tests/test_subject_structure.py:34
+  is_spatial -> subject_structure.py:24 | T infra/aws_pg/tests/test_subject_structure.py:34
+  per_subject_accuracy -> subject_structure.py:30 | T infra/aws_pg/tests/test_subject_structure.py:21
+  spearman -> subject_structure.py:58 | T infra/aws_pg/tests/test_subject_structure.py:27
+@@ infra.pg.swap_back
+  boot_s_text -> swap_back.py:134 | T infra/pg/tests/test_xgen_swapback.py:196
+  random_decoder_state_dict -> swap_back.py:75 | T infra/pg/tests/test_xgen_swapback.py:117
+  row_shuffled_after -> swap_back.py:96 | T infra/pg/tests/test_xgen_swapback.py:131
+  s_text -> swap_back.py:126 | T infra/pg/tests/test_xgen_swapback.py:196
+  subset_by_hash -> swap_back.py:112 | T infra/pg/tests/test_w16_probes.py:347
+  swapback_state_dict -> swap_back.py:35 | T infra/pg/tests/test_xgen_swapback.py:80
+  theta_forget -> swap_back.py:153 | T infra/pg/tests/test_xgen_swapback.py:217
+@@ infra.pg.text_eval
+  _free_gen_em -> text_eval.py:719 | T infra/pg/tests/test_reexpress_g0.py:79
+  _match_to_option -> text_eval.py:685 | T infra/pg/tests/test_reexpress_g0.py:92
+  _normalize_answer -> text_eval.py:672 | T infra/pg/tests/test_reexpress_g0.py:44
+  _q_block -> text_eval.py:51 | T infra/pg/tests/test_recovery_integration.py:101
+  _q_block_cloze -> text_eval.py:472 | T infra/pg/tests/test_reexpress_g0.py:102
+  _score_cloze_window -> text_eval.py:496 | T infra/pg/tests/test_reexpress_g0.py:109
+  _subject_header -> text_eval.py:46 | T infra/pg/tests/test_recovery_integration.py:101
+  mmlu_freegen -> text_eval.py:725 | T infra/pg/tests/test_reexpress_g0.py:79
+@@ infra.pg.trainscaffold
+  at_floor_tost -> trainscaffold.py:113 | T infra/pg/tests/test_trainscaffold.py:101
+  cell_state -> trainscaffold.py:121 | T infra/pg/tests/test_trainscaffold.py:106
+  generalizes -> trainscaffold.py:107 | T infra/pg/tests/test_trainscaffold.py:95
+  go_nogo -> trainscaffold.py:130 | T infra/pg/tests/test_trainscaffold.py:112
+  grad_in_removed_dyad_fraction -> trainscaffold.py:50 | T infra/pg/tests/test_trainscaffold.py:46
+  reachability_verdict -> trainscaffold.py:140 | T infra/pg/tests/test_trainscaffold.py:118
+  rf_novel_joint_boot -> trainscaffold.py:73 | T infra/pg/tests/test_trainscaffold.py:80
+  trainscaffold_verdict -> trainscaffold.py:153 | T infra/pg/tests/test_trainscaffold.py:141
+@@ infra.pg.w14_localize
+  _decoder_key -> w14_localize.py:61 | T infra/pg/tests/test_w14_localize.py:93
+  construction_audit -> w14_localize.py:289 | T infra/pg/tests/test_w14_localize.py:147
+  decoder_keys -> w14_localize.py:66 | T infra/pg/tests/test_w14_localize.py:20
+  effective_rank_energy -> w14_localize.py:170 | T infra/pg/tests/test_w14_localize.py:240
+  matched_numel_random_keys -> w14_localize.py:142 | T infra/pg/tests/test_w14_localize.py:93
+  module_keys -> w14_localize.py:72 | T infra/pg/tests/test_w14_localize.py:20
+  norm_keys -> w14_localize.py:84 | T infra/pg/tests/test_w14_localize.py:47
+  numel_of -> w14_localize.py:137 | T infra/pg/tests/test_w14_localize.py:93
+  reset_overrides -> w14_localize.py:97 | T infra/pg/tests/test_w14_localize.py:83
+  restore_svd_graft -> w14_localize.py:353 | T infra/pg/tests/test_w14_localize.py:261
+  shuffled_reset_overrides -> w14_localize.py:120 | T infra/pg/tests/test_w14_localize.py:108
+  subspace_AB -> w14_localize.py:223 | T infra/pg/tests/test_w14_localize.py:240
+  subspace_feasible -> w14_localize.py:189 | T infra/pg/tests/test_w14_localize.py:195
+@@ infra.pg.w15_carrier
+  base_after_rank_corr -> w15_carrier.py:168 | T infra/pg/tests/test_w15_carrier.py:105
+  decoder_keys -> w15_carrier.py:? | T infra/pg/tests/test_w15_carrier.py:32
+  direction_scores -> w15_carrier.py:88 | T infra/pg/tests/test_w15_carrier.py:44
+  dw_svd -> w15_carrier.py:76 | T infra/pg/tests/test_w15_carrier.py:44
+  edge_saliency -> w15_carrier.py:216 | T infra/pg/tests/test_w15_carrier.py:126
+  energy_indices -> w15_carrier.py:108 | T infra/pg/tests/test_w15_carrier.py:67
+  energy_topk_count -> w15_carrier.py:227 | T infra/pg/tests/test_w15_carrier.py:133
+  grad_out_of_span_frac -> w15_carrier.py:340 | T infra/pg/tests/test_w15_carrier.py:186
+  graft_from_indices -> w15_carrier.py:129 | T infra/pg/tests/test_w15_carrier.py:67
+  install_verdict -> w15_carrier.py:394 | T infra/pg/tests/test_w15_carrier.py:219
+  module_keys -> w15_carrier.py:? | T infra/pg/tests/test_w15_carrier.py:32
+  overlap_maps -> w15_carrier.py:264 | T infra/pg/tests/test_w15_carrier.py:149
+  permuted_overlap -> w15_carrier.py:269 | T infra/pg/tests/test_w15_carrier.py:154
+  plant_disjoint -> w15_carrier.py:375 | T infra/pg/tests/test_w15_carrier.py:149
+  plant_identical -> w15_carrier.py:360 | T infra/pg/tests/test_w15_carrier.py:144
+  pooled_analytic_null -> w15_carrier.py:308 | T infra/pg/tests/test_w15_carrier.py:166
+  pooled_overlap -> w15_carrier.py:291 | T infra/pg/tests/test_w15_carrier.py:177
+  pooled_permuted_null -> w15_carrier.py:320 | T infra/pg/tests/test_w15_carrier.py:166
+  random_rotation_graft -> w15_carrier.py:155 | T infra/pg/tests/test_w15_carrier.py:92
+  rank_select -> w15_carrier.py:117 | T infra/pg/tests/test_w15_carrier.py:44
+  recon_residual -> w15_carrier.py:201 | T infra/pg/tests/test_w15_carrier.py:117
+  retention_verdict -> w15_carrier.py:408 | T infra/pg/tests/test_w15_carrier.py:226
+  selection_norm -> w15_carrier.py:145 | T infra/pg/tests/test_w15_carrier.py:92
+  svd_fp64 -> w15_carrier.py:66 | T infra/pg/tests/test_latmech.py:70
+  topk_mask -> w15_carrier.py:241 | T infra/pg/tests/test_w15_carrier.py:133
+@@ infra.pg.w16_probes
+  arm_a_paired_diff -> w16_probes.py:355 | T infra/pg/tests/test_w16_probes.py:292
+  bh_fdr -> w16_probes.py:400 | T infra/pg/tests/test_w16_probes.py:309
+  brier_per_item -> w16_probes.py:172 | T infra/pg/tests/test_w16_probes.py:186
+  cell_null_band -> w16_probes.py:311 | T infra/pg/tests/test_w16_probes.py:275
+  delta_s -> w16_probes.py:241 | T infra/pg/tests/test_w16_probes.py:230
+  fake_quant_tensor -> w16_probes.py:72 | T infra/pg/tests/test_w16_probes.py:50
+  grid_points -> w16_probes.py:253 | T infra/pg/tests/test_w16_probes.py:240
+  is_confirmation -> w16_probes.py:214 | T infra/pg/tests/test_reexpress_g0.py:262
+  is_discovery -> w16_probes.py:210 | T infra/pg/tests/test_reexpress_g0.py:262
+  is_grid_subset -> w16_probes.py:218 | T infra/pg/tests/test_reexpress_g0.py:262
+  margin_per_item -> w16_probes.py:157 | T infra/pg/tests/test_w16_probes.py:179
+  max_null_band -> w16_probes.py:281 | T infra/pg/tests/test_w16_probes.py:246
+  noise_decoder_ -> w16_probes.py:107 | T infra/pg/tests/test_w16_probes.py:142
+  one_sided_p -> w16_probes.py:340 | T infra/pg/tests/test_w16_probes.py:246
+  probe_param_names -> w16_probes.py:43 | T infra/pg/tests/test_w16_probes.py:103
+  quantize_decoder_ -> w16_probes.py:87 | T infra/pg/tests/test_w16_probes.py:109
+  rank_auc -> w16_probes.py:186 | T infra/pg/tests/test_w16_probes.py:195
+  reinit_lm_layer_ -> w16_probes.py:128 | T infra/pg/tests/test_reexpress_g0.py:240
+  restore_probe_params_ -> w16_probes.py:57 | T infra/pg/tests/test_w16_probes.py:120
+  seed_mean_delta_s -> w16_probes.py:348 | T infra/pg/tests/test_w16_probes.py:286
+  snapshot_probe_params -> w16_probes.py:51 | T infra/pg/tests/test_w16_probes.py:120
+@@ infra.pg.w17_verdict
+  delta_eq -> w17_verdict.py:70 | T infra/pg/tests/test_w17_verdict.py:101
+  paired_arm_diff_s -> w17_verdict.py:28 | T infra/pg/tests/test_w17_verdict.py:46
+  per_seed_s -> w17_verdict.py:59 | T infra/pg/tests/test_w17_verdict.py:109
+  seed_mean_items -> w17_verdict.py:20 | T infra/pg/tests/test_w17_verdict.py:109
+  w17_verdicts -> w17_verdict.py:102 | T infra/pg/tests/test_w17_verdict.py:96
+@@ infra.vast.parallax.audit_interface_interaction
+  build_audit -> audit_interface_interaction.py:33 | T infra/vast/parallax/tests/test_training_interface_interaction.py:194
+@@ infra.vast.parallax.audit_localization_panel
+  audit -> audit_localization_panel.py:14 | T infra/vast/tests/test_parallax_localization.py:291
+@@ infra.vast.parallax.audit_localization_rescue_panel
+  audit -> audit_localization_rescue_panel.py:21 | T infra/vast/tests/test_parallax_localization.py:291
+@@ infra.vast.parallax.audit_scalar_operator_panel
+  audit -> audit_scalar_operator_panel.py:21 | T infra/vast/tests/test_parallax_scalar_operator.py:131
+@@ infra.vast.parallax.behavioral_common
+  adjudicate_range -> behavioral_common.py:204 | T infra/vast/tests/test_parallax_behavioral.py:88
+  energy_audit -> behavioral_common.py:99 | T infra/vast/tests/test_parallax_behavioral.py:35
+  make_field -> behavioral_common.py:54 | T infra/vast/tests/test_parallax_behavioral.py:35
+  select_amplitude -> behavioral_common.py:134 | T infra/vast/tests/test_parallax_behavioral.py:72
+  select_target_stratified -> behavioral_common.py:17 | T infra/vast/tests/test_parallax_behavioral.py:28
+  sign_flip_mde -> behavioral_common.py:177 | T infra/vast/tests/test_parallax_behavioral.py:83
+@@ infra.vast.parallax.behavioral_localization
+  adjudicate_localization -> behavioral_localization.py:191 | T infra/vast/tests/test_parallax_localization.py:87
+  equal_total_energy_rms -> behavioral_localization.py:111 | T infra/vast/tests/test_parallax_localization.py:38
+  prefix_location_masks -> behavioral_localization.py:83 | T infra/vast/tests/test_parallax_localization.py:26
+  select_localization_amplitude -> behavioral_localization.py:26 | T infra/vast/tests/test_parallax_localization.py:97
+  total_energy_audit -> behavioral_localization.py:130 | T infra/vast/tests/test_parallax_localization.py:38
+@@ infra.vast.parallax.behavioral_model
+  affected_prefix_mask -> behavioral_model.py:113 | T infra/vast/tests/test_parallax_behavioral.py:145
+  site_hook -> behavioral_model.py:41 | T infra/vast/tests/test_parallax_behavioral.py:122
+  suffix_metrics -> behavioral_model.py:125 | T infra/vast/tests/test_parallax_behavioral.py:136
+@@ infra.vast.parallax.g1_common
+  assert_comparison_legal -> g1_common.py:178 | T infra/vast/tests/test_parallax_g1.py:134
+  identity_replay -> g1_common.py:135 | T infra/vast/tests/test_parallax_g1.py:117
+  tensor_fingerprint -> g1_common.py:78 | T infra/vast/tests/test_parallax_g1.py:111
+@@ infra.vast.parallax.genealogy_weights
+  canonical_storage_equal -> genealogy_weights.py:42 | T infra/vast/tests/test_parallax_control.py:504
+  displacement_metrics -> genealogy_weights.py:79 | T infra/vast/tests/test_parallax_control.py:515
+  displacement_sums -> genealogy_weights.py:58 | T infra/vast/tests/test_parallax_control.py:515
+  gemma_to_paligemma -> genealogy_weights.py:25 | T infra/vast/tests/test_parallax_control.py:485
+  paligemma_to_pi -> genealogy_weights.py:29 | T infra/vast/tests/test_parallax_control.py:485
+  siglip_to_paligemma -> genealogy_weights.py:19 | T infra/vast/tests/test_parallax_control.py:485
+  triadic_displacement_metrics -> genealogy_weights.py:118 | T infra/vast/tests/test_parallax_control.py:525
+  triadic_displacement_sums -> genealogy_weights.py:89 | T infra/vast/tests/test_parallax_control.py:525
+@@ infra.vast.parallax.graft_common
+  assert_vision_state_compatible -> graft_common.py:251 | T infra/vast/tests/test_parallax_graft.py:119
+  candidate_rows -> graft_common.py:68 | T infra/vast/tests/test_parallax_graft.py:57
+  discovery_range -> graft_common.py:174 | T infra/vast/tests/test_parallax_graft.py:102
+  item_scores -> graft_common.py:110 | T infra/vast/tests/test_parallax_graft.py:85
+  select_discovery_panel -> graft_common.py:25 | T infra/vast/tests/test_parallax_graft.py:34
+  shuffled_patch_features -> graft_common.py:270 | T infra/vast/tests/test_parallax_graft.py:126
+  suffix_log_likelihoods -> graft_common.py:90 | T infra/vast/tests/test_parallax_graft.py:73
+  wrong_image_map -> graft_common.py:50 | T infra/vast/tests/test_parallax_graft.py:50
+@@ infra.vast.parallax.materialize_localization_panel
+  materialize -> materialize_localization_panel.py:28 | T infra/vast/tests/test_parallax_localization.py:291
+@@ infra.vast.parallax.materialize_scalar_operator_panel
+  materialize -> materialize_scalar_operator_panel.py:17 | T infra/vast/tests/test_parallax_scalar_operator.py:131
+@@ infra.vast.parallax.parallax_adjudicate
+  graft_world -> parallax_adjudicate.py:6 | T infra/vast/tests/test_parallax_control.py:343
+  operator_world -> parallax_adjudicate.py:23 | T infra/vast/tests/test_parallax_control.py:343
+@@ infra.vast.parallax.parallax_entities
+  frozen_entities -> parallax_entities.py:31 | T infra/vast/tests/test_parallax_control.py:290
+@@ infra.vast.parallax.parallax_operator
+  bilinear_symmetry_error -> parallax_operator.py:34 | T infra/vast/tests/test_parallax_control.py:319
+  central_directional_derivative -> parallax_operator.py:18 | T infra/vast/tests/test_parallax_control.py:319
+  linearity_error -> parallax_operator.py:42 | T infra/vast/tests/test_parallax_control.py:319
+@@ infra.vast.parallax.parallax_towers
+  key_role -> parallax_towers.py:12 | T infra/vast/tests/test_parallax_control.py:332
+  replacement_plan -> parallax_towers.py:22 | T infra/vast/tests/test_parallax_control.py:332
+@@ infra.vast.parallax.scalar_operator
+  adjudicate_scalar_operator -> scalar_operator.py:63 | T infra/vast/tests/test_parallax_scalar_operator.py:88
+  categorical_fisher_apply -> scalar_operator.py:12 | T infra/vast/tests/test_parallax_scalar_operator.py:24
+  categorical_fisher_rayleigh -> scalar_operator.py:18 | T infra/vast/tests/test_parallax_scalar_operator.py:24
+  deterministic_directions -> scalar_operator.py:22 | T infra/vast/tests/test_parallax_scalar_operator.py:46
+@@ infra.vast.parallax.scalar_operator_audit
+  recompute -> scalar_operator_audit.py:40 | T infra/vast/tests/test_parallax_scalar_operator.py:215
+@@ infra.vast.parallax.training_common
+  assert_trainable_contract -> training_common.py:107 | T infra/vast/parallax/tests/test_training_common.py:91
+  atomic_training_checkpoint -> training_common.py:191 | T infra/vast/parallax/tests/test_training_common.py:218
+  causal_suffix_loss -> training_common.py:26 | T infra/vast/parallax/tests/test_training_common.py:83
+  deterministic_batches -> training_common.py:52 | T infra/vast/parallax/tests/test_training_common.py:147
+  mechanical_adjudicate -> training_common.py:325 | T infra/vast/parallax/tests/test_training_common.py:202
+  named_parameter_sha256 -> training_common.py:91 | T infra/vast/parallax/tests/test_training_common.py:147
+  optimizer_state_sha256 -> training_common.py:259 | T infra/vast/parallax/tests/test_training_common.py:147
+  restore_training_checkpoint -> training_common.py:230 | T infra/vast/parallax/tests/test_training_common.py:218
+  schedule_sha256 -> training_common.py:251 | T infra/vast/parallax/tests/test_training_common.py:147
+  train_steps -> training_common.py:265 | T infra/vast/parallax/tests/test_training_common.py:147
+@@ infra.vast.parallax.training_interface_control
+  audit_equal_suffix_counts -> training_interface_control.py:190 | T infra/vast/parallax/tests/test_training_interface_control.py:104
+  causal_suffix_loss_per_example -> training_interface_control.py:120 | T infra/vast/parallax/tests/test_training_interface_control.py:73
+  one_update_per_example -> training_interface_control.py:152 | T infra/vast/parallax/tests/test_training_interface_control.py:80
+  remap_rows -> training_interface_control.py:77 | T infra/vast/parallax/tests/test_training_interface_control.py:41
+  semantic_summary -> training_interface_control.py:243 | T infra/vast/parallax/tests/test_training_interface_control.py:130
+  validate_codebooks -> training_interface_control.py:45 | T infra/vast/parallax/tests/test_training_interface_control.py:34
+@@ infra.vast.parallax.training_interface_control.CODEBOOKS
+  items -> training_interface_control.py:? | T infra/vast/parallax/tests/test_training_interface_interaction.py:120
+  values -> training_interface_control.py:? | T infra/vast/parallax/tests/test_training_interface_control.py:34
+@@ infra.vast.parallax.training_interface_control_cell
+  _aggregate_adjudication -> training_interface_control_cell.py:138 | T infra/vast/parallax/tests/test_training_interface_control_cell.py:62
+@@ infra.vast.parallax.training_interface_control_primary_cell
+  _validate_primary_config -> training_interface_control_primary_cell.py:28 | T infra/vast/parallax/tests/test_training_interface_control_primary_cell.py:77
+  run -> training_interface_control_primary_cell.py:106 | T infra/vast/parallax/tests/test_training_interface_control_primary_cell.py:128
+@@ infra.vast.parallax.training_interface_interaction
+  compare_snapshots -> training_interface_interaction.py:173 | T infra/vast/parallax/tests/test_training_interface_interaction.py:178
+  double_center -> training_interface_interaction.py:123 | T infra/vast/parallax/tests/test_training_interface_interaction.py:69
+@@ infra.vast.parallax.training_interface_tokenizer_preflight
+  audit_processor -> training_interface_tokenizer_preflight.py:30 | T infra/vast/parallax/tests/test_training_interface_tokenizer_preflight.py:65
+@@ scripts.mendel_energy_match_recompute
+  sign_test_p -> mendel_energy_match_recompute.py:94 | T tests/test_mendel_report.py:61
+@@ scripts.mendel_report
+  audit -> mendel_report.py:55 | T tests/test_mendel_report.py:20
+  read_ledger -> mendel_report.py:33 | T tests/test_mendel_report.py:53

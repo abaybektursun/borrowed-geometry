@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontier Lineage Ledger</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Serif:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f5; --bg-2:#eef1ee; --ink:#14202b; --ink-2:#4d5a66; --ink-3:#7c8790;
+  --rule:#d3d9d6; --accent:#2a78d6; --accent-ink:#1c5cab; --accent-soft:#dce9f9;
+  --flag:#b45309; --flag-soft:#fbeedb; --grid:#e3e7e4;
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#151a1f; --bg-2:#1c2228; --ink:#e8ecee; --ink-2:#a3adb5; --ink-3:#8a949c;
+    --rule:#2b343c; --accent:#3987e5; --accent-ink:#86b6ef; --accent-soft:#1c2f47;
+    --flag:#f5a524; --flag-soft:#3a2a10; --grid:#232b32;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#151a1f; --bg-2:#1c2228; --ink:#e8ecee; --ink-2:#a3adb5; --ink-3:#8a949c;
+  --rule:#2b343c; --accent:#3987e5; --accent-ink:#86b6ef; --accent-soft:#1c2f47;
+  --flag:#f5a524; --flag-soft:#3a2a10; --grid:#232b32;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55}
+main{max-width:1120px;margin:0 auto;padding:40px 24px 80px}
+header{display:grid;gap:10px;padding-bottom:28px;border-bottom:1px solid var(--rule);margin-bottom:36px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+h1{font-family:var(--serif);font-weight:600;font-size:38px;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h3{font-family:var(--sans);font-weight:600;font-size:15px;margin:22px 0 8px}
+p{max-width:70ch;margin:0 0 12px}
+section{display:grid;gap:14px;padding:32px 0;border-top:1px solid var(--rule)}
+section:first-of-type{border-top:0;padding-top:0}
+.lede{font-size:17px;max-width:70ch}
+.verdict{display:grid;gap:14px;padding:22px 24px;background:var(--bg-2);border-left:3px solid var(--accent)}
+.verdict p{margin:0}
+.verdict strong{font-weight:600}
+ul{margin:0 0 12px;padding-left:20px;max-width:75ch}
+li{margin:0 0 6px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.pick{padding:16px 18px;border:1px solid var(--rule);display:grid;gap:6px;align-content:start}
+.pick .k{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.pick .v{font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.25}
+.pick .d{font-size:14px;color:var(--ink-2)}
+.tablewrap{overflow-x:auto;border:1px solid var(--rule)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--rule)}
+th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);background:var(--bg-2);white-space:nowrap;position:sticky;top:0}
+td.num{font-family:var(--mono);white-space:nowrap}
+td.name{font-weight:600;white-space:nowrap}
+tr.hi td{background:var(--accent-soft)}
+tr.closed td{color:var(--ink-2)}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:1px 6px;border:1px solid var(--rule);border-radius:2px;color:var(--ink-2);white-space:nowrap}
+.tag.yes{border-color:var(--accent);color:var(--accent-ink)}
+.tag.flag{border-color:var(--flag);color:var(--flag);background:var(--flag-soft)}
+.note{font-size:13px;color:var(--ink-2);max-width:80ch}
+.chain{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.chain:last-child{border-bottom:0}
+.chain .rank{font-family:var(--mono);font-size:13px;color:var(--ink-2);padding-top:3px}
+.chain .stages{font-family:var(--mono);font-size:13.5px;line-height:1.5}
+.chain .stages b{font-weight:500;color:var(--accent-ink)}
+.chain .meta{font-size:13.5px;color:var(--ink-2);margin-top:4px}
+.chain .meta em{font-style:normal;color:var(--ink)}
+.arrow{color:var(--ink-3);padding:0 4px}
+figure{margin:0;display:grid;gap:10px}
+figcaption{font-size:13px;color:var(--ink-2);max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:13px;color:var(--ink-2);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:11px;height:11px;border-radius:50%;display:inline-block}
+.sw.acc{background:var(--accent)}
+.sw.gry{background:var(--ink-3)}
+.sw.dia{width:10px;height:10px;border-radius:0;transform:rotate(45deg);border:2px solid var(--ink-3);background:transparent}
+.sw.line{width:22px;height:0;border-top:2px dashed var(--accent);border-radius:0}
+.chartbox{position:relative;border:1px solid var(--rule);background:var(--bg);padding:6px}
+svg{width:100%;height:auto;display:block;font-family:var(--sans)}
+.tip{position:absolute;pointer-events:none;background:var(--bg-2);border:1px solid var(--rule);padding:8px 10px;font-size:12.5px;line-height:1.4;max-width:260px;display:none;z-index:2}
+.tip b{font-weight:600}
+.tip .m{font-family:var(--mono);color:var(--ink-2)}
+.src{font-size:13px;color:var(--ink-2);columns:2;column-gap:32px;max-width:none}
+.src li{break-inside:avoid;margin-bottom:5px}
+a{color:var(--accent-ink);text-decoration:none;border-bottom:1px solid var(--rule)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:6px;vertical-align:middle}
+@media (max-width:640px){h1{font-size:30px}.src{columns:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<main>
+<header>
+  <div class="eyebrow">Open-weight models · September 2, 2026 · every number read at its source artifact that day</div>
+  <h1>Frontier Lineage Ledger</h1>
+  <p class="lede">Which open-weight models at or near the frontier have a production-grade <em>public</em> fine-tune on top, the way Gemma became PaliGemma became π0. With parameters, hard-benchmark standing, fine-tune cost, and inference cost.</p>
+</header>
+
+<section>
+  <h2>Verdict</h2>
+  <div class="verdict">
+    <p><strong>No open model in September 2026 is both frontier-capable and carries a Gemma → PaliGemma → π0 style public fine-tune chain.</strong> The two requirements select different models.</p>
+    <p><strong>Capability frontier (open):</strong> Kimi K3, GLM-5.3, Qwen3.8-2.4T, DeepSeek V4-Pro. They trail the closed frontier by about 8 Epoch Capabilities Index points, roughly four months. Three of the four ship no pre-instruct base and have no public fine-tune by anyone.</p>
+    <p><strong>Clean multi-stage fine-tune chain at frontier scale:</strong> only NVIDIA Nemotron 3 Ultra (seven same-shape BF16 checkpoints from one base) and, with a precision confound on the experts, DeepSeek V4-Pro (MIT, base public, four official releases).</p>
+    <p><strong>LLM → VLM → VLA with every stage public:</strong> exists only on 2B to 8B bases. The largest open manipulation-VLA backbone is Qwen3-VL-8B. Nothing sits on any 2026 base of 27B or more.</p>
+  </div>
+  <div class="picks">
+    <div class="pick"><div class="k">If capability is the must-have</div><div class="v">DeepSeek V4-Pro-Base → V4-Pro → 0813</div><div class="d">1.6T / 49B active, MIT. ARC-AGI-2 61.3%, SWE-bench Verified 96.4%. Cheapest frontier inference ($1.32 / $3.96). Attention and trunk deltas clean; expert deltas mix FP8 → FP4 requantization with training.</div></div>
+    <div class="pick"><div class="k">If a clean delta ladder is the must-have</div><div class="v">Nemotron 3 Ultra 550B-A55B</div><div class="d">Base → post-trained → GenRM → five Teacher specialists. Byte-identical configs, all BF16, OpenMDW license, NVIDIA-published LoRA recipe. Weaker model: AA Intelligence Index 38 vs 60 for K3. Text only.</div></div>
+    <div class="pick"><div class="k">If the LLM → VLM → VLA shape is the must-have</div><div class="v">Qwen3-4B → Molmo2-4B → Molmo2-ER → MolmoAct2</div><div class="d">Ai2, May 2026. Apache end to end, identical 36-layer text tower at every stage, five computable deltas, real Franka 87% and third-party bimanual evals. Runner-up for production weight: NVIDIA GR00T N1.7 on Qwen3-VL-2B.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Pareto frontier: capability against inference price</h2>
+  <figure>
+    <div class="legend">
+      <span><i class="sw acc"></i> Open, public pre-instruct base + official same-shape post-train</span>
+      <span><i class="sw gry"></i> Open, no public base or no public fine-tune</span>
+      <span><i class="sw dia"></i> Closed reference</span>
+      <span><i class="sw line"></i> Open Pareto frontier</span>
+    </div>
+    <div class="chartbox" id="chartbox">
+      <svg id="pareto" viewBox="0 0 900 480" role="img" aria-label="Scatter of Artificial Analysis Intelligence Index against output price per million tokens, log scale"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <figcaption>y: Artificial Analysis Intelligence Index v4.1.1 (independent, read 2026-09-02). x: output price per 1M tokens on the model creator's API where one exists, otherwise the cheapest reputable host (log scale). The dashed line joins the non-dominated open models. Kimi K3 ties GLM-5.3 on this index at 3.4× the price, but leads it on FrontierMath (72.2 vs 68.8) and Humanity's Last Exam (47 vs 42), so the frontier membership depends on which hard benchmark you weight.</figcaption>
+  </figure>
+  <p class="note">Other cost axes point the same way. ARC-AGI-2 cost per task: DeepSeek V4-Flash 61.4% at $0.042, V4-Pro 61.3% at $0.60, Kimi K3 60.4% at $1.59, Inkling 36.5% at $0.64; closed: GPT-5.6 Sol 92.5% at $1.44, Claude Fable 5.1 90.0% at $4.49. Cost to run the Artificial Analysis index: GLM-5.3-Flash $0.09, V4-Flash $0.11, V4-Pro $0.27, GLM-5.3 $0.68, Qwen3.8-2.4T $0.81, K3 $0.84; Claude Fable 5.1 $3.69.</p>
+</section>
+
+<section>
+  <h2>Open models: size, provenance, hard benchmarks, price</h2>
+  <p class="note">Benchmarks are independent runs unless tagged <span class="tag">L</span> (lab self-report). Saturated or contaminated suites are excluded. FrontierMath is Epoch's error-corrected v2 private set; SWE-bench Verified is the Vals AI run (near saturation, ranking noisy above 90); ARC-AGI-2 is the ARC Prize semi-private set. METR has measured no open model. Prices are $ per 1M tokens, input / output. Highlighted rows have a public pre-instruct base and an official same-shape post-train.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr>
+      <th>Model</th><th>Weights</th><th>Params total / active</th><th>License</th><th>Base public</th><th>Public same-shape fine-tunes</th>
+      <th>AA Index</th><th>HLE</th><th>ARC-AGI-2 (% · $/task)</th><th>SWE-bench V</th><th>FrontierMath T1-3</th><th>ECI</th><th>Creator API $/M</th><th>Hosted LoRA $/M train</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="name">Kimi K3</td><td class="num">2026-07-27</td><td class="num">2.8T / 104B</td><td>Kimi K3 (custom)</td><td><span class="tag flag">no · MXFP4 only</span></td><td>none</td><td class="num">60</td><td class="num">47</td><td class="num">60.4 · $1.59</td><td class="num">93.4</td><td class="num">72.2</td><td class="num">157.7</td><td class="num">3.00 / 15.00</td><td class="num">Fireworks 10 (LoRA)</td></tr>
+      <tr><td class="name">GLM-5.3</td><td class="num">2026-08-27</td><td class="num">753B / ~40B</td><td>GLM-5.3 (custom)</td><td><span class="tag">no</span></td><td>GLM-5.2 → 5.3 (same base, BF16)</td><td class="num">60</td><td class="num">42</td><td class="num">—</td><td class="num">95.4</td><td class="num">68.8</td><td class="num">155.3</td><td class="num">1.40 / 4.40</td><td class="num">Tinker 14.58</td></tr>
+      <tr><td class="name">Qwen3.8-2.4T-A95B</td><td class="num">2026-08-12</td><td class="num">2.4T / 95B</td><td>Qwen3.8-Max (custom)</td><td><span class="tag">no</span></td><td>none</td><td class="num">58</td><td class="num">42</td><td class="num">—</td><td class="num">85.6</td><td class="num">74.7</td><td class="num">156.6</td><td class="num">2.00 / 6.00</td><td class="num">not offered anywhere</td></tr>
+      <tr><td class="name">GLM-5.3-Flash</td><td class="num">2026-08-26</td><td class="num">321B / 18B</td><td>MIT</td><td><span class="tag">no</span></td><td>none</td><td class="num">57</td><td class="num">40</td><td class="num">—</td><td class="num">92.0</td><td class="num">—</td><td class="num">—</td><td class="num">0.15 / 0.50</td><td class="num">not offered</td></tr>
+      <tr class="hi"><td class="name">DeepSeek V4-Pro-0813</td><td class="num">2026-08-13</td><td class="num">1.6T / 49B</td><td>MIT</td><td><span class="tag yes">yes</span></td><td>Base → Pro → DSpark → 0813 <span class="tag flag">FP8→FP4 experts</span></td><td class="num">53</td><td class="num">41</td><td class="num">61.3 · $0.60</td><td class="num">96.4</td><td class="num">64.6</td><td class="num">155.4</td><td class="num">1.32 / 3.96</td><td class="num">Fireworks 10 (LoRA, 8×B300)</td></tr>
+      <tr class="hi"><td class="name">DeepSeek V4-Flash-0731</td><td class="num">2026-07-31</td><td class="num">284B / 13B</td><td>MIT</td><td><span class="tag yes">yes</span></td><td>Base → Flash → 0731 → Flash-Vision-Exp (adds vision, Aug 31)</td><td class="num">52</td><td class="num">39</td><td class="num">61.4 · $0.042</td><td class="num">88.8</td><td class="num">57.5</td><td class="num">—</td><td class="num">0.44 / 1.32</td><td class="num">Fireworks 5.20 · Together 6</td></tr>
+      <tr><td class="name">Qwen3.8-27B</td><td class="num">2026-08-14</td><td class="num">27B dense</td><td>Apache-2.0</td><td><span class="tag">no</span></td><td>none on 3.8; Microsoft Fara1.5 and Ai2 tmax sit on Qwen3.5 / 3.6-27B</td><td class="num">52</td><td class="num">34</td><td class="num">—</td><td class="num">86.0</td><td class="num">—</td><td class="num">—</td><td class="num">0.50 / 3.00</td><td class="num">Together 1.50 · Fireworks 3</td></tr>
+      <tr><td class="name">MiniMax-M3</td><td class="num">2026-06-12</td><td class="num">427B / 23B</td><td>MiniMax Community</td><td><span class="tag">no</span></td><td>none</td><td class="num">45</td><td class="num">39</td><td class="num">—</td><td class="num">75.0</td><td class="num">—</td><td class="num">147</td><td class="num">0.30 / 1.20</td><td class="num">Fireworks ~10 (tier inferred)</td></tr>
+      <tr class="hi"><td class="name">Kimi K2.7-Code</td><td class="num">2026-06-11</td><td class="num">1T / 32B</td><td>Modified MIT</td><td><span class="tag yes">K2-Base (Jul 2025)</span></td><td>K2-Base → Instruct → Thinking → K2.5 (+vision) → K2.6 → K2.7-Code <span class="tag flag">INT4 from Thinking on</span></td><td class="num">43</td><td class="num">35</td><td class="num">—</td><td class="num">78.2</td><td class="num">—</td><td class="num">—</td><td class="num">0.66 / 3.40 (OpenRouter)</td><td class="num">Together 15 · Tinker 4.84 (K2.6)</td></tr>
+      <tr><td class="name">Inkling</td><td class="num">2026-07-14</td><td class="num">975B / 41B</td><td>Apache-2.0</td><td><span class="tag">no</span></td><td>none official</td><td class="num">42</td><td class="num">32</td><td class="num">36.5 · $0.64</td><td class="num">77.6</td><td class="num">—</td><td class="num">—</td><td class="num">1.00 / 4.05</td><td class="num">Tinker 11.22</td></tr>
+      <tr class="hi"><td class="name">Nemotron 3 Ultra</td><td class="num">2026-06-04</td><td class="num">550B / 55B</td><td>OpenMDW-1.1</td><td><span class="tag yes">yes, BF16</span></td><td>Base → post → GenRM → 5 Teachers, configs identical</td><td class="num">38</td><td class="num">28</td><td class="num">—</td><td class="num">69.0</td><td class="num">—</td><td class="num">—</td><td class="num">0.50 / 2.20 (DeepInfra)</td><td class="num">Tinker 10.96 (promo 5.48)</td></tr>
+      <tr class="hi"><td class="name">MiMo-V2.5-Pro</td><td class="num">2026-04-27</td><td class="num">1.02T / 42B</td><td>MIT</td><td><span class="tag yes">yes, FP8</span></td><td>Base → Pro, config identical</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">0.30 / 0.61 (OpenRouter)</td><td class="num">none found</td></tr>
+      <tr><td class="name">Muse Glimmer 30B</td><td class="num">2026-08-09</td><td class="num">30B dense</td><td>Apache-2.0</td><td><span class="tag yes">base + assistant</span></td><td>distilled from closed Muse Spark; no domain tunes</td><td class="num">35</td><td class="num">22</td><td class="num">—</td><td class="num">76.0 <span class="tag">L</span></td><td class="num">—</td><td class="num">—</td><td class="num">0.30 / 1.10 (OpenRouter)</td><td class="num">none found</td></tr>
+      <tr><td class="name">Gemma 4 31B</td><td class="num">2026-03-11</td><td class="num">31B dense</td><td>Apache-2.0</td><td><span class="tag yes">pt + it</span></td><td>pt → it only; no Google domain tune on Gemma 4 yet</td><td class="num">30</td><td class="num">24</td><td class="num">—</td><td class="num">66.6 <span class="tag">L</span></td><td class="num">—</td><td class="num">—</td><td class="num">0.13 / 0.38 (DeepInfra)</td><td class="num">Together 1.50 · Fireworks 3</td></tr>
+      <tr><td class="name">gpt-oss-120b</td><td class="num">2025-08-04</td><td class="num">117B / 5.1B</td><td>Apache-2.0</td><td><span class="tag">no</span></td><td>→ gpt-oss-safeguard-120b (identical config); no 2026 successor</td><td class="num">24</td><td class="num">20</td><td class="num">—</td><td class="num">33.6</td><td class="num">—</td><td class="num">—</td><td class="num">0.15 / 0.60 (Groq)</td><td class="num">Tinker 0.74 · Together 5</td></tr>
+      <tr class="closed"><td class="name">Claude Fable 5.1 (closed)</td><td class="num">2026-09-01</td><td class="num">undisclosed</td><td>—</td><td>—</td><td>—</td><td class="num">66</td><td class="num">59</td><td class="num">90.0 · $4.49</td><td class="num">95.0 (Fable 5)</td><td class="num">90.2</td><td class="num">163.0</td><td class="num">10.00 / 50.00</td><td class="num">not offered</td></tr>
+      <tr class="closed"><td class="name">GPT-5.6 Sol (closed)</td><td class="num">2026-07-09</td><td class="num">undisclosed</td><td>—</td><td>—</td><td>—</td><td class="num">61</td><td class="num">49</td><td class="num">92.5 · $1.44</td><td class="num">96.2</td><td class="num">89.1</td><td class="num">161.7</td><td class="num">4.00 / 20.00 (AA listing)</td><td class="num">—</td></tr>
+      <tr class="closed"><td class="name">Gemini 3.7 Flash (closed)</td><td class="num">2026-08-13</td><td class="num">undisclosed</td><td>—</td><td>—</td><td>—</td><td class="num">56</td><td class="num">48</td><td class="num">84.6 · $0.25</td><td class="num">80.8</td><td class="num">71.6</td><td class="num">157.3</td><td class="num">0.75 / 3.75 (AA listing)</td><td class="num">—</td></tr>
+      <tr class="closed"><td class="name">Grok 4.6 (closed)</td><td class="num">2026-08-12</td><td class="num">undisclosed</td><td>—</td><td>—</td><td>—</td><td class="num">61</td><td class="num">43</td><td class="num">67.1 · $0.76</td><td class="num">95.6</td><td class="num">66.0</td><td class="num">156.3</td><td class="num">2.00 / 6.00 (AA listing)</td><td class="num">—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Also open but not in the table: LongCat-2.0 (Meituan, 1.6T / 48B, MIT, no base), Tencent Hy3 (295B / 21B, Apache, preview-base public) and Hy4-preview (770B / 49B, no base), Qwen3.5-397B-A17B (Apache, AA Index 34, no base), Mistral Large 3 675B (Apache, base public, Nov 2025), Inkling-Small (276B / 12B, AA Index 41). Do not exist as of this date: DeepSeek R2, Llama 5, OLMo 4, gpt-oss-2, MedGemma 2, GLM-5.5, Kimi K3 base weights.</p>
+</section>
+
+<section>
+  <h2>Fine-tune chains with every stage public</h2>
+  <p class="note">Each chain was checked at the artifact: config.json and safetensors index diffed between stages. "Clean" means identical tensor shapes and the same released precision at both ends. Ranked within each group by base modernity and size, seriousness of the fine-tune, and cleanliness of the delta.</p>
+
+  <h3>Frontier-scale language chains (public pre-instruct base)</h3>
+  <div>
+    <div class="chain"><div class="rank">1</div><div><div class="stages"><b>Nemotron-3-Ultra-550B-A55B-Base-BF16</b><span class="arrow">→</span>Ultra-BF16 (SFT → async GRPO → MOPD)<span class="arrow">→</span>Ultra-GenRM<span class="arrow">→</span>Nemotron-Labs-Teacher × 5 (Aug 14)</div><div class="meta"><em>550B / 55B, OpenMDW-1.1, Jun 2026.</em> Configs byte-identical across all seven; all BF16. NVIDIA NeMo LoRA recipe at 32×H100 or 16×GB200. The only frontier-scale base with more than one official same-shape fine-tune. Cost: AA Index 38, HLE 28, no ARC or FrontierMath run.</div></div></div>
+    <div class="chain"><div class="rank">2</div><div><div class="stages"><b>DeepSeek-V4-Pro-Base</b><span class="arrow">→</span>V4-Pro (domain experts SFT + GRPO, then on-policy distillation)<span class="arrow">→</span>V4-Pro-DSpark<span class="arrow">→</span>V4-Pro-0813</div><div class="meta"><em>1.6T / 49B, MIT, Apr → Aug 2026.</em> Only config difference Base → Pro is expert dtype FP8 → FP4, so routed-expert deltas are quantization-confounded; attention, norms, embeddings are FP8 at both ends. Pro → 0813 is same-precision; 0813 adds 4,676 speculative-decoding tensors under the MTP stack. No third-party major-lab tune. Same pattern for V4-Flash (284B / 13B), whose Aug 31 Vision-Exp release adds a vision encoder and aligner: the only 2026 LLM → VLM step above 100B with a public base.</div></div></div>
+    <div class="chain"><div class="rank">3</div><div><div class="stages"><b>Kimi-K2-Base</b><span class="arrow">→</span>K2-Instruct<span class="arrow">→</span>K2-Thinking (INT4 QAT)<span class="arrow">→</span>K2.5 (15T-token continued pretraining + MoonViT vision)<span class="arrow">→</span>K2.6<span class="arrow">→</span>K2.7-Code (Jun 2026)</div><div class="meta"><em>1T / 32B, Modified MIT, Jul 2025 → Jun 2026.</em> Text trunk dimensions identical throughout: a language base that became a vision-language model and then a coding specialist, the closest structural echo of Gemma → PaliGemma → specialist at trillion scale. Precision changes FP8 → INT4 at K2-Thinking, so the base-to-K2.5 delta is confounded; K2.5 → K2.6 → K2.7 are same-precision. Kimi K3 (2.8T) restarts with no base and MXFP4-only weights.</div></div></div>
+    <div class="chain"><div class="rank">4</div><div><div class="stages"><b>MiMo-V2.5-Pro-Base</b><span class="arrow">→</span>MiMo-V2.5-Pro (SFT → domain RL → MOPD)</div><div class="meta"><em>1.02T / 42B, MIT, Apr 2026, both FP8, identical config.</em> Largest MIT base-to-post pair with no precision change. Not yet on the hard-benchmark leaderboards used here; no third-party tunes.</div></div></div>
+    <div class="chain"><div class="rank">5</div><div><div class="stages"><b>Mistral-Large-3-675B-Base-2512</b><span class="arrow">→</span>Instruct-2512-BF16 · <b>Hy3-preview-Base</b><span class="arrow">→</span>Hy3 (Jul 2026) · <b>Nemotron-3-Super-120B-Base</b><span class="arrow">→</span>Super · <b>Qwen3-Coder-Next-Base</b> (80B / 3B)<span class="arrow">→</span>Qwen3-Coder-Next</div><div class="meta">Same-shape pairs at 80B to 675B. Mistral's is the largest Apache base but Nov 2025 and in Mistral-native tensor layout. Qwen3-Coder-Next is the only 2026 Qwen chain with a public base; Qwen3.5 / 3.6 / 3.8 at 27B and above ship no base.</div></div></div>
+    <div class="chain"><div class="rank">—</div><div><div class="stages">Fine-tune on a post-trained parent, no pre-instruct base: <b>GLM-5.2</b><span class="arrow">→</span>GLM-5.3 (753B, BF16 both, MIT → custom) · <b>gpt-oss-120b</b><span class="arrow">→</span>gpt-oss-safeguard-120b · <b>Qwen3.5-27B</b><span class="arrow">→</span>Microsoft Fara1.5-27B (computer use, Jul 2026) · <b>Qwen3.6-27B</b><span class="arrow">→</span>Ai2 tmax-27b (RL, Jun 2026), Tencent UI-Mate-27B · <b>Qwen3-VL-32B</b><span class="arrow">→</span>NVIDIA Cosmos-Reason2-32B</div><div class="meta">Serious major-lab tunes whose parent is itself post-trained. Useful for post-train-to-specialist deltas, not for base-to-production.</div></div></div>
+  </div>
+
+  <h3>LLM → VLM → VLA chains, all weights public</h3>
+  <div>
+    <div class="chain"><div class="rank">1</div><div><div class="stages"><b>Qwen3-4B-Instruct-2507</b><span class="arrow">→</span>Molmo2-4B<span class="arrow">→</span>Molmo2-ER<span class="arrow">→</span>MolmoAct2-Pretrain<span class="arrow">→</span>MolmoAct2<span class="arrow">→</span>LIBERO / DROID / BimanualYAM / SO100 fine-tunes</div><div class="meta"><em>Ai2, May 2026, Apache-2.0 end to end.</em> Identical 36-layer, 2560-hidden text tower at every stage; five computable deltas in safetensors. VLM weights trained in place, with the flow action expert attached through per-layer keys and values. LIBERO 97.2, real Franka 87.1% average, third-party Cortex bimanual eval, Stanford wet-lab deployment. <em>Best structural analog of Gemma → PaliGemma → π0 on a 2025 base.</em></div></div></div>
+    <div class="chain"><div class="rank">2</div><div><div class="stages"><b>Qwen3-1.7B</b><span class="arrow">→</span>Qwen3-VL-2B-Instruct<span class="arrow">→</span>Cosmos-Reason2-2B<span class="arrow">→</span>GR00T-N1.7-3B<span class="arrow">→</span>DROID / LIBERO / SimplerEnv / GR00T-H surgical</div><div class="meta"><em>NVIDIA, Feb 2026.</em> LLM and vision tower fully tuned, but only the first 16 of 28 LLM layers are retained, so the delta covers layers 0 to 15 plus the ViT. Humanoid G1 deployments, surgical variant across seven platforms, LeRobot integration, ~73K downloads a month. Flags: README says Apache while the card says NVIDIA Open Model License; Cosmos-Reason2 is gated.</div></div></div>
+    <div class="chain"><div class="rank">3</div><div><div class="stages"><b>Qwen3-4B</b><span class="arrow">→</span>Qwen3-VL-4B-Instruct<span class="arrow">→</span>Xiaomi-Robotics-1-5B<span class="arrow">→</span>RoboCasa365 fine-tune</div><div class="meta"><em>Xiaomi, Jul 28 2026, Apache-2.0.</em> 100K hours of UMI pretraining; first on RoboCasa365 (57.4 vs 46.6 prior) and RoboDojo; 75% out-of-box real-robot success in unseen scenes. Full Qwen3-VL tensor layout kept. Whether the VLM was updated during VLA training is implied, not stated: compute the delta before relying on it. Base checkpoint is a DeepSpeed state file.</div></div></div>
+    <div class="chain"><div class="rank">4</div><div><div class="stages"><b>Hunyuan-1.8B</b><span class="arrow">→</span>HY-Embodied-0.5 (mixture-of-transformers VLM)<span class="arrow">→</span>Hy-Embodied-0.5-VLA-UMI<span class="arrow">→</span>RoboTwin fine-tune</div><div class="meta"><em>Tencent, Jun 2026, Apache-2.0 on the VLA.</em> VLM tuned (vision encoder unfrozen), 370M flow expert added. RoboTwin 2.0 state of the art (90.9), four real platforms. Mixture-of-transformers layout makes tensor matching messier.</div></div></div>
+    <div class="chain"><div class="rank">5</div><div><div class="stages"><b>Qwen3-4B</b><span class="arrow">→</span>Qwen3-VL-4B<span class="arrow">→</span>LingBot-VLA 2.0 6B (Ant Group, Jul 2026, 60K h) · PRTS-4B (TeleAI, cleanest tensor names, CC BY-NC) · <b>Qwen3-8B</b><span class="arrow">→</span>Qwen3-VL-8B<span class="arrow">→</span>RLDX-1 (largest open VLA backbone; only top-4 LLM layers tuned; non-commercial)</div><div class="meta">Secondary chains: verify whether the VLM moved before investing.</div></div></div>
+    <div class="chain"><div class="rank">—</div><div><div class="stages">Natively multimodal base, two-stage: <b>Qwen3.5-2B-Base</b><span class="arrow">→</span>Qwen3.5-2B<span class="arrow">→</span>Galaxea G0.5 (Jun 2026; unified autoregressive actor; DROID zero-shot 82.5, LIBERO 98.9, BEHAVIOR-1K 31.4; non-commercial, .pt) / InternVLA-A1.5 / tau-0-vla · <b>Gemma-3-4B-pt</b><span class="arrow">→</span>it<span class="arrow">→</span>Dexmal DM0.5</div><div class="meta">Strongest 2026 real-robot numbers among open VLAs, but the LLM → VLM stage collapses into base → instruct.</div></div></div>
+    <div class="chain"><div class="rank">—</div><div><div class="stages">Incumbent: <b>Gemma-2B</b><span class="arrow">→</span>PaliGemma-3B<span class="arrow">→</span>π0 / π0-FAST / π0.5</div><div class="meta">Physical Intelligence has released nothing open since π0.5; π*0.6 and later are closed. Gemini Robotics 2, ByteDance GR-3 and AgiBot GO-2 are closed. GigaBrain-0.7 (Aug 2026) is the only new PaliGemma-2-based open VLA.</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Fine-tuning cost</h2>
+  <p class="note">Hosted prices are $ per 1M training tokens for LoRA SFT unless noted, read from provider pricing pages. Self-hosted footprints use the vendor-stated number where one exists and otherwise the estimate rule of about 2.35 GB per billion parameters for BF16 LoRA and 0.59 GB for QLoRA, marked <span class="tag">E</span>. Derived $/M assumes H100 on-demand at $3.30 to $4.30 per GPU-hour and the measured throughput anchors (NeMo 70B LoRA 2,750 tok/s per H100; ms-swift 235B-A22B LoRA 430 to 1,170 tok/s per GPU). GPU rental on 2026-09-02: H100 $3.3 to 4.3 on demand, spot $1.3 to 2.5; H200 $4.5 to 6; B200 $6.1 to 7.2, spot $3 to 4.3; B300 $7.5 to 7.9; AWS roughly double.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Size class</th><th>Models</th><th>BF16 LoRA footprint</th><th>QLoRA footprint</th><th>Self-hosted $/M train</th><th>50M-token run</th><th>Hosted $/M train</th></tr></thead>
+    <tbody>
+      <tr><td class="name">2 to 3T MoE</td><td>Kimi K3, Qwen3.8-2.4T</td><td class="num">~96 H100 or 40 B200 <span class="tag">E</span></td><td class="num">24 H100 or 16 B200 <span class="tag">E</span></td><td class="num">0.9 to 2.4 <span class="tag">E</span></td><td class="num">$50 to 120 + weight loading</td><td class="num">K3: Fireworks 10 managed, 32.55 serverless · Qwen3.8-2.4T: none</td></tr>
+      <tr><td class="name">~1T MoE</td><td>V4-Pro, Inkling, K2.7-Code, MiMo-V2.5-Pro</td><td class="num">32 H100 or 16 B200 <span class="tag">E</span>; Fireworks runs V4-Pro on 8×B300</td><td class="num">8 H200 or 4 B200 <span class="tag">E</span></td><td class="num">0.46 to 1.2 <span class="tag">E</span></td><td class="num">$25 to 60</td><td class="num">V4-Pro Fireworks 10 · Inkling Tinker 11.22 · K2.6 Tinker 4.84, Together 15</td></tr>
+      <tr><td class="name">400 to 750B MoE</td><td>Nemotron 3 Ultra, GLM-5.3, MiniMax-M3, Qwen3.5-397B</td><td class="num">16 to 24 H100; NVIDIA states 32 H100 or 16 GB200 for Ultra</td><td class="num">4 to 8 H100</td><td class="num">0.3 to 1.5 <span class="tag">E</span></td><td class="num">$16 to 40</td><td class="num">Ultra Tinker 10.96 · GLM-5.3 Tinker 14.58 · GLM-5.2 Fireworks 10, Together 40 · Qwen3.5-397B Tinker 6.60</td></tr>
+      <tr><td class="name">120 to 320B MoE</td><td>V4-Flash, GLM-5.3-Flash, gpt-oss-120b, Qwen3.8-Flash-Next, Hy3</td><td class="num">3 to 8 H100; Fireworks V4-Flash on 4×B300; gpt-oss-120b 210 GB</td><td class="num">1 H100 (gpt-oss-120b 65 GB); V4-Flash NVFP4 experts-only on 2×B200</td><td class="num">0.15 to 0.6 <span class="tag">E</span></td><td class="num">$8 to 20</td><td class="num">V4-Flash Fireworks 5.20, Together 6 · gpt-oss-120b Tinker 0.74, Together 5 · GLM-5.3-Flash: none</td></tr>
+      <tr><td class="name">27 to 31B dense</td><td>Qwen3.8-27B, Gemma 4 31B, Muse Glimmer</td><td class="num">1 H100 (Unsloth: 64 to 76 GB)</td><td class="num">one 24 GB GPU (22 to 26 GB)</td><td class="num">0.13 to 0.24</td><td class="num">$7 to 12</td><td class="num">Together 1.50 · Fireworks 3 · Tinker 4.10</td></tr>
+      <tr><td class="name">3 to 7B VLA</td><td>π0, π0.5, GR00T N1.7, MolmoAct2</td><td class="num">1 GPU (OpenPI LoRA above 22.5 GB; GR00T at least 40 GB)</td><td class="num">—</td><td class="num">per run</td><td class="num">$5 to 17 (SmolVLA 4 GPU-h; π0 LoRA 1.3 to 2.7 h)</td><td class="num">—</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">Hosted fine-tuning shifted between June and September 2026: Together removed Qwen3-235B and 480B, DeepSeek V3 and R1, Kimi K2 and K2.5, GLM-4.x, Llama 405B and Gemma 3 from its fine-tune list on July 29 and discontinued serverless LoRA inference (adapters now need dedicated endpoints at $3.99/h H100, $8.99/h B200); Fireworks raised on-demand GPU rates on September 1 (H100 $8, B200 $13, B300 $15 to 20) and added Kimi K3 and DeepSeek V4-Pro as LoRA-tunable; Tinker retired Qwen3-235B, Qwen3-32B, all Llama and Kimi K2.5. Nowhere offers fine-tuning of Qwen3.8-2.4T, GLM-5.3-Flash or Muse Glimmer.</p>
+</section>
+
+<section>
+  <h2>Gaps and confounds to carry into any study</h2>
+  <ul>
+    <li><strong>Kimi K3</strong> ships only MXFP4 quantization-aware-trained weights. There is no BF16 master and no base, so no base-to-production delta exists to compute.</li>
+    <li><strong>Qwen3.8</strong> has no pre-instruct base at any size from 27B up, and no hosted or documented fine-tune path for the 2.4T model. Its 27B is Apache and the best small target, but every major-lab tune sits on the older Qwen3.5 / 3.6-27B.</li>
+    <li><strong>DeepSeek V4</strong> released Base with FP8 experts and every post-train with FP4 experts. Dequantize both before differencing experts, and treat the expert delta as an upper bound; the non-expert delta is clean.</li>
+    <li><strong>Nemotron 3 Ultra</strong> is the cleanest ladder but is not on the capability frontier (AA Index 38 vs 60), is text-only, and its 1M context claim is 262K in config.</li>
+    <li><strong>Gemma 4</strong> has base and instruct at every size but no Google domain tune yet: MedGemma 1.5 and TranslateGemma are still Gemma 3 architecture, DiffusionGemma is a new architecture, MedGemma 2 does not exist.</li>
+    <li><strong>No VLA on a frontier base.</strong> The largest open manipulation-VLA backbone is Qwen3-VL-8B (non-commercial, top-4 layers only). Closed labs hold the frontier VLAs: π*0.6 and later, Gemini Robotics 2, GR-3, Helix. The forward-looking bet is DeepSeek V4-Flash-Vision-Exp: a public-base 284B VLM that a VLA could be built on.</li>
+    <li><strong>Benchmark coverage.</strong> ARC-AGI-2 is untested for 9 of 16 open models and ARC-AGI-3 has zero open entries. Lab-reported Terminal-Bench 2.1 numbers run 10 to 20 points above Vals' independent run. Gemma 4 SWE-bench figures come from a competitor's model card. METR has measured no open model.</li>
+    <li><strong>Licenses.</strong> Kimi K3, Qwen3.8-2.4T and GLM-5.3 moved from MIT-style to bespoke licenses with model-as-a-service revenue clauses ($20M, $50M, $10B respectively). Research use is unaffected.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Sources</h2>
+  <ul class="src">
+    <li>Hugging Face model cards, config.json and safetensors indexes for every model named (deepseek-ai, moonshotai, Qwen, zai-org, MiniMaxAI, nvidia, thinkingmachines, google, meta-models, openai, XiaomiMiMo, tencent, allenai, XiaomiRobotics, robbyant, TeleEmbodied, RLWRLD, OpenGalaxea, lerobot, TRI-ML orgs)</li>
+    <li>Epoch AI benchmarks.csv, eci_scores.csv, all_ai_models.csv (dashboard updated 2026-09-02); FrontierMath v2 pages</li>
+    <li>METR time-horizons page and benchmark_results_1_1.yaml</li>
+    <li>ARC Prize leaderboard and evaluations.json; Artificial Analysis Intelligence Index v4.1.1, HLE, GDPval-AA; Vals AI SWE-bench Verified and Terminal-Bench 2.1; Scale SWE-bench Pro; tbench.ai; Arena text leaderboard</li>
+    <li>Pricing: api-docs.deepseek.com, platform.kimi.ai, alibabacloud.com Model Studio, docs.z.ai, platform.minimax.io, platform.claude.com/docs/en/about-claude/pricing, together.ai/pricing, fireworks.ai/pricing, deepinfra.com, baseten.co, openrouter.ai, tinker-docs.thinkingmachines.ai, mistral.ai/pricing</li>
+    <li>Fine-tuning: docs.together.ai fine-tuning-models, docs.fireworks.ai fine-tuning/models, Tinker model list, wandb.ai Training, Nebius Token Factory docs, AWS Bedrock and Azure Foundry docs</li>
+    <li>GPU rental: lambda.ai, runpod.io, console.vast.ai bundles API, nebius.com/prices, coreweave.com/pricing, verda.com/pricing, AWS Capacity Blocks pricing, getdeploying.com and Ornn indices</li>
+    <li>Footprints: Unsloth requirements and per-model train docs, Axolotl examples, LLaMA-Factory README, ms-swift docs, NVIDIA NeMo performance summary and Nemotron-3-Ultra cookbook, OpenPI README, Isaac-GR00T README, LeRobot docs</li>
+    <li>Papers: MolmoAct2 (2605.02881), Xiaomi-Robotics-1 (2607.15330), G0.5 (2608.11739), HY-Embodied-0.5 (2604.07430), VLA Foundry (2604.19728), Gemma 4 (2607.02770), Nemotron 3 Ultra technical report</li>
+  </ul>
+</section>
+</main>
+
+<script>
+(function(){
+  var data=[
+    {n:"Kimi K3",y:60,x:15,c:"gry",dx:8,dy:-8,d:"2.8T / 104B · $3 / $15 · no base"},
+    {n:"GLM-5.3",y:60,x:4.40,c:"gry",dx:-8,dy:-10,a:"end",d:"753B / 40B · $1.40 / $4.40 · no base"},
+    {n:"Qwen3.8-2.4T",y:58,x:6,c:"gry",dx:8,dy:14,d:"2.4T / 95B · $2 / $6 · no base"},
+    {n:"GLM-5.3-Flash",y:57,x:0.50,c:"gry",dx:8,dy:-8,d:"321B / 18B · $0.15 / $0.50 · no base"},
+    {n:"DeepSeek V4-Pro",y:53,x:3.96,c:"acc",dx:8,dy:-6,d:"1.6T / 49B · $1.32 / $3.96 · base public"},
+    {n:"DeepSeek V4-Flash",y:52,x:1.32,c:"acc",dx:-8,dy:-8,a:"end",d:"284B / 13B · $0.44 / $1.32 · base public"},
+    {n:"Qwen3.8-27B",y:52,x:3.00,c:"gry",dx:8,dy:14,d:"27B dense · $0.50 / $3 · no base"},
+    {n:"MiniMax-M3",y:45,x:1.20,c:"gry",dx:8,dy:-6,d:"427B / 23B · $0.30 / $1.20 · no base"},
+    {n:"Kimi K2.7-Code",y:43,x:3.40,c:"acc",dx:8,dy:4,d:"1T / 32B · $0.66 / $3.40 · K2-Base public (2025)"},
+    {n:"Inkling",y:42,x:4.05,c:"gry",dx:8,dy:14,d:"975B / 41B · $1 / $4.05 · no base"},
+    {n:"Inkling-Small",y:41,x:1.20,c:"gry",dx:-8,dy:12,a:"end",d:"276B / 12B · $0.30 / $1.20 · no base"},
+    {n:"Nemotron 3 Ultra",y:38,x:2.20,c:"acc",dx:8,dy:4,d:"550B / 55B · $0.50 / $2.20 · base + 6 same-shape tunes"},
+    {n:"Muse Glimmer 30B",y:35,x:1.10,c:"gry",dx:-8,dy:4,a:"end",d:"30B dense · $0.30 / $1.10 · base public, no domain tune"},
+    {n:"Qwen3.5-397B",y:34,x:2.34,c:"gry",dx:8,dy:12,d:"397B / 17B · $0.39 / $2.34 · no base"},
+    {n:"Gemma 4 31B",y:30,x:0.38,c:"gry",dx:8,dy:4,d:"31B dense · $0.13 / $0.38 · pt + it, no domain tune"},
+    {n:"gpt-oss-120b",y:24,x:0.60,c:"gry",dx:8,dy:4,d:"117B / 5B · $0.15 / $0.60 · no base"},
+    {n:"Claude Fable 5.1",y:66,x:50,c:"dia",dx:-8,dy:-8,a:"end",d:"closed · $10 / $50"},
+    {n:"Claude Opus 5",y:63,x:25,c:"dia",dx:-8,dy:-10,a:"end",d:"closed · $5 / $25"},
+    {n:"GPT-5.6 Sol",y:61,x:20,c:"dia",dx:8,dy:4,d:"closed · $4 / $20 (AA listing)"},
+    {n:"Grok 4.6",y:61,x:6,c:"dia",dx:8,dy:-8,d:"closed · $2 / $6 (AA listing)"},
+    {n:"Gemini 3.7 Flash",y:56,x:3.75,c:"dia",dx:-8,dy:14,a:"end",d:"closed · $0.75 / $3.75 (AA listing)"}
+  ];
+  var pareto=["gpt-oss-120b","Gemma 4 31B","GLM-5.3-Flash","GLM-5.3"];
+  var W=900,H=480,m={t:20,r:30,b:50,l:56};
+  var x0=0.25,x1=70,y0=15,y1=72;
+  function sx(v){return m.l+(Math.log10(v)-Math.log10(x0))/(Math.log10(x1)-Math.log10(x0))*(W-m.l-m.r);}
+  function sy(v){return m.t+(y1-v)/(y1-y0)*(H-m.t-m.b);}
+  var css=getComputedStyle(document.documentElement);
+  function tok(n){return css.getPropertyValue(n).trim();}
+  var svg=document.getElementById("pareto");
+  var s="";
+  var yt=[20,30,40,50,60,70];
+  yt.forEach(function(v){s+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+sy(v)+'" y2="'+sy(v)+'" stroke="'+tok('--grid')+'" stroke-width="1"/>';s+='<text x="'+(m.l-8)+'" y="'+(sy(v)+4)+'" text-anchor="end" font-size="11" fill="'+tok('--ink-2')+'" font-family="IBM Plex Mono,monospace">'+v+'</text>';});
+  var xt=[0.25,0.5,1,2,5,10,20,50];
+  xt.forEach(function(v){s+='<line y1="'+m.t+'" y2="'+(H-m.b)+'" x1="'+sx(v)+'" x2="'+sx(v)+'" stroke="'+tok('--grid')+'" stroke-width="1"/>';s+='<text y="'+(H-m.b+16)+'" x="'+sx(v)+'" text-anchor="middle" font-size="11" fill="'+tok('--ink-2')+'" font-family="IBM Plex Mono,monospace">$'+v+'</text>';});
+  s+='<text x="'+((m.l+W-m.r)/2)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="'+tok('--ink-2')+'">Output price, $ per 1M tokens (log)</text>';
+  s+='<text transform="translate(14 '+((m.t+H-m.b)/2)+') rotate(-90)" text-anchor="middle" font-size="12" fill="'+tok('--ink-2')+'">Artificial Analysis Intelligence Index</text>';
+  var pts=pareto.map(function(n){var d=data.filter(function(q){return q.n===n;})[0];return sx(d.x)+","+sy(d.y);});
+  s+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+tok('--accent')+'" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round"/>';
+  data.forEach(function(d,i){
+    var cx=sx(d.x),cy=sy(d.y);
+    var fill=d.c==="acc"?tok('--accent'):tok('--ink-3');
+    if(d.c==="dia"){s+='<rect x="'+(cx-5)+'" y="'+(cy-5)+'" width="10" height="10" transform="rotate(45 '+cx+' '+cy+')" fill="'+tok('--bg')+'" stroke="'+tok('--ink-3')+'" stroke-width="2" data-i="'+i+'" class="mk"/>';}
+    else{s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(d.c==="acc"?6:5)+'" fill="'+fill+'" stroke="'+tok('--bg')+'" stroke-width="2" data-i="'+i+'" class="mk"/>';}
+    s+='<text x="'+(cx+d.dx)+'" y="'+(cy+d.dy+4)+'" text-anchor="'+(d.a||"start")+'" font-size="11.5" fill="'+(d.c==="dia"?tok('--ink-2'):tok('--ink'))+'" font-weight="'+(d.c==="acc"?"600":"400")+'">'+d.n+'</text>';
+    s+='<circle cx="'+cx+'" cy="'+cy+'" r="14" fill="transparent" data-i="'+i+'" class="hit"/>';
+  });
+  svg.innerHTML=s;
+  var tip=document.getElementById("tip"),box=document.getElementById("chartbox");
+  svg.addEventListener("mousemove",function(e){var t=e.target;var i=t.getAttribute&&t.getAttribute("data-i");if(i===null||i===undefined){tip.style.display="none";return;}var d=data[i];tip.innerHTML='<b>'+d.n+'</b><br><span class="m">AA Index '+d.y+' · $'+d.x+'/M out</span><br>'+d.d;var r=box.getBoundingClientRect();var lx=e.clientX-r.left+14,ly=e.clientY-r.top+14;if(lx>r.width-270)lx=e.clientX-r.left-270;tip.style.left=lx+"px";tip.style.top=ly+"px";tip.style.display="block";});
+  svg.addEventListener("mouseleave",function(){tip.style.display="none";});
+})();
+</script>
+</body>
+</html>
