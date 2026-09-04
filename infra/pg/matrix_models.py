@@ -372,11 +372,25 @@ def _forward(shell, model, tok_or_proc, device, head=None):
 def _rel_rows(a, b, chunk=8192) -> dict:
     """‖a-b‖/‖b‖ over the first min(rows) rows of two [V, d] tables, chunked in fp32 on CPU (an embedding
     table is gigabytes; never materialise two fp32 copies of one). `b` is the denominator = the base."""
+    # Two shapes matter and only one used to be handled. Vocabulary (dim 0) may legitimately differ —
+    # that is what `rows` is for. Hidden width (dim 1) may NOT: tables of different width are not
+    # comparable at all, so this refuses to produce a number rather than inventing one.
+    if int(a.shape[1]) != int(b.shape[1]):
+        return {"rel_delta": None, "status": "NOT-COMPARABLE: hidden width differs "
+                                             f"(shell {int(a.shape[1])} vs base {int(b.shape[1])})",
+                "rows_shell": int(a.shape[0]), "rows_base": int(b.shape[0])}
+    # The tail chunk MUST be clamped to `rows`, not to s+chunk. With a larger shell vocabulary
+    # `a[s:s+chunk]` returns a full chunk while `b[s:s+chunk]` is clipped at the base's last row, so the
+    # final iteration subtracted a [8192, d] block from a [2048, d] one. It killed row 2 — the anchor
+    # install row — at `load_before` on 2026-09-04 with "size of tensor a (3264) must match tensor b
+    # (2048)". The stub tables in the dry-run have equal row counts, so nothing local could see it.
     rows = min(int(a.shape[0]), int(b.shape[0]))
     d_sq = w_sq = 0.0
     for s in range(0, rows, chunk):
-        x = a[s:s + chunk].detach().float().cpu()
-        y = b[s:s + chunk].detach().float().cpu()
+        end = min(s + chunk, rows)
+        x = a[s:end].detach().float().cpu()
+        y = b[s:end].detach().float().cpu()
+        assert x.shape == y.shape, f"_rel_rows block mismatch at {s}: {tuple(x.shape)} vs {tuple(y.shape)}"
         d_sq += float(((x - y) ** 2).sum())
         w_sq += float((y ** 2).sum())
     return {"rows_compared": rows, "rel_delta": _rel(d_sq, w_sq),
