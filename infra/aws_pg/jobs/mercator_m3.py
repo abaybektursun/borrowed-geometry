@@ -57,13 +57,16 @@ MUON_CANDIDATES = (
 # derivatives" is only informative next to how many an Adam base of similar popularity has.
 ADAM_REFERENCES = ("google/gemma-2-2b", "meta-llama/Llama-3.2-3B", "Qwen/Qwen2.5-3B")
 MIN_FTS = DC.MIN_FTS_FOR_CENSUS
-# A CENSUS NEEDS DERIVATIVES **AND** A BASE THIS PROGRAM CAN STREAM. The first roster run found
-# exactly one Muon base above the derivative floor — Kimi-K2-Instruct, a trillion-parameter MoE
-# whose weights are ~1 TB, so "censusable" was true on a count while being false on every other
-# axis. Feasibility is now part of the search's answer instead of a discovery made at download
-# time (defect M-D27). The cap is the wave's own working size: the largest base this program has
-# actually streamed a 24-model census over is ~3B parameters, and twice that is the ceiling.
-MAX_CENSUS_PARAMS = 1.2e10
+# SIZE IS A COST, NOT A GATE (removed 2026-08-20, director).
+# This probe used to reject any base above MAX_CENSUS_PARAMS = 1.2e10, a constant justified in
+# comment as "twice the largest census this program has streamed" — an arithmetic that did not
+# even match its own number (twice ~3e9 is 6e9). It rejected Kimi-K2-Instruct, the only Muon
+# base above the derivative floor, and so turned a bandwidth question into a scientific dead end.
+# Model size does not bound feasibility: forward passes stream layer by layer, and weight-side
+# statistics range-read one tensor at a time. What size actually bounds is transfer and disk,
+# which is an operator decision. So the probe now REPORTS the estimated census transfer instead
+# of vetoing on it, and census_possible turns only on whether the family is large enough for the
+# consensus Gram to be well posed.
 
 
 def probe(api, repo: str) -> dict:
@@ -137,8 +140,9 @@ def probe(api, repo: str) -> dict:
             rec["size_probe_error"] = f"{type(e).__name__}: {str(e)[:120]}"
     rec["est_params"] = float(est_params)
     rec["size_known"] = bool(est_params > 0)
-    rec["size_feasible"] = bool(0 < est_params <= MAX_CENSUS_PARAMS)
-    rec["census_possible"] = bool(rec["n_census_shortlist"] >= MIN_FTS and rec["size_feasible"])
+    # bf16 weights, one base + MIN_FTS derivatives: the operator-facing cost of this census.
+    rec["census_transfer_bytes_est"] = float(est_params) * 2.0 * (MIN_FTS + 1) if est_params > 0 else 0.0
+    rec["census_possible"] = bool(rec["n_census_shortlist"] >= MIN_FTS)
     # A base with enough derivatives whose SIZE could not be determined is an open question, not a
     # rejection: it is reported separately so "no base qualifies" can never be a probe failure
     # wearing a coverage verdict.
@@ -209,9 +213,8 @@ def main():
         gates.record("m3_a_muon_base_supports_the_census", bool(censusable),
                      censusable=censusable,
                      above_derivative_floor=by_count,
-                     excluded_by_size={k: muon[k]["est_params"] for k in by_count
-                                       if not muon[k]["size_feasible"]},
-                     max_census_params=MAX_CENSUS_PARAMS,
+                     census_transfer_bytes_est={k: muon[k]["census_transfer_bytes_est"]
+                                                for k in by_count},
                      muon_counts={k: v["n_census_shortlist"] for k, v in muon.items()},
                      adam_counts={k: v["n_census_shortlist"] for k, v in adam.items()},
                      min_for_census=MIN_FTS,

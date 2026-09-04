@@ -14,7 +14,7 @@
 # Logs:             <worktree>/.pg_reconcile.log   (+ .pg_failures.log for surfaced failures)
 set -uo pipefail
 
-WT=/Users/abaybektursun/projects/ntm-frozen-gemma-mercator
+WT=/Users/abaybektursun/projects/ntm-frozen-gemma
 LOG="$WT/.pg_reconcile.log"
 LOCK=/tmp/pg_reconcile_handler.lock
 export PATH="/Users/abaybektursun/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
