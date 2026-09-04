@@ -47,7 +47,14 @@ FLOOR = {"S": 0.25, "S-0": 0.25, "S-1": 0.25, "F1": 0.25, "F2": 0.25, "F3": 0.5,
 PPL_MAX_TOKENS = 120_000
 SMOKE_N = 24                     # ≥ 24 items per half-independent set in --smoke (preflight_match / bootstrap need ≥ 20)
 MODULE = "infra.aws_pg.jobs.matrix_behaviour"
+# Kept for provenance only — the O dispatch now asks `matrix_models.o_tasks`, which is the frozen
+# registry's own answer and covers text and unlearning rows this tuple silently omitted.
 POLICY_ROWS = ("1b-pi0", "1b-pi05", "3c-Act")
+
+
+def MM_o_tasks(row):
+    from infra.pg import matrix_models as MM
+    return MM.o_tasks(row)
 VQA_PREFIX = "answer en "
 
 
@@ -133,9 +140,10 @@ def _smoke_subset(items, per_subject=1):
     return out, pos
 
 
-def build_items(halves, smoke, cols):
+def build_items(halves, smoke, cols, row=None):
     from infra.pg import matrix_items as MI
     from infra.pg import two_hop_items as TH
+    from infra.pg import matrix_models as MM
     items = {"mmlu": {}, "mmlu_pos": {}}
     for h in halves:
         full = MI.mmlu_eval(h)
@@ -158,7 +166,12 @@ def build_items(halves, smoke, cols):
     if {"S_W", "K_W"} & set(cols):
         w = MI.wmdp_items("eval")
         items["wmdp"] = w[:n] if n else w
-    if "O" in cols:
+    # `o_tasks(row) == []` is the registry's own statement that O is not a per-item vision readout of
+    # this pair (policy rows, unlearning rows, TEXT rows, the gated row 4). Building the vision index
+    # for such a row is wasted work at best; passing it to `_o_column` is fatal, because a text row's
+    # `load_pair` returns `proc: None` and the processor call raises
+    # `TypeError: 'NoneType' object is not callable`. That killed row 7a's 19 cells.
+    if "O" in cols and (row is None or MM.o_tasks(row)):
         items["vision"] = MI.vision_index_lists()
         if smoke:
             for k in items["vision"]:
@@ -535,8 +548,15 @@ def run_member(job, member, model_key, cols, halves, items, smoke, probe_state):
     if "ppl" in cols:
         job.bank("ppl", model_key, "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
     if "O" in cols:
-        if job.m["row"] in POLICY_ROWS:
-            job.bank("O", model_key, "all", {"status": "not measured here (LIBERO job)"})
+        # Ask the frozen registry, not a hand-maintained tuple. `POLICY_ROWS` duplicated what
+        # `matrix_models.o_tasks` already asserts and omitted every TEXT row, so row 7a
+        # (zephyr-7b-beta -> Zephyr_RMU) reached `_o_column` with `proc: None` and died on
+        # `TypeError: 'NoneType' object is not callable`, taking 19 cells with it. Rows 7b and 4 carry
+        # the identical latent crash and would have reproduced it verbatim when unparked.
+        if not MM_o_tasks(job.m["row"]):
+            job.bank("O", model_key, "all",
+                     {"status": f"not measured here — o_tasks({job.m['row']!r}) == [] "
+                                "(policy / unlearning / text row, or the gated row 4)"})
         else:
             job.bank("O", model_key, "all", _o_column(member, items["vision"], batch=8 if not smoke else 4))
     if "P" in cols and model_key in ("before", "after"):
@@ -820,7 +840,7 @@ def run(a):
     if a.load_test_only:
         job.stage("manifest")
         return load_test(job, a, MM)
-    items = build_items(a.halves, a.smoke, a.cols)
+    items = build_items(a.halves, a.smoke, a.cols, a.row)
     job.m["manifest"]["items"] = items_manifest(items)
     _write_json(os.path.join(a.out, "manifest.json"), job.m["manifest"])
     job.stage("manifest")
