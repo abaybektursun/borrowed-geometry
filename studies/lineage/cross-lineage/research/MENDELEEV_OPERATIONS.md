@@ -6,6 +6,24 @@ Spec `studies/lineage/cross-lineage/research/2026-09-02_mendeleev_spec.md` (FROZ
 the brief does not name.** Never edit the spec, the frozen rules (`infra/pg/matrix_core.py`), the
 predictions, or the claims ledger — those are the lead's.
 
+## Rule 0 — ONE WRITER PER FILE. NON-NEGOTIABLE.
+
+Two agents editing one file in one worktree WILL lose work. It happened three times on 2026-09-03: staged
+hunks were swept into other agents' commits, one agent had to hand-rebase its change onto another's version
+mid-flight, and an "exclusive ownership" grant was issued for a file another agent was already editing.
+This is not a coordination problem to be managed with care; it is a mechanism problem with a mechanism fix,
+and the project's own instructions already required it ("never work on the shared main worktree — always
+create `../{repo}-{name}`").
+
+- **Every agent that WRITES code gets its own git worktree** (the launcher's `isolation: "worktree"`), or it
+  waits until it is the only writer. No exceptions for "it's a one-line fix".
+- **Read-only agents** (audits, analyses, status) may share a worktree freely — they write nothing.
+- **The roster JSON and the journal are append-target files with a live writer** (the auto-fill loop). An
+  agent that must edit either says so, and the loop is STOPPED first. Never edit them alongside a running
+  loop.
+- "Re-read immediately before writing" is NOT coordination. It narrows the race; it does not remove it.
+- If you find yourself needing a file outside your assignment, REPORT it. Do not edit it.
+
 ## Hard rules
 1. **Never run models, downloads, builds or training on this laptop.** It is a control plane. Local work
    = git, small text edits, `python -m …` weight-free dry-runs, `aws s3 cp` of small JSON, analysis of
