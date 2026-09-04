@@ -3098,3 +3098,43 @@ instruction, and the reasoning should be auditable: parallelism across cells of 
 efficiency, but parallelism that lets a routine cell outrun the decisive one is not. Three instances are
 mid-flight and none is being displaced — `3b_graft` at 1.87 h is well past where every earlier Molmo
 attempt died, and killing it to make room would trade a nearly-complete result for a faster start.
+
+---
+
+## 2026-09-04 09:40 — MolmoAct2 was pinned by family resemblance, not by measurement
+
+Row 3c-Act failed twice more on an error naming neither the model nor the library:
+`AttributeError: 'list' object has no attribute 'keys'` in
+`SPECIAL_TOKENS_ATTRIBUTES + list(special_tokens.keys())`, inside the pinned virtualenv.
+
+Settled without a GPU, by reading the config out of our own weight cache:
+
+| model | `transformers_version` in its own `config.json` |
+|---|---|
+| Molmo2-4B | 4.57.1 |
+| Molmo2-ER | 4.56.2 |
+| **MolmoAct2** | **5.3.0** |
+
+The registry pinned 3c-Act to 4.57.1 **because its two siblings are**. It is a major version behind what
+the model declares, which is exactly why a version-5 tokenizer config was being parsed by version-4 code.
+Cost: 13 cells, twice.
+
+**The same assumption existed in test form.** `_dryrun` asserted
+`{3b, 3c-ER, 3c-Act} pins == {"4.57.1"}` — one line encoding "these three are the same family, so they
+take the same pin". A test that asserts the belief cannot catch the belief being wrong. Split so each row
+states its own reason and its own evidence.
+
+**Warning for the final report, generalised beyond this row:** *family resemblance is not a measurement.*
+Three rows sharing an org, an architecture name and a release series still declared three different
+library versions. The registry's other family-derived fields deserve the same audit — `attn`, `shell`,
+`policy` and `needs_remote_code` are all currently set by hand per row, and nothing checks them against
+what the banked config says. This is the third time tonight a hand-maintained value has diverged from a
+machine-readable one that was already on disk (after `POLICY_ROWS` vs `o_tasks`, and `S3_CACHED` vs the
+bucket listing).
+
+**Also fixed this tick:** the provenance check added at 08:38 compared `launched_sha != HEAD` and called
+13 cells "stale — requeue" when the only intervening commits touched a roster JSON and a markdown file.
+The job code was byte-identical, making it a real recurrence; acting on that advice would have spent a
+launch to rediscover the bug. It now compares `git rev-parse <sha>:infra` against HEAD's, the same test
+`infra/vast/controller.ship` has always used. A provenance check that is wrong about provenance is worse
+than none, because it is trusted.
