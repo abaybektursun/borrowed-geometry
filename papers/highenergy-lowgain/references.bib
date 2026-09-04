@@ -1,0 +1,285 @@
+% References for "High Energy, Low Gain".
+% Tags: [V] verified at source 2026-08-19 · [C] classic · entries whose note says
+% 'verify at source' or 'unverified' must be resolved before any public build
+% (three such entries added 2026-08-25: duan2026perplexity, rath2026pruning, vemula2026robust).
+
+% ---- sink / massive-activation cluster ----
+
+@article{xiao2023streamingllm,
+  author  = {Xiao, Guangxuan and Tian, Yuandong and Chen, Beidi and Han, Song and Lewis, Mike},
+  title   = {Efficient Streaming Language Models with Attention Sinks},
+  journal = {arXiv:2309.17453},
+  year    = {2023}
+}
+
+@article{sun2024massive,
+  author  = {Sun, Mingjie and Chen, Xinlei and Kolter, J. Zico and Liu, Zhuang},
+  title   = {Massive Activations in Large Language Models},
+  journal = {arXiv:2402.17762},
+  year    = {2024}
+}
+
+@article{chen2026gradientsink,
+  author  = {Chen, Yihong and Lin, Zhouchen and Yao, Quanming},
+  title   = {Attention Sinks Induce Gradient Sinks: Massive Activations as Gradient Regulators in Transformers},
+  journal = {arXiv:2603.17771},
+  year    = {2026}
+}
+
+% ---- optimizer geometry / basis dependence ----
+
+@inproceedings{kingma2015adam,
+  author    = {Kingma, Diederik P. and Ba, Jimmy},
+  title     = {Adam: A Method for Stochastic Optimization},
+  booktitle = {ICLR},
+  year      = {2015}
+}
+
+@inproceedings{balles2018dissecting,
+  author    = {Balles, Lukas and Hennig, Philipp},
+  title     = {Dissecting Adam: The Sign, Magnitude and Variance of Stochastic Gradients},
+  booktitle = {ICML},
+  year      = {2018},
+  note      = {arXiv:1705.07774}
+}
+
+@article{orthoadam2024,
+  author  = {Kaul, Prannay and Ma, Chengcheng and Elezi, Ismail and Deng, Jiankang},
+  title   = {From Attention to Activation: Unravelling the Enigmas of Large Language Models},
+  eprint  = {2410.17174},
+  archivePrefix = {arXiv},
+  year    = {2024},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  note    = {ICLR 2025}
+}
+
+@article{lossbasis2026,
+  author  = {Singh, Devender},
+  title   = {The Loss Does Not See the Basis, but Adam Does},
+  eprint  = {2608.05136},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+@article{ruan2026muon,
+  author  = {Ruan, Tianyu and Zhang, Fengzhuo and Wang, Shuche and Zhang, Shihua},
+  title   = {Muon Learns More Robust and Transferable Features than Adam},
+  eprint  = {2606.09658},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+@article{muonft2026,
+  author  = {Qu, Xingyu and Huang, Peigeng and Horvath, Samuel},
+  title   = {Can Muon Fine-tune Adam-Pretrained Models?},
+  eprint  = {2605.10468},
+  archivePrefix = {arXiv},
+  year    = {2026},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  note    = {ICML 2026 (Poster)}
+}
+
+@article{thomas2026nosubspace,
+  author  = {Thomas, Noel},
+  title   = {No Subspace to Track: Non-Identifiability and Optimizer State in Low-Rank Training},
+  eprint  = {2607.05872},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+% ---- null discipline / evaluation ----
+
+@inproceedings{hewitt2019control,
+  author    = {Hewitt, John and Liang, Percy},
+  title     = {Designing and Interpreting Probes with Control Tasks},
+  booktitle = {EMNLP},
+  year      = {2019}
+}
+
+@article{basu2026actionability,
+  author  = {Basu, Sanjay and Patel, Sadiq Y. and Sheth, Parth and Muralidharan, Bhairavi and Elamaran, Namrata and Kinra, Aakriti and Morgan, John and Batniji, Rajaie},
+  title   = {Interpretability without Actionability: Mechanistic Methods Cannot Correct Language Model Errors Despite Near-Perfect Internal Representations},
+  eprint  = {2603.18353},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+@article{zhong2026pando,
+  author  = {Zhong, Ziqian and Muhamed, Aashiq and Diab, Mona T. and Smith, Virginia and Raghunathan, Aditi},
+  title   = {Pando: Do Interpretability Methods Work When Models Won't Explain Themselves?},
+  journal = {arXiv:2604.11061},
+  year    = {2026}
+}
+
+% ---- fine-tuning, preservation, forgetting ----
+
+@article{zhou2026fora,
+  author  = {Zhou, Rui and Xie, Tianci},
+  title   = {Fora: From Weight-Space to Function-Space Protection in Capability-Preserving Fine-Tuning},
+  eprint  = {2606.31092},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+@article{xie2026intruder,
+  author  = {Xie, Peng},
+  title   = {The Intruder Threshold: A Spectral Law for LoRA Fine-Tuning},
+  eprint  = {2607.23711},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+@inproceedings{hu2022lora,
+  author    = {Hu, Edward J. and Shen, Yelong and Wallis, Phillip and Allen-Zhu, Zeyuan and Li, Yuanzhi and Wang, Shean and Wang, Lu and Chen, Weizhu},
+  title     = {LoRA: Low-Rank Adaptation of Large Language Models},
+  booktitle = {ICLR},
+  year      = {2022}
+}
+
+@article{shuttleworth2024lora,
+  author  = {Shuttleworth, Reece and Andreas, Jacob and Torralba, Antonio and Sharma, Pratyusha},
+  title   = {LoRA vs Full Fine-tuning: An Illusion of Equivalence},
+  journal = {arXiv:2410.21228},
+  year    = {2024}
+}
+
+@article{feng2026early,
+  author  = {Feng, Lawrence and Ghosal, Gaurav R. and Springer, Jacob Mitchell and Zhong, Ziqian and Raghunathan, Aditi},
+  title   = {Early Data Exposure Improves Robustness to Subsequent Fine-Tuning},
+  journal = {arXiv:2605.12705},
+  year    = {2026}
+}
+
+@article{chaudhury2026transport,
+  author  = {Chaudhury, Archie},
+  title   = {Forgetting is Not Erasure: Recovering Latent Knowledge via Transport Keys},
+  eprint  = {2606.02860},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+@article{gan2026thickets,
+  author  = {Gan, Yulu and Isola, Phillip},
+  title   = {Neural Thickets: Diverse Task Experts Are Dense Around Pretrained Weights},
+  eprint  = {2603.12228},
+  archivePrefix = {arXiv},
+  year    = {2026},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  note    = {ICML 2026 (Poster)}
+}
+
+% ---- outlier coordinates / quantization ----
+
+@article{dettmers2022int8,
+  author  = {Dettmers, Tim and Lewis, Mike and Belkada, Younes and Zettlemoyer, Luke},
+  title   = {LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale},
+  journal = {arXiv:2208.07339},
+  year    = {2022}
+}
+
+@article{puccetti2022outlier,
+  author  = {Puccetti, Giovanni and Rogers, Anna and Drozd, Aleksandr and Dell'Orletta, Felice},
+  title   = {Outlier Dimensions that Disrupt Transformers are Driven by Frequency},
+  journal = {Findings of EMNLP 2022, pp. 1286--1304; arXiv:2205.11380},
+  year    = {2022}
+}
+
+% ---- VLA context ----
+
+@article{grant2026vla,
+  author  = {Grant, Bryce and Zhao, Xijia and Wang, Peng},
+  title   = {Not All Features Are Created Equal: A Mechanistic Study of Vision-Language-Action Models},
+  journal = {arXiv:2603.19233},
+  year    = {2026}
+}
+
+% ---- structural accounts of the activation-side phenomenon (verified 2026-08-19) ----
+
+@article{li2026structural,
+  author  = {Li, Siquan and Jiang, Kaiqi and Sun, Jiacheng and Hu, Tianyang},
+  title   = {The Structural Origin of Attention Sink: Variance Discrepancy, Super Neurons, and Dimension Disparity},
+  eprint  = {2605.06611},
+  archivePrefix = {arXiv},
+  year    = {2026},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  note    = {ICML 2026}
+}
+
+@article{su2026sinksurvey,
+  author  = {Su, Zunhai and Zhang, Hengyuan and Wu, Wei and Zhang, Yifan and others},
+  title   = {Attention Sink in Transformers: A Survey on Utilization, Interpretation, and Mitigation},
+  eprint  = {2604.10098},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+@article{sun2026anatomy,
+  author  = {Sun, Shangwen and Canziani, Alfredo and LeCun, Yann and Zhu, Jiachen},
+  title   = {The Spike, the Sparse and the Sink: Anatomy of Massive Activations and Attention Sinks},
+  eprint  = {2603.05498},
+  archivePrefix = {arXiv},
+  year    = {2026}
+}
+
+% ---- variance-is-not-importance prior art + the read-pathway asymmetry (verified 2026-08-19) ----
+
+@article{mu2018allbutthetop,
+  author  = {Mu, Jiaqi and Bhat, Suma and Viswanath, Pramod},
+  title   = {All-but-the-Top: Simple and Effective Postprocessing for Word Representations},
+  journal = {ICLR; arXiv:1702.01417},
+  year    = {2018}
+}
+
+@article{timkey2021rogue,
+  author  = {Timkey, William and van Schijndel, Marten},
+  title   = {All Bark and No Bite: Rogue Dimensions in Transformer Language Models Obscure Representational Quality},
+  journal = {EMNLP; arXiv:2109.04404},
+  year    = {2021}
+}
+
+@article{salfati2026variance,
+  author  = {Salfati, Samuel},
+  title   = {Variance Is Not Importance: Structural Analysis of Transformer Compressibility Across Model Scales},
+  journal = {arXiv:2604.20682},
+  year    = {2026}
+}
+
+@article{ruscio2026asymmetry,
+  author  = {Ruscio, Valeria and Khedouri, Eli-Shaoul and Thompson, Keiran},
+  title   = {Where Pretraining writes and Alignment reads: the asymmetry of Transformer weight space},
+  journal = {arXiv:2605.16600},
+  year    = {2026}
+}
+
+@article{kim2026notdimension,
+  author  = {Kim, Taeyeong and Kim, Ahhyun and Kim, TaeHyeon and Lee, Unggi},
+  title   = {Not the Dimension, the Norm: What Matters in Gradient-Free Weight Perturbation of Language Models},
+  journal = {arXiv:2608.01624},
+  year    = {2026}
+}
+
+% ---- carried over from the superseded main-branch draft 2026-08-25 (abstract-level; verify at source) ----
+
+@article{duan2026perplexity,
+  author  = {Duan, Evan},
+  title   = {Perplexity Can Miss SAE Feature Damage Under Quantization},
+  journal = {arXiv:2606.03002},
+  year    = {2026},
+  note    = {abstract-level read 2026-08-25; verify at source before public build}
+}
+
+@article{rath2026pruning,
+  author  = {Rath and Maliakkal},
+  title   = {Weight Pruning Amplifies Bias: A Multi-Method Study of Compressed LLMs for Edge AI},
+  journal = {arXiv:2605.08137},
+  year    = {2026},
+  note    = {author list unverified --- resolve before public build}
+}
+
+@article{vemula2026robust,
+  author  = {Vemula, Maruthi},
+  title   = {Massive Activations Are Architecturally Robust: A Controlled Scratch/Commitment Residual Stream Test},
+  journal = {arXiv:2606.20743},
+  year    = {2026},
+  note    = {verified-exists (gbc\_priorart \S10, gb7\_critic T2-S7); verify claim-level use at source before public build}
+}

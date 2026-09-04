@@ -1,0 +1,27 @@
+[
+  {
+    "rental": "gb3_am1b_harden",
+    "instance_id": 48159025,
+    "offer_id": "32036082",
+    "machine_id": 37274,
+    "image": "769063704696.dkr.ecr.us-east-1.amazonaws.com/shackleton:v1-14b",
+    "interruptible_bid": null,
+    "auto_respawn": false,
+    "created_utc": "2026-08-19T23:26:03Z",
+    "status": "done",
+    "realized_usd": 0.189,
+    "load_min": 0.0,
+    "host_verdict": "clean",
+    "billing": {
+      "gpu": {
+        "usd": 0.181,
+        "hours": 0.388
+      },
+      "storage": {
+        "usd": 0.008,
+        "hours": 0.399
+      }
+    },
+    "unbilled_loading_hours": 0.011
+  }
+]

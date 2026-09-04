@@ -22,7 +22,7 @@ BUCKET = "pg-lineage-769063704696"
 # every program that rides this harness (program.json "program" + "s3_results"):
 # label prefix -> S3 key base the rental dir hangs under (results/<label>/ for the
 # early programs; MENDELEEV banks under results/mdl/ inside its scoped IAM prefix)
-BASES = {"shackleton_": "results/", "amundsen_": "results/", "mendeleev_": "results/mdl/"}
+BASES = {"shackleton_": "results/", "amundsen_": "results/", "mendeleev_": "results/mdl/", "gutenberg_": "results/"}
 API = "https://console.vast.ai/api/v0"
 
 

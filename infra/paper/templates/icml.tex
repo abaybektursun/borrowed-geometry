@@ -1,0 +1,104 @@
+\documentclass{article}
+
+% ICML 2026 — anonymous by default; pass `--metadata final=true` for camera-ready.
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+$if(final)$
+\usepackage[accepted]{icml2026}
+$else$
+\usepackage{icml2026}
+$endif$
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{url}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{nicefrac}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{calc}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=4pt]{caption}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage[section]{placeins}
+
+% pandoc boilerplate
+\providecommand{\real}[1]{#1}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+
+% ---- Result box (papers use \begin{resultbox}...\end{resultbox} as raw LaTeX) ----
+% Defined in every template, not just draft.tex: a paper that leads with a result box
+% otherwise fails to build for any venue with "Environment resultbox undefined", which is a
+% template gap rather than a paper defect. Venue styles set their own colours, so this uses a
+% neutral rule instead of the draft template's accent colour.
+\usepackage[most]{tcolorbox}
+\newtcolorbox{resultbox}{
+  enhanced, breakable,
+  colback=black!3, colframe=black!3,
+  borderline west={2.2pt}{0pt}{black!45},
+  boxrule=0pt, arc=1.5pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=0.9em, after skip=0.9em}
+
+\makeatletter
+\@ifundefined{c@none}{\newcounter{none}}{}
+\makeatother
+\setlength{\emergencystretch}{3em}
+
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+
+\icmltitlerunning{$title$}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{$title$}
+
+  \begin{icmlauthorlist}
+$if(final)$
+$for(author)$    \icmlauthor{$author.name$}{aff1}
+$endfor$
+$else$
+    \icmlauthor{Anonymous Authors}{anon}
+$endif$
+  \end{icmlauthorlist}
+
+$if(final)$
+$for(author)$  \icmlaffiliation{aff1}{$author.affiliation$}
+$endfor$
+$else$
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous}{anon@anon.invalid}
+$endif$
+
+  \icmlkeywords{mechanistic interpretability, frozen pretrained transformer, attention head ablation, exaptation}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+$if(abstract)$
+\begin{abstract}
+$abstract$
+\end{abstract}
+$endif$
+
+$body$
+
+\bibliographystyle{icml2026}
+\bibliography{$for(bibliography)$$bibliography$$sep$,$endfor$}
+
+\end{document}

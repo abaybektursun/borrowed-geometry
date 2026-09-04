@@ -1,0 +1,84 @@
+\documentclass{article}
+
+% NeurIPS 2026 main track.
+% Anonymous by default. Pass `--metadata final=true` to render camera-ready.
+$if(final)$
+\usepackage[main, final]{neurips_2026}
+$else$
+\usepackage[main]{neurips_2026}
+$endif$
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{calc}
+\usepackage[font=small,labelfont=bf,labelsep=period,skip=4pt]{caption}
+\usepackage{float}
+\usepackage{needspace}
+\usepackage[section]{placeins}
+
+% pandoc boilerplate
+\providecommand{\real}[1]{#1}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+
+% ---- Result box (papers use \begin{resultbox}...\end{resultbox} as raw LaTeX) ----
+% Defined in every template, not just draft.tex: a paper that leads with a result box
+% otherwise fails to build for any venue with "Environment resultbox undefined", which is a
+% template gap rather than a paper defect. Venue styles set their own colours, so this uses a
+% neutral rule instead of the draft template's accent colour.
+\usepackage[most]{tcolorbox}
+\newtcolorbox{resultbox}{
+  enhanced, breakable,
+  colback=black!3, colframe=black!3,
+  borderline west={2.2pt}{0pt}{black!45},
+  boxrule=0pt, arc=1.5pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=0.9em, after skip=0.9em}
+
+\makeatletter
+\@ifundefined{c@none}{\newcounter{none}}{}
+\makeatother
+\setlength{\emergencystretch}{3em}
+
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+
+\title{$title$}
+
+% Author block. Anonymous for submission; real for camera-ready.
+$if(final)$
+\author{%
+$for(author)$  $author.name$$if(author.affiliation)$ \\ $author.affiliation$$endif$$sep$ \\ \And $endfor$
+}
+$else$
+\author{Anonymous Author(s) \\ Affiliation \\ Address \\ \texttt{email}}
+$endif$
+
+\begin{document}
+\maketitle
+
+$if(abstract)$
+\begin{abstract}
+$abstract$
+\end{abstract}
+$endif$
+
+$body$
+
+\bibliographystyle{plainnat}
+\bibliography{$for(bibliography)$$bibliography$$sep$,$endfor$}
+
+\end{document}

@@ -1,0 +1,26 @@
+# GUTENBERG arm ledger. Tab-separated. One line per arm; edit the line, never the layout.
+# Schema follows mendel_arms.tsv / amundsen_arms.tsv (reused, not reinvented).
+# kind  GATE=wave-0 audit | MDE=the program's minimum-decisive arm | ARM=verdict-bearing | EDIT=editorial/release | RIDER=free exploratory
+# state PLANNED | RUNNING | BANKED | DONE | BLOCKED | PARKED       wave W0 W1 W2 W3
+# verdict = the frozen token only, never a number. artifact = local file or S3 results prefix.
+# ROSTER = 17 rows (14 chartered at freeze + 3 added post-critic under AM-0.6.1 and GB-7).
+# FINAL: 15 run (12 BANKED + 3 editorial DONE) · 1 BLOCKED-WITH-UNLOCK (GB-9) · 1 PARKED by charter (GB-10) · 0 unrun.
+# Every report's FIRST line counts run/unrun/parked over ALL of them.
+#arm	kind	wave	state	verdict	artifact
+GB-A	MDE	W0	BANKED	DISTINCT	gutenberg_gba_overlap.json (results/gutenberg_gba_v2)
+GB-A2	ARM	W0	BANKED	CEILING-CLEAR	gutenberg_gba2_ceiling.json — halves agree at median J 0.307 vs GB-A's 0.059 vs chance 0.008, so DISTINCT is an object difference; lambda knob measured (both ratios median 1.007, no eigengap); preflight reproduced the banked core at J=1.00000 on 18/18 layers
+GB-B	GATE	W0	BANKED	THREE-ROWS-WERE-WRONG	journal 2026-08-19 — existence is 79/79 with mean z -386/-535/-759 (not 75/75 z=-412, which was one matrix); the 114x was a q/k-shared statistic not a mid-sigma one; 17/18 was the energy-carrier count. Lambda-knob row rides GB-A2
+GB-C	GATE	W0	BANKED	NO-SCOOP-NARROWED	2026-08-19_gutenberg_gbc_priorart.md + _gbc_bibfix.md + _gb7_priorart_verify.md — the energy-matched deletion null appears open; the variance-is-not-importance thesis is NOT ours (Mu 2018, Timkey 2021, Salfati 2026); the apparent opposite-sign result (Ruscio 2026) dissolves under its own energy-normalized statistic
+GB-D	GATE	W0	BANKED	NO-CONTRADICTION-SURVIVES	journal 2026-08-19 — G1 gate already satisfied; MN-2 ENERGY-ONLY is a strengthener on the NEW primary object with its failed functional half carried; MN-6/MN-3/MN-4/MN-5 consistent; MN-12 exposed GB-A's missing ceiling
+GB-1	ARM	W1	BANKED	INVERSION-HOLDS	gutenberg_gb1_verdict.json (results/gutenberg_gb1_v2) — H_14B-only KILLED; the chain closes on ONE object
+GB-2	ARM	W1	BANKED	MECHANISM-REPLICATES-2ND-FAMILY	gutenberg_gb2_reader_gain.json (results/gutenberg_gb2_v2); v3 re-run with GB-3's twin banks feeds GB-4
+GB-2b	ARM	W1	BANKED	ATTENUATION-MILDER-ON-O1	gutenberg_gb2b_o1gain.json — added post-critic: the paper had been quoting O2's gain and overlaps as O1's
+GB-2c	ARM	W1	BANKED	MECHANISM-DIRECTIONAL	gutenberg_gb2c_o1twin.json — added post-critic; twin reads 2.23x the band vs a 2.90x cost ratio, ~75% of the log gap, outside the CI. Pre-registered three-branch rule
+GB-3	ARM	W1	BANKED	AM1B-CONFIRMED	results/gutenberg_gb3_am1b_harden/cells/gb3_full — 10 banked arms reproduced at rel<=1e-3 on a fresh host of the SAME image; fresh draws s3/s4/s5; qk rider; extended shares; banked bases. Token computed by GB-4 on the paired statistic: S/C 5.172 [4.382, 6.068], CI excludes 1
+GB-4	ARM	W1	BANKED	CURVE	gutenberg_gb4_surface.json + gutenberg_gb3_verdict.json — GB-3's S/C 5.172 [4.382, 6.068] gives AM1B-CONFIRMED; the two-factor surface returns CURVE via the auto-CURVE branch (33.5% replicate discards, above the 20% guard), triggered by the weight-null-space arm (cost 1e-4 nats, gain 2e-5). Recorded as our own pre-registration defect; repaired rule registered forward, not applied here. Reader gain stays descriptive
+GB-5	RIDER	W1	BANKED	RMSNORM-ACCOUNT-FAILS-PER-COORDINATE	gutenberg_gb5_rmsnorm.json — our own proposed mechanism refuted per-coordinate (rho -0.459, unstable sign); free findings: rho(gain,energy) -0.396 and the BOS coordinate overlap 15/32 vs chance 0.5/32
+GB-6	EDIT	W2	DONE	REWRITTEN-TO-POST-AUDIT-TRUTH	papers/highenergy-lowgain/DRAFT.md — one primary object + an explicit objects table; every dagger row re-derived
+GB-7	EDIT	W2	DONE	SOLID-19-OF-24	2026-08-19_gutenberg_gb7_critic.md + blind score in journal — blind different-model tier SOLID; critic found 16 of ~140 numbers wrong, all corrected; venue lints green (resultbox added to all three venue templates)
+GB-8	EDIT	W2	DONE	RELEASE-SET-STAGED	papers/highenergy-lowgain/{ARTIFACTS.md,artifacts_manifest.json,reproduce.sh,DATA_LICENSE.md,SUBMISSION.md} — manifest gate caught two unresolvable citations; make arxiv now BUILDS GREEN (0 overfull, 0 missing glyphs, 0 hard layout flags, lint clean, 19/19 artifacts resolve, all three venue targets build)
+GB-9	ARM	W3	BLOCKED	BLOCKED-WITH-UNLOCK	journal 2026-08-19 — per-cell k=8 rows were never banked (banked cells are k=32 only; the k=8 rung exists as a pooled aggregate). Split frozen from design metadata with no outcome read, so the pre-registration survives. Unlock: re-run MN-13's k=8 rung with per-cell atlas rows
+GB-10	ARM	W3	PARKED	-	Fora energy-matched decomposition — post-submission target by charter, never blocking

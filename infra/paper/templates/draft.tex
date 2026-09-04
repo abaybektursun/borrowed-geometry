@@ -1,0 +1,178 @@
+\documentclass[10pt,letterpaper]{article}
+
+% ---- Geometry ----
+\usepackage[letterpaper,
+  top=1in, bottom=1in, left=1in, right=1in,
+  footskip=0.4in]{geometry}
+
+% ---- Fonts (package-based, T1 encoding, downloaded by tectonic) ----
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{newtxtext,newtxmath}        % Times-like, NeurIPS/ACL standard
+\usepackage[scaled=0.92]{helvet}         % Helvetica sans
+\renewcommand{\ttdefault}{cmtt}          % Computer Modern Typewriter mono
+\usepackage{microtype}
+
+% ---- Typography ----
+\linespread{1.08}
+\setlength{\parskip}{0.3em}
+\setlength{\parindent}{0pt}
+
+% ---- Accent system (one hue; overridable per paper via metadata) ----
+\usepackage{xcolor}
+$if(accent-color)$
+\definecolor{accent}{HTML}{$accent-color$}
+$else$
+\definecolor{accent}{HTML}{1A5276}   % deep marine blue
+$endif$
+\colorlet{accentdark}{accent!85!black}
+\colorlet{inkmute}{black!60}
+
+% ---- Section styling ----
+% Disable LaTeX auto-numbering; markdown already carries "1.", "2.", etc.
+\setcounter{secnumdepth}{-2}
+\usepackage[compact]{titlesec}
+\titleformat{\section}
+  {\normalfont\sffamily\large\bfseries\color{accentdark}}{\thesection}{0.7em}{}
+\titleformat{\subsection}
+  {\normalfont\sffamily\normalsize\bfseries\color{accentdark!90!black}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}
+  {\normalfont\sffamily\small\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus 0.5ex minus 0.2ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{1.1ex plus 0.4ex minus 0.2ex}{0.4ex}
+\titlespacing*{\subsubsection}{0pt}{0.9ex plus 0.3ex minus 0.2ex}{0.3ex}
+
+% ---- Title block (centered, NeurIPS/Gemini aesthetic) ----
+\usepackage{titling}
+\setlength{\droptitle}{-0.25in}
+\pretitle{\begin{center}\LARGE\bfseries}
+\posttitle{\par\end{center}\vspace{0.4em}}
+\preauthor{\begin{center}\normalsize\normalfont}
+\postauthor{\end{center}\vspace{-0.1em}}
+\predate{\begin{center}\small\itshape\color{black!60}}
+\postdate{\end{center}\vspace{0.4em}}
+
+% ---- Abstract styling ----
+\usepackage{abstract}
+\renewcommand{\abstractname}{\normalfont\sffamily\small\bfseries Abstract}
+\renewcommand{\abstracttextfont}{\normalfont\small}
+\setlength{\absleftindent}{0.3in}
+\setlength{\absrightindent}{0.3in}
+
+% ---- Tables ----
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{calc}
+\usepackage{etoolbox}
+\renewcommand{\arraystretch}{1.2}
+% pandoc's \real{0.2500} macro for proportional column widths
+\providecommand{\real}[1]{#1}
+\setlength{\emergencystretch}{3em}
+% Tables use \small (9pt) globally — long renamed baseline tokens
+% (FrozenGemma-LX-Y-thin, Trained-Transformer, etc.) wrap into multi-line
+% cells at the body 10pt size; \small recovers single-line cells in most cases.
+\AtBeginEnvironment{longtable}{\small}
+\AtBeginEnvironment{tabular}{\small}
+\AtBeginEnvironment{tabularx}{\small}
+
+% ---- Figures ----
+\usepackage{graphicx}
+\usepackage[font=small,labelfont={sf,bf},labelsep=period,
+  textfont=it,skip=4pt,margin=0.06\linewidth]{caption}
+\setlength{\intextsep}{1em}
+\setlength{\floatsep}{1em}
+\setlength{\textfloatsep}{1em}
+% Deterministic placement: `float` provides [H] (place exactly here, no
+% float deferral); `needspace` provides \needspace{Nem} (push to next
+% page if less than N ems remain). Together they give the user-requested
+% behavior: "either fit here or push to next page atomically."
+\usepackage{float}
+\usepackage{needspace}
+% Residual belt-and-suspenders: cross-section float barrier. With [H]
+% placement there should be no floats to barrier, but leaving it in
+% case a pandoc pass emits a plain longtable.
+\usepackage[section]{placeins}
+
+% ---- Lists ----
+\usepackage{enumitem}
+\setlist{noitemsep,topsep=2pt,parsep=2pt,partopsep=0pt}
+
+% ---- Result box (use in markdown as raw LaTeX: \begin{resultbox}...\end{resultbox}) ----
+\usepackage[most]{tcolorbox}
+\newtcolorbox{resultbox}{
+  enhanced, breakable,
+  colback=accent!4, colframe=accent!4,
+  borderline west={2.2pt}{0pt}{accent},
+  boxrule=0pt, arc=1.5pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=0.9em, after skip=0.9em}
+
+% ---- Status footer (draft register, shown when metadata `status` is set) ----
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+$if(status)$
+\fancyfoot[L]{\small\sffamily\color{inkmute}$status$}
+$endif$
+\fancyfoot[R]{\small\sffamily\color{inkmute}\thepage}
+\fancypagestyle{plain}{\fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  $if(status)$\fancyfoot[L]{\small\sffamily\color{inkmute}$status$}$endif$
+  \fancyfoot[R]{\small\sffamily\color{inkmute}\thepage}}
+
+% ---- Hyperlinks ----
+\usepackage[colorlinks=true,
+  linkcolor=accentdark,
+  citecolor=accentdark,
+  urlcolor=accent]{hyperref}
+
+% ---- Bibliography (natbib, author-year) ----
+\usepackage[round,authoryear]{natbib}
+\bibliographystyle{plainnat}
+\setlength{\bibsep}{0.3em}
+\renewcommand{\bibsection}{\section*{References}}
+
+% ---- Math (newtxmath already provides most AMS symbols) ----
+\usepackage{amsmath}
+
+% ---- pandoc boilerplate ----
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+% pandoc 3.x emits \pandocbounded around images with no explicit dimensions
+% to fit them into available space. With our explicit widths in markdown
+% it's effectively identity.
+\providecommand{\pandocbounded}[1]{#1}
+% Silence pandoc's longtable non-counter trick:
+\makeatletter
+\@ifundefined{c@none}{\newcounter{none}}{}
+\makeatother
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+
+% ---- Title / author ----
+\title{$title$}
+\author{$for(author)$$if(author.name)$\textbf{$author.name$}$if(author.affiliation)$\\
+\small\itshape $author.affiliation$$endif$$else$$author$$endif$$sep$\quad\and\quad$endfor$}
+\date{$date$}
+
+\begin{document}
+\maketitle
+
+$if(abstract)$
+\begin{abstract}
+\noindent $abstract$
+\end{abstract}
+\vspace{0.6em}
+$endif$
+
+$body$
+
+$if(bibliography)$
+\bibliography{$for(bibliography)$$bibliography$$sep$,$endfor$}
+$endif$
+
+\end{document}
