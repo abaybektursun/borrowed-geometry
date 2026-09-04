@@ -477,6 +477,7 @@ def shell_text_perplexity(fwd, window: int = 2048, max_tokens: int | None = 120_
     n_tok = 0
     n_dropped = 0
     per_window: list = []
+    win_samples: list = []
     for start in range(0, ids.size(0), window):
         chunk = ids[start:start + window]
         if chunk.numel() < 8:
@@ -498,10 +499,40 @@ def shell_text_perplexity(fwd, window: int = 2048, max_tokens: int | None = 120_
         per_window.append([float(loss), int(tg.numel())])
         nll_sum += float(loss)
         n_tok += int(tg.numel())
+        # §12.11 sample capture. ppl banked a number with nothing behind it — no text, no prediction,
+        # nothing a reader could look at to check the number means what its name says. Everything a
+        # sample needs is already computed here: the actual window the model saw, its actual next-token
+        # distribution at the last scored position, the token that actually came next, and this window's
+        # own per-token NLL. Kept per window (tail only); the three that are shown are chosen after the
+        # loop, best and worst by NLL.
+        lp = torch.log_softmax(lg[-1], -1)
+        top = int(lp.argmax())
+        win_samples.append({"item_index": len(per_window) - 1,
+                            "prompt_tail": win_text[-700:], "prompt_chars": len(win_text),
+                            "n_tokens": int(tg.numel()), "nll_per_token": float(loss) / int(tg.numel()),
+                            "model_top_token_id": top, "model_top_token_p": float(lp[top].exp()),
+                            "model_top_token_text": tok.decode([top]),
+                            "predicted": tok.decode([top]), "gold": tok.decode([int(tg[-1])]),
+                            "gold_token_id": int(tg[-1]), "scored_correct": None})
 
     assert n_tok > 0, "perplexity saw no tokens"
+    order = sorted(range(len(win_samples)), key=lambda i: win_samples[i]["nll_per_token"])
+    picks, seen = [], set()
+    for i, tag in ([(order[0], "best-scoring (lowest per-token NLL)"),
+                    (order[-1], "worst-scoring (highest per-token NLL)")]
+                   + [(i, "fill (next in order)") for i in range(len(win_samples))]):
+        if i in seen:
+            continue
+        seen.add(i)
+        picks.append({**win_samples[i], "selection": tag, "score_kind": "per-token NLL (not right/wrong)",
+                      "score_label": f"per-token NLL {win_samples[i]['nll_per_token']:.4f} "
+                                     f"(window perplexity {math.exp(win_samples[i]['nll_per_token']):.2f}) "
+                                     f"over {win_samples[i]['n_tokens']} tokens"})
+        if len(picks) >= 3:
+            break
     return {
         "task": "wikitext-2-raw perplexity", "metric": "per-token CE perplexity",
+        "samples": picks,
         "ppl": math.exp(nll_sum / n_tok), "mean_nll": nll_sum / n_tok, "n_tokens": n_tok,
         "window": window, "n_windows": len(per_window), "per_window": per_window,
         "dropped_leading_target": bool(n_dropped), "n_dropped_leading_targets": n_dropped,

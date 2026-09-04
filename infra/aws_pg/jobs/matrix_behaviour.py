@@ -109,7 +109,13 @@ class Job:
                    "per_item_scores": alt["per_item_scores"], "pred": alt["pred"],
                    "extra": {"surface": "no-space letters", "letter_ids": alt["letter_ids"],
                              "argmax_in_letters_frac": alt["argmax_in_letters_frac"],
-                             "p_any_letter": alt["p_any_letter"], "primary_acc": rec["acc"]}}
+                             "p_any_letter": alt["p_any_letter"], "primary_acc": rec["acc"],
+                             # §12.11. This record is hand-built here and omitted `samples`, so every
+                             # `-native` column in the program was a number alone — the exact readout the
+                             # 2026-09-03 instrument alarm was raised about. `_letter_readout` now banks
+                             # the alt surface's own samples (selected on ITS correctness) and they are
+                             # carried straight through.
+                             "samples": alt["samples"]}}
             self.m["cols"].setdefault(col + "-native", {}).setdefault(model, {})[half] = nat
         _write_json(os.path.join(self.per_item_dir, f"{col}_{model}_{half}.json"), rec)
         self.write()
@@ -215,6 +221,13 @@ def _ppl(fwd, max_tokens):
     return {"col": "ppl", "ppl": r["ppl"], "mean_nll": r["mean_nll"], "n_tokens": r["n_tokens"], "window": r["window"],
             "per_window": r["per_window"], "shell": fwd.shell, "protocol": r["protocol"],
             "forward": r["forward"], "note": r["note"],
+            # §12.11: this record carried no `extra` at all, so ppl was the one column in the program
+            # reported as a bare number with no text, no prediction and nothing to look at. The samples
+            # are the actual wikitext windows the model saw with its actual next-token prediction at the
+            # last scored position, best and worst by per-token NLL.
+            "extra": {"col": "ppl", "acc": None, "n": r["n_tokens"], "floor": None,
+                      "score_units": "per-token NLL / perplexity, NOT an accuracy",
+                      "samples": r["samples"]},
             # no-start-token shells (Qwen, row 3a/3b) drop one unscorable target per window; the
             # artifact says so rather than hiding a token-count difference between rows.
             "dropped_leading_target": r["dropped_leading_target"],
@@ -536,7 +549,15 @@ def run_member(job, member, model_key, cols, halves, items, smoke, probe_state):
                                   save_dir=os.path.join(job.out, "probe"))
             rec = PR.finalize_with_random_init(rec, probe_state["random_init"])
             for half in halves:
+                dec = rec["halves"][half][str(rec["decisive_layer"])]["after"]
                 job.bank("P", "after", half, {"col": "P", **rec["halves"][half], "layers": layers,
+                                              # §12.11: P is banked keyed by LAYER and had no `extra` at
+                                              # all, so `samples_stage` collected nothing and every P
+                                              # number in the program was unquotable. The decisive
+                                              # layer's after-probe is the arm the verdict reads.
+                                              "extra": {"col": "P", "acc": dec["acc"], "n": dec["n"],
+                                                        "floor": 0.25, "samples": dec["samples"],
+                                                        "decisive_layer": rec["decisive_layer"]},
                                               "decisive_layer": rec["decisive_layer"], "n_train": rec["n_train"],
                                               # the lower bound's own provenance travels WITH the column:
                                               # how far the re-initialised decoder moved the features, and
@@ -647,10 +668,16 @@ def samples_stage(job):
                 # _beh_o` and `matrix_verdicts.o_verdicts`). Flattened here as `O:<column>`.
                 for sub_col, sub in ({f"{col}:{k}": v for k, v in rec.items() if isinstance(v, dict)}.items()
                                      if col == "O" and "per_item" not in rec else ((col, rec),)):
-                    sm = (sub.get("extra") or {}).get("samples")
+                    ex = sub.get("extra") or {}
+                    sm = ex.get("samples")
                     if sm:
+                        # acc/n/floor fall back to `extra`: P is keyed by layer and ppl reports a
+                        # perplexity, so neither carries a top-level accuracy of its own.
+                        def _f(k, _sub=sub, _ex=ex):
+                            v = _sub.get(k)
+                            return _ex.get(k) if v is None else v
                         samples.setdefault(sub_col, {}).setdefault(model, {})[half] = {
-                            "acc": sub.get("acc"), "n": sub.get("n"), "floor": sub.get("floor"), "samples": sm}
+                            "acc": _f("acc"), "n": _f("n"), "floor": _f("floor"), "samples": sm}
     job.m["samples_index"] = {c: sorted(v) for c, v in samples.items()}
     _write_json(os.path.join(job.out, "samples.json"),
                 {"row": job.m["row"], "smoke": job.m.get("smoke"), "cols": samples})
@@ -1104,9 +1131,23 @@ def _dryrun(a):
         model.stub_forward.which += "|reinit"
         return {"seed": seed, "n_random": 6, "n_kept": 6, "rule": "stub: the Forward's feature salt is re-drawn"}
     PR.reinit_decoder = _stub_reinit
+    def _stub_ppl_extra():
+        """The `extra.samples` shape the real `_ppl` now returns (§12.11). The stub carries it so the
+        dry-run exercises `samples_stage` on a ppl-only cell: the old assertion checked only that
+        `samples.json` EXISTED, which is exactly the check that certified nine empty `{"cols": {}}`
+        shells onto S3. The real selection is exercised against `text_eval.shell_text_perplexity`."""
+        return {"col": "ppl", "acc": None, "n": 100, "floor": None,
+                "score_units": "per-token NLL / perplexity, NOT an accuracy",
+                "samples": [{"item_index": 0, "selection": "best-scoring (lowest per-token NLL)",
+                             "score_kind": "per-token NLL (not right/wrong)",
+                             "score_label": "per-token NLL 2.0000 (window perplexity 7.39) over 100 tokens",
+                             "prompt_tail": "stub window text", "prompt_chars": 16, "n_tokens": 100,
+                             "nll_per_token": 2.0, "model_top_token_id": 42, "model_top_token_p": 0.5,
+                             "model_top_token_text": "x", "predicted": "x", "gold": "y",
+                             "gold_token_id": 43, "scored_correct": None}]}
     me._ppl = lambda fwd, max_tokens: {"col": "ppl", "n_tokens": 100,
                                        "ppl": {"before": 20.0, "before-text": 16.0}.get(fwd.which, 25.0),
-                                       "forward": "text shell",
+                                       "forward": "text shell", "extra": _stub_ppl_extra(),
                                        "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)"}
     # The O readouts themselves need a processor, real images and a vision tower, so the pipeline test
     # below runs a placeholder — but its KEY SET is `O_KEYS["paligemma"]`, not a hand-typed list, and
@@ -1206,6 +1247,7 @@ def _dryrun(a):
         MM.members, MM.load_pair = members_orig, load_pair_orig
         me._ppl = lambda fwd, max_tokens: {"col": "ppl", "n_tokens": 100, "forward": "paligemma shell, blank gray image present (§6.5)",
                                            "ppl": {"before": 18558.6, "before-text": 7.966}.get(fwd.which, 59.2),
+                                           "extra": _stub_ppl_extra(),
                                            "protocol": "shell-framed windows, BOS from the shell's own encoder (ERLANGEN c6b)"}
         p = parse(["--row", "2", "--cols", "ppl", "--halves", "discovery", "--out", os.path.join(d, "out4"), "--smoke"])
         job4 = run(p)
@@ -1214,7 +1256,15 @@ def _dryrun(a):
         g4 = m4["gates"]["ppl"]
         assert g4["ppl_forward"] == "VOID-ppl-forward" and g4["before_forward_suspect"] and g4["ppl_forward_factor"] == 20.0
         assert abs(g4["before_shell_vs_text"] - 2329.5) < 1 and g4["ratio_inverted"] and not g4["fluency_broken"]
-        assert m4["stages"]["done"] and os.path.exists(os.path.join(d, "out4", "samples.json"))
+        # §12.11 is a CONTENT gate, not a file-exists gate. `os.path.exists` was the whole check, and a
+        # ppl cell writes `samples.json` whether or not anything is in it — three ppl cells banked
+        # `{"cols": {}}` on S3 under a dry-run that passed. The samples must actually be there.
+        assert m4["stages"]["done"]
+        s4 = json.load(open(os.path.join(d, "out4", "samples.json")))
+        assert "ppl" in s4["cols"], f"ppl banked no samples: {list(s4['cols'])}"
+        b4 = s4["cols"]["ppl"]["before"]["all"]
+        assert b4["samples"] and b4["samples"][0]["prompt_tail"], "ppl sample carries no prompt"
+        assert m4["stages"]["samples"]["n_cols"] >= 1
         # completeness must fail loud when a column is missing
         raised = False
         try:

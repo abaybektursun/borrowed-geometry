@@ -496,8 +496,16 @@ def graft_back(ctx: Context, recipient, donor, dose, o_rec: dict, o_dam: dict) -
             call = PatchedLM(donor, recipient, fd.layers, fr.layers, L, mismatch=mismatch)
             rec = ctx.o_readout(O_VERDICT_TASK, call, GB_BATCH)
             r = RC.o_restored(rec["acc"], o_rec["acc"], o_dam["acc"]) if lost else None
+            # §12.11: GB dropped `rec["extra"]`, so the whole graft-back column — the readout that
+            # decides whether a lost skill is unread or gone — reached `samples.json` as a bare number.
+            # `o_readout` already ran real inference and already banked the samples; only the samples
+            # block is carried up (the per-item vectors are right here beside it).
+            sm = (rec.get("extra") or {}).get("samples")
+            assert sm, f"GB L={L}: the O readout banked no extra.samples (§12.11)"
             res[kind][str(L)] = {"O_graft": rec["acc"], "O_restored": r,
-                                 "per_item": rec["per_item"], "per_item_hash": rec["per_item_hash"]}
+                                 "per_item": rec["per_item"], "per_item_hash": rec["per_item_hash"],
+                                 "extra": {"col": f"GB-{O_VERDICT_TASK}", "acc": rec["acc"], "n": rec.get("n"),
+                                           "floor": rec.get("floor"), "samples": sm}}
             print(f"[REC][GB] {'null ' if mismatch else ''}L={L} O_graft={rec['acc']:.3f} O_restored={r}", flush=True)
     donor.to("cpu")
     if torch.cuda.is_available():

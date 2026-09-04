@@ -271,6 +271,22 @@ def wiring_stage(ctx: Ctx, half: str) -> dict:
             "softcap": res.softcap, "pre_head": type(res.pre_head).__name__ if res.pre_head is not None else None}
 
 
+def _samples_only(rec: dict) -> dict:
+    """The `extra.samples` block of a readout record, and nothing else (spec §12.11).
+
+    Every graft readout already ran real inference and `format_readouts` already banked three real
+    samples inside `rec["extra"]` — but `baseline_stage`, `graft_eval` and the transplant loop each kept
+    only {acc, n, R, file} and dropped `extra`, so `_write_samples`' `collect_samples` walk found nothing
+    and every graft cell's `samples.json` came out `{"cols": {}}`. Six such empty shells are banked on S3
+    over data that was already paid for. Only `samples` is carried up: the full `extra` is 15 KB per
+    readout (9.9 KB of it the `alt_surface` per-item score matrix) against 3 KB for the samples, it is
+    already banked per readout under `per_item/`, and metrics.json is written after every stage."""
+    sm = (rec.get("extra") or {}).get("samples")
+    assert sm, f"readout {rec.get('col')} banked no extra.samples — §12.11 makes its number unquotable"
+    return {"col": rec.get("col"), "acc": rec.get("acc"), "n": rec.get("n"), "floor": rec.get("floor"),
+            "samples": sm}
+
+
 def baseline_stage(ctx: Ctx, side: str) -> dict:
     fwd = getattr(ctx, "fwd_" + side[0])
     out = {}
@@ -279,7 +295,8 @@ def baseline_stage(ctx: Ctx, side: str) -> dict:
             continue
         rec = ctx.S(fwd, fwd.model, half)
         out[half] = {"acc": rec["acc"], "n": rec["n"], "file": ctx.bank.per_item(f"S_{side}_{half}", rec),
-                     "per_item": rec["per_item"], "per_item_hash": rec["per_item_hash"]}
+                     "per_item": rec["per_item"], "per_item_hash": rec["per_item_hash"],
+                     "extra": _samples_only(rec)}
     return out
 
 
@@ -309,7 +326,7 @@ def graft_eval(ctx: Ctx, direction: str, L: int, half: str, tag: str, mismatch: 
     ah = sum(b["healthy"][half]["per_item"][i] for i in idx) / len(idx)
     ab = sum(b["broken"][half]["per_item"][i] for i in idx) / len(idx)
     out = {"layer": int(L), "acc": rec["acc"], "n": rec["n"], "acc_healthy": ah, "acc_broken": ab,
-           "file": ctx.bank.per_item(tag, rec)}
+           "file": ctx.bank.per_item(tag, rec), "extra": _samples_only(rec)}
     if direction == "h2b":
         out["R"] = restoration(rec["acc"], ab, ah)
     else:
@@ -495,7 +512,8 @@ def transplant_stage(ctx: Ctx, half: str, L_lo: int, L_hi: int) -> dict:
         restore(names)
         row = {"layers": [int(l) for l in spec["layers"]], "modules": list(spec["modules"]),
                "final_norm": bool(spec.get("final_norm")), "embed": bool(spec.get("embed")), "n_keys": len(names),
-               "acc": rec["acc"], "R": restoration(rec["acc"], ab, ah), "file": ctx.bank.per_item(f"W_{name}_{half}", rec)}
+               "acc": rec["acc"], "R": restoration(rec["acc"], ab, ah), "file": ctx.bank.per_item(f"W_{name}_{half}", rec),
+               "extra": _samples_only(rec)}
         if name == "none":
             row["sanity_equals_broken"] = bool(rec["per_item"] == base["broken"][half]["per_item"])
             assert row["sanity_equals_broken"], "SANITY: config 'none' != broken baseline per item"

@@ -68,10 +68,14 @@ def mmlu_prompt(item, shots: int, dev_shots_fn) -> str:
     return prefix + _q_block(item["question"], item["choices"])
 
 
-def harvest(fwd, items, layers, shots: int, dev_shots_fn=None, batch: int | None = None) -> dict:
+def harvest(fwd, items, layers, shots: int, dev_shots_fn=None, batch: int | None = None,
+            keep_prompts: bool = False) -> dict:
     """Final-token residuals at `layers` for every item, streamed through `fwd` in batches.
     Returns {"X": {L: (N, d) float16 tensor}, "y": (N,) int tensor, "hash": [..], "n": N}.
-    `dev_shots_fn(subject, k)` defaults to matrix_items.mmlu_dev_shots."""
+    `dev_shots_fn(subject, k)` defaults to matrix_items.mmlu_dev_shots.
+
+    `keep_prompts` returns the prompts as well, for §12.11 sample capture. It is set on the EVAL sets
+    only, never on the ≈13 k-item train harvest, so the memory cost is a few hundred prompts."""
     import torch
     if dev_shots_fn is None:
         from infra.pg.matrix_items import mmlu_dev_shots as dev_shots_fn
@@ -89,7 +93,8 @@ def harvest(fwd, items, layers, shots: int, dev_shots_fn=None, batch: int | None
     y = torch.tensor([int(it["answer"]) for it in items], dtype=torch.long)
     for L in layers:
         assert X[L].shape[0] == y.numel() and X[L].dtype == torch.float16, (L, X[L].shape, X[L].dtype)
-    return {"X": X, "y": y, "hash": [it["hash"] for it in items], "n": int(y.numel())}
+    return {"X": X, "y": y, "hash": [it["hash"] for it in items], "n": int(y.numel()),
+            "prompt": (prompts if keep_prompts else None)}
 
 
 def fit_probe(X_train, y_train, C: float = C_RIDGE, max_iter: int = MAX_ITER, n_classes: int = 4) -> dict:
@@ -129,13 +134,30 @@ def predict(probe, X):
     return (Z @ probe["W"] + probe["b"]).argmax(-1)
 
 
-def evaluate(probe, X, y) -> dict:
+def evaluate(probe, X, y, prompts=None) -> dict:
+    """`prompts` turns on §12.11 sample capture. P had NO capture path at all — `infra/pg/probe_readout`
+    contained the string "sample" zero times, and `5c_P` already has a real number banked with nothing
+    behind it. P is a trained readout of the residual, so there is no top token over the vocabulary to
+    report and the sample says so explicitly rather than leaving the field silently absent; what it does
+    show is real: the actual prompt whose final-token residual was read, the probe's four class scores,
+    the class it picked and the gold."""
     import torch
     y = torch.as_tensor(y).long()
-    pred = predict(probe, X)
+    Z = (torch.as_tensor(X).to(torch.float64) - probe["mu"]) / probe["sd"]
+    logits = Z @ probe["W"] + probe["b"]
+    pred = logits.argmax(-1)
     per_item = (pred == y).long().tolist()
-    return {"acc": float(sum(per_item) / len(per_item)), "n": len(per_item),
-            "per_item": per_item, "pred": pred.tolist()}
+    out = {"acc": float(sum(per_item) / len(per_item)), "n": len(per_item),
+           "per_item": per_item, "pred": pred.tolist()}
+    if prompts is not None:
+        from infra.pg.format_readouts import _samples
+        assert len(prompts) == len(per_item), (len(prompts), len(per_item))
+        out["samples"] = _samples(prompts, per_item, pred.tolist(), y.tolist(), logits.tolist(),
+                                  labels=["A", "B", "C", "D"],
+                                  extra_per_item={"readout_kind": ["ridge-logistic probe on the residual "
+                                                                   "stream — no vocabulary top token exists"]
+                                                                  * len(per_item)})
+    return out
 
 
 def shuffle_null(X_train, y_train, X_eval, y_eval, seed: int = SHUFFLE_SEED) -> dict:
@@ -202,7 +224,8 @@ def probe_features(fwd, train_items, eval_sets, layers, shots, dev_shots_fn=None
     """Everything P needs from ONE resident model: {"train": harvest, "eval": {half: harvest}}."""
     layers = [int(L) for L in layers]
     return {"train": harvest(fwd, train_items, layers, shots, dev_shots_fn),
-            "eval": {name: harvest(fwd, items, layers, shots, dev_shots_fn) for name, items in eval_sets.items()},
+            "eval": {name: harvest(fwd, items, layers, shots, dev_shots_fn, keep_prompts=True)
+                     for name, items in eval_sets.items()},
             "layers": layers, "shots": int(shots)}
 
 
@@ -275,7 +298,10 @@ def probe_column(feats_before, feats_after, n_boot: int = 2000, save_dir=None) -
         rec = {}
         for L in layers:
             eb = evaluate(probes[("before", L)], ev["before"]["X"][L], ev["before"]["y"])
-            ea = evaluate(probes[("after", L)], ev["after"]["X"][L], ev["after"]["y"])
+            # §12.11: the AFTER probe is the arm every P verdict reads (`acc_after_probe`), so it is the
+            # arm that carries the samples.
+            ea = evaluate(probes[("after", L)], ev["after"]["X"][L], ev["after"]["y"],
+                          prompts=ev["after"].get("prompt"))
             sh = shuffle_null(tr["before"]["X"][L], tr["before"]["y"], ev["before"]["X"][L], ev["before"]["y"])
             rec[str(L)] = {"before": eb, "after": ea, "shuffle": sh,
                            "inputs": {"acc_after_probe": ea["acc"], "acc_before_probe": eb["acc"],

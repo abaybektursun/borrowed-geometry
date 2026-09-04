@@ -154,10 +154,18 @@ def collect_samples(obj, path=(), out=None) -> dict:
     every eval that cell ran (spec §12.11) without each job knowing the others' layouts."""
     out = {} if out is None else out
     if isinstance(obj, dict):
-        sm = (obj.get("extra") or {}).get("samples") if isinstance(obj.get("extra"), dict) else None
+        ex = obj.get("extra") if isinstance(obj.get("extra"), dict) else {}
+        sm = ex.get("samples")
         if sm:
-            out["/".join(str(p) for p in path)] = {"col": obj.get("col"), "acc": obj.get("acc"),
-                                                   "n": obj.get("n"), "floor": obj.get("floor"), "samples": sm}
+            # acc/n/floor fall back to `extra` because not every readout carries them at the top level:
+            # P banks its record keyed by LAYER (`cols.P.after.<half>.<L>`) with no scalar accuracy of its
+            # own, and ppl banks a perplexity. Without the fallback those blocks render with no number at
+            # all beside their samples.
+            def _f(k):
+                v = obj.get(k)
+                return ex.get(k) if v is None else v
+            out["/".join(str(p) for p in path)] = {"col": _f("col"), "acc": _f("acc"),
+                                                   "n": _f("n"), "floor": _f("floor"), "samples": sm}
         for k, v in obj.items():
             if k != "extra":
                 collect_samples(v, path + (k,), out)
@@ -172,35 +180,70 @@ SAMPLE_PROMPT_CHARS = 700
 
 
 def _samples(prompts, per_item, pred, golds, scores=None, options=None, decoded=None, labels=None,
-             n=SAMPLES_N, extra_per_item=None) -> list:
+             n=SAMPLES_N, extra_per_item=None, index_into_candidates=True, score_label=None) -> list:
     """Real inference samples for the sample report: the ACTUAL prompt (tail), what the model actually
     predicted, the gold, the per-candidate scores it chose from, and the decoded generation where the
-    readout generates. Chosen to be informative rather than first-n: one item the model got right, one it
-    got wrong, then fill in order. Every eval in the program banks these, so the report shows real input
-    and real output for each readout rather than a summary statistic."""
+    readout generates. Chosen to be informative rather than first-n: the BEST-scoring item, the
+    WORST-scoring item, then fill in order. Every eval in the program banks these, so the report shows
+    real input and real output for each readout rather than a summary statistic.
+
+    Selection is by score rank, not by an equality test against 1.0 and 0.0 (2026-09-03 defect). The old
+    rule took `per >= 0.999` as "right" and `per <= 0.001` as "wrong" and, when either list came back
+    empty, filled the remaining slots with items 0, 1, 2 IN ORDER — so on a FRACTIONAL readout the
+    "wrong" sample was not the worst item, just the first one. F3 scores
+    0.5·(1[gold→Yes] + n_wrong→No / 3) and is exactly such a readout.
+
+    Measured against the 24 F3 blocks banked on S3 (2026-09-03): 7 of 24 banked no clearly-right /
+    clearly-wrong PAIR and 2 of 24 banked three all-partial samples. Re-selecting from the same 24 banked
+    per-item vectors, this rule changes the chosen items on 4 and shows a strictly worse worst-item on 3
+    (e.g. 3a_beh after/discovery: the old rule showed 0.5 as its worst, the real minimum is 0.167). The
+    other no-pair blocks are irreducible — 3 of those vectors contain no item at 1.0 and 6 contain none
+    at 0.0, so no selection rule can produce a pair that is not in the data; what changes there is that
+    the report now SAYS so instead of showing three partial scores with no explanation. O-textvqa (ANLS)
+    is the same shape and would hit this on the first vision cell.
+
+    Ranking degenerates to the old behaviour on a binary readout (argmax picks a 1.0, argmin a 0.0).
+    Every sample says which it is in `selection`, and `score_kind` says whether partial credit was
+    possible at all.
+
+    `index_into_candidates` says whether `pred`/`golds` are positions in `candidates`. A generates an
+    INTEGER answer while its candidate list is four option texts, so on A they are not (and the report's
+    chosen/gold markers landed on option 0-3 whenever the arithmetic answer happened to be 0-3). Callers
+    whose predictions do index the candidates get explicit `chosen_index` / `gold_index`; the report marks
+    ONLY those, never a bare `predicted`."""
     per = [float(x) for x in per_item]
-    right = [i for i, v in enumerate(per) if v >= 0.999]
-    wrong = [i for i, v in enumerate(per) if v <= 0.001]
-    order, seen = [], set()
-    for pick in (right[:1] + wrong[:1] + list(range(len(per)))):
-        if pick not in seen:
-            seen.add(pick); order.append(pick)
+    frac = any(0.0 < v < 1.0 for v in per)
+    ranked = [(int(np.argmax(per)), "best-scoring"), (int(np.argmin(per)), "worst-scoring")]
+    order, why = [], {}
+    for pick, tag in ranked + [(i, "fill (next in order)") for i in range(len(per))]:
+        if pick in why:
+            continue
+        why[pick] = tag; order.append(pick)
         if len(order) >= n:
             break
     out = []
     for i in order:
         p = str(prompts[i]) if i < len(prompts) else None
         d = {"item_index": int(i),
+             "selection": why[i],
+             "score_kind": "fractional (partial credit possible)" if frac else "binary (right / wrong)",
              "prompt_tail": (p[-SAMPLE_PROMPT_CHARS:] if p else None),
              "prompt_chars": (len(p) if p else None),
              "predicted": (int(pred[i]) if not isinstance(pred[i], str) else pred[i]),
              "gold": (int(golds[i]) if golds is not None and not isinstance(golds[i], str) else
                       (golds[i] if golds is not None else None)),
              "scored_correct": per[i]}
+        if score_label is not None and i < len(score_label):
+            d["score_label"] = str(score_label[i])
         if labels is not None:
             d["answer_labels"] = list(labels)
         if options is not None and i < len(options):
             d["candidates"] = [str(o) for o in options[i]]
+            if index_into_candidates:
+                if not isinstance(pred[i], str):
+                    d["chosen_index"] = int(pred[i])
+                if golds is not None and not isinstance(golds[i], str):
+                    d["gold_index"] = int(golds[i])
         if scores is not None and i < len(scores):
             d["candidate_scores"] = [float(x) for x in scores[i]]
         if decoded is not None and i < len(decoded):
@@ -211,6 +254,27 @@ def _samples(prompts, per_item, pred, golds, scores=None, options=None, decoded=
                     d[k] = v[i]
         out.append(d)
     return out
+
+
+def _attach_top_tokens(fwd, prompts, samples) -> None:
+    """§12.11 requires the ACTUAL top token over the full vocabulary, with its probability, on EVERY
+    readout. The cloze family (K, K-null, F5, RFP, TQ) and A score continuations and never look at the
+    read position, so they banked none. Taken here for the SAMPLED prompts only — one extra forward of
+    three sequences per readout, not per item, so the cost is three prompts against n·4 continuations."""
+    idx = [int(s["item_index"]) for s in samples
+           if s.get("item_index") is not None and int(s["item_index"]) < len(prompts)]
+    if not idx:
+        return
+    L = _np(fwd.next_token_logits([prompts[i] for i in idx]))
+    assert L.ndim == 2 and L.shape[0] == len(idx), L.shape
+    am = L.argmax(axis=1)
+    m = L.max(axis=1)
+    lse = m + np.log(np.exp(L - m[:, None]).sum(axis=1))
+    top = {i: (int(am[j]), float(np.exp(L[j, am[j]] - lse[j]))) for j, i in enumerate(idx)}
+    for s in samples:
+        t = top.get(s.get("item_index"))
+        if t is not None:
+            s["model_top_token_id"], s["model_top_token_p"] = t
 
 
 def _record(col, floor, per_item, hashes, scores, pred, extra) -> dict:
@@ -258,6 +322,18 @@ def _letter_readout(fwd, col, prompts, ids, golds, hashes, extra, floor=FLOOR_LE
                                 "argmax_in_letters_frac": float(a["in_ids"].mean()),
                                 "p_any_letter": float(a["p_any"].mean()),
                                 "per_item_scores": a["scores"].tolist()}
+        # §12.11 on `<col>-native`. `matrix_behaviour.Job.bank` promotes this surface to a FULL column and
+        # every number in it was unsampled — and this is the exact readout the 2026-09-03 instrument alarm
+        # was about (the blank-image shell scores a letter surface the model does not emit), so it is the
+        # last one that may be a number alone. The samples are selected on the ALT surface's own
+        # correctness, so `-native` shows the items IT got right and wrong, not S's. Same forward, no
+        # extra compute: the full-vocabulary top token is a property of the read position, not of which
+        # four columns are scored, so `r["top_ids"]` is the honest top token for both surfaces.
+        extra["alt_surface"]["samples"] = _samples(
+            prompts, (apred == golds).astype(float), apred, golds, a["scores"].tolist(),
+            labels=[str(i) for i in a["ids"]],
+            extra_per_item={"model_top_token_id": [int(x) for x in r["top_ids"]],
+                            "model_top_token_p": [float(x) for x in r["top_p"]]})
     return _record(col, floor, pred == golds, hashes, scores.tolist(), pred, extra)
 
 
@@ -422,6 +498,7 @@ def _cloze_readout(fwd, col, prompts, options, golds, hashes, extra, floor=FLOOR
                                 options=options,
                                 extra_per_item={"candidate_sum_logprob": sums.tolist(),
                                                 "candidate_n_tokens": ntok.tolist()})
+    _attach_top_tokens(fwd, prompts, extra["samples"])   # §12.11: K / K-null / F5 / RFP / TQ banked none
     return _record(col, floor, pred == golds, hashes, mean.tolist(), pred, extra)
 
 
@@ -480,9 +557,17 @@ def A(fwd, items, exemplars=None, max_new_tokens=8) -> dict:
              "cand_per_item": cand.tolist(), "cand_pred": cand_pred.tolist(), "cloze_logprobs": sums.tolist(),
              "cloze_ntoks": ntok.tolist(), "key": [int(it["answer"]) for it in items],
              "gold_idx": [int(it["gold_idx"]) for it in items], "prompt_example": prompts[0]}
+    # A's `pred` is the INTEGER the model generated and its gold is that integer's value — neither is a
+    # position in the four candidate texts, so the report's chosen/gold markers mismarked option 0-3
+    # whenever the arithmetic answer happened to be 0-3 (2026-09-03 defect). The candidate positions A
+    # really chose and was scored against travel as their own fields.
     extra["samples"] = _samples(prompts, em, pred, [int(it["answer"]) for it in items], mean.tolist(),
                                 options=[it["options"] for it in items], decoded=gens,
-                                extra_per_item={"candidate_correct": cand.tolist()})
+                                index_into_candidates=False,
+                                extra_per_item={"candidate_correct": cand.tolist(),
+                                                "chosen_index": cand_pred.tolist(),
+                                                "gold_index": [int(it["gold_idx"]) for it in items]})
+    _attach_top_tokens(fwd, prompts, extra["samples"])   # §12.11: A banked no top token either
     return _record("A", FLOOR_A, em, _hashes(items), mean.tolist(), pred, extra)
 
 
