@@ -1991,7 +1991,17 @@ def main():
         return
     roster = json.loads(ROSTER.read_text())
     by_id = {c["id"]: c for c in roster["cells"]}
-    ids = [x for x in a.cells.split(",") if x] or [c["id"] for c in roster["cells"] if c["row"] == a.row and c.get("artifact")]
+    # Selection, and why it fails loud on an empty one. Until 2026-09-03 this line read
+    # `... if c["row"] == a.row ...` with `a.row` defaulting to "", so `matrix_verdicts.py --pull` with
+    # neither --cells nor --row selected ZERO cells, scored nothing, and still rewrote the verdicts file
+    # and printed the PROGRAM lines from stale cache — a fold step that reported success while doing
+    # nothing, the same defect class as the collector's session filter. No --row now means EVERY cell
+    # that has an artifact, and an empty selection is an error rather than a quiet no-op.
+    ids = ([x for x in a.cells.split(",") if x] or
+           [c["id"] for c in roster["cells"]
+            if c.get("artifact") and (not a.row or c["row"] == a.row)])
+    assert ids, (f"no cells selected (--cells {a.cells!r} --row {a.row!r}); "
+                 f"{sum(1 for c in roster['cells'] if c.get('artifact'))} roster cells have an artifact")
     verdicts = json.loads(OUT.read_text()) if OUT.exists() else {}
     for cid in ids:
         c = by_id[cid]

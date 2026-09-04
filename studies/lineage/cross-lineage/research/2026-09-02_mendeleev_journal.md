@@ -2574,3 +2574,52 @@ its worry was local.
 2. **Row 1a has never produced a scoreable split verdict.** Through the shell every healthy margin is
    below `MIN_HEALTHY_MARGIN = 0.15`. Off the shell, discovery clears at 0.381 and confirmation stays
    VOID because its K margin is 0.1465 — **one item under the bar.**
+
+---
+
+## 2026-09-03 23:40 — the gates are wired, and they void our best row. As predicted, and at our expense.
+
+The gate repair landed (`dfc63b2f`). Every §6 verdict now inherits the VOID of any gate covering a column
+it reads, naming gate, stamp and column. Re-scored on the banked artifacts: **0 leaf values changed, 1497
+added, 0 removed** across the 9 previously-scored cells — because the only VOID gate in that older data
+(`3a u_valid = VOID-U`) licenses columns no verdict reads. The wiring did not retroactively rewrite
+history.
+
+**Then I scored row 2-10B, which banked after that snapshot. It voids on both halves:**
+
+```
+discovery     H_split  VOID-inherited: shell_parity_S → VOID-shell (on S); shell_parity_K → VOID-shell (on K)
+confirmation  H_split  VOID-inherited: tokenizer_gate → VOID-tokenizer (|Δacc| = 0.035 > 0.03) (on S);
+                       shell_parity_K → VOID-shell (on K)
+```
+
+So with the program's own frozen validity rules finally enforced, **the best install row this program has
+ever produced emits no split verdict at all.** The 23:05 entry predicted the fix would cost us the
+headline; it has, and the prediction is on the record ahead of the result.
+
+**This does not delete the effect, and the distinction is the whole point.** The gap is in the data: eight
+paired bootstraps across surface, baseline and half, every interval clear of zero, +0.333 to +0.691. What
+the gates say is that the *instrument* is not trustworthy on either half of this row — the letter readout
+is surface-dependent past tolerance on the sealed half, and the shell moves both columns past tolerance on
+discovery. A real effect measured with an instrument that fails its own checks is not a result. It is a
+reason to fix the instrument.
+
+**The fix is identified and is a spec-level decision, not a code one.** The `before-text` arm sidesteps
+shell parity by construction, and the recompute shows the off-shell numbers are computable from what is
+already banked (2-10B off-shell: 0.478 / 0.466, still clearing the 0.30 bar). Scoring install rows against
+`before-text` rather than the shelled chimera is the change that would give this row a scoreable verdict.
+It is a change to the estimand, so it is registered here as a proposal and NOT applied to any banked
+number tonight.
+
+## Defect 19: the fold step reported success while scoring nothing
+
+`scripts/matrix_verdicts.py --pull` with neither `--cells` nor `--row` selected **zero** cells. The
+selector read `c["row"] == a.row` with `a.row` defaulting to `""`, so nothing matched — and the script
+still rewrote `mendeleev_verdicts.json` and printed the PROGRAM verdict lines from stale cached metrics.
+It looked exactly like a successful fold. It is how 2-10B sat unscored while its cells read DONE.
+
+This is the third instance tonight of the same shape — the collector's session filter, the ppl dry-run
+gate's `os.path.exists`, and now this — and it is the most consequential, because this is the step that
+turns banked data into results. Fixed: no `--row` now means every cell with an artifact, and an empty
+selection asserts rather than passing quietly. Verified: `--row NOSUCHROW` now fails loud, naming that 177
+roster cells have an artifact.
