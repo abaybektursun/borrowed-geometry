@@ -290,10 +290,35 @@ def stale_failures(r) -> str:
     failed = [c for c in r["cells"] if c["status"] == "FAILED"]
     if not failed:
         return ""
-    at_head = [c for c in failed if c.get("launched_sha") == head]
-    stale = [c for c in failed if c.get("launched_sha") and c.get("launched_sha") != head]
+
+    def code_tree(ref):
+        """The hash of `infra/` at a ref — what the job actually RUNS.
+
+        Comparing `launched_sha != HEAD` was too crude and gave a wrong answer within an hour of being
+        written: 3c-Act failed at `0acaf7d8` while HEAD was `1676ffa5`, and the check called it "stale,
+        requeue" — but the only commits between them touched a roster JSON and a markdown file. The job
+        code was byte-identical, so it was a REAL recurrence and requeueing it would have burned another
+        launch to rediscover the same bug. `infra/vast/controller.ship` already compares infra trees for
+        exactly this reason; this borrows it.
+        """
+        t = subprocess.run(["git", "rev-parse", f"{ref}:infra"], cwd=ROOT,
+                           capture_output=True, text=True)
+        return t.stdout.strip() if t.returncode == 0 else None
+
+    head_tree = code_tree("HEAD")
+    same_code = {}                      # sha -> does its infra/ match HEAD's
+
+    def unchanged(sha):
+        if sha not in same_code:
+            t = code_tree(sha)
+            same_code[sha] = (t is not None and head_tree is not None and t == head_tree)
+        return same_code[sha]
+
+    at_head = [c for c in failed if c.get("launched_sha") and unchanged(c["launched_sha"])]
+    stale = [c for c in failed if c.get("launched_sha") and not unchanged(c["launched_sha"])]
     unstamped = [c for c in failed if not c.get("launched_sha")]
-    return (f"FAILED provenance vs HEAD {head}: {len(at_head)} on CURRENT code (a real recurrence — "
+    return (f"FAILED provenance vs HEAD {head} (infra/ tree): {len(at_head)} on CURRENT job code "
+            f"(a real recurrence — "
             f"fix before requeueing), {len(stale)} on OLDER code (stale — requeue), "
             f"{len(unstamped)} unstamped (launched before provenance existed)")
 
