@@ -79,13 +79,24 @@ CITE = re.compile(r"\bC\d{1,3}\b|metrics\.json|\.json|results/|artifacts?/|`[^`]
 
 
 def lint(path):
-    bad = []
+    """Bare numbers with no claim ID / artifact path.
+
+    One exemption, and it is narrow on purpose: a line marked `PREDICTION` in a pre-registration has no
+    artifact BY CONSTRUCTION — the whole point is that it is written before the data exists. Demanding
+    provenance there would push a prereg toward either citing nothing or, worse, being written after the
+    run so its numbers could cite something. The exemption is counted and REPORTED, never silent, so a
+    real number cannot be laundered as a prediction without that showing up in the count.
+    """
+    bad, predicted = [], 0
     for n, line in enumerate(pathlib.Path(path).read_text().splitlines(), 1):
         if line.startswith("|") and ("---" in line):
             continue
         if NUM.search(line) and not CITE.search(line):
+            if "PREDICTION" in line:
+                predicted += 1
+                continue
             bad.append((n, line.strip()[:110]))
-    return bad
+    return bad, predicted
 
 
 MANIFESTS = ROOT / "infra/vast/manifests"
@@ -324,8 +335,10 @@ def main():
         # on a COVERAGE INCOMPLETE roster whenever the handoff gate happened to pass. Gates accumulate.
         rc = rc or (0 if (ok and not orphans) else 1)
     if a.lint:
-        bad = lint(a.lint)
-        print(f"lint {a.lint}: {len(bad)} line(s) with a bare number and no claim ID / artifact path")
+        bad, predicted = lint(a.lint)
+        print(f"lint {a.lint}: {len(bad)} line(s) with a bare number and no claim ID / artifact path"
+              + (f"; {predicted} line(s) exempt as PREDICTION (pre-registration, no artifact by "
+                 "construction)" if predicted else ""))
         for n, l in bad[:40]:
             print(f"  {n}: {l}")
         rc = rc or (1 if bad else 0)
