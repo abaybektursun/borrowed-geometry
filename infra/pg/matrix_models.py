@@ -37,13 +37,25 @@ import sys
 S3_BUCKET = "pg-lineage-769063704696"
 H2_ADAPTER_S3 = f"s3://{S3_BUCKET}/results/h2_ladder_skill/out/skill_r2/adapter.pt"
 TRANSFORMERS_PIN = "5.9.0"
-# DEAD — kept only so the name does not silently reappear. This had ZERO consumers: `matrix_behaviour`
-# strips it at :921 and the floors that actually score every verdict live in `scripts/matrix_verdicts.py`
-# (13 keys, and no "letter" key at all — this one's primary key does not even exist there). Two
-# definitions of the same concept, one of them dead, is how a future edit lands in the wrong place and
-# changes nothing while looking correct. Import the live one from matrix_verdicts; do not add keys here.
-_FLOORS_DEAD_DO_NOT_USE = {"letter": 0.25, "F3": 0.5, "RFP": 0.27, "U": 0.25, "A": 0.0, "TQ": 0.25,
-                           "K": 0.25, "F5": 0.25}
+
+# ------------------------------------------------------------------ the machine-readable repo facts
+# `matrix_repo_facts.json` is a SNAPSHOT OF THE SOURCES, not a second opinion about them: for every repo
+# in KNOWN it holds that repo's own `config.json` and `model.safetensors.index.json` fields, read at the
+# pinned revision from the S3 weight cache where the bucket holds the repo and from the HF resolve
+# endpoint otherwise, plus the bucket's own `weights/hf/hub/` listing. `--refresh-facts` regenerates it;
+# NOTHING in it is ever typed by hand.
+#
+# WHY IT EXISTS. Every registry defect of 2026-09-03/04 has one shape: a value typed here that a
+# machine-readable source already knew, with nothing comparing the two. `transformers_pin` 4.57.1 against
+# MolmoAct2's own config (5.3.0) cost row 3c-Act 13 cells, twice. `params_b` 4.5 / 4.7 against the banked
+# safetensors index totals (4.851 / 5.442) put a wrong number in every artifact's manifest. `S3_CACHED`
+# sat at five repos while the bucket held eighteen, so 116 GB of seeded weights went unused. The fix is
+# not to retype them more carefully; it is `infra/pg/matrix_audit.py`, which compares every derived field
+# against this file and FAILS LOUD, and runs inside `--dryrun`, which gates every launch.
+_FACTS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matrix_repo_facts.json")
+with open(_FACTS_PATH) as _fh:
+    FACTS = json.load(_fh)
+FACTS_META = FACTS.pop("_meta")
 
 # ------------------------------------------------- kind <-> measured weight movement (spec confound 33)
 # A row's `kind` is a CLAIM about how far the fine-tune moved the weights. `binds()['per_layer'][*]
@@ -79,34 +91,21 @@ BANKED_DELTA = {   # row: (mean per-layer decoder rel_delta, embed/head rel_delt
     "5c": (0.014469, 0.000000, "5c_S"),      # embed 0 is REAL here: the H-2 LoRA adapts Linears only
     "2": (0.267343, None, "2_beh_smoke"),    # install row: embed/head structurally undefined (see binds)
 }
-# The weight cache as `aws s3 ls s3://pg-lineage-769063704696/weights/hf/hub/` reports it (15 repo dirs,
-# 293 GB, listed 2026-09-03). THE BUCKET IS THE AUTHORITY, not this tuple: this module stays import-light
-# on purpose (the weight-free launchers and every job on the GPU box import it, and it must make no
-# network call at import), so the list is written down here and VERIFIED AGAINST THE LIVE LISTING AT USE
-# TIME by the two lanes that spend it — `scripts/matrix_launch.py:verify_s3_cache` (AWS, on every
-# `fill`/`go`) and `scripts/matrix_vast.py:weights_plan` (Vast, on every plan). Both fail loud on a claim
-# the bucket does not hold. This tuple sat stale at five repos while the bucket held fifteen: harmless for
-# launching (an absent dir just falls back to the hub) but `s3_cached` is copied into every job manifest
-# as provenance, so a stale entry makes the manifest record something false. Regenerate it from that
-# listing, never by hand-adding one repo.
-S3_CACHED = ("allenai/Molmo2-4B",
-             "allenai/Molmo2-ER",
-             "allenai/MolmoAct2",
-             "cais/Zephyr_RMU",
-             "google/gemma-1.1-2b-it",
-             "google/gemma-2-2b",
-             "google/gemma-2-2b-it",
-             "google/gemma-2b",
-             "google/gemma-3-4b-it",
-             "google/gemma-3-4b-pt",
-             "google/gemma-scope-2-4b-pt",
-             "google/paligemma-3b-pt-224",
-             "google/paligemma2-3b-mix-224",
-             "google/paligemma2-3b-pt-224",
-             "google/siglip-so400m-patch14-224",
-             "HuggingFaceH4/zephyr-7b-beta",
-             "Qwen/Qwen3-4B-Base",
-             "Qwen/Qwen3-4B-Instruct-2507")
+# The weight cache, DERIVED from the bucket's own `weights/hf/hub/` listing (banked in the facts file by
+# `--refresh-facts`; `FACTS_META["bucket_listed"]` says when). This module stays import-light on purpose —
+# every weight-free launcher and every job on the GPU box imports it and it must make no network call at
+# import — so the listing is banked rather than fetched, and re-read from the live bucket AT USE TIME by
+# the two lanes that spend it: `scripts/matrix_launch.py:verify_s3_cache` (AWS, on every `fill`/`go`) and
+# `scripts/matrix_vast.py:weights_plan` (Vast, on every plan). Both fail loud on a claim the bucket does
+# not hold.
+#
+# It used to be a hand-written tuple, and it sat stale at five repos while the bucket held eighteen:
+# harmless for launching (an absent dir just falls back to the hub) but `s3_cached` is copied into every
+# job manifest as provenance, so a stale entry made the manifest record something false, and 116 GB of
+# seeded weights were re-downloaded from the hub instead of being used. There is now nothing to keep in
+# sync: `aws s3 ls` is the only writer of this name.
+S3_CACHED = tuple(sorted(d[len("models--"):].replace("--", "/", 1)
+                         for d in FACTS_META["bucket_dirs"]))
 HF_ALLOW = ["*.safetensors", "*.json", "*.py", "*.model", "*.txt", "*.tiktoken", "*.jinja"]
 
 # HF API, 2026-09-03 (model_info sha + config.json; NO weights). (sha, architecture, text model_type,
@@ -149,11 +148,22 @@ KNOWN = {k: dict(zip(_K, v)) for k, v in {
 
 
 def _row(before, after, shell, family, kind, O, params_b, install=False, policy=None, attn="eager",
-         remote=False, pin=TRANSFORMERS_PIN, note=None, adapter=None, gated_on=None):
+         pin=TRANSFORMERS_PIN, note=None, adapter=None, gated_on=None):
+    # `needs_remote_code` is DERIVED, never declared: a repo needs `trust_remote_code` exactly when its
+    # own config.json carries an `auto_map`. It was a hand-passed `remote=True` on three rows and it
+    # happened to be right; the next row would have had to get it right by hand too. (The values are
+    # unchanged — `matrix_audit` asserts the derivation reproduces exactly rows 3b / 3c-ER / 3c-Act.)
+    remote = any(FACTS[r]["config"] is not None and FACTS[r]["config"]["auto_map"] for r in (before, after))
+    # `floors` used to be here as a dead eighth copy of the scoring floors with a key ("letter") that does
+    # not exist in the live table. It had ZERO consumers — `matrix_behaviour` stripped it out of the
+    # manifest at :921 — and two definitions of one concept, one of them dead, is how a future edit lands
+    # in the wrong place and changes nothing while looking correct. The floors that score every verdict
+    # live in `scripts/matrix_verdicts.FLOORS`, and `matrix_audit` now compares that table against the
+    # job's own `matrix_behaviour.FLOOR` so the remaining two copies cannot drift.
     gb_one = round(2 * params_b * 1.1 + 8, 1)          # bf16 weights + activations/workspace at the probed batch
     gb_pair = round(4 * params_b * 1.1 + 8, 1)         # two resident copies at batch 4 (graft job)
     return {"before": before, "after": after, "shell": shell, "family": family, "kind": kind, "O": O,
-            "floors": _FLOORS_DEAD_DO_NOT_USE, "install": install, "policy": policy, "attn_impl": attn,
+            "install": install, "policy": policy, "attn_impl": attn,
             "needs_remote_code": remote, "transformers_pin": pin, "params_b": params_b,
             "gb_one": gb_one, "gb_pair": gb_pair,
             "s3_cached": {r: (r in S3_CACHED) for r in (before, after)},
@@ -196,9 +206,9 @@ ROWS = {
     # family's no-damage control, and "benign/pt" asserted that it was.
     "3a": _row("Qwen/Qwen3-4B-Base", "Qwen/Qwen3-4B-Instruct-2507", "text", "qwen3", "post-train/pt", "—", 4.0, attn="sdpa",
                note="kind measured, not assumed: decoder 0.1586 / embed 0.2041 (3a_S binds) vs ctrl-g2 0.0490 / 0.0326"),
-    "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.851, install=True, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
-    "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.851, attn="sdpa", remote=True, pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
-    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 5.442, attn="sdpa", remote=True, pin=MOLMOACT_PIN, note=MOLMOACT_PIN_NOTE),
+    "3b": _row("Qwen/Qwen3-4B-Instruct-2507", "allenai/Molmo2-4B", "molmo2", "qwen3", "install/post", "N14 vlm_skill_eval", 4.851, install=True, attn="sdpa", pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
+    "3c-ER": _row("allenai/Molmo2-4B", "allenai/Molmo2-ER", "molmo2", "qwen3", "install-refine/post", "N14 vlm_skill_eval", 4.851, attn="sdpa", pin=MOLMO_PIN, note=MOLMO_PIN_NOTE),
+    "3c-Act": _row("allenai/Molmo2-ER", "allenai/MolmoAct2", "molmo2", "qwen3", "policy", "N15 LIBERO (not this job)", 5.442, attn="sdpa", pin=MOLMOACT_PIN, note=MOLMOACT_PIN_NOTE),
     "4": _row("deepseek-ai/DeepSeek-V4-Flash-0731", "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp", "text", "deepseek_v4", "install/post (MoE, hc_mult 4)", "N14 (gated)", 305.0, attn="sdpa", gated_on="S9-pre",
                note="fp8/fp4 released precision: one copy ≥ 180 GB on a Blackwell GPU; --load-test-only only"),
     "5": _row("google/gemma-3-4b-pt", "google/gemma-3-4b-it", "text", "gemma3", "benign/pt", "—", 4.3),
@@ -923,6 +933,114 @@ def ensure_transformers_pin(row: str, module: str, argv, running=None, venv_root
     return shift
 
 
+# ------------------------------------------------------- refreshing the facts file (network; not at import)
+BYTES_PER_PARAM = {"bfloat16": 2, "float16": 2, "float32": 4}
+
+
+def _facts_from_config(cfg: dict, index: dict | None) -> dict:
+    """The fields `matrix_audit` compares the registry against, read off a repo's OWN config.json and
+    safetensors index. Every one of them is the repo's statement about itself; none is a judgement."""
+    tc = cfg.get("text_config") or {}
+    def pick(*keys):
+        for k in keys:
+            if k in cfg:
+                return cfg[k]
+            if k in tc:
+                return tc[k]
+        return None
+    dtype = pick("torch_dtype", "dtype")
+    total = ((index or {}).get("metadata") or {}).get("total_size")
+    quantized = "quantization_config" in cfg
+    # A parameter count is derivable only when the index says how many BYTES the tensors take AND the
+    # config says how wide one parameter is. Quantized releases (row 4's DeepSeek: fp8 weights, fp4
+    # experts) publish bytes at several widths at once, so `params_b` is NOT derivable there and the
+    # audit says so instead of inventing a divisor.
+    params_b = None
+    if total is not None and not quantized and dtype in BYTES_PER_PARAM:
+        params_b = round(total / BYTES_PER_PARAM[dtype] / 1e9, 4)
+    # The TEXT model type: `text_config.model_type` on a VLM (trailing "_text" is the sub-config's own
+    # suffix, e.g. gemma3_text / molmo2_text), `model_type` on a plain LM. This is what `family` names.
+    text_mt = tc.get("model_type") or cfg.get("model_type")
+    if isinstance(text_mt, str) and text_mt.endswith("_text"):
+        text_mt = text_mt[: -len("_text")]
+    return {"transformers_version": cfg.get("transformers_version"),
+            "model_type": cfg.get("model_type"), "text_model_type": text_mt,
+            "architectures": cfg.get("architectures"), "auto_map": "auto_map" in cfg,
+            "n_layers": pick("num_hidden_layers"), "hidden": pick("hidden_size"),
+            "vocab": pick("vocab_size"), "tie": pick("tie_word_embeddings"),
+            "dtype": dtype, "quantized": quantized,
+            "total_size": total, "params_b_from_index": params_b}
+
+
+def refresh_facts(path: str = None, profile: str = "fuelos", region: str = "us-east-1") -> dict:
+    """Regenerate `matrix_repo_facts.json` from the SOURCES. Network; never called at import or in a job.
+
+        python -m infra.pg.matrix_models --refresh-facts
+
+    For every repo in KNOWN: its `config.json` and `model.safetensors.index.json` at the PINNED revision,
+    read from the S3 weight cache when the bucket holds the repo and from the HF resolve endpoint
+    otherwise, plus the bucket's own `weights/hf/hub/` listing. A repo whose config the token cannot read
+    is recorded with `config: null` and its KNOWN access reason — that pairing is itself checked, so
+    "403 licence" can never be claimed for a repo whose config in fact reads fine."""
+    import datetime
+    import subprocess
+    import urllib.request
+    path = path or _FACTS_PATH
+    ls = subprocess.run(["aws", "s3", "ls", f"s3://{S3_BUCKET}/weights/hf/hub/", "--profile", profile,
+                         "--region", region], capture_output=True, text=True)
+    assert ls.returncode == 0, f"cannot list the weight cache: {ls.stderr.strip()[:300]}"
+    dirs = sorted(ln.split("PRE ", 1)[1].rstrip("/") for ln in ls.stdout.splitlines()
+                  if " PRE " in ln and "PRE models--" in ln)
+    tokp = subprocess.run(["aws", "ssm", "get-parameter", "--name", "/pg-lineage/hf-token",
+                           "--with-decryption", "--profile", profile, "--region", region,
+                           "--query", "Parameter.Value", "--output", "text"], capture_output=True, text=True)
+    assert tokp.returncode == 0, f"cannot read the HF token: {tokp.stderr.strip()[:200]}"
+    token = tokp.stdout.strip()
+
+    def fetch(repo, sha, name):
+        d = "models--" + repo.replace("/", "--")
+        if d in dirs:
+            key = f"weights/hf/hub/{d}/snapshots/{sha}/{name}"
+            r = subprocess.run(["aws", "s3", "cp", f"s3://{S3_BUCKET}/{key}", "-", "--profile", profile,
+                                "--region", region], capture_output=True, text=True)
+            if r.returncode == 0:
+                return r.stdout, f"s3://{S3_BUCKET}/{key}"
+        url = f"https://huggingface.co/{repo}/resolve/{sha}/{name}"
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+        try:
+            with urllib.request.urlopen(req) as fh:
+                return fh.read().decode(), url
+        except urllib.error.HTTPError as e:
+            return None, f"{url} -> HTTP {e.code}"
+
+    out = {"_meta": {"generated": datetime.date.today().isoformat(),
+                     "by": "python -m infra.pg.matrix_models --refresh-facts",
+                     "bucket": S3_BUCKET, "bucket_listed": datetime.date.today().isoformat(),
+                     "bucket_dirs": dirs,
+                     "sources": "each repo's own config.json + model.safetensors.index.json at the "
+                                "KNOWN-pinned revision: the S3 weight cache where the bucket holds the "
+                                "repo, the HF resolve endpoint otherwise. Nothing here is hand-typed."}}
+    for repo, k in KNOWN.items():
+        sha = k["sha"]
+        cfg_txt, cfg_src = fetch(repo, sha, "config.json")
+        idx_txt, idx_src = fetch(repo, sha, "model.safetensors.index.json")
+        rec = {"revision": sha, "config_source": cfg_src, "index_source": idx_src,
+               "config_sha256": hashlib.sha256(cfg_txt.encode()).hexdigest() if cfg_txt else None,
+               "config": None}
+        if cfg_txt is not None:
+            rec["config"] = _facts_from_config(json.loads(cfg_txt),
+                                               json.loads(idx_txt) if idx_txt else None)
+        out[repo] = rec
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(out, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    os.replace(tmp, path)
+    print(f"wrote {path}: {len(KNOWN)} repos, {len(dirs)} cached dirs, "
+          f"{sum(1 for r in out.values() if isinstance(r, dict) and r.get('config'))} configs read")
+    return out
+
+
 # ------------------------------------------------------------------------------------------ dry-run
 def _dryrun_kind_bands():
     """The kind↔delta band: its derivation, what it admits, and what it would have caught.
@@ -960,6 +1078,19 @@ def _dryrun():
     import tempfile
     import torch
     from infra.pg.matrix_forward import TextForward, _StubTok, stub_text_model
+    # THE DERIVED-VALUE AUDIT (2026-09-04). Every field of this registry that a machine-readable source
+    # already knows — each repo's own config.json, its safetensors index, the weight bucket's listing —
+    # is compared against that source and FAILS LOUD on divergence, here, in the check that gates every
+    # launch. This is the mechanism that ends the class: a new row with a wrong pin, a wrong params_b or
+    # a stale cache flag can no longer be committed, only discovered.
+    from infra.pg import matrix_audit
+    _audit = matrix_audit.audit_derived()
+    for e in _audit["escalated"]:
+        print(f"  REGISTRY ESCALATION — {e.splitlines()[0]}")
+    print(f"  derived-value audit: {_audit['checked_rows']} rows / {_audit['checked_repos']} repos "
+          f"against their own sources; {len(_audit['unchecked'])} field(s) the source is silent about "
+          f"(reported, never taken as agreement); {len(_audit['escalated'])} escalated "
+          f"(python -m infra.pg.matrix_audit --verbose for the full table)")
     for row, r in ROWS.items():
         assert r["before"] in KNOWN and r["after"] in KNOWN, row
         assert r["shell"] in ("text", "paligemma", "molmo2", "pi0-pg1"), row
@@ -1212,4 +1343,10 @@ def _dryrun():
 
 
 if __name__ == "__main__":
-    _dryrun()
+    if "--refresh-facts" in sys.argv:
+        refresh_facts()
+    elif "--audit" in sys.argv:
+        from infra.pg import matrix_audit
+        matrix_audit.main(sys.argv[1:])
+    else:
+        _dryrun()

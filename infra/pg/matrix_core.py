@@ -176,12 +176,81 @@ def ppl_forward_gate(ppl_shell: float, ppl_bare: float, factor: float = 20.0) ->
     (row 2 `before`: 18558.6 through the shell against 7.966 bare). A factor of 20 therefore sits ~8x
     above the largest framing effect ever measured here and ~100x below the observed break: no healthy
     re-framing is voided, and nothing of that character can pass. It is a gate on the INSTRUMENT, so a
-    VOID stamp means the row's fluency ratio is not a measurement — not that the model is broken."""
+    VOID stamp means the row's fluency ratio is not a measurement — not that the model is broken.
+
+    WHAT THIS GATE CANNOT SEE, stated (2026-09-04; `matrix_audit` proves it on every run). It is written
+    as two-sided and the LOWER arm is UNREACHABLE in the regime the instrument produces. That arm needs
+    `ppl_shell < ppl_bare / 20`; perplexity is ≥ 1; the banked bare perplexity of row 2's `before` is
+    7.966; so the ratio bottoms out at 1/7.966 = 0.126 while the arm needs < 0.05, and it can never fire.
+    A shell that made the text read PERFECTLY — the signature of a bidirectional mask letting each
+    position see its own target, driving perplexity toward 1.0 — is stamped VALID at ratio 0.125.
+    Widening the factor does not help, and neither does a symmetric `max(a/b, b/a)` repair: 8.43x sits
+    comfortably inside a 20x tolerance. NO ratio of two perplexities can see this failure, because the
+    failure drives BOTH arms toward 1.0 together, so their ratio stays near 1 exactly when the instrument
+    is most broken. `causality_gate` below answers that question by measuring the property directly
+    instead of inferring it from a magnitude. This gate keeps its one reachable job — catching a shell
+    arm that reads far HARDER than bare, which is what actually happened on row 2 at 2329x — and its
+    threshold is UNCHANGED."""
     _finite(ppl_shell, ppl_bare)
     assert ppl_shell > 0 and ppl_bare > 0 and factor > 1, f"ppl must be positive and factor > 1: {(ppl_shell, ppl_bare, factor)}"
     ratio = float(ppl_shell) / float(ppl_bare)
     ok = (1.0 / factor) <= ratio <= factor
     return {"ppl_forward": "VALID" if ok else "VOID-ppl-forward", "shell_vs_bare": ratio, "factor": float(factor)}
+
+
+# `causality_gate`'s tolerance is NOT a new number: 1e-2 in logit/logprob units is the bar this program
+# already uses for "the same computation, twice, in bf16" — `graft_identity_gate` requires
+# max|Δlogit| ≤ 1e-2 for a self-graft at batch 4. Reused here for the same reason, on the same hardware.
+CAUSAL_TOL = 1e-2
+
+
+def causality_gate(span_lp_a: float, span_lp_b: float, lp_true: float, lp_scrambled: float,
+                   n_tokens: int = 1, tol: float = CAUSAL_TOL) -> dict:
+    """§6.5 forward causality — is the shell's forward actually AUTOREGRESSIVE? Two clauses, both required.
+
+    WHY THIS EXISTS AND WHY IT IS NOT A PERPLEXITY RATIO. `ppl_forward_gate` above is a ratio of two
+    magnitudes, and the defect it was written for — a bidirectional mask, so every position can read its
+    own target and the text reads perfectly — moves BOTH magnitudes toward 1.0 at once. Its lower arm is
+    then unreachable (see that docstring: the ratio cannot fall below 0.126 at the banked bare
+    perplexity, and the arm needs 0.05). The property in question is not "how big is the perplexity"; it
+    is "can a token's score depend on a token that comes after it". So measure THAT.
+
+    THE MEASUREMENT (`matrix_behaviour._causality_probe` produces these four numbers on the resident
+    member, from `Forward.continuation_logprobs` alone — no new forward API, no weights loaded twice):
+      span_lp_a  the logprob of a span S after prompt P, recovered from a sequence in which S is
+                 FOLLOWED by token-run z_a:  lp(P, S·z_a) − lp(P·S, z_a).  Under the chain rule of an
+                 autoregressive model this is exactly lp(S | P), whatever z_a is.
+      span_lp_b  the same quantity recovered with a DIFFERENT following run z_b.
+      lp_true / lp_scrambled   the per-token logprob of the true continuation and of a scrambled
+                 continuation of the same token length after the same prompt.
+
+    CLAUSE 1 — later-token invariance. |span_lp_a − span_lp_b| / n_tokens ≤ tol. An earlier span's
+    logprob must not move when a LATER token is perturbed. Under a causal mask the two recoveries are
+    the same number; under any leakage of the future into the past they are not.
+
+    CLAUSE 2 — target discrimination. (lp_true − lp_scrambled) / n_tokens > tol. Clause 1 alone is
+    satisfied by the WORST case: a forward that reads every target off its own position scores
+    everything at ~0 nats, so both recoveries are ~0 and 0 == 0 passes. A forward that predicts a
+    scrambled continuation exactly as well as the true one is not predicting — it is copying. This is a
+    contrast between two readings of ONE model, not an absolute perplexity threshold, so it needs no
+    per-family justification.
+
+    A VOID here is a statement about the INSTRUMENT: the row's `ppl` column, and every readout taken
+    through that forward, is not a measurement."""
+    _finite(span_lp_a, span_lp_b, lp_true, lp_scrambled)
+    assert n_tokens >= 1 and tol > 0, f"n_tokens ≥ 1 and tol > 0: {(n_tokens, tol)}"
+    drift = float(abs(span_lp_a - span_lp_b)) / n_tokens
+    sep = float(lp_true - lp_scrambled) / n_tokens
+    fails = []
+    if drift > tol:
+        fails.append(f"a later token moved an earlier span's logprob by {drift:.4g}/token (> {tol}) — "
+                     "the forward is not autoregressive")
+    if sep <= tol:
+        fails.append(f"the true and a scrambled continuation score alike ({sep:.4g}/token ≤ {tol}) — the "
+                     "forward is reading its targets, not predicting them")
+    return {"causality": "VALID" if not fails else "VOID-causality: " + "; ".join(fails),
+            "later_token_drift": drift, "true_minus_scrambled": sep, "tol": float(tol),
+            "n_tokens": int(n_tokens)}
 
 
 # ---------------------------------------------------------------- §6.2b H_format vs H_stage
@@ -940,6 +1009,11 @@ def _raises(fn, *a, **k):
 
 
 def _dryrun():
+    # THE GATE REGISTRY (2026-09-04). Every gate in this module declares, per clause, an input that must
+    # make it fail, and `matrix_audit.run_gates` asserts it does. Coverage is re-derived from THIS FILE's
+    # source with `ast`, so a gate added below without a registered failing input breaks this dry-run.
+    from infra.pg import matrix_audit
+    matrix_audit.run_gates("core", verbose=True)
     m = margin_lost(0.47, 0.281, 0.25); assert abs(m["lost"] - 0.859) < 0.01 and m["status"] == "ok"
     assert margin_lost(0.30, 0.28, 0.25)["status"] == "VOID-low-margin"
     m2 = margin_lost(0.47, 0.20, 0.25); assert m2["status"] == "below-floor" and m2["lost"] == 1.0

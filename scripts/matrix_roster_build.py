@@ -20,7 +20,11 @@ import pathlib
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "studies/lineage/cross-lineage/results/mendeleev_roster.json"
 
-# rows: id -> (session for behaviour cells, session for graft cells, session for recovery cells, lane)
+# rows: id -> (session for behaviour cells, session for graft cells, session for recovery cells, lane).
+# The VALUES are a scheduling decision and belong here; the KEY SET is the registry's and is checked
+# against it below, so a row added to `matrix_models.ROWS` cannot silently miss the roster and a typo
+# here cannot silently create a row that has no models. Four hand-typed row sets diverged from the
+# registry in one day; `matrix_audit.audit_constants` sweeps the rest of them on every self-test.
 ROWS = {
     "1a": {"beh": "S3", "graft": "S3", "rec": None, "lane": "aws"},
     "1b-pi0": {"beh": "S3", "graft": "S3", "rec": None, "lane": "aws"},
@@ -41,6 +45,16 @@ ROWS = {
     "ctrl-g2": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
     "ctrl-g1": {"beh": "S3", "graft": None, "rec": None, "lane": "aws"},
 }
+
+def _assert_rows_are_the_registrys():
+    from infra.pg import matrix_models as _MM
+    missing, stray = set(_MM.ROWS) - set(ROWS), set(ROWS) - set(_MM.ROWS)
+    assert not (missing or stray), (
+        f"the roster's row table has drifted from matrix_models.ROWS: missing {sorted(missing)}, "
+        f"not a row {sorted(stray)} — add the scheduling entry, or fix the typo")
+
+
+_assert_rows_are_the_registrys()
 BEH_ALL = ["S", "S-k", "F1", "F2", "F3", "F4", "F5", "H", "K", "RFP", "ppl"]
 AT_ROWS = {"2", "3b", "7a", "7b"}
 DONE = {  # (row, col) -> claim ids   (re-read, never re-run; S/K re-scored at 570 only)

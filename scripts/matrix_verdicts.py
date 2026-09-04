@@ -83,6 +83,12 @@ GATE_SPECS = {
     "shell_parity_K": ("shell_parity",   "K_shell",    ("K",)),
     "u_valid":        ("u_valid",        "U",          ("U", "U-shortcut")),
     "ppl_forward":    ("ppl_gate",       "ppl_forward", ("ppl",)),
+    # 2026-09-04: the ratio gate above cannot see a non-causal forward — its lower arm is unreachable at
+    # any bare perplexity below 20 (see `matrix_core.ppl_forward_gate`). `causality` is the direct probe
+    # that can, banked per member by `matrix_behaviour._causality_probe`, and it licenses the same
+    # column. Purely additive: an artifact banked before it exists carries no `causality` record, so
+    # `_gate_state` reports it absent and it gates nothing retroactively.
+    "causality":      ("causality",      "causality",  ("ppl",)),
     "preflight_c1":   ("preflight_c1",   "pass",       ALL_COLUMNS),
 }
 
@@ -735,6 +741,8 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
         # (2026-09-03 audit — both were assigned to the cell record and read by no rule).
         if "ppl" in g:
             h["ppl_gate"] = g["ppl"]
+        if "causality" in g:
+            h["causality"] = g["causality"]
         if "preflight_c1" in m.get("controls", {}):
             h["preflight_c1"] = m["controls"]["preflight_c1"]
         if "P" in cols:
@@ -1591,6 +1599,15 @@ def _ladder(recipe: str, doses, s_rec, o_lost, arm="rec", sub=None, k=(0.62, 0.3
 
 
 def _selftest():
+    # THE TWO MECHANISMS (2026-09-04). `run_gates` asserts every gate in `matrix_core` AND every wiring
+    # entry of GATE_SPECS above has an input that makes it fail; `audit_constants` compares every value
+    # this file shares with another module (the floors, the contention margin, the row sets) against that
+    # other module. Both run here because this is the check the fold step is gated on.
+    from infra.pg import matrix_audit
+    matrix_audit.run_gates("all", verbose=True)
+    _c = matrix_audit.audit_constants()
+    print(f"PASS cross-module constants ({_c['floor_keys_compared']} floor keys compared against "
+          f"matrix_behaviour.FLOOR, {_c['roster_rows']} roster rows against the registry)")
     D = [250, 1000, 4000, 16000]
     # --- recipe_curve + k_moved: a ladder that reaches S_rec 0.8 at 4k having spent 0.60 of the vision margin
     prim = _ladder("r512", D, [0.20, 0.55, 0.86, 0.95], [0.05, 0.18, 0.60, 0.72],

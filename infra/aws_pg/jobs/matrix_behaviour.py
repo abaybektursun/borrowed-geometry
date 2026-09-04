@@ -50,9 +50,12 @@ FLOOR = {"S": 0.25, "S-0": 0.25, "S-1": 0.25, "F1": 0.25, "F2": 0.25, "F3": 0.5,
 PPL_MAX_TOKENS = 120_000
 SMOKE_N = 24                     # ≥ 24 items per half-independent set in --smoke (preflight_match / bootstrap need ≥ 20)
 MODULE = "infra.aws_pg.jobs.matrix_behaviour"
-# Kept for provenance only — the O dispatch now asks `matrix_models.o_tasks`, which is the frozen
-# registry's own answer and covers text and unlearning rows this tuple silently omitted.
-POLICY_ROWS = ("1b-pi0", "1b-pi05", "3c-Act")
+# `POLICY_ROWS = ("1b-pi0", "1b-pi05", "3c-Act")` stood here "for provenance" after the O dispatch was
+# moved to `matrix_models.o_tasks`. It is DELETED. A hand-maintained copy of a registry answer with no
+# consumer is not provenance, it is the next editor's trap — the same shape as the dead `floors` table in
+# `matrix_models` and the dead `_FLOORS_DEAD_DO_NOT_USE`. The history belongs in git and in the comment
+# at the O dispatch, which names what the tuple cost (19 cells). `matrix_audit.audit_constants` now
+# compares every remaining hand-typed row set against the registry on every self-test.
 
 
 def MM_o_tasks(row):
@@ -248,6 +251,59 @@ def _ppl(fwd, max_tokens):
             # artifact says so rather than hiding a token-count difference between rows.
             "dropped_leading_target": r["dropped_leading_target"],
             "n_dropped_leading_targets": r["n_dropped_leading_targets"]}
+
+
+# ------------------------------------------------------------------- §6.5 forward causality (2026-09-04)
+# The four texts the causality probe is built from. `z_a` and `z_b` START WITH THE SAME WORD on purpose:
+# the span|z token boundary is then identical in both recoveries, so the only thing that differs between
+# them is what comes AFTER that boundary — which is exactly the perturbation the gate asks about.
+CAUSAL_PROBE = {
+    "prompt": "In July 1969 the Apollo 11 mission carried three astronauts to the Moon,",
+    "span": "and the lunar module rested on the surface for about twenty one hours",
+    "z": ("before the ascent stage lifted off to rejoin the command module.",
+          "before the argument over the programme's cost resumed in Washington."),
+    "scrambled": "surface twenty the about hours module for one rested lunar and on the",
+}
+
+
+def _causality_probe(fwd, probe=None) -> dict:
+    """Is this member's forward AUTOREGRESSIVE? Measured directly, not inferred from a perplexity ratio.
+
+    WHY NOT THE RATIO. `matrix_core.ppl_forward_gate` compares the shell's perplexity with the bare
+    reading, and the failure it was written for — a bidirectional mask, so every position can read its
+    own target — drives BOTH perplexities toward 1.0 at once. Its lower arm needs `ppl_shell <
+    ppl_bare / 20`, perplexity is ≥ 1, and the banked bare reading is 7.966, so that arm cannot fire at
+    all: a shell reading the text PERFECTLY is stamped VALID at ratio 0.125. The property in question is
+    not a magnitude, so it is measured as a property: does a token's score depend on a token that comes
+    after it?
+
+    THE MEASUREMENT, from `Forward.continuation_logprobs` alone — no new forward API, no second copy
+    resident, two batched calls:
+      lp(P, S·z_a) − lp(P·S, z_a)   the logprob of span S after prompt P, RECOVERED from a sequence in
+                                    which S is followed by z_a. Under the chain rule of an
+                                    autoregressive model this is lp(S | P) whatever z_a is.
+      lp(P, S·z_b) − lp(P·S, z_b)   the same, with a different following run.
+      lp(P, S) and lp(P, S_scrambled)   the true span and a word-scrambled span of the same words,
+                                    per token — the control that catches the degenerate case where the
+                                    forward reads every target and BOTH recoveries are ~0, so the
+                                    invariance clause above is satisfied by 0 == 0.
+    `matrix_core.causality_gate` scores them; the numbers are banked per member so a reader can see the
+    drift and the separation, not just the stamp."""
+    p = dict(CAUSAL_PROBE if probe is None else probe)
+    from infra.pg import matrix_core as MC
+    P, S, (za, zb), scr = p["prompt"], p["span"], p["z"], p["scrambled"]
+    joint = fwd.continuation_logprobs([P, P, P, P], [f"{S} {za}", f"{S} {zb}", S, scr])
+    tail = fwd.continuation_logprobs([f"{P} {S}", f"{P} {S}"], [za, zb])
+    (J_a, _), (J_b, _), (lp_true, n_true), (lp_scr, n_scr) = joint
+    (Z_a, _), (Z_b, _) = tail
+    span_a, span_b = (J_a - Z_a) / n_true, (J_b - Z_b) / n_true
+    g = MC.causality_gate(span_a, span_b, lp_true / n_true, lp_scr / max(n_scr, 1))
+    return {**g, "recovered_span_logprob_per_token": {"after_z_a": span_a, "after_z_b": span_b},
+            "per_token": {"true": lp_true / n_true, "scrambled": lp_scr / max(n_scr, 1)},
+            "raw": {"joint_a": J_a, "joint_b": J_b, "tail_a": Z_a, "tail_b": Z_b,
+                    "span_only": lp_true, "scrambled_only": lp_scr,
+                    "n_span_tokens": n_true, "n_scrambled_tokens": n_scr},
+            "shell": fwd.shell, "probe": p}
 
 
 def _vqa_norm(s):
@@ -550,6 +606,10 @@ def run_member(job, member, model_key, cols, halves, items, smoke, probe_state):
         job.bank("TQ", model_key, "all", FR.TQ(fwd, items["tq"]["items"], items["tq"]["exemplars"]))
     if "ppl" in cols:
         job.bank("ppl", model_key, "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
+        # The §6.5 causality gate on THIS member's own forward, while it is resident (two batched calls;
+        # nothing extra is loaded). It licenses the same `ppl` column the ratio gate licenses and it is
+        # the only one of the two that can see a non-causal mask — see `_causality_probe`.
+        job.m["gates"].setdefault("causality", {})[model_key] = _causality_probe(fwd)
     if "O" in cols:
         # Ask the frozen registry, not a hand-maintained tuple. `POLICY_ROWS` duplicated what
         # `matrix_models.o_tasks` already asserts and omitted every TEXT row, so row 7a
@@ -813,15 +873,32 @@ def text_shell_stage(job, halves):
     if pt is not None and ps is not None:
         out["gates"]["ppl_text_forward"] = {**MC.ppl_forward_gate(ps["ppl"], pt["ppl"]),
                                             "before_text": pt["ppl"], "before_shell_text": ps["ppl"]}
+    # THE PAIRS THIS CONTROL ACTUALLY SCORES, every one of them (2026-09-04 repair). This gate used to
+    # compare `before-text` vs `after-text` — a pair that appears in NEITHER of the two comparisons above.
+    # `contrast` is before-shell-text vs after-text and `validity` is before-text vs before-shell-text, so
+    # the encoder check and the numbers it was meant to license were about different objects. It fired on
+    # 2026-09-03 only by luck of which pair it happened to compare: both CONTRAST arms losing their start
+    # token identically would have read VALID, because the arm the comparison did include was the one that
+    # kept it. The rule is now derived from `out["pairs"]` — the same dict the scoring reads — so an arm
+    # added to a pair cannot escape the encoder check, and a pair cannot be checked that is not scored.
     ids = {k: v["probe_ids"] for k, v in out["encoders"].items()}
-    if {"before-text", "after-text"} <= set(ids):
-        same = ids["before-text"] == ids["after-text"]
+    per_pair, missing = {}, []
+    for name, (lhs, rhs) in out["pairs"].items():
+        if {lhs, rhs} <= set(ids):
+            per_pair[name] = {"arms": [lhs, rhs], "identical_probe_ids": bool(ids[lhs] == ids[rhs])}
+        else:
+            missing.append(f"{name} ({', '.join(sorted({lhs, rhs} - set(ids)))} not encoded)")
+    if per_pair:
+        bad = sorted(n for n, v in per_pair.items() if not v["identical_probe_ids"])
         out["gates"]["text_encoder_parity"] = {
-            "identical_probe_ids": bool(same),
-            "status": "VALID" if same else "VOID-text-encoder",
+            "pairs": per_pair, "pairs_not_checked": missing,
+            "identical_probe_ids": all(v["identical_probe_ids"] for v in per_pair.values()),
+            "status": "VALID" if not bad else f"VOID-text-encoder (pairs: {', '.join(bad)})",
             "bos_present": {k: v["bos_present"] for k, v in out["encoders"].items()},
-            "note": "the same probe string through both text arms' own encoders; different ids mean the "
-                    "arms were not asked the same question (a missing BOS is the ERLANGEN c6b defect)"}
+            "note": "the same probe string through the OWN encoder of each arm of each SCORED pair; "
+                    "different ids mean that pair's two arms were not asked the same question (a "
+                    "missing BOS is the ERLANGEN c6b defect). Checking one pair the scoring does not "
+                    "use is how two arms could lose the start token together and still read VALID."}
     job.m["controls"]["text_shell"] = out
     job.stage("text_shell", pairs=sorted(out["contrast"]))
     return out
@@ -1018,6 +1095,9 @@ def _run_parity_member(job, member, halves, items, cols, smoke, model_key="befor
             job.bank("K", model_key, half, FR.K(fwd, items["mmlu"][half], 5))
     if "ppl" in cols:
         job.bank("ppl", model_key, "all", _ppl(fwd, 5_000 if smoke else PPL_MAX_TOKENS))
+        # The text-shell re-read is where this question is sharpest: it is the path that banked row 2's
+        # 18558.6, so its forward is a suspect instrument until it says otherwise about itself.
+        job.m["gates"].setdefault("causality", {})[model_key] = _causality_probe(fwd)
 
 
 # ------------------------------------------------------------------ the opt-in text-shell re-reading
@@ -1365,6 +1445,20 @@ def _dryrun(a):
         assert m["cols"]["ppl"]["before-text"]["all"]["ppl"] == 16.0
         assert gp["before_text"] == 16.0 and gp["before_shell_vs_text"] == 1.25
         assert not gp["before_forward_suspect"] and not gp["ratio_inverted"] and gp["ppl_forward"] == "VALID"
+        # ---- THE GATE BRIDGE, closed end to end (2026-09-04) ---------------------------------------
+        # `matrix_audit._run_verdict_wiring` proves each `GATE_SPECS` entry WITHHOLDS a verdict when it
+        # VOIDs — but it builds the record it tests FROM the spec, so it cannot see a spec that addresses
+        # a key the job never banks (a mutation test found exactly that hole in it on 2026-09-04). Only
+        # a REAL job artifact can close that end. Every gate the verdict layer reads must therefore be
+        # present in the half record `behaviour_verdicts` builds out of THIS cell's own metrics.
+        from scripts import matrix_verdicts as MV
+        _half = MV.behaviour_verdicts(m, "2")["halves"]["discovery"]
+        _reach = {n for n, (key, field, _c) in MV.GATE_SPECS.items()
+                  if key in _half and MV._stamps(_half[key], field)}
+        assert _reach == set(MV.GATE_SPECS), (
+            f"GATE_SPECS entries that address nothing this job banks: "
+            f"{sorted(set(MV.GATE_SPECS) - _reach)}; the job's gate keys are {sorted(m['gates'])} "
+            f"and the half record's are {sorted(_half)}")
         assert m["controls"]["lost"]["S"]["discovery"]["status"] in ("ok", "below-floor", "VOID-low-margin")
         assert "vqav2_cand" in m["controls"]["lost"]["O"] and "K" in m["controls"]["lost"]
         assert m["cols"]["O"]["after"]["all"]["vqav2_cand"]["n"] == 24 and m["cols"]["RFP"]["after"]["all"]["n"] == 24
@@ -1447,6 +1541,60 @@ def _dryrun(a):
         b4 = s4["cols"]["ppl"]["before"]["all"]
         assert b4["samples"] and b4["samples"][0]["prompt_tail"], "ppl sample carries no prompt"
         assert m4["stages"]["samples"]["n_cols"] >= 1
+        # ---- §6.5 CAUSALITY PROBE (2026-09-04) -----------------------------------------------------
+        # The ppl cell now also banks, per member, the direct answer to the question the RATIO gate is
+        # structurally unable to ask (its lower arm cannot fire below a bare ppl of 20 — see
+        # `matrix_core.ppl_forward_gate`). The probe is banked here on the pipeline's own stub, whose
+        # `continuation_logprobs` is a hash of (prompt, continuation) and is therefore NOT
+        # autoregressive — so the end-to-end VOID branch is genuinely reachable in the job, not only in
+        # a unit test:
+        cz = m4["gates"]["causality"]
+        assert set(cz) == {"before-text", "before", "after"}, cz
+        assert all(str(v["causality"]).startswith("VOID-causality") for v in cz.values()), cz
+        assert all(set(v["raw"]) >= {"joint_a", "joint_b", "tail_a", "tail_b", "n_span_tokens"} for v in cz.values())
+        # …and BOTH clauses, against forwards whose behaviour is known by construction.
+        class _CausalLP:
+            """Scores each continuation word from THE WORD BEFORE IT ONLY: strictly autoregressive, so
+            the chain rule is exact, and order-sensitive, so a scrambled span scores worse. A known
+            bigram of the probe costs 0.5 nats and anything else costs 4.0."""
+            shell = "text"
+            _known = {(a, b) for t in (CAUSAL_PROBE["prompt"] + " " + CAUSAL_PROBE["span"] + " " + z
+                                       for z in CAUSAL_PROBE["z"]) for a, b in zip(t.split(), t.split()[1:])}
+
+            def continuation_logprobs(self, prompts, conts, images=None, sep=" "):
+                out = []
+                for p, c in zip(prompts, conts):
+                    full, n = (p + " " + c).split(), len(c.split())
+                    out.append((sum(-0.5 if (full[i - 1], full[i]) in self._known else -4.0
+                                    for i in range(len(full) - n, len(full))), n))
+                return out
+
+        class _Leaky(_CausalLP):
+            """The same, except every scored word also sees the LAST word of the sequence — the defining
+            behaviour of a bidirectional mask, and the reason a later token can move an earlier span's
+            logprob. (A whole-sequence term that is uniform per word would cancel in the chain-rule
+            recovery; this one does not, because z_a and z_b end differently.)"""
+            def continuation_logprobs(self, prompts, conts, images=None, sep=" "):
+                out = []
+                for (s, n), p, c in zip(super().continuation_logprobs(prompts, conts), prompts, conts):
+                    out.append((s - 0.02 * n * len((p + " " + c).split()[-1]), n))
+                return out
+
+        class _ReadsTargets:
+            """The ppl -> 1.0 failure: every target readable from its own position, so everything scores
+            ~0 and the true and scrambled continuations are indistinguishable. This one PASSES the
+            invariance clause (0 == 0) and is why the second clause exists."""
+            shell = "text"
+
+            def continuation_logprobs(self, prompts, conts, images=None, sep=" "):
+                return [(-1e-4 * len(c.split()), len(c.split())) for c in conts]
+
+        assert _causality_probe(_CausalLP())["causality"] == "VALID", _causality_probe(_CausalLP())
+        leak = _causality_probe(_Leaky())
+        assert "not autoregressive" in leak["causality"] and leak["later_token_drift"] > 0.01, leak
+        copy = _causality_probe(_ReadsTargets())
+        assert copy["later_token_drift"] < 1e-12, "the copying forward must PASS the invariance clause"
+        assert "reading its targets" in copy["causality"], copy
         # ---- --after-text (2026-09-04): the install contrast with NO shell on either arm ------------
         # The seam that is stubbed here is `text_forward_for` ONLY (a text Forward over a resident VLM
         # needs weights); the REAL one is exercised against a real torch model in
@@ -1483,7 +1631,10 @@ def _dryrun(a):
         assert set(ts["gates"]["text_parity"]["discovery"]) == {"S_shell", "K_shell"}
         assert ts["gates"]["ppl_text_forward"]["ppl_forward"] == "VOID-ppl-forward"
         assert ts["gates"]["ppl_text_forward"]["before_shell_text"] == 18558.6
-        assert ts["gates"]["text_encoder_parity"]["status"] == "VALID"
+        tep = ts["gates"]["text_encoder_parity"]
+        assert tep["status"] == "VALID" and not tep["pairs_not_checked"]
+        # EVERY scored pair is checked, and the pairs checked are exactly the pairs scored
+        assert set(tep["pairs"]) == set(ts["pairs"]) == {"contrast", "validity"}, tep
         assert all(ts["encoders"][k]["bos_present"] for k in ("before-text", "before-shell-text", "after-text"))
         assert ts["encoders"]["after-text"]["repo"] == MM.ROWS["2"]["after"]
         assert ts["encoders"]["before-shell-text"]["repo"] == MM.ROWS["2"]["before"]
@@ -1500,8 +1651,21 @@ def _dryrun(a):
                     "--smoke", "--after-text"])
         m6 = json.load(open(run(t2).metrics_path))
         g6 = m6["controls"]["text_shell"]["gates"]["text_encoder_parity"]
-        assert g6["status"] == "VOID-text-encoder" and not g6["identical_probe_ids"]
+        assert g6["status"].startswith("VOID-text-encoder") and not g6["identical_probe_ids"]
+        assert g6["pairs"]["contrast"]["identical_probe_ids"] is False, g6      # the arm that lost BOS
+        assert g6["pairs"]["validity"]["identical_probe_ids"] is True, g6
         assert g6["bos_present"] == {"before-text": True, "before-shell-text": True, "after-text": False}
+        # THE CASE THE OLD RULE WAS BLIND TO (2026-09-04). Both CONTRAST arms lose the start token
+        # IDENTICALLY: `before-shell-text` and `after-text` agree with each other, so the pair the old
+        # gate compared — before-text vs after-text — is the only thing that could have caught it, and
+        # only by accident, since that pair is scored nowhere. Now the VALIDITY pair carries it.
+        MM.text_forward_for = lambda member: _StubForward(f"{member['which']}|text", start=5)
+        t3 = parse(["--row", "2", "--cols", "S,K", "--halves", "discovery", "--out", os.path.join(d, "out6b"),
+                    "--smoke", "--after-text"])
+        g6b = json.load(open(run(t3).metrics_path))["controls"]["text_shell"]["gates"]["text_encoder_parity"]
+        assert g6b["pairs"]["contrast"]["identical_probe_ids"] is True, g6b     # both arms lost it together
+        assert g6b["pairs"]["validity"]["identical_probe_ids"] is False, g6b
+        assert g6b["status"].startswith("VOID-text-encoder") and "validity" in g6b["status"], g6b
         # a row with no text-shell reading SKIPS it and says so on the record — it does not crash
         s7 = parse(["--row", "ctrl-g2", "--cols", "S,K", "--halves", "discovery",
                     "--out", os.path.join(d, "out7"), "--smoke", "--after-text"])
@@ -1522,7 +1686,9 @@ def _dryrun(a):
           f"VOID-tokenizer reachable; load-test path; "
           f"`--cols ppl` single-column re-run banks a normal cell and VOID-ppl-forward is reachable; "
           f"`--after-text` banks before-shell-text/after-text on the resident members, both §6.5 gates "
-          f"and the encoder-parity VOID branch reachable, and an ineligible row skips it on the record)")
+          f"and an ineligible row skips it on the record; the §6.5 CAUSALITY probe banked per member "
+          f"with both clauses reachable; the encoder gate now checks every SCORED pair, incl. the case "
+          f"where both contrast arms lose the start token together, which the old pair could not see)")
 
 
 def _repo_root():
