@@ -92,13 +92,41 @@ def s3_text(key: str) -> str:
     return r.stdout.strip()
 
 
+def attempt_root(artifact: str) -> str:
+    """`results/mdl/<session>/<group>/<attempt>` — the deepest prefix that belongs to ONE attempt.
+
+    Both AWS layouts agree on the first five segments, and that is the whole point:
+      pack    results/mdl/S3/1b-pi0_beh_1b-pi0_graft/rs1/out/1b-pi0_beh -> .../rs1
+      single  results/mdl/S4/3b_beh/pinfix1                             -> itself
+    A Vast artifact (`results/mdl/mendeleev_<rental>/cells/<cid>`) is also five segments, so it maps to
+    itself and the Vast branches below, which must reach the RENTAL root, keep using `find_up`."""
+    return "/".join(artifact.rstrip("/").split("/")[:5])
+
+
+def _this_attempt(artifact: str, name: str):
+    """`name` under THIS attempt's prefix, or None. Never a sibling attempt's copy.
+
+    `MS.find_up` climbs two levels, which is exactly right for the pack layout (`<attempt>/out/<gid>` ->
+    `<attempt>`) and exactly wrong for the single-group one, where the roster artifact IS the attempt
+    prefix — two levels then land on `<session>/<group>`, the sibling-attempt trap `matrix_s3.find_up`
+    documents and forbids. The level bound alone cannot close it, because the same bound has to mean two
+    different depths on the two layouts. Anchoring on the attempt prefix does.
+
+    Caught live on 2026-09-03: a relaunched `3b_beh/pinfix1` was marked FAILED three minutes after launch
+    from the previous attempt's `3b_beh/rs1/STATUS`, with its instance still running and no marker of its
+    own anywhere. Before the session fix above this was invisible, because `collect` never looked."""
+    return MS.find(attempt_root(artifact), name)
+
+
 def cell_outcome(artifact: str):
     """(status, reason) for one artifact prefix; (None, reason) while it is still in flight.
 
     The two lanes signal completion differently, and NEITHER key is built by string surgery on the
     artifact handle — both are resolved by listing (`scripts/matrix_s3`):
-      AWS   `STATUS` at the JOB prefix, whose body ends `exit=<n>`. For the pack lane that prefix is two
-            levels ABOVE the cell artifact (`<attempt>/out/<gid>`), so it needs `find_up`, not `find`.
+      AWS   `STATUS` at the JOB prefix, whose body ends `exit=<n>`. It is resolved under THIS attempt's
+            root (`_this_attempt`), which covers both AWS layouts — the pack lane's cell artifact sits two
+            levels below it, the single-group lane's artifact IS it — and can never reach a sibling
+            attempt's marker, which a level-counting climb does on the single-group lane.
       Vast  NO STATUS is ever written. A cell is done when `cells/<cid>/_done.json` exists (run_cells
             writes it only after re-listing S3 and verifying every artifact's size), and the rental is
             over when `_rental_complete.json` sits at the rental root. A rental that completed without
@@ -116,7 +144,7 @@ def cell_outcome(artifact: str):
     it did not need. `out/pipeline_status.json` carries each step's OWN state and returncode, so it is
     the per-step authority and is read first; a step still `running`, or one the pipeline aborted before
     reaching, is absent or unfinished here and falls through to the pack marker as before."""
-    ps = MS.find_up(artifact, "pipeline_status.json")
+    ps = _this_attempt(artifact, "pipeline_status.json")
     gid = artifact.rstrip("/").rsplit("/", 1)[-1]
     if ps is not None and "/attempts/" not in ps:
         mine = [s for s in json.loads(s3_text(ps)).get("steps", []) if s.get("name") == gid]
@@ -124,7 +152,7 @@ def cell_outcome(artifact: str):
             st = mine[0]["state"]
             return ("DONE" if st == "ok" else "FAILED"), \
                    f"pipeline step {gid} {st} (rc={mine[0].get('returncode')})"
-    key = MS.find_up(artifact, "STATUS")
+    key = _this_attempt(artifact, "STATUS")
     if key is not None and "/attempts/" not in key:
         body = s3_text(key)
         return ("DONE" if body.endswith("exit=0") else "FAILED"), f"STATUS {body}"
