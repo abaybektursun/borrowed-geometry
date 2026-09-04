@@ -635,7 +635,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["plan", "go", "collect", "mark", "fill"])
     ap.add_argument("--pack", default="", help="comma list of '+'-joined group ids, each pack = one instance")
-    ap.add_argument("--session", default="S1")
+    # `plan`/`go`/`fill` act on ONE session and keep defaulting to S1. `collect` does NOT: a terminal
+    # marker is a fact about a finished job, not about a session, and the roster runs S1..S8 at once. With
+    # a per-session default `collect` swept only S1 — which has held no RUNNING cell since wave 1 — so it
+    # printed `{}` while 128 cells in S2..S8 sat on written STATUS markers for ever, over-reporting work in
+    # flight and never folding a finished result. `--session` stays available as an explicit FILTER.
+    ap.add_argument("--session", default=None,
+                    help="plan/go/fill: the session to act on (default S1). collect: optional filter; "
+                         "the default sweeps EVERY session, because a STATUS marker closes its cells "
+                         "whatever session queued them.")
     ap.add_argument("--groups", default="")
     ap.add_argument("--attempt", default=None)
     ap.add_argument("--smoke", action="store_true")
@@ -655,27 +663,35 @@ def main():
                 c["status"] = a.status; c["reason"] = a.why
         save(r); print("marked", a.group, a.status); return
     if a.cmd == "collect":
-        arts = sorted({c["artifact"] for c in r["cells"]
-                       if c["status"] == "RUNNING" and c["session"] == a.session and c.get("artifact")})
+        def mine(c):
+            return (c["status"] == "RUNNING" and c.get("artifact")
+                    and (a.session is None or c["session"] == a.session))
+        arts = sorted({c["artifact"] for c in r["cells"] if mine(c)})
+        scope = f"session {a.session}" if a.session else f"all sessions ({len(set(c['session'] for c in r['cells'] if mine(c)))})"
+        print(f"collect: {len(arts)} RUNNING artifact prefix(es) over {scope}")
         outcome = {p: cell_outcome(p) for p in arts}          # every S3 read happens BEFORE the roster write
         r = load()          # re-read: a background fill loop may have rewritten the roster while we listed
+        closed = 0
         for c in r["cells"]:
-            if c["status"] == "RUNNING" and c["session"] == a.session and c.get("artifact") in outcome:
+            if mine(c) and c["artifact"] in outcome:
                 st, why = outcome[c["artifact"]]
                 if st is None:
                     continue
                 c["status"], c["reason"] = st, why
+                closed += 1
         save(r)
         print(json.dumps({p: list(v) for p, v in outcome.items()}, indent=1))
         pend = [p for p, (st, _) in outcome.items() if st is None]
+        print(f"closed {closed} cell(s); {len(pend)} prefix(es) still in flight")
         if pend:
             print(f"no completion signal yet, still RUNNING: {pend}")
         return
-    g = groups_for(r, a.session)
+    session = a.session or "S1"          # plan/go act on ONE session; collect above sweeps them all
+    g = groups_for(r, session)
     attempt = a.attempt or time.strftime("%m%d%H%M")
     if a.pack:
         for pack in a.pack.split(","):
-            prefix, gids, up, run = pack_cmd(pack, g, r, a.session, attempt, a.smoke)
+            prefix, gids, up, run = pack_cmd(pack, g, r, session, attempt, a.smoke)
             print(f"\n[PACK {pack}] {sum(len(g[x]['cells']) for x in gids)} cells → {prefix}\n  {up}\n  {run}")
             if a.cmd == "go":
                 subprocess.run(up, shell=True, check=True)
@@ -693,7 +709,7 @@ def main():
         return
     want = [x for x in a.groups.split(",") if x] or list(g)
     for gid in want:
-        e = g[gid]; prefix, cmd = cmd_for(gid, e, a.session, attempt, a.smoke, r=r)
+        e = g[gid]; prefix, cmd = cmd_for(gid, e, session, attempt, a.smoke, r=r)
         print(f"\n[{gid}] lane={e['lane']} cells={len(e['cells'])} → {prefix}\n  {cmd}")
         if a.cmd == "go" and not e["lane"].startswith("vast") and e["kind"] != "other":
             out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
