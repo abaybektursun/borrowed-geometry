@@ -97,6 +97,10 @@ per-module owner map (which modules are shared vs PaliGemma-2-only vs π-only).
 - Every reported number cites a freeze tag + commit SHA; reproduce by checking out that SHA. Renames at
   HEAD never touch a past freeze (its files are at their old paths at that SHA).
 
+## Historical — `archive/2026-09-04/`
+
+The pre-reset `CLAUDE.md` and the 16 auto-memory files, frozen. Kept so nothing is lost, not so it is read.
+
 ## Historical — `ntm/`
 
 The completed **borrowed-geometry / NTM-on-frozen-Gemma** thesis: the former root README + experiment/
