@@ -97,7 +97,7 @@ out_dir: results/{ABLATION}/{SEED}          # e.g. results/A5/42
 ```bash
 # Sync code to compute box
 rsync -avz --exclude='.git' --exclude='results' --exclude='__pycache__' \
-  /path/to/ntm-frozen-gemma/ ubuntu@HOST:~/ntm/repo/
+  /path/to/interp_research/ ubuntu@HOST:~/ntm/repo/
 
 # Run on GPU
 ssh ubuntu@HOST "cd ~/ntm/repo && nohup python3 -m src.train \
