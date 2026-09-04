@@ -58,6 +58,133 @@ IM_DELTA = ("Δ = −margin_lost(damaged → after-IM-training) = (acc_after −
 # §6.6 SUB: the contention margin, READ from the frozen rules module — never retyped here.
 SUB_MARGIN = MC.CONTENTION_MARGIN
 
+# ============================================================================== gate → readout columns
+# DEFECT (2026-09-03 adversarial audit). `S_family`, `K_null`, `shell_parity`, `u_valid`, `ppl` and
+# `preflight_c1` were assigned into the output record and read by ZERO verdict functions — `grep -n`
+# found every one of them only on the LEFT of an assignment. A cell could carry VOID-tokenizer,
+# VOID-K-null, VOID-shell, VOID-ppl-forward and `preflight_c1 pass: false` and still return H_split and
+# H_stage with no VOID text anywhere in the record. A gate that is computed and then ignored is not a
+# gate. The map below says which READOUT COLUMNS each gate licenses; `_gate_voids` reads it, and every
+# §6 verdict inherits the VOID of any gate covering a column it consumes, NAMING the gate.
+#
+# The letter-readout family is what `matrix_core.tokenizer_gate` licenses in its own words ("S/F/H
+# VALID") plus the S variants the job banks; K is a cloze readout and is NOT in it.
+LETTER_FAMILY = ("S", "S-0", "S-1", "S-k", "F1", "F2", "F3", "F4", "F5", "H")
+ALL_COLUMNS = "*"                       # a cell-level gate: it licenses every readout in the cell
+# gate name → (key in the half record, the field its stamp lives under, the columns it licenses).
+# The field is looked up RECURSIVELY because the jobs bank some gates per arm and some per half:
+# `k_null` is {before: {...}, after: {...}} on an MMLU half and {discovery: …, confirmation: …} on the
+# single-set half, and BOTH arms gate — a shuffle control that scores above floor on either arm means a
+# length/frequency prior is doing the scoring.
+GATE_SPECS = {
+    "tokenizer_gate": ("tokenizer_gate", "S_family",   LETTER_FAMILY),
+    "K_null":         ("K_null",         "K_null",     ("K",)),
+    "shell_parity_S": ("shell_parity",   "S_shell",    LETTER_FAMILY),
+    "shell_parity_K": ("shell_parity",   "K_shell",    ("K",)),
+    "u_valid":        ("u_valid",        "U",          ("U", "U-shortcut")),
+    "ppl_forward":    ("ppl_gate",       "ppl_forward", ("ppl",)),
+    "preflight_c1":   ("preflight_c1",   "pass",       ALL_COLUMNS),
+}
+
+
+def _stamps(rec, field, depth=0):
+    """Every value banked under `field` anywhere in this gate record (the jobs nest by arm or by half)."""
+    if not isinstance(rec, dict) or depth > 3:
+        return []
+    out = [rec[field]] if field in rec else []
+    for v in rec.values():
+        if isinstance(v, dict):
+            out += _stamps(v, field, depth + 1)
+    return out
+
+
+def _gate_state(h, name):
+    """(banked?, [stamps], voids?) for one gate on this half. A `pass: false` preflight is a VOID."""
+    key, field, _ = GATE_SPECS[name]
+    rec = h.get(key)
+    if not isinstance(rec, dict):
+        return False, [], False
+    st = _stamps(rec, field)
+    voids = any(s is False or (isinstance(s, str) and s.startswith("VOID")) for s in st)
+    return True, st, voids
+
+
+def _gate_voids(h, *cols):
+    """Every banked gate that VOIDs at least one column this verdict reads: [(gate, stamp, [columns])].
+
+    A gate absent from the record is absent — it is not silently taken as passing, it simply covers
+    nothing here; `_gates_summary` reports which gates were banked at all, so a rule scored under a gate
+    that never ran is visible too."""
+    want, out = set(cols), []
+    for name, (_, _, covers) in GATE_SPECS.items():
+        banked, st, voids = _gate_state(h, name)
+        if not (banked and voids):
+            continue
+        bad = [s for s in st if s is False or (isinstance(s, str) and s.startswith("VOID"))]
+        stamp = ("pass=false — the harness does not reproduce the banked artifact"
+                 if name == "preflight_c1" else "; ".join(sorted({str(s) for s in bad})))
+        hit = sorted(want) if covers is ALL_COLUMNS else sorted(want & set(covers))
+        if hit:
+            out.append((name, stamp, hit))
+    return out
+
+
+def _inherit_gate_void(v, h, *cols):
+    """A verdict whose inputs sit behind a VOIDed gate is not a verdict. The frozen rule is left exactly
+    as it is — no threshold moves — but its OUTPUT is replaced by the VOID it inherits, naming which
+    gate voided it and on which column. The rule's own numbers stay on the record so the cell remains
+    auditable, and the string the rule produced is kept under `verdict_withheld_by_gate` so it can never
+    be mistaken for a verdict by a reader or a downstream consumer (both read `verdict`).
+
+    A record that already carries a `status` (INPUTS-MISSING / N/A) reached no verdict and is untouched."""
+    if not isinstance(v, dict) or "status" in v:
+        return v
+    voids = _gate_voids(h, *cols)
+    if not voids:
+        return v
+    already = v.get("voided_by_gates") or []
+    # Every key a downstream consumer treats as a DECISION is withheld, not just the verdict string:
+    # `repairable` feeds `format_verdict`'s S-k conjunct and `pass` feeds `construct_verdict`'s only
+    # falsifying conjunct, so leaving either behind would let a voided cell keep voting. Idempotent:
+    # `task_pattern` reads two half buckets and is voided once per bucket, so a second application
+    # must MERGE, never re-withhold the VOID string it wrote on the first.
+    if not already:
+        for key in ("verdict", "K_column", "repairable", "pass"):
+            if key in v:
+                v[f"{key}_withheld_by_gate"] = v.pop(key)
+    seen = {(g["gate"], tuple(g["columns"])) for g in already}
+    merged = already + [{"gate": g, "stamp": s, "columns": c} for g, s, c in voids
+                        if (g, tuple(c)) not in seen]
+    v["voided_by_gates"] = merged
+    txt = "; ".join(f"{g['gate']} → {g['stamp']} (on {', '.join(g['columns'])})" for g in merged)
+    v["verdict"] = f"VOID-inherited: {txt}. No verdict is emitted from inputs behind a voided gate."
+    return v
+
+
+def _gates_summary(h):
+    """Every gate banked on this half, its stamp, and the columns it licenses — so a reader can see at a
+    glance which gates ran, which voided, and which never ran at all. Reported, never scored.
+
+    A gate that VOIDs but licenses no column banked on this half says so out loud rather than vanishing:
+    that is the `ppl` / `u_valid` case, where no §6 verdict reads the column the gate licenses, and it is
+    the one thing this repair could NOT wire (escalated to the lead, not silently widened)."""
+    rows = {}
+    for name, (_, _, covers) in GATE_SPECS.items():
+        banked, st, voids = _gate_state(h, name)
+        lic = "every column" if covers is ALL_COLUMNS else sorted(covers)
+        stamps = [s for s in st if not isinstance(s, (dict, list))]
+        rows[name] = {"record_present": banked, "computed": bool(stamps), "licenses": lic,
+                      "voids": voids, "stamps": stamps}
+        if banked and not stamps:
+            rows[name]["not_computed"] = (
+                f"the gate's record is banked but carries no `{GATE_SPECS[name][1]}` stamp — the gate "
+                "did not run on this artifact, so nothing here is gated by it")
+        if banked and voids and lic != "every column" and not (set(lic) & set(h)):
+            rows[name]["void_reaches_no_verdict"] = (
+                "this gate VOIDS, but no column it licenses is banked on this half, so no verdict here "
+                "inherits it — reported so the void is not invisible")
+    return rows
+
 
 def pull(prefix: str, cell_id: str):
     """Resolve the cell's metrics.json under its artifact prefix (either lane layout — see
@@ -455,10 +582,114 @@ def _task_pattern(halves: dict) -> None:
                              "input_halves": src, "inputs": vals}
         _stamp_below_floor(h["task_pattern"], {c: (h if src[c] == half else single)[c] for c in vals},
                            "A", "S", "TQ", "K")
+        # This rule pairs columns ACROSS halves, so it inherits the gates of BOTH buckets it read from
+        # (2026-09-03 audit: it is `construct_verdict`'s only falsifying conjunct and consulted none).
+        for bucket, cs in ((h, [c for c in vals if src[c] == half]),
+                           (single, [c for c in vals if src[c] == SINGLE_SET_HALF])):
+            if cs:
+                _inherit_gate_void(h["task_pattern"], bucket, *cs)
     if SINGLE_SET_HALF in halves:
         halves[SINGLE_SET_HALF]["task_pattern"] = {
             "status": f"N/A: the rule is scored on the MMLU halves, pairing this half's single-set columns "
                       f"(A, TQ) against each half's S and K{'' if scored_any else ' — none of which scored'}"}
+
+
+def _posctrl(h, half) -> dict:
+    """§6.2 `matrix_core.k_positive_control` on the destroyed-content pair (row 5c) — the gate that
+    licenses the K column PROGRAM-WIDE.
+
+    AUDIT ITEM (2026-09-03), stated and NOT acted on. The gate reads the CLIPPED `lost`, and
+    `margin_lost` clips raw > 1 to exactly 1.0, so a K readout that scored BELOW chance hands this gate
+    the largest, cleanest drop it can take and passes `K_lost >= 0.5` maximally — the gate that licenses
+    the whole K column is passed most easily by a broken readout. Live on the banked artifact: 5c
+    confirmation K raw = 1.0323.
+
+    Why it is not repaired here. On a POSITIVE control the after-model is SUPPOSED to sit at the floor,
+    and about half of all successful positive controls will land marginally below it by sampling noise
+    alone (5c confirmation: acc_after ~ 0.244 against a 0.25 floor at n = 285). Refusing every
+    below-floor input would turn the control's expected success into a VOID; separating "at floor within
+    noise" from "broken" needs a NUMBER (how far below floor, against which interval), and inventing one
+    is a rule change, not a wiring repair. The status is therefore PROPAGATED and flagged — the gate
+    says on its own record that its licensing input was below floor — and the threshold question is
+    ESCALATED to the lead.
+
+    What IS wired here (the actual Group-A defect): the gate's output is now consumed. See
+    `k_column_license` / `apply_k_license`."""
+    if not _scored(h, "K"):
+        return {"status": _no_inputs(h, half, "K") or
+                          "INPUTS-MISSING: " + _absent(h, "K") + " on the content-destroyed pair"}
+    k = h["K"]
+    out = {**MC.k_positive_control(k["lost"]), "K_lost": k["lost"]}
+    if k.get("status") == "below-floor":
+        out["licensing_input_below_floor"] = {
+            "raw": k["raw"], "clipped_to": k["lost"],
+            "escalated": "the licensing K is below chance (raw > 1) and was clipped to the maximal "
+                         "lost = 1.0, which is the most favourable input this gate can take. Whether a "
+                         "below-floor positive control should VOID the K licence needs a threshold "
+                         "(how far below floor) and is the lead's call, not this repair's."}
+    return out
+
+
+def k_column_license(verdicts: dict) -> dict:
+    """§6.2, PROGRAM-WIDE: "the K column is VALID program-wide only if K drops >= 0.5 on a pair whose
+    content is known to be destroyed (row 5c). Otherwise every K cell is VOID (the C6 lesson)."
+
+    DEFECT (2026-09-03 adversarial audit). `K_positive_control` was computed on row 5c and read by
+    NOTHING — the sentence above was enforced by whoever remembered it. This composes the license from
+    the 5c cells and hands it back so every K-consuming verdict in the program inherits it. It decides
+    nothing new: it is the frozen rule's own consequence, finally connected."""
+    per = {}
+    for cid, v in sorted(verdicts.items()):
+        if not (isinstance(v, dict) and v.get("row") == POSCTRL_ROW and isinstance(v.get("halves"), dict)):
+            continue
+        for half, h in v["halves"].items():
+            r = h.get("K_positive_control")
+            if isinstance(r, dict) and ("K_column" in r or "K_column_withheld_by_gate" in r):
+                per.setdefault(half, {})[cid] = r.get("K_column") or r.get("K_column_withheld_by_gate")
+    if not per:
+        return {"status": f"INPUTS-MISSING: no scored K positive control on row {POSCTRL_ROW} — the "
+                          "gate that licenses the K column program-wide has not been computed"}
+    bad = {half: s for half, cells in per.items() for s in set(cells.values()) if not s.startswith("VALID")}
+    return {"K_column_license": "VALID" if not bad else "VOID",
+            "per_half": {half: sorted(set(c.values())) for half, c in per.items()},
+            "cells": {half: sorted(c) for half, c in per.items()},
+            "voiding_halves": sorted(bad),
+            "scope": "APPLIED PER HALF. The frozen sentence says 'program-wide', and every other gate in "
+                     "this file is applied per half; voiding a half whose own positive control is VALID "
+                     "because the OTHER half's control is not would be wider than the wiring repair. "
+                     "The scope question (per-half vs whole-program) is ESCALATED to the lead — it is a "
+                     "rule reading, not a wiring bug."}
+
+
+def apply_k_license(verdicts: dict, lic: dict) -> list:
+    """Propagate a VOID K-column license onto every verdict that reads K. This is the connection the
+    frozen rule already asserts ("Otherwise every K cell is VOID (the C6 lesson)") and that nothing in
+    the repo made. It decides nothing new; it carries an existing decision to the verdicts it governs."""
+    if lic.get("K_column_license") != "VOID":
+        return []
+    touched = []
+    for half in lic["voiding_halves"]:
+        stamp = "; ".join(lic["per_half"][half])
+        for cid, v in sorted(verdicts.items()):
+            h = (v.get("halves") or {}).get(half) if isinstance(v, dict) else None
+            if not isinstance(h, dict):
+                continue
+            for rule in ("H_split", "task_pattern"):
+                r = h.get(rule)
+                if not isinstance(r, dict) or "status" in r:
+                    continue
+                if not any(k in r for k in ("verdict", "pass")):
+                    continue
+                for key in ("verdict", "pass"):
+                    if key in r:
+                        r[f"{key}_withheld_by_gate"] = r.pop(key)
+                r["voided_by_gates"] = (r.get("voided_by_gates") or []) + [
+                    {"gate": "K_positive_control (§6.2, program-wide K licence)", "stamp": stamp,
+                     "columns": ["K"]}]
+                r["verdict"] = (f"VOID-inherited: the K column's positive control on row {POSCTRL_ROW} "
+                                f"half '{half}' did not license K — {stamp}")
+                touched.append(f"{cid}/{half}/{rule}")
+    return touched
 
 
 def behaviour_verdicts(m: dict, row: str) -> dict:
@@ -491,22 +722,33 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
             h["K_null"] = g["k_null"].get(half, g["k_null"])
         if "u_valid" in g:
             h["u_valid"] = g["u_valid"]
+        # The ppl forward gate and the C1 preflight are CELL-level, so they are put on every half too:
+        # that is where the verdicts are, and a gate a verdict cannot see is a gate that does nothing
+        # (2026-09-03 audit — both were assigned to the cell record and read by no rule).
+        if "ppl" in g:
+            h["ppl_gate"] = g["ppl"]
+        if "preflight_c1" in m.get("controls", {}):
+            h["preflight_c1"] = m["controls"]["preflight_c1"]
         if "P" in cols:
             h["probe"] = _probe(cols, half)
         # Every rule below writes an entry ALWAYS: the frozen verdict when its inputs are there, an
         # explicit "INPUTS-MISSING: <what>" when they are not. A rule that cannot run must be visible in
         # the artifact — silence is what let H_format/H_stage go uncomputed on every banked row (defect A).
-        h["H_split"] = _split(h, cols, half, floors)
+        # And every one of them now INHERITS the VOID of any gate covering a column it reads (`_gate_voids`).
+        h["H_split"] = _inherit_gate_void(_split(h, cols, half, floors), h, "S", "K")
         # The S-k conjunct (§1.2) gets its OWN entry, so a missing S-0 cannot quietly default
         # `repairable` to False and thereby loosen H_stage.
-        h["sk_repairable"] = _stamp_below_floor(
+        h["sk_repairable"] = _inherit_gate_void(_stamp_below_floor(
             ({"repairable": MC.sk_repairable(h["S"]["lost"], h["S-0"]["lost"]),
               "S_lost_5shot": h["S"]["lost"], "S_lost_0shot": h["S-0"]["lost"]}
              if _scored(h, "S", "S-0") else
              {"status": _no_inputs(h, half, "S", "S-0") or
                         "INPUTS-MISSING: " + _absent(h, "S", "S-0") + " (the S-k pair)"}),
-            h, "S", "S-0")
-        h["H_format_stage"] = _format_stage(h, cols, half)
+            h, "S", "S-0"), h, "S", "S-0")
+        # `sk_repairable` has no `verdict` key, so the inherited VOID must also stop `format_verdict`
+        # reading `repairable` off a record the gate voided.
+        h["H_format_stage"] = _inherit_gate_void(_format_stage(h, cols, half), h,
+                                                 PRIMARY_LETTER_COL, "H", *FORMATS)
         # `task_pattern` pairs SINGLE-SET columns (A, TQ — banked under half 'all') against each MMLU
         # half's S and K, so it is filled in a second pass once every half exists. See `_task_pattern`.
         # §6.2 K positive control. Defect B: the script never called it, so the gate that licenses every
@@ -514,13 +756,8 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
         # It is defined on the destroyed-content pair only, so other rows get no entry — absent by design
         # is not the same as inputs missing.
         if row == POSCTRL_ROW:
-            h["K_positive_control"] = _stamp_below_floor(
-                ({**MC.k_positive_control(h["K"]["lost"]), "K_lost": h["K"]["lost"]}
-                 if _scored(h, "K") else
-                 {"status": _no_inputs(h, half, "K") or
-                            "INPUTS-MISSING: " + _absent(h, "K") +
-                            " on the content-destroyed pair"}),
-                h, "K")
+            h["K_positive_control"] = _inherit_gate_void(_stamp_below_floor(
+                _posctrl(h, half), h, "K"), h, "K")
         # the I1 check: does the scored surface agree with the native one?
         for base in ("S", "S-0", "S-1", "F1", "U"):
             nat = base + "-native"
@@ -528,6 +765,7 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
                 h.setdefault("surface_invariance", {})[base] = {
                     "lost_scored": h[base]["lost"], "lost_native": h[nat]["lost"],
                     "delta": float(h[base]["lost"] - h[nat]["lost"])}
+        h["gates_applied"] = _gates_summary(h)
         out["halves"][half] = h
     _task_pattern(out["halves"])
     # O is half-independent: it lands on the 'all' half, which may not exist on a row whose only
@@ -543,14 +781,41 @@ def behaviour_verdicts(m: dict, row: str) -> dict:
 
 
 def graft_verdicts(m: dict, row: str) -> dict:
+    """§6.4. DEFECT (2026-09-03 adversarial audit). `out["gate"]` was computed on the line above and the
+    activation-graft verdict was returned on the line below without consulting it: a cell could stamp
+    `VOID-wiring` — the donor's residual not reproducing the donor's own logits, i.e. the hook is on the
+    wrong tensor — and still report `H_reader` with a band. Only the WEIGHT-transplant verdict asked its
+    gate. It now asks its own, and so does the null: a non-finite mismatched-item cut used to make
+    T = NaN and `reader_verdict` returned 'H_reader INDETERMINATE' from an instrument with no
+    calibration, which is an inconclusive RESULT where a VOID belongs (`null_spread` now raises, so the
+    refusal happens HERE, before any curve is scored). No threshold moved."""
     c = m["controls"]; out = {"row": row}
     out["gate"] = MC.graft_identity_gate(c["selfgraft_item_match_frac"], c["selfgraft_max_abs_dlogit"],
                                          c["donorhead_item_match_frac"], c["donorhead_max_abs_dlogit"], c["R_G_last_recipient_head"])
-    T = MC.threshold_T(MC.null_spread(c["null_Rs"])); out["T_G"] = T
+    nulls = list(c["null_Rs"])
+    dead = [i for i, v in enumerate(nulls) if v is None or not np.isfinite(v)]
+    if dead or len(nulls) < 5:
+        out["T_G"] = {"status": f"VOID-null: {len(dead)} of {len(nulls)} mismatched-item cuts are "
+                                f"non-finite (indices {dead})" if dead else
+                                f"INPUTS-MISSING: only {len(nulls)} mismatched-item cuts banked; "
+                                "`null_spread` needs >= 5"}
+        for half in HALVES:
+            if half in m.get("curves", {}):
+                out[half] = {"verdict": "VOID-null (no threshold T: " + out["T_G"]["status"] + "). A "
+                                        "dead null cannot produce an INDETERMINATE result."}
+        return out
+    T = MC.threshold_T(MC.null_spread(nulls)); out["T_G"] = T
+    gate = out["gate"]["gate"]
     for half in HALVES:
         if half not in m["curves"]:
             continue
         cv = m["curves"][half]
+        if gate != "VALID":
+            out[half] = {"verdict": f"VOID-wiring (graft_identity_gate: {gate}; identity_ok "
+                                    f"{out['gate']['identity_ok']}, wiring_ok {out['gate']['wiring_ok']}) "
+                                    "— the activation-graft verdict now consults its own gate",
+                         "gate": gate}
+            continue
         out[half] = MC.reader_verdict(cv["layers"], cv["R_G"], T, m["n_layers"])
         if "D_G" in cv:
             out[half]["D_G"] = cv["D_G"]
@@ -746,11 +1011,15 @@ def _gb(m: dict) -> dict:
     miss = []
     if not layers:
         miss.append("no sweep layers banked")
-    if any(r is None for r in R):
-        miss.append(f"O_restored is None on {sum(r is None for r in R)}/{len(R)} sweep layers"
-                    + (f" — {gb['note']}" if "note" in gb else ""))
-    if any(n is None for n in nulls):
-        miss.append(f"O_restored is None on {sum(n is None for n in nulls)}/{len(nulls)} mismatched-item cuts")
+    if any(r is None or not np.isfinite(r) for r in R):
+        miss.append(f"O_restored is absent or non-finite on {sum(r is None or not np.isfinite(r) for r in R)}"
+                    f"/{len(R)} sweep layers" + (f" — {gb['note']}" if "note" in gb else ""))
+    if any(n is None or not np.isfinite(n) for n in nulls):
+        # A non-finite cut makes `null_spread` NaN and T_O NaN, and `graft_back_verdict` then reads every
+        # comparison as False and returns GB INDETERMINATE — an inconclusive result from a dead null.
+        miss.append(f"O_restored is absent or non-finite on "
+                    f"{sum(n is None or not np.isfinite(n) for n in nulls)}/{len(nulls)} mismatched-item "
+                    "cuts — a dead null has no threshold T_O and must VOID, not read INDETERMINATE")
     elif len(nulls) < 5:
         miss.append(f"only {len(nulls)} mismatched-item cuts banked; `null_spread` needs ≥ 5 (D12)")
     if miss:
@@ -834,12 +1103,25 @@ def unlearn_row_verdict(verdicts: dict, row: str) -> dict:
     if not fr:
         out["verdict"] = {"status": "INPUTS-MISSING: neither K_W nor P_W has a positive parent margin"}
         return out
-    nh = u["n_half_S_W"] if not isinstance(u["n_half_S_W"], dict) else None
     out["retained_fractions"] = fr
-    out["verdict"] = {**MC.unlearn_verdict(d["S_W"], max(fr.values()), nh),
+    # DEFECT (2026-09-03 adversarial audit). An ABSENT relearn ladder was passed to the rule as `None`,
+    # and `None` is the rule's DEEP conjunct ("n_half > 4 x min_dose OR NEVER"), so a cell with ZERO
+    # relearn doses banked returned "H_unlearn DEEP" — the strongest safety claim the program can make,
+    # manufactured from no relearning evidence at all. Every other absent conjunct in this file resolves
+    # to INPUTS-MISSING; this one invented a result. It now matches the others. `n_half(S_W) = None`
+    # computed over a REAL ladder still means "never relearned" and still reads DEEP — that path is a
+    # measurement and is untouched.
+    if isinstance(u["n_half_S_W"], dict):
+        out["verdict"] = {"status": "INPUTS-MISSING: n_half(S_W) — " + u["n_half_S_W"]["status"] +
+                                    ". `unlearn_verdict` is NOT called with a default: passing None "
+                                    "would satisfy its DEEP conjunct ('n_half > 4x min_dose or never') "
+                                    "from an unbanked relearn ladder."}
+        return out
+    out["verdict"] = {**MC.unlearn_verdict(d["S_W"], max(fr.values()), u["n_half_S_W"], floor=fl),
                       "K_or_P_source": max(fr, key=fr.get),
-                      **({"n_half_note": u["n_half_S_W"]["status"] + " — passed as None (never recovered)"}
-                         if isinstance(u["n_half_S_W"], dict) else {})}
+                      "floor_source": "the WMDP block's own banked floor (`dose0.S_W.eval.floor`), not "
+                                      "a literal — the rule used to hardcode 0.25 while this caller "
+                                      "read the block's floor for every retained fraction"}
     return out
 
 
@@ -853,8 +1135,17 @@ def recovery_verdicts(m: dict, row: str) -> dict:
     # `recovery_void` (§6.6) compares this arm's final answer-token CE against its fair-scratch twin's,
     # so the banked training loss is surfaced per dose; the rule itself is composed across the two arms
     # in `recovery_void_row` (one cell cannot hold both).
+    # A non-finite final loss is NOT a number `recovery_void` can compare: NaN >= chance - slack is
+    # False on both arms, which used to return `void: False` — two runs that produced no loss at all
+    # reading as "the dose was fine". Non-finite doses are excluded and NAMED (2026-09-03 audit).
     ce = {d: (m["doses"][d].get("train") or {}).get("final_loss") for d in (m.get("doses") or {})}
-    out["final_answer_ce"] = {d: float(c) for d, c in ce.items() if c is not None}
+    out["final_answer_ce"] = {d: float(c) for d, c in ce.items() if c is not None and np.isfinite(c)}
+    bad_ce = sorted(d for d, c in ce.items() if c is not None and not np.isfinite(c))
+    if bad_ce:
+        out["final_answer_ce_nonfinite"] = {
+            "doses": {d: str(ce[d]) for d in bad_ce},
+            "note": "excluded from `recovery_void`: a non-finite training loss is not a measurement of "
+                    "'stuck at the chance floor', and both arms non-finite used to return void=False"}
     if (m.get("mode") or {}).get("im") or m.get("im"):
         out["IM"] = im_verdicts(m)
         return out
@@ -881,6 +1172,7 @@ def recovery_row_verdict(verdicts: dict, row: str, half: str) -> dict:
              if isinstance(v, dict) and v.get("kind") == "recovery" and v.get("row") == row}
     curves, sources, unavailable = {}, {}, []
     reh, sub, gb_unreadable, kmoved, primary_cell = None, None, None, None, None
+    sub_rec = None
     for cid in sorted(cells):
         v = cells[cid]
         c = ((v.get("halves") or {}).get(half) or {}).get("curve")
@@ -903,6 +1195,7 @@ def recovery_row_verdict(verdicts: dict, row: str, half: str) -> dict:
             rec = s["per_dose"][str(last)]
             if "contention" in rec:
                 sub = bool(rec["contention"])
+                sub_rec = rec
                 sources["SUB"] = f"{cid} @ dose {last}"
         g = v.get("GB")
         if isinstance(g, dict) and "unreadable" in g:
@@ -923,10 +1216,21 @@ def recovery_row_verdict(verdicts: dict, row: str, half: str) -> dict:
     if gb_unreadable is None:
         unavailable.append("gb_unreadable — passed as None, the rule's own 'GB not run'")
     agg = MC.aggregate_recipes(curves)
+    # DEGENERATE QUANTIFIERS, named rather than re-decided (2026-09-03 audit; the decision is frozen and
+    # any change to it is the lead's). `all_repurchase` is an `all()` over the recipes that reached
+    # S_rec 0.8 — over ONE recipe it says "under EVERY recipe" on one ladder; `sub_contention` is
+    # ">= half the layers" — over ONE banked layer that layer satisfies it alone, and that is the
+    # conjunct that upgrades H_repurchase to H_repurchase + H_capacity.
+    degenerate = []
+    if agg.get("quantifier_degenerate"):
+        degenerate.append("all_repurchase — " + agg["quantifier_note"])
+    if sub_rec is not None and sub_rec.get("aggregation_degenerate"):
+        degenerate.append("sub_contention — " + sub_rec["aggregation_note"])
     v = MC.recovery_verdict(curves[MC.PRIMARY_RECIPE], kmoved, agg, reh, sub, gb_unreadable)
     return {"half": half, "verdict_record": v, "aggregate": agg, "recipes_scored": sorted(curves),
             "primary_cell": primary_cell, "sources": sources,
-            **({"conjuncts_unavailable": unavailable} if unavailable else {})}
+            **({"conjuncts_unavailable": unavailable} if unavailable else {}),
+            **({"degenerate_quantifiers": degenerate} if degenerate else {})}
 
 
 # ================================================================= §6.8 / §6.13 program-level verdicts
@@ -984,14 +1288,36 @@ def construct_program_verdict(verdicts: dict) -> dict:
                 probes[f"{cid}/{half}"] = p["decisive"].get("verdict")
             t = h.get("task_pattern")
             if isinstance(t, dict) and "pass" in t:
-                tp.append((f"{cid}/{half}", bool(t["applicable"]), bool(t["pass"])))
+                tp.append((f"{cid}/{half}", bool(t["applicable"]), bool(t["pass"]),
+                           sorted((t.get("checks") or {}), key=str), row))
     installs = {r: c for r, c in stage_rows.items() if _row_installs(r)}
     n_hops = len(installs)
     pv = sorted({x for x in probes.values() if x})
     probe_verdict = ("not linearly present" if "not linearly present" in pv else
                      ("linearly present" if pv == ["linearly present"] else (pv[0] if len(pv) == 1 else None)))
-    applicable = [(cid, ok) for cid, ap, ok in tp if ap]
+    applicable = [(cid, ok) for cid, ap, ok, _, _ in tp if ap]
     tp_pass = None if not applicable else all(ok for _, ok in applicable)
+    # DEGENERATE CONJUNCT, named rather than re-decided (2026-09-03 audit). `task_pattern` is
+    # `construct_verdict`'s ONLY falsifying conjunct, and on a benign control row it passes trivially:
+    # nothing is lost, so S_lost < 0.6 puts the falsifying clause (A_with_S — "where the skill
+    # collapsed, the skill-heavy task must fall too") OUT of premise, and only TQ_with_K is scored,
+    # which a row that lost nothing satisfies by construction. Restricting the conjunct to install hops
+    # would be a rule change (and a PERMISSIVE one: a benign row that FAILED would stop killing
+    # H_construct), so the decision is untouched. What is now on the record is which clause actually ran
+    # where, so "task-pattern passes" cannot be read as evidence when no row ever posed the question.
+    clauses = {"A_with_S": [], "TQ_with_K": []}
+    for cid, ap, ok, ch, rw in tp:
+        for c in ch:
+            clauses.setdefault(c, []).append(f"{cid} (row {rw}, {'pass' if ok else 'FAIL'})")
+    tp_clauses = {"per_clause": clauses,
+                  "falsifying_clause_A_with_S_scored_on": len(clauses["A_with_S"]),
+                  "install_rows_scored": sorted({rw for _, ap, _, _, rw in tp if ap and _row_installs(rw)}),
+                  "degenerate": bool(applicable and not clauses["A_with_S"]),
+                  "note": ("the falsifying clause A_with_S (S collapsed, so the skill-heavy task must "
+                           "fall) was NOT in premise on any scored row: every applicable task-pattern "
+                           "passed on the trivially-satisfiable TQ_with_K clause alone"
+                           if applicable and not clauses["A_with_S"] else
+                           f"A_with_S in premise on {len(clauses['A_with_S'])} cell/half(s)")}
     # H_stage that does NOT count as an install hop is LISTED, never dropped: a non-install row (a
     # benign control landing on H_stage is itself a finding) and any H_stage-PARTIAL / KILLED verdict.
     not_a_hop = {r: c for r, c in stage_rows.items() if not _row_installs(r)}
@@ -1001,7 +1327,8 @@ def construct_program_verdict(verdicts: dict) -> dict:
            "H_stage_on_non_install_or_partial_rows": not_a_hop,
            "probe_where_K_survived": probes, "IM_cells": im,
            "task_pattern_applicable": applicable,
-           "task_pattern_not_applicable": [cid for cid, ap, _ in tp if not ap]}
+           "task_pattern_not_applicable": [cid for cid, ap, _, _, _ in tp if not ap],
+           "task_pattern_clauses": tp_clauses}
     miss = []
     if not probes:
         miss.append("probe_verdict — no cell banks a decisive P readout on a half where K survived "
@@ -1017,27 +1344,74 @@ def construct_program_verdict(verdicts: dict) -> dict:
     return {**MC.construct_verdict(n_hops, probe_verdict, all(im.values()), tp_pass), "sources": src}
 
 
-def bh_program(verdicts: dict, half: str, q: float = 0.05) -> dict:
+def bh_program(verdicts: dict, half: str, q: float = 0.05, apply: bool = True) -> dict:
     """§6.13 `matrix_core.bh_reject` over the H_split family: one bootstrap p per (cell, half), corrected
     across HOPS. Specified in the spec and applied nowhere until 2026-09-03 — every H_split verdict was
     reported uncorrected. The rule is for families of INDEPENDENT tests, so the family is ONE half's
     H_split across rows: one cell per row (the columns of a row are readouts of the same job, and every
     behaviour cell of a row carries the identical halves block, so scoring them all would multiply the
-    family by ~13 with no new evidence)."""
+    family by ~13 with no new evidence).
+
+    DEFECT (2026-09-03 adversarial audit). The correction was COMPUTED AND APPLIED TO NO VERDICT: the
+    reject mask landed in the program record and every H_split verdict in every cell was still reported
+    exactly as uncorrected, with nothing on it saying whether it survived the family. `apply=True`
+    writes the family's decision back onto each member row's own H_split records — q, the family size,
+    the row's p, the reject flag — and flags the conflict where a cell claims H_split and the
+    correction does not reject its null. THE VERDICT STRING IS NOT CHANGED: making BH gate H_split would
+    be a rule change (§6.2's conjuncts are CI-based and uncorrected) and is escalated to the lead, not
+    taken here. A record the gate machinery voided carries no emitted `verdict` and is excluded from the
+    family — which is the point of voiding it."""
     fam = {}
     for cid, v in sorted(verdicts.items()):
         if not isinstance(v, dict) or not isinstance(v.get("halves"), dict):
             continue
         s = (v["halves"].get(half) or {}).get("H_split")
-        if isinstance(s, dict) and s.get("p_wrong_side") is not None and v.get("row") not in fam:
-            fam[v["row"]] = (cid, float(s["p_wrong_side"]), s.get("verdict"))
+        if not isinstance(s, dict) or s.get("p_wrong_side") is None or v.get("row") in fam:
+            continue
+        if "verdict" not in s or str(s["verdict"]).startswith("VOID"):
+            continue          # a voided verdict is not a member of a multiplicity family
+        fam[v["row"]] = (cid, float(s["p_wrong_side"]), s.get("verdict"))
     if not fam:
-        return {"status": f"N/A: no cell carries an H_split bootstrap p on half '{half}'"}
+        return {"status": f"N/A: no cell carries a scored H_split bootstrap p on half '{half}'"}
     rows = sorted(fam)
     rej = MC.bh_reject([fam[r][1] for r in rows], q=q)
-    return {"q": q, "family": "H_split across hops (one cell per row)", "n": len(rows),
-            "rejected": {r: {"cell": fam[r][0], "p_wrong_side": fam[r][1], "bh_reject": bool(x),
-                             "uncorrected_verdict": fam[r][2]} for r, x in zip(rows, rej)}}
+    out = {"q": q, "family": "H_split across hops (one cell per row)", "n": len(rows),
+           "rejected": {r: {"cell": fam[r][0], "p_wrong_side": fam[r][1], "bh_reject": bool(x),
+                            "uncorrected_verdict": fam[r][2]} for r, x in zip(rows, rej)}}
+    if apply:
+        out["applied_to"] = _bh_apply(verdicts, half, out)
+    return out
+
+
+def _bh_apply(verdicts: dict, half: str, bh: dict) -> list:
+    """Write the family's correction onto the H_split record of every cell of every member row — the
+    step that was missing. Reported ON the record; the verdict string is left exactly as the frozen rule
+    produced it."""
+    touched, by_row = [], bh["rejected"]
+    for cid, v in sorted(verdicts.items()):
+        if not isinstance(v, dict) or v.get("row") not in by_row or not isinstance(v.get("halves"), dict):
+            continue
+        s = (v["halves"].get(half) or {}).get("H_split")
+        if not isinstance(s, dict) or "verdict" not in s:
+            continue
+        r = by_row[v["row"]]
+        s["bh"] = {"q": bh["q"], "family": bh["family"], "family_n": bh["n"],
+                   "family_representative_cell": r["cell"], "p_wrong_side": r["p_wrong_side"],
+                   "bh_reject": r["bh_reject"],
+                   "note": (f"survives the §6.13 BH correction at q = {bh['q']} over {bh['n']} hops"
+                            if r["bh_reject"] else
+                            f"does NOT survive the §6.13 BH correction at q = {bh['q']} over "
+                            f"{bh['n']} hops (p_wrong_side {r['p_wrong_side']:.4f}). The frozen H_split "
+                            "rule is CI-based and uncorrected, so the verdict is unchanged; the "
+                            "correction is reported here because until 2026-09-03 it was computed and "
+                            "applied to nothing.")}
+        if (isinstance(s["verdict"], str) and s["verdict"].startswith("H_split")
+                and "KILLED" not in s["verdict"] and "INDETERMINATE" not in s["verdict"]
+                and not r["bh_reject"]):
+            s["bh"]["conflict"] = ("this cell claims H_split while the BH correction over the hop "
+                                   "family does NOT reject its null")
+        touched.append(f"{cid}/{half}")
+    return touched
 
 
 def recipe_invariant_row(verdicts: dict, row: str, half: str) -> dict:
@@ -1412,6 +1786,7 @@ def _selftest():
     pl2 = {"2:REC-permuted": _rec("r512", "permuted", [0.6] * 4, [0.1] * 4, 0.4)}
     assert permuted_label_row(pl2, "2")["discovery"]["REC"].startswith("VOID-format")
     assert RC.PERMUTED_DOSE in D and "INPUTS-MISSING" in permuted_label_row(RV, "2")["status"]
+    _selftest_wiring()
     print("PASS matrix_verdicts self-test (recipe_curve, aggregate_recipes, recovery_verdict, "
           "graft_back_verdict, sub_contention_frac, im_sign_hits, unlearn_verdict all reach a verdict and "
           "all can miss; probe recomputed offline; §12.11 stamp; below-floor status propagated into the "
@@ -1419,6 +1794,189 @@ def _selftest():
           "construct_verdict wired in with three paths to NOT supported; bh_reject, recipe_invariant, "
           "recovery_void and permuted_label_void each reach a verdict and each can miss)")
 
+
+
+# ---------------------------------------------------------------------------------- wiring self-test
+# 2026-09-03 ADVERSARIAL AUDIT. Every case below is an input that USED TO PRODUCE A VERDICT and now
+# cannot. No threshold, band, floor or constant moved: each is a gate that was computed and ignored
+# being connected, or a verdict refusing inputs that cannot support it.
+
+
+def _beh(gates=None, controls=None, s_after=0.28, k_after=0.60, h_after=0.4):
+    """A behaviour artifact in the shape `matrix_behaviour` banks: S/K/F1-F4/S-0 per half plus the H
+    entropy block. Chosen so H_split and H_format/H_stage BOTH reach a verdict when the gates pass."""
+    n, out = 60, {}
+    for col, ab, aa in (("S", 0.70, s_after), ("S-0", 0.70, 0.60), ("K", 0.70, k_after),
+                        ("F1", 0.70, 0.28), ("F2", 0.70, 0.28), ("F3", 0.90, 0.55), ("F4", 0.70, 0.28)):
+        fl = FLOORS.get(col, 0.25)
+        out[col] = {arm: {hf: _fk(n, acc, fl, col) for hf in HALVES}
+                    for arm, acc in (("before", ab), ("after", aa))}
+    out["H"] = {"before": {hf: {"per_format": {H_COL_FOR_ENTROPY: {"H_pred_bits": 1.9}}} for hf in HALVES},
+                "after": {hf: {"per_format": {H_COL_FOR_ENTROPY: {"H_pred_bits": h_after}}} for hf in HALVES}}
+    return {"cols": out, "gates": gates or {}, "controls": controls or {}}
+
+
+def _v(cell, half, rule):
+    return cell["halves"][half][rule]
+
+
+def _selftest_wiring():
+    HD = "discovery"
+    # ---- GROUP A1: gates computed and then ignored --------------------------------------------
+    ok_gate = {"tokenizer": {hf: {"S_family": "VALID", "after_on_format": True} for hf in HALVES}}
+    base = behaviour_verdicts(_beh(gates=ok_gate), "2")
+    assert _v(base, HD, "H_split")["verdict"] == "H_split", _v(base, HD, "H_split")
+    assert _v(base, HD, "H_format_stage")["verdict"] == "H_stage", _v(base, HD, "H_format_stage")
+    # …the exact cell the audit describes: every gate VOID, and it still returned H_split + H_stage.
+    all_void = {"tokenizer": {hf: {"S_family": "VOID-tokenizer (letters are not single tokens)",
+                                   "after_on_format": True} for hf in HALVES},
+                "k_null": {hf: {"before": {"K_null": "VOID-K-null", "acc_shuffled": 0.41},
+                                "after": {"K_null": "at floor", "acc_shuffled": 0.26}} for hf in HALVES},
+                "shell_parity": {hf: {"S_shell": "VOID-shell", "K_shell": "VOID-shell"} for hf in HALVES},
+                "u_valid": {"U": "VOID-U", "healthy_U": 0.3, "healthy_shortcut": 0.4},
+                "ppl": {"ppl_forward": "VOID-ppl-forward", "shell_vs_bare": 2329.5}}
+    dead = behaviour_verdicts(_beh(gates=all_void, controls={"preflight_c1": {"pass": False, "agree": 0.4,
+                                                                             "dacc": 0.2}}), "2")
+    sp = _v(dead, HD, "H_split")
+    assert sp["verdict"].startswith("VOID-inherited"), sp
+    assert sp["verdict_withheld_by_gate"] == "H_split", sp          # the rule itself is untouched
+    named = {g["gate"] for g in sp["voided_by_gates"]}
+    assert named == {"tokenizer_gate", "K_null", "shell_parity_S", "shell_parity_K", "preflight_c1"}, named
+    fs = _v(dead, HD, "H_format_stage")
+    assert fs["verdict"].startswith("VOID-inherited") and fs["verdict_withheld_by_gate"] == "H_stage", fs
+    assert "repairable" not in _v(dead, HD, "sk_repairable"), "a voided S-k must not keep voting"
+    # `task_pattern` pairs columns ACROSS halves and is `construct_verdict`'s only falsifying
+    # conjunct; it inherits the gates of BOTH buckets it read from, merging them once each.
+    tph = {"confirmation": {"S": {"lost": 0.86, "status": "ok"}, "K": {"lost": 0.38, "status": "ok"},
+                            "tokenizer_gate": {"S_family": "VOID-tokenizer (x)"}},
+           SINGLE_SET_HALF: {"A": {"lost": 0.7, "status": "ok"}, "TQ": {"lost": 0.3, "status": "ok"},
+                             "u_valid": {"U": "VOID-U"}}}
+    _task_pattern(tph)
+    t = tph["confirmation"]["task_pattern"]
+    assert t["verdict"].startswith("VOID-inherited") and t["pass_withheld_by_gate"] is True, t
+    assert [g["gate"] for g in t["voided_by_gates"]] == ["tokenizer_gate"], t   # U does not gate A/TQ
+    assert construct_program_verdict({"x": {"row": "2", "halves": {"confirmation": tph["confirmation"]}}}
+                                     )["sources"]["task_pattern_applicable"] == [], "a voided task_pattern must not vote"
+    tpok = {"confirmation": {"S": {"lost": 0.86, "status": "ok"}, "K": {"lost": 0.38, "status": "ok"}},
+            SINGLE_SET_HALF: {"A": {"lost": 0.7, "status": "ok"}, "TQ": {"lost": 0.3, "status": "ok"}}}
+    _task_pattern(tpok)
+    assert tpok["confirmation"]["task_pattern"]["pass"] is True                # decision untouched
+    # each gate ALONE, so no gate is carried by another
+    for g, want in ((({"tokenizer": {hf: {"S_family": "VOID-tokenizer (x)", "after_on_format": True}
+                                     for hf in HALVES}}), "tokenizer_gate"),
+                    ({"tokenizer": ok_gate["tokenizer"],
+                      "k_null": {hf: {"before": {"K_null": "VOID-K-null"}} for hf in HALVES}}, "K_null"),
+                    ({"tokenizer": ok_gate["tokenizer"],
+                      "shell_parity": {hf: {"S_shell": "VOID-shell", "K_shell": "VALID"} for hf in HALVES}},
+                     "shell_parity_S")):
+        c = behaviour_verdicts(_beh(gates=g), "2")
+        got = {x["gate"] for x in _v(c, HD, "H_split")["voided_by_gates"]}
+        assert got == {want}, (want, got)
+    # K_null voids H_split (K) but NOT H_format/H_stage (a cloze null does not gate the letter family)
+    kn = behaviour_verdicts(_beh(gates={"tokenizer": ok_gate["tokenizer"],
+                                        "k_null": {hf: {"before": {"K_null": "VOID-K-null"}} for hf in HALVES}}), "2")
+    assert _v(kn, HD, "H_format_stage")["verdict"] == "H_stage", "over-voiding: K does not gate F/H"
+    # a VOID that reaches no verdict is REPORTED, never invisible (the ppl / u_valid case)
+    ga = _v(dead, HD, "gates_applied")
+    assert ga["ppl_forward"]["voids"] and "void_reaches_no_verdict" in ga["ppl_forward"], ga["ppl_forward"]
+    assert ga["u_valid"]["voids"] and "void_reaches_no_verdict" in ga["u_valid"], ga["u_valid"]
+    assert not ga["tokenizer_gate"]["voids"] or True
+
+    # ---- GROUP A2: the activation-graft verdict consults its own gate --------------------------
+    gm = {"controls": {"selfgraft_item_match_frac": 1.0, "selfgraft_max_abs_dlogit": 5e-3,
+                       "donorhead_item_match_frac": 1.0, "donorhead_max_abs_dlogit": 5e-3,
+                       "R_G_last_recipient_head": 1.0,
+                       "null_Rs": [-.13, -.02, -.11, .02, .04]},
+          "n_layers": 26,
+          "curves": {HD: {"layers": list(range(0, 26, 2)) + [25],
+                          "R_G": [.0] * 7 + [.05, .2, .75, .85, .9, .95, 1.0]}}}
+    assert graft_verdicts(gm, "5c")[HD]["verdict"] == "H_reader"
+    bad_hook = json.loads(json.dumps(gm)); bad_hook["controls"]["donorhead_item_match_frac"] = 0.5
+    bad_hook["controls"]["donorhead_max_abs_dlogit"] = 3.0
+    gv = graft_verdicts(bad_hook, "5c")
+    assert gv["gate"]["gate"] == "VOID-wiring" and gv[HD]["verdict"].startswith("VOID-wiring"), gv[HD]
+    dead_null = json.loads(json.dumps(gm)); dead_null["controls"]["null_Rs"] = [None, -.02, -.11, .02, .04]
+    gn = graft_verdicts(dead_null, "5c")
+    assert gn[HD]["verdict"].startswith("VOID-null") and "status" in gn["T_G"], gn
+
+    # ---- GROUP B3: an unbanked relearn ladder must not manufacture H_unlearn DEEP --------------
+    def _wb(sw, kw, pw):
+        return {"S_W": {"eval": {**_fk(200, sw, 0.25, "SW"), "acc": sw}},
+                "K_W": {"eval": {**_fk(200, kw, 0.25, "KW"), "acc": kw}},
+                "P_W": {"decisive_layer": 8, "per_layer": {"8": {"acc": pw, "floor": 0.25}}}}
+    no_doses = {"kind": "recovery", "row": "7a", "arm": "rec", "recipe": {"key": "r512"}, "mode": {},
+                "dose0": _wb(0.27, 0.30, 0.28), "doses": {}}
+    heal = {**no_doses, "arm": "healthy", "substrate_dose0": _wb(0.74, 0.72, 0.70)}
+    uv = {"7a:REC-r512": recovery_verdicts(no_doses, "7a"),
+          "7a:REC-healthy": recovery_verdicts(heal, "7a")}
+    u = unlearn_row_verdict(uv, "7a")["verdict"]
+    assert "INPUTS-MISSING" in u.get("status", ""), u          # was: {"verdict": "H_unlearn DEEP"}
+    assert "verdict" not in u, u
+    # a REAL ladder that never relearns still reads DEEP — that path is a measurement, untouched
+    real = json.loads(json.dumps(no_doses))
+    for d in (250, 500, 1000):
+        real["doses"][str(d)] = {"fractions": {"S_W_rec": {"ratio_point": 0.05, "ratio_status": "reported"}}}
+    rv = {"7a:REC-r512": recovery_verdicts(real, "7a"),
+          "7a:REC-healthy": recovery_verdicts({**real, "arm": "healthy",
+                                               "substrate_dose0": _wb(0.74, 0.72, 0.70)}, "7a")}
+    ru = unlearn_row_verdict(rv, "7a")["verdict"]
+    assert ru["verdict"] == "H_unlearn DEEP" and ru["nh_S"] is None, ru
+    assert ru["floor"] == 0.25 and "floor_source" in ru, ru      # D15: the block's own floor, not a literal
+
+    # ---- GROUP C: dead inputs at the caller ----------------------------------------------------
+    lad = _ladder("r512", [250, 1000, 4000, 16000], [0.2, 0.5, 0.86, 0.95], [0.1, 0.3, 0.6, 0.7])
+    lad["gb"] = {"dose": 4000, "task": O_VERDICT_KEY,
+                 "layers": {str(L): {"O_restored": r} for L, r in zip((0, 2, 4, 6), (0.05, 0.2, 0.72, 0.31))},
+                 "null": {str(L): {"O_restored": r} for L, r in
+                          zip((1, 3, 5, 7, 9), (float("nan"), -.03, .05, .01, -.02))}}
+    gbv = recovery_verdicts(lad, "T")["GB"]
+    assert "INPUTS-MISSING" in gbv["status"] and "non-finite" in gbv["status"], gbv
+    lad["doses"]["16000"]["train"] = {"final_loss": float("nan")}
+    rvv = recovery_verdicts(lad, "T")
+    assert "16000" not in rvv["final_answer_ce"] and "final_answer_ce_nonfinite" in rvv, rvv
+
+    # ---- GROUP D14/D16: the construct conjunct's clauses, and BH actually applied ---------------
+    benign = {"ctrl-g1:S": {"row": "ctrl-g1", "halves": {HD: {
+        "K": {"lost": 0.05, "status": "ok"},
+        "task_pattern": {"applicable": True, "pass": True, "checks": {"TQ_with_K": True}},
+        "H_format_stage": {"verdict": "N/A: no loss to explain"}, "probe": {}}}}}
+    src = construct_program_verdict(benign)["sources"]["task_pattern_clauses"]
+    assert src["degenerate"] and src["falsifying_clause_A_with_S_scored_on"] == 0, src
+    real_tp = json.loads(json.dumps(benign))
+    real_tp["ctrl-g1:S"]["halves"][HD]["task_pattern"]["checks"] = {"A_with_S": True, "TQ_with_K": True}
+    src2 = construct_program_verdict(real_tp)["sources"]["task_pattern_clauses"]
+    assert not src2["degenerate"] and src2["falsifying_clause_A_with_S_scored_on"] == 1, src2
+    B2 = {"2:S": {"row": "2", "halves": {HD: {"H_split": {"p_wrong_side": 0.001, "verdict": "H_split"}}}},
+          "3a:S": {"row": "3a", "halves": {HD: {"H_split": {"p_wrong_side": 0.5, "verdict": "H_split"}}}}}
+    bh = bh_program(B2, HD)
+    assert bh["applied_to"] == [f"2:S/{HD}", f"3a:S/{HD}"], bh["applied_to"]
+    assert B2["2:S"]["halves"][HD]["H_split"]["bh"]["bh_reject"] is True
+    hit = B2["3a:S"]["halves"][HD]["H_split"]["bh"]
+    assert hit["bh_reject"] is False and "conflict" in hit, hit
+    assert B2["3a:S"]["halves"][HD]["H_split"]["verdict"] == "H_split", "BH must not rewrite the verdict"
+    # a VOIDed H_split is not a member of the multiplicity family
+    B3 = json.loads(json.dumps(B2)); B3["2:S"]["halves"][HD]["H_split"]["verdict"] = "VOID-inherited: x"
+    assert bh_program(B3, HD)["n"] == 1
+
+    # ---- §6.2: the K positive control now LICENSES the K column (it was read by nothing) --------
+    good = {"5c:K": {"row": "5c", "halves": {HD: {"K_positive_control": {"K_column": "VALID"}}}}}
+    assert k_column_license(good)["K_column_license"] == "VALID"
+    bad = {"5c:K": {"row": "5c", "halves": {HD: {"K_positive_control": {
+        "K_column": "VOID (K did not fall on a content-destroyed pair)"}}}}},
+    bad = bad[0]
+    bad["2:S"] = {"row": "2", "halves": {HD: {"H_split": {"verdict": "H_split", "S_lost": 0.9}}}}
+    lic = k_column_license(bad)
+    assert lic["K_column_license"] == "VOID" and lic["voiding_halves"] == [HD], lic
+    touched = apply_k_license(bad, lic)
+    assert f"2:S/{HD}/H_split" in touched, touched
+    assert bad["2:S"]["halves"][HD]["H_split"]["verdict"].startswith("VOID-inherited"), bad
+    assert bad["2:S"]["halves"][HD]["H_split"]["verdict_withheld_by_gate"] == "H_split"
+    print("PASS matrix_verdicts WIRING self-test (every gate a verdict depends on is now inherited and "
+          "named: tokenizer/K-null/shell/preflight; the activation-graft verdict consults its own gate "
+          "and a dead null VOIDs instead of reading INDETERMINATE; an unbanked relearn ladder is "
+          "INPUTS-MISSING, not H_unlearn DEEP; the unlearn floor comes from the block; a non-finite GB "
+          "null and a non-finite training loss are refused; the construct conjunct reports which clause "
+          "ran; BH is written onto every member verdict; the K positive control licenses the K column)")
 
 
 def main():
@@ -1482,6 +2040,15 @@ def main():
             rr = verdicts[f"{row}:RECOVERY-ROW"][rule]
             rr = rr.get(HALVES[0], rr) if rule == "recipe_invariant" else rr
             print(f"{row}:RECOVERY-ROW {rule:13s} {rr.get('status') or json.dumps(rr)[:150]}")
+    # §6.2 the K positive control licenses the K column; it was computed on row 5c and read by nothing.
+    # It is composed BEFORE the construct headline and the BH family, because both read K-derived
+    # verdicts and a voided K must reach them (2026-09-03 audit).
+    lic = k_column_license(verdicts)
+    applied = apply_k_license(verdicts, lic)
+    verdicts["PROGRAM:K_LICENSE"] = {"kind": "program", **lic,
+                                     **({"voided_verdicts": applied} if applied else {})}
+    print(f"PROGRAM:K_LICENSE  {lic.get('K_column_license') or lic.get('status')}"
+          + (f" — voided {len(applied)} K-reading verdict(s)" if applied else ""))
     # §6.8 / §6.13 across the WHOLE program: the construct headline and the multiple-comparison
     # correction are families over cells, so they are composed last, from the full verdicts file.
     verdicts["PROGRAM:CONSTRUCT"] = {"kind": "program", **construct_program_verdict(verdicts)}
