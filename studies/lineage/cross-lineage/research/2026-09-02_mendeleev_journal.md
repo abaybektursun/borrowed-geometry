@@ -2716,3 +2716,47 @@ now derives a unique tag per launch; the stale marker was deleted and the sixtee
 RUNNING. **A launcher should not depend on the caller choosing a fresh tag** — `fill` could refuse to
 launch into a prefix that already holds a terminal marker, which is the mechanism fix and is left as a
 proposal rather than applied mid-flight.
+
+---
+
+## 2026-09-04 01:35 — the Molmo rows are off the hub, and the seed was very nearly inert
+
+Row 3b's 00:49 failure was **not** a code defect. The hub download broke mid-stream:
+`IncompleteRead(4750265144 bytes read, 141533856 more expected)`. Those two numbers sum to 4.892 GB,
+which is exactly Molmo2-4B shard 1 — the break is identified at the artifact, not guessed.
+
+**Seeded** `allenai/Molmo2-4B`, `Molmo2-ER`, `MolmoAct2` (19.4 / 19.4 / 21.8 GB). Cache went 15 repos /
+298 GB → 18 / 414 GB. Each snapshot dir matches `matrix_models.KNOWN` at the pinned sha. Cost **$0.036**
+of compute on an `m7g.medium` (the 1-vCPU Standard quota — **zero GPU slots consumed**, G quota
+untouched), plus about $2.68/month of S3. `Qwen/Qwen3-4B-Instruct-2507` was already cached, so Molmo2-4B
+alone had been forcing the 19 GB pull. Seeding 3c-Act's repos in the same run was free — the instance-hour
+is the whole cost — and Molmo2-4B + Molmo2-ER also covers 3c-ER, so **one run unblocked three rows**.
+
+**The seed was inert, and that is the finding worth keeping.** `matrix_launch` derives `--weights` by
+intersecting `matrix_models.S3_CACHED` with `row_repos`. That tuple is hand-maintained. Verified *after*
+116 GB was uploaded: row 3b still resolved only the Qwen directory, and 3c-ER and 3c-Act still got
+`--no-weights`. We would have paid for the cache and re-downloaded from the hub anyway, and the next
+`IncompleteRead` would have looked exactly like the last one. Regenerated from
+`aws s3 ls weights/hf/hub/`, which is what the tuple's own comment already instructs
+("Regenerate it from that listing, never by hand-adding one repo"); all three Molmo rows now resolve 2 of
+2 repos from our own bucket. **A cache nothing consults is not a cache** — the same shape as tonight's
+stamped-and-unread gates, one layer down in the infrastructure.
+
+**Row 2 needed no new fix.** Its latest attempt (`fix2`, launched 00:18) is known cause #2, the probe's
+cross-device `reinit_decoder`, and the clock proves it: it launched between the `_rel_rows` fix (00:10)
+and the `.cpu()` fix (00:41), so it carried the first and not the second. It banked every `before` column
+through `snapshot_before` and died at the first random-init call, so everything upstream works. Requeued
+at HEAD with 3b.
+
+**Two smaller defects, both recorded rather than fixed tonight.**
+1. The seeder was OOM-killed on its first attempt: `snapshot_download` defaults to 8 workers and
+   Molmo2-4B is 4 × 4.85 GB on a 4 GiB box. Fixed in the seeder (swapfile + `max_workers=1`). The
+   earlier 15-repo wave survived only because its largest repo was 3 × 4 GB — headroom by luck.
+2. **`scripts/matrix_check.py` rewrites the tracked `MENDELEEV_STATUS.md` as a side effect of printing
+   the headline.** The command every agent is told to run first, and whose output is the mandated first
+   line of every report, is therefore a *writer* — under Rule 0 that makes "read-only status" a false
+   description, and three agents tonight had to revert it by hand. It should write only under an explicit
+   flag.
+
+Also outstanding: `results/mdl/S4/3b_beh/af57` is a phantom prefix holding only a `steps.json` with no
+instance and no output — consistent with defect 20.
