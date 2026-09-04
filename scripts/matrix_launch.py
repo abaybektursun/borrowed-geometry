@@ -304,12 +304,18 @@ def groups_for(r, session):
             # `pack_cmd` against the IM step's own output directory in the SAME instance.
             sub = {"GB": " --gb", "IM": " --im all",
                    "SUB": " --sub --unrelated-adapter {im_arith_adapter}"}.get(col, "")
-            # No `--adam-offload` here on purpose: spec §11.2 places row-2 full-FT on the L40S at
-            # "≈ 38 GB nominal on-GPU" (decoder scope 2.0 B, not the 3 B of the whole model) with the
-            # offload as the FALLBACK if that OOMs. Passing it up front would trade the frozen nominal
-            # path for a slower host-side one on an estimate the spec already made from the real scope.
+            # `--adam-offload` on full-FT: the spec's FALLBACK branch, now taken because its condition
+            # fired. §11.2 placed row-2 full-FT on the L40S at "≈ 38 GB nominal on-GPU" (decoder scope
+            # 2.0 B, not the whole 3 B) and named offload as the fallback IF that OOMs. It OOMed, on the
+            # artifact: `results/mdl/S2/2_rec_full_2_rec_full_scratch/a145137` died in
+            # `gemma2.Gemma2RMSNorm.forward` with "CUDA out of memory. Tried to allocate 22.00 MiB. GPU 0
+            # has a total capacity of 44.39 GiB of which 7.31 MiB is free" — 43.74 GiB already allocated,
+            # i.e. the nominal estimate was optimistic by the width of the Adam state. Taking a
+            # pre-specified branch on its stated trigger is not an improvisation; passing it up front
+            # would have been.
+            offload = " --adam-offload" if recipe == "full" else ""
             e["module"] = "infra.aws_pg.jobs.matrix_recovery"
-            e["args"] = f"--row {row} --recipe {recipe} --arm {arm}{sub} --behaviour-metrics s3://{BUCKET}/results/mdl/{{beh_prefix}}/out/metrics.json"
+            e["args"] = f"--row {row} --recipe {recipe} --arm {arm}{sub}{offload} --behaviour-metrics s3://{BUCKET}/results/mdl/{{beh_prefix}}/out/metrics.json"
         elif e["kind"] == "noether":
             # No args: every knob (band 10,12,14 · stride 2 · ranks 1,8,64,512 · n_per_subject 5 ·
             # seed 1337) already defaults to the value frozen in the NOETHER spec §5-§6, and run_job.sh
