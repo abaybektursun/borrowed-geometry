@@ -3348,3 +3348,41 @@ drift but a **crash**, which is itself the answer to option (a).
 
 Recorded because this comparison is available only by accident of which arms the two rows share, and an
 accidental control that goes unregistered is one that gets quoted whichever way it lands.
+
+---
+
+## 2026-09-04 12:10 — row 3c-Act: no single transformers version can read both its members. PARKED.
+
+The 11:10 pre-registration named three outcomes for the 3c-Act requeue. The third landed:
+*"`before` crashes under 5.9.0: option (a) is dead on the artifact... That is a real result about the
+row, not a failure of the run."*
+
+Verified at `results/mdl/S4/3c-Act_beh/a165420`: under the corrected 5.9.0 pin the job dies loading its
+**before** member, `allenai/Molmo2-ER` (snapshot `dab22564`), with
+`KeyError: 'default'` in `ROPE_INIT_FUNCTIONS[self.rope_type]` inside its own `modeling_molmo2.py:532`.
+
+Both directions are now closed **on the artifact**, not by argument:
+
+| pin | what happens |
+|---|---|
+| 4.57.1 | `after` (MolmoAct2, declares 5.3.0) dies — `AttributeError: 'list' object has no attribute 'keys'`. Cost 13 cells, twice. |
+| 5.9.0 | `before` (Molmo2-ER, declares 4.56.2) dies — `KeyError: 'default'`. Cost 13 cells, once. |
+
+**The cross-major measurement is moot for this model.** I planned to compare Molmo2-ER read under both
+majors to see whether the library matters. It cannot be done: the model does not run under 5.9.0 at all.
+That is not drift, it is incompatibility, and no amount of GPU changes it.
+
+**Decision: PARK the row, do not per-member pin.** Per-member pinning is mechanically possible and is
+now the only way to load both members. I am not taking it. It would read the two arms of one contrast
+with two different libraries, and — unlike the Qwen case, where the registry audit measured the two
+majors to be bit-identical — that confound **cannot be checked here**, because the check requires the
+very load that fails. An unverifiable confound inside a single cell is worse than a missing cell.
+
+What we give up is small and named: MolmoAct2 is the modern-family robot-policy hop. The same question
+is already answered as far as it can be by rows 3b and 3c-ER (both clean, both null), and the older
+policy rows (π0, π0.5) are void for an unrelated reason. Total sunk cost on this row: 4 attempts,
+13 cells each.
+
+**Registry note:** the audit's escalation stands and keeps printing. It was right that the row is a
+genuine conflict rather than a typo, and the artifact has now closed the only two single-pin options it
+listed.

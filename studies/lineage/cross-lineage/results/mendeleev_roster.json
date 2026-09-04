@@ -1161,14 +1161,19 @@
    "col": "REC-full",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "group": "2_rec_full"
+   "group": "2_rec_full",
+   "artifact": "results/mdl/S2/2_rec_full_2_rec_full_scratch/a155320/out/2_rec_full",
+   "launched_sha": "7d760d40",
+   "launched_at": "2026-09-04T15:54:19Z",
+   "handle": "i-0af1b85eca0fc546d",
+   "reason": "pipeline step 2_rec_full failed (rc=-9)"
   },
   {
    "id": "2:REC-r512",
@@ -1176,7 +1181,7 @@
    "col": "REC-r512",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [
     "C14",
     "C15"
@@ -1190,7 +1195,12 @@
     "C14",
     "C15"
    ],
-   "group": "2_rec_r512"
+   "group": "2_rec_r512",
+   "artifact": "results/mdl/S2/2_rec_r512_2_REH_2_GB/a144239/out/2_rec_r512",
+   "launched_sha": "2706d394",
+   "launched_at": "2026-09-04T14:43:47Z",
+   "handle": "i-0a05df9570db00818",
+   "reason": "pipeline step 2_rec_r512 failed (rc=1)"
   },
   {
    "id": "2:REC-r64",
@@ -1213,14 +1223,19 @@
    "col": "REH",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
    "depends_on": [
     "2:REC-r512"
    ],
-   "group": "2_REH"
+   "group": "2_REH",
+   "artifact": "results/mdl/S2/2_rec_r512_2_REH_2_GB/a144239/out/2_REH",
+   "launched_sha": "2706d394",
+   "launched_at": "2026-09-04T14:43:47Z",
+   "handle": "i-0a05df9570db00818",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "2:GB",
@@ -1228,14 +1243,19 @@
    "col": "GB",
    "session": "S2",
    "lane": "aws+vast80",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
    "est_gpu_h": 0.5,
    "est_usd": 1.2,
    "depends_on": [
     "2:REC-r512"
    ],
-   "group": "2_GB"
+   "group": "2_GB",
+   "artifact": "results/mdl/S2/2_rec_r512_2_REH_2_GB/a144239/out/2_GB",
+   "launched_sha": "2706d394",
+   "launched_at": "2026-09-04T14:43:47Z",
+   "handle": "i-0a05df9570db00818",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "2:SUB",
@@ -1985,14 +2005,15 @@
    "col": "G",
    "session": "S5",
    "lane": "aws+vast80",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
    "group": "3b_graft",
    "artifact": "results/mdl/S5/3b_graft/a121139/out/3b_graft",
-   "handle": "i-04f0351b0c7dac66d"
+   "handle": "i-04f0351b0c7dac66d",
+   "reason": "pipeline step 3b_graft ok (rc=0)"
   },
   {
    "id": "3b:W",
@@ -2000,7 +2021,7 @@
    "col": "W",
    "session": "S5",
    "lane": "aws+vast80",
-   "status": "RUNNING",
+   "status": "DONE",
    "claim_ids": [],
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
@@ -2010,7 +2031,8 @@
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
    "group": "3b_graft",
    "artifact": "results/mdl/S5/3b_graft/a121139/out/3b_graft",
-   "handle": "i-04f0351b0c7dac66d"
+   "handle": "i-04f0351b0c7dac66d",
+   "reason": "pipeline step 3b_graft ok (rc=0)"
   },
   {
    "id": "3b:REC-full",
@@ -2051,14 +2073,19 @@
    "col": "REC-r64",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "group": "3b_rec_r64"
+   "group": "3b_rec_r64",
+   "artifact": "results/mdl/S5/3b_rec_r64_3b_rec_r64_scratch/a153720/out/3b_rec_r64",
+   "launched_sha": "610716cf",
+   "launched_at": "2026-09-04T15:39:07Z",
+   "handle": "i-07859f6f8f3b62eb9",
+   "reason": "pipeline step 3b_rec_r64 failed (rc=1)"
   },
   {
    "id": "3b:REH",
@@ -2353,16 +2380,13 @@
    "col": "S",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:S-k",
@@ -2370,16 +2394,13 @@
    "col": "S-k",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:F1",
@@ -2387,16 +2408,13 @@
    "col": "F1",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:F2",
@@ -2404,16 +2422,13 @@
    "col": "F2",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:F3",
@@ -2421,16 +2436,13 @@
    "col": "F3",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:F4",
@@ -2438,16 +2450,13 @@
    "col": "F4",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:F5",
@@ -2455,16 +2464,13 @@
    "col": "F5",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:H",
@@ -2472,16 +2478,13 @@
    "col": "H",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:K",
@@ -2489,7 +2492,7 @@
    "col": "K",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -2497,10 +2500,7 @@
     "5c:K-posctrl"
    ],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:RFP",
@@ -2508,16 +2508,13 @@
    "col": "RFP",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:ppl",
@@ -2525,16 +2522,13 @@
    "col": "ppl",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:O",
@@ -2542,16 +2536,13 @@
    "col": "O",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:G",
@@ -2559,15 +2550,13 @@
    "col": "G",
    "session": "S5",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 1.0,
    "est_usd": 2.5,
    "depends_on": [],
    "group": "3c-Act_graft",
-   "artifact": "results/mdl/S5/3c-Act_graft_3c-ER_graft/a122012/out/3c-Act_graft",
-   "handle": "i-084a6a50ddcd64283",
-   "reason": "pipeline step 3c-Act_graft failed (rc=1)"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:W",
@@ -2575,7 +2564,7 @@
    "col": "W",
    "session": "S5",
    "lane": "aws",
-   "status": "FAILED",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.8,
    "est_usd": 2.0,
@@ -2584,9 +2573,7 @@
    ],
    "conditional_on": "G finds a band (\u00a76.4); 5c runs as the negative control regardless",
    "group": "3c-Act_graft",
-   "artifact": "results/mdl/S5/3c-Act_graft_3c-ER_graft/a122012/out/3c-Act_graft",
-   "handle": "i-084a6a50ddcd64283",
-   "reason": "pipeline step 3c-Act_graft failed (rc=1)"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "3c-Act:REC-r512",
@@ -2594,15 +2581,15 @@
    "col": "REC-r512",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "5c:K-posctrl",
     "2:recipe-invariance"
-   ]
+   ],
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "4:S",
@@ -3694,12 +3681,16 @@
    "col": "S",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:S-k",
@@ -3707,12 +3698,16 @@
    "col": "S-k",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:F1",
@@ -3720,12 +3715,16 @@
    "col": "F1",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:F2",
@@ -3733,12 +3732,16 @@
    "col": "F2",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:F3",
@@ -3746,12 +3749,16 @@
    "col": "F3",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:F4",
@@ -3759,12 +3766,16 @@
    "col": "F4",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:F5",
@@ -3772,12 +3783,16 @@
    "col": "F5",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:H",
@@ -3785,12 +3800,16 @@
    "col": "H",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:K",
@@ -3798,14 +3817,18 @@
    "col": "K",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:RFP",
@@ -3813,12 +3836,16 @@
    "col": "RFP",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:ppl",
@@ -3826,12 +3853,16 @@
    "col": "ppl",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:A",
@@ -3839,12 +3870,16 @@
    "col": "A",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:TQ",
@@ -3852,12 +3887,16 @@
    "col": "TQ",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:U",
@@ -3865,12 +3904,16 @@
    "col": "U",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.05,
    "est_usd": 0.15,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:P",
@@ -3878,12 +3921,16 @@
    "col": "P",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:O",
@@ -3891,12 +3938,16 @@
    "col": "O",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.3,
    "est_usd": 0.8,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:G",
@@ -4763,7 +4814,7 @@
    "col": "K-shuffle-null",
    "session": "S4",
    "lane": "aws",
-   "status": "RUNNING",
+   "status": "PARKED",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
@@ -4771,10 +4822,7 @@
     "5c:K-posctrl"
    ],
    "group": "3c-Act_beh",
-   "artifact": "results/mdl/S4/3c-Act_beh/a134124/out/3c-Act_beh",
-   "launched_sha": "0acaf7d8",
-   "launched_at": "2026-09-04T13:42:27Z",
-   "handle": "i-08a78ab358c0b4a8e"
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "4:K-shuffle-null",
@@ -4865,14 +4913,18 @@
    "col": "K-shuffle-null",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [
     "5c:K-posctrl"
    ],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7b:K-shuffle-null",
@@ -5016,14 +5068,14 @@
    "col": "REC-r512-scratch",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "PARKED",
    "claim_ids": [],
-   "artifact": null,
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
    "depends_on": [
     "3c-Act:REC-r512"
-   ]
+   ],
+   "reason": "PARKED 2026-09-04: no single transformers version reads both members. Under 4.57.1 the after member MolmoAct2 (declares 5.3.0) dies with AttributeError on its tokenizer config; under 5.9.0 the before member Molmo2-ER (declares 4.56.2) dies with KeyError: default in ROPE_INIT_FUNCTIONS (results/mdl/S4/3c-Act_beh/a165420). Per-member pinning would read the two arms of one contrast with two libraries and the confound cannot be checked, because checking it requires the load that fails. Journal 2026-09-04 12:10."
   },
   {
    "id": "7a:REC-r512-scratch",
@@ -5062,7 +5114,7 @@
    "col": "REC-full-scratch",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
    "est_gpu_h": 2.0,
    "est_usd": 4.0,
@@ -5070,7 +5122,12 @@
     "2:REC-full"
    ],
    "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)",
-   "group": "2_rec_full_scratch"
+   "group": "2_rec_full_scratch",
+   "artifact": "results/mdl/S2/2_rec_full_2_rec_full_scratch/a155320/out/2_rec_full_scratch",
+   "launched_sha": "7d760d40",
+   "launched_at": "2026-09-04T15:54:19Z",
+   "handle": "i-0af1b85eca0fc546d",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "2:REC-r64-scratch",
@@ -5094,13 +5151,18 @@
    "col": "REC-healthy-trained",
    "session": "S2",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
    "est_gpu_h": 0.7,
    "est_usd": 1.5,
    "depends_on": [],
    "note": "healthy before-model, r512, 4k items: the teaching ceiling (Q-L3)",
-   "group": "2_rec_healthy_trained"
+   "group": "2_rec_healthy_trained",
+   "artifact": "results/mdl/S2/2_rec_healthy_trained/a153720/out/2_rec_healthy_trained",
+   "launched_sha": "610716cf",
+   "launched_at": "2026-09-04T15:38:08Z",
+   "handle": "i-004910e412a3feee1",
+   "reason": "pipeline step 2_rec_healthy_trained failed (rc=1)"
   },
   {
    "id": "3b:REC-full-scratch",
@@ -5124,7 +5186,7 @@
    "col": "REC-r64-scratch",
    "session": "S5",
    "lane": "aws",
-   "status": "NEW",
+   "status": "FAILED",
    "claim_ids": [],
    "est_gpu_h": 1.5,
    "est_usd": 3.5,
@@ -5132,7 +5194,12 @@
     "3b:REC-r64"
    ],
    "conditional_on": "the recipe's recovery run is stuck at ln4 - 0.05 (\u00a76.6 recovery_void needs the twin)",
-   "group": "3b_rec_r64_scratch"
+   "group": "3b_rec_r64_scratch",
+   "artifact": "results/mdl/S5/3b_rec_r64_3b_rec_r64_scratch/a153720/out/3b_rec_r64_scratch",
+   "launched_sha": "610716cf",
+   "launched_at": "2026-09-04T15:39:07Z",
+   "handle": "i-07859f6f8f3b62eb9",
+   "reason": "STATUS exit=1"
   },
   {
    "id": "3b:REC-healthy-trained",
@@ -5251,12 +5318,16 @@
    "col": "S_W",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7a:K_W",
@@ -5264,12 +5335,16 @@
    "col": "K_W",
    "session": "S6",
    "lane": "aws",
-   "status": "NEW",
+   "status": "RUNNING",
    "claim_ids": [],
    "est_gpu_h": 0.15,
    "est_usd": 0.4,
    "depends_on": [],
-   "group": "7a_beh"
+   "group": "7a_beh",
+   "artifact": "results/mdl/S6/7a_beh/a143813/out/7a_beh",
+   "launched_sha": "8cc02267",
+   "launched_at": "2026-09-04T14:38:55Z",
+   "handle": "i-0e6cc364f87100ffb"
   },
   {
    "id": "7b:S_W",
