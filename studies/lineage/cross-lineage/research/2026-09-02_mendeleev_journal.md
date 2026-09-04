@@ -2938,3 +2938,42 @@ recorded for the record: (a) regenerate the reference with the repaired locator 
 (b) scope the preflight to the letter columns, which reproduce exactly, and treat the cloze reference as
 retired; (c) leave it failing and report row 2 as instrument-void. **(c) is the status quo and holds
 until (a) is done properly.**
+
+---
+
+## 2026-09-04 04:10 — the preflight's 7 disagreeing items, located and signed
+
+The 03:40 entry said locating the disagreeing cloze items needed a tokenizer. That was wrong about the
+first half of the job: **identifying which items disagree is pure array comparison** on two banked
+per-item vectors, and needs nothing. Done, positionally (alignment proven sound by the S vectors agreeing
+at 0.993 / 1.000 — a wrong alignment would sit near chance, not near one).
+
+| arm | n | our acc | reference acc | disagreements | ours-correct-only | reference-correct-only |
+|---|---|---|---|---|---|---|
+| K before | 285 | **0.4596** | 0.4421 | **7** (idx 40, 55, 56, 84, 170, 219, 258) | **6** | 1 |
+| K after | 285 | 0.3649 | 0.3684 | 1 (idx 159) | 0 | 1 |
+
+**The direction is the mechanism's prediction.** The repaired defect (`aaa5b42e`) was a candidate
+locator that overlapped its own prefix, **scoring one candidate on n−1 tokens**. A candidate scored on
+fewer tokens gets an inflated per-token mean, so it wins spuriously and the item is marked wrong. Removing
+that inflation should *recover* items, i.e. raise accuracy — and our healthy-arm accuracy is higher,
+0.4596 against 0.4421, with 6 of 7 flips in our favour.
+
+**The statistics do not establish it on their own, and I am not pretending otherwise.** Across both arms
+that is 8 disagreements, 6 our way: a sign test gives p ≈ 0.145. Suggestive, not significant. What
+carries weight here is not the sign test but that **the direction was predicted by a known mechanism
+before the count was made**, and the count agreed. That is evidence; it is not proof.
+
+**One object question, raised and resolved.** The K reference block carries `config: "band_16_22"` — it
+comes from the CARREL band-graft experiment, so `per_item_before` could in principle be a grafted object
+rather than the plain healthy model. It is not: 278 of 285 items agree exactly, and a different object
+would not agree at 0.975. Recorded because the label invites the mistake.
+
+**Nothing changes tonight.** Row 2 stays VOID and its S/K numbers stay unquotable. The remaining decisive
+test — show the 7 items are exactly the ones whose candidate tokens overlap the prompt suffix — needs the
+tokenizer and the MMLU rows, so it belongs on a GPU box, not the control plane. Until it is run, the
+honest statement is: *the preflight failure is consistent with a stale reference and inconsistent with a
+regression, and neither is established.*
+
+`frac_degenerate` in the reference is 0.0015, which does not obviously correspond to 7 items either way;
+noted, not used.
