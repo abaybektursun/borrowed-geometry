@@ -2479,3 +2479,40 @@ the only non-Google modern VLM) is running now. The two π0 rows VOID on margin.
 production install hop with a large, well-controlled effect — not yet a fact about install hops in
 general, and the prediction that the 10B loses LESS than the 3B (pre-registered at 0.55 confidence)
 cannot be scored until row 2 lands.
+
+---
+
+## 2026-09-03 23:30 — the five failed behaviour packs: three causes, two already fixed
+
+Diagnosed read-only from `events.jsonl` and one tail of each `job.log`.
+
+| pack | cells | cause | class | status |
+|---|---|---|---|---|
+| `2_beh` | 16 | `AssertionError: cloze prompt not [shared\|sep]` (lcp=268 lcs=2) at `matrix_forward.py:227`, in the O column of member `before` | science | fixed by `aaa5b42e` |
+| `1a_beh` | 12 | byte-identical traceback, identical assertion values | science | same fix |
+| `3c-ER_beh` | 14 | `ModuleNotFoundError: datasets` inside the pin venv | infra | fixed by `ae4b9593` |
+| `3c-Act_beh` | 13 | none of its own — pipeline collateral of 3c-ER | infra | runs when 3c-ER runs |
+| `7a_beh` | 19 | `TypeError: 'NoneType' object is not callable` — `_o_column` calls the processor on a TEXT row | infra | **UNFIXED** |
+
+**None is salvageable.** Unlike the π0 rows, all four died mid-run with only the `before` member banked,
+and every cell is a before-versus-after contrast, so nothing is bankable. About **83 GPU-minutes** were
+spent producing data no cell can consume. These are re-runs, not re-collects.
+
+55 of the 74 cells were marked NEW and requeued. **Row 2 — the anchor install row — is launched**
+(`i-04162c86185e9b262`, `results/mdl/S1/2_beh/fix2`, 16 cells), which fills the G quota at 32/32.
+
+**`7a_beh` is the "frozen rule with no caller" pattern for the third time tonight.** Row 7a is a text
+shell, so `load_pair` returns `proc: None` and the O column crashes on it. The registry already knows
+this: `matrix_models.o_tasks("7a") == []`, asserted at `matrix_models.py:680`. Nothing in the behaviour
+job consults it. The guard that should have caught it is a hand-maintained tuple,
+`POLICY_ROWS = ("1b-pi0","1b-pi05","3c-Act")`, which omits every text row. Rows 7b and 4 carry the
+identical latent crash and will reproduce it verbatim when unparked. The fix is to test
+`o_tasks(row)` instead of the tuple; it lives in a file another agent currently owns, so it is queued
+rather than applied.
+
+**New infrastructure defect: the two compute lanes are serialized through one quota.** Renting on Vast is
+blocked by `controller.ship`, which refuses to ship code whose `infra/` tree has not passed
+`launch_preflight.sh` — a correct and welcome gate, and one that *did* fire. But that preflight runs on an
+**AWS** GPU instance, so with the G quota at 32/32 it cannot run, and therefore Vast cannot launch. The
+lane that exists to add capacity when AWS is full is unusable exactly when AWS is full. Recorded as a
+defect; the workaround tonight is to let AWS take the remaining packs through the auto-fill loop.
